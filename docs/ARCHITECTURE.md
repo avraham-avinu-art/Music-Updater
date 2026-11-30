@@ -35,12 +35,14 @@ The Android application combines a packaged interface, native source adapters, a
 | `AudioHasher` | Produces full SHA-256, MD5 and metadata-independent MP3 audio SHA-256 where supported; identifies supported audio/container signatures. |
 | `AudioMetadata` / `MusicIdentity` | Read local title, artist, album, album artist and duration; normalize and conservatively compare meaningful recording metadata. |
 | `AcousticFingerprint` / `AcousticSignature` | Decode bounded local audio windows and compare versioned spectral signatures across supported codecs. |
-| `DuplicateDetector` | Uses unchanged indexed files for metadata preflight, lazy acoustic analysis and explicit duplicate reasons. |
+| `DuplicateDetector` | Compares current indexed files and immutable successful-download history using metadata preflight, available acoustic signatures and explicit duplicate reasons. |
 | `Store` / `DownloadHistory` | SQLite catalog, immutable successful-delivery history, current indexed hashes/metadata/signatures, bounded journals, per-day byte reservations, album mappings and pending outputs. |
 | `Secrets` | Encrypts the optional Drive API key using AES-GCM and an Android Keystore AES key. |
 | `CoreRules` / `HebrewYearFormatter` | Pure date/window/path/identity helpers and Hebrew-letter year formatting shared by production code and tests. |
 
 The application targets SDK 35 and requires API 26 or later. Java 17 is used for compilation. AndroidX WorkManager, DocumentFile and jsoup are the application dependencies.
+
+`MainActivity` places the WebView inside a native `FrameLayout` that owns system-bar and display-cutout padding. The child is measured within the remaining safe area, including Android 15 edge-to-edge windows; HTML fixed navigation does not depend on WebView padding. Configuration changes reapply insets and Android font scaling. The parent, WebView and system bars use the selected appearance colors.
 
 ## Session lifecycle and scheduling
 

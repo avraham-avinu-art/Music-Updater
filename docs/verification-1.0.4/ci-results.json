@@ -1,0 +1,299 @@
+{
+  "date": "2026-11-30",
+  "run": 46415983256,
+  "runUrl": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46415983256",
+  "sourceCommit": "e7778f591773e411a47c60c6a4934e0b55b64927",
+  "status": "PASS",
+  "jobs": [
+    {
+      "id": 141838673367,
+      "name": "verify-and-build",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141839443527,
+      "name": "Gesher on Windows",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141839443568,
+      "name": "Android 30 update and storage",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141839443575,
+      "name": "Android 35 actual update pipeline",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15377775106,
+      "name": "Music-Updater-APK",
+      "bytes": 491524,
+      "sha256": "e67cb0fff4daca3439f25b2347129de5925a99b4b8aa4a13c47c80463e77829a",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46415983256/artifacts/15377775106"
+    },
+    {
+      "id": 15377680998,
+      "name": "Android-35-Update-Verification",
+      "bytes": 2112486,
+      "sha256": "b2bcd866203bf335e0e0caaabaa688c3a36177ef7e26fb071917665d2389becd",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46415983256/artifacts/15377680998"
+    },
+    {
+      "id": 15377065831,
+      "name": "verification-reports",
+      "bytes": 59119,
+      "sha256": "eb5b419064073e02b49159c896d64e746e7e89032267f14f5620b77119278821",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46415983256/artifacts/15377065831"
+    },
+    {
+      "id": 15376501960,
+      "name": "Gesher-Windows-Verification",
+      "bytes": 1035230,
+      "sha256": "cf8696af796b8877532825a7a4260c27e1a9e41166c408d58a4d7107adbb3815",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46415983256/artifacts/15376501960"
+    },
+    {
+      "id": 15376297506,
+      "name": "Android-Native-Verification",
+      "bytes": 2221054,
+      "sha256": "54869348c5e06c93a2ef6d81eda75f31dcf1ce9e610965fbf0616c83810edfe1",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46415983256/artifacts/15376297506"
+    }
+  ],
+  "checks": {
+    "jvm": {
+      "tests": 283,
+      "failures": 0,
+      "ignored": 0
+    },
+    "uiState": {
+      "tests": 55,
+      "pass": 55,
+      "fail": 0
+    },
+    "ciDebugLint": {
+      "errors": 0,
+      "warnings": 21
+    },
+    "android30": {
+      "sdk": 30,
+      "uiFlowPassed": 1,
+      "freshProcessRevocationPassed": 1,
+      "storageAndCalendarPassed": 29,
+      "sqlitePassed": 25,
+      "catalogPolicyAndMigrationPassed": 9,
+      "acousticFingerprintPassed": 4,
+      "duplicateIntegrationPassed": 3,
+      "audioOnlyContainerPassed": 1,
+      "actualUpdatePipelinePassed": 10,
+      "totalPassed": 83,
+      "runnerReportedIgnored": 0,
+      "platformExcludedApi29OrEarlier": 1,
+      "note": "The legacy permission-denial case has maxSdkVersion29; all applicable cases must pass."
+    },
+    "android35": {
+      "sdk": 35,
+      "actualUpdatePipelinePassed": 10,
+      "acousticFingerprintPassed": 4,
+      "duplicateIntegrationPassed": 3,
+      "audioOnlyContainerPassed": 1,
+      "totalPassed": 18,
+      "runnerReportedIgnored": 0,
+      "notificationPermission": "Granted to this disposable test installation by the host",
+      "scope": "Real foreground/WorkManager updates, duplicate decisions/journal retries, technical/network separation, native WAV/AAC decoding and audio-only validation; original synthetic media only"
+    },
+    "historicalDuplicateScenario": {
+      "status": "PASS",
+      "scenario": "durable-download-history-and-explicit-override",
+      "libraryResetBeforeHistoryCheck": true,
+      "allGeneratedCopiesDeleted": true,
+      "newProviderIdStillDeduplicated": true,
+      "historyAutomaticAudioRequests": 0,
+      "explicitNativeHistoryRetrySaved": true,
+      "existingEvidenceKind": "history",
+      "noCurrentFilePath": true
+    },
+    "nativeInsets": {
+      "android30": {
+        "ready": true,
+        "safe": true,
+        "sdk": 30,
+        "basis": "Actual screen coordinates and systemBars/displayCutout insets of the Activity window",
+        "window": {
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 1440
+        },
+        "webView": {
+          "x": 0,
+          "y": 60,
+          "width": 720,
+          "height": 1284
+        },
+        "insets": {
+          "left": 0,
+          "top": 60,
+          "right": 0,
+          "bottom": 96
+        },
+        "status": "PASS"
+      },
+      "android35": {
+        "ready": true,
+        "safe": true,
+        "sdk": 35,
+        "basis": "Actual screen coordinates and systemBars/displayCutout insets of the Activity window",
+        "window": {
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 1440
+        },
+        "webView": {
+          "x": 0,
+          "y": 48,
+          "width": 720,
+          "height": 1344
+        },
+        "insets": {
+          "left": 0,
+          "top": 48,
+          "right": 0,
+          "bottom": 48
+        },
+        "status": "PASS"
+      }
+    },
+    "gesher": {
+      "runtime": "Gesher 0.3.0 portable",
+      "status": "PASS",
+      "productionMode": "signed-release",
+      "productionSha256": "db30e80360bfa9f2f5bf2eecd10534eeb360555aeb894a78aa063d5d56ba6ed5",
+      "installedProductionSha256": "db30e80360bfa9f2f5bf2eecd10534eeb360555aeb894a78aa063d5d56ba6ed5",
+      "productionSize": 526218,
+      "productionVersionName": "1.0.4",
+      "productionVersionCode": 5,
+      "productionSignerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+      "productionSourceFingerprint": {
+        "algorithm": "sha256-path-nul-sha256-v1",
+        "sha256": "14c480011a9945ed25f16fb28fc226f592f41156bea0720c25d0319c1bb413a8",
+        "fileCount": 70
+      },
+      "checks": [
+        "downloaded_production_apk_matches_verified_hash_size_and_source_record",
+        "official_runtime_archive_hash_and_size",
+        "production_apk_local_copy_matches_verified_sha256",
+        "installed_production_apk_matches_the_exact_verified_bytes",
+        "signed_release_admitted_by_gesher_signature_verifier",
+        "production_apk_launches_and_draws_real_windows_window",
+        "production_webview_accepts_settings_navigation",
+        "production_resize_360px_owned_window_and_five_visible_navigation_targets_ready",
+        "production_theme_dark_360px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_light_360px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_dim_360px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_360px_keyboard_select_and_escape_cancellation",
+        "production_search_360px_name_and_date_forms_five_navigation_targets_and_bounds",
+        "production_activity_journal_360px_distinct_duplicate_failure_and_filter_views",
+        "production_resize_800px_owned_window_and_five_visible_navigation_targets_ready",
+        "production_theme_dark_800px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_light_800px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_dim_800px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_800px_keyboard_select_and_escape_cancellation",
+        "production_search_800px_name_and_date_forms_five_navigation_targets_and_bounds",
+        "production_activity_journal_800px_distinct_duplicate_failure_and_filter_views",
+        "production_webview_receives_gesher_platform_snapshot",
+        "production_folder_button_opens_real_windows_dialog",
+        "real_windows_folder_dialog_cancel_preserves_destination",
+        "native_windows_tree_grant_save_collision_index_and_copy_cancel",
+        "actual_manual_scheduler_tls_progress_saved_wav_and_duplicate_prevention",
+        "runtime_committed_exact_persisted_read_write_tree_grant",
+        "persisted_tree_files_hashes_settings_and_database_after_runtime_restart",
+        "only_generated_fixture_files_removed_after_verification"
+      ],
+      "storageScope": "Same-volume Windows folder; Gesher 0.3.0 previously rejected the cross-drive fixture before granting a tree URI.",
+      "signaturePolicyScope": "Pinned Gesher 0.3.0 exposes signature-integrity checking, but no documented deny-debug-certificate policy. The production release must retain the permanent certificate and be non-debuggable; no runtime verification policy is weakened.",
+      "compatibilityTransfer": {
+        "status": "PASS",
+        "dispatch": "Scheduler.enqueue from visible CompatibilityActivity",
+        "catalogRequests": 2,
+        "audioRequests": 1,
+        "audioBytesWritten": 160044,
+        "expectedAudioBytes": 160044,
+        "lastAttempt": 1796040752724,
+        "lastSync": 1796040752851,
+        "hostnameVerificationRetained": true,
+        "verifiedReadback": true,
+        "secondRunAvoidsDuplicate": true,
+        "interruptedStagingRecovered": true,
+        "unrelatedCacheFileRetained": true
+      },
+      "fullRuntimeRestart": true
+    }
+  },
+  "release": {
+    "packageName": "com.musicupdater.app",
+    "versionCode": 5,
+    "versionName": "1.0.4",
+    "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+    "signerCertificateDN": "CN=Music Updater, O=Music Updater",
+    "debuggable": false,
+    "verifiedV2": true,
+    "verifiedV3": false,
+    "mode": "signed-release",
+    "apkPath": "releases/1.0.4/Music-Updater-1.0.4.apk",
+    "apkSha256": "db30e80360bfa9f2f5bf2eecd10534eeb360555aeb894a78aa063d5d56ba6ed5",
+    "apkSize": 526218,
+    "sourceFingerprint": {
+      "algorithm": "sha256-path-nul-sha256-v1",
+      "sha256": "14c480011a9945ed25f16fb28fc226f592f41156bea0720c25d0319c1bb413a8",
+      "fileCount": 70
+    }
+  },
+  "officialDistribution": {
+    "run": 46415983256,
+    "artifactId": 15377775106,
+    "artifactZipSha256": "e67cb0fff4daca3439f25b2347129de5925a99b4b8aa4a13c47c80463e77829a",
+    "apkSha256": "db30e80360bfa9f2f5bf2eecd10534eeb360555aeb894a78aa063d5d56ba6ed5",
+    "apkSize": 526218,
+    "exactDeliveryBytes": true,
+    "releaseVerification": {
+      "packageName": "com.musicupdater.app",
+      "versionCode": 5,
+      "versionName": "1.0.4",
+      "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+      "signerCertificateDN": "CN=Music Updater, O=Music Updater",
+      "debuggable": false,
+      "verifiedV2": true,
+      "verifiedV3": false,
+      "mode": "signed-release",
+      "apkPath": "releases/1.0.4/Music-Updater-1.0.4.apk",
+      "apkSha256": "db30e80360bfa9f2f5bf2eecd10534eeb360555aeb894a78aa063d5d56ba6ed5",
+      "apkSize": 526218,
+      "sourceFingerprint": {
+        "algorithm": "sha256-path-nul-sha256-v1",
+        "sha256": "14c480011a9945ed25f16fb28fc226f592f41156bea0720c25d0319c1bb413a8",
+        "fileCount": 70
+      }
+    }
+  },
+  "scope": {
+    "android": "Actual platform instrumentation of the production debug source; synthetic audio, real codecs, SQLite, permissions, SAF and local HTTPS.",
+    "windowsProduction": "Exact permanent-signed distributed release installed and launched; actual UI, narrow/wide themes, Search forms, journal categories and native Windows chooser.",
+    "windowsTransfer": "Separate compatibility application using the same production core; real local HTTPS, generated WAV, same-volume SAF and full runtime restart.",
+    "visualEvidence": "Actual committed frames: native Home, populated comparison, scrolled decision buttons and journal at fontScale1.3; Windows production views at360 and800 pixels. Fresh Windows journals are empty.",
+    "notExecuted": [
+      "physical removable SD/USB hardware",
+      "arbitrary cross-drive Windows folders",
+      "full live third-party music transfers",
+      "all manufacturer background policies"
+    ]
+  }
+}
