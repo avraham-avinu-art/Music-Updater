@@ -357,7 +357,8 @@ function Invoke-DialogButton($Dialog, [int] $Id) {
 function Select-FixtureFolder($Dialog) {
     $window = [IntPtr]$Dialog.Handle
     $null = [MusicUpdaterSmokeWindow]::SetForegroundWindow($window)
-    $Dialog.Element.SetFocus()
+    # The common-dialog root need not be a focusable UIA element. Keyboard
+    # input is allowed only after native foreground ownership is verified.
     Start-Sleep -Milliseconds 300
     if ([MusicUpdaterSmokeWindow]::GetForegroundWindow() -ne $window) {
         throw 'The owned folder dialog could not receive keyboard focus; refusing to type into another window.'
