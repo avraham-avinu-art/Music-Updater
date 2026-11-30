@@ -468,16 +468,33 @@ try {
     $dialog = Find-Dialog $fixtureWindow
     Select-FixtureFolder $dialog
     $stage1 = Wait-Report 'stage1_pass'
+    if ($stage1.manualUpdate.status -ne 'PASS' -or
+        $stage1.manualUpdate.catalogRequests -ne 2 -or
+        $stage1.manualUpdate.audioRequests -ne 1 -or
+        $stage1.manualUpdate.audioBytesWritten -ne $stage1.manualUpdate.expectedAudioBytes -or
+        -not $stage1.manualUpdate.verifiedReadback -or
+        -not $stage1.manualUpdate.secondRunAvoidsDuplicate -or
+        -not $stage1.manualUpdate.hostnameVerificationRetained -or
+        -not $stage1.manualUpdate.interruptedStagingRecovered -or
+        -not $stage1.manualUpdate.unrelatedCacheFileRetained -or
+        $stage1.manualUpdate.lastAttempt -le 0 -or $stage1.manualUpdate.lastSync -le 0) {
+        throw 'The real Scheduler/manual-service/TLS/download/save verification did not pass.'
+    }
     $summary.stage1 = $stage1
     $fixtureWindow = Find-AppWindow 'com.musicupdater.app.compat'
     $null = Capture-Window $fixtureWindow 'fixture-stage1'
     Passed 'native_windows_tree_grant_save_collision_index_and_copy_cancel'
+    Passed 'actual_manual_scheduler_tls_progress_saved_wav_and_duplicate_prevention'
     Wait-DurableTreeGrant $stage1.treeUri
     Invoke-Gesher @('shutdown') 'fixture-between-stages-shutdown' 60
     $firstLaunch.Dispose()
 
     $secondLaunch = Start-Gesher @('launch', 'com.musicupdater.app.compat', '--activity', 'com.musicupdater.app.CompatibilityActivity', '--ez', 'verify', 'true', '--window', '--detach') 'fixture-stage2-launch'
     $stage2 = Wait-Report 'stage2_pass'
+    if ($stage2.checks -notcontains 'manual_update_timestamp_survives_runtime_restart' -or
+        $stage2.manualUpdate.lastSync -ne $stage1.manualUpdate.lastSync) {
+        throw 'The completed manual-update timestamp did not survive runtime restart.'
+    }
     $summary.stage2 = $stage2
     $fixtureWindow = Find-AppWindow 'com.musicupdater.app.compat'
     $null = Capture-Window $fixtureWindow 'fixture-stage2'

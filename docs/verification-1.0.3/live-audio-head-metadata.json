@@ -1,0 +1,34 @@
+{
+  "observedAtUtc": "2026-11-30T06:32:41.022590+00:00",
+  "scope": "Two dated audio routes, HEAD only, validated HTTPS redirects, no retries",
+  "audioGetRequests": 0,
+  "audioBodyBytesRead": 0,
+  "providers": [
+    {
+      "provider": "nigun",
+      "method": "HEAD",
+      "audioBodyBytesRead": 0,
+      "selection": "First dated entry from the current production parser",
+      "finalHost": "nigun.pages.dev",
+      "status": 200,
+      "mime": "audio/mpeg",
+      "contentLength": 12316256,
+      "redirectsFollowed": 0,
+      "elapsedSeconds": 3.53,
+      "inference": "HEAD route is reachable; successful audio transfer and media decoding remain untested."
+    },
+    {
+      "provider": "news",
+      "method": "HEAD",
+      "audioBodyBytesRead": 0,
+      "selection": "First dated entry from the current production parser",
+      "finalHost": "ia801400.us.archive.org",
+      "status": 200,
+      "mime": "audio/mpeg",
+      "contentLength": 9092487,
+      "redirectsFollowed": 1,
+      "elapsedSeconds": 8.98,
+      "inference": "HEAD route is reachable; successful audio transfer and media decoding remain untested."
+    }
+  ]
+}

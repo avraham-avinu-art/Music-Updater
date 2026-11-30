@@ -5,43 +5,67 @@ import androidx.work.BackoffPolicy;
 import androidx.work.Constraints;
 import androidx.work.Data;
 import androidx.work.ExistingPeriodicWorkPolicy;
-import androidx.work.ExistingWorkPolicy;
-import androidx.work.NetworkType;
-import androidx.work.OneTimeWorkRequest;
+import androidx.work.Operation;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import java.util.concurrent.TimeUnit;
 
+/** Automatic scheduling is deferrable; an explicit user action starts a service now. */
 public final class Scheduler {
     static final String PERIODIC = "automatic-music-update", MANUAL = "manual-music-update";
     private Scheduler() {}
-    static Constraints constraints(AppSettings s, boolean indexOnly) {
-        Constraints.Builder b = new Constraints.Builder().setRequiresStorageNotLow(true);
-        if (!indexOnly) b.setRequiredNetworkType(s.wifiOnly ? NetworkType.UNMETERED : NetworkType.CONNECTED).setRequiresCharging(s.chargingOnly);
-        return b.build();
+    static Constraints constraints(AppSettings settings, boolean indexOnly) {
+        Constraints.Builder builder = new Constraints.Builder().setRequiresStorageNotLow(true);
+        if (!indexOnly) builder.setRequiresCharging(settings.chargingOnly);
+        // The shared session checks the actual route/cost and user policy. A
+        // failed system Internet-validation probe must not strand reachable
+        // sources in WorkManager's CONNECTED constraint indefinitely.
+        return builder.build();
     }
     public static void configure(Context context) {
-        AppSettings s = AppSettings.load(context); WorkManager manager = WorkManager.getInstance(context);
-        if (!s.autoEnabled || s.treeUri.isEmpty()) { manager.cancelUniqueWork(PERIODIC); return; }
-        PeriodicWorkRequest work = new PeriodicWorkRequest.Builder(SyncWorker.class, 15, TimeUnit.MINUTES)
-                .setConstraints(constraints(s, false)).setInputData(new Data.Builder().putString("mode", "auto").build())
-                .setInitialDelay(1, TimeUnit.MINUTES).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
-                .addTag("music-update").build();
-        manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, work);
+        Context app = context.getApplicationContext();
+        AppSettings settings = AppSettings.load(app);
+        try {
+            WorkManager manager = WorkManager.getInstance(app);
+            if (!settings.autoEnabled || settings.treeUri.isEmpty()) {
+                manager.cancelUniqueWork(PERIODIC);
+                Store.get(app).state("schedulerError", "");
+                return;
+            }
+            PeriodicWorkRequest work = new PeriodicWorkRequest.Builder(SyncWorker.class, 15, TimeUnit.MINUTES)
+                    .setConstraints(constraints(settings, false))
+                    .setInputData(new Data.Builder().putString("mode", "auto").build())
+                    .setInitialDelay(1, TimeUnit.MINUTES)
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+                    .addTag("music-update").build();
+            Operation operation = manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, work);
+            operation.getResult().addListener(() -> {
+                try { operation.getResult().get(); Store.get(app).state("schedulerError", ""); }
+                catch (Exception failure) { schedulingFailed(app, failure); }
+            }, Runnable::run);
+        } catch (RuntimeException failure) { schedulingFailed(app, failure); }
+    }
+    private static void schedulingFailed(Context context, Exception failure) {
+        android.util.Log.w("MusicUpdater", "Automatic update scheduling failed", failure);
+        Store.get(context).state("schedulerError", "לא הצלחנו להפעיל עדכון אוטומטי. אפשר לשמור שוב את ההגדרות או ללחוץ על עדכון עכשיו");
+    }
+    /** Remove legacy pending manual WorkManager requests after upgrading. */
+    static void cancelLegacyManual(Context context) {
+        try { WorkManager.getInstance(context).cancelUniqueWork(MANUAL); }
+        catch (RuntimeException unavailable) { android.util.Log.w("MusicUpdater", "Legacy request cleanup unavailable", unavailable); }
     }
     public static void enqueue(Context context, String mode, String id) {
-        AppSettings s = AppSettings.load(context);
-        OneTimeWorkRequest work = new OneTimeWorkRequest.Builder(SyncWorker.class)
-                .setConstraints(constraints(s, "index".equals(mode)))
-                .setInputData(new Data.Builder().putString("mode", mode).putString("songId", id).build())
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES).addTag("music-update").build();
-        WorkManager.getInstance(context).enqueueUniqueWork(MANUAL, ExistingWorkPolicy.KEEP, work);
+        if (!java.util.Arrays.asList("sync", "refresh", "download", "index").contains(mode))
+            throw new IllegalArgumentException("פעולת העדכון אינה תקינה");
+        if (!ManualUpdateService.start(context, mode, id))
+            throw new IllegalStateException("כבר יש עדכון פעיל. אפשר להמתין לסיום או לעצור אותו");
     }
     public static void stop(Context context) {
         App.CANCEL_GENERATION.incrementAndGet();
         NetClient.cancelActive();
-        WorkManager.getInstance(context).cancelUniqueWork(MANUAL);
-        // Automatic work observes the generation too; its next scheduled run remains enabled.
-        if (!App.running) Store.get(context).state("sync", "{\"running\":false,\"phase\":\"stopped\",\"message\":\"העדכון נעצר\",\"progress\":0,\"done\":0,\"total\":0}");
+        ManualUpdateService.cancel(context);
+        cancelLegacyManual(context);
+        // Automatic work observes the generation too; its later scheduled run remains enabled.
+        if (!App.running) SyncSession.writeState(context, "stopped", "העדכון נעצר", 0, false, 0, 0);
     }
 }

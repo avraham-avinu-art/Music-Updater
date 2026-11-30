@@ -278,6 +278,133 @@ public final class StoreInstrumentedTest {
         assertTrue(store.candidates(settings, "before").isEmpty());
     }
 
+    @Test public void chosenDateRangeRanksEligibleRowsBeforeTheSnapshotLimit() throws Exception {
+        AppSettings settings = onlySource("nigun");
+        settings.dateMode = "range"; settings.dateFrom = "2020-01-01"; settings.dateTo = "2020-01-31";
+        settings.includeUndated = false;
+        List<Song> rows = new ArrayList<>();
+        long newer = CoreRules.startOfDay("2026-11-01", ZoneId.systemDefault());
+        for (int i = 0; i < 1510; i++) rows.add(song("newer-excluded-" + i, "nigun", newer + i));
+        rows.add(song("requested-old-month", "nigun", CoreRules.startOfDay("2020-01-15", ZoneId.systemDefault())));
+        store.merge(rows);
+
+        Store.SongPage page = store.songPage(false, settings, "");
+        assertEquals(1500, page.rows.length());
+        assertEquals("requested-old-month", page.rows.getJSONObject(0).getString("id"));
+        assertEquals("new", page.rows.getJSONObject(0).getString("status"));
+        assertEquals("excluded", page.rows.getJSONObject(1).getString("status"));
+        assertEquals(1511, page.info.getInt("total"));
+        assertEquals(1500, page.info.getInt("returned"));
+        assertTrue(page.info.getBoolean("truncated"));
+    }
+
+    @Test public void newEligibleSongsAreNotHiddenBehindPreviouslySavedRows() throws Exception {
+        AppSettings settings = onlySource("nigun");
+        long now = System.currentTimeMillis();
+        List<Song> rows = new ArrayList<>();
+        for (int i = 0; i < 1510; i++) rows.add(song("saved-catalog-" + i, "nigun", now + i));
+        rows.add(song("unsaved-older-song", "nigun", now - TimeUnit.DAYS.toMillis(7)));
+        store.merge(rows);
+        // Fixture setup only: no real files or delivered identities are involved.
+        store.getWritableDatabase().execSQL("UPDATE songs SET status='downloaded' WHERE id LIKE 'saved-catalog-%'");
+
+        Store.SongPage page = store.songPage(false, settings, "");
+        assertEquals("unsaved-older-song", page.rows.getJSONObject(0).getString("id"));
+        assertEquals("", page.rows.getJSONObject(0).getString("downloadBlockedReason"));
+        assertFalse(page.rows.getJSONObject(1).getString("downloadBlockedReason").isEmpty());
+    }
+
+    @Test public void fullCatalogSearchFindsOlderRowsAndCountsMatchesBeforeTheLimit() throws Exception {
+        AppSettings settings = onlySource("nigun");
+        List<Song> rows = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 1510; i++) rows.add(song("search-noise-" + i, "nigun", now + i));
+        Song older = song("older-search-result", "nigun", now - TimeUnit.DAYS.toMillis(400));
+        older.title = "Unique recording"; older.artist = "אַבְג"; older.album = "Special Album";
+        rows.add(older); store.merge(rows);
+        assertFalse(jsonIds(store.songList(false, settings)).contains(older.id));
+
+        Store.SongPage artist = store.songPage(false, settings, "  אבג  ");
+        assertEquals("  אבג  ", artist.info.getString("query"));
+        assertEquals(1, artist.info.getInt("total"));
+        assertEquals(older.id, artist.rows.getJSONObject(0).getString("id"));
+        assertEquals("excluded", artist.rows.getJSONObject(0).getString("status"));
+        assertFalse(artist.info.getBoolean("truncated"));
+        assertEquals(older.id, store.songPage(false, settings, "special album").rows.getJSONObject(0).getString("id"));
+
+        Store.SongPage broad = store.songPage(false, settings, "fixture search-noise");
+        assertEquals(1510, broad.info.getInt("total"));
+        assertEquals(1500, broad.rows.length());
+        assertTrue(broad.info.getBoolean("truncated"));
+    }
+
+    @Test public void fullHistorySearchIncludesOlderEntriesFromDisabledSources() throws Exception {
+        AppSettings settings = onlySource("nigun");
+        long now = System.currentTimeMillis();
+        List<Song> rows = new ArrayList<>();
+        for (int i = 0; i < 1510; i++) rows.add(song("history-noise-" + i, "nigun", now + i));
+        Song older = song("history-needle", "drive", now - TimeUnit.DAYS.toMillis(400));
+        older.title = "Archived needle";
+        rows.add(older); store.merge(rows);
+        store.getWritableDatabase().execSQL("UPDATE songs SET status='downloaded',downloaded_at=? WHERE id LIKE 'history-noise-%'", new Object[]{now + 1000000});
+        store.complete(older, "content://test/history-needle", false);
+
+        assertFalse(jsonIds(store.songList(true, settings)).contains(older.id));
+        Store.SongPage result = store.songPage(true, settings, "archived needle");
+        assertEquals(1, result.info.getInt("total"));
+        assertEquals(older.id, result.rows.getJSONObject(0).getString("id"));
+        assertEquals("content://test/history-needle", result.rows.getJSONObject(0).getString("localUri"));
+    }
+
+    @Test public void selectedDownloadsAndHistoryExplainUnavailableRows() throws Exception {
+        AppSettings settings = onlySource("drive");
+        Song cached = song("cached-reason", "drive", 0);
+        cached.resourceKey = "must-not-reach-the-ui";
+        store.merge(Collections.singletonList(cached));
+        assertEquals("", store.selectedDownloadBlockedReason(cached.id, settings));
+        settings.driveEnabled = false;
+        assertTrue(store.selectedDownloadBlockedReason(cached.id, settings).contains("כבוי"));
+        settings.driveEnabled = true;
+        store.status(cached.id, "error", "Fixture error");
+        store.invalidateDriveCatalog();
+        assertTrue(store.selectedDownloadBlockedReason(cached.id, settings).contains("קטלוג הפעיל"));
+        JSONObject historical = store.songList(true, settings).getJSONObject(0);
+        assertTrue(historical.getString("downloadBlockedReason").contains("קטלוג הפעיל"));
+        assertFalse(historical.has("url"));
+        assertFalse(historical.has("resourceKey"));
+
+        store.merge(Collections.singletonList(cached));
+        store.status(cached.id, "downloading", "");
+        assertTrue(store.selectedDownloadBlockedReason(cached.id, settings).contains("בתהליך הורדה"));
+        store.recoverInterrupted();
+        assertEquals("", store.selectedDownloadBlockedReason(cached.id, settings));
+        store.complete(cached, "content://test/saved-reason", false);
+        assertTrue(store.selectedDownloadBlockedReason(cached.id, settings).contains("כשמור"));
+        assertTrue(store.selectedDownloadBlockedReason("missing-row", settings).contains("לא נמצא"));
+    }
+
+    @Test public void repeatedSearchNeverReusesStaleCatalogOrActionState() throws Exception {
+        AppSettings settings = onlySource("drive");
+        Song value = song("cache-refresh", "drive", 0); value.title = "Search target";
+        store.merge(Collections.singletonList(value));
+        assertEquals("", store.songPage(false, settings, "search target").rows.getJSONObject(0).getString("downloadBlockedReason"));
+        store.status(value.id, "downloading", "");
+        assertTrue(store.songPage(false, settings, "search target").rows.getJSONObject(0).getString("downloadBlockedReason").contains("בתהליך הורדה"));
+        store.recoverInterrupted();
+        assertEquals("", store.songPage(false, settings, "search target").rows.getJSONObject(0).getString("downloadBlockedReason"));
+
+        value.title = "Renamed result";
+        store.merge(Collections.singletonList(value));
+        assertEquals(0, store.songPage(false, settings, "search target").info.getInt("total"));
+        assertEquals(1, store.songPage(false, settings, "renamed result").info.getInt("total"));
+        store.invalidateDriveCatalog();
+        assertEquals(0, store.songPage(false, settings, "renamed result").rows.length());
+        store.merge(Collections.singletonList(value));
+        assertEquals(1, store.songPage(false, settings, "renamed result").rows.length());
+        settings.driveEnabled = false;
+        assertEquals(0, store.songPage(false, settings, "renamed result").rows.length());
+    }
+
     private static Store newStore(Context context) throws Exception {
         Constructor<Store> constructor = Store.class.getDeclaredConstructor(Context.class);
         constructor.setAccessible(true);

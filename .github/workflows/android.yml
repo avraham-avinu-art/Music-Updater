@@ -31,14 +31,19 @@ jobs:
       - name: Install pinned Android SDK
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify UI state and settings contracts
+        run: node --test scripts/test-ui-state.cjs
       - name: Verify and assemble installable development APK
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleCompatibility
       - name: Name installable APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Music-Updater-1.0.2.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Music-Updater-1.0.3.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Music-Updater-APK
-          path: Music-Updater-1.0.2.apk
+          path: Music-Updater-1.0.3.apk
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v4
@@ -93,7 +98,7 @@ jobs:
         shell: powershell
         run: >-
           ./scripts/test-gesher.ps1
-          -ProductionApk qa-apks/production/Music-Updater-1.0.2.apk
+          -ProductionApk qa-apks/production/Music-Updater-1.0.3.apk
           -CompatibilityApk qa-apks/compatibility/app-compatibility.apk
           -EvidenceDirectory evidence/gesher
       - uses: actions/upload-artifact@v4
@@ -105,7 +110,7 @@ jobs:
           retention-days: 30
 
   android-native:
-    name: Android 30 native storage
+    name: Android 30 update and storage
     needs: verify-and-build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -129,7 +134,7 @@ jobs:
         run: |
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
-      - name: Verify real Android permissions, folders and storage
+      - name: Verify real Android updates, permissions and storage
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -145,5 +150,49 @@ jobs:
         with:
           name: Android-Native-Verification
           path: evidence/android
+          if-no-files-found: warn
+          retention-days: 30
+
+  android-modern:
+    name: Android 35 actual update pipeline
+    needs: verify-and-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Music-Updater-APK
+          path: qa-apks/production
+      - uses: actions/download-artifact@v4
+        with:
+          name: Android-Instrumentation-APK
+          path: qa-apks/tests
+      - name: Enable hardware virtualization on the disposable runner
+        run: |
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+      - name: Verify modern foreground service and actual update completion
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 300
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -memory 3072 -cores 2 -accel on -camera-back none -camera-front none
+          script: bash scripts/test-android-modern.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-35-Update-Verification
+          path: evidence/android35
           if-no-files-found: warn
           retention-days: 30

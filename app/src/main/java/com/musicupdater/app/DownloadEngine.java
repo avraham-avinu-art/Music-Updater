@@ -1,8 +1,6 @@
 package com.musicupdater.app;
 
 import android.content.Context;
-import android.net.ConnectivityManager;
-import android.net.NetworkCapabilities;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -15,6 +13,7 @@ import java.util.function.BooleanSupplier;
 
 public final class DownloadEngine {
     public interface Progress { void update(long received, long total); }
+    public static final class ConditionsException extends IOException { public ConditionsException(String message) { super(message); } }
     public static final class QuotaException extends IOException { public QuotaException(String message) { super(message); } }
     public static final class WindowException extends IOException { public WindowException() { super("שעות העדכון הסתיימו. ההורדה תמשיך בזמן העדכון הבא"); } }
     private final Context ctx; private final Store store; private final AppSettings settings;
@@ -24,16 +23,22 @@ public final class DownloadEngine {
         this.ctx = ctx; this.store = store; this.settings = settings; this.cancelled = cancelled; this.scheduled = scheduled;
     }
     public void abort() { HttpURLConnection c = active; if (c != null) c.disconnect(); }
+    /** Called only while SYNC_LOCK is held, before a new transfer can exist. */
+    static void cleanInterrupted(Context context) {
+        File directory = new File(context.getCacheDir(), "staging");
+        File[] files = directory.listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            String name = file.getName();
+            if (file.isFile() && name.startsWith("download-") && name.endsWith(".part") && !file.delete())
+                android.util.Log.w("MusicUpdater", "Could not remove an interrupted temporary download");
+        }
+    }
     private void check() throws Exception {
         if (cancelled.getAsBoolean()) throw new InterruptedException("ההורדה נעצרה");
         if (scheduled && !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd)) throw new WindowException();
-        ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
-        NetworkCapabilities caps = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
-        if (caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) throw new IOException("אין חיבור לאינטרנט");
-        if (!CoreRules.networkAllowed(settings.wifiOnly, true,
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI), caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)))
-            throw new IOException("ממתין לחיבור Wi-Fi או כבל רשת שאינו מוגבל בנפח");
+        String blocked = UpdateConditions.blockedReason(ctx, settings, false);
+        if (!blocked.isEmpty()) throw new ConditionsException(blocked);
     }
     public File download(Song song, Progress progress) throws Exception {
         check(); File dir = new File(ctx.getCacheDir(), "staging");

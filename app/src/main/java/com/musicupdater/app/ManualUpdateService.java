@@ -1,0 +1,288 @@
+package com.musicupdater.app;
+
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.util.Log;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
+/** Immediately runs a visible user request, independently of background job admission. */
+public final class ManualUpdateService extends Service {
+    private static final String TAG = "MusicUpdater";
+    private static final String ACTION_RUN = "com.musicupdater.app.RUN_MANUAL_UPDATE";
+    private static final String ACTION_STOP = "com.musicupdater.app.STOP_MANUAL_UPDATE";
+    private static final String EXTRA_TOKEN = "requestToken";
+    private static final int NOTIFICATION_ID = 43;
+    private static final Object REQUESTS = new Object();
+    private static final ScheduledExecutorService STARTUP_TIMER =
+            Executors.newSingleThreadScheduledExecutor(task -> {
+                Thread thread = new Thread(task, "manual-update-startup");
+                thread.setDaemon(true);
+                return thread;
+            });
+    private static long nextToken;
+    private static Request requested;
+
+    private static final class Request {
+        final long token, generation;
+        final String mode, songId;
+        volatile boolean cancelled, started;
+        volatile int startId;
+        volatile ManualUpdateService service;
+        volatile SyncSession session;
+        volatile Future<?> task;
+        volatile PowerManager.WakeLock wakeLock;
+        ScheduledFuture<?> watchdog;
+        Request(long token, String mode, String songId) {
+            this.token = token; this.mode = mode; this.songId = songId;
+            generation = App.CANCEL_GENERATION.get();
+        }
+        boolean cancelled() {
+            return cancelled || generation != App.CANCEL_GENERATION.get()
+                    || Thread.currentThread().isInterrupted();
+        }
+    }
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(task ->
+            new Thread(task, "manual-music-update"));
+    private volatile Request owned;
+
+    /** Call only for an explicit action while an Activity is visible. */
+    public static boolean start(Context context, String mode, String songId) {
+        Context app = context.getApplicationContext();
+        Request request;
+        synchronized (App.SETTINGS_LOCK) {
+            synchronized (REQUESTS) {
+                if (App.running || App.SYNC_LOCK.isLocked() || requested != null) return false;
+                request = new Request(++nextToken, mode, songId == null ? "" : songId);
+                requested = request;
+                request.watchdog = STARTUP_TIMER.schedule(() -> {
+                    synchronized (REQUESTS) {
+                        if (requested != request || request.started) return;
+                        request.cancelled = true;
+                        requested = null;
+                        if (!App.running) SyncSession.startupError(app,
+                                "מערכת ההפעלה לא התחילה את העדכון. אפשר ללחוץ שוב על עדכון עכשיו");
+                    }
+                    abort(request);
+                    ManualUpdateService service = request.service;
+                    if (service != null) service.finish(request);
+                }, 15, TimeUnit.SECONDS);
+            }
+        }
+        try {
+            synchronized (REQUESTS) {
+                if (requested != request || request.cancelled()) return true;
+                // Accepted requests are visible and cancellable immediately.
+                // The watchdog bounds this state if the OS never delivers start.
+                SyncSession.writeState(app, "starting", "מתחיל את העדכון", 0, true, 0, 0);
+            }
+            Intent intent = new Intent(context, ManualUpdateService.class)
+                    .setAction(ACTION_RUN).putExtra(EXTRA_TOKEN, request.token);
+            ComponentName component = context.startForegroundService(intent);
+            if (component == null) throw new IllegalStateException("מערכת ההפעלה לא התחילה את שירות העדכון");
+            return true;
+        } catch (RuntimeException failure) {
+            failStartup(app, request, "לא הצלחנו להתחיל את העדכון. כדאי להשאיר את האפליקציה פתוחה ולנסות שוב");
+            throw failure;
+        }
+    }
+
+    public static boolean isRequested() {
+        synchronized (REQUESTS) { return requested != null; }
+    }
+
+    /** Invalidates pending intents before stopping only this request's session. */
+    public static void cancel(Context context) {
+        Request request;
+        synchronized (REQUESTS) {
+            request = requested;
+            if (request == null) return;
+            request.cancelled = true;
+            requested = null;
+            cancelWatchdog(request);
+        }
+        abort(request);
+        ManualUpdateService service = request.service;
+        if (service != null) service.finish(request);
+        // If Android has not delivered onStartCommand yet, the invalid token
+        // makes that eventual delivery stop without running any session.
+    }
+
+    private static void cancelWatchdog(Request request) {
+        if (request.watchdog != null) request.watchdog.cancel(false);
+    }
+
+    private static void abort(Request request) {
+        request.cancelled = true;
+        SyncSession session = request.session;
+        if (session != null) session.abort();
+        Future<?> task = request.task;
+        if (task != null) task.cancel(true);
+    }
+
+    private static void failStartup(Context context, Request request, String message) {
+        synchronized (REQUESTS) {
+            if (requested == request) {
+                request.cancelled = true;
+                requested = null;
+                cancelWatchdog(request);
+                if (!App.running) SyncSession.startupError(context, message);
+            }
+        }
+        abort(request);
+        ManualUpdateService service = request.service;
+        if (service != null) service.finish(request);
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        long token = intent == null ? 0 : intent.getLongExtra(EXTRA_TOKEN, 0);
+        Request request;
+        synchronized (REQUESTS) {
+            request = requested;
+            if (request == null || request.token != token || request.cancelled()) {
+                // A late old intent must not stop a newer session in this instance.
+                if (owned != null && owned == requested) owned.startId = startId;
+                else stopSelfResult(startId);
+                return START_NOT_STICKY;
+            }
+            request.startId = startId;
+            if (ACTION_STOP.equals(intent.getAction())) {
+                // The request token also prevents an old notification stopping a new run.
+                Scheduler.stop(this);
+                return START_NOT_STICKY;
+            }
+            if (!ACTION_RUN.equals(intent.getAction())) return START_NOT_STICKY;
+            if (request.service != null) return START_NOT_STICKY;
+            request.service = this;
+            owned = request;
+        }
+        try {
+            Notification notification = notification(request, "מתחיל את העדכון", 0);
+            // Promotion happens on the service main thread, before any disk/network work.
+            if (Build.VERSION.SDK_INT >= 29)
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            else startForeground(NOTIFICATION_ID, notification);
+            PowerManager power = getSystemService(PowerManager.class);
+            if (power != null) {
+                PowerManager.WakeLock wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
+                        getPackageName() + ":manual-update");
+                wakeLock.setReferenceCounted(false);
+                wakeLock.acquire(TimeUnit.MINUTES.toMillis(8));
+                request.wakeLock = wakeLock;
+            }
+            request.session = new SyncSession(this, request.mode, request.songId, request::cancelled,
+                    (message, progress) -> updateNotification(request, message, progress));
+            request.task = worker.submit(() -> {
+                try {
+                    synchronized (REQUESTS) {
+                        if (requested != request || request.cancelled()) return;
+                        request.started = true;
+                        cancelWatchdog(request);
+                    }
+                    request.session.run();
+                } catch (RuntimeException failure) {
+                    Log.e(TAG, "Manual update failed outside the update session", failure);
+                    synchronized (REQUESTS) {
+                        if (requested == request && !request.cancelled() && !App.running)
+                            SyncSession.startupError(this, SyncSession.friendly(failure));
+                    }
+                } finally { finish(request); }
+            });
+            // Cancellation can race promotion/submission, before these handles exist.
+            if (request.cancelled()) { abort(request); finish(request); }
+        } catch (RuntimeException failure) {
+            Log.e(TAG, "Manual foreground update could not start", failure);
+            failStartup(this, request, "לא הצלחנו להפעיל את שירות העדכון. כדאי להשאיר את האפליקציה פתוחה ולנסות שוב");
+        }
+        return START_NOT_STICKY;
+    }
+
+    private void updateNotification(Request request, String message, int progress) {
+        if (request.cancelled() || owned != request) return;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) manager.notify(NOTIFICATION_ID, notification(request, message, progress));
+    }
+
+    private Notification notification(Request request, String message, int progress) {
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent stop = new Intent(this, ManualUpdateService.class).setAction(ACTION_STOP)
+                .setData(Uri.parse("music-updater://manual-update/" + request.token))
+                .putExtra(EXTRA_TOKEN, request.token);
+        PendingIntent cancel = PendingIntent.getService(this, 0, stop,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder builder = new Notification.Builder(this, App.CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification).setContentTitle(getString(R.string.app_name))
+                .setContentText(message).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_PROGRESS)
+                .setProgress(100, Math.max(0, Math.min(100, progress)), progress <= 0)
+                .addAction(new Notification.Action.Builder(R.drawable.ic_notification, "עצירה", cancel).build());
+        if (Build.VERSION.SDK_INT >= 31)
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        return builder.build();
+    }
+
+    private void finish(Request request) {
+        synchronized (REQUESTS) {
+            cancelWatchdog(request);
+            if (requested == request) requested = null;
+        }
+        PowerManager.WakeLock wakeLock = request.wakeLock;
+        request.wakeLock = null;
+        if (wakeLock != null) {
+            try { if (wakeLock.isHeld()) wakeLock.release(); }
+            catch (RuntimeException unavailable) { Log.w(TAG, "Could not release update wake lock", unavailable); }
+        }
+        main.post(() -> {
+            if (owned != request) return;
+            owned = null;
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            // Android compares the latest delivered startId, so old cleanup cannot
+            // stop a newer start command that has already reached this instance.
+            stopSelfResult(request.startId);
+        });
+    }
+
+    @Override public void onTimeout(int startId, int foregroundServiceType) {
+        Request request = owned;
+        if (request != null) {
+            abort(request);
+            finish(request);
+        } else stopSelfResult(startId);
+    }
+
+    @Override public void onDestroy() {
+        Request request = owned;
+        if (request != null) {
+            if (!request.started && !request.cancelled)
+                failStartup(this, request, "שירות העדכון נסגר לפני שהתחיל. אפשר לפתוח את האפליקציה ולנסות שוב");
+            else {
+                abort(request);
+                finish(request);
+            }
+        }
+        worker.shutdownNow();
+        super.onDestroy();
+    }
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+}

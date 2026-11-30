@@ -103,7 +103,7 @@ public final class StorageIntegrationTest {
         settings.folderMode = "hebrew"; Storage storage = new Storage(context, store, settings);
         long a = LocalDate.of(2024,2,15).atTime(12,0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
         long b = LocalDate.of(2024,3,15).atTime(12,0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        assertEquals("5784-06 אדר א", storage.monthFolder(a)); assertEquals("5784-07 אדר ב", storage.monthFolder(b));
+        assertEquals("תשפ״ד-06 אדר א", storage.monthFolder(a)); assertEquals("תשפ״ד-07 אדר ב", storage.monthFolder(b));
         assertEquals("ללא תאריך", storage.monthFolder(0));
     }
 }

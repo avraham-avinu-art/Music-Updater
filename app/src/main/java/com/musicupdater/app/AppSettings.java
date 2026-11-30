@@ -86,6 +86,15 @@ public final class AppSettings {
             throw new java.io.IOException("ההגדרות לא נשמרו. אפשר לנסות שוב");
         }
     }
+    /** Appearance and a destination's display name do not change an active update. */
+    public boolean sameUpdateConfiguration(AppSettings other) {
+        if (other == null) return false;
+        JSONObject current = toJson(), previous = other.toJson();
+        for (String displayOnly : new String[]{"theme", "treeName"}) {
+            current.remove(displayOnly); previous.remove(displayOnly);
+        }
+        return current.toString().equals(previous.toString());
+    }
     public long earliestDate() {
         return CoreRules.startOfDay("range".equals(dateMode) ? dateFrom : LocalDate.now().minusDays(lookbackDays - 1L).toString(), ZoneId.systemDefault());
     }

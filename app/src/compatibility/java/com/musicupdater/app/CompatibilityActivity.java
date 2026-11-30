@@ -27,6 +27,9 @@ import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Windows compatibility fixture, excluded from every production build.
@@ -220,10 +223,48 @@ public final class CompatibilityActivity extends Activity {
                 .put(new JSONObject().put("uri", au).put("sha256", ah.fullSha256).put("song", first.id))
                 .put(new JSONObject().put("uri", bu).put("sha256", bh.fullSha256).put("song", second.id))
                 .put(new JSONObject().put("uri", unindexed.getUri().toString()).put("sha256", ah.fullSha256));
-        JSONObject persisted = new JSONObject().put("tree", uri.toString()).put("files", files).put("checks", checks);
+        JSONObject manual = runRealManualUpdate();
+        files.put(new JSONObject().put("uri", manual.getString("savedUri"))
+                .put("sha256", manual.getString("sha256")).put("song", manual.getString("songId")));
+        JSONObject persisted = new JSONObject().put("tree", uri.toString()).put("files", files).put("checks", checks)
+                .put("manualLastSync", manual.getLong("lastSync"));
         require(state().edit().putString("resume", persisted.toString()).commit(), "restart_fixture_committed");
         a.delete(); b.delete();
         emit("stage1_pass", "PASS", null);
+    }
+
+    private JSONObject runRealManualUpdate() throws Exception {
+        ManualUpdateProbe.Dispatch dispatch = action -> {
+            CountDownLatch complete = new CountDownLatch(1);
+            AtomicReference<Throwable> failure = new AtomicReference<>();
+            main.post(() -> {
+                try {
+                    if ("stop".equals(action)) Scheduler.stop(this);
+                    else Scheduler.enqueue(this, "sync", "");
+                } catch (Throwable error) { failure.set(error); }
+                finally { complete.countDown(); }
+            });
+            if (!complete.await(10, TimeUnit.SECONDS)) throw new AssertionError("Manual dispatch did not reach the Activity main thread");
+            if (failure.get() != null) throw new AssertionError("Real manual Scheduler dispatch failed", failure.get());
+        };
+        try (ManualUpdateProbe probe = new ManualUpdateProbe(this, this, dispatch, "Scheduler.enqueue from visible CompatibilityActivity")) {
+            JSONObject result = probe.successfulUpdateThenNoDuplicate();
+            require("PASS".equals(result.getString("status")), "manual_scheduler_starts_and_reports_progress");
+            require(result.getBoolean("verifiedReadback"), "manual_tls_wav_saved_and_read_back");
+            require(result.getBoolean("secondRunAvoidsDuplicate"), "manual_repeat_does_not_download_twice");
+            JSONObject compact = new JSONObject();
+            for (String key : new String[]{"status", "dispatch", "catalogRequests", "audioRequests", "audioBytesWritten",
+                    "expectedAudioBytes", "lastAttempt", "lastSync", "hostnameVerificationRetained",
+                    "verifiedReadback", "secondRunAvoidsDuplicate", "interruptedStagingRecovered",
+                    "unrelatedCacheFileRetained"}) compact.put(key, result.get(key));
+            require(state().edit().putString("manualUpdate", compact.toString()).commit(), "manual_update_result_committed");
+            try (FileOutputStream output = openFileOutput("manual-update-result.json", MODE_PRIVATE)) {
+                output.write(result.toString(2).getBytes(StandardCharsets.UTF_8)); output.getFD().sync();
+            }
+            Log.i(TAG, "MU_UPDATE " + result);
+            probe.keepCompletedFileForRestart();
+            return result;
+        }
     }
 
     private void verifyAfterRestart() throws Exception {
@@ -235,6 +276,9 @@ public final class CompatibilityActivity extends Activity {
         DocumentFile tree = FolderPicker.persistAndValidate(this, Uri.parse(settings.treeUri), 0);
         require(tree != null, "persisted_grant_survives_device_restart");
         Store store = Store.get(this);
+        require(persisted.getLong("manualLastSync") > 0
+                && persisted.getLong("manualLastSync") == Long.parseLong(store.readState("lastSync", "0")),
+                "manual_update_timestamp_survives_runtime_restart");
         Storage storage = new Storage(this, store, settings);
         JSONArray files = persisted.getJSONArray("files");
         for (int i = 0; i < files.length(); i++) {
@@ -260,6 +304,8 @@ public final class CompatibilityActivity extends Activity {
                 .put("manufacturer", android.os.Build.MANUFACTURER).put("brand", android.os.Build.BRAND)
                 .put("treeUri", AppSettings.load(this).treeUri)
                 .put("checks", checks).put("time", System.currentTimeMillis());
+        String manual = state().getString("manualUpdate", "");
+        if (!manual.isEmpty()) report.put("manualUpdate", new JSONObject(manual));
         if (error != null) report.put("error", error);
         String json = report.toString();
         try (FileOutputStream output = openFileOutput("compatibility-result.json", MODE_PRIVATE)) {

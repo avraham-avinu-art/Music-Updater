@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">מעדכן MUSIC</string>
+    <string name="app_name">מעדכן music</string>
     <string name="sync_channel">עדכוני מוזיקה</string>
     <string name="sync_channel_description">מצב ההורדות והעדכונים ברקע</string>
 </resources>

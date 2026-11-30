@@ -12,7 +12,7 @@ collect_evidence() {
 }
 trap collect_evidence EXIT
 
-adb install -r qa-apks/production/Music-Updater-1.0.2.apk
+adb install -r qa-apks/production/Music-Updater-1.0.3.apk
 adb install -r qa-apks/tests/app-debug-androidTest.apk
 adb shell wm size 720x1440
 adb shell wm density 320
@@ -116,7 +116,7 @@ toggle_all_files true
 # The real SAF destination and grant from the first stage remain in place.
 # All-files permission has now been re-enabled through the system UI.
 adb shell am instrument -w -r -e class \
-  com.musicupdater.app.FolderPickerInstrumentedTest,com.musicupdater.app.ManagedStorageInstrumentedTest,com.musicupdater.app.StorageIntegrationTest,com.musicupdater.app.CalendarInstrumentedTest,com.musicupdater.app.SharedStorageInstrumentedTest \
+  com.musicupdater.app.FolderPickerInstrumentedTest,com.musicupdater.app.ManagedStorageInstrumentedTest,com.musicupdater.app.StorageIntegrationTest,com.musicupdater.app.CalendarInstrumentedTest,com.musicupdater.app.CalendarStorageInstrumentedTest,com.musicupdater.app.SharedStorageInstrumentedTest \
   com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/storage-tests.txt
 python3 - <<'PY'
 from pathlib import Path
@@ -124,13 +124,51 @@ import json, re
 text = Path('evidence/android/storage-tests.txt').read_text()
 passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
 ignored = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: -3\s*$', text))
-assert passed == 25, f'Expected 25 applicable API30 checks, observed {passed}; see storage-tests.txt'
+assert passed == 26, f'Expected 26 applicable API30 storage/calendar checks, observed {passed}; see storage-tests.txt'
 assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
 assert re.search(r'OK \(\d+ tests?\)', text), 'No successful Android runner result'
+PY
+
+# The real SQLite suite covers reservations/refunds, filtering and durable
+# identities; it uses its own temporary databases and does not clear app data.
+adb shell am instrument -w -r -e class com.musicupdater.app.StoreInstrumentedTest \
+  com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/database-tests.txt
+python3 - <<'PY'
+from pathlib import Path
+import re
+text = Path('evidence/android/database-tests.txt').read_text()
+passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
+assert passed == 19, f'Expected 19 actual SQLite checks, observed {passed}; see database-tests.txt'
+assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
+assert re.search(r'OK \(19 tests\)', text), 'No successful SQLite runner result'
+PY
+
+# Real MainActivity dispatch and foreground service, followed by a real
+# one-time WorkManager automatic run. A localhost-only TLS server supplies
+# generated WAV bytes; no external song/source is contacted and no production
+# endpoint, trust policy or transport hook is changed.
+adb shell am instrument -w -r -e class com.musicupdater.app.ManualUpdateInstrumentedTest \
+  com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/update-tests.txt
+python3 - <<'PY'
+from pathlib import Path
+import json, re
+def counts(filename, expected):
+    text = Path('evidence/android', filename).read_text()
+    passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
+    ignored = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: -3\s*$', text))
+    assert passed == expected, f'Expected {expected} actual passes in {filename}, observed {passed}'
+    assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
+    assert re.search(r'OK \(\d+ tests?\)', text), f'No successful runner result in {filename}'
+    return passed, ignored
+storage, storage_ignored = counts('storage-tests.txt', 26)
+database, database_ignored = counts('database-tests.txt', 19)
+updates, updates_ignored = counts('update-tests.txt', 4)
 Path('evidence/android/counts.json').write_text(json.dumps({
     'sdk': 30, 'uiFlowPassed': 1, 'freshProcessRevocationPassed': 1,
-    'storageCasesPassed': passed, 'totalPassed': passed + 2,
-    'runnerReportedIgnored': ignored, 'platformExcludedApi29OrEarlier': 1,
+    'storageAndCalendarPassed': storage, 'sqlitePassed': database,
+    'actualUpdatePipelinePassed': updates, 'totalPassed': storage + database + updates + 2,
+    'runnerReportedIgnored': storage_ignored + database_ignored + updates_ignored,
+    'platformExcludedApi29OrEarlier': 1,
     'note': 'The legacy permission-denial case has maxSdkVersion29; all applicable cases must pass.'
 }, indent=2))
 PY

@@ -198,3 +198,38 @@ The harness validates the exact native dialog class/title and runtime image or c
 #### Observed cross-drive boundary
 
 Run [46347083564](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46347083564) passed actual production-dialog opening/cancellation and fixture cancellation with destination preservation. Selecting the generated C: child folder while Gesher was installed on D: was then rejected by the runtime as a storage-volume root; no tree URI reached the application. The screenshot confirms the intended child folder was selected. The source-supported `/mnt` ancestor explanation, explicitly distinguished from the logged evidence, is recorded in [GESHER_COMPATIBILITY.md](GESHER_COMPATIBILITY.md#observed-gesher-030-cross-drive-limitation). The subsequent storage fixture is on the runtime's volume and must not be used to claim arbitrary cross-drive storage support. The app's Gesher-specific help now states the same-drive requirement for version 0.3.0.
+
+
+## Version 1.0.3 — update dispatch, recovery and comprehensive regression review
+
+The release name is **מעדכן music**, version `1.0.3`, version code `4`. This revision replaces manual WorkManager admission with an immediate foreground service sharing the same update pipeline as the scheduled worker. It adds bounded startup feedback, exact unmet-condition messages, cancellation ownership guards and honest last-attempt/last-success state.
+
+The review also fixes late save acknowledgements discarding newer edits, appearance/no-op saves canceling transfers, an old Drive response reactivating the previous folder, eligible historical songs hidden behind a 1,500-row display limit, full-catalog search, unavailable retry actions, hidden date-input validation and orphaned private staging files. Hebrew years use letters in both previews and new monthly folders. Existing folders are not renamed.
+
+### Local verification
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| JVM tests | **114 passed**, zero failures/errors/skips | Previous 96 plus 9 live-condition policy cases, 7 Hebrew-year cases and 2 operational-settings cases. |
+| UI state tests | **7 passed** | Actual shipped app.js with a deterministic DOM/native-bridge fixture; save races, hidden date input, retry availability, full-search bridge, stale publications and query limits. |
+| Debug lint/build | **Passed**, zero lint errors | Debug, Android instrumentation and separate compatibility APKs assembled. |
+| QA transport smoke | **Passed** | Actual NetClient over local TLS CONNECT, strict CA/hostname checks, exact 160,044-byte generated WAV. |
+| QA packaging boundary | **Passed** | No fixture CA/key/assets in production debug; test assets occur only in androidTest and compatibility. Release is checked separately before delivery. |
+
+The final late-canceled-session regression is part of the device gate: a task captured before Stop is delivered only after the next real update completes and must preserve its state and lastAttempt. This final admission guard is verified by the device jobs, not inferred from the earlier JVM total.
+
+### Device and Windows execution
+
+The configured gates run 51 applicable API 30 cases, four update cases on API 35, and the Gesher 0.3.0 Windows fixture. Results and exact run/commit links are appended after the run completes; configured cases are not reported as passed before execution.
+
+API 30 includes two real permission/UI cases, 26 storage/calendar cases, 19 real SQLite cases and four real update scenarios. API 35 repeats the four update scenarios to exercise modern foreground-service requirements. The four scenarios cover manual start/progress/save/repeated dedup, all-source 503 failure, cancellation with recovery and theme/no-op setting preservation, and actual one-time WorkManager dispatch using automatic mode and production constraints. They also verify orphan cleanup, exact audio bytes/hash and last-success semantics.
+
+The Windows fixture now invokes production Scheduler.enqueue, service, source parser, transport, extraction, hashes and SAF save with a generated WAV. It checks progress, repeat-without-another-audio-request, durable lastSync and file contents after full runtime restart, in addition to the existing real Windows picker/storage checks. The fixture is a separate application and does not modify production transport code.
+
+### Live metadata observations
+
+On 2026-11-30, actual production static parsers read the public provider catalogs on the build host. Nigun returned 26 dated records (November 26–29), the News November archive returned 30 dated records (November 4–26), and Bot returned 2,712 undated records. The two dated pages therefore contained 56 records in the November 1–30 range before duplicate checks. Undated Bot entries remain excluded unless the user enables them. Endpoint URLs, measured byte counts and scope are retained in [the metadata evidence](verification-1.0.3/live-catalog-metadata.json).
+
+A bounded HEAD-only check of one dated audio link selected by each production parser also returned HTTP 200 and `audio/mpeg`: Nigun on `nigun.pages.dev` (12,316,256 bytes), and News on `ia801400.us.archive.org` after one validated HTTPS redirect (9,092,487 bytes). No audio GET or audio body read occurred. See [route metadata evidence](verification-1.0.3/live-audio-head-metadata.json).
+
+This is not a claim of full historical coverage or successful live third-party audio downloads. The complete transfer tests use generated audio over real local HTTPS. Physical removable-card hardware, arbitrary Windows cross-drive trees and precise background trigger times remain outside the executed scope. Existing Gesher 0.3.0 same-volume guidance still applies.

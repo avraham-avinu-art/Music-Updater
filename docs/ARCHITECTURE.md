@@ -1,4 +1,4 @@
-# Architecture — מעדכן MUSIC
+# Architecture — מעדכן music
 
 The Android application combines a packaged interface, native source adapters, WorkManager jobs, SQLite state and three supported storage modes. This document describes their implemented behavior and trust boundaries.
 
@@ -16,8 +16,11 @@ The Android application combines a packaged interface, native source adapters, W
 | `MusicFileProvider` | Shares completed files through temporary content-URI read grants, restricted to the application's two Music directories. |
 | `SharedMusicProvider` | Shares one registered shared-storage file through an expiring, read-only token and revalidates storage permission and path access when opened. |
 | `AppSettings` | Validates and persists synchronization, network, date, provider, quota and folder settings. |
-| `Scheduler` | Configures unique periodic WorkManager work and unique manual requests with network, storage and optional charging constraints. |
-| `SyncWorker` | Owns each synchronization/indexing/refresh session, serializes work, publishes progress and performs source refresh, local indexing, download, duplicate checking and commit. |
+| `Scheduler` | Configures unique periodic WorkManager work, observes enqueue failures and routes explicit actions to the foreground update service. |
+| `ManualUpdateService` | Starts an explicit user request immediately, promotes before I/O, owns a bounded wake lock and exposes token-scoped cancellation. |
+| `SyncWorker` | Runs the shared session for deferrable automatic updates and maps its result to WorkManager success/retry/failure. |
+| `SyncSession` | Serializes updates and owns catalog refresh, local indexing, download, duplicate checks, progress, cancellation and final state. |
+| `UpdateConditions` | Checks the actual network route/cost and optional charging rule for both manual and automatic sessions. |
 | `SourceRepository` | Discovers remote items using isolated provider adapters; emits items and a status for each enabled/disabled source. |
 | `NetClient` | Enforces HTTPS, bounded redirects, timeouts, bounded text responses and credential-header removal across redirect origins. |
 | `DownloadEngine` | Streams audio into private staging, enforces byte reservations, size/free-space checks and cancellation, and rejects obvious error-document responses. |
@@ -25,7 +28,7 @@ The Android application combines a packaged interface, native source adapters, W
 | `AudioHasher` | Produces full SHA-256, MD5 and metadata-independent MP3 audio SHA-256 where supported; identifies supported audio/container signatures. |
 | `Store` | SQLite catalog, durable completed identities, indexed-file hashes, per-day byte reservations, source/sync state and pending output documents. |
 | `Secrets` | Encrypts the optional Drive API key using AES-GCM and an Android Keystore AES key. |
-| `CoreRules` | Pure date/window/path/identity helpers shared by production code and tests. |
+| `CoreRules` / `HebrewYearFormatter` | Pure date/window/path/identity helpers and Hebrew-letter year formatting shared by production code and tests. |
 
 The application targets SDK 35 and requires API 26 or later. Java 17 is used for compilation. AndroidX WorkManager, DocumentFile and jsoup are the application dependencies.
 
@@ -33,15 +36,27 @@ The application targets SDK 35 and requires API 26 or later. Java 17 is used for
 
 `Scheduler.configure()` creates a unique 15-minute periodic work request when automatic updates are enabled and a destination is selected. An automatic worker verifies the configured local-time window before work begins. It checks the window again between downloads, and `DownloadEngine` checks it while reading audio. A midnight-crossing window is supported; equal endpoints mean all day.
 
-Manual requests use a separate unique work name and `KEEP`, so repeated button taps do not create a parallel queue of identical manual sessions. A process-wide lock serializes manual and automatic sessions. A contending worker asks WorkManager to retry. Manual work ignores the time window while retaining quota, network and optional charging constraints. Wi-Fi-only mode requires both an actual Wi-Fi transport and Android's unmetered network classification for audio transfers; an unmetered mobile connection does not satisfy it. A specifically selected song bypasses the bulk date filter.
+Manual requests start `ManualUpdateService` from the visible activity instead of depending on WorkManager admission. One token identifies each request; repeated taps are rejected while a request or session is active. A 15-second startup watchdog reports an explicit failure if the service never starts. Foreground promotion happens before network/disk work. A process-wide lock serializes manual and automatic sessions. A contending automatic worker asks WorkManager to retry. Legacy unique manual work is canceled after upgrade.
+
+Manual work ignores the time window while retaining quota, network and optional charging conditions. The Wi-Fi setting permits an unmetered Wi-Fi or Ethernet route; unmetered mobile transport does not satisfy it. OS `NET_CAPABILITY_VALIDATED` is deliberately not required: a failed OS validation probe is not proof that the selected HTTPS source is unreachable. The actual request must still pass platform TLS and return a valid response. Automatic WorkManager requests retain storage-not-low and optional charging constraints; the same live condition checks also run inside the session.
+
+A specifically selected available song bypasses the bulk date filter and skips unrelated catalog refreshes. Disabled-source, inactive-catalog and already-completed rows are validated natively before dispatch, with a reason exposed to the UI. An automatic or bulk update still refreshes enabled sources before choosing candidates.
 
 Each worker has an approximately eight-minute application deadline. This is below ordinary WorkManager's execution budget. Incomplete work remains in SQLite and can be reconsidered later. Manual sessions use a data-sync foreground notification with a cancellation action; scheduled sessions do not create a persistent foreground service.
 
 Stop requests advance a cancellation generation and cancel the pending/current manual work. The active automatic session also observes the generation. Periodic scheduling remains configured unless automatic updates are disabled. A stopped/failed download does not become a completed identity.
 
+`lastAttempt` advances only when a session actually begins. `lastSync` advances after the download loop finishes, including an honest no-new-items result; preflight rejection, cancellation and failure of every enabled source do not manufacture a successful update time. Per-source partial failures remain visible. Application startup preserves terminal results and converts genuinely interrupted running/queued state to a stopped state.
+
+Operational settings changes serialize with the next session's configuration snapshot. They cancel the old generation before invalidating a changed Drive catalog. The generation check and catalog merge are atomic under the Store monitor, preventing an old response from repopulating the previous folder. Theme-only and no-op saves preserve an active transfer. The UI keeps an edit revision so an acknowledgement for an earlier save cannot discard newer edits.
+
+Before new work, the session removes only `download-*.part` files from its private staging directory, while holding the update lock. Destination cleanup remains limited to tracked application-created pending files; completed audio is never included in this cleanup.
+
 WorkManager execution is deferrable. The code does not promise an exact trigger minute, bypass Doze, or guarantee that a manufacturer permits work after the user force-stops the application. The user can open the platform battery settings from the UI.
 
 ## Catalog and provider behavior
+
+Display snapshots remain bounded to 1,500 rows per list. Eligible undelivered items are ranked before saved/out-of-range items, so a historical requested range cannot be hidden by newer excluded rows. Search normalizes title/artist/album and filters before this cap; metadata states the matching total and truncation. At most two query-page results are cached, keyed by query, date/source policy and the song-data revision. Byte/progress updates do not invalidate that cache, but actual catalog/status/file changes do.
 
 `Song` carries source identity, title/artist/album, an HTTPS download address, optional Drive ID/resource key/MD5/revision, a date, date meaning and size. `date == 0` means unknown. Publication dates, Drive modification dates and discovery time are not silently conflated.
 
@@ -205,6 +220,10 @@ The 1.0.0 debug application was launched in the Android emulator, granted a pers
 
 Version 1.0.1 passed 67 JVM tests and 18 targeted Android instrumented tests on API 28. Added coverage includes seven `ManagedMusicDirectoryTest` cases for canonical path boundaries, three `FolderPickerInstrumentedTest` cases for launch/result handling, four `ManagedStorageInstrumentedTest` cases for application-folder writes, indexing, collision handling, cancellation, restricted sharing and internal-storage fallback, and eight `CalendarInstrumentedTest` cases for native Hebrew month/year formatting, timezones and preview consistency. The three real SAF integration tests were also rerun. See [VERIFICATION.md](VERIFICATION.md) for version-specific execution records, signed-upgrade checks and the CI reference.
 
-The initial 1.0.2 candidate passed 78 JVM tests, `lintDebug` with zero errors, `assembleDebug` and `assembleDebugAndroidTest`. The subsequent Gesher storage follow-up expands `SharedPathPolicyTest` from 11 to 22 cases; all 22 passed in a focused JVM run, and the storage helpers/provider type-checked against the Android 35 API. The added cases cover logical-path preservation, rejection of canonical aliases, mapped-target replacement and escapes, and platform-style primary/PC root names. The full build after that follow-up and its native runs must be recorded separately. The eight new `SharedStorageInstrumentedTest` cases target real shared-volume writes, indexing/readback, cancellation, registration persistence, permission denial, token behavior and earlier-destination playback. The planned combined native runs are 26 targeted cases on API 28 and 25 applicable cases on API 30, where the legacy-only permission case is skipped. No Windows-host or physical removable-storage verification is claimed.
+The final 1.0.2 verification passed 96 JVM tests and 27 Android API 30 tests. It also passed the Gesher 0.3.0 Windows storage/picker/restart gate. That Windows gate exercised storage directly; it did not establish that catalog discovery or scheduled/manual dispatch could download a song. The same-volume scope and observed cross-drive limitation are recorded separately in [GESHER_COMPATIBILITY.md](GESHER_COMPATIBILITY.md).
+
+Version 1.0.3 adds a real HTTPS update fixture shared by Android instrumentation and the separate Gesher compatibility app. It routes exactly two known test hosts to a local TLS CONNECT proxy, trusts only its test CA for that scoped run and retains hostname verification. The production source adapter, service/worker, transport, quota, extractor, hashes, storage and final state all execute. Audio is generated PCM WAV data. The fixture code and a fresh build-generated TLS identity are included only in `androidTest` and `compatibility`, never the shipped debug/release application. No TLS private key is committed to the repository; disposable test credentials are generated under the ignored build directory. Global proxy/TLS defaults are restored in cleanup.
+
+The gate covers successful manual dispatch with progress and duplicate prevention, all-source failure without a false success timestamp, stop during a stream followed by a successful new update, and actual WorkManager dispatch into the automatic session. Android 35 runs the four update cases separately to cover the target platform's foreground-service behavior. A deterministic Node suite executes the shipped UI script against a small DOM/native-bridge fixture to check save acknowledgements, search pagination boundaries and unavailable download actions; it does not replace visual WebView tests. Exact executed totals, artifacts and release identity are recorded per version in [VERIFICATION.md](VERIFICATION.md).
 
 The source provider fixtures are deterministic and do not download copyrighted music. Live structural checks read public catalogs and report counts/schema/date availability, without copying song descriptions into tests.

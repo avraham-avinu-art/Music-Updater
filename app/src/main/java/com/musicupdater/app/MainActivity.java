@@ -116,6 +116,9 @@ public final class MainActivity extends Activity {
     }
     private final class Bridge {
         @JavascriptInterface public String snapshot() { return buildSnapshot().toString(); }
+        @JavascriptInterface public String snapshotWithQueries(String catalogQuery, String libraryQuery) {
+            return buildSnapshot(searchQuery(catalogQuery), searchQuery(libraryQuery)).toString();
+        }
         @JavascriptInterface public void command(String action, String payload) {
             if (destroyed || action == null || payload == null || payload.length() > 32000) return;
             commands.execute(() -> {
@@ -124,12 +127,24 @@ public final class MainActivity extends Activity {
             });
         }
     }
+    private static String searchQuery(String value) {
+        if (value == null) return "";
+        String query = value.trim();
+        return query.length() > 256 ? query.substring(0, 256) : query;
+    }
     private JSONObject buildSnapshot() {
+        return buildSnapshot("", "");
+    }
+    private JSONObject buildSnapshot(String catalogQuery, String libraryQuery) {
         JSONObject out = new JSONObject();
         try {
             AppSettings settings = AppSettings.load(this); Store store = Store.get(this);
             JSONObject sync = new JSONObject(store.readState("sync", "{}"));
-            sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")));
+            sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
+                    .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
+            out.put("schedulerError", store.readState("schedulerError", ""));
+            Store.SongPage catalog = store.songPage(false, settings, catalogQuery);
+            Store.SongPage history = store.songPage(true, settings, libraryQuery);
             out.put("settings", settings.toJson()).put("sync", sync)
                     .put("folderExamples", Storage.folderExamples(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
                     .put("platform", new JSONObject().put("gesher", RuntimePlatform.isGesher()))
@@ -139,8 +154,9 @@ public final class MainActivity extends Activity {
                             .put("sharedFoldersAvailable", !SharedMusicDirectory.sharedRoots(this).isEmpty()))
                     .put("stats", new JSONObject().put("todayBytes", store.todayBytes()).put("dailyLimitBytes", settings.limitBytes())
                             .put("downloadedCount", store.count("downloaded") + store.count("existing")).put("duplicateCount", store.count("duplicate")))
-                    .put("songs", store.songList(false, settings)).put("history", store.songList(true, settings))
-                    .put("sources", new JSONArray(store.readState("sources", "[]"))).put("version", "1.0.2");
+                    .put("songs", catalog.rows).put("history", history.rows)
+                    .put("catalogInfo", catalog.info).put("historyInfo", history.info)
+                    .put("sources", new JSONArray(store.readState("sources", "[]"))).put("version", "1.0.3");
         } catch (Exception ignored) { }
         return out;
     }
@@ -158,14 +174,29 @@ public final class MainActivity extends Activity {
         Store store = Store.get(this);
         switch (action) {
             case "saveSettings": {
-                AppSettings settings = AppSettings.load(this);
-                String oldDriveFolder = settings.driveFolderUrl; boolean oldRecursive = settings.driveRecursive;
                 // Destinations are accepted only by the native folder selection flows, never by text fields.
                 payload.remove("treeUri"); payload.remove("treeName");
-                settings.apply(payload); settings.save(this);
+                AppSettings settings;
+                boolean updateChanged, interrupted;
+                synchronized (App.SETTINGS_LOCK) {
+                    AppSettings previous = AppSettings.load(this);
+                    settings = AppSettings.load(this); settings.apply(payload); settings.validate();
+                    updateChanged = !settings.sameUpdateConfiguration(previous);
+                    interrupted = updateChanged && (App.running || ManualUpdateService.isRequested() || App.SYNC_LOCK.isLocked());
+                    // Cancel the previous generation before invalidating its catalog.
+                    // A new session takes its settings under the same lock.
+                    if (interrupted) Scheduler.stop(this);
+                    synchronized (store) {
+                        settings.save(this);
+                        if (!previous.driveFolderUrl.equals(settings.driveFolderUrl)
+                                || previous.driveRecursive != settings.driveRecursive) store.invalidateDriveCatalog();
+                    }
+                }
                 runOnUiThread(() -> applyNativeTheme(settings.theme));
-                if (!oldDriveFolder.equals(settings.driveFolderUrl) || oldRecursive != settings.driveRecursive) store.invalidateDriveCatalog();
-                Scheduler.stop(this); Scheduler.configure(this); publish(); message("ההגדרות נשמרו", false); break;
+                if (updateChanged) Scheduler.configure(this);
+                publish(); message(interrupted
+                        ? "ההגדרות נשמרו והעדכון הפעיל נעצר. אפשר להתחיל שוב עם ההגדרות החדשות"
+                        : "ההגדרות נשמרו", false); break;
             }
             case "pickFolder": runOnUiThread(this::pickFolder); break;
             case "pickWindowsFolder": runOnUiThread(this::pickFolder); break;
@@ -182,7 +213,8 @@ public final class MainActivity extends Activity {
             case "sync": enqueue("sync", ""); break;
             case "download": {
                 String id = payload.optString("id");
-                if (store.song(id) == null) throw new IllegalArgumentException("השיר כבר לא ברשימה. צריך לרענן את המקורות");
+                String blocked = store.selectedDownloadBlockedReason(id, AppSettings.load(this));
+                if (!blocked.isEmpty()) throw new IllegalArgumentException(blocked);
                 enqueue("download", id); break;
             }
             case "indexFolder": enqueue("index", ""); break;
@@ -216,15 +248,13 @@ public final class MainActivity extends Activity {
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
         if (!mode.equals("refresh") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
-        if (App.running) { message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return; }
+        if (App.running || ManualUpdateService.isRequested()) { message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return; }
         if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.driveEnabled) throw new IllegalArgumentException("צריך להפעיל לפחות מקור אחד במסך המקורות");
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false)) {
             getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply();
             runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION));
         }
-        Store.get(this).state("sync", new JSONObject().put("running", true).put("phase", "queued")
-                .put("message", "ממתין לחיבור ולתנאים שבחרת בהגדרות").put("progress", 0).put("done", 0).put("total", 0).toString());
         Scheduler.enqueue(this, mode, id); publish();
     }
     private void pickFolder() {
@@ -328,9 +358,12 @@ public final class MainActivity extends Activity {
         });
     }
     private void saveDestination(Uri uri, String name) throws Exception {
-        Scheduler.stop(this);
-        AppSettings settings = AppSettings.load(this);
-        settings.treeUri = uri.toString(); settings.treeName = name; settings.save(this);
+        synchronized (App.SETTINGS_LOCK) {
+            AppSettings settings = AppSettings.load(this);
+            if (!settings.treeUri.equals(uri.toString())
+                    && (App.running || ManualUpdateService.isRequested() || App.SYNC_LOCK.isLocked())) Scheduler.stop(this);
+            settings.treeUri = uri.toString(); settings.treeName = name; settings.save(this);
+        }
         Scheduler.configure(this); publish();
         message("התיקייה נבחרה. לפני ההורדה נבדוק אילו שירים כבר נמצאים בה", false);
     }

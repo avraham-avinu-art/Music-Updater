@@ -69,6 +69,10 @@ Sources: [PC Storage contract](https://github.com/gesher-runtime/gesher/blob/c22
 
 ## Application verification scope
 
+Version 1.0.3 extends the separate Windows fixture through `Scheduler.enqueue` and the actual foreground service/update session. A generated WAV travels over a real HTTPS connection to the production provider adapter, download engine, duplicate checks and selected Windows SAF destination. The fixture checks progress, exact SHA-256, last-success state, byte accounting, a repeated update without another audio transfer, and persistence after a full runtime restart. Test TLS routing exists only in the compatibility/test variants. See [VERIFICATION.md](VERIFICATION.md) for the execution result; presence of the test code alone is not a passing Windows result.
+
+Manual dispatch is independent of deferrable job admission. This does not mean Gesher lacks JobScheduler support; the change addresses the application's own manual scheduling and state handling. Automatic scheduling continues to use WorkManager and the shared update pipeline.
+
 `SharedPathPolicyTest` includes mapped-root fixtures for virtual-name preservation, refusal of canonical aliases, traversal/sibling escapes, changed root targets, child-link escapes, protected Android paths and exact PC-volume names. A fixture also covers a mapped PC drive resolving to guest `/` while keeping that alias unavailable as an application I/O path. These are local JVM policy checks, not a Windows filesystem test.
 
 The Android shared-storage suite is designed to cover registration persistence, rejecting a changed stored target, actual selected-directory writes and content-provider readback. Its version-specific execution status belongs in [VERIFICATION.md](VERIFICATION.md). No result from ordinary Android emulators establishes native Windows dialog behavior or a successful end-to-end Gesher transfer.

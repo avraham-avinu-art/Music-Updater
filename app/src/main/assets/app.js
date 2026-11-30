@@ -45,7 +45,10 @@
     libraryLimit = 40,
     toastTimer = 0,
     pendingSave = false,
-    pendingSaveAt = 0;
+    pendingSaveAt = 0,
+    editRevision = 0,
+    pendingSaveRevision = 0,
+    searchTimer = 0;
   let pendingSettings = null;
   let confirmCallback = null,
     savedScroll = {},
@@ -110,6 +113,21 @@
   }
   function nativeAvailable() {
     return window.Native && typeof window.Native.command === "function";
+  }
+  function nativeSearchAvailable() {
+    return (
+      window.Native && typeof window.Native.snapshotWithQueries === "function"
+    );
+  }
+  function searchValue(scope) {
+    return $(scope + "-search").value.trim().slice(0, 256);
+  }
+  function scheduleSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      searchTimer = 0;
+      poll();
+    }, 250);
   }
   function command(action, payload) {
     if (!nativeAvailable()) {
@@ -188,6 +206,13 @@
   }
   function statusMarkup(song) {
     const status = statusOf(song);
+    if (song.downloadBlockedReason && !isSaved(song))
+      return (
+        '<span class="song-meta">' +
+        icon("info") +
+        escape(song.downloadBlockedReason) +
+        "</span>"
+      );
     if (
       (song.error && status !== "excluded" && status !== "deferred_quota") ||
       status === "failed" ||
@@ -209,7 +234,9 @@
       return (
         '<span class="song-meta">' +
         icon("date") +
-        (song.date ? "מחוץ לטווח התאריכים" : "ללא תאריך · לא נכלל בעדכון") +
+        (song.date
+          ? "מחוץ לטווח · אפשר להוריד ידנית"
+          : "ללא תאריך · אפשר להוריד ידנית") +
         "</span>"
       );
     if (status === "deferred_quota")
@@ -252,10 +279,10 @@
     const saved = isSaved(song),
       busy = busyStates.has(statusOf(song)),
       duplicate = isDuplicate(song),
-      excluded = statusOf(song) === "excluded";
+      blocked = !!song.downloadBlockedReason;
     const action = saved
       ? "openFile"
-      : busy || duplicate || excluded
+      : busy || duplicate || blocked
         ? ""
         : "download";
     const actionIcon = saved
@@ -264,8 +291,8 @@
         ? "refresh"
         : duplicate
           ? "check"
-          : excluded
-            ? "date"
+          : blocked
+            ? "info"
             : "down";
     let artist = song.artist || sourceLabels[song.source] || "מוזיקה חדשה";
     if (song.artist && sourceLabels[song.source])
@@ -288,7 +315,7 @@
         ? "open"
         : busy
           ? "working"
-          : duplicate || excluded
+          : duplicate || blocked
             ? "muted"
             : "") +
       '" ' +
@@ -300,7 +327,11 @@
           '"'
         : "disabled") +
       ' aria-label="' +
-      escape((saved ? "פתיחת " : "הורדת ") + (song.title || "השיר")) +
+      escape(
+        !saved && blocked
+          ? song.downloadBlockedReason
+          : (saved ? "פתיחת " : "הורדת ") + (song.title || "השיר"),
+      ) +
       '">' +
       icon(actionIcon) +
       "</button></article>"
@@ -325,8 +356,47 @@
       "</div>"
     );
   }
+  function renderSearchInfo(scope, info, loaded) {
+    const query = searchValue(scope);
+    const matches = !!info && info.query === query;
+    const pending = !!nativeSearchAvailable() && !matches;
+    let note = $(scope + "-search-note");
+    if (!note) {
+      note = document.createElement("p");
+      note.id = scope + "-search-note";
+      note.className = "field-help";
+      note.setAttribute("role", "status");
+      $(scope + "-list").insertAdjacentElement("beforebegin", note);
+    }
+    if (pending)
+      note.textContent =
+        scope === "library" ? "מחפש בכל הספרייה…" : "מחפש בכל רשימת השירים…";
+    else if (matches && info.truncated)
+      note.textContent =
+        "נטענו " +
+        Number(info.returned || 0).toLocaleString("he-IL") +
+        " מתוך " +
+        Number(info.total || 0).toLocaleString("he-IL") +
+        (query
+          ? " תוצאות. אפשר לצמצם את החיפוש."
+          : " שירים. החיפוש בודק את כל הרשימה.");
+    else if (matches && query)
+      note.textContent =
+        Number(info.total || 0).toLocaleString("he-IL") +
+        (scope === "library" ? " תוצאות בחיפוש בספרייה." : " תוצאות בחיפוש.");
+    else if (!nativeSearchAvailable() && loaded >= 1500)
+      note.textContent = "החיפוש זמין בשירים שנטענו לרשימה הזו.";
+    else note.textContent = "";
+    note.hidden = !note.textContent;
+    return { pending: pending, total: matches ? Number(info.total || 0) : loaded };
+  }
   function renderCatalog(force) {
-    const query = normalize($("catalog-search").value);
+    const query = normalize(searchValue("catalog"));
+    const search = renderSearchInfo(
+      "catalog",
+      state.catalogInfo,
+      (state.songs || []).length,
+    );
     const list = (state.songs || []).filter(
       (song) =>
         (!query ||
@@ -347,9 +417,10 @@
       filter,
       state.sync.running,
       state.settings.treeUri,
+      search.pending,
     ]);
     $("catalog-count").textContent =
-      (state.songs || []).length.toLocaleString("he-IL") + " שירים";
+      search.total.toLocaleString("he-IL") + " שירים";
     $("catalog-more").hidden = list.length <= catalogLimit;
     $("clear-catalog-search").hidden = !query;
     if (!force && signature === lastCatalogSignature) return;
@@ -361,7 +432,13 @@
     }
     const loading = !!state.sync.running;
     $("catalog-list").classList.toggle("screen-loading", loading);
-    if (query)
+    if (search.pending)
+      $("catalog-list").innerHTML = empty(
+        "מחפש ברשימת השירים…",
+        "החיפוש כולל גם שירים שעוד לא נטענו למסך.",
+        "search",
+      );
+    else if (query)
       $("catalog-list").innerHTML = empty(
         "לא נמצאו שירים",
         "אפשר לנסות שם אחר או לרענן את רשימת השירים.",
@@ -399,12 +476,13 @@
       );
   }
   function renderLibrary(force) {
-    const query = normalize($("library-search").value);
+    const query = normalize(searchValue("library"));
     let history = state.history || [];
-    if (!history.length)
+    if (!history.length && !state.historyInfo)
       history = (state.songs || []).filter(
         (song) => isSaved(song) || isDuplicate(song) || song.error,
       );
+    const search = renderSearchInfo("library", state.historyInfo, history.length);
     const list = history.filter(
       (song) =>
         !query ||
@@ -413,7 +491,7 @@
         ),
     );
     const visible = list.slice(0, libraryLimit);
-    const signature = JSON.stringify([visible, query]);
+    const signature = JSON.stringify([visible, query, search.pending]);
     $("library-more").hidden = list.length <= libraryLimit;
     $("library-total").textContent = (
       Number(state.stats.downloadedCount) || history.filter(isSaved).length
@@ -423,12 +501,18 @@
     $("library-list").innerHTML = visible.length
       ? visible.map(songRow).join("")
       : empty(
-          query ? "אין תוצאות לחיפוש" : "אין שירים בספרייה",
-          query
-            ? "נסו שם אחר של שיר או אמן."
-            : "כאן יופיעו השירים שהורדו. אם כבר יש שירים בתיקייה, אפשר לסרוק אותה.",
-          query ? "search" : "library",
-          query ? "" : "indexFolder",
+          search.pending
+            ? "מחפש בספרייה…"
+            : query
+              ? "אין תוצאות לחיפוש"
+              : "אין שירים בספרייה",
+          search.pending
+            ? "החיפוש כולל גם שירים שעוד לא נטענו למסך."
+            : query
+              ? "נסו שם אחר של שיר או אמן."
+              : "כאן יופיעו השירים שהורדו. אם כבר יש שירים בתיקייה, אפשר לסרוק אותה.",
+          search.pending || query ? "search" : "library",
+          search.pending || query ? "" : "indexFolder",
           "סריקת תיקיית המוזיקה",
         );
   }
@@ -440,22 +524,30 @@
     const running = !!sync.running,
       folderSet = !!settings.treeUri;
     document.body.classList.toggle("is-running", running);
-    $("top-status").textContent = running ? "מעדכן" : "מוכן";
+    $("top-status").textContent = running
+      ? "מעדכן"
+      : sync.phase === "waiting"
+        ? "ממתין"
+        : sync.phase === "error"
+          ? "העדכון לא הושלם"
+          : "מוכן";
     $("hero-label").textContent = running
-      ? "העדכון פועל"
+      ? sync.phase === "starting" ? "מתחיל עדכון" : "העדכון פועל"
       : settings.autoEnabled
         ? "עדכון אוטומטי פעיל"
         : "עדכון ידני";
     $("hero-title").innerHTML = running
-      ? "העדכון מתבצע"
+      ? sync.phase === "starting" ? "מתחילים…" : "העדכון מתבצע"
       : folderSet
         ? "בדיקת שירים חדשים"
         : "צריך לבחור תיקייה";
     $("hero-message").textContent = running
       ? sync.message || "בודק את המקורות…"
-      : sync.message && sync.phase && sync.phase !== "idle"
-        ? sync.message
-        : folderSet
+      : settings.autoEnabled && state.schedulerError
+        ? state.schedulerError
+        : sync.message && sync.phase && sync.phase !== "idle"
+          ? sync.message
+          : folderSet
           ? "לחצו על ״עדכון עכשיו״ כדי לבדוק ולהוריד שירים חדשים."
           : "בחרו איפה לשמור את השירים. אחר כך אפשר להתחיל להוריד.";
     $("sync-progress-wrap").hidden = !running;
@@ -641,14 +733,14 @@
       text = "המוזיקה שלי / " + label + " / שם השיר.mp3";
     $("folder-example").querySelector("span").textContent = text;
   }
-  function applyTheme(value) {
+  function applyTheme(value, forceNative) {
     const theme = value === "light" ? "light" : "dark";
     const previous = document.documentElement.getAttribute("data-theme");
     document.documentElement.setAttribute("data-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
       meta.setAttribute("content", theme === "light" ? "#f5f6fa" : "#0b1017");
-    if (previous !== theme && nativeAvailable())
+    if ((previous !== theme || forceNative) && nativeAvailable())
       command("previewTheme", { theme: theme });
   }
   function highlightQuota() {
@@ -675,6 +767,7 @@
   }
   function markDirty(value) {
     dirty = value;
+    if (value) editRevision++;
     document.querySelector(".unsaved-dot").hidden = !dirty;
     ["save-settings", "save-sources"].forEach((id) =>
       $(id).classList.toggle("dirty", dirty),
@@ -698,8 +791,34 @@
       }
     }
     if (!next || typeof next !== "object") return;
+    // Native publications may carry an older/default query. They still update
+    // progress and settings, but must not replace an active searched list.
+    if (nativeSearchAvailable()) {
+      next = Object.assign({}, next);
+      let staleQuery = false;
+      if (
+        activeTab === "home" &&
+        next.catalogInfo &&
+        next.catalogInfo.query !== searchValue("catalog")
+      ) {
+        delete next.songs;
+        delete next.catalogInfo;
+        staleQuery = true;
+      }
+      if (
+        activeTab === "library" &&
+        next.historyInfo &&
+        next.historyInfo.query !== searchValue("library")
+      ) {
+        delete next.history;
+        delete next.historyInfo;
+        staleQuery = true;
+      }
+      if (staleQuery) scheduleSearch();
+    }
     state = Object.assign({}, state, next);
     state.settings = Object.assign({}, defaults, state.settings);
+    let restoreThemePreview = false;
     if (pendingSave && pendingSettings) {
       const keys = Array.from(document.querySelectorAll("[data-setting]"))
         .map((input) => input.dataset.setting)
@@ -710,7 +829,8 @@
       if (saved) {
         pendingSave = false;
         pendingSettings = null;
-        markDirty(false);
+        if (editRevision === pendingSaveRevision) markDirty(false);
+        else restoreThemePreview = $("theme").value !== state.settings.theme;
       } else if (Date.now() - pendingSaveAt > 15000) {
         pendingSave = false;
         pendingSettings = null;
@@ -721,7 +841,7 @@
     if (!hydrated || !dirty) hydrateSettings();
     else {
       folderExample();
-      applyTheme($("theme").value);
+      applyTheme($("theme").value, restoreThemePreview);
     }
     renderSummary();
     renderSources();
@@ -734,11 +854,20 @@
     if (
       document.hidden ||
       !window.Native ||
-      typeof window.Native.snapshot !== "function"
+      (!nativeSearchAvailable() && typeof window.Native.snapshot !== "function")
     )
       return;
+    clearTimeout(searchTimer);
+    searchTimer = 0;
     try {
-      receive(window.Native.snapshot());
+      receive(
+        nativeSearchAvailable()
+          ? window.Native.snapshotWithQueries(
+              activeTab === "home" ? searchValue("catalog") : "",
+              activeTab === "library" ? searchValue("library") : "",
+            )
+          : window.Native.snapshot(),
+      );
     } catch (_) {
       /* A subsequent native snapshot can recover. */
     }
@@ -756,8 +885,15 @@
           value < Number(input.min) ||
           value > Number(input.max) ||
           !Number.isInteger(value)
-        )
+        ) {
+          // An unfinished value in the inactive mode must not block a valid
+          // explicit range. Keep its saved value for the next mode switch.
+          if (input.id === "lookbackDays" && dateMode === "range") {
+            settings.lookbackDays = state.settings.lookbackDays;
+            return;
+          }
           invalid = input;
+        }
         settings[input.dataset.setting] = value;
       } else settings[input.dataset.setting] = input.value.trim();
     });
@@ -811,6 +947,7 @@
     pendingSettings = settings;
     pendingSave = true;
     pendingSaveAt = Date.now();
+    pendingSaveRevision = editRevision;
     command("saveSettings", settings);
   }
   function navigate(tab) {
@@ -831,6 +968,7 @@
     if (tab === "home") renderCatalog();
     if (tab === "library") renderLibrary();
     window.scrollTo(0, savedScroll[tab] || 0);
+    poll();
   }
   function confirm(title, detail, label, callback) {
     $("dialog-title").textContent = title;
@@ -944,15 +1082,18 @@
   $("catalog-search").addEventListener("input", () => {
     catalogLimit = 40;
     renderCatalog();
+    scheduleSearch();
   });
   $("library-search").addEventListener("input", () => {
     libraryLimit = 40;
     renderLibrary();
+    scheduleSearch();
   });
   $("clear-catalog-search").addEventListener("click", () => {
     $("catalog-search").value = "";
     renderCatalog(true);
     $("catalog-search").focus();
+    poll();
   });
   $("catalog-more").addEventListener("click", () => {
     catalogLimit += 40;
@@ -1010,6 +1151,7 @@
     if ($("catalog-search").value) {
       $("catalog-search").value = "";
       renderCatalog(true);
+      poll();
       return true;
     }
     return false;
@@ -1026,5 +1168,7 @@
   window.onNativeBack = window.goBack;
   receive(state);
   poll();
-  setInterval(poll, 2000);
+  setInterval(() => {
+    if (!searchTimer) poll();
+  }, 2000);
 })();

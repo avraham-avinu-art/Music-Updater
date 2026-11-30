@@ -1,5 +1,16 @@
 plugins { id 'com.android.application' }
 
+def generatedQaAssets = layout.buildDirectory.dir('generated/qa-assets')
+def generateQaTlsAssets = tasks.register('generateQaTlsAssets', Exec) {
+    description = 'Generate a fresh localhost-only TLS identity for QA APKs.'
+    inputs.file(rootProject.file('scripts/generate-qa-tls.py'))
+    outputs.dir(generatedQaAssets)
+    // Every QA build gets unrelated short-lived keys; nothing is reused from source.
+    outputs.upToDateWhen { false }
+    commandLine 'python3', rootProject.file('scripts/generate-qa-tls.py').absolutePath,
+            '--output', generatedQaAssets.get().asFile.absolutePath
+}
+
 android {
     namespace 'com.musicupdater.app'
     compileSdk 35
@@ -8,8 +19,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 3
-        versionName '1.0.2'
+        versionCode 4
+        versionName '1.0.3'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -43,11 +54,35 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    // Only QA variants read generated ephemeral credentials. No key/cert is in source.
+    sourceSets {
+        androidTest {
+            java.srcDir 'src/qa/java'
+            assets.srcDir generatedQaAssets
+        }
+        compatibility {
+            java.srcDir 'src/qa/java'
+            assets.srcDir generatedQaAssets
+        }
+    }
     lint {
         abortOnError true
         checkReleaseBuilds true
         htmlReport true
         xmlReport true
+    }
+}
+
+// Ordinary debug/release builds never run the generator or consume its output.
+tasks.configureEach {
+    if (name == 'mergeDebugAndroidTestAssets' || name == 'mergeCompatibilityAssets') {
+        dependsOn(generateQaTlsAssets)
+    }
+    // When CI requests lint and QA APKs together, order the test-only asset
+    // readers after generation. A standalone lint/debug/release build does not
+    // request generation merely because these ordering constraints exist.
+    if (name == 'generateDebugAndroidTestLintModel' || name == 'lintAnalyzeDebugAndroidTest') {
+        mustRunAfter(generateQaTlsAssets)
     }
 }
 

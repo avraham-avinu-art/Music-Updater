@@ -1,0 +1,63 @@
+{
+  "observedDateUtc": "2026-11-30",
+  "scope": "Host HTTPS catalog bodies parsed with the application's actual SourceRepository static parsers; no audio was requested or downloaded.",
+  "dateWindow": {
+    "from": "2026-11-01",
+    "through": "2026-11-30",
+    "timezone": "UTC",
+    "includeUndated": false
+  },
+  "providers": [
+    {
+      "id": "nigun",
+      "endpoint": "https://nigun.pages.dev/",
+      "httpStatus": 200,
+      "contentType": "text/html; charset=utf-8",
+      "httpProbeBytes": 428065,
+      "httpProbeElapsedSeconds": 6.98,
+      "parser": "SourceRepository.parseNigun",
+      "parsed": 26,
+      "undated": 0,
+      "within30Days": 26,
+      "earliest": "2026-11-26",
+      "latest": "2026-11-29",
+      "coverage": "One current catalog page; not proof of complete 30-day archive coverage."
+    },
+    {
+      "id": "news",
+      "endpoint": "https://newsmusic.blogspot.com/2026/11/",
+      "httpStatus": 200,
+      "contentType": "text/html; charset=UTF-8",
+      "httpProbeBytes": 381513,
+      "httpProbeElapsedSeconds": 6.57,
+      "parser": "SourceRepository.parseNews",
+      "parsed": 30,
+      "undated": 0,
+      "within30Days": 30,
+      "earliest": "2026-11-04",
+      "latest": "2026-11-26",
+      "coverage": "One November archive page; pagination completeness was not asserted."
+    },
+    {
+      "id": "bot",
+      "endpoint": "https://shir-bot.ze-kal.top/assets/data/new_songs.json",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "httpProbeBytes": 511137,
+      "httpProbeElapsedSeconds": 5.42,
+      "parser": "SourceRepository.parseBot",
+      "parsed": 2712,
+      "undated": 2712,
+      "within30Days": 0,
+      "coverage": "The observed records lack usable publication dates and are correctly excluded when includeUndated is false."
+    }
+  ],
+  "interpretation": "The two dated provider pages exposed 56 records in the default 30-day date window before any cross-source duplicate checks. A permanently queued manual update cannot be explained by an empty catalog alone.",
+  "limits": [
+    "HTTP byte counts and timings came from the metadata fetch pass; parser counts came from a separate production-parser pass on the same observation date.",
+    "No song titles, lyrics, download links, or catalog response bodies are retained in this report.",
+    "Host parsing is not proof that a physical device or Gesher can reach every source or successfully download its audio.",
+    "The real download pipeline is covered separately by the synthetic localhost TLS fixture; live third-party audio was not used."
+  ],
+  "parserSource": "app/src/main/java/com/musicupdater/app/SourceRepository.java"
+}

@@ -121,7 +121,7 @@ public final class Storage {
     public String monthFolder(long date) {
         return monthFolder(settings.folderMode, date, ZoneId.systemDefault());
     }
-    /** UI examples and saved files share this formatter, including its existing folder names. */
+    /** UI examples and new files share this formatter; existing folders are never renamed or moved. */
     static String monthFolder(String mode, long date, ZoneId zone) {
         if ("none".equals(mode)) return "";
         if (date <= 0) return "ללא תאריך";
@@ -133,7 +133,7 @@ public final class Storage {
             int year = cal.get(android.icu.util.Calendar.YEAR), month = cal.get(android.icu.util.Calendar.MONTH);
             String[] names = {"תשרי","חשוון","כסלו","טבת","שבט","אדר א","אדר","ניסן","אייר","סיוון","תמוז","אב","אלול"};
             if (month == 6 && isHebrewLeapYear(year)) names[6] = "אדר ב";
-            return String.format(Locale.ROOT, "%04d-%02d %s", year, month + 1, names[month]);
+            return String.format(Locale.ROOT, "%s-%02d %s", HebrewYearFormatter.format(year), month + 1, names[month]);
         }
         return CoreRules.gregorianMonth(date, zone);
     }
