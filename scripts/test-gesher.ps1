@@ -3,7 +3,8 @@ Runs the shipped application and a separately identified compatibility fixture o
 the official Gesher 0.3.0 portable runtime. No instrumentation hook is added to
 the production APK. The only shared-directory writes are generated WAV fixtures
 inside a new MusicUpdaterSmoke-* directory explicitly chosen in Windows' real
-folder dialog. Runtime binaries are never included in the evidence artifact.
+folder dialog on the runtime's volume. Runtime binaries are never included in
+the evidence artifact.
 #>
 [CmdletBinding()]
 param(
@@ -29,7 +30,12 @@ $scratchBase = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetT
 $runId = [Guid]::NewGuid().ToString('N')
 $scratch = Join-Path $scratchBase ("music-updater-gesher-" + $runId)
 $null = New-Item -ItemType Directory -Path $scratch
-$fixture = Join-Path ([Environment]::GetFolderPath('UserProfile')) ("Music\MusicUpdaterSmoke-" + $runId)
+$fixture = Join-Path $scratch ("MusicUpdaterSmoke-" + $runId)
+# Keep this Windows folder beside GesherPortable, outside its runtime/profile.
+# Gesher 0.3.0 rejected our cross-drive C: selection with a storage-root error
+# while the runtime was on D:. Its ancestor validation reaches synthetic /mnt
+# and treats a failed identity lookup as blocked. This run covers same-volume
+# storage; it does not establish arbitrary cross-drive Windows folder support.
 $null = New-Item -ItemType Directory -Force -Path $fixture
 $runtime = $null
 $gesherProfile = $null
@@ -39,7 +45,9 @@ $summary = [ordered]@{
     status = 'RUNNING'; runtime = 'Gesher 0.3.0 portable'; runId = $runId
     productionSha256 = (Get-FileHash -LiteralPath $production -Algorithm SHA256).Hash.ToLowerInvariant()
     compatibilitySha256 = (Get-FileHash -LiteralPath $compatibility -Algorithm SHA256).Hash.ToLowerInvariant()
-    fixture = $fixture; checks = @(); limitation = 'No standard Android instrumentation runner is supported by Gesher 0.3.0.'
+    fixture = $fixture; fixtureVolume = [IO.Path]::GetPathRoot($fixture); checks = @()
+    storageScope = 'Same-volume Windows folder; Gesher 0.3.0 previously rejected the cross-drive fixture before granting a tree URI.'
+    limitation = 'No standard Android instrumentation runner is supported by Gesher 0.3.0.'
 }
 function Save-Summary {
     $summary.checks = @($script:checks.ToArray())
@@ -386,6 +394,8 @@ try {
     $portable = Join-Path $scratch 'GesherPortable'
     $runtime = Join-Path $portable 'App'
     $gesherProfile = Join-Path $portable 'Data'
+    $summary.runtimeVolume = [IO.Path]::GetPathRoot($runtime)
+    if ($summary.fixtureVolume -ine $summary.runtimeVolume) { throw 'The Windows fixture and portable runtime must use the same volume.' }
     if (-not (Test-Path -LiteralPath (Join-Path $runtime 'gesher-app.ps1'))) { throw 'Portable runtime entrypoint is missing.' }
     $env:GESHER_PROFILE = $gesherProfile
     $env:GESHER_SHORTCUTS = '0'
