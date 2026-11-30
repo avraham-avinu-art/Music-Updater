@@ -20,6 +20,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import androidx.documentfile.provider.DocumentFile;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -38,6 +39,7 @@ public final class MainActivity extends Activity {
     private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "app.js"));
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
+    private FrameLayout content;
     private LocalFolderPicker localPicker;
     private boolean duplicateRetryDialogOpen;
     private int pendingBrowse;
@@ -46,6 +48,7 @@ public final class MainActivity extends Activity {
         setTheme(themeResource(appearance.theme));
         super.onCreate(state);
         if (state != null) pendingBrowse = state.getInt("pendingBrowse", 0);
+        content = new FrameLayout(this);
         web = new WebView(this); applyNativeTheme(appearance.theme);
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setAllowFileAccessFromFileURLs(false);
@@ -75,11 +78,23 @@ public final class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView view, String url) { publish(); }
         });
-        web.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets.consumeSystemWindowInsets();
+        // WebView padding does not reliably inset its HTML viewport. Let a native
+        // parent own the safe area, so fixed web navigation and the wordmark stay
+        // clear of Android 15's edge-to-edge system bars and display cutouts.
+        content.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        content.setOnApplyWindowInsetsListener((view, insets) -> {
+            int left = insets.getSystemWindowInsetLeft(), top = insets.getSystemWindowInsetTop();
+            int right = insets.getSystemWindowInsetRight(), bottom = insets.getSystemWindowInsetBottom();
+            if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                left = Math.max(left, cutout.getSafeInsetLeft()); top = Math.max(top, cutout.getSafeInsetTop());
+                right = Math.max(right, cutout.getSafeInsetRight()); bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+            }
+            view.setPadding(left, top, right, bottom);
+            android.view.WindowInsets consumed = insets.consumeSystemWindowInsets();
+            return Build.VERSION.SDK_INT >= 28 ? consumed.consumeDisplayCutout() : consumed;
         });
-        setContentView(web); web.loadUrl(ORIGIN + "/index.html");
+        setContentView(content); content.requestApplyInsets(); web.loadUrl(ORIGIN + "/index.html");
     }
     private static int themeResource(String theme) {
         return "light".equals(theme) ? R.style.AppThemeLight : "dim".equals(theme) ? R.style.AppThemeDim : R.style.AppTheme;
@@ -90,6 +105,7 @@ public final class MainActivity extends Activity {
         int background = Color.parseColor(light ? "#F5F6FA" : "dim".equals(theme) ? "#405269" : "#0B1017");
         getWindow().setStatusBarColor(background); getWindow().setNavigationBarColor(background);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));
+        if (content != null) content.setBackgroundColor(background);
         if (web != null) web.setBackgroundColor(background);
         int lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         View decor = getWindow().getDecorView();
@@ -104,6 +120,7 @@ public final class MainActivity extends Activity {
             web.getSettings().setTextZoom(Math.round(configuration.fontScale * 100));
             web.requestLayout();
         }
+        if (content != null) content.requestApplyInsets();
     }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -112,7 +129,12 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         destroyed = true; commands.shutdown();
         if (localPicker != null) localPicker.close();
-        if (web != null) { web.removeJavascriptInterface("Native"); web.destroy(); web = null; }
+        if (web != null) {
+            web.removeJavascriptInterface("Native");
+            if (content != null) content.removeView(web);
+            web.destroy(); web = null;
+        }
+        content = null;
         super.onDestroy();
     }
     @Override public void onBackPressed() {

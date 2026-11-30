@@ -20,6 +20,7 @@ import android.webkit.WebView;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -217,7 +218,10 @@ public final class ManualUpdateInstrumentedTest {
     }
 
     @Test public void manualUpdateStartsProgressesSavesAndDoesNotDownloadTwice() throws Exception {
-        manual(ManualUpdateProbe::successfulUpdateThenNoDuplicate);
+        manual(probe -> {
+            JSONObject insets = captureHomeWithSafeNativeInsets();
+            return probe.successfulUpdateThenNoDuplicate().put("homeNativeInsets", insets);
+        });
     }
     @Test public void allSourceErrorsEndTheSessionWithoutFalseSuccessTime() throws Exception {
         manual(ManualUpdateProbe::allSourcesFailureIsTerminal);
@@ -630,6 +634,8 @@ public final class ManualUpdateInstrumentedTest {
                 awaitDom("The real comparison must be visible before capture",
                         "!document.getElementById('duplicate-review-overlay').hidden && document.getElementById('duplicate-review-dialog').getAttribute('role') === 'dialog' && document.getElementById('duplicate-review-comparison').textContent.includes(" + JSONObject.quote(probe.server.artist) + ")");
                 screenshot("duplicate-review-populated.png", "duplicate-review-dialog", probe.server.artist);
+                javascript("var review=document.getElementById('duplicate-review-dialog'); review.scrollTop=review.scrollHeight; true;");
+                screenshot("duplicate-review-actions.png", "duplicate-review-download", "להוריד בכל זאת");
                 assertEquals(0, probe.server.audioRequests.get()); assertEquals(before, countFiles(root));
                 assertEquals(charged + probe.server.catalog.length, isolatedStore.todayBytes());
                 assertEquals(0, isolatedStore.duplicateLogPage(settings, "").info.getInt("total"));
@@ -648,6 +654,8 @@ public final class ManualUpdateInstrumentedTest {
                 javascript("document.querySelector('[data-tab=library]').click(); document.getElementById('library-activity-tab').click(); document.getElementById('activity-duplicates-tab').click(); true;");
                 awaitDom("The real declined decision must populate its activity journal",
                         "!document.getElementById('screen-library').hidden && !document.getElementById('activity-log-panel').hidden && document.getElementById('activity-duplicates-tab').getAttribute('aria-pressed') === 'true' && document.getElementById('activity-log-list').textContent.includes(" + JSONObject.quote(probe.server.title) + ")");
+                javascript("if(!document.getElementById('toast').hidden) document.querySelector('#toast button').click(); true;");
+                awaitDom("The expected stale-token notice must no longer cover the journal", "document.getElementById('toast').hidden");
                 javascript("document.getElementById('activity-log-list').scrollIntoView({block:'start'}); true;");
                 screenshot("duplicate-journal-populated.png", "activity-log-list", probe.server.title);
                 assertEquals(1, isolatedStore.searchReviewCandidates(settings, Collections.singletonList(probe.server.songId)).size());
@@ -900,6 +908,49 @@ public final class ManualUpdateInstrumentedTest {
                 + "text:e.textContent,effectiveOpacity:opacity,bounds:{x:r.x,y:r.y,width:r.width,height:r.height},viewport:{width:innerWidth,height:innerHeight},"
                 + "visibleScreens:Array.from(document.querySelectorAll('.screen')).filter(function(n){return !n.hidden;}).map(function(n){return n.id;})};})())");
         return new JSONObject(new JSONArray("[" + encoded + "]").getString(0));
+    }
+    private JSONObject nativeInsetBounds() throws Exception {
+        AtomicReference<int[]> measured = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            View decor = activity.getWindow().getDecorView(); WindowInsets insets = decor.getRootWindowInsets();
+            if (insets == null || !web.isAttachedToWindow() || decor.getWidth() <= 0 || web.getWidth() <= 0) return;
+            int left, top, right, bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                left = bars.left; top = bars.top; right = bars.right; bottom = bars.bottom;
+            } else {
+                left = insets.getSystemWindowInsetLeft(); top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight(); bottom = insets.getSystemWindowInsetBottom();
+            }
+            int[] windowLocation = new int[2], webLocation = new int[2];
+            decor.getLocationOnScreen(windowLocation); web.getLocationOnScreen(webLocation);
+            measured.set(new int[]{windowLocation[0], windowLocation[1], decor.getWidth(), decor.getHeight(),
+                    webLocation[0], webLocation[1], web.getWidth(), web.getHeight(), left, top, right, bottom});
+        });
+        int[] g = measured.get();
+        if (g == null) return new JSONObject().put("ready", false).put("safe", false);
+        boolean safe = g[4] >= g[0] + g[8] && g[5] >= g[1] + g[9]
+                && g[4] + g[6] <= g[0] + g[2] - g[10] && g[5] + g[7] <= g[1] + g[3] - g[11];
+        return new JSONObject().put("ready", true).put("safe", safe).put("sdk", Build.VERSION.SDK_INT)
+                .put("basis", "Actual screen coordinates and systemBars/displayCutout insets of the Activity window")
+                .put("window", new JSONObject().put("x", g[0]).put("y", g[1]).put("width", g[2]).put("height", g[3]))
+                .put("webView", new JSONObject().put("x", g[4]).put("y", g[5]).put("width", g[6]).put("height", g[7]))
+                .put("insets", new JSONObject().put("left", g[8]).put("top", g[9]).put("right", g[10]).put("bottom", g[11]));
+    }
+    private JSONObject captureHomeWithSafeNativeInsets() throws Exception {
+        AtomicReference<JSONObject> latest = new AtomicReference<>(new JSONObject());
+        try {
+            await("The actual WebView bounds must stay clear of system bars and display cutouts", () -> {
+                try { JSONObject bounds = nativeInsetBounds(); latest.set(bounds); return bounds.optBoolean("safe"); }
+                catch (Exception failure) { return false; }
+            });
+        } catch (AssertionError failure) {
+            evidence("insets-", latest.get().put("status", "FAIL")); throw failure;
+        }
+        screenshot("home-safe-native-insets.png", "screen-home", "עדכון מוזיקה");
+        JSONObject after = nativeInsetBounds();
+        assertTrue("Native safe bounds must remain valid throughout the Home capture", after.getBoolean("safe"));
+        after.put("status", "PASS"); evidence("insets-", after); return after;
     }
     private void screenshot(String name, String targetId, String expectedText) throws Exception {
         await("The capture target must be laid out and visible in the actual viewport", () -> {

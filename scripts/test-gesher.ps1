@@ -344,8 +344,22 @@ function Find-ButtonByNamePrefix($Root, [string] $Prefix) {
 }
 function Invoke-Button($Button) {
     if ($null -eq $Button) { throw 'Expected button was absent from the owned test window.' }
-    $pattern = $Button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
-    $pattern.Invoke()
+    $pattern = $null
+    if ($Button.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref] $pattern)) {
+        $pattern.Invoke()
+        return
+    }
+    # Chromium exposes real aria-pressed buttons through TogglePattern. The
+    # selected Search mode and activity chips therefore have no InvokePattern.
+    # Exercise their advertised action without bypassing the actual UI.
+    $pattern = $null
+    if ($Button.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
+        $Button.Current.IsKeyboardFocusable -and
+        $Button.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref] $pattern)) {
+        $pattern.Toggle()
+        return
+    }
+    throw "The owned button exposes neither an invokable action nor a keyboard-focusable toggle: $($Button.Current.Name)"
 }
 function Wait-ProductionNavigation([IntPtr] $Window, [int] $ExpectedProcess, [int] $Width, [int] $Height) {
     $labels = @(
