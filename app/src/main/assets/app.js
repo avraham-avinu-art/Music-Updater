@@ -4,7 +4,7 @@
   const defaults = {
     theme: "dark",
     autoEnabled: false,
-    wifiOnly: true,
+    wifiOnly: false,
     chargingOnly: false,
     windowStart: "01:00",
     windowEnd: "07:00",
@@ -14,13 +14,19 @@
     dateFrom: "",
     dateTo: "",
     includeUndated: false,
+    duplicateMode: "smart",
     folderMode: "gregorian",
     sourceNigun: true,
     sourceNews: true,
     sourceBot: true,
+    sourceOrder: ["nigun", "news", "bot", "drive"],
+    freshUpdatesPolicy: "continue",
+    excludedTitleWords: [],
     driveEnabled: false,
     driveFolderUrl: "",
+    driveSources: [],
     driveApiKey: "",
+    driveAlbums: true,
     driveRecursive: false,
     treeUri: "",
     treeName: "",
@@ -37,29 +43,44 @@
     platform: {},
   };
   let activeTab = "home",
-    filter = "all",
+    libraryMode = "files",
+    journalKind = "duplicates",
     dirty = false,
     hydrated = false,
     dateMode = "recent";
-  let catalogLimit = 40,
-    libraryLimit = 40,
+  let libraryLimit = 40,
+    journalLimit = 20,
     toastTimer = 0,
     pendingSave = false,
     pendingSaveAt = 0,
     editRevision = 0,
     pendingSaveRevision = 0,
-    searchTimer = 0;
+    searchTimer = 0,
+    lastSnapshotSequence = 0;
   let pendingSettings = null;
+  let driveSourcesDraft = [],
+    driveEditorRendered = false;
+  let sourceOrderDraft = [];
+  let excludedWordsDraft = [];
+  const selectControls = {};
+  const selectionLimit = 5000;
+  const selections = {
+    search: {items: new Map(), rows: [], pending: false, timer: 0},
+  };
+  let songMode = "name", musicSearchRequest = null, musicSearchLimit = 40, dateSearchSeeded = false;
+  const completionSequences = new Map(), legacyCompletions = new Set();
+  let reviewToken = "", reviewPending = false, reviewStopping = false;
+  let reviewReturnFocus = null, reviewBodyOverflow = "", lastReviewSignature = "", lastActivitySignature = "";
+  let musicSearchPending = false, musicSearchTimer = 0, lastMusicSearchSignature = "";
+  let openSelect = null;
   let confirmCallback = null,
-    savedScroll = {},
-    lastCatalogSignature = "",
     lastLibrarySignature = "";
   const sourceLabels = {
     nigun: "שיר חדש",
     news: "חדשות המוזיקה",
     bot: "שיר בוט",
     drive: "Google Drive",
-    local: "מהתיקייה",
+    local: "קיים בספרייה",
   };
   const downloadStates = new Set([
     "downloaded",
@@ -111,12 +132,119 @@
     const b = bytes(value);
     return b.number + " " + b.unit;
   }
+  function songCount(value) {
+    const count = Math.max(0, Number(value) || 0);
+    return count.toLocaleString("he-IL") + (count === 1 ? " שיר" : " שירים");
+  }
+  function driveSourcesFrom(settings) {
+    const rows = Array.isArray(settings.driveSources)
+      ? settings.driveSources
+      : String(settings.driveFolderUrl || "").trim()
+        ? [{ url: settings.driveFolderUrl, name: "", enabled: true }]
+        : [];
+    return rows.filter(row => row && typeof row === "object").map(row => ({
+      id: String(row.id || ""),
+      url: String(row.url || "").trim(),
+      name: String(row.name || "").trim(),
+      enabled: row.enabled !== false,
+    }));
+  }
+  function driveSourcesComparable(settings) {
+    // The native model derives IDs from folder URLs. They are not user edits.
+    return JSON.stringify(driveSourcesFrom(settings).map(row => ({
+      url: row.url, name: row.name, enabled: row.enabled,
+    })));
+  }
+  function sourceOrderFrom(settings) {
+    const known = ["nigun", "news", "bot", "drive"], result = [];
+    (Array.isArray(settings.sourceOrder) ? settings.sourceOrder : known).concat(known).forEach(id => {
+      if (known.indexOf(id) !== -1 && result.indexOf(id) === -1) result.push(id);
+    });
+    return result;
+  }
+  function sourceOrderComparable(settings) { return JSON.stringify(sourceOrderFrom(settings)); }
+  function excludedWordsFrom(settings) {
+    return (Array.isArray(settings.excludedTitleWords) ? settings.excludedTitleWords : [])
+      .filter(value => typeof value === "string").map(value => value.trim());
+  }
+  function excludedWordsComparable(settings) { return JSON.stringify(excludedWordsFrom(settings)); }
+  let wordMarks = /[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1-\u05c2\u05c4-\u05c5\u05c7]/g;
+  let wordBreaks = /[\s!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~\u05be\u05c0\u05c3\u05c6\u05f3-\u05f4\u2000-\u206f\u2e00-\u2e7f\u3000-\u303f]+/g;
+  try {
+    wordMarks = new RegExp("\\p{M}+", "gu");
+    wordBreaks = new RegExp("[^\\p{L}\\p{N}]+", "gu");
+  } catch (_) { /* Keep an older-WebView fallback for common punctuation and marks. */ }
+  function canonicalExcludedWord(value) {
+    return value.normalize("NFKD").replace(wordMarks, "").toLowerCase().replace(wordBreaks, " ").trim();
+  }
+  function excludedWordError(text) {
+    $("excluded-word-error").textContent = text; $("excluded-word-error").hidden = !text;
+  }
+  function renderExcludedWords() {
+    const list = $("excluded-word-list");
+    while (list.firstChild) list.removeChild(list.firstChild);
+    excludedWordsDraft.forEach((term, index) => {
+      const item = driveNode("li", "excluded-word-chip");
+      const text = item.appendChild(driveNode("bdi", "", term)); text.setAttribute("dir", "auto");
+      const remove = item.appendChild(driveNode("button", "excluded-word-remove"));
+      remove.id = "excluded-word-remove-" + index; remove.type = "button";
+      remove.setAttribute("aria-label", "הסרת ״" + term + "״ מהסינון"); remove.innerHTML = icon("close");
+      remove.addEventListener("click", () => {
+        excludedWordsDraft.splice(index, 1); markDirty(true); excludedWordError(""); renderExcludedWords();
+        ($("excluded-word-remove-" + Math.min(index, excludedWordsDraft.length - 1)) || $("excluded-word-input")).focus();
+      });
+      list.appendChild(item);
+    });
+    $("excluded-words-empty").hidden = excludedWordsDraft.length > 0;
+    $("excluded-word-count").textContent = excludedWordsDraft.length
+      ? excludedWordsDraft.length + " מתוך 100 מילים או ביטויים." : "עד 100 מילים או ביטויים.";
+    $("excluded-word-add").disabled = excludedWordsDraft.length >= 100;
+  }
+  function addExcludedWord() {
+    const term = $("excluded-word-input").value.trim(), canonical = canonicalExcludedWord(term);
+    if (!term || !canonical) { excludedWordError("הזינו מילה או ביטוי עם אותיות או ספרות."); return false; }
+    if (term.length > 64) { excludedWordError("אפשר להזין עד 64 תווים בכל מילה או ביטוי."); return false; }
+    if (excludedWordsDraft.length >= 100) { excludedWordError("אפשר להגדיר עד 100 מילים או ביטויים. הסירו אחד כדי להוסיף אחר."); return false; }
+    if (excludedWordsDraft.some(value => canonicalExcludedWord(value) === canonical)) {
+      excludedWordError("המילה או הביטוי כבר נמצאים ברשימה."); return false;
+    }
+    excludedWordsDraft.push(term); $("excluded-word-input").value = "";
+    markDirty(true); excludedWordError(""); renderExcludedWords(); $("excluded-word-input").focus(); return true;
+  }
+  function renderSourceOrder() {
+    const list = $("source-order-list");
+    while (list.firstChild) list.removeChild(list.firstChild);
+    sourceOrderDraft.forEach((id, index) => {
+      const row = driveNode("li", "source-order-row");
+      const number = row.appendChild(driveNode("span", "source-order-number", String(index + 1)));
+      number.setAttribute("aria-hidden", "true");
+      row.appendChild(driveNode("strong", "source-order-name", sourceLabels[id]));
+      const actions = row.appendChild(driveNode("span", "source-order-actions"));
+      [{direction: "up", delta: -1, label: "למעלה"}, {direction: "down", delta: 1, label: "למטה"}].forEach(item => {
+        const button = actions.appendChild(driveNode("button", "source-order-button"));
+        button.id = "source-order-" + item.direction + "-" + id;
+        button.type = "button";
+        button.setAttribute("aria-label", "הזזת " + sourceLabels[id] + " " + item.label);
+        button.disabled = index + item.delta < 0 || index + item.delta >= sourceOrderDraft.length;
+        button.innerHTML = icon("chevron-" + item.direction);
+        button.addEventListener("click", () => {
+          const current = sourceOrderDraft.indexOf(id), target = current + item.delta;
+          if (target < 0 || target >= sourceOrderDraft.length) return;
+          sourceOrderDraft.splice(current, 1); sourceOrderDraft.splice(target, 0, id);
+          markDirty(true); renderSourceOrder();
+          const sameDirection = $(button.id);
+          (sameDirection.disabled ? $("source-order-" + (item.direction === "up" ? "down" : "up") + "-" + id) : sameDirection).focus();
+        });
+      });
+      list.appendChild(row);
+    });
+  }
   function nativeAvailable() {
     return window.Native && typeof window.Native.command === "function";
   }
   function nativeSearchAvailable() {
     return (
-      window.Native && typeof window.Native.snapshotWithQueries === "function"
+      window.Native && (typeof window.Native.snapshotWithAllQueries === "function" || typeof window.Native.snapshotWithQueries === "function")
     );
   }
   function searchValue(scope) {
@@ -133,12 +261,14 @@
     if (!nativeAvailable()) {
       if (action !== "refresh")
         message("הפעולה הזו זמינה רק באפליקציה.", false);
-      return;
+      return false;
     }
     try {
       window.Native.command(action, JSON.stringify(payload || {}));
+      return true;
     } catch (error) {
       message("הפעולה לא הושלמה. נסו שוב.", true);
+      return false;
     }
   }
   function message(text, error) {
@@ -158,6 +288,14 @@
     );
   }
   window.onNativeMessage = function (text, error) {
+    if (error) {
+      if (selections.search.pending) finishSelectionDispatch("search");
+      if (musicSearchPending) finishSearchRequest();
+      if (reviewToken && reviewPending) {
+        reviewPending = false; reviewStopping = false;
+        renderDuplicateReview();
+      }
+    }
     if (error && pendingSave) {
       pendingSave = false;
       pendingSettings = null;
@@ -168,6 +306,11 @@
   function parseDate(value) {
     if (!value) return null;
     let v = value;
+    if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+      const parts = v.split("-").map(Number);
+      // Date-only search bounds are calendar dates, not UTC instants.
+      return new Date(parts[0], parts[1] - 1, parts[2], 12);
+    }
     if (typeof v === "number" && v < 100000000000) v *= 1000;
     const d = new Date(v);
     return isNaN(d.getTime()) ? null : d;
@@ -204,6 +347,164 @@
   function isDuplicate(song) {
     return duplicateStates.has(statusOf(song));
   }
+  function sourceAllowsSelection(song) {
+    const settings = state.settings || defaults;
+    if (song.source === "drive") {
+      if (!settings.driveEnabled) return false;
+      return !song.driveSourceId || driveSourcesFrom(settings).some(
+        source => source.enabled && source.id === song.driveSourceId,
+      );
+    }
+    const key = {nigun: "sourceNigun", news: "sourceNews", bot: "sourceBot"}[song.source];
+    return !key || settings[key] !== false;
+  }
+  function selectionEligible(song) {
+    const id = String(song && song.id || "");
+    if (!id.trim() || id.length > 256 || !sourceAllowsSelection(song)) return false;
+    if (typeof song.selectionEligible === "boolean") return song.selectionEligible;
+    // Compatibility fallback only. New native snapshots distinguish a disabled
+    // source from a temporary busy reason with selectionEligible.
+    return !isSaved(song) && !isDuplicate(song) && (!song.downloadBlockedReason || busyStates.has(statusOf(song)));
+  }
+  function selectionGroup() { return selections.search; }
+  function selectionElement(_scope, id) { return $("search-" + id); }
+  function resultSearchMode() {
+    // Editing the form does not change the origin or destination of results
+    // already returned by native search.
+    return searchRequestMatches(state.searchInfo)
+      ? state.searchInfo.mode === "dates" ? "dates" : "name"
+      : musicSearchRequest ? musicSearchRequest.mode : songMode;
+  }
+  function searchDestinationText() {
+    if (resultSearchMode() !== "dates") return "תוצאות החיפוש לפי שם יישמרו בתיקיית ״שירים מחיפוש״, בתוך תיקיית השמירה.";
+    return state.settings.folderMode === "none"
+      ? "תוצאות החיפוש לפי תאריכים יישמרו בתיקיית המוזיקה, לפי סידור התיקיות שנשמר לעדכונים."
+      : "תוצאות החיפוש לפי תאריכים יישמרו בתיקיות החודשים של העדכונים, לפי התאריך של כל שיר וסידור האלבומים שנשמר.";
+  }
+  function reconcileSelection(rows, completedIds, scope) {
+    const selected = selectionGroup(scope).items;
+    (Array.isArray(completedIds) ? completedIds : []).forEach(id => selected.delete(String(id)));
+    (rows || []).forEach(song => {
+      const id = String(song && song.id || "");
+      if (!selected.has(id)) return;
+      if (!selectionEligible(song)) selected.delete(id);
+      else selected.set(id, {id: id, source: song.source, driveSourceId: song.driveSourceId});
+    });
+    selected.forEach((song, id) => { if (!sourceAllowsSelection(song)) selected.delete(id); });
+  }
+  function consumeSearchCompletions(next) {
+    if (Array.isArray(next.searchCompletionEvents)) {
+      next.searchCompletionEvents.forEach(event => {
+        if (!event || event.id == null) return;
+        const id = String(event.id), sequence = Number(event.sequence);
+        if (!Number.isFinite(sequence) || sequence <= 0 || sequence <= (completionSequences.get(id) || 0)) return;
+        completionSequences.set(id, sequence);
+        selections.search.items.delete(id);
+      });
+    } else if (Array.isArray(next.searchCompletedIds)) {
+      // Older native versions have no event sequence. Consume each legacy ID
+      // once; repeated polls must never undo a fresh explicit user selection.
+      next.searchCompletedIds.forEach(value => {
+        const id = String(value);
+        if (!legacyCompletions.has(id)) { legacyCompletions.add(id); selections.search.items.delete(id); }
+      });
+    }
+  }
+  function renderSelectionControls(scope) {
+    scope = "search";
+    const group = selectionGroup(scope), selected = group.items;
+    const count = selected.size, busy = !!(state.sync && state.sync.running);
+    const eligible = group.rows.filter(selectionEligible), node = id => selectionElement(scope, id);
+    const tools = $("search-selection-tools");
+    tools.hidden = !count && !eligible.length;
+    tools.classList.toggle("has-selection", count > 0);
+    const countText = count === 0 ? "בחירת שירים" : count === 1 ? "נבחר שיר אחד" : "נבחרו " + songCount(count);
+    if (node("selection-count").textContent !== countText) node("selection-count").textContent = countText;
+    node("select-visible").disabled = count >= selectionLimit || !eligible.some(song => !selected.has(String(song.id)));
+    node("clear-selection").hidden = count === 0;
+    node("selection-download-area").hidden = count === 0;
+    node("download-selected").disabled = !count || busy || group.pending || musicSearchPending ||
+      !searchRequestMatches(state.searchInfo) || !state.searchInfo.requestKey;
+    const shownIds = new Set(group.rows.map(song => String(song.id)));
+    let outside = 0;
+    selected.forEach((song, id) => { if (!shownIds.has(id)) outside++; });
+    const destination = resultSearchMode() === "dates"
+      ? "יירדו רק השירים שנבחרו, לפי סידור התיקיות שנשמר לעדכונים."
+      : "יירדו רק השירים שנבחרו לתיקיית ״שירים מחיפוש״.";
+    $("search-download-label").textContent = resultSearchMode() === "dates"
+      ? "הורדת השירים שנבחרו" : "הורדה לתיקיית שירים מחיפוש";
+    $("search-destination-text").textContent = searchDestinationText();
+    const help = group.pending ? "הבקשה נשלחה. ממתינים לתחילת ההורדה…"
+      : busy ? "הבחירה נשמרת. אפשר להוריד אותה אחרי שהפעולה הנוכחית תסתיים."
+      : (outside ? (outside === 1 ? "שיר אחד לא מוצג ברשימה הנוכחית. " : songCount(outside) + " לא מוצגים ברשימה הנוכחית. ") : "") + destination;
+    if (node("selection-help").textContent !== help) node("selection-help").textContent = help;
+    const byId = new Map(group.rows.map(song => [String(song.id), song]));
+    document.querySelectorAll("[data-" + scope + "-select]").forEach(input => {
+      const id = input.dataset[scope + "Select"], checked = selected.has(id), song = byId.get(id);
+      input.checked = checked;
+      input.disabled = !song || !selectionEligible(song) || (!checked && count >= selectionLimit);
+      const row = input.closest(".song-row");
+      if (row) row.classList.toggle("song-selected", checked);
+    });
+  }
+  function selectSong(scope, id, checked) {
+    const group = selectionGroup(scope), song = group.rows.find(item => String(item.id) === id);
+    if (!checked) group.items.delete(id);
+    else if (song && selectionEligible(song)) {
+      if (!group.items.has(id) && group.items.size >= selectionLimit)
+        message("אפשר לבחור עד 5,000 שירים בכל פעם.", false);
+      else group.items.set(id, {id: id, source: song.source, driveSourceId: song.driveSourceId});
+    }
+    renderSelectionControls(scope);
+  }
+  function selectVisibleSongs(scope) {
+    const group = selectionGroup(scope);
+    let limited = false;
+    group.rows.filter(selectionEligible).forEach(song => {
+      const id = String(song.id);
+      if (group.items.has(id)) return;
+      if (group.items.size >= selectionLimit) { limited = true; return; }
+      group.items.set(id, {id: id, source: song.source, driveSourceId: song.driveSourceId});
+    });
+    if (limited) message("נבחרו עד 5,000 שירים. אפשר להוריד עוד שירים בבחירה נוספת.", false);
+    renderSelectionControls(scope);
+  }
+  function finishSelectionDispatch(scope) {
+    const group = selectionGroup(scope);
+    clearTimeout(group.timer);
+    group.timer = 0; group.pending = false;
+    renderSelectionControls(scope);
+  }
+  function downloadSelected(scope, singleId) {
+    scope = "search";
+    const group = selectionGroup(scope);
+    reconcileSelection(state.searchSongs || [], null, scope);
+    renderSelectionControls(scope);
+    const ids = singleId ? [singleId] : Array.from(group.items.keys());
+    if (!ids.length) { message("סמנו לפחות שיר אחד להורדה.", false); return; }
+    if (group.pending || state.sync && state.sync.running || scope === "search" && musicSearchPending) {
+      message("אפשר להוריד את הבחירה אחרי שהפעולה הנוכחית תסתיים.", false); return;
+    }
+    if (!searchRequestMatches(state.searchInfo) || !state.searchInfo.requestKey) {
+      message("צריך להשלים חיפוש לפני שמורידים מהתוצאות.", false); return;
+    }
+    if (singleId) {
+      const song = group.rows.find(item => String(item.id) === singleId);
+      if (!song || !selectionEligible(song)) return;
+    }
+    if (!state.settings.treeUri) {
+      if (singleId) selectSong(scope, singleId, true);
+      command("pickFolder");
+      message("בחרו תיקיית שמירה. הבחירה בשירים תישמר.", false);
+      return;
+    }
+    group.pending = true;
+    renderSelectionControls(scope);
+    group.timer = setTimeout(() => { finishSelectionDispatch(scope); poll(); }, 15000);
+    const payload = {ids: ids};
+    payload.requestKey = state.searchInfo.requestKey;
+    if (!command("downloadSearchSelected", payload)) finishSelectionDispatch(scope);
+  }
   function statusMarkup(song) {
     const status = statusOf(song);
     if (song.downloadBlockedReason && !isSaved(song))
@@ -213,6 +514,8 @@
         escape(song.downloadBlockedReason) +
         "</span>"
       );
+    if (song.autoBlocked && !isSaved(song)) return '<span class="song-meta error">' + icon("info") +
+      escape("נעצר אחרי " + (Number(song.technicalFailures) || 3) + " ניסיונות · אפשר לנסות שוב") + '</span>';
     if (
       (song.error && status !== "excluded" && status !== "deferred_quota") ||
       status === "failed" ||
@@ -275,16 +578,18 @@
       "</span>"
     );
   }
-  function songRow(song, index) {
+  function songRow(song, index, scope) {
+    const blockedReason = song.downloadBlockedReason || (scope === "search" &&
+      (musicSearchPending || state.sync && state.sync.running) ? "הפעולה הנוכחית עדיין מתבצעת." : "");
     const saved = isSaved(song),
       busy = busyStates.has(statusOf(song)),
       duplicate = isDuplicate(song),
-      blocked = !!song.downloadBlockedReason;
+      blocked = !!blockedReason;
     const action = saved
       ? "openFile"
       : busy || duplicate || blocked
         ? ""
-        : "download";
+        : scope === "search" ? "downloadSearch" : "download";
     const actionIcon = saved
       ? "play"
       : busy
@@ -294,23 +599,34 @@
           : blocked
             ? "info"
             : "down";
-    let artist = song.artist || sourceLabels[song.source] || "מוזיקה חדשה";
-    if (song.artist && sourceLabels[song.source])
-      artist += " · " + sourceLabels[song.source];
+    const artist = song.artist || "";
+    const provider = providerLabel(song);
+    const selecting = scope === "search", selectable = selecting && selectionEligible(song);
+    const selection = selectionGroup(scope);
+    const selected = selection.items.has(String(song.id));
+    const artwork = selectable
+      ? '<label class="song-select"><input type="checkbox" id="' + scope + '-choice-' + index +
+        '" data-' + scope + '-select="' + escape(song.id) + '" aria-label="' +
+        escape("בחירת " + (song.title || "קובץ מוזיקה") + (artist ? " · " + artist : "")) + '"' +
+        (selected ? " checked" : selection.items.size >= selectionLimit ? " disabled" : "") +
+        '><span class="selection-box" aria-hidden="true">' + icon("check") + "</span></label>"
+      : '<span class="song-art tone-' + (index % 5) + '">' + icon("music") + '</span>';
     return (
-      '<article class="song-row"><span class="song-art tone-' +
-      (index % 5) +
-      '">' +
-      icon("music") +
-      '</span><div class="song-copy"><h3 class="song-title" title="' +
+      '<article class="song-row' + (selecting ? " search-row" : " library-row") +
+      (selecting && selected ? " song-selected" : "") + '">' + artwork +
+      '<div class="song-copy"><h3 class="song-title" title="' +
       escape(song.title) +
       '" dir="auto">' +
       escape(song.title || "קובץ מוזיקה") +
-      '</h3><p class="song-subtitle" dir="auto">' +
-      escape(artist) +
-      "</p>" +
+      "</h3>" +
+      (artist ? '<p class="song-subtitle" dir="auto">' + escape(artist) + "</p>" : "") +
+      '<div class="song-detail-row"><span class="song-source" dir="rtl">' +
+      (song.source === "local" ? "" : "מקור: ") +
+      "<bdi>" + escape(provider) + "</bdi></span>" +
       statusMarkup(song) +
-      '</div><button class="song-action ' +
+      (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
+        escape("מסונן מעדכונים: " + song.updateBlockedByWord) + '</span>' : "") +
+      '</div></div><button class="song-action ' +
       (saved
         ? "open"
         : busy
@@ -329,7 +645,7 @@
       ' aria-label="' +
       escape(
         !saved && blocked
-          ? song.downloadBlockedReason
+          ? blockedReason
           : (saved ? "פתיחת " : "הורדת ") + (song.title || "השיר"),
       ) +
       '">' +
@@ -379,101 +695,186 @@
         Number(info.total || 0).toLocaleString("he-IL") +
         (query
           ? " תוצאות. אפשר לצמצם את החיפוש."
-          : " שירים. החיפוש בודק את כל הרשימה.");
+          : scope === "catalog"
+            ? " שירים. החיפוש בודק את כל הטווח שנבחר."
+            : " שירים. החיפוש בודק את כל הספרייה.");
     else if (matches && query)
       note.textContent =
         Number(info.total || 0).toLocaleString("he-IL") +
-        (scope === "library" ? " תוצאות בחיפוש בספרייה." : " תוצאות בחיפוש.");
+        (scope === "library" ? " תוצאות בחיפוש בספרייה." : " תוצאות בחיפוש בטווח שנבחר.");
     else if (!nativeSearchAvailable() && loaded >= 1500)
       note.textContent = "החיפוש זמין בשירים שנטענו לרשימה הזו.";
     else note.textContent = "";
     note.hidden = !note.textContent;
     return { pending: pending, total: matches ? Number(info.total || 0) : loaded };
   }
-  function renderCatalog(force) {
-    const query = normalize(searchValue("catalog"));
-    const search = renderSearchInfo(
-      "catalog",
-      state.catalogInfo,
-      (state.songs || []).length,
-    );
-    const list = (state.songs || []).filter(
-      (song) =>
-        (!query ||
-          normalize([song.title, song.artist, song.album].join(" ")).includes(
-            query,
-          )) &&
-        (filter === "all" ||
-          (filter === "new" &&
-            !isSaved(song) &&
-            !isDuplicate(song) &&
-            statusOf(song) !== "excluded") ||
-          (filter === "downloaded" && isSaved(song))),
-    );
-    const visible = list.slice(0, catalogLimit);
-    const signature = JSON.stringify([
-      visible,
-      query,
-      filter,
-      state.sync.running,
-      state.settings.treeUri,
-      search.pending,
-    ]);
-    $("catalog-count").textContent =
-      search.total.toLocaleString("he-IL") + " שירים";
-    $("catalog-more").hidden = list.length <= catalogLimit;
-    $("clear-catalog-search").hidden = !query;
-    if (!force && signature === lastCatalogSignature) return;
-    lastCatalogSignature = signature;
-    if (list.length) {
-      $("catalog-list").innerHTML = visible.map(songRow).join("");
-      $("catalog-list").classList.remove("screen-loading");
+  function catalogSavePending() {
+    return pendingSave && pendingSettings && ([
+      "dateMode", "dateFrom", "dateTo", "lookbackDays", "includeUndated",
+      "sourceNigun", "sourceNews", "sourceBot", "driveEnabled", "driveAlbums", "driveRecursive",
+    ].some(key => pendingSettings[key] !== state.settings[key]) ||
+      driveSourcesComparable(pendingSettings) !== driveSourcesComparable(state.settings) ||
+      excludedWordsComparable(pendingSettings) !== excludedWordsComparable(state.settings));
+  }
+  function renderCatalogRange(pending) {
+    const info = state.catalogInfo || {};
+    const range = $("catalog-range-note");
+    const undated = $("catalog-undated-note");
+    if (pending) {
+      range.textContent = "מעדכן את הנתונים לפי ההגדרות שנשמרו…";
+      undated.hidden = true;
       return;
     }
-    const loading = !!state.sync.running;
-    $("catalog-list").classList.toggle("screen-loading", loading);
-    if (search.pending)
-      $("catalog-list").innerHTML = empty(
-        "מחפש ברשימת השירים…",
-        "החיפוש כולל גם שירים שעוד לא נטענו למסך.",
-        "search",
-      );
-    else if (query)
-      $("catalog-list").innerHTML = empty(
-        "לא נמצאו שירים",
-        "אפשר לנסות שם אחר או לרענן את רשימת השירים.",
-        "search",
-      );
-    else if (filter !== "all")
-      $("catalog-list").innerHTML = empty(
-        filter === "downloaded"
-          ? "עדיין לא הורדו שירים"
-          : "אין שירים חדשים להורדה",
-        "הרשימה תתעדכן אחרי בדיקת המקורות.",
-        "music",
-      );
-    else if (loading)
-      $("catalog-list").innerHTML = empty(
-        "בודק אם יש שירים חדשים",
-        "הבדיקה נעשית לפי ההגדרות שבחרתם.",
-        "refresh",
-      );
-    else if (!state.settings.treeUri)
-      $("catalog-list").innerHTML = empty(
-        "עדיין אין שירים ברשימה",
-        "בחרו תיקייה לשמירה ולחצו על ״עדכון עכשיו״ כדי לבדוק אילו שירים זמינים.",
-        "music",
-        "pickFolder",
-        "בחירת תיקיית מוזיקה",
-      );
-    else
-      $("catalog-list").innerHTML = empty(
-        "אין שירים ברשימה",
-        "לחצו על ״עדכון עכשיו״ כדי לבדוק את המקורות. אם הרשימה נשארת ריקה, בדקו את המקורות ואת טווח התאריכים בהגדרות.",
-        "spark",
-        "sync",
-        "בדיקת שירים חדשים",
-      );
+    if (info.rangeStart && info.rangeEnd) {
+      range.textContent =
+        "טווח העדכון השמור: " + dateLabel(info.rangeStart) + " עד " + dateLabel(info.rangeEnd) + "." +
+        (Number(info.wordFilteredCount) > 0 ? " " + songCount(info.wordFilteredCount) +
+          (Number(info.wordFilteredCount) === 1 ? " סונן" : " סוננו") + " לפי המילים שהוגדרו." : "");
+    } else range.textContent = "העדכונים יפעלו לפי טווח התאריכים שנשמר בהגדרות.";
+    const unknown = Number(info.undatedCount) || 0;
+    const included = Number(info.includedUndatedCount) || 0;
+    if (info.includeUndated === true) {
+      undated.textContent = included > 0
+        ? songCount(included) + " ללא תאריך " + (included === 1 ? "נכלל" : "נכללים") +
+          " ברשימה. אי אפשר לדעת אם התאריך מתאים לתקופה שבחרתם."
+        : "האפשרות לשירים ללא תאריך פעילה. הם ייכללו גם כשאי אפשר לשייך אותם לתקופה שבחרתם.";
+      undated.hidden = false;
+    } else if (unknown > 0) {
+      undated.textContent = songCount(unknown) + " ללא תאריך " +
+        (unknown === 1 ? "לא נכלל" : "לא נכללים") + " ברשימה. אפשר לכלול אותם בהגדרות.";
+      undated.hidden = false;
+    } else {
+      undated.textContent = "";
+      undated.hidden = true;
+    }
+  }
+  function finishSearchRequest() {
+    clearTimeout(musicSearchTimer);
+    musicSearchTimer = 0;
+    musicSearchPending = false;
+    renderMusicSearch();
+  }
+  function searchRequestFromInfo(info) {
+    if (!info) return null;
+    if (info.mode === "dates" && info.dateFrom && info.dateTo)
+      return {mode: "dates", dateFrom: info.dateFrom, dateTo: info.dateTo};
+    return info.query ? {mode: "name", query: info.query} : null;
+  }
+  function searchRequestMatches(info) {
+    return !!musicSearchRequest && JSON.stringify(searchRequestFromInfo(info)) === JSON.stringify(musicSearchRequest);
+  }
+  function localDateValue(date) {
+    return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+  }
+  function seedSearchDates() {
+    if (dateSearchSeeded) return;
+    const settings = state.settings || {}, info = state.catalogInfo || {};
+    if (settings.dateMode === "range" && settings.dateFrom && settings.dateTo) {
+      $("music-search-date-from").value = settings.dateFrom;
+      $("music-search-date-to").value = settings.dateTo;
+    } else if (info.rangeStart && info.rangeEnd) {
+      $("music-search-date-from").value = localDateValue(new Date(info.rangeStart));
+      $("music-search-date-to").value = localDateValue(new Date(info.rangeEnd));
+    } else return;
+    dateSearchSeeded = true;
+  }
+  function submitMusicSearch() {
+    let request;
+    if (songMode === "dates") {
+      const from = $("music-search-date-from").value, to = $("music-search-date-to").value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
+        message("בחרו תאריך התחלה ותאריך סיום מאוחר ממנו או זהה לו.", false);
+        $("music-search-date-from").focus(); return;
+      }
+      request = {mode: "dates", dateFrom: from, dateTo: to};
+    } else {
+      const query = $("music-search-query").value.trim();
+      if (!query || query.length > 256 || /[\u0000-\u001f\u007f]/.test(query)) {
+        message("הקלידו שם שיר או אמן, עד 256 תווים.", false);
+        $("music-search-query").focus(); return;
+      }
+      request = {mode: "name", query: query};
+    }
+    if (musicSearchPending || state.sync && state.sync.running) {
+      message("אפשר להתחיל חיפוש אחרי שהפעולה הנוכחית תסתיים.", false); return;
+    }
+    if (JSON.stringify(request) !== JSON.stringify(musicSearchRequest)) {
+      selections.search.items.clear();
+      musicSearchLimit = 40;
+    }
+    musicSearchRequest = request;
+    musicSearchPending = true;
+    renderMusicSearch(true);
+    musicSearchTimer = setTimeout(() => { finishSearchRequest(); poll(); }, 15000);
+    const payload = request.mode === "name" ? {query: request.query} : request;
+    if (!command("searchSongs", payload)) finishSearchRequest();
+  }
+  function renderMusicSearch(force) {
+    const info = state.searchInfo || {}, sameQuery = searchRequestMatches(info);
+    const status = sameQuery ? info.status || "idle" : "idle";
+    const searching = musicSearchPending || status === "running";
+    const rows = sameQuery ? state.searchSongs || [] : [];
+    const visible = rows.slice(0, musicSearchLimit);
+    selections.search.rows = visible;
+    renderSelectionControls("search");
+    $("music-search-submit").disabled = musicSearchPending || !!(state.sync && state.sync.running);
+    $("music-search-stop").hidden = !(state.sync && state.sync.running && state.sync.phase === "searching");
+    $("music-search-count").textContent = searching && !sameQuery ? "מחפש…" : songCount(sameQuery ? info.total : 0);
+    const notice = searching ? (sameQuery && info.message || "מחפש במקורות הפעילים…")
+      : sameQuery && info.message ? info.message
+      : state.sync && state.sync.running ? "אפשר להתחיל חיפוש אחרי שהפעולה הנוכחית תסתיים."
+      : "החיפוש משתמש במקורות ובהגדרות החיבור והנפח שנשמרו.";
+    if ($("music-search-status").textContent !== notice) $("music-search-status").textContent = notice;
+    const summary = sameQuery
+      ? (info.mode === "dates" ? "תוצאות מ־" + dateLabel(info.dateFrom) + " עד " + dateLabel(info.dateTo) + "."
+        : "תוצאות עבור ״" + info.query + "״.") + (info.truncated
+        ? " מוצגים עד " + Number(info.returned || rows.length).toLocaleString("he-IL") + " מתוך " + songCount(info.total) +
+          (info.mode === "dates" ? ". אפשר לקצר את טווח התאריכים כדי לצמצם את התוצאות." : ". אפשר לדייק את השם כדי לצמצם את התוצאות.")
+        : "")
+      : "";
+    if ($("music-search-summary").textContent !== summary) $("music-search-summary").textContent = summary;
+    $("music-search-summary").hidden = !summary;
+    const sources = sameQuery && Array.isArray(state.searchSources) ? state.searchSources : [];
+    $("music-search-source-details").hidden = !sources.length;
+    const sourceHtml = sources.map(source => '<article class="search-source-result"><strong>' +
+      escape(source.label || sourceLabels[source.id] || "מקור") + '</strong>' +
+      (source.count == null ? "" : '<span>' + escape(songCount(source.count)) + '</span>') +
+      '<p>' + escape(source.message || (source.status === "disabled" ? "המקור כבוי." : "הבדיקה הסתיימה.")) + '</p></article>').join("");
+    if ($("music-search-sources").innerHTML !== sourceHtml) $("music-search-sources").innerHTML = sourceHtml;
+    $("music-search-more").hidden = rows.length <= musicSearchLimit;
+    const signature = JSON.stringify([visible, musicSearchRequest, searching, status, state.sync.running, state.settings.treeUri]);
+    if (!force && signature === lastMusicSearchSignature) return;
+    lastMusicSearchSignature = signature;
+    const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.searchSelect;
+    $("music-search-list").innerHTML = visible.length
+      ? visible.map((song, index) => songRow(song, index, "search")).join("")
+      : empty(searching ? "מחפש שירים…" : !musicSearchRequest ? "מה תרצו להוריד?" : status === "error" ? "החיפוש לא הושלם" : status === "cancelled" ? "החיפוש נעצר" : "לא נמצאו שירים",
+        searching ? "תוצאות יופיעו כאן כשהבדיקה תסתיים."
+        : !musicSearchRequest ? "בחרו חיפוש לפי שם או לפי תאריכים ולחצו על ״חיפוש במקורות״."
+        : status === "error" ? "אפשר לבדוק את ההודעה מעל ולנסות שוב."
+        : "אפשר לנסות שם אחר או לבדוק אילו מקורות פעילים.", "search");
+    renderSelectionControls("search");
+    if (focused) {
+      const input = Array.from(document.querySelectorAll("[data-search-select]")).find(item => item.dataset.searchSelect === focused);
+      if (input && !input.disabled) input.focus();
+    }
+  }
+  function setSongMode(mode, fromUser) {
+    songMode = mode === "dates" ? "dates" : "name";
+    $("search-name-fields").hidden = songMode !== "name";
+    $("search-date-fields").hidden = songMode !== "dates";
+    if (songMode === "dates") seedSearchDates();
+    document.querySelectorAll("[data-song-mode]").forEach(button => {
+      const chosen = button.dataset.songMode === songMode;
+      button.classList.toggle("selected", chosen);
+      button.setAttribute("aria-pressed", String(chosen));
+    });
+    renderMusicSearch();
+    if (fromUser) {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+      document.querySelector(".app-shell").scrollTop = 0; $("screen-search").scrollTop = 0;
+    }
   }
   function renderLibrary(force) {
     const query = normalize(searchValue("library"));
@@ -499,13 +900,13 @@
     if (!force && signature === lastLibrarySignature) return;
     lastLibrarySignature = signature;
     $("library-list").innerHTML = visible.length
-      ? visible.map(songRow).join("")
+      ? visible.map((song, index) => songRow(song, index, "library")).join("")
       : empty(
           search.pending
             ? "מחפש בספרייה…"
             : query
               ? "אין תוצאות לחיפוש"
-              : "אין שירים בספרייה",
+              : "הרשימה ריקה",
           search.pending
             ? "החיפוש כולל גם שירים שעוד לא נטענו למסך."
             : query
@@ -516,6 +917,183 @@
           "סריקת תיקיית המוזיקה",
         );
   }
+  function providerLabel(song) {
+    return song.source === "drive" && song.driveSourceName
+      ? "Google Drive · " + song.driveSourceName
+      : sourceLabels[song.source] || "מקור לא ידוע";
+  }
+  function comparisonCard(item, existing) {
+    item = item || {};
+    const historical = existing && item.evidence === "history";
+    const name = String(item.name || item.fileName || "");
+    const title = String(item.title || name || (historical ? "שיר שהורד בעבר" : existing ? "קובץ שנמצא בבדיקה" : "קובץ מוזיקה"));
+    let content = '<section class="duplicate-comparison-card' + (existing ? ' existing' : '') + '"><span class="comparison-label">' +
+      (historical ? "הורדה קודמת" : existing ? "הקובץ שנמצא בבדיקה" : "השיר שביקשתם להוריד") + '</span><h3 dir="auto">' + escape(title) + '</h3>';
+    if (item.artist) content += '<p class="comparison-artist" dir="auto">' + escape(item.artist) + '</p>';
+    if (item.album) content += '<p class="comparison-detail">אלבום: <bdi>' + escape(item.album) + '</bdi></p>';
+    if (existing || name) content += '<p class="comparison-detail">קובץ: <bdi>' + escape(name || "שם הקובץ לא זמין") + '</bdi></p>';
+    if (!existing) content += '<p class="comparison-detail">מקור: <bdi>' + escape(providerLabel(item)) + '</bdi></p>';
+    if (historical) {
+      content += '<p class="comparison-detail">' + (Number(item.downloadedAt) > 0 && parseDate(item.downloadedAt)
+        ? 'מועד ההורדה: <bdi>' + escape(logTimestamp(item.downloadedAt)) + '</bdi>' : 'מועד ההורדה הקודמת לא ידוע') + '</p>' +
+        '<p class="comparison-detail">הרישום מתעד הורדה קודמת. הוא לא מעיד שהקובץ עדיין נמצא בתיקייה.</p>';
+    }
+    // Only a meaningful native displayPath is shown; opaque document URIs are
+    // not presented as a filesystem path.
+    if (existing && !historical && item.displayPath) content += '<p class="comparison-path"><span>מיקום בבדיקה: </span><bdi>' + escape(item.displayPath) + '</bdi></p>';
+    return content + '</section>';
+  }
+  function logOrigin(origin) {
+    return {auto: "עדכון אוטומטי", sync: "עדכון ידני", nameSearch: "חיפוש לפי שם", dateSearch: "חיפוש לפי תאריכים"}[origin] || "הורדת מוזיקה";
+  }
+  function logTimestamp(value) {
+    const date = parseDate(value);
+    return date ? dateLabel(value) + " · " + date.toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"}) : "מועד לא זמין";
+  }
+  function activityRow(row) {
+    const failure = journalKind === "failures", filtered = journalKind === "filtered", song = row.song || row;
+    const existingResolution = (failure || filtered) && row.resolution === "existing";
+    const done = row.resolution === "downloaded" || existingResolution, busy = !!(state.sync && state.sync.running);
+    const allowed = row.retryAvailable === true && !done && !busy;
+    const blocked = done ? "" : busy ? "אפשר לנסות שוב אחרי שהפעולה הנוכחית תסתיים." : row.retryBlockedReason || "";
+    const attempts = Math.max(1, Number(row.attempts) || 3);
+    const historical = row.existing && row.existing.evidence === "history";
+    const status = existingResolution ? "דולג לאחר בדיקת כפילות" : done ? (failure ? "הורד לאחר ניסיון נוסף" : "הורד בכל זאת")
+      : failure ? "נעצר אחרי " + attempts + " ניסיונות" : filtered ? "נחסם בסינון" : historical ? "דולג לפי היסטוריית ההורדות" : "דולג ככפול";
+    let body = '<article class="activity-log-row' + (done ? ' resolved' : '') + '"><header class="activity-log-row-heading"><span class="activity-status' +
+      (done ? ' resolved' : '') + '">' + escape(status) + '</span><time>' + escape(logTimestamp(row.createdAt)) + '</time></header>';
+    if (failure || filtered) {
+      body += '<h3 class="activity-song-title" dir="auto">' + escape(song.title || "קובץ מוזיקה") + '</h3>' +
+        (song.artist ? '<p class="comparison-artist" dir="auto">' + escape(song.artist) + '</p>' : '') +
+        '<p class="comparison-detail">מקור: <bdi>' + escape(providerLabel(song)) + '</bdi></p>';
+      if (filtered) {
+        if (song.date) body += '<p class="comparison-detail">תאריך: <bdi>' + escape(dateLabel(song.date)) + '</bdi></p>';
+        body += '<p class="activity-filter-word">מילת הסינון: <bdi>' + escape(row.word || row.updateBlockedByWord || "לא זמינה") + '</bdi></p>';
+      }
+    } else body += '<div class="duplicate-comparison journal-comparison">' + comparisonCard(song, false, true) + comparisonCard(row.existing, true, true) + '</div>';
+    body += '<p class="activity-reason">' + escape(row.reason || (failure ? "לא היה אפשר להשלים את ההורדה." : filtered ? "שם השיר כולל מילה מרשימת הסינון." : historical ? "נמצאה התאמה בהיסטוריית ההורדות." : "נמצא קובץ מתאים בזמן הבדיקה.")) + '</p>' +
+      '<p class="activity-origin">' + escape(logOrigin(row.origin)) + '</p>';
+    if (!done) body += '<div class="activity-row-actions"><button type="button" class="secondary-button" data-log-action="' +
+      (failure ? 'failure' : filtered ? 'filtered' : 'duplicate') + '" data-log-event="' + escape(row.eventId) + '"' + (allowed ? '' : ' disabled') + '>' +
+      (failure ? 'ניסיון נוסף' : 'להוריד בכל זאת') + '</button>' + (blocked ? '<p class="field-help">' + escape(blocked) + '</p>' : '') + '</div>';
+    return body + '</article>';
+  }
+  function journalData() {
+    return journalKind === "failures"
+      ? {rows: state.failureLog || [], info: state.failureLogInfo || {}}
+      : journalKind === "filtered"
+      ? {rows: state.filteredLog || [], info: state.filteredLogInfo || {}}
+      : {rows: state.duplicateLog || [], info: state.duplicateLogInfo || {}};
+  }
+  function renderActivityLog(force) {
+    const data = journalData(), query = searchValue("activity-log"), normalized = normalize(query);
+    const matches = data.info.query === query;
+    const nativeJournal = window.Native && typeof window.Native.snapshotWithAllQueries === "function";
+    const pending = !!nativeJournal && !matches;
+    const rows = data.rows.filter(row => row && row.eventId != null && (matches || !normalized || normalize([
+      (row.song || row).title, (row.song || row).artist, (row.song || row).album,
+      row.existing && row.existing.name, row.existing && row.existing.title, row.existing && row.existing.artist,
+      row.reason, row.word, row.updateBlockedByWord,
+    ].join(" ")).includes(normalized)));
+    const visible = rows.slice(0, journalLimit), failure = journalKind === "failures", filtered = journalKind === "filtered";
+    $("activity-log-title").textContent = failure ? "הורדות שלא הושלמו" : filtered ? "שירים שנחסמו בסינון" : "שירים שדולגו ככפולים";
+    $("activity-log-intro").textContent = failure
+      ? "כאן מופיעות הורדות שנעצרו אחרי 3 ניסיונות בגלל תקלה. העדכון ממשיך לשיר הבא, ואפשר לנסות שוב ידנית. ניתוק רשת או עצירה שלכם לא נחשבים לכישלון כזה."
+      : filtered ? "כאן מופיעים שירים שנחסמו בעדכון בגלל מילים ברשימת הסינון. אפשר להוריד שיר בכל זאת: המילה נשארת בהגדרות, ובדיקת הכפילויות עדיין חלה."
+      : "כאן מופיעים שירים שדולגו בעדכונים ובחיפוש ידני, בעקבות התאמה לקובץ שנמצא או להורדה קודמת. אפשר לבדוק את ההשוואה ולהוריד בכל זאת.";
+    const total = matches ? Number(data.info.total) || 0 : rows.length;
+    $("activity-log-count").textContent = pending ? "מחפש…" : total.toLocaleString("he-IL") + (total === 1 ? " רשומה" : " רשומות");
+    const note = pending ? "מחפש בכל הרשומות שבקטגוריה הזו…"
+      : matches && data.info.truncated ? "נטענו " + Number(data.info.returned || data.rows.length).toLocaleString("he-IL") + " מתוך " + total.toLocaleString("he-IL") + " רשומות. אפשר לדייק את החיפוש."
+      : "";
+    $("activity-log-search-note").textContent = note; $("activity-log-search-note").hidden = !note;
+    $("activity-log-more").hidden = rows.length <= journalLimit;
+    const signature = JSON.stringify([visible, query, journalKind, pending, state.sync.running]);
+    if (!force && signature === lastActivitySignature) return;
+    lastActivitySignature = signature;
+    const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.logEvent;
+    $("activity-log-list").innerHTML = visible.length ? visible.map(activityRow).join("") : empty(
+      pending ? "מחפש ביומן…" : query ? "לא נמצאו רשומות" : failure ? "אין הורדות שנעצרו בגלל תקלה" : filtered ? "עדיין אין שירים שנחסמו בסינון" : "עדיין אין שירים שדולגו ככפולים",
+      pending ? "החיפוש כולל גם רשומות שעוד לא נטענו למסך." : query ? "אפשר לנסות שם אחר של שיר, אמן או קובץ."
+      : failure ? "אם הורדה תיכשל אחרי כמה ניסיונות, הפרטים יופיעו כאן." : filtered ? "אם שיר ייחסם בזמן עדכון, הוא יופיע כאן עם המילה שבגללה נחסם." : "דילוגים על שירים כפולים יופיעו כאן עם פרטי הקובץ או ההורדה הקודמת.", failure || filtered ? "info" : "shield");
+    if (focused) {
+      const button = Array.from(document.querySelectorAll("[data-log-event]")).find(item => item.dataset.logEvent === focused);
+      if (button && !button.disabled) button.focus();
+    }
+  }
+  function setLibraryMode(mode, resetScroll) {
+    libraryMode = mode === "activity" ? "activity" : "files";
+    $("library-files-panel").hidden = libraryMode !== "files";
+    $("activity-log-panel").hidden = libraryMode !== "activity";
+    document.querySelectorAll("[data-library-mode]").forEach(button => {
+      const chosen = button.dataset.libraryMode === libraryMode;
+      button.classList.toggle("selected", chosen); button.setAttribute("aria-pressed", String(chosen));
+    });
+    if (libraryMode === "activity") renderActivityLog(); else renderLibrary();
+    if (resetScroll) { resetScreenScroll("library"); poll(); }
+  }
+  function retryLog(eventId, kind) {
+    if (!["duplicate", "failure", "filtered"].includes(kind)) return;
+    const rows = kind === "failure" ? state.failureLog || [] : kind === "filtered" ? state.filteredLog || [] : state.duplicateLog || [];
+    const row = rows.find(item => String(item.eventId) === eventId);
+    if (!row || row.retryAvailable !== true || row.resolution === "downloaded" || row.resolution === "existing" || state.sync && state.sync.running) return;
+    command(kind === "failure" ? "retryFailure" : kind === "filtered" ? "retryFiltered" : "retryDuplicate", {eventId: row.eventId});
+  }
+  function closeDuplicateReview() {
+    if (!reviewToken) return;
+    reviewToken = ""; reviewPending = false; reviewStopping = false; lastReviewSignature = "";
+    $("duplicate-review-overlay").hidden = true;
+    document.querySelector(".app-shell").removeAttribute("aria-hidden");
+    document.body.classList.remove("has-duplicate-review");
+    document.body.style.overflow = reviewBodyOverflow;
+    const previous = reviewReturnFocus; reviewReturnFocus = null;
+    if (previous && document.documentElement.contains(previous)) previous.focus();
+    else if (activeTab === "search") $("music-search-submit").focus();
+  }
+  function renderDuplicateReview() {
+    const review = state.duplicateReview || {}, token = String(review.token || "");
+    if (!token || !review.song) { closeDuplicateReview(); return; }
+    const opening = !reviewToken, changed = token !== reviewToken;
+    if (opening) {
+      reviewReturnFocus = document.activeElement;
+      reviewBodyOverflow = document.body.style.overflow || "";
+      closeSelectMenu(false);
+      if ($("confirm-dialog").open) { $("confirm-dialog").close(); confirmCallback = null; }
+    }
+    if (changed) { reviewToken = token; reviewPending = false; reviewStopping = false; }
+    $("duplicate-review-overlay").hidden = false;
+    document.querySelector(".app-shell").setAttribute("aria-hidden", "true");
+    document.body.classList.add("has-duplicate-review"); document.body.style.overflow = "hidden";
+    const signature = JSON.stringify([token, review.song, review.existing, review.reason]);
+    if (signature !== lastReviewSignature) {
+      lastReviewSignature = signature;
+      const historical = review.existing && review.existing.evidence === "history";
+      $("duplicate-review-title").textContent = historical ? "נמצאה התאמה להורדה קודמת" : "נמצא קובץ שעשוי להתאים";
+      $("duplicate-review-description").textContent = historical ? "בדקו את פרטי השיר וההורדה הקודמת לפני שממשיכים." : "בדקו את שני השירים לפני שממשיכים.";
+      $("duplicate-review-reason").textContent = review.reason || (historical
+        ? "הבדיקה מצאה התאמה בהיסטוריית ההורדות. אפשר לדלג או להוריד שוב."
+        : "הבדיקה מצאה התאמה לקובץ שנמצא בתיקייה. אפשר לדלג או לשמור עותק נוסף.");
+      $("duplicate-review-comparison").innerHTML = comparisonCard(review.song, false) + comparisonCard(review.existing, true);
+    }
+    $("duplicate-review-skip").disabled = reviewPending;
+    $("duplicate-review-download").disabled = reviewPending;
+    $("duplicate-review-stop").disabled = reviewStopping;
+    $("duplicate-review-status").textContent = reviewPending
+      ? reviewStopping ? "עוצר את ההורדה…" : "הבחירה נשלחה. ממתינים להמשך…"
+      : "הבחירה חלה רק על השיר הזה.";
+    if (opening || changed) $("duplicate-review-dialog").focus();
+  }
+  function resolveDuplicate(decision) {
+    if (!reviewToken || reviewPending || !state.duplicateReview || String(state.duplicateReview.token) !== reviewToken) return;
+    const token = reviewToken;
+    reviewPending = true; renderDuplicateReview();
+    if (!command("resolveDuplicate", {token: token, decision: decision})) { reviewPending = false; renderDuplicateReview(); }
+  }
+  function stopDuplicateReview() {
+    if (!reviewToken || reviewStopping) return;
+    reviewPending = true; reviewStopping = true; renderDuplicateReview();
+    if (!command("stop")) { reviewPending = false; reviewStopping = false; renderDuplicateReview(); }
+  }
   function renderSummary() {
     const sync = state.sync || {},
       settings = state.settings || defaults,
@@ -523,21 +1101,26 @@
     const gesher = state.platform && state.platform.gesher === true;
     const running = !!sync.running,
       folderSet = !!settings.treeUri;
+    const rangePending = catalogSavePending(), catalog = state.catalogInfo || {};
+    $("catalog-count").textContent = rangePending ? "מעדכן את הנתונים…" : songCount(catalog.matchingCount == null ? catalog.total : catalog.matchingCount);
+    renderCatalogRange(rangePending);
+    $("library-reset").disabled = running;
+    $("library-action-note").hidden = !running;
     document.body.classList.toggle("is-running", running);
     $("top-status").textContent = running
-      ? "מעדכן"
+      ? sync.phase === "searching" ? "מחפש" : "מעדכן"
       : sync.phase === "waiting"
         ? "ממתין"
         : sync.phase === "error"
           ? "העדכון לא הושלם"
           : "מוכן";
     $("hero-label").textContent = running
-      ? sync.phase === "starting" ? "מתחיל עדכון" : "העדכון פועל"
+      ? sync.phase === "starting" ? "מתחיל עדכון" : sync.phase === "searching" ? "חיפוש שירים" : "העדכון פועל"
       : settings.autoEnabled
         ? "עדכון אוטומטי פעיל"
         : "עדכון ידני";
     $("hero-title").innerHTML = running
-      ? sync.phase === "starting" ? "מתחילים…" : "העדכון מתבצע"
+      ? sync.phase === "starting" ? "מתחילים…" : sync.phase === "searching" ? "החיפוש מתבצע" : "העדכון מתבצע"
       : folderSet
         ? "בדיקת שירים חדשים"
         : "צריך לבחור תיקייה";
@@ -562,7 +1145,7 @@
         ? "שומר את הקבצים"
         : sync.phase === "indexing"
           ? "סורק קבצים קיימים"
-          : "בודק עדכונים";
+          : sync.phase === "searching" ? "מחפש במקורות" : "בודק עדכונים";
     $("sync-progress-value").textContent = sync.total
       ? (Number(sync.done) || 0) + " / " + sync.total
       : progress
@@ -574,12 +1157,12 @@
       .querySelector("svg:first-child use")
       .setAttribute("href", running ? "#i-stop" : "#i-down");
     button.querySelector("span").textContent = running
-      ? "עצירת העדכון"
+      ? sync.phase === "searching" ? "עצירת החיפוש" : "עצירת העדכון"
       : "עדכון עכשיו";
     $("last-sync-text").innerHTML =
-      icon(sync.lastSync ? "clock" : "shield") +
+      icon("clock") +
       escape(
-        sync.lastSync ? syncLabel(sync.lastSync) : "בודק אם הקובץ כבר קיים",
+        sync.lastSync ? syncLabel(sync.lastSync) : "עדיין לא בוצע עדכון",
       );
     const b = bytes(stats.todayBytes);
     $("today-amount").textContent = b.number;
@@ -599,10 +1182,6 @@
     $("downloaded-count").textContent = (
       Number(stats.downloadedCount) || 0
     ).toLocaleString("he-IL");
-    $("duplicate-caption").textContent =
-      Number(stats.duplicateCount) > 0
-        ? Number(stats.duplicateCount).toLocaleString("he-IL") + " קבצים כפולים"
-        : "0 קבצים כפולים";
     $("folder-banner-title").textContent = folderSet
       ? settings.treeName || "תיקיית המוזיקה נבחרה"
       : gesher
@@ -617,6 +1196,130 @@
       ? settings.treeName || "תיקייה נבחרה"
       : "עדיין לא נבחרה תיקייה";
   }
+  function sourceCountsText(source) {
+    const matching = Number(source.matchingCount) || 0;
+    const eligible = Number(source.eligibleCount) || 0;
+    const undated = Number(source.undatedCount) || 0;
+    let text = songCount(matching) + " בטווח שנבחר" +
+      " · " + eligible.toLocaleString("he-IL") +
+      (eligible === 1 ? " שעדיין לא נשמר." : " שעדיין לא נשמרו.");
+    if (undated > 0) text += state.settings.includeUndated
+      ? " כולל " + songCount(undated) + " ללא תאריך."
+      : " " + songCount(undated) + " ללא תאריך " + (undated === 1 ? "לא נכלל." : "לא נכללים.");
+    if (Number(source.wordFilteredCount) > 0) text += " " + songCount(source.wordFilteredCount) +
+      (Number(source.wordFilteredCount) === 1 ? " סונן" : " סוננו") + " לפי המילים שהוגדרו.";
+    return text;
+  }
+  function driveNode(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text) element.textContent = text;
+    return element;
+  }
+  function driveEntryHeading(index) {
+    const row = driveSourcesDraft[index], label = row.name.trim() || "תיקייה " + (index + 1);
+    $("drive-source-heading-" + index).textContent = label;
+    $("drive-source-remove-" + index).setAttribute("aria-label", "הסרת " + label + " מהמקורות");
+    $("drive-source-enabled-" + index).setAttribute("aria-label", "עדכון מהתיקייה " + label);
+  }
+  function renderDriveEditor() {
+    const list = $("drive-source-list");
+    while (list.firstChild) list.removeChild(list.firstChild);
+    driveSourcesDraft.forEach((row, index) => {
+      const card = driveNode("section", "drive-source-entry");
+      card.id = "drive-source-entry-" + index;
+      card.setAttribute("aria-labelledby", "drive-source-heading-" + index);
+      const heading = card.appendChild(driveNode("div", "drive-source-heading"));
+      const title = heading.appendChild(driveNode("h3"));
+      title.id = "drive-source-heading-" + index; title.setAttribute("dir", "auto");
+      const remove = heading.appendChild(driveNode("button", "drive-source-remove", "הסרה"));
+      remove.id = "drive-source-remove-" + index; remove.type = "button";
+      remove.addEventListener("click", () => {
+        driveSourcesDraft.splice(index, 1);
+        if (!driveSourcesDraft.length) $("driveEnabled").checked = false;
+        markDirty(true); renderDriveEditor();
+        const next = $("drive-source-name-" + Math.min(index, driveSourcesDraft.length - 1));
+        (next || $("add-drive-source")).focus();
+      });
+      ["name", "url"].forEach((field) => {
+        const group = card.appendChild(driveNode("div", "field"));
+        const inputId = "drive-source-" + field + "-" + index;
+        const label = group.appendChild(driveNode("label", "", field === "name" ? "שם לתיקייה (לא חובה)" : "קישור לתיקייה"));
+        label.setAttribute("for", inputId);
+        const input = group.appendChild(driveNode("input"));
+        input.id = inputId; input.type = field === "url" ? "url" : "text";
+        input.value = row[field]; input.setAttribute("dir", field === "url" ? "ltr" : "auto");
+        input.setAttribute("autocomplete", "off");
+        input.setAttribute("placeholder", field === "url" ? "https://drive.google.com/drive/folders/…" : "למשל: אלבומים חדשים");
+        if (field === "url") { input.setAttribute("inputmode", "url"); input.setAttribute("spellcheck", "false"); }
+        const edited = () => {
+          row[field] = input.value;
+          if (field === "url") row.id = "";
+          markDirty(true); driveEntryHeading(index); renderDriveSourceHealth();
+        };
+        input.addEventListener("input", edited); input.addEventListener("change", edited);
+      });
+      const toggle = card.appendChild(driveNode("label", "setting-row drive-source-toggle"));
+      const toggleText = toggle.appendChild(driveNode("span"));
+      toggleText.appendChild(driveNode("strong", "", "עדכון מהתיקייה"));
+      const toggleSwitch = toggle.appendChild(driveNode("span", "switch"));
+      const enabled = toggleSwitch.appendChild(driveNode("input"));
+      enabled.id = "drive-source-enabled-" + index; enabled.type = "checkbox"; enabled.checked = row.enabled;
+      toggleSwitch.appendChild(driveNode("span"));
+      enabled.addEventListener("change", () => {
+        row.enabled = enabled.checked; markDirty(true); renderDriveSourceHealth();
+      });
+      const status = card.appendChild(driveNode("p", "drive-folder-status"));
+      status.id = "drive-source-status-" + index;
+      const counts = card.appendChild(driveNode("p", "source-counts"));
+      counts.id = "drive-source-counts-" + index; counts.hidden = true;
+      list.appendChild(card);
+      driveEntryHeading(index);
+    });
+    $("drive-sources-empty").hidden = driveSourcesDraft.length > 0;
+    $("add-drive-source").disabled = driveSourcesDraft.length >= 20;
+    $("drive-source-limit").textContent = driveSourcesDraft.length >= 20
+      ? "נוספו 20 תיקיות. אפשר להסיר תיקייה כדי להוסיף אחרת."
+      : driveSourcesDraft.length ? driveSourcesDraft.length + " מתוך 20 תיקיות" : "עד 20 תיקיות";
+    driveEditorRendered = true;
+    renderDriveSourceHealth();
+  }
+  function renderDriveSourceHealth(drive) {
+    if (!drive) drive = (Array.isArray(state.sources) ? state.sources : Object.values(state.sources || {}))
+      .find(source => source && source.id === "drive") || {};
+    const folders = Array.isArray(drive.folders) ? drive.folders : [];
+    const saved = driveSourcesFrom(state.settings);
+    driveSourcesDraft.forEach((row, index) => {
+      const card = $("drive-source-entry-" + index), status = $("drive-source-status-" + index);
+      const counts = $("drive-source-counts-" + index);
+      if (!card || !status || !counts) return;
+      const savedRow = saved.find(item => item.url === row.url.trim());
+      const health = savedRow && folders.find(item => item && item.id === savedRow.id);
+      card.classList.remove("good", "bad", "partial", "disabled");
+      counts.hidden = true; counts.textContent = "";
+      if (!row.enabled || !$("driveEnabled").checked) {
+        card.classList.add("disabled");
+        status.textContent = row.enabled ? "העדכון מ־Drive כבוי." : "התיקייה כבויה.";
+      } else if (!savedRow || !savedRow.enabled || !state.settings.driveEnabled) {
+        status.textContent = "התיקייה תיבדק אחרי שמירת המקורות והפעלת עדכון.";
+      } else if (!health) {
+        status.textContent = "עדיין לא נבדקה התיקייה.";
+      } else {
+        if (health.status === "error" || health.error) {
+          card.classList.add("bad"); status.textContent = health.message || health.error || "לא הצלחנו לבדוק את התיקייה.";
+        } else if (health.status === "partial") {
+          card.classList.add("partial"); status.textContent = health.message || "רק חלק מתוכן התיקייה נטען.";
+        } else if (health.status === "disabled") {
+          status.textContent = "התיקייה תיבדק בעדכון הבא.";
+        } else if (health.status === "ok" || health.lastSuccess) {
+          card.classList.add("good"); status.textContent = "התיקייה זמינה.";
+        } else status.textContent = health.message || "עדיין לא נבדקה התיקייה.";
+        if (typeof health.matchingCount === "number") {
+          counts.hidden = false; counts.textContent = sourceCountsText(health);
+        }
+      }
+    });
+  }
   function renderSources() {
     const lookup = {};
     (Array.isArray(state.sources)
@@ -629,6 +1332,13 @@
       const card = document.querySelector('[data-source-id="' + id + '"]');
       const el = document.querySelector('[data-source-status="' + id + '"]');
       const source = lookup[id];
+      let counts = $("source-counts-" + id);
+      if (!counts) {
+        counts = document.createElement("p");
+        counts.id = "source-counts-" + id;
+        counts.className = "source-counts";
+        card.appendChild(counts);
+      }
       const enabled =
         !!state.settings[
           id === "drive"
@@ -636,10 +1346,17 @@
             : "source" + id[0].toUpperCase() + id.slice(1)
         ];
       const status = String((source && source.status) || "");
+      const hasCounts = source && typeof source.matchingCount === "number";
+      counts.hidden = !enabled || !hasCounts;
+      counts.textContent = "";
+      if (enabled && hasCounts) counts.textContent = sourceCountsText(source);
       card.classList.remove("good", "bad", "partial", "disabled");
       if (!enabled) {
         card.classList.add("disabled");
         el.textContent = "המקור כבוי";
+      } else if (id === "drive" && !driveSourcesFrom(state.settings).some(row => row.enabled)) {
+        card.classList.add("disabled"); counts.hidden = true;
+        el.textContent = "אין כרגע תיקיית Drive פעילה.";
       } else if (
         source &&
         (status === "error" || status === "failed" || source.error)
@@ -654,17 +1371,18 @@
         (status === "ok" || status === "success" || source.lastSuccess)
       ) {
         card.classList.add("good");
-        el.textContent =
+        el.textContent = hasCounts ? "המקור זמין" :
           source.message ||
           (Number(source.count) || 0).toLocaleString("he-IL") +
-            " שירים בבדיקה האחרונה";
+            " שירים במאגר המקור, לפני סינון תאריכים";
       } else
         el.textContent =
           (source && source.message) ||
-          (id === "drive" && !state.settings.driveFolderUrl
-            ? "עדיין לא נבחרה תיקייה"
+          (id === "drive" && !driveSourcesFrom(state.settings).length
+            ? "עדיין לא נוספו תיקיות"
             : "עדיין לא בוצע עדכון");
     });
+    renderDriveSourceHealth(lookup.drive);
   }
   function updateDateMode() {
     document.querySelectorAll("[data-date-mode]").forEach((button) => {
@@ -682,6 +1400,10 @@
     $("pick-folder-label").textContent = gesher
       ? "בחירת תיקייה ב־Windows"
       : "בחירת תיקייה";
+    // Gesher 0.3.0 has no Android Doze allowlist; its battery-list intent opens
+    // the generic Control Center. Keep this Android troubleshooting help local
+    // to ordinary Android, including its emulators, until a capability is exposed.
+    $("background-updates-card").hidden = gesher;
     $("storage-access-title").textContent =
       access.permissionKind === "allFiles" ? "ניהול כל הקבצים" : "גישה לקבצים";
     $("storage-access-panel").classList.toggle("granted", granted);
@@ -733,13 +1455,159 @@
       text = "המוזיקה שלי / " + label + " / שם השיר.mp3";
     $("folder-example").querySelector("span").textContent = text;
   }
+  function closeSelectMenu(restoreFocus) {
+    if (!openSelect) return false;
+    const control = openSelect;
+    openSelect = null;
+    control.menu.hidden = true;
+    control.trigger.setAttribute("aria-expanded", "false");
+    control.trigger.removeAttribute("aria-activedescendant");
+    control.trigger.classList.remove("open");
+    if (restoreFocus) control.trigger.focus();
+    return true;
+  }
+  function positionSelectMenu() {
+    if (!openSelect) return;
+    const control = openSelect, bounds = control.trigger.getBoundingClientRect();
+    const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 360;
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 600;
+    const nav = document.querySelector(".bottom-nav").getBoundingClientRect();
+    const lowerEdge = nav.top > 0 ? Math.min(viewportHeight - 12, nav.top - 8) : viewportHeight - 12;
+    if (bounds.bottom < 12 || bounds.top > lowerEdge) { closeSelectMenu(false); return; }
+    const width = Math.max(0, Math.min(Math.max(bounds.width, 220), viewportWidth - 24));
+    control.menu.style.width = width + "px";
+    control.menu.style.left = Math.max(12, Math.min(bounds.right - width, viewportWidth - width - 12)) + "px";
+    const below = Math.max(0, lowerEdge - bounds.bottom - 6), above = Math.max(0, bounds.top - 18);
+    const upward = below < Math.min(control.menu.scrollHeight, 180) && above > below;
+    const available = Math.max(48, Math.min(360, upward ? above : below));
+    control.menu.style.maxHeight = available + "px";
+    const height = Math.min(control.menu.scrollHeight, available);
+    control.menu.style.top = (upward ? Math.max(12, bounds.top - height - 6) : Math.max(12, bounds.bottom + 6)) + "px";
+  }
+  function highlightSelectOption(control) {
+    control.items.forEach((item, index) => item.node.classList.toggle("highlighted", index === control.active));
+    const item = control.items[control.active];
+    if (!item) return;
+    control.trigger.setAttribute("aria-activedescendant", item.node.id);
+    const top = item.node.offsetTop, bottom = top + item.node.offsetHeight;
+    if (top < control.menu.scrollTop) control.menu.scrollTop = top;
+    else if (bottom > control.menu.scrollTop + control.menu.clientHeight)
+      control.menu.scrollTop = bottom - control.menu.clientHeight;
+  }
+  function refreshSelectControl(id) {
+    const control = selectControls[id];
+    if (!control) return;
+    const selected = control.items.findIndex(item => item.value === control.select.value);
+    const index = selected === -1 ? 0 : selected;
+    control.value.textContent = control.items[index] ? control.items[index].label : "";
+    control.trigger.disabled = !!control.select.disabled;
+    control.items.forEach(item => item.node.setAttribute("aria-selected", String(item.value === control.select.value)));
+    if (control.previousValue !== control.select.value) {
+      control.active = index;
+      control.previousValue = control.select.value;
+      if (openSelect === control) highlightSelectOption(control);
+    }
+  }
+  function openSelectMenu(control) {
+    if (control.select.disabled || !control.items.length) return;
+    closeSelectMenu(false);
+    refreshSelectControl(control.select.id);
+    control.active = Math.max(0, control.items.findIndex(item => item.value === control.select.value));
+    openSelect = control;
+    control.menu.hidden = false;
+    control.trigger.setAttribute("aria-expanded", "true");
+    control.trigger.classList.add("open");
+    control.trigger.focus();
+    positionSelectMenu(); highlightSelectOption(control);
+  }
+  function chooseSelectOption(control, index) {
+    const item = control.items[index];
+    if (!item) return;
+    const changed = control.select.value !== item.value;
+    control.select.value = item.value;
+    refreshSelectControl(control.select.id);
+    closeSelectMenu(true);
+    if (changed) {
+      const event = document.createEvent("Event");
+      event.initEvent("change", true, false);
+      control.select.dispatchEvent(event);
+    }
+  }
+  function setupSelectControls() {
+    document.querySelectorAll("select[data-setting]").forEach(select => {
+      const wrapper = $(select.id + "-control"), label = $(select.id + "-label");
+      if (!wrapper || !label) return;
+      const trigger = document.createElement("button");
+      trigger.id = select.id + "-trigger"; trigger.type = "button"; trigger.className = "select-trigger";
+      trigger.setAttribute("role", "combobox"); trigger.setAttribute("aria-haspopup", "listbox");
+      trigger.setAttribute("aria-expanded", "false"); trigger.setAttribute("aria-autocomplete", "none");
+      const value = document.createElement("span"); value.id = select.id + "-value"; trigger.appendChild(value);
+      trigger.setAttribute("aria-labelledby", label.id + " " + value.id);
+      const menu = document.createElement("div");
+      menu.id = select.id + "-menu"; menu.className = "select-menu"; menu.hidden = true;
+      menu.setAttribute("role", "listbox"); menu.setAttribute("aria-labelledby", label.id); menu.setAttribute("dir", "rtl");
+      trigger.setAttribute("aria-controls", menu.id);
+      const control = { select, trigger, value, menu, items: [], active: 0, previousValue: null, search: "", searchAt: 0 };
+      Array.from(select.options).forEach(option => {
+        if (option.disabled) return;
+        const node = document.createElement("div"), index = control.items.length;
+        node.id = select.id + "-option-" + index; node.className = "select-option"; node.tabIndex = -1;
+        node.setAttribute("role", "option"); node.textContent = option.textContent.trim();
+        node.addEventListener("mousedown", event => event.preventDefault());
+        node.addEventListener("click", () => chooseSelectOption(control, index));
+        menu.appendChild(node); control.items.push({ value: option.value, label: node.textContent, node });
+      });
+      trigger.addEventListener("click", () => openSelect === control ? closeSelectMenu(false) : openSelectMenu(control));
+      trigger.addEventListener("keydown", event => {
+        const key = event.key;
+        if (key === "Tab") { if (openSelect === control) closeSelectMenu(false); return; }
+        if (key === "Escape") { if (closeSelectMenu(true)) event.preventDefault(); return; }
+        if (key === "Enter" || key === " " || key === "Spacebar") {
+          event.preventDefault();
+          if (openSelect === control) chooseSelectOption(control, control.active);
+          else openSelectMenu(control);
+          return;
+        }
+        if (["ArrowDown", "ArrowUp", "Home", "End"].includes(key)) {
+          event.preventDefault();
+          const wasOpen = openSelect === control;
+          if (!wasOpen) openSelectMenu(control);
+          if (key === "Home") control.active = 0;
+          else if (key === "End") control.active = control.items.length - 1;
+          else if (wasOpen) control.active = Math.max(0, Math.min(control.items.length - 1, control.active + (key === "ArrowDown" ? 1 : -1)));
+          highlightSelectOption(control); return;
+        }
+        if (key && key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey) {
+          event.preventDefault();
+          if (openSelect !== control) openSelectMenu(control);
+          control.search = Date.now() - control.searchAt > 700 ? key : control.search + key;
+          control.searchAt = Date.now();
+          const index = control.items.findIndex(item => normalize(item.label).startsWith(normalize(control.search)));
+          if (index !== -1) { control.active = index; highlightSelectOption(control); }
+        }
+      });
+      selectControls[select.id] = control;
+      wrapper.appendChild(trigger); document.body.appendChild(menu);
+      label.setAttribute("for", trigger.id);
+      select.hidden = true; select.tabIndex = -1; select.setAttribute("aria-hidden", "true");
+      wrapper.classList.add("enhanced"); refreshSelectControl(select.id);
+    });
+    document.addEventListener("click", event => {
+      if (openSelect && !openSelect.trigger.contains(event.target) && !openSelect.menu.contains(event.target)) closeSelectMenu(false);
+    });
+    document.addEventListener("focusin", event => {
+      if (openSelect && !openSelect.trigger.contains(event.target) && !openSelect.menu.contains(event.target)) closeSelectMenu(false);
+    });
+    document.addEventListener("scroll", positionSelectMenu, true);
+    window.addEventListener("resize", positionSelectMenu);
+  }
   function applyTheme(value, forceNative) {
-    const theme = value === "light" ? "light" : "dark";
+    const theme = value === "light" || value === "dim" ? value : "dark";
     const previous = document.documentElement.getAttribute("data-theme");
     document.documentElement.setAttribute("data-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
-      meta.setAttribute("content", theme === "light" ? "#f5f6fa" : "#0b1017");
+      meta.setAttribute("content", theme === "light" ? "#f5f6fa" : theme === "dim" ? "#405269" : "#0b1017");
     if ((previous !== theme || forceNative) && nativeAvailable())
       command("previewTheme", { theme: theme });
   }
@@ -757,7 +1625,22 @@
       const value = settings[input.dataset.setting];
       if (input.type === "checkbox") input.checked = !!value;
       else input.value = value == null ? "" : value;
+      refreshSelectControl(input.id);
     });
+    const folders = driveSourcesFrom(settings);
+    if (!driveEditorRendered || JSON.stringify(folders) !== JSON.stringify(driveSourcesDraft)) {
+      driveSourcesDraft = folders;
+      renderDriveEditor();
+    }
+    const order = sourceOrderFrom(settings);
+    if (JSON.stringify(order) !== JSON.stringify(sourceOrderDraft)) {
+      sourceOrderDraft = order;
+      renderSourceOrder();
+    }
+    const excludedWords = excludedWordsFrom(settings);
+    if (JSON.stringify(excludedWords) !== JSON.stringify(excludedWordsDraft)) {
+      excludedWordsDraft = excludedWords; renderExcludedWords();
+    }
     dateMode = settings.dateMode === "range" ? "range" : "recent";
     updateDateMode();
     highlightQuota();
@@ -791,22 +1674,16 @@
       }
     }
     if (!next || typeof next !== "object") return;
+    const sequence = Number(next.snapshotSequence) || 0;
+    if (sequence && sequence < lastSnapshotSequence) return;
+    if (sequence) lastSnapshotSequence = sequence;
     // Native publications may carry an older/default query. They still update
     // progress and settings, but must not replace an active searched list.
     if (nativeSearchAvailable()) {
       next = Object.assign({}, next);
       let staleQuery = false;
       if (
-        activeTab === "home" &&
-        next.catalogInfo &&
-        next.catalogInfo.query !== searchValue("catalog")
-      ) {
-        delete next.songs;
-        delete next.catalogInfo;
-        staleQuery = true;
-      }
-      if (
-        activeTab === "library" &&
+        activeTab === "library" && libraryMode === "files" &&
         next.historyInfo &&
         next.historyInfo.query !== searchValue("library")
       ) {
@@ -814,10 +1691,46 @@
         delete next.historyInfo;
         staleQuery = true;
       }
+      if (activeTab === "library" && libraryMode === "activity") {
+        ["duplicate", "failure", "filtered"].forEach(kind => {
+          const infoKey = kind + "LogInfo", rowsKey = kind + "Log";
+          if (next[infoKey] && next[infoKey].query !== searchValue("activity-log")) {
+            delete next[infoKey]; delete next[rowsKey]; staleQuery = true;
+          }
+        });
+      }
       if (staleQuery) scheduleSearch();
     }
+    if (musicSearchRequest && next.searchInfo && !searchRequestMatches(next.searchInfo)) {
+      // A delayed result belongs to another manual search. Keep its progress
+      // updates, but do not let its rows or completion IDs alter this search.
+      next = Object.assign({}, next);
+      ["searchInfo", "searchSongs", "searchSources", "searchCompletedIds", "searchCompletionEvents"].forEach(key => { delete next[key]; });
+    }
+    if (next.settings) next = Object.assign({}, next, {
+      settings: Object.assign({}, next.settings, { driveSources: driveSourcesFrom(next.settings) }),
+    });
     state = Object.assign({}, state, next);
     state.settings = Object.assign({}, defaults, state.settings);
+    consumeSearchCompletions(next);
+    reconcileSelection(next.searchSongs || [], null, "search");
+    if (!musicSearchRequest && state.searchInfo && state.searchInfo.requestKey) {
+      musicSearchRequest = searchRequestFromInfo(state.searchInfo);
+      if (musicSearchRequest) {
+        if (musicSearchRequest.mode === "name" && !$("music-search-query").value) $("music-search-query").value = musicSearchRequest.query;
+        if (musicSearchRequest.mode === "dates" && !dateSearchSeeded) {
+          $("music-search-date-from").value = musicSearchRequest.dateFrom;
+          $("music-search-date-to").value = musicSearchRequest.dateTo;
+          dateSearchSeeded = true;
+        }
+      }
+    }
+    if (musicSearchPending && searchRequestMatches(state.searchInfo) && state.searchInfo.status && state.searchInfo.status !== "idle") {
+      clearTimeout(musicSearchTimer); musicSearchTimer = 0; musicSearchPending = false;
+    }
+    const group = selections.search;
+    if (group.pending && (state.sync && state.sync.running || !group.items.size)) finishSelectionDispatch("search");
+    else renderSelectionControls("search");
     let restoreThemePreview = false;
     if (pendingSave && pendingSettings) {
       const keys = Array.from(document.querySelectorAll("[data-setting]"))
@@ -825,7 +1738,9 @@
         .concat("dateMode");
       const saved = keys.every(
         (key) => state.settings[key] === pendingSettings[key],
-      );
+      ) && driveSourcesComparable(state.settings) === driveSourcesComparable(pendingSettings)
+        && sourceOrderComparable(state.settings) === sourceOrderComparable(pendingSettings)
+        && excludedWordsComparable(state.settings) === excludedWordsComparable(pendingSettings);
       if (saved) {
         pendingSave = false;
         pendingSettings = null;
@@ -846,8 +1761,14 @@
     renderSummary();
     renderSources();
     renderStorageAccess();
-    if (activeTab === "home") renderCatalog();
-    if (activeTab === "library") renderLibrary();
+    const repair = String(state.settings.repairWarning || "");
+    $("settings-repair-notice").hidden = !repair;
+    if ($("settings-repair-message").textContent !== repair) $("settings-repair-message").textContent = repair;
+    renderMusicSearch();
+    if (activeTab === "library") {
+      if (libraryMode === "activity") renderActivityLog(); else renderLibrary();
+    }
+    renderDuplicateReview();
   }
   window.onNativeState = receive;
   function poll() {
@@ -860,20 +1781,19 @@
     clearTimeout(searchTimer);
     searchTimer = 0;
     try {
-      receive(
-        nativeSearchAvailable()
-          ? window.Native.snapshotWithQueries(
-              activeTab === "home" ? searchValue("catalog") : "",
-              activeTab === "library" ? searchValue("library") : "",
-            )
-          : window.Native.snapshot(),
-      );
+      const libraryQuery = activeTab === "library" && libraryMode === "files" ? searchValue("library") : "";
+      const journalQuery = activeTab === "library" && libraryMode === "activity" ? searchValue("activity-log") : "";
+      receive(typeof window.Native.snapshotWithAllQueries === "function"
+        ? window.Native.snapshotWithAllQueries("", libraryQuery, "all", journalQuery)
+        : nativeSearchAvailable() ? window.Native.snapshotWithQueries("", libraryQuery, "all") : window.Native.snapshot());
     } catch (_) {
       /* A subsequent native snapshot can recover. */
     }
   }
   function saveSettings() {
+    if ($("excluded-word-input").value.trim() && !addExcludedWord()) { navigate("settings"); $("excluded-word-input").focus(); return; }
     const settings = Object.assign({}, state.settings);
+    delete settings.repairWarning;
     let invalid = null;
     document.querySelectorAll("[data-setting]").forEach((input) => {
       if (input.type === "checkbox")
@@ -898,6 +1818,10 @@
       } else settings[input.dataset.setting] = input.value.trim();
     });
     settings.dateMode = dateMode;
+    settings.sourceOrder = sourceOrderDraft.slice();
+    settings.excludedTitleWords = excludedWordsDraft.slice();
+    settings.driveSources = driveSourcesFrom({ driveSources: driveSourcesDraft });
+    settings.driveFolderUrl = settings.driveSources.length ? settings.driveSources[0].url : "";
     if (invalid) {
       message(
         invalid.id === "dailyLimitMb"
@@ -924,10 +1848,20 @@
       message("תאריך הסיום לא יכול להיות לפני תאריך ההתחלה.", true);
       return;
     }
-    if (settings.driveEnabled && !settings.driveFolderUrl) {
-      message("צריך להוסיף קישור לתיקייה לפני שמפעילים את Drive.", true);
+    if (settings.driveSources.length > 20) {
+      message("אפשר להוסיף עד 20 תיקיות Drive.", true);
+      navigate("sources"); return;
+    }
+    const emptyFolder = settings.driveSources.findIndex(row => !row.url);
+    if (emptyFolder !== -1) {
+      message("צריך להוסיף קישור לתיקייה " + (emptyFolder + 1) + ", או להסיר אותה מהרשימה.", true);
       navigate("sources");
-      $("driveFolderUrl").focus();
+      $("drive-source-url-" + emptyFolder).focus();
+      return;
+    }
+    if (settings.driveEnabled && !settings.driveSources.length) {
+      message("צריך להוסיף תיקייה לפני שמפעילים את Drive.", true);
+      navigate("sources"); $("add-drive-source").focus();
       return;
     }
     if (
@@ -951,8 +1885,8 @@
     command("saveSettings", settings);
   }
   function navigate(tab) {
-    if (!["home", "library", "sources", "settings"].includes(tab)) tab = "home";
-    if (activeTab !== tab) savedScroll[activeTab] = window.scrollY;
+    closeSelectMenu(false);
+    if (!["home", "search", "library", "sources", "settings"].includes(tab)) tab = "home";
     activeTab = tab;
     document.querySelectorAll(".screen").forEach((screen) => {
       const active = screen.id === "screen-" + tab;
@@ -965,10 +1899,21 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    if (tab === "home") renderCatalog();
-    if (tab === "library") renderLibrary();
-    window.scrollTo(0, savedScroll[tab] || 0);
+    if (tab === "search") { setSongMode(songMode, false); renderMusicSearch(); }
+    if (tab === "library") setLibraryMode(libraryMode, false);
+    resetScreenScroll(tab);
     poll();
+  }
+  function resetScreenScroll(tab) {
+    // Run after revealing the destination. Reset both document scroll models
+    // used by older WebViews, plus the screen/container if either scrolls.
+    window.scrollTo(0, 0);
+    const scroller = document.scrollingElement || document.documentElement;
+    scroller.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    document.querySelector(".app-shell").scrollTop = 0;
+    $("screen-" + tab).scrollTop = 0;
   }
   function confirm(title, detail, label, callback) {
     $("dialog-title").textContent = title;
@@ -1008,25 +1953,54 @@
       }
       confirm(
         "לסרוק את התיקייה?",
-        "נבדוק אילו שירים כבר נמצאים בתיקייה כדי לא להוריד שוב את אותו קובץ. הסריקה לא משנה את הקבצים.",
+        "נבדוק אילו שירים כבר נמצאים בתיקייה כדי לא להוריד שוב את אותו קובץ. קבצים שנמצאו יופיעו בספרייה, גם אחרי איפוס הרשימה. הסריקה לא משנה את הקבצים.",
         "סריקת התיקייה",
         () => command("indexFolder"),
       );
+    } else if (actionName === "resetLibrary") {
+      if (state.sync && state.sync.running) {
+        message("אפשר לאפס את הרשימה אחרי שהעדכון או הסריקה יסתיימו.", false);
+        return;
+      }
+      // Native owns the confirmation and rechecks the update/index lock when
+      // accepted. Leave the visible rows intact until its confirmed snapshot.
+      command("resetLibrary");
     } else if (actionName === "stop")
       confirm(
-        "לעצור את העדכון?",
-        "הקבצים שכבר נשמרו יישארו בתיקייה. אפשר להפעיל את העדכון שוב מאוחר יותר.",
-        "עצירת העדכון",
+        state.sync.phase === "searching" ? "לעצור את החיפוש?" : "לעצור את העדכון?",
+        state.sync.phase === "searching" ? "החיפוש ייפסק. אפשר לחפש שוב בכל עת." : "הקבצים שכבר נשמרו יישארו בתיקייה. אפשר להפעיל את העדכון שוב מאוחר יותר.",
+        state.sync.phase === "searching" ? "עצירת החיפוש" : "עצירת העדכון",
         () => command("stop"),
       );
     else command(actionName, payload);
   }
   document.addEventListener("click", (event) => {
+    if (reviewToken && !$("duplicate-review-dialog").contains(event.target)) {
+      event.preventDefault(); $("duplicate-review-dialog").focus(); return;
+    }
+    const logLink = event.target.closest("[data-open-activity-log]");
+    if (logLink) { libraryMode = "activity"; navigate("library"); return; }
     const nav = event.target.closest("[data-tab]");
     if (nav) {
       navigate(nav.dataset.tab);
       return;
     }
+    const mode = event.target.closest("[data-song-mode]");
+    if (mode) { setSongMode(mode.dataset.songMode, true); return; }
+    const libraryTab = event.target.closest("[data-library-mode]");
+    if (libraryTab) { setLibraryMode(libraryTab.dataset.libraryMode, true); return; }
+    const logTab = event.target.closest("[data-log-kind]");
+    if (logTab) {
+      journalKind = ["failures", "filtered"].includes(logTab.dataset.logKind) ? logTab.dataset.logKind : "duplicates";
+      journalLimit = 20;
+      document.querySelectorAll("[data-log-kind]").forEach(button => {
+        const chosen = button.dataset.logKind === journalKind;
+        button.classList.toggle("selected", chosen); button.setAttribute("aria-pressed", String(chosen));
+      });
+      renderActivityLog(true); resetScreenScroll("library"); poll(); return;
+    }
+    const retry = event.target.closest("[data-log-event]");
+    if (retry) { retryLog(retry.dataset.logEvent, retry.dataset.logAction); return; }
     const a = event.target.closest("[data-action]");
     if (a) {
       action(a.dataset.action);
@@ -1034,23 +2008,14 @@
     }
     const song = event.target.closest("[data-song-action]");
     if (song) {
+      if (song.dataset.songAction === "downloadSearch") {
+        downloadSelected("search", song.dataset.songId); return;
+      }
       if (song.dataset.songAction === "download" && !state.settings.treeUri) {
         command("pickFolder");
         return;
       }
       action(song.dataset.songAction, { id: song.dataset.songId });
-      return;
-    }
-    const chip = event.target.closest("[data-filter]");
-    if (chip) {
-      filter = chip.dataset.filter;
-      catalogLimit = 40;
-      document.querySelectorAll("[data-filter]").forEach((button) => {
-        const selected = button === chip;
-        button.classList.toggle("selected", selected);
-        button.setAttribute("aria-pressed", String(selected));
-      });
-      renderCatalog(true);
       return;
     }
     const quota = event.target.closest("[data-quota]");
@@ -1067,38 +2032,73 @@
       markDirty(true);
     }
   });
+  document.addEventListener("change", event => {
+    ["search"].forEach(scope => {
+      const input = event.target.closest("[data-" + scope + "-select]");
+      if (input) selectSong(scope, input.dataset[scope + "Select"], input.checked);
+    });
+  });
+  ["search"].forEach(scope => {
+    selectionElement(scope, "select-visible").addEventListener("click", () => selectVisibleSongs(scope));
+    selectionElement(scope, "clear-selection").addEventListener("click", () => { selectionGroup(scope).items.clear(); renderSelectionControls(scope); });
+    selectionElement(scope, "download-selected").addEventListener("click", () => downloadSelected(scope));
+  });
   document.querySelectorAll("[data-setting]").forEach((input) => {
     input.addEventListener("input", () => {
       markDirty(true);
+      refreshSelectControl(input.id);
       if (input.id === "dailyLimitMb") highlightQuota();
       if (input.id === "folderMode") folderExample();
     });
     input.addEventListener("change", () => {
       markDirty(true);
+      refreshSelectControl(input.id);
       if (input.id === "folderMode") folderExample();
       if (input.id === "theme") applyTheme(input.value);
+      if (input.id === "driveEnabled") renderDriveSourceHealth();
     });
   });
-  $("catalog-search").addEventListener("input", () => {
-    catalogLimit = 40;
-    renderCatalog();
-    scheduleSearch();
+  $("add-drive-source").addEventListener("click", () => {
+    if (driveSourcesDraft.length >= 20) return;
+    driveSourcesDraft.push({ id: "", url: "", name: "", enabled: true });
+    markDirty(true); renderDriveEditor();
+    $("drive-source-url-" + (driveSourcesDraft.length - 1)).focus();
   });
   $("library-search").addEventListener("input", () => {
     libraryLimit = 40;
     renderLibrary();
     scheduleSearch();
   });
-  $("clear-catalog-search").addEventListener("click", () => {
-    $("catalog-search").value = "";
-    renderCatalog(true);
-    $("catalog-search").focus();
-    poll();
+  $("activity-log-search").addEventListener("input", () => {
+    journalLimit = 20; renderActivityLog(); scheduleSearch();
   });
-  $("catalog-more").addEventListener("click", () => {
-    catalogLimit += 40;
-    renderCatalog(true);
+  $("activity-log-more").addEventListener("click", () => { journalLimit += 20; renderActivityLog(true); });
+  $("excluded-word-add").addEventListener("click", addExcludedWord);
+  $("excluded-word-input").addEventListener("input", () => excludedWordError(""));
+  $("excluded-word-input").addEventListener("keydown", event => {
+    if (event.key === "Enter") { event.preventDefault(); addExcludedWord(); }
   });
+  $("duplicate-review-skip").addEventListener("click", () => resolveDuplicate("skip"));
+  $("duplicate-review-download").addEventListener("click", () => resolveDuplicate("download"));
+  $("duplicate-review-stop").addEventListener("click", stopDuplicateReview);
+  document.addEventListener("keydown", event => {
+    if (!reviewToken) return;
+    if (event.key === "Escape") { event.preventDefault(); stopDuplicateReview(); return; }
+    if (event.key !== "Tab") return;
+    event.preventDefault();
+    const buttons = [$("duplicate-review-skip"), $("duplicate-review-download"), $("duplicate-review-stop")].filter(button => !button.disabled);
+    if (!buttons.length) { $("duplicate-review-dialog").focus(); return; }
+    const index = buttons.indexOf(document.activeElement);
+    const next = index === -1 ? (event.shiftKey ? buttons.length - 1 : 0)
+      : (index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+    buttons[next].focus();
+  }, true);
+  document.addEventListener("focusin", event => {
+    if (reviewToken && !$("duplicate-review-dialog").contains(event.target)) $("duplicate-review-dialog").focus();
+  });
+  ["music-search-date-from", "music-search-date-to"].forEach(id => $(id).addEventListener("input", () => { dateSearchSeeded = true; }));
+  $("music-search-form").addEventListener("submit", event => { event.preventDefault(); submitMusicSearch(); });
+  $("music-search-more").addEventListener("click", () => { musicSearchLimit += 40; renderMusicSearch(true); });
   $("library-more").addEventListener("click", () => {
     libraryLimit += 40;
     renderLibrary(true);
@@ -1137,23 +2137,17 @@
     navigate("home");
   });
   document.addEventListener("visibilitychange", () => {
+    if (document.hidden) closeSelectMenu(false);
     if (!document.hidden) poll();
   });
   window.goBack = function () {
+    if (reviewToken) { stopDuplicateReview(); return true; }
+    if (closeSelectMenu(true)) return true;
     if ($("confirm-dialog").open) {
       $("confirm-dialog").close();
       return true;
     }
-    if (activeTab !== "home") {
-      navigate("home");
-      return true;
-    }
-    if ($("catalog-search").value) {
-      $("catalog-search").value = "";
-      renderCatalog(true);
-      poll();
-      return true;
-    }
+    if (activeTab !== "home") { navigate("home"); return true; }
     return false;
   };
   // CSS gap for flex containers arrived after the original Android 8 WebView.
@@ -1166,6 +2160,16 @@
   document.body.classList.toggle("no-flex-gap", gapProbe.scrollHeight !== 3);
   document.body.removeChild(gapProbe);
   window.onNativeBack = window.goBack;
+  // Keep keyboard focus visible on older WebViews that lack :focus-visible.
+  // A tap or pointer activation should not leave a keyboard-style outline.
+  document.documentElement.setAttribute("data-input-mode", "pointer");
+  function pointerInput() { document.documentElement.setAttribute("data-input-mode", "pointer"); }
+  ["pointerdown", "mousedown", "touchstart"].forEach(name => document.addEventListener(name, pointerInput, true));
+  document.addEventListener("keydown", event => {
+    if (["Tab", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "Enter", " ", "Escape"].indexOf(event.key) !== -1)
+      document.documentElement.setAttribute("data-input-mode", "keyboard");
+  }, true);
+  setupSelectControls();
   receive(state);
   poll();
   setInterval(() => {

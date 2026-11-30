@@ -34,6 +34,22 @@ public final class ManualUpdateProbe implements AutoCloseable {
     public final LocalUpdateFixture server;
 
     public ManualUpdateProbe(Context context, Context assetContext, Dispatch dispatch, String dispatchName) throws Exception {
+        this(context, assetContext, dispatch, dispatchName, LocalDate.now().toString());
+    }
+
+    /** A historical publication date lets search tests retain the real provider and TLS path. */
+    public ManualUpdateProbe(Context context, Context assetContext, Dispatch dispatch, String dispatchName,
+                             String publicationDate) throws Exception {
+        this(context, assetContext, dispatch, dispatchName, publicationDate, false);
+    }
+
+    public ManualUpdateProbe(Context context, Context assetContext, Dispatch dispatch, String dispatchName,
+                             String publicationDate, boolean includeDateSearchSong) throws Exception {
+        this(context, assetContext, dispatch, dispatchName, publicationDate, includeDateSearchSong, false);
+    }
+
+    public ManualUpdateProbe(Context context, Context assetContext, Dispatch dispatch, String dispatchName,
+                             String publicationDate, boolean includeDateSearchSong, boolean includeFilteredSong) throws Exception {
         this.context = context; this.store = Store.get(context); this.dispatch = dispatch; this.dispatchName = dispatchName;
         require(idle(), "A previous update must be idle before creating the test fixture");
         previousSettings = AppSettings.load(context);
@@ -43,13 +59,14 @@ public final class ManualUpdateProbe implements AutoCloseable {
         test.autoEnabled = false; test.wifiOnly = false; test.chargingOnly = false;
         test.sourceNigun = true; test.sourceNews = false; test.sourceBot = false; test.driveEnabled = false;
         test.dateMode = "recent"; test.lookbackDays = 1; test.includeUndated = false; test.folderMode = "none";
+        test.excludedTitleWords = new java.util.ArrayList<>();
         test.dailyLimitMb = 10; test.save(context);
         usedBefore = store.todayBytes();
         LocalUpdateFixture created = null;
         try (InputStream ca = assetContext.getAssets().open("update-fixture/ca.pem");
              InputStream certificate = assetContext.getAssets().open("update-fixture/server.pem");
              InputStream key = assetContext.getAssets().open("update-fixture/server-key.pem")) {
-            created = new LocalUpdateFixture(ca, certificate, key, LocalDate.now().toString());
+            created = new LocalUpdateFixture(ca, certificate, key, LocalDate.parse(publicationDate).toString(), includeDateSearchSong, includeFilteredSong);
         } catch (Exception failure) {
             try { if (created != null) created.close(); }
             finally { previousSettings.save(context); }
@@ -203,34 +220,23 @@ public final class ManualUpdateProbe implements AutoCloseable {
         require(stamp("lastSync") == previousSync, "A cancelled update must not advance the successful update time");
         require(store.uriForSong(server.songId).isEmpty(), "Cancellation during transfer must not publish a final file");
         require(store.pendingFiles().length() == 0 && stagedFiles() == 0, "Cancellation must remove pending and partial downloads");
+        require(store.technicalFailures(server.songId) == 0, "Cancellation must not consume a technical file/site attempt");
+        require(store.failureLogPage(AppSettings.load(context), server.title).info.optInt("total") == 0,
+                "Cancellation must not create a technical failure journal entry");
         server.releaseAudio(); start(); awaitTerminal("done");
         String saved = verifiedFile();
         require(stamp("lastSync") > previousSync && server.audioRequests.get() == 2, "A new manual update must really resume after cancellation");
         return report("cancel-then-resume").put("savedUri", saved).put("sha256", server.sha256)
-                .put("cancelCleanedPartial", true).put("resumeCompleted", true);
+                .put("cancelCleanedPartial", true).put("cancelTechnicalAttempts", 0).put("resumeCompleted", true);
     }
 
     @Override public void close() throws Exception {
         try {
             if (!idle()) { dispatch.command("stop"); await("Fixture session cleanup", ManualUpdateProbe::idle); }
             if (!keepFile) {
-                String saved = store.uriForSong(server.songId);
-                if (!saved.isEmpty() && "downloaded".equals(store.statusForSong(server.songId))) {
-                    Uri uri = Uri.parse(saved);
-                    boolean removed;
-                    if ("file".equals(uri.getScheme())) {
-                        File file = new File(uri.getPath());
-                        require(file.getName().startsWith(server.title), "Cleanup must only target this generated filename");
-                        removed = file.delete();
-                    }
-                    else {
-                        DocumentFile document = DocumentFile.fromSingleUri(context, uri);
-                        require(document != null && document.getName() != null && document.getName().startsWith(server.title),
-                                "Cleanup must only target this generated document");
-                        removed = document != null && document.delete();
-                    }
-                    require(removed, "Only the generated manual-update fixture file must be cleaned up");
-                }
+                removeOwnedDownload(server.songId, server.title);
+                removeOwnedDownload(server.dateSongId, server.dateTitle);
+                removeOwnedDownload(server.filteredSongId, server.filteredTitle);
             }
         } finally {
             try {
@@ -252,5 +258,23 @@ public final class ManualUpdateProbe implements AutoCloseable {
                 require(history.commit(), "Source history preferences must be restored");
             }
         }
+    }
+
+    private void removeOwnedDownload(String songId, String title) throws Exception {
+        String saved = store.uriForSong(songId);
+        if (saved.isEmpty() || !"downloaded".equals(store.statusForSong(songId))) return;
+        Uri uri = Uri.parse(saved);
+        boolean removed;
+        if ("file".equals(uri.getScheme())) {
+            File file = new File(uri.getPath());
+            require(file.getName().startsWith(title), "Cleanup must only target this generated filename");
+            removed = file.delete();
+        } else {
+            DocumentFile document = DocumentFile.fromSingleUri(context, uri);
+            require(document != null && document.getName() != null && document.getName().startsWith(title),
+                    "Cleanup must only target this generated document");
+            removed = document != null && document.delete();
+        }
+        require(removed, "Only the generated manual-update fixture file must be cleaned up");
     }
 }

@@ -1,0 +1,497 @@
+package com.musicupdater.app;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Bounded, local metadata matching. A STRONG result is a conservative naming
+ * heuristic, not proof that two recordings contain the same audio. Keep exact
+ * content identity authoritative and check known durations before suppressing a
+ * transfer. POSSIBLE results must never silently discard a recording.
+ *
+ * Hebrew/Latin phonetic keys recognize some transliterations, not translations.
+ * Only acoustic/content evidence can resolve unrelated translated names without
+ * an explicit bilingual alias in the metadata.
+ */
+public final class MusicIdentity {
+    private static final int MAX_INPUT = 512, MAX_CANDIDATES = 12, MAX_ALIASES = 6;
+    private static final Pattern MARKS = Pattern.compile("\\p{M}");
+    private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
+    private static final Pattern NON_LETTER = Pattern.compile("[^\\p{L}]");
+    private static final Pattern SPACES = Pattern.compile("\\s+");
+    private static final Pattern DIGITS = Pattern.compile("\\d+");
+    private static final Pattern VOWELS = Pattern.compile("[aeiou]");
+    private static final Pattern REPEATED_LATIN = Pattern.compile("([a-z])\\1+");
+    private static final Pattern BRACKETS = Pattern.compile("\\(([^()]*)\\)|\\[([^\\[\\]]*)\\]");
+    private static final Pattern SEPARATOR = Pattern.compile("\\s*[-–—|]\\s*|\\s+[:：]\\s+");
+    private static final String PROMO = "(?:official(?: music| lyric| lyrics)? (?:video|audio|clip)"
+            + "|(?:music|lyric|lyrics) video|official|(?:brand new|new) (?:single|song|release)"
+            + "|out now|free download|download|hd|hq|4k|1080p|720p|320\\s?kbps"
+            + "|וידאו קליפ רשמי|קליפ רשמי|קליפ חדש|אודיו רשמי|סינגל חדש|שיר חדש|להיט חדש"
+            + "|להורדה ישירה|להורדה|להאזנה|איכות גבוהה|בכורה)";
+    private static final Pattern PROMO_ONLY = Pattern.compile("^(?:" + PROMO + "[\\s!.,|:;–—-]*)+$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PROMO_EDGE = Pattern.compile("^(?:" + PROMO + ")[\\s!.,|:;–—-]+|[\\s!.,|:;–—-]+(?:" + PROMO + ")[\\s!.,|:;–—-]*$", Pattern.CASE_INSENSITIVE);
+    private static final Set<String> GENERIC_TITLE = set("track", "audio", "song", "music", "unknown", "untitled", "שיר", "מוזיקה", "קובץ", "רצועה", "ללא שם", "ללא כותרת");
+    private static final Set<String> GENERIC_ARTIST = set("unknown", "unknown artist", "various", "various artists", "anonymous", "artist", "va", "לא ידוע", "לא ידועה", "אמן לא ידוע", "אמנים שונים", "ללא שם");
+    private static final String[][] VARIANTS = {
+            {"live", "live", "concert", "בהופעה", "הופעה חיה", "ביצוע חי", "בהופעה חיה"},
+            {"remix", "remix", "רמיקס", "רימיקס", "מיקס חדש"},
+            {"instrumental", "instrumental", "אינסטרומנטלי", "אינסטרומנטל", "כלי", "ללא שירה"},
+            {"karaoke", "karaoke", "קריוקי", "פלייבק"},
+            {"acoustic", "acoustic", "אקוסטי", "אקוסטית"},
+            {"cover", "cover", "קאבר", "גירסת כיסוי", "גרסת כיסוי"},
+            {"demo", "demo", "דמו", "סקיצה"},
+            {"radio_edit", "radio edit", "radio version", "גרסת רדיו", "גירסת רדיו"},
+            {"extended", "extended", "גרסה מורחבת", "גרסה ארוכה", "גירסה ארוכה"},
+            {"remaster", "remaster", "remastered", "רימאסטר", "רמאסטר"},
+            {"sped_up", "sped up", "speed up", "nightcore", "מואץ"},
+            {"slowed", "slowed", "slow version", "מואט"},
+            {"a_cappella", "a cappella", "acapella", "acappella", "אקפלה", "א קפלה"},
+            {"studio", "studio version", "studio recording", "גרסת אולפן", "הקלטת אולפן"}
+    };
+    private static final String[][] NORMALIZED_VARIANTS = normalizedVariants();
+
+    private MusicIdentity() { }
+
+    public enum Decision { STRONG, POSSIBLE, DIFFERENT }
+
+    public static final class Match {
+        public final Decision decision;
+        /** Rule strength, not a calibrated probability that two recordings are identical. */
+        public final int confidence;
+        /** Stable reason code for explanation/localization; contains no input text. */
+        public final String reason;
+        public final boolean versionConflict;
+        private Match(Decision decision, int confidence, String reason, boolean conflict) {
+            this.decision = decision; this.confidence = Math.max(0, Math.min(100, confidence));
+            this.reason = reason; versionConflict = conflict;
+        }
+        public boolean automaticMatch() { return decision == Decision.STRONG; }
+        @Override public String toString() { return decision + ":" + confidence + ":" + reason; }
+    }
+
+    public static final class Profile {
+        public final String normalizedTitle, normalizedArtist, displayTitle, displayArtist;
+        public final List<String> titleAliases, artistAliases;
+        public final Set<String> versions;
+        /** Candidate-retrieval hints only. Sharing a key is never a duplicate decision. */
+        public final Set<String> indexKeys;
+        public final boolean meaningfulTitle, meaningfulArtist;
+        public final boolean inputLimited;
+        private final List<Candidate> candidates;
+        private Profile(List<Candidate> candidates, Set<String> versions, boolean inputLimited) {
+            this.candidates = Collections.unmodifiableList(candidates);
+            this.inputLimited = inputLimited;
+            this.versions = Collections.unmodifiableSet(new LinkedHashSet<>(versions));
+            Candidate primary = candidates.isEmpty() ? new Candidate("", "", false) : candidates.get(0);
+            normalizedTitle = primary.title.normalized; normalizedArtist = primary.artist.normalized;
+            displayTitle = primary.title.display; displayArtist = primary.artist.display;
+            LinkedHashSet<String> titles = new LinkedHashSet<>(), artists = new LinkedHashSet<>(), keys = new LinkedHashSet<>();
+            boolean hasTitle = false, hasArtist = false;
+            for (Candidate candidate : candidates) {
+                if (!candidate.title.normalized.isEmpty()) titles.add(candidate.title.normalized);
+                if (!candidate.artist.normalized.isEmpty()) artists.add(candidate.artist.normalized);
+                hasTitle |= candidate.title.meaningful(false); hasArtist |= candidate.artist.meaningful(true);
+                addKeys(keys, "t:", candidate.title); addKeys(keys, "a:", candidate.artist);
+            }
+            titleAliases = Collections.unmodifiableList(new ArrayList<>(titles));
+            artistAliases = Collections.unmodifiableList(new ArrayList<>(artists));
+            indexKeys = Collections.unmodifiableSet(keys);
+            meaningfulTitle = hasTitle; meaningfulArtist = hasArtist;
+        }
+        @Override public String toString() { return normalizedArtist + " | " + normalizedTitle; }
+    }
+
+    private static final class Candidate {
+        final Field title, artist;
+        final boolean anchoredArtist;
+        Candidate(String title, String artist, boolean anchored) {
+            this.title = new Field(title); this.artist = new Field(artist); anchoredArtist = anchored;
+        }
+    }
+    private static final class Field {
+        final String display, normalized, compact;
+        final String[] words;
+        final Set<String> phonetic, numbers;
+        final int script, letters;
+        Field(String raw) {
+            display = surface(raw); normalized = identityText(display); compact = normalized.replace(" ", "");
+            words = normalized.isEmpty() ? new String[0] : normalized.split(" ");
+            letters = NON_LETTER.matcher(compact).replaceAll("").length(); script = script(normalized);
+            numbers = new TreeSet<>();
+            Matcher numeric = DIGITS.matcher(normalized);
+            while (numeric.find()) numbers.add(numeric.group());
+            phonetic = phoneticKeys(normalized, script);
+        }
+        boolean meaningful(boolean artist) {
+            String withoutNumbers = DIGITS.matcher(normalized).replaceAll("").trim();
+            // Reversed filename candidates must not turn an unknown/generic
+            // title into a supposedly meaningful artist (or vice versa).
+            if (GENERIC_ARTIST.contains(withoutNumbers) || GENERIC_TITLE.contains(withoutNumbers)) return false;
+            return letters >= (words.length >= 2 ? (artist ? 6 : 7) : 6);
+        }
+    }
+    private static final class Similarity {
+        final double score;
+        final boolean strong;
+        final String kind;
+        Similarity(double score, boolean strong, String kind) { this.score = score; this.strong = strong; this.kind = kind; }
+    }
+
+    public static Profile profile(String title, String artist, String album, String filename) {
+        boolean limited = tooLong(title) || tooLong(artist) || tooLong(album) || tooLong(filename);
+        title = bounded(title); artist = bounded(artist); album = bounded(album); filename = basename(bounded(filename));
+        Set<String> versions = variants(title + " " + artist + " " + album + " " + filename);
+        List<String> artistForms = aliases(artist);
+        if (GENERIC_ARTIST.contains(normalize(artist))) artistForms = Collections.singletonList("");
+        List<String> inputs = new ArrayList<>();
+        if (!title.trim().isEmpty()) inputs.add(title);
+        if (!filename.trim().isEmpty() && !filename.equals(title)) inputs.add(filename);
+        List<Candidate> candidates = new ArrayList<>();
+        for (String input : inputs) {
+            List<String> parts = pieces(input);
+            if (parts.size() == 2) {
+                String first = parts.get(0), second = parts.get(1);
+                boolean firstArtist = matchesAlias(first, artistForms), secondArtist = matchesAlias(second, artistForms);
+                if (secondArtist && !firstArtist) addCandidate(candidates, first, second, true);
+                if (firstArtist) addCandidate(candidates, second, first, true);
+                if (artistForms.isEmpty() || firstArtist || secondArtist) {
+                    // Both orders are considered. The field called artist in
+                    // older source metadata may itself have been guessed from
+                    // the first half of a reversed filename.
+                    addCandidate(candidates, second, first, firstArtist);
+                    addCandidate(candidates, first, second, secondArtist);
+                }
+            }
+            for (String form : aliases(input)) {
+                if (artistForms.isEmpty()) addCandidate(candidates, form, "", false);
+                else for (String singer : artistForms) addCandidate(candidates, stripArtist(form, singer), singer, !singer.isEmpty());
+            }
+        }
+        return new Profile(candidates, versions, limited);
+    }
+
+    /**
+     * Lossless artist retrieval for the current STRONG rules; never a duplicate decision.
+     * Compact exact keys preserve spacing changes, phonetic keys preserve transliteration,
+     * and sorted word initials cover exact reordering and bounded spelling edits. Strong
+     * non-exact artist edits require the same word count and unchanged first Java chars.
+     * Every parsed artist alias participates, including reversed filename interpretations.
+     */
+    public static Set<String> candidateArtistKeys(Profile profile) {
+        if (profile == null || !profile.meaningfulArtist) return Collections.emptySet();
+        LinkedHashSet<String> keys = new LinkedHashSet<>();
+        for (String key : profile.indexKeys) if (key.startsWith("a:")) keys.add(key);
+        for (String alias : profile.artistAliases) {
+            if (alias.isEmpty()) continue;
+            String[] words = alias.split(" ");
+            char[] initials = new char[words.length];
+            for (int index = 0; index < words.length; index++) initials[index] = words[index].charAt(0);
+            Arrays.sort(initials);
+            keys.add("a:i:" + words.length + ":" + new String(initials));
+        }
+        return Collections.unmodifiableSet(keys);
+    }
+
+    public static Match compare(Profile left, Profile right) {
+        if (left == null || right == null) return result(Decision.DIFFERENT, 0, "missing_identity");
+        Match best = result(Decision.DIFFERENT, 0, "title_or_artist_conflict");
+        for (Candidate a : left.candidates) for (Candidate b : right.candidates) {
+            Similarity title = similar(a.title, b.title, false);
+            if (title.score < .70) continue;
+            Similarity artist = similar(a.artist, b.artist, true);
+            Match found;
+            if (a.artist.normalized.isEmpty() || b.artist.normalized.isEmpty()) {
+                found = result(Decision.POSSIBLE, Math.min(65, (int)(title.score * 65)), "unknown_artist");
+            } else if (artist.score < .76) {
+                found = result(Decision.DIFFERENT, 0, "artist_conflict");
+            } else {
+                int confidence = (int)Math.round(100 * Math.min(title.score, artist.score));
+                boolean meaningful = a.title.meaningful(false) && b.title.meaningful(false)
+                        && a.artist.meaningful(true) && b.artist.meaningful(true);
+                boolean exactFields = title.kind.equals("exact") && (artist.kind.equals("exact") || artist.kind.equals("order"));
+                boolean anchored = a.anchoredArtist || b.anchoredArtist || exactFields;
+                boolean strong = meaningful && anchored && title.strong && artist.strong;
+                String kind = title.kind.equals("transliteration") || artist.kind.equals("transliteration") ? "transliteration"
+                        : title.kind.equals("hebrew_spelling") || artist.kind.equals("hebrew_spelling") ? "hebrew_spelling"
+                        : exactFields ? "exact_metadata" : "minor_spelling";
+                if (kind.equals("transliteration") && (phoneticAnchors(a.title) < 4 || phoneticAnchors(b.title) < 4
+                        || phoneticAnchors(a.artist) < 4 || phoneticAnchors(b.artist) < 4)) strong = false;
+                found = result(strong ? Decision.STRONG : Decision.POSSIBLE,
+                        strong ? Math.max(94, confidence) : Math.min(89, confidence),
+                        !meaningful ? "short_or_generic_identity" : !anchored ? "ambiguous_artist_title_order" : kind);
+            }
+            if (better(found, best)) best = found;
+        }
+        if (best.decision != Decision.DIFFERENT && !left.versions.equals(right.versions)) {
+            boolean bothExplicit = !left.versions.isEmpty() && !right.versions.isEmpty();
+            return new Match(bothExplicit ? Decision.DIFFERENT : Decision.POSSIBLE,
+                    bothExplicit ? 0 : Math.min(69, best.confidence), "version_conflict", true);
+        }
+        // Matching a generic "live"/"remix" label does not prove the same
+        // performance or mix. Let audio evidence, not metadata, resolve it.
+        if (best.decision == Decision.STRONG && !left.versions.isEmpty())
+            return result(Decision.POSSIBLE, 79, "version_requires_audio");
+        if (best.decision == Decision.STRONG && (left.inputLimited || right.inputLimited))
+            return result(Decision.POSSIBLE, 69, "input_truncated");
+        return best;
+    }
+
+    private static boolean better(Match a, Match b) {
+        int left = a.decision == Decision.STRONG ? 2 : a.decision == Decision.POSSIBLE ? 1 : 0;
+        int right = b.decision == Decision.STRONG ? 2 : b.decision == Decision.POSSIBLE ? 1 : 0;
+        return left > right || (left == right && a.confidence > b.confidence);
+    }
+    private static Match result(Decision decision, int confidence, String reason) { return new Match(decision, confidence, reason, false); }
+
+    private static Similarity similar(Field a, Field b, boolean artist) {
+        if (a.normalized.isEmpty() || b.normalized.isEmpty() || !a.numbers.equals(b.numbers)) return new Similarity(0, false, "different");
+        if (a.compact.equals(b.compact)) return new Similarity(1, true, "exact");
+        if (artist && a.words.length == b.words.length && sortedWords(a.words).equals(sortedWords(b.words)))
+            return new Similarity(.99, true, "order");
+        if ((a.script == 1 && b.script == 2) || (a.script == 2 && b.script == 1)) {
+            for (String key : a.phonetic) if (b.phonetic.contains(key)) return new Similarity(.96, true, "transliteration");
+            return new Similarity(0, false, "different");
+        }
+        if (a.script != b.script || a.words.length != b.words.length || a.words.length > 12)
+            return new Similarity(0, false, "different");
+        double weighted = 0, ordinary = 0;
+        boolean hebrewOnly = a.script == 1;
+        boolean artistWordSafe = true, changedTokenSafe = true;
+        for (int i = 0; i < a.words.length; i++) {
+            String first = a.words[i], second = b.words[i];
+            if (first.length() > 48 || second.length() > 48 || Math.abs(first.length() - second.length()) > 3)
+                return new Similarity(0, false, "different");
+            double edits = editDistance(first, second, false);
+            ordinary += edits; weighted += editDistance(first, second, true);
+            if (edits > 1 || (!first.isEmpty() && !second.isEmpty() && first.charAt(0) != second.charAt(0))) artistWordSafe = false;
+            // A one-letter change in a short Hebrew word can change its
+            // meaning completely. Surrounding unchanged words must not dilute
+            // that edit into a deceptively high whole-title score.
+            int shorter = Math.min(first.length(), second.length());
+            if (edits > 0 && (shorter < 4 || (shorter < 6 && edits > 1))) changedTokenSafe = false;
+            if (!weakSkeleton(first).equals(weakSkeleton(second))) hebrewOnly = false;
+        }
+        int length = Math.max(a.compact.length(), b.compact.length());
+        double score = Math.max(0, 1 - weighted / Math.max(1, length));
+        boolean strong = ordinary <= (artist || length < 18 ? 1 : 2)
+                && length >= 8 && score >= (artist ? .94 : .92) && artistWordSafe && changedTokenSafe;
+        if (hebrewOnly) strong = ordinary <= 3 && length >= 8 && score >= .94 && changedTokenSafe && (!artist || artistWordSafe);
+        return new Similarity(score, strong, hebrewOnly ? "hebrew_spelling" : "minor_spelling");
+    }
+
+    /** Weighted Damerau-Levenshtein: retain consonants; permit only bounded edits. */
+    private static double editDistance(String a, String b, boolean weighted) {
+        double[][] d = new double[a.length() + 1][b.length() + 1];
+        for (int i = 1; i <= a.length(); i++) d[i][0] = d[i - 1][0] + editCost(a, i - 1, weighted);
+        for (int j = 1; j <= b.length(); j++) d[0][j] = d[0][j - 1] + editCost(b, j - 1, weighted);
+        for (int i = 1; i <= a.length(); i++) for (int j = 1; j <= b.length(); j++) {
+            double substitution = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+            if (weighted && substitution > 0 && i > 1 && j > 1
+                    && isAlefAyin(a.charAt(i - 1)) && isAlefAyin(b.charAt(j - 1))) substitution = .45;
+            d[i][j] = Math.min(d[i - 1][j] + editCost(a, i - 1, weighted),
+                    Math.min(d[i][j - 1] + editCost(b, j - 1, weighted), d[i - 1][j - 1] + substitution));
+            if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1))
+                d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + (weighted ? .65 : 1));
+        }
+        return d[a.length()][b.length()];
+    }
+    private static double editCost(String value, int index, boolean weighted) {
+        if (!weighted || index == 0 || value.length() < 4) return 1;
+        char c = value.charAt(index);
+        return c == 'ו' || c == 'י' ? .25 : isAlefAyin(c) ? .4 : 1;
+    }
+    private static boolean isAlefAyin(char c) { return c == 'א' || c == 'ע'; }
+    private static String weakSkeleton(String word) {
+        // This is only an edit classifier. The retained normalized string,
+        // edit count, original length and artist/title evidence remain required.
+        return word.isEmpty() ? "" : word.substring(0, 1) + word.substring(1).replaceAll("[ויאע]", "");
+    }
+
+    private static void addCandidate(List<Candidate> target, String title, String artist, boolean anchored) {
+        if (target.size() >= MAX_CANDIDATES) return;
+        Candidate item = new Candidate(title, artist, anchored);
+        if (item.title.normalized.isEmpty()) return;
+        for (Candidate existing : target) if (existing.title.normalized.equals(item.title.normalized)
+                && existing.artist.normalized.equals(item.artist.normalized)) return;
+        target.add(item);
+    }
+    private static boolean matchesAlias(String text, List<String> aliases) {
+        String key = normalize(surface(text)).replace(" ", "");
+        for (String alias : aliases) if (!key.isEmpty() && key.equals(normalize(surface(alias)).replace(" ", ""))) return true;
+        return false;
+    }
+    private static String stripArtist(String title, String artist) {
+        String t = normalize(surface(title)), a = normalize(surface(artist));
+        if (a.isEmpty()) return title;
+        if (t.startsWith(a + " ")) return t.substring(a.length() + 1);
+        if (t.endsWith(" " + a)) return t.substring(0, t.length() - a.length() - 1);
+        return title;
+    }
+    private static List<String> pieces(String value) {
+        List<String> result = new ArrayList<>();
+        for (String part : SEPARATOR.split(surface(value))) {
+            String clean = surface(part);
+            if (!clean.isEmpty() && !PROMO_ONLY.matcher(clean).matches()) result.add(clean);
+        }
+        return result;
+    }
+    private static List<String> aliases(String value) {
+        value = surface(value);
+        LinkedHashSet<String> result = new LinkedHashSet<>();
+        Matcher brackets = BRACKETS.matcher(value);
+        StringBuffer base = new StringBuffer();
+        while (brackets.find()) {
+            String inside = brackets.group(1) == null ? brackets.group(2) : brackets.group(1);
+            String outside = value.substring(0, brackets.start()) + value.substring(brackets.end());
+            int innerScript = script(normalize(inside)), outerScript = script(normalize(outside));
+            if (((innerScript == 1 && outerScript == 2) || (innerScript == 2 && outerScript == 1))
+                    && variants(inside).isEmpty() && inside.length() >= 4 && inside.length() <= 160) {
+                result.add(surface(inside)); brackets.appendReplacement(base, " ");
+            } else brackets.appendReplacement(base, Matcher.quoteReplacement(brackets.group()));
+        }
+        brackets.appendTail(base);
+        String main = surface(base.toString());
+        String[] bilingual = main.split("\\s*[/|]\\s*");
+        if (bilingual.length == 2 && script(normalize(bilingual[0])) * script(normalize(bilingual[1])) == 2) {
+            result.add(surface(bilingual[0])); result.add(surface(bilingual[1]));
+        } else if (!main.isEmpty()) {
+            LinkedHashSet<String> ordered = new LinkedHashSet<>(); ordered.add(main); ordered.addAll(result); result = ordered;
+        }
+        List<String> forms = new ArrayList<>(result);
+        return forms.size() > MAX_ALIASES ? forms.subList(0, MAX_ALIASES) : forms;
+    }
+
+    private static String surface(String raw) {
+        String value = bounded(raw).replace('&', ' ').replace('_', ' ').trim()
+                .replaceAll("(?i)\\.(?:mp3|m4a|aac|flac|ogg|opus|wav|wma|aiff|aif|alac|mp4)$", "")
+                .replaceAll("^\\d{1,3}\\s*[._-]\\s+", "")
+                .replaceAll("\\s*\\[[a-fA-F0-9]{10}(?:-\\d+)?\\]$", "");
+        Matcher brackets = BRACKETS.matcher(value);
+        StringBuffer out = new StringBuffer();
+        while (brackets.find()) {
+            String inside = brackets.group(1) == null ? brackets.group(2) : brackets.group(1);
+            brackets.appendReplacement(out, PROMO_ONLY.matcher(inside.trim()).matches() ? " " : Matcher.quoteReplacement(brackets.group()));
+        }
+        brackets.appendTail(out); value = out.toString();
+        for (int i = 0; i < 8; i++) {
+            String clean = PROMO_EDGE.matcher(value).replaceAll("").trim();
+            if (clean.equals(value)) break; value = clean;
+        }
+        if (PROMO_ONLY.matcher(value).matches()) return "";
+        return value.replaceAll("^[\\s|:;–—-]+|[\\s|:;–—-]+$", "").trim();
+    }
+
+    /** Normalization never deletes Hebrew vowel letters or whole name tokens. */
+    public static String normalize(String value) {
+        String s = MARKS.matcher(Normalizer.normalize(bounded(value), Normalizer.Form.NFKD)).replaceAll("")
+                .toLowerCase(Locale.ROOT).replace('ך', 'כ').replace('ם', 'מ').replace('ן', 'נ').replace('ף', 'פ').replace('ץ', 'צ');
+        return SPACES.matcher(NON_WORD.matcher(s).replaceAll(" ").trim()).replaceAll(" ");
+    }
+    private static String identityText(String value) {
+        String text = " " + normalize(value) + " ";
+        for (String[] family : NORMALIZED_VARIANTS) for (int i = family.length - 1; i >= 1; i--)
+            text = text.replace(family[i], " ");
+        return SPACES.matcher(text.trim()).replaceAll(" ");
+    }
+    private static Set<String> variants(String raw) {
+        String text = " " + normalize(raw) + " ";
+        Set<String> result = new LinkedHashSet<>();
+        for (String[] family : NORMALIZED_VARIANTS) for (int i = 1; i < family.length; i++)
+            if (text.contains(family[i])) { result.add(family[0]); break; }
+        return result;
+    }
+    private static String[][] normalizedVariants() {
+        String[][] result = new String[VARIANTS.length][];
+        for (int family = 0; family < VARIANTS.length; family++) {
+            result[family] = VARIANTS[family].clone();
+            for (int item = 1; item < result[family].length; item++) result[family][item] = " " + normalize(result[family][item]) + " ";
+        }
+        return result;
+    }
+    private static int script(String value) {
+        int hebrew = 0, latin = 0, other = 0;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c >= 'א' && c <= 'ת') hebrew++;
+            else if (c >= 'a' && c <= 'z') latin++;
+            else if (Character.isLetter(c)) other++;
+        }
+        return hebrew > 0 && latin == 0 && other == 0 ? 1 : latin > 0 && hebrew == 0 && other == 0 ? 2 : 0;
+    }
+    private static Set<String> phoneticKeys(String text, int script) {
+        if (script == 2) return Collections.singleton(latinKey(text));
+        if (script != 1) return Collections.emptySet();
+        Set<String> result = new LinkedHashSet<>();
+        // Sixteen bounded representations cover consonantal/vowel vav and yod,
+        // plus the first two kaf positions' common romanizations. No language dictionary or
+        // remote service is consulted.
+        for (int mask = 0; mask < 16; mask++) {
+            StringBuilder out = new StringBuilder();
+            int kaf = 0;
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                switch (c) {
+                    case 'א': case 'ע': break;
+                    case 'ב': out.append('b'); break;
+                    case 'ג': out.append('g'); break;
+                    case 'ד': out.append('d'); break;
+                    case 'ה': if (i + 1 < text.length() && text.charAt(i + 1) != ' ') out.append('h'); break;
+                    case 'ו': if ((mask & 1) != 0) out.append('b'); break;
+                    case 'י': if ((mask & 2) != 0) out.append('y'); break;
+                    case 'ז': out.append('z'); break;
+                    case 'ח': out.append('h'); break;
+                    case 'ט': case 'ת': out.append('t'); break;
+                    case 'כ': out.append((mask & (1 << (2 + Math.min(1, kaf++)))) == 0 ? 'k' : 'h'); break;
+                    case 'ל': out.append('l'); break;
+                    case 'מ': out.append('m'); break;
+                    case 'נ': out.append('n'); break;
+                    case 'ס': case 'ש': out.append('s'); break;
+                    case 'פ': out.append('f'); break;
+                    case 'צ': out.append('z'); break;
+                    case 'ק': out.append('k'); break;
+                    case 'ר': out.append('r'); break;
+                    default: out.append(c);
+                }
+            }
+            String key = collapse(out.toString()); if (!key.isEmpty()) result.add(key);
+        }
+        return result;
+    }
+    private static String latinKey(String value) {
+        return collapse(VOWELS.matcher(value.replace("sch", "s").replace("sh", "s").replace("ch", "h").replace("kh", "h")
+                .replace("ph", "f").replace("th", "t").replace("tz", "z").replace("ts", "z")
+                .replace("ck", "k").replace("qu", "k").replace('v', 'b').replace('w', 'b')
+                .replace('p', 'f').replace('c', 'k').replace('q', 'k').replace('j', 'y')
+                .replace("x", "ks")).replaceAll(""));
+    }
+    private static String collapse(String value) { return SPACES.matcher(REPEATED_LATIN.matcher(value).replaceAll("$1").trim()).replaceAll(" "); }
+    private static int phoneticAnchors(Field field) {
+        int smallest = Integer.MAX_VALUE;
+        for (String key : field.phonetic) smallest = Math.min(smallest, key.replace(" ", "").length());
+        return smallest == Integer.MAX_VALUE ? 0 : smallest;
+    }
+    private static void addKeys(Set<String> keys, String prefix, Field field) {
+        if (!field.meaningful(prefix.equals("a:"))) return;
+        keys.add(prefix + field.compact);
+        for (String key : field.phonetic) if (key.replace(" ", "").length() >= 4) keys.add(prefix + "p:" + key);
+    }
+    private static String sortedWords(String[] words) { String[] copy = words.clone(); Arrays.sort(copy); return String.join(" ", copy); }
+    private static String bounded(String value) { return value == null ? "" : value.substring(0, Math.min(MAX_INPUT, value.length())); }
+    private static boolean tooLong(String value) { return value != null && value.length() > MAX_INPUT; }
+    private static String basename(String value) { return value.substring(Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\')) + 1); }
+    private static Set<String> set(String... values) {
+        LinkedHashSet<String> out = new LinkedHashSet<>();
+        for (String value : values) out.add(normalize(value));
+        return Collections.unmodifiableSet(out);
+    }
+}

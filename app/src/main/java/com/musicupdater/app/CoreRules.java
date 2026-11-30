@@ -74,7 +74,7 @@ public final class CoreRules {
     }
 
     public static String gregorianMonth(long timestamp, ZoneId zone) {
-        return DateTimeFormatter.ofPattern("uuuu-MM", Locale.ROOT)
+        return DateTimeFormatter.ofPattern("MM-uuuu", Locale.ROOT)
                 .format(java.time.Instant.ofEpochMilli(timestamp).atZone(zone));
     }
 

@@ -65,7 +65,7 @@ public final class CalendarStorageInstrumentedTest {
             ZoneId zone = ZoneId.systemDefault();
             song.date = LocalDate.of(2026, 11, 30).atTime(12, 0).atZone(zone).toInstant().toEpochMilli();
             String preview = Storage.folderExamples(song.date, zone).getString("hebrew");
-            assertEquals("תשפ״ז-03 כסלו", preview);
+            assertEquals("כסלו תשפ״ז", preview);
             File input = wave(new File(fixture, "new.wav"), 200);
             AudioHasher.Hashes hashes = AudioHasher.hash(input, () -> false);
             store.merge(Collections.singletonList(song));

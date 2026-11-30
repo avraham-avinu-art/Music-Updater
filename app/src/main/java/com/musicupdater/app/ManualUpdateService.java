@@ -16,6 +16,8 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -43,6 +45,7 @@ public final class ManualUpdateService extends Service {
     private static final class Request {
         final long token, generation;
         final String mode, songId;
+        final List<String> selectedIds;
         volatile boolean cancelled, started;
         volatile int startId;
         volatile ManualUpdateService service;
@@ -50,8 +53,9 @@ public final class ManualUpdateService extends Service {
         volatile Future<?> task;
         volatile PowerManager.WakeLock wakeLock;
         ScheduledFuture<?> watchdog;
-        Request(long token, String mode, String songId) {
+        Request(long token, String mode, String songId, List<String> selectedIds) {
             this.token = token; this.mode = mode; this.songId = songId;
+            this.selectedIds = selectedIds;
             generation = App.CANCEL_GENERATION.get();
         }
         boolean cancelled() {
@@ -67,12 +71,32 @@ public final class ManualUpdateService extends Service {
 
     /** Call only for an explicit action while an Activity is visible. */
     public static boolean start(Context context, String mode, String songId) {
+        if (!java.util.Arrays.asList("sync", "refresh", "download", "index", "search").contains(mode))
+            throw new IllegalArgumentException("פעולת העדכון אינה תקינה");
+        if ("download".equals(mode)) DownloadSelection.validate(Collections.singletonList(songId));
+        if ("search".equals(mode)) songId = SongSearch.validateRequestKey(songId);
+        return startRequest(context, mode, songId, Collections.emptyList());
+    }
+
+    public static boolean startSelected(Context context, List<String> ids) {
+        return startRequest(context, "selected", "", DownloadSelection.validate(ids));
+    }
+    public static boolean startSearchSelected(Context context, List<String> ids, String requestKey) {
+        return startRequest(context, "searchSelected", SongSearch.validateRequestKey(requestKey), DownloadSelection.validate(ids));
+    }
+    public static boolean startJournalRetry(Context context, String mode, long id) {
+        if (!("duplicateRetry".equals(mode) || "failureRetry".equals(mode) || "filteredRetry".equals(mode)) || id <= 0)
+            throw new IllegalArgumentException("צריך לבחור רשומה תקינה מתוך היומן");
+        return startRequest(context, mode, Long.toString(id), Collections.emptyList());
+    }
+
+    private static boolean startRequest(Context context, String mode, String songId, List<String> selectedIds) {
         Context app = context.getApplicationContext();
         Request request;
         synchronized (App.SETTINGS_LOCK) {
             synchronized (REQUESTS) {
                 if (App.running || App.SYNC_LOCK.isLocked() || requested != null) return false;
-                request = new Request(++nextToken, mode, songId == null ? "" : songId);
+                request = new Request(++nextToken, mode, songId == null ? "" : songId, selectedIds);
                 requested = request;
                 request.watchdog = STARTUP_TIMER.schedule(() -> {
                     synchronized (REQUESTS) {
@@ -189,7 +213,7 @@ public final class ManualUpdateService extends Service {
                 wakeLock.acquire(TimeUnit.MINUTES.toMillis(8));
                 request.wakeLock = wakeLock;
             }
-            request.session = new SyncSession(this, request.mode, request.songId, request::cancelled,
+            request.session = new SyncSession(this, request.mode, request.songId, request.selectedIds, request::cancelled,
                     (message, progress) -> updateNotification(request, message, progress));
             request.task = worker.submit(() -> {
                 try {

@@ -196,7 +196,7 @@ public final class CompatibilityActivity extends Activity {
         require(!au.equals(bu), "same_name_files_have_distinct_destinations");
         require(ah.fullSha256.equals(digest(Uri.parse(au))), "first_file_not_overwritten");
         require(bh.fullSha256.equals(digest(Uri.parse(bu))), "second_file_exact_readback");
-        DocumentFile month = tree.findFile("2042-01");
+        DocumentFile month = tree.findFile("01-2042");
         require(month != null && month.isDirectory(), "gregorian_month_directory_created");
         require("downloaded".equals(store.statusForSong(first.id)) && "downloaded".equals(store.statusForSong(second.id)), "database_marks_verified_saves");
 
@@ -293,7 +293,7 @@ public final class CompatibilityActivity extends Activity {
             DocumentFile file = DocumentFile.fromSingleUri(this, Uri.parse(files.getJSONObject(i).getString("uri")));
             require(file != null && file.delete(), "shared_fixture_cleanup_" + i);
         }
-        DocumentFile month = tree.findFile("2042-01");
+        DocumentFile month = tree.findFile("01-2042");
         if (month != null && month.listFiles().length == 0) require(month.delete(), "empty_fixture_month_cleanup");
         emit("stage2_pass", "PASS", null);
     }

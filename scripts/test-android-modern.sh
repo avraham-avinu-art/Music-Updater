@@ -12,15 +12,16 @@ collect_evidence() {
 }
 trap collect_evidence EXIT
 
-adb install -r qa-apks/production/Music-Updater-1.0.3.apk
+adb install -r qa-apks/production/music-updater-qa-debug.apk
 adb install -r qa-apks/tests/app-debug-androidTest.apk
 test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = '35'
 adb shell pm grant com.musicupdater.app android.permission.POST_NOTIFICATIONS
 adb shell wm size 720x1440
 adb shell wm density 320
+adb shell settings put system font_scale 1.3
 adb logcat -c
 
-# Only the real update pipeline is repeated here. The API35 platform enforces
+# The real update pipeline is repeated here. The API35 platform enforces
 # foreground-service admission/types/permissions; no fake service or scheduler
 # is installed. All source/audio bytes come from the QA-only strict TLS fixture.
 adb shell am instrument -w -r -e class com.musicupdater.app.ManualUpdateInstrumentedTest \
@@ -31,12 +32,33 @@ import json, re
 text = Path('evidence/android35/update-tests.txt').read_text()
 passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
 ignored = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: -3\s*$', text))
-assert passed == 4 and ignored == 0, f'Expected 4 executed API35 update cases, observed {passed} passes / {ignored} ignored'
+assert passed == 10 and ignored == 0, f'Expected 10 executed API35 update cases, observed {passed} passes / {ignored} ignored'
 assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
-assert re.search(r'OK \(4 tests\)', text), 'No successful modern Android runner result'
+assert re.search(r'OK \(10 tests\)', text), 'No successful modern Android runner result'
+PY
+
+# The modern codec implementation must independently pass the cross-format
+# acoustic, index/persistence and changed-file rejection cases too.
+adb shell am instrument -w -r -e class \
+  com.musicupdater.app.AcousticFingerprintInstrumentedTest,com.musicupdater.app.DuplicateDetectorInstrumentedTest,com.musicupdater.app.AudioContentInstrumentedTest \
+  com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android35/acoustic-duplicate-tests.txt
+python3 - <<'PY'
+from pathlib import Path
+import json, re
+def counts(filename, expected):
+    text = Path('evidence/android35', filename).read_text()
+    passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
+    ignored = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: -3\s*$', text))
+    assert passed == expected and ignored == 0, f'Expected {expected} actual passes in {filename}, observed {passed} passes / {ignored} ignored'
+    assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
+    assert re.search(r'OK \(\d+ tests?\)', text), f'No successful runner result in {filename}'
+    return passed, ignored
+updates, updates_ignored = counts('update-tests.txt', 10)
+acoustic, acoustic_ignored = counts('acoustic-duplicate-tests.txt', 8)
 Path('evidence/android35/counts.json').write_text(json.dumps({
-    'sdk': 35, 'actualUpdatePipelinePassed': passed, 'runnerReportedIgnored': ignored,
+    'sdk': 35, 'actualUpdatePipelinePassed': updates, 'acousticFingerprintPassed': 4, 'duplicateIntegrationPassed': 3, 'audioOnlyContainerPassed': 1,
+    'totalPassed': updates + acoustic, 'runnerReportedIgnored': updates_ignored + acoustic_ignored,
     'notificationPermission': 'Granted to this disposable test installation by the host',
-    'scope': 'Real foreground manual service and real one-time automatic WorkManager dispatch; local TLS synthetic WAV only'
+    'scope': 'Real foreground/WorkManager updates, duplicate decisions/journal retries, technical/network separation, native WAV/AAC decoding and audio-only validation; original synthetic media only'
 }, indent=2))
 PY

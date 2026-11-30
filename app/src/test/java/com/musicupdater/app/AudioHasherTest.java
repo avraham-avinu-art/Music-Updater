@@ -77,8 +77,13 @@ public class AudioHasherTest {
     }
 
     @Test public void htmlAndJsonErrorResponsesAreRejected() throws Exception {
-        assertThrows(IOException.class, () -> hash("html.mp3", "<!doctype html><title>Permission required</title>".getBytes(StandardCharsets.UTF_8)));
-        assertThrows(IOException.class, () -> hash("json.mp3", "{\"error\": {\"code\": 403, \"message\": \"denied\"}}".getBytes(StandardCharsets.UTF_8)));
+        IOException html = assertThrows(IOException.class, () -> hash("html.mp3", "<!doctype html><title>Permission required</title>".getBytes(StandardCharsets.UTF_8)));
+        IOException json = assertThrows(IOException.class, () -> hash("json.mp3", "{\"error\": {\"code\": 403, \"message\": \"denied\"}}".getBytes(StandardCharsets.UTF_8)));
+        for (IOException error : new IOException[]{html, json}) {
+            assertTrue(DownloadFailurePolicy.isTechnical(error));
+            assertFalse(DownloadFailurePolicy.isNetwork(error));
+            assertEquals("audio_content", DownloadFailurePolicy.kind(error));
+        }
     }
 
     @Test public void truncatedOrTagOnlyId3FilesAreRejected() throws Exception {
@@ -90,7 +95,8 @@ public class AudioHasherTest {
 
     @Test public void isolatedMpegHeaderWithoutCompleteFrameIsRejected() throws Exception {
         byte[] truncated = Arrays.copyOf(mpegFrames(3, 0x12), 20);
-        assertThrows(IOException.class, () -> hash("short-frame.mp3", truncated));
+        IOException error = assertThrows(IOException.class, () -> hash("short-frame.mp3", truncated));
+        assertEquals("audio_content", DownloadFailurePolicy.kind(error));
     }
 
     @Test public void malformedSynchsafeLengthAndVersionAreRejected() throws Exception {

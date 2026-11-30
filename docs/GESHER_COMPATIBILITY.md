@@ -15,7 +15,7 @@ The PC Storage feature is not present in the reviewed v0.3.0 storage service. It
 
 Stable Gesher implements JavaScript interfaces on HTTPS pages through synchronous POST requests to a reserved same-origin endpoint. Its bridge documentation explicitly states that the browser's content security policy applies to that transport. The application's former `connect-src 'none'` policy therefore blocked JavaScript-to-native commands, including the folder button. Native-to-JavaScript state publication could still render the Windows-specific label; that alone was not evidence that commands worked.
 
-The page now uses `connect-src 'self'`, keeping every other CSP directive unchanged. Gesher handles the reserved bridge endpoint before the application resource interceptor. The latter still serves only four named local assets through GET and rejects all other requests; there is no general POST endpoint or permission to connect to external origins. The Windows CI gate invokes the actual production folder button before testing storage in the separate compatibility fixture.
+The page now uses `connect-src 'self'`, keeping every other CSP directive unchanged. Gesher handles the reserved bridge endpoint before the application resource interceptor. The latter still serves only three named local assets through GET and rejects all other requests; there is no general POST endpoint or permission to connect to external origins. The Windows CI gate invokes the actual production folder button before testing storage in the separate compatibility fixture.
 
 Sources: [stable JsBridge transport and CSP contract](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/app/java/com/gesher/app/webview/JsBridge.java), [stable native WebView bridge interception](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/compat/webview/webview_host.cc).
 
@@ -76,3 +76,14 @@ Manual dispatch is independent of deferrable job admission. This does not mean G
 `SharedPathPolicyTest` includes mapped-root fixtures for virtual-name preservation, refusal of canonical aliases, traversal/sibling escapes, changed root targets, child-link escapes, protected Android paths and exact PC-volume names. A fixture also covers a mapped PC drive resolving to guest `/` while keeping that alias unavailable as an application I/O path. These are local JVM policy checks, not a Windows filesystem test.
 
 The Android shared-storage suite is designed to cover registration persistence, rejecting a changed stored target, actual selected-directory writes and content-provider readback. Its version-specific execution status belongs in [VERIFICATION.md](VERIFICATION.md). No result from ordinary Android emulators establishes native Windows dialog behavior or a successful end-to-end Gesher transfer.
+
+
+## Permanent release signing and artifact identity (1.0.4)
+
+The official download is the non-debuggable APK in `releases/1.0.4/`, signed with the original permanent certificate (SHA-256 `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4`, subject `CN=Music Updater, O=Music Updater`). The private key is not in the repository. The debug APK used for instrumented Android tests has a deliberately different artifact/filename and is not published as the official install.
+
+`scripts/verify-release.py` validates the source fingerprint, APK hash and size, package/version, permanent signer, non-debuggable manifest and APK v2/v3 verification across API26–36. Windows checks the downloaded, local copied and runtime-installed `base.apk` hashes against that manifest, then requires actual runtime admission and a real app window. The separate `.compat` fixture remains a QA application, outside the shipped APK.
+
+The reviewed stable verifier validates claimed signatures using apksig; no documented deny-debug-certificate setting was established in that runtime revision. This does not establish the behavior of a different user build or an external installation policy. The release meets the permanent-signature requirement independently; no runtime verification is disabled or patched. A user-re-signed installation carries a different key and cannot be updated in place with the original key.
+
+Sources: [stable APK signing verifier](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/app/java/com/gesher/server/ApkSigningVerifier.java), [stable installer](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/app/java/com/gesher/server/Installer.java). Exact execution results belong to [VERIFICATION.md](VERIFICATION.md).

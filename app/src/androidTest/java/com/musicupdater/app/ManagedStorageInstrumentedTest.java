@@ -104,6 +104,35 @@ public final class ManagedStorageInstrumentedTest {
         }
         Storage.IndexResult indexed = storage.index(() -> false, message -> {});
         assertTrue(indexed.checked >= 2); assertEquals(0, indexed.failed);
+        int filesBeforeClear = storage.root().listFiles().length;
+        store.clearLibraryListing();
+        assertEquals(0, store.songList(true, settings).length());
+        assertEquals(0L, store.visibleLibrarySavedCount());
+        Storage.IndexResult automatic = storage.index(() -> false, message -> {});
+        assertTrue(automatic.checked >= 2); assertEquals(0, automatic.failed);
+        assertEquals("Ordinary duplicate indexing must preserve the cleared view", 0, store.songList(true, settings).length());
+        assertEquals(filesBeforeClear, storage.root().listFiles().length);
+        assertEquals(ah.fullSha256, AudioHasher.hash(new File(Uri.parse(firstUri).getPath()), () -> false).fullSha256);
+        assertEquals(bh.fullSha256, AudioHasher.hash(new File(Uri.parse(secondUri).getPath()), () -> false).fullSha256);
+        assertEquals(firstUri, store.duplicateUri(ah)); assertEquals(secondUri, store.duplicateUri(bh));
+
+        // Remove only our second fixture to prove an explicit restore lists
+        // present files, rather than revealing every remembered database row.
+        assertTrue(new File(Uri.parse(secondUri).getPath()).delete());
+        Storage.IndexResult explicit = storage.index(() -> false, message -> {}, true);
+        assertTrue(explicit.checked >= 1); assertEquals(0, explicit.failed);
+        org.json.JSONArray restored = store.songList(true, settings);
+        boolean firstVisible = false, missingVisible = false;
+        for (int i = 0; i < restored.length(); i++) {
+            String id = restored.getJSONObject(i).getString("id");
+            firstVisible |= first.id.equals(id); missingVisible |= second.id.equals(id);
+        }
+        assertTrue("Explicit scan restores the verified present file", firstVisible);
+        assertFalse("A missing old output stays hidden", missingVisible);
+        assertEquals(filesBeforeClear - 1, storage.root().listFiles().length);
+        assertEquals("downloaded", store.statusForSong(first.id));
+        assertEquals("downloaded", store.statusForSong(second.id));
+        assertEquals(ah.fullSha256, AudioHasher.hash(new File(Uri.parse(firstUri).getPath()), () -> false).fullSha256);
     }
 
     @Test public void cancelledManagedWriteLeavesNoPendingOrFinalFile() throws Exception {

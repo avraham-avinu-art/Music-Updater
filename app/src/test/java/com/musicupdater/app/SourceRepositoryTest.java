@@ -5,10 +5,16 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 import java.net.URL;
+import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.*;
 
@@ -157,5 +163,372 @@ public class SourceRepositoryTest {
         Map<String, String> same = NetClient.headersAfterRedirect(new URL("https://www.googleapis.com/a"),
                 new URL("https://www.googleapis.com:443/b"), headers);
         assertEquals(headers, same);
+    }
+
+    @Test public void multipleApiRootsDeduplicateFilesAndPreserveAlbumContext() throws Exception {
+        AppSettings settings = driveSettings(true,
+                new DriveSource("rootFolder0001", "First collection", true),
+                new DriveSource("rootFolder0002", "Second collection", true));
+        Map<String, String> pages = new HashMap<>();
+        pages.put("rootFolder0001", page(audio("sharedFile001"), folder("albumFolder001", "Actual album")));
+        pages.put("albumFolder001", page(audio("albumFile0001")));
+        pages.put("rootFolder0002", page(audio("sharedFile001"), audio("secondFile001")));
+        List<String> requested = new ArrayList<>();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            String id = requestedFolder(url); requested.add(id); return pages.get(id);
+        }).load();
+        assertEquals(Arrays.asList("rootFolder0001", "albumFolder001", "rootFolder0002"), requested);
+        assertEquals(3, result.songs.size());
+        Song shared = findSong(result, "sharedFile001"), album = findSong(result, "albumFile0001");
+        assertEquals("drive:rootFolder0001", shared.driveSourceId);
+        assertEquals("First collection", shared.parentFolderName);
+        assertEquals(0, shared.parentFolderDepth);
+        assertEquals("First collection", album.driveSourceName);
+        assertEquals("albumFolder001", album.parentFolderId);
+        assertEquals("Actual album", album.parentFolderName);
+        assertEquals(1, album.parentFolderDepth);
+        assertEquals("", album.album); // Native tags and destination policy decide the actual album name later.
+        JSONObject state = driveStatus(result);
+        assertEquals("ok", state.getString("status"));
+        assertEquals(3, state.getInt("count"));
+        assertEquals(2, state.getJSONArray("folders").getJSONObject(0).getInt("count"));
+        assertEquals(2, state.getJSONArray("folders").getJSONObject(1).getInt("count"));
+        Song restored = Song.fromJson(album.toJson());
+        assertEquals(album.driveSourceId, restored.driveSourceId);
+        assertEquals(album.parentFolderName, restored.parentFolderName);
+        assertEquals(1, restored.parentFolderDepth);
+    }
+
+    @Test public void oneRootFailureDoesNotStopAnotherValidEmptyFolder() throws Exception {
+        AppSettings settings = driveSettings(true,
+                new DriveSource("rootFolder0001", "Unavailable", true),
+                new DriveSource("rootFolder0002", "Empty but valid", true));
+        AtomicInteger requests = new AtomicInteger();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            requests.incrementAndGet();
+            if (requestedFolder(url).equals("rootFolder0001")) throw new NetClient.HttpFailure(403);
+            return page();
+        }).load();
+        JSONObject state = driveStatus(result);
+        assertEquals(2, requests.get());
+        assertEquals("partial", state.getString("status"));
+        assertEquals(0, state.getInt("count"));
+        assertEquals("error", state.getJSONArray("folders").getJSONObject(0).getString("status"));
+        assertEquals(0, state.getJSONArray("folders").getJSONObject(0).getLong("lastSuccess"));
+        assertEquals("ok", state.getJSONArray("folders").getJSONObject(1).getString("status"));
+        assertTrue(state.getJSONArray("folders").getJSONObject(1).getLong("lastSuccess") > 0);
+    }
+
+    @Test public void failedNextPageAndChildKeepReceivedSongsAndContinueSiblings() throws Exception {
+        AppSettings settings = driveSettings(true, new DriveSource("rootFolder0001", "", true));
+        AtomicInteger requests = new AtomicInteger();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            requests.incrementAndGet();
+            String id = requestedFolder(url);
+            if (id.equals("rootFolder0001")) {
+                if (!SourceRepository.queryValue(url, "pageToken").isEmpty()) throw new IOException("test interrupted response");
+                return pageWithToken("next-page", audio("firstFile0001"), folder("badChild00001", "Unavailable album"),
+                        folder("goodChild0001", "Available album"));
+            }
+            if (id.equals("badChild00001")) throw new NetClient.HttpFailure(404);
+            return page(audio("otherFile0001"));
+        }).load();
+        assertEquals(4, requests.get());
+        assertEquals(2, result.songs.size());
+        assertEquals("partial", driveStatus(result).getString("status"));
+        assertEquals("Available album", findSong(result, "otherFile0001").parentFolderName);
+    }
+
+    @Test public void allFailedRootsNeverPretendToBeSuccessfullyEmpty() throws Exception {
+        AppSettings settings = driveSettings(true,
+                new DriveSource("rootFolder0001", "", true), new DriveSource("rootFolder0002", "", true));
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> "{}").load();
+        JSONObject state = driveStatus(result);
+        assertEquals("error", state.getString("status"));
+        assertEquals(0, state.getLong("lastSuccess"));
+        for (int i = 0; i < 2; i++) {
+            JSONObject own = state.getJSONArray("folders").getJSONObject(i);
+            assertEquals("error", own.getString("status"));
+            assertEquals(0, own.getLong("lastSuccess"));
+        }
+    }
+
+    @Test public void disabledRootsAreNotRequestedAndLegacyFallbackIsNotResurrected() throws Exception {
+        AppSettings settings = driveSettings(true, new DriveSource("rootFolder0001", "Disabled", false));
+        settings.driveFolderUrl = "legacyFolder001";
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            fail("Disabled roots must not issue requests"); return "";
+        }).load();
+        JSONObject state = driveStatus(result);
+        assertEquals("disabled", state.getString("status"));
+        assertEquals(0, state.getLong("lastSuccess"));
+        assertEquals(1, state.getJSONArray("folders").length());
+        assertEquals("drive:rootFolder0001", state.getJSONArray("folders").getJSONObject(0).getString("id"));
+        settings.driveEnabled = false;
+        assertEquals("disabled", driveStatus(repository(settings, (url, headers, limit, cancelled) -> {
+            fail("Global disabled source must not issue requests"); return "";
+        }).load()).getString("status"));
+    }
+
+    @Test public void legacySingleFolderStillLoadsWithEmptyRootLabel() throws Exception {
+        AppSettings settings = driveSettings(true);
+        settings.driveFolderUrl = "legacyFolder001";
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            assertEquals("legacyFolder001", requestedFolder(url)); return page(audio("legacyFile0001"));
+        }).load();
+        Song song = result.songs.get(0);
+        assertEquals("drive:legacyFolder001", song.driveSourceId);
+        assertEquals("", song.driveSourceName);
+        assertEquals("", song.parentFolderName);
+        assertEquals(0, song.parentFolderDepth);
+    }
+
+    @Test public void albumsScanExactlyOneLevelUnlessRecursionIsEnabled() throws Exception {
+        for (int mode = 0; mode < 3; mode++) {
+            AppSettings settings = driveSettings(true, new DriveSource("rootFolder0001", "", true));
+            settings.driveAlbums = mode == 1;
+            settings.driveRecursive = mode == 2;
+            List<String> visited = new ArrayList<>();
+            SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+                String id = requestedFolder(url); visited.add(id);
+                if (id.equals("rootFolder0001")) return page(audio("rootFile00001"), folder("albumFolder001", "Album one"));
+                if (id.equals("albumFolder001")) return page(audio("albumFile0001"), folder("deeperFolder001", "Disc two"));
+                return page(audio("deeperFile001"), folder("rootFolder0001", "Cycle back to root"));
+            }).load();
+            assertEquals(mode + 1, visited.size());
+            assertEquals(mode + 1, result.songs.size());
+            assertEquals("ok", driveStatus(result).getString("status"));
+            if (mode == 2) {
+                Song deep = findSong(result, "deeperFile001");
+                assertEquals(2, deep.parentFolderDepth);
+                assertEquals("Disc two", deep.parentFolderName);
+            }
+        }
+    }
+
+    @Test public void publicFallbackKeepsActualChildNamesAndDriveDatesAcrossRoots() throws Exception {
+        AppSettings settings = driveSettings(false,
+                new DriveSource("rootFolder0001", "Public collection", true),
+                new DriveSource("rootFolder0002", "Unavailable", true),
+                new DriveSource("rootFolder0003", "", true));
+        List<String> visited = new ArrayList<>();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            assertEquals("drive.google.com", new URL(url).getHost());
+            assertTrue(headers.isEmpty());
+            String id = requestedFolder(url); visited.add(id);
+            if (id.equals("rootFolder0001")) return publicPage(publicRow("albumFolder001", "Actual public album", "application/vnd.google-apps.folder", 0, 0));
+            if (id.equals("albumFolder001")) return publicPage(publicRow("publicFile001", "Artist - Track.mp3", "audio/mpeg", 1735689600000L, 1764547200000L),
+                    publicRow("deeperFolder001", "Do not enter", "application/vnd.google-apps.folder", 0, 0));
+            if (id.equals("rootFolder0002")) return "<html>Sign in</html>";
+            return publicPage(publicRow("publicFile002", "Track.flac", "audio/flac", 1735689600000L, 0));
+        }).load();
+        assertEquals(Arrays.asList("rootFolder0001", "albumFolder001", "rootFolder0002", "rootFolder0003"), visited);
+        assertEquals(2, result.songs.size());
+        Song first = findSong(result, "publicFile001"), last = findSong(result, "publicFile002");
+        assertEquals("Actual public album", first.parentFolderName);
+        assertEquals(1, first.parentFolderDepth);
+        assertEquals("drive:rootFolder0001", first.driveSourceId);
+        assertEquals(1764547200000L, first.date);
+        assertEquals("drive-modified", first.dateKind);
+        assertEquals(1735689600000L, last.date);
+        assertEquals("drive-created", last.dateKind);
+        JSONArray statuses = driveStatus(result).getJSONArray("folders");
+        assertEquals("partial", statuses.getJSONObject(0).getString("status"));
+        assertEquals("error", statuses.getJSONObject(1).getString("status"));
+        assertEquals("partial", statuses.getJSONObject(2).getString("status"));
+    }
+
+    @Test public void publicFallbackDoesNotInventMissingDates() throws Exception {
+        AppSettings settings = driveSettings(false, new DriveSource("rootFolder0001", "", true));
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) ->
+                publicPage(publicRow("publicFile001", "Track.mp3", "audio/mpeg", 0, 0))).load();
+        assertEquals(0, result.songs.get(0).date);
+        assertEquals("unknown", result.songs.get(0).dateKind);
+        assertEquals("partial", driveStatus(result).getString("status"));
+    }
+
+    @Test public void requestsAreGloballyBoundedAcrossAllConfiguredFolders() throws Exception {
+        AppSettings settings = driveSettings(true,
+                new DriveSource("rootFolder0001", "First", true),
+                new DriveSource("rootFolder0002", "Second", true),
+                new DriveSource("rootFolder0003", "Skipped at limit", true));
+        AtomicInteger requests = new AtomicInteger();
+        Map<String, Integer> perRoot = new HashMap<>();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            requests.incrementAndGet();
+            String root = requestedFolder(url);
+            int pageIndex = perRoot.merge(root, 1, Integer::sum);
+            String token = pageIndex < (root.equals("rootFolder0001") ? 32 : 50) ? "page-" + pageIndex : "";
+            return pageWithToken(token, audio(root + "File" + pageIndex));
+        }).load();
+        assertEquals(64, requests.get());
+        assertEquals(64, result.songs.size());
+        assertFalse(perRoot.containsKey("rootFolder0003"));
+        JSONArray states = driveStatus(result).getJSONArray("folders");
+        assertEquals("ok", states.getJSONObject(0).getString("status"));
+        assertEquals("partial", states.getJSONObject(1).getString("status"));
+        assertEquals("partial", states.getJSONObject(2).getString("status"));
+        assertEquals(0, states.getJSONObject(2).getLong("lastSuccess"));
+    }
+
+    @Test public void fiveThousandItemLimitIsSharedRatherThanPerFolder() throws Exception {
+        AppSettings settings = driveSettings(true,
+                new DriveSource("rootFolder0001", "First", true),
+                new DriveSource("rootFolder0002", "Second", true));
+        AtomicInteger requests = new AtomicInteger();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            requests.incrementAndGet();
+            String root = requestedFolder(url);
+            String token = SourceRepository.queryValue(url, "pageToken");
+            int page = token.isEmpty() ? 0 : Integer.parseInt(token);
+            JSONArray rows = new JSONArray();
+            for (int i = 0; i < 1000; i++) rows.put(audio(root + "File" + (page * 1000 + i)));
+            return pageWithToken(page < 2 ? Integer.toString(page + 1) : "", rows);
+        }).load();
+        assertEquals(5, requests.get());
+        assertEquals(5000, result.songs.size());
+        JSONObject state = driveStatus(result);
+        assertEquals("partial", state.getString("status"));
+        assertEquals(3000, state.getJSONArray("folders").getJSONObject(0).getInt("count"));
+        assertEquals(2000, state.getJSONArray("folders").getJSONObject(1).getInt("count"));
+        assertEquals("partial", state.getJSONArray("folders").getJSONObject(1).getString("status"));
+    }
+
+    @Test public void apiHeadersCarryKeysWithoutLeakingThemToUrlsOrStatus() throws Exception {
+        AppSettings settings = driveSettings(true, new DriveSource(
+                "https://drive.google.com/drive/folders/rootFolder0001?resourcekey=rootResource001", "Collection", true));
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            assertEquals("modifiedTime desc", SourceRepository.queryValue(url, "orderBy"));
+            assertFalse(url.contains("fixture-api-key"));
+            assertFalse(url.contains("rootResource001"));
+            assertFalse(url.contains("childResource001"));
+            assertEquals("fixture-api-key", headers.get("X-Goog-Api-Key"));
+            if (requestedFolder(url).equals("rootFolder0001")) {
+                assertEquals("rootFolder0001/rootResource001", headers.get("X-Goog-Drive-Resource-Keys"));
+                return page(folder("albumFolder001", "Album", "childResource001"));
+            }
+            assertEquals("albumFolder001/childResource001", headers.get("X-Goog-Drive-Resource-Keys"));
+            return page(audio("albumFile0001"));
+        }).load();
+        String status = result.statuses.toString();
+        assertFalse(status.contains("fixture-api-key"));
+        assertFalse(status.contains("rootResource001"));
+        assertFalse(status.contains("childResource001"));
+        assertFalse(status.contains("https://"));
+    }
+
+    @Test public void apiFailureDoesNotSilentlyUseAnonymousHtmlInstead() throws Exception {
+        AppSettings settings = driveSettings(true, new DriveSource("rootFolder0001", "", true));
+        AtomicInteger requests = new AtomicInteger();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            requests.incrementAndGet();
+            assertEquals("www.googleapis.com", new URL(url).getHost());
+            throw new NetClient.HttpFailure(403);
+        }).load();
+        assertEquals(1, requests.get());
+        assertEquals("error", driveStatus(result).getString("status"));
+    }
+
+    @Test public void cancellationStopsBeforeAnyFollowingRootOrCatalogCommit() {
+        AppSettings settings = driveSettings(true,
+                new DriveSource("rootFolder0001", "", true), new DriveSource("rootFolder0002", "", true));
+        AtomicBoolean cancelled = new AtomicBoolean();
+        AtomicInteger requests = new AtomicInteger();
+        SourceRepository repository = new SourceRepository(settings, cancelled::get, (url, headers, limit, stop) -> {
+            requests.incrementAndGet(); cancelled.set(true); return page(audio("firstFile0001"));
+        });
+        assertThrows(InterruptedIOException.class, repository::load);
+        assertEquals(1, requests.get());
+    }
+
+    @Test public void driveContextDoesNotLeakToOtherCatalogProviders() throws Exception {
+        AppSettings settings = driveSettings(true, new DriveSource("rootFolder0001", "Collection", true));
+        settings.sourceNigun = true;
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            if (new URL(url).getHost().equals("nigun.pages.dev")) return "<article class='song'>"
+                    + "<button class='pp' data-pid='fixture' data-title='Artist - Track'></button>"
+                    + "<a href='/fixture.mp3'>Download</a></article>";
+            return page(audio("firstFile0001"));
+        }).load();
+        assertEquals(2, result.songs.size());
+        Song nigun = result.songs.get(0);
+        assertEquals("nigun", nigun.source);
+        assertEquals("", nigun.driveSourceId);
+        assertEquals("", nigun.parentFolderName);
+        assertEquals("drive:rootFolder0001", result.songs.get(1).driveSourceId);
+    }
+
+    private static AppSettings driveSettings(boolean api, DriveSource... sources) {
+        AppSettings settings = new AppSettings();
+        settings.sourceNigun = settings.sourceNews = settings.sourceBot = false;
+        settings.driveEnabled = true;
+        settings.driveApiKey = api ? "fixture-api-key" : "";
+        settings.driveSources = new ArrayList<>(Arrays.asList(sources));
+        return settings;
+    }
+
+    private static SourceRepository repository(AppSettings settings, SourceRepository.TextFetcher fetcher) {
+        return new SourceRepository(settings, () -> false, fetcher);
+    }
+
+    private static String requestedFolder(String url) throws IOException {
+        String query = SourceRepository.queryValue(url, "q");
+        if (!query.isEmpty()) return query.substring(1, query.indexOf('\'', 1));
+        String path = new URL(url).getPath();
+        return path.substring(path.lastIndexOf('/') + 1);
+    }
+
+    private static JSONObject audio(String id) {
+        return fixtureObject("id", id, "name", "Artist - Track.mp3", "mimeType", "audio/mpeg",
+                "createdTime", "2020-01-01T00:00:00Z", "modifiedTime", "2026-11-29T10:00:00Z", "size", "1000");
+    }
+
+    private static JSONObject folder(String id, String name) { return folder(id, name, ""); }
+
+    private static JSONObject folder(String id, String name, String resourceKey) {
+        return fixtureObject("id", id, "name", name, "mimeType", "application/vnd.google-apps.folder", "resourceKey", resourceKey);
+    }
+
+    private static String page(JSONObject... files) { return pageWithToken("", files); }
+
+    private static String pageWithToken(String token, JSONObject... files) {
+        return pageWithToken(token, new JSONArray(Arrays.asList(files)));
+    }
+
+    private static String pageWithToken(String token, JSONArray files) {
+        return fixtureObject("files", files, "nextPageToken", token).toString();
+    }
+
+    private static JSONObject fixtureObject(Object... fields) {
+        try {
+            JSONObject value = new JSONObject();
+            for (int i = 0; i < fields.length; i += 2) value.put((String)fields[i], fields[i + 1]);
+            return value;
+        } catch (org.json.JSONException invalidFixture) { throw new AssertionError(invalidFixture); }
+    }
+
+    private static JSONArray publicRow(String id, String name, String mime, long created, long modified) {
+        JSONArray row = new JSONArray().put(id).put(JSONObject.NULL).put(name).put(mime);
+        for (int i = 4; i < 14; i++) row.put(JSONObject.NULL);
+        try { return row.put(9, created).put(10, modified).put(13, 1000); }
+        catch (org.json.JSONException invalidFixture) { throw new AssertionError(invalidFixture); }
+    }
+
+    private static String publicPage(JSONArray... rows) {
+        String json = new JSONArray().put(new JSONArray(Arrays.asList(rows))).put(JSONObject.NULL).toString();
+        return "<script>window['_DRIVE_ivd'] = '" + json.replace("\\", "\\\\").replace("'", "\\'") + "';</script>";
+    }
+
+    private static JSONObject driveStatus(SourceRepository.Result result) throws Exception {
+        for (int i = 0; i < result.statuses.length(); i++) {
+            JSONObject state = result.statuses.getJSONObject(i);
+            if (state.getString("id").equals("drive")) return state;
+        }
+        throw new AssertionError("Missing Drive status");
+    }
+
+    private static Song findSong(SourceRepository.Result result, String driveId) {
+        for (Song song : result.songs) if (song.driveId.equals(driveId)) return song;
+        throw new AssertionError("Missing fixture file");
     }
 }

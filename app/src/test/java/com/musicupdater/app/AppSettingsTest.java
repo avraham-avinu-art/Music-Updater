@@ -1,7 +1,10 @@
 package com.musicupdater.app;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 import org.junit.Test;
+import java.util.Arrays;
+import java.util.ArrayList;
 import static org.junit.Assert.*;
 
 public final class AppSettingsTest {
@@ -13,21 +16,324 @@ public final class AppSettingsTest {
         assertTrue(after.sameUpdateConfiguration(before));
     }
 
+    @Test public void allThreeThemesPersistWithoutChangingDownloadConfiguration() throws Exception {
+        AppSettings before = new AppSettings();
+        for (String theme : new String[]{"dark", "dim", "light"}) {
+            AppSettings changed = copy(before);
+            changed.apply(new JSONObject().put("theme", theme));
+            changed.validate();
+            AppSettings restored = copy(changed);
+            restored.validate();
+            assertEquals(theme, restored.theme);
+            assertTrue(restored.sameUpdateConfiguration(before));
+        }
+        AppSettings invalid = copy(before);
+        invalid.apply(new JSONObject().put("theme", "unsupported"));
+        assertThrows(IllegalArgumentException.class, invalid::validate);
+    }
+
     @Test public void everyOperationalChangeRequiresANewConfiguration() throws Exception {
         AppSettings before = new AppSettings();
-        JSONObject changes = new JSONObject().put("autoEnabled", true).put("wifiOnly", false)
+        JSONObject changes = new JSONObject().put("autoEnabled", true).put("wifiOnly", true)
                 .put("chargingOnly", true).put("sourceNigun", false).put("sourceNews", false)
                 .put("sourceBot", false).put("driveEnabled", true).put("driveRecursive", true)
+                .put("driveAlbums", false)
                 .put("includeUndated", true).put("windowStart", "02:00").put("windowEnd", "08:00")
                 .put("dateMode", "range").put("dateFrom", "2020-01-01").put("dateTo", "2020-02-01")
-                .put("folderMode", "hebrew").put("dailyLimitMb", 400).put("lookbackDays", 45)
+                .put("folderMode", "hebrew").put("duplicateMode", "content").put("dailyLimitMb", 400).put("lookbackDays", 45)
                 .put("treeUri", "content://fixture/new-folder").put("driveFolderUrl", "differentFolder001")
                 .put("driveApiKey", "fixture-api-key");
+        changes.put("sourceOrder", new JSONArray(Arrays.asList("drive", "bot", "news", "nigun")))
+                .put("freshUpdatesPolicy", "newFirst");
         java.util.Iterator<String> keys = changes.keys();
         while (keys.hasNext()) {
             String key = keys.next(); AppSettings after = new AppSettings();
             after.apply(before.toJson()); after.apply(new JSONObject().put(key, changes.get(key)));
             assertFalse(key + " must take effect for the next update", after.sameUpdateConfiguration(before));
         }
+    }
+
+    @Test public void newInstallAllowsAnyNetworkButSavedRestrictionRemainsHonored() throws Exception {
+        AppSettings defaults = new AppSettings();
+        assertFalse(defaults.wifiOnly);
+        defaults.apply(new JSONObject().put("wifiOnly", true));
+        assertTrue(defaults.wifiOnly);
+        AppSettings restored = copy(defaults);
+        assertTrue(restored.wifiOnly);
+        restored.apply(new JSONObject().put("theme", "light"));
+        assertTrue("An unrelated settings update must not reset the saved network policy", restored.wifiOnly);
+    }
+
+    @Test public void sourceOrderAndNewArrivalPreferenceRoundTripWithoutResettingOtherSettings() throws Exception {
+        AppSettings settings = new AppSettings();
+        assertEquals(Arrays.asList("nigun", "news", "bot", "drive"), settings.sourceOrder);
+        assertEquals("continue", settings.freshUpdatesPolicy);
+        settings.wifiOnly = true; settings.dailyLimitMb = 123;
+        settings.apply(new JSONObject().put("sourceOrder", new JSONArray(Arrays.asList("drive", "news", "bot", "nigun")))
+                .put("freshUpdatesPolicy", "newFirst"));
+        settings.validate();
+        AppSettings restored = copy(settings);
+        assertEquals(settings.sourceOrder, restored.sourceOrder);
+        assertEquals("newFirst", restored.freshUpdatesPolicy);
+        assertEquals(123, restored.dailyLimitMb); assertTrue(restored.wifiOnly);
+        assertTrue(restored.sameUpdateConfiguration(settings));
+    }
+
+    @Test public void submittedSourceOrderMustContainEachKnownSourceExactlyOnce() throws Exception {
+        for (Object invalid : new Object[]{JSONObject.NULL, "nigun", new JSONArray(),
+                new JSONArray(Arrays.asList("nigun", "news", "drive")),
+                new JSONArray(Arrays.asList("nigun", "news", "bot", "bot")),
+                new JSONArray(Arrays.asList("unknown", "news", "bot", "drive")),
+                new JSONArray().put("nigun").put("news").put("bot").put(4)}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> new AppSettings().apply(new JSONObject().put("sourceOrder", invalid)));
+        }
+        AppSettings invalid = new AppSettings(); invalid.freshUpdatesPolicy = "interruptFile";
+        assertThrows(IllegalArgumentException.class, invalid::validate);
+    }
+
+    @Test public void storedBadPriorityRepairsOnlyPriorityInsteadOfResettingTheWholeConfiguration() throws Exception {
+        JSONObject stored = new JSONObject().put("sourceOrder", new JSONArray().put("unknown"))
+                .put("freshUpdatesPolicy", "unknown").put("theme", "dim").put("wifiOnly", true)
+                .put("dailyLimitMb", 777).put("treeUri", "content://fixture/existing");
+        AppSettings repaired = AppSettings.fromPersistedJson(stored);
+        repaired.validate();
+        assertEquals(Arrays.asList("nigun", "news", "bot", "drive"), repaired.sourceOrder);
+        assertEquals("continue", repaired.freshUpdatesPolicy);
+        assertEquals("dim", repaired.theme); assertTrue(repaired.wifiOnly);
+        assertEquals(777, repaired.dailyLimitMb);
+        assertEquals("content://fixture/existing", repaired.treeUri);
+        assertFalse(repaired.repairWarning.isEmpty());
+        assertEquals("unknown", stored.getString("freshUpdatesPolicy"));
+    }
+
+    @Test public void multipleDriveFoldersRoundTripWithOrderLabelsAndDisabledEntries() throws Exception {
+        String firstUrl = "https://drive.google.com/drive/folders/folderNumber001?resourcekey=resourceKey001&usp=sharing";
+        AppSettings original = settings(new DriveSource(firstUrl, "First collection", true),
+                new DriveSource("folderNumber002", "Disabled collection", false));
+        original.driveEnabled = true; original.driveRecursive = true; original.driveAlbums = false;
+        original.validate();
+        AppSettings restored = copy(original);
+        restored.validate();
+        assertEquals(2, restored.effectiveDriveSources().size());
+        assertEquals(firstUrl, restored.effectiveDriveSources().get(0).url);
+        assertEquals("First collection", restored.effectiveDriveSources().get(0).name);
+        assertEquals("folderNumber002", restored.effectiveDriveSources().get(1).url);
+        assertEquals("Disabled collection", restored.effectiveDriveSources().get(1).name);
+        assertFalse(restored.effectiveDriveSources().get(1).enabled);
+        assertEquals(firstUrl, restored.driveFolderUrl);
+        assertFalse(restored.driveAlbums); assertTrue(restored.driveRecursive);
+        assertTrue(restored.sameDriveConfiguration(original));
+        assertTrue(restored.sameUpdateConfiguration(original));
+        assertThrows(UnsupportedOperationException.class, () -> restored.effectiveDriveSources().clear());
+    }
+
+    @Test public void legacySingleFolderMigratesWithoutChangingTheConnection() throws Exception {
+        String legacyUrl = "https://drive.google.com/drive/folders/legacyFolder001?usp=sharing";
+        AppSettings legacy = new AppSettings();
+        legacy.apply(new JSONObject().put("driveEnabled", true).put("driveFolderUrl", legacyUrl));
+        legacy.validate();
+        assertEquals(1, legacy.effectiveDriveSources().size());
+        DriveSource source = legacy.effectiveDriveSources().get(0);
+        assertEquals("drive:legacyFolder001", source.id);
+        assertEquals(legacyUrl, source.url);
+        assertEquals("", source.name); assertTrue(source.enabled);
+        JSONObject serialized = legacy.toJson();
+        assertEquals(1, serialized.getJSONArray("driveSources").length());
+        AppSettings migrated = new AppSettings(); migrated.apply(serialized);
+        assertEquals(1, migrated.driveSources.size());
+        assertEquals(legacyUrl, migrated.driveFolderUrl);
+        assertTrue(migrated.sameDriveConfiguration(legacy));
+        assertTrue(migrated.sameUpdateConfiguration(legacy));
+    }
+
+    @Test public void explicitEmptyListClearsLegacyEvenWhenOldUrlIsAlsoSubmitted() throws Exception {
+        AppSettings settings = new AppSettings();
+        settings.apply(new JSONObject().put("driveFolderUrl", "legacyFolder001"));
+        settings.apply(new JSONObject().put("driveSources", new JSONArray()).put("driveFolderUrl", "legacyFolder001"));
+        assertTrue(settings.effectiveDriveSources().isEmpty());
+        assertEquals("", settings.driveFolderUrl);
+        assertEquals(0, settings.toJson().getJSONArray("driveSources").length());
+        AppSettings restored = copy(settings);
+        restored.apply(new JSONObject().put("theme", "light"));
+        assertTrue(restored.effectiveDriveSources().isEmpty());
+        assertEquals("", restored.driveFolderUrl);
+        restored.validate();
+        restored.driveEnabled = true;
+        assertThrows("Enabled Drive requires a configured folder", IllegalArgumentException.class, restored::validate);
+    }
+
+    @Test public void explicitListOverridesLegacyAndRetainsAllDisabledFolders() throws Exception {
+        AppSettings settings = new AppSettings();
+        settings.apply(new JSONObject().put("driveFolderUrl", "legacyFolder001").put("driveSources", new JSONArray()
+                .put(new DriveSource("folderNumber001", "Retained but off", false).toJson())));
+        assertEquals(1, settings.effectiveDriveSources().size());
+        assertEquals("folderNumber001", settings.driveFolderUrl);
+        assertFalse(settings.effectiveDriveSources().get(0).enabled);
+        settings.driveEnabled = true;
+        settings.validate(); // All-disabled is a deliberate setting, reported as disabled by the source loader.
+        assertFalse(copy(settings).effectiveDriveSources().get(0).enabled);
+    }
+
+    @Test public void canonicalDuplicateFolderIdsAreRejectedDespiteDifferentUrlsOrNames() throws Exception {
+        AppSettings settings = settings(new DriveSource("folderNumber001", "First label", true),
+                new DriveSource("https://drive.google.com/drive/u/1/folders/folderNumber001?resourcekey=resourceKey001", "Second label", false));
+        assertThrows(IllegalArgumentException.class, settings::validate);
+    }
+
+    @Test public void twentyFoldersAreAllowedAndTwentyOneRejectedAtBothBoundaries() throws Exception {
+        JSONArray sources = new JSONArray();
+        for (int i = 0; i < 20; i++) sources.put(new DriveSource("folderNumber" + String.format(java.util.Locale.ROOT, "%03d", i), "", i % 2 == 0).toJson());
+        AppSettings settings = new AppSettings(); settings.apply(new JSONObject().put("driveSources", sources));
+        settings.validate(); assertEquals(20, settings.effectiveDriveSources().size());
+        sources.put(new DriveSource("folderNumber020", "", true).toJson());
+        assertThrows(IllegalArgumentException.class, () -> new AppSettings().apply(new JSONObject().put("driveSources", sources)));
+        settings.driveSources = new ArrayList<>(settings.driveSources);
+        settings.driveSources.add(new DriveSource("folderNumber020", "", true));
+        assertThrows(IllegalArgumentException.class, settings::validate);
+    }
+
+    @Test public void albumsDefaultOnAndEachDriveRoutingChangeInvalidatesConfiguration() throws Exception {
+        AppSettings before = settings(new DriveSource("folderNumber001", "One", true), new DriveSource("folderNumber002", "Two", true));
+        assertTrue(before.driveAlbums); assertFalse(before.driveRecursive);
+        assertTrue(copy(before).sameDriveConfiguration(before));
+        AppSettings albums = copy(before); albums.driveAlbums = false;
+        assertFalse(albums.sameDriveConfiguration(before));
+        AppSettings recursion = copy(before); recursion.driveRecursive = true;
+        assertFalse(recursion.sameDriveConfiguration(before));
+        AppSettings renamed = settings(new DriveSource("folderNumber001", "Renamed", true), new DriveSource("folderNumber002", "Two", true));
+        assertFalse(renamed.sameDriveConfiguration(before));
+        AppSettings disabled = settings(new DriveSource("folderNumber001", "One", false), new DriveSource("folderNumber002", "Two", true));
+        assertFalse(disabled.sameDriveConfiguration(before));
+        AppSettings reordered = settings(new DriveSource("folderNumber002", "Two", true), new DriveSource("folderNumber001", "One", true));
+        assertFalse(reordered.sameDriveConfiguration(before)); // Order defines retained context for overlapping roots.
+        AppSettings replaced = settings(new DriveSource("folderNumber003", "One", true), new DriveSource("folderNumber002", "Two", true));
+        assertFalse(replaced.sameDriveConfiguration(before));
+        AppSettings removed = settings(new DriveSource("folderNumber001", "One", true));
+        assertFalse(removed.sameDriveConfiguration(before));
+        assertFalse(before.sameDriveConfiguration(null));
+    }
+
+    @Test public void resourceKeyChangeRequiresCatalogRefreshButAppearanceDoesNot() throws Exception {
+        AppSettings before = settings(new DriveSource("folderNumber001", "One", true));
+        AppSettings rekeyed = settings(new DriveSource("https://drive.google.com/drive/folders/folderNumber001?resourcekey=resourceKey001", "One", true));
+        assertEquals(before.effectiveDriveSources().get(0).id, rekeyed.effectiveDriveSources().get(0).id);
+        assertFalse(rekeyed.sameDriveConfiguration(before));
+        AppSettings appearance = copy(before); appearance.theme = "light"; appearance.treeName = "New display label";
+        assertTrue(appearance.sameDriveConfiguration(before));
+        assertTrue(appearance.sameUpdateConfiguration(before));
+    }
+
+    @Test public void invalidFolderEntriesAndInvalidArrayTypesAreRejected() throws Exception {
+        for (Object invalidSources : new Object[]{JSONObject.NULL, "not-an-array", new JSONObject(),
+                new JSONArray().put("folderNumber001"), new JSONArray().put(JSONObject.NULL),
+                new JSONArray().put(new JSONObject().put("url", "http://drive.google.com/drive/folders/folderNumber001")),
+                new JSONArray().put(new JSONObject().put("url", "https://drive.google.com/file/d/folderNumber001/view")),
+                new JSONArray().put(new JSONObject().put("url", "folderNumber001").put("name", "a".repeat(81)))}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> new AppSettings().apply(new JSONObject().put("driveSources", invalidSources)));
+        }
+    }
+
+    @Test public void invalidLegacyConnectionCannotBreakSnapshotOrResetUnrelatedSettings() throws Exception {
+        String oldNonFolderUrl = "https://drive.google.com/file/d/legacyFolder001/view";
+        JSONObject persisted = new JSONObject().put("driveFolderUrl", oldNonFolderUrl).put("driveEnabled", true)
+                .put("wifiOnly", true).put("theme", "light").put("windowStart", "03:17").put("dailyLimitMb", 211)
+                .put("treeUri", "content://fixture/persisted-grant").put("treeName", "Existing music");
+        AppSettings recovered = AppSettings.fromPersistedJson(persisted);
+        assertFalse(recovered.driveEnabled);
+        assertTrue(recovered.effectiveDriveSources().isEmpty());
+        assertEquals("", recovered.driveFolderUrl);
+        assertFalse(recovered.repairWarning.isEmpty());
+        assertTrue(recovered.wifiOnly);
+        assertEquals("light", recovered.theme);
+        assertEquals("03:17", recovered.windowStart);
+        assertEquals(211, recovered.dailyLimitMb);
+        assertEquals("content://fixture/persisted-grant", recovered.treeUri);
+        assertEquals("Existing music", recovered.treeName);
+        recovered.validate();
+        assertEquals(0, recovered.toJson().getJSONArray("driveSources").length());
+        assertFalse(recovered.repairWarning.contains(oldNonFolderUrl));
+        assertEquals("Recovery must not mutate the supplied JSON", oldNonFolderUrl, persisted.getString("driveFolderUrl"));
+    }
+
+    @Test public void storedBadRowsAreRemovedWithoutLosingValidOrDisabledFolders() throws Exception {
+        JSONArray rows = new JSONArray()
+                .put(new DriveSource("folderNumber001", "Keep enabled", true).toJson())
+                .put(new JSONObject().put("url", "https://not-drive.example/folders/folderNumber002"))
+                .put(JSONObject.NULL)
+                .put(new DriveSource("https://drive.google.com/drive/folders/folderNumber001", "Duplicate alias", true).toJson())
+                .put(new DriveSource("folderNumber003", "Keep disabled", false).toJson());
+        AppSettings recovered = AppSettings.fromPersistedJson(new JSONObject().put("driveEnabled", true)
+                .put("driveSources", rows).put("driveAlbums", false).put("driveRecursive", true).put("duplicateMode", "content"));
+        assertEquals(2, recovered.effectiveDriveSources().size());
+        assertEquals("Keep enabled", recovered.effectiveDriveSources().get(0).name);
+        assertEquals("folderNumber003", recovered.effectiveDriveSources().get(1).url);
+        assertFalse(recovered.effectiveDriveSources().get(1).enabled);
+        assertTrue(recovered.driveEnabled);
+        assertFalse(recovered.driveAlbums); assertTrue(recovered.driveRecursive);
+        assertEquals("content", recovered.duplicateMode);
+        assertFalse(recovered.repairWarning.isEmpty());
+        recovered.validate();
+    }
+
+    @Test public void malformedStoredListDoesNotResurrectItsLegacyShadow() throws Exception {
+        for (Object malformed : new Object[]{JSONObject.NULL, "not-an-array", new JSONArray().put("invalid")}) {
+            AppSettings recovered = AppSettings.fromPersistedJson(new JSONObject().put("driveSources", malformed)
+                    .put("driveFolderUrl", "legacyFolder001").put("driveEnabled", true).put("lookbackDays", 7));
+            assertTrue(recovered.effectiveDriveSources().isEmpty());
+            assertEquals("", recovered.driveFolderUrl);
+            assertFalse(recovered.driveEnabled);
+            assertEquals(7, recovered.lookbackDays);
+            assertFalse(recovered.repairWarning.isEmpty());
+            recovered.validate();
+        }
+    }
+
+    @Test public void storedOverLimitListRetainsFirstTwentyValidFolders() throws Exception {
+        JSONArray rows = new JSONArray();
+        for (int index = 0; index < 22; index++) rows.put(new DriveSource("folderNumber" + index, "Folder " + index, true).toJson());
+        AppSettings recovered = AppSettings.fromPersistedJson(new JSONObject().put("driveSources", rows).put("driveEnabled", true));
+        assertEquals(20, recovered.effectiveDriveSources().size());
+        assertEquals("folderNumber0", recovered.effectiveDriveSources().get(0).url);
+        assertEquals("folderNumber19", recovered.effectiveDriveSources().get(19).url);
+        assertTrue(recovered.driveEnabled);
+        assertFalse(recovered.repairWarning.isEmpty());
+        recovered.validate();
+    }
+
+    @Test public void validStoredLegacyAndNewListsHaveNoRepairWarning() throws Exception {
+        AppSettings legacy = AppSettings.fromPersistedJson(new JSONObject().put("driveFolderUrl", "legacyFolder001")
+                .put("driveEnabled", true).put("wifiOnly", true));
+        assertEquals("", legacy.repairWarning);
+        assertTrue(legacy.driveEnabled); assertTrue(legacy.wifiOnly);
+        assertEquals("legacyFolder001", legacy.effectiveDriveSources().get(0).url);
+        AppSettings current = AppSettings.fromPersistedJson(settings(new DriveSource("folderNumber001", "One", false)).toJson());
+        assertEquals("", current.repairWarning);
+        assertFalse(current.effectiveDriveSources().get(0).enabled);
+    }
+
+    @Test public void repairNoticeIsTransientAndNormalSubmittedSettingsRemainStrict() throws Exception {
+        AppSettings recovered = AppSettings.fromPersistedJson(new JSONObject().put("driveFolderUrl", "https://drive.google.com/not-a-folder"));
+        assertFalse(recovered.repairWarning.isEmpty());
+        assertEquals(recovered.repairWarning, recovered.toJson().getString("repairWarning"));
+        AppSettings copied = copy(recovered);
+        assertEquals("", copied.repairWarning);
+        assertTrue(copied.sameUpdateConfiguration(recovered));
+        copied.apply(new JSONObject().put("repairWarning", "forged warning"));
+        assertEquals("", copied.repairWarning);
+        AppSettings submitted = new AppSettings();
+        submitted.apply(new JSONObject().put("driveFolderUrl", "https://drive.google.com/not-a-folder"));
+        assertThrows(IllegalArgumentException.class, submitted::validate);
+    }
+
+    private static AppSettings copy(AppSettings settings) throws Exception {
+        AppSettings restored = new AppSettings(); restored.apply(new JSONObject(settings.toJson().toString())); return restored;
+    }
+
+    private static AppSettings settings(DriveSource... sources) throws Exception {
+        AppSettings settings = new AppSettings();
+        settings.apply(new JSONObject().put("driveSources", new JSONArray(Arrays.asList(sources).stream().map(DriveSource::toJson).toArray())));
+        return settings;
     }
 }

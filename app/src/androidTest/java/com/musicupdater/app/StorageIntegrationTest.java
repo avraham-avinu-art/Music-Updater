@@ -81,7 +81,7 @@ public final class StorageIntegrationTest {
         String secondUri = storage.save(b, second, bh, () -> false); created.add(secondUri);
         assertNotEquals(firstUri, secondUri); assertEquals("downloaded", store.statusForSong(first.id));
         assertEquals("downloaded", store.statusForSong(second.id)); assertEquals(0, store.pendingFiles().length());
-        DocumentFile month = storage.root().findFile("2042-01"); assertNotNull(month);
+        DocumentFile month = storage.root().findFile("01-2042"); assertNotNull(month);
         DocumentFile saved = month.findFile(title + ".wav"); assertNotNull(saved); assertEquals(a.length(), saved.length());
         try (java.io.InputStream in = context.getContentResolver().openInputStream(Uri.parse(firstUri))) {
             assertEquals(ah.fullSha256, AudioHasher.hashStream(in, () -> false).fullSha256);
@@ -103,7 +103,32 @@ public final class StorageIntegrationTest {
         settings.folderMode = "hebrew"; Storage storage = new Storage(context, store, settings);
         long a = LocalDate.of(2024,2,15).atTime(12,0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
         long b = LocalDate.of(2024,3,15).atTime(12,0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        assertEquals("תשפ״ד-06 אדר א", storage.monthFolder(a)); assertEquals("תשפ״ד-07 אדר ב", storage.monthFolder(b));
+        assertEquals("אדר א תשפ״ד", storage.monthFolder(a)); assertEquals("אדר ב תשפ״ד", storage.monthFolder(b));
         assertEquals("ללא תאריך", storage.monthFolder(0));
+    }
+    @Test public void providerKeepsAnAlbumSeparateFromSinglesAndReusesItForLaterTracks() throws Exception {
+        settings.folderMode = "gregorian"; settings.driveAlbums = true;
+        Storage storage = new Storage(context, store, settings);
+        String identity = "album-qa-" + UUID.randomUUID();
+        Song first = song(identity + "-one"), later = song(identity + "-two"), single = song(identity + "-single");
+        for (Song item : new Song[]{first, later}) {
+            item.source = "drive"; item.parentFolderDepth = 1; item.parentFolderId = identity;
+            item.parentFolderName = "QA Artist - " + identity; item.driveSourceId = "drive:qa";
+        }
+        later.date = LocalDate.of(2042, 2, 15).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        File input = wave("album.wav", 250); AudioHasher.Hashes hashes = AudioHasher.hash(input, () -> false);
+        store.merge(java.util.Arrays.asList(first, later, single));
+        String firstUri = storage.save(input, first, hashes, () -> false); created.add(firstUri);
+        String laterUri = storage.save(input, later, hashes, () -> false); created.add(laterUri);
+        String singleUri = storage.save(input, single, hashes, () -> false); created.add(singleUri);
+        DocumentFile month = storage.root().findFile("01-2042"); assertNotNull(month);
+        DocumentFile album = month.findFile("QA Artist - " + identity); assertNotNull(album);
+        // This exact random album directory belongs to the test; clean it only after its files.
+        created.add(album.getUri().toString());
+        assertNotNull(album.findFile(first.title + ".wav"));
+        assertNotNull(album.findFile(later.title + ".wav"));
+        assertNull(month.findFile(first.title + ".wav"));
+        assertNotNull(month.findFile(single.title + ".wav"));
+        assertEquals(0, store.pendingFiles().length());
     }
 }

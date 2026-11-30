@@ -42,7 +42,9 @@ The original adapters fetch only front pages and the last 60 entries of the Bot 
 
 Original feed duplicate detection removes punctuation and lowercases titles. Device duplicate detection compares normalized filenames; automatic history stores source IDs. This cannot reliably recognize a renamed file and can collapse different recordings with the same title. The PC-wide history is also limited to 5,000 IDs and is not scoped per attached device.
 
-Music Updater stores source identities and file hashes locally on the device, scans the selected destination tree and compares exact audio content. MP3 metadata-independent hashing handles supported tag changes. It does not claim perceptual identification of recordings across reencoding or edits.
+Music Updater 1.0.4 retains exact source/file identity and adds bounded metadata matching plus local decoded-audio fingerprints. The original mechanism was checked again in the pinned `bridge/lib/sources.js`, `bridge/agent.js`, and `android/assets/app.js`: it normalizes complete title/filename strings, while the agent retains the last 5,000 automatic source IDs. `id3.js` rewrites tags and is not a perceptual duplicate detector. There is no upstream advanced matcher or Drive-album grouping implementation to transplant.
+
+The new matcher separates title/artist candidates, protects version labels, limits spelling edits and handles some Hebrew/Latin transliterations. Unknown or weak names do not suppress a transfer. Optional content-only mode avoids metadata-only decisions. Exact hashes remain authoritative; a local spectral fingerprint can compare reencoded audio when platform codecs support it. The fingerprint samples bounded windows and is not proof of every unsampled part or an arbitrary semantic name translation. These new components and their limits are documented in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ### File integrity and memory
 

@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Select and verify the exact signed APK used by the Windows runtime gate.
+
+`fingerprint` prints the production-source fingerprint for releases/manifest.json.
+`verify` uses that manifest when present, otherwise an explicitly labelled debug
+APK. A present but stale/invalid release manifest is an error, never a fallback.
+The script reads public APK/certificate data only; no signing key is needed.
+"""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+
+PACKAGE = "com.musicupdater.app"
+SIGNER = "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4"
+FINGERPRINT_ALGORITHM = "sha256-path-nul-sha256-v1"
+SOURCE_FILES = (
+    "build.gradle", "settings.gradle", "gradle.properties", "gradlew", "gradlew.bat",
+    "app/build.gradle", "app/proguard-rules.pro",
+)
+SOURCE_DIRECTORIES = ("gradle", "app/src/main", "app/src/release", "app/libs")
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def repository_path(root, value):
+    path = (root / value).resolve()
+    try:
+        path.relative_to(root)
+    except ValueError as failure:
+        raise ValueError("The artifact or manifest path must stay inside the checkout") from failure
+    return path
+
+
+def fingerprint(root):
+    for required in ("app/build.gradle", "app/src/main/AndroidManifest.xml"):
+        if not (root / required).is_file():
+            raise ValueError("Production source is missing: " + required)
+    paths = {root / name for name in SOURCE_FILES if (root / name).is_file()}
+    for name in SOURCE_DIRECTORIES:
+        directory = root / name
+        if directory.is_dir():
+            paths.update(path for path in directory.rglob("*") if path.is_file())
+    digest = hashlib.sha256()
+    for path in sorted(paths, key=lambda item: item.relative_to(root).as_posix()):
+        relative = path.relative_to(root).as_posix()
+        if path.is_symlink():
+            raise ValueError("A production input is a symlink: " + relative)
+        digest.update(relative.encode("utf-8") + b"\0" + sha256(path).encode("ascii") + b"\n")
+    return {"algorithm": FINGERPRINT_ALGORITHM, "sha256": digest.hexdigest(), "fileCount": len(paths)}
+
+
+def expected_hash(value, label):
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", value):
+        raise ValueError(label + " must be a SHA-256 hexadecimal digest")
+    return value.lower()
+
+
+def run_tool(arguments):
+    result = subprocess.run(arguments, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
+    if result.returncode:
+        raise ValueError(Path(arguments[0]).name + " rejected the APK:\n" + result.stdout.strip())
+    return result.stdout
+
+
+def inspect_apk(apk, apksigner):
+    signature = run_tool([str(apksigner), "verify", "--verbose", "--print-certs",
+                          "--min-sdk-version", "26", "--max-sdk-version", "36", str(apk)])
+    certificates = re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})", signature)
+    if len(certificates) != 1:
+        raise ValueError("Expected exactly one verified APK signer")
+    certificate_dn = re.search(r"^Signer #1 certificate DN: (.+)$", signature, re.MULTILINE)
+    if not certificate_dn:
+        raise ValueError("The verified APK signer certificate has no reported subject")
+    aapt = apksigner.with_name("aapt.exe" if apksigner.suffix == ".bat" else "aapt")
+    package = run_tool([str(aapt), "dump", "badging", str(apk)])
+    match = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'", package, re.MULTILINE)
+    if not match:
+        raise ValueError("aapt did not return a package name and version")
+    return {
+        "packageName": match.group(1), "versionCode": int(match.group(2)), "versionName": match.group(3),
+        "signerCertificateSha256": certificates[0].lower(),
+        "signerCertificateDN": certificate_dn.group(1),
+        "debuggable": bool(re.search(r"^application-debuggable\s*$", package, re.MULTILINE)),
+        "verifiedV2": "Verified using v2 scheme (APK Signature Scheme v2): true" in signature,
+        "verifiedV3": "Verified using v3 scheme (APK Signature Scheme v3): true" in signature,
+    }
+
+
+def verify(args, root):
+    manifest_path = repository_path(root, args.manifest)
+    source = fingerprint(root)
+    manifest = None
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict) or manifest.get("schemaVersion") != 1:
+            raise ValueError("Unsupported release manifest schema")
+        if manifest.get("sourceFingerprint") != source:
+            raise ValueError("The signed release belongs to different production source. Rebuild/sign and update releases/manifest.json; a stale release cannot pass this gate.")
+        if manifest.get("packageName") != PACKAGE:
+            raise ValueError("The release manifest names a different package")
+        if expected_hash(manifest.get("signerCertificateSha256"), "signerCertificateSha256") != SIGNER:
+            raise ValueError("The release manifest does not retain the original signing certificate")
+        artifact = manifest.get("apkPath")
+        if not isinstance(artifact, str) or not artifact.endswith(".apk"):
+            raise ValueError("apkPath must name an APK inside the checkout")
+        apk = repository_path(root, artifact)
+        mode = "signed-release"
+    else:
+        if not args.fallback_apk:
+            raise ValueError("No release manifest exists and no development fallback APK was supplied")
+        apk = repository_path(root, args.fallback_apk)
+        mode = "development-debug"
+    if not apk.is_file():
+        raise ValueError("Selected APK does not exist: " + str(apk))
+    digest, size = sha256(apk), apk.stat().st_size
+    if manifest:
+        if digest != expected_hash(manifest.get("apkSha256"), "apkSha256") or size != manifest.get("apkSize"):
+            raise ValueError("The signed APK bytes do not match the release manifest hash and size")
+    info = inspect_apk(apk, Path(args.apksigner).resolve())
+    if info["packageName"] != PACKAGE:
+        raise ValueError("Selected APK does not contain the production package")
+    if manifest:
+        for key in ("versionCode", "versionName", "signerCertificateSha256"):
+            if info[key] != manifest.get(key):
+                raise ValueError("Verified APK does not match release manifest field: " + key)
+        if not (info["verifiedV2"] or info["verifiedV3"]):
+            raise ValueError("The release needs a verified APK v2 or v3 signature")
+        if info["debuggable"] or "android debug" in info["signerCertificateDN"].lower():
+            raise ValueError("An Android debug APK or debug certificate cannot be published as the permanent release")
+        gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
+        version_code = re.search(r"\bversionCode\s+(\d+)", gradle)
+        version_name = re.search(r"\bversionName\s+['\"]([^'\"]+)['\"]", gradle)
+        if not version_code or not version_name or int(version_code.group(1)) != info["versionCode"] or version_name.group(1) != info["versionName"]:
+            raise ValueError("Release APK version differs from the current production build configuration")
+    report = dict(info, mode=mode, apkPath=apk.relative_to(root).as_posix(), apkSha256=digest,
+                  apkSize=size, sourceFingerprint=source)
+    if args.output_apk:
+        destination = repository_path(root, args.output_apk)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination != apk:
+            shutil.copyfile(apk, destination)
+        if sha256(destination) != digest:
+            raise ValueError("The selected APK changed during artifact copying")
+    if args.output_report:
+        report_path = repository_path(root, args.output_report)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if args.github_output:
+        with Path(args.github_output).open("a", encoding="utf-8") as output:
+            output.write("mode=" + mode + "\nsha256=" + digest + "\n")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("fingerprint", help="Print the exact sourceFingerprint object for the release manifest")
+    check = commands.add_parser("verify", help="Verify and select a signed release or an explicit development fallback")
+    check.add_argument("--manifest", default="releases/manifest.json")
+    check.add_argument("--fallback-apk")
+    check.add_argument("--apksigner", required=True)
+    check.add_argument("--output-apk")
+    check.add_argument("--output-report")
+    check.add_argument("--github-output")
+    args = parser.parse_args()
+    try:
+        root = args.root.resolve()
+        if args.command == "fingerprint":
+            print(json.dumps(fingerprint(root), indent=2))
+        else:
+            verify(args, root)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as failure:
+        print("Release verification failed: " + str(failure), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

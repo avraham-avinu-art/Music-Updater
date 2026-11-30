@@ -18,6 +18,8 @@ jobs:
   verify-and-build:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    outputs:
+      gesher-artifact: ${{ steps.gesher-production.outputs.mode == 'signed-release' && 'Gesher-Production-APK' || 'Gesher-QA-Debug-APK' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -38,12 +40,42 @@ jobs:
         run: node --test scripts/test-ui-state.cjs
       - name: Verify and assemble installable development APK
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleCompatibility
-      - name: Name installable APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Music-Updater-1.0.3.apk
+      - name: Select and verify the exact production APK for Gesher
+        id: gesher-production
+        run: >-
+          python3 scripts/verify-release.py verify
+          --manifest releases/manifest.json
+          --fallback-apk app/build/outputs/apk/debug/app-debug.apk
+          --apksigner "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          --output-apk qa-gesher/production.apk
+          --output-report qa-gesher/release-verification.json
+          --github-output "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
+          name: ${{ steps.gesher-production.outputs.mode == 'signed-release' && 'Gesher-Production-APK' || 'Gesher-QA-Debug-APK' }}
+          path: qa-gesher/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Name development APK for Android tests
+        run: cp app/build/outputs/apk/debug/app-debug.apk music-updater-qa-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Music-Updater-QA-Debug
+          path: music-updater-qa-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Name the verified permanent-signed release
+        if: steps.gesher-production.outputs.mode == 'signed-release'
+        run: |
+          cp qa-gesher/production.apk Music-Updater-1.0.4.apk
+          cp qa-gesher/release-verification.json Music-Updater-1.0.4-verification.json
+      - uses: actions/upload-artifact@v4
+        if: steps.gesher-production.outputs.mode == 'signed-release'
+        with:
           name: Music-Updater-APK
-          path: Music-Updater-1.0.3.apk
+          path: |
+            Music-Updater-1.0.4.apk
+            Music-Updater-1.0.4-verification.json
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v4
@@ -88,7 +120,7 @@ jobs:
           }
       - uses: actions/download-artifact@v4
         with:
-          name: Music-Updater-APK
+          name: ${{ needs.verify-and-build.outputs.gesher-artifact }}
           path: qa-apks/production
       - uses: actions/download-artifact@v4
         with:
@@ -98,7 +130,8 @@ jobs:
         shell: powershell
         run: >-
           ./scripts/test-gesher.ps1
-          -ProductionApk qa-apks/production/Music-Updater-1.0.3.apk
+          -ProductionApk qa-apks/production/production.apk
+          -ProductionVerification qa-apks/production/release-verification.json
           -CompatibilityApk qa-apks/compatibility/app-compatibility.apk
           -EvidenceDirectory evidence/gesher
       - uses: actions/upload-artifact@v4
@@ -124,7 +157,7 @@ jobs:
           java-version: '17'
       - uses: actions/download-artifact@v4
         with:
-          name: Music-Updater-APK
+          name: Music-Updater-QA-Debug
           path: qa-apks/production
       - uses: actions/download-artifact@v4
         with:
@@ -168,7 +201,7 @@ jobs:
           java-version: '17'
       - uses: actions/download-artifact@v4
         with:
-          name: Music-Updater-APK
+          name: Music-Updater-QA-Debug
           path: qa-apks/production
       - uses: actions/download-artifact@v4
         with:

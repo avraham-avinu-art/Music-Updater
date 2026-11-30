@@ -55,9 +55,24 @@ public final class Scheduler {
         catch (RuntimeException unavailable) { android.util.Log.w("MusicUpdater", "Legacy request cleanup unavailable", unavailable); }
     }
     public static void enqueue(Context context, String mode, String id) {
-        if (!java.util.Arrays.asList("sync", "refresh", "download", "index").contains(mode))
+        if (!java.util.Arrays.asList("sync", "refresh", "download", "index", "search").contains(mode))
             throw new IllegalArgumentException("פעולת העדכון אינה תקינה");
         if (!ManualUpdateService.start(context, mode, id))
+            throw new IllegalStateException("כבר יש עדכון פעיל. אפשר להמתין לסיום או לעצור אותו");
+    }
+    public static void enqueueSelected(Context context, java.util.List<String> ids) {
+        if (!ManualUpdateService.startSelected(context, ids))
+            throw new IllegalStateException("כבר יש עדכון פעיל. אפשר להמתין לסיום או לעצור אותו");
+    }
+    public static void enqueueSearchSelected(Context context, java.util.List<String> ids, String requestKey) {
+        if (!ManualUpdateService.startSearchSelected(context, ids, requestKey))
+            throw new IllegalStateException("כבר יש עדכון פעיל. אפשר להמתין לסיום או לעצור אותו");
+    }
+    public static void enqueueDuplicateRetry(Context context, long id) { enqueueJournalRetry(context, "duplicateRetry", id); }
+    public static void enqueueFailureRetry(Context context, long id) { enqueueJournalRetry(context, "failureRetry", id); }
+    public static void enqueueFilteredRetry(Context context, long id) { enqueueJournalRetry(context, "filteredRetry", id); }
+    private static void enqueueJournalRetry(Context context, String mode, long id) {
+        if (!ManualUpdateService.startJournalRetry(context, mode, id))
             throw new IllegalStateException("כבר יש עדכון פעיל. אפשר להמתין לסיום או לעצור אותו");
     }
     public static void stop(Context context) {

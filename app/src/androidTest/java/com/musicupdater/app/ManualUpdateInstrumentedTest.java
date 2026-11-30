@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.database.DatabaseErrorHandler;
+import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -13,6 +14,7 @@ import android.net.Uri;
 import android.os.SystemClock;
 import android.util.Log;
 import android.webkit.WebView;
+import android.view.accessibility.AccessibilityNodeInfo;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.work.Data;
@@ -20,6 +22,7 @@ import androidx.work.ExistingWorkPolicy;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
@@ -32,7 +35,11 @@ import java.io.FileOutputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -131,7 +138,11 @@ public final class ManualUpdateInstrumentedTest {
         bridgeCommand(action, new JSONObject());
     }
     private void bridgeCommand(String action, JSONObject payload) throws Exception {
-        assertTrue(action.equals("sync") || action.equals("stop") || action.equals("saveSettings"));
+        assertTrue(action.equals("sync") || action.equals("stop") || action.equals("saveSettings")
+                || action.equals("download") || action.equals("downloadSelected")
+                || action.equals("searchSongs") || action.equals("downloadSearchSelected")
+                || action.equals("resolveDuplicate") || action.equals("retryDuplicate")
+                || action.equals("retryFailure") || action.equals("retryFiltered"));
         assertEquals("true", javascript("Native.command('" + action + "', " + JSONObject.quote(payload.toString()) + "); true;"));
     }
     private void settingsMustPreserveTheActiveTransfer() throws Exception {
@@ -181,7 +192,14 @@ public final class ManualUpdateInstrumentedTest {
     }
     private interface ProbeAction { JSONObject run(ManualUpdateProbe probe) throws Exception; }
     private void manual(ProbeAction action) throws Exception {
-        try (ManualUpdateProbe probe = new ManualUpdateProbe(context, instrumentation.getContext(), this::bridge, "MainActivity Native.command")) {
+        manual(LocalDate.now().toString(), false, action);
+    }
+    private void manual(String publicationDate, boolean includeDateSearchSong, ProbeAction action) throws Exception {
+        manual(publicationDate, includeDateSearchSong, false, action);
+    }
+    private void manual(String publicationDate, boolean includeDateSearchSong, boolean includeFilteredSong, ProbeAction action) throws Exception {
+        try (ManualUpdateProbe probe = new ManualUpdateProbe(context, instrumentation.getContext(), this::bridge,
+                "MainActivity Native.command", publicationDate, includeDateSearchSong, includeFilteredSong)) {
             launchRealMainActivity(); evidence(action.run(probe));
         } catch (Throwable failure) {
             evidence(new JSONObject().put("status", "FAIL").put("error", failure.toString())
@@ -206,6 +224,8 @@ public final class ManualUpdateInstrumentedTest {
             assertEquals(SyncSession.Outcome.SUCCESS, late.run());
             assertEquals("A late canceled task must preserve the newer result", completed, isolatedStore.readState("sync", "{}"));
             assertEquals(attempt, isolatedStore.readState("lastAttempt", "0"));
+            assertEquals("Cancellation must not increase file/site failures", 0, isolatedStore.technicalFailures(probe.server.songId));
+            assertEquals(0, isolatedStore.failureLogPage(AppSettings.load(context), "").info.getInt("total"));
             return report.put("themeAndUnchangedSettingsPreserveTransfer", true)
                     .put("lateCancelledSessionPreservesNewerResult", true);
         });
@@ -237,6 +257,682 @@ public final class ManualUpdateInstrumentedTest {
                     .put("state", isolatedStore.readState("sync", "{}")));
             throw failure;
         }
+    }
+
+    @Test public void selectedExistingRecordingIsSkippedBeforeAnyAudioRequest() throws Exception {
+        String token = "qa" + UUID.randomUUID().toString().replace("-", "");
+        String existingId = "qa-existing:" + token, incomingId = "qa-incoming:" + token;
+        File source = null;
+        try (ManualUpdateProbe probe = new ManualUpdateProbe(context, instrumentation.getContext(), this::bridge,
+                "MainActivity Native.command download / ManualUpdateService")) {
+            probe.server.releaseCatalog(); probe.server.releaseAudio();
+            AppSettings settings = AppSettings.load(context); settings.duplicateMode = "smart"; settings.save(context);
+            Storage storage = new Storage(context, isolatedStore, settings);
+            source = File.createTempFile("preflight-", ".wav", context.getCacheDir());
+            try (FileOutputStream out = new FileOutputStream(source)) { out.write(probe.server.wave); }
+            Song existing = new Song(); existing.id = existingId; existing.source = "nigun";
+            existing.title = "Morning Waves " + token; existing.artist = "Daniel Moran";
+            existing.url = "https://" + LocalUpdateFixture.AUDIO_HOST + "/existing-" + token + ".wav";
+            existing.mime = "audio/wav"; existing.date = System.currentTimeMillis(); existing.durationMs = 10000;
+            isolatedStore.merge(Collections.singletonList(existing));
+            AudioHasher.Hashes originalHash = AudioHasher.hash(source, () -> false);
+            // Omit optional file metadata deliberately: the real library index
+            // must recover artist/title from the saved catalogue row for tagless WAV.
+            String saved = storage.save(source, existing, originalHash, () -> false);
+            Song incoming = Song.fromJson(existing.toJson()); incoming.id = incomingId;
+            incoming.title = "Morning, Waves " + token + " (Official Audio)";
+            incoming.url = "https://" + LocalUpdateFixture.AUDIO_HOST + "/tone.wav";
+            incoming.md5 = ""; incoming.size = 0;
+            isolatedStore.merge(Collections.singletonList(incoming));
+            assertEquals("No ID/URL identity shortcut may satisfy this test", "", isolatedStore.knownUri(incoming));
+            File music = ManagedMusicDirectory.requireFile(context, Uri.parse(settings.treeUri), true);
+            int countBefore = countFiles(music); long bytesBefore = isolatedStore.todayBytes();
+            long attemptBefore = Long.parseLong(isolatedStore.readState("lastAttempt", "0"));
+            launchRealMainActivity(); bridgeCommand("download", new JSONObject().put("id", incoming.id));
+            await("The actual selected-song service must start", () -> Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > attemptBefore);
+            await("The selected-song service must release its session", ManualUpdateProbe::idle);
+            JSONObject terminal = new JSONObject(isolatedStore.readState("sync", "{}"));
+            assertEquals(terminal.toString(), "done", terminal.getString("phase")); assertFalse(terminal.getBoolean("running"));
+            assertEquals("duplicate", isolatedStore.statusForSong(incoming.id)); assertEquals(saved, isolatedStore.uriForSong(incoming.id));
+            try (Cursor row = isolatedStore.getReadableDatabase().rawQuery("SELECT duplicate_kind FROM songs WHERE id=?", new String[]{incoming.id})) {
+                assertTrue(row.moveToFirst()); assertEquals("metadata", row.getString(0));
+            }
+            assertEquals(existing.artist, isolatedStore.audioFile(saved).metadata.artist);
+            assertEquals(0, probe.server.catalogRequests.get()); assertEquals(0, probe.server.audioRequests.get());
+            assertEquals(0, probe.server.audioBytesWritten.get()); assertEquals(bytesBefore, isolatedStore.todayBytes());
+            assertEquals(countBefore, countFiles(music));
+            DuplicateLog.Page journal = isolatedStore.duplicateLogPage(settings, "");
+            assertEquals(1, journal.info.getInt("total"));
+            DuplicateLog skipped = isolatedStore.duplicateEvent(journal.rows.getJSONObject(0).getLong("eventId"));
+            assertEquals(incoming.id, skipped.snapshotSong().id); assertEquals("sync", skipped.origin);
+            assertEquals("metadata", skipped.kind); assertEquals(saved, skipped.existingUri);
+            assertEquals(incoming.title, skipped.toJson(settings).getJSONObject("song").getString("title"));
+            assertEquals(existing.title, skipped.toJson(settings).getJSONObject("existing").getString("title"));
+            File original = ManagedMusicDirectory.requireFile(context, Uri.parse(saved), false);
+            assertTrue(original.isFile()); assertEquals(originalHash.fullSha256, AudioHasher.hash(original, () -> false).fullSha256);
+            assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
+            evidence(new JSONObject().put("status", "PASS").put("scenario", "metadata-preflight-before-network")
+                    .put("dispatch", "MainActivity Native.command download / ManualUpdateService")
+                    .put("duplicateKind", "metadata").put("audioRequests", 0).put("catalogRequests", 0)
+                    .put("audioBytesWritten", 0).put("chargedBytes", isolatedStore.todayBytes() - bytesBefore)
+                    .put("originalFilePreserved", true).put("fileCountUnchanged", true).put("terminal", terminal));
+        } finally {
+            if (source != null && source.exists()) assertTrue(source.delete());
+            // Only the two uniquely named rows created by this case can name a
+            // file eligible for cleanup; duplicate rows may share the same URI.
+            for (String id : new String[]{existingId, incomingId}) {
+                String uri = isolatedStore.uriForSong(id);
+                if (!uri.isEmpty()) {
+                    File owned = ManagedMusicDirectory.requireFile(context, Uri.parse(uri), false);
+                    assertTrue(owned.getName().contains(token));
+                    if (owned.exists()) assertTrue(owned.delete());
+                }
+            }
+        }
+    }
+
+    @Test public void selectedBatchDownloadsOnlyChosenIdsAndInvalidSelectionNeverStartsGeneralSync() throws Exception {
+        String token = "selectionqa" + UUID.randomUUID().toString().replace("-", "");
+        Song first = selectionSong("selected-first:" + token, "First selected " + token, "tone.wav");
+        Song second = selectionSong("selected-second:" + token, "Second selected " + token, "alternate.wav");
+        Song unselected = selectionSong("unselected:" + token, "Not selected " + token, "unselected.wav");
+        List<Song> owned = Arrays.asList(first, second, unselected);
+        try {
+            manual(probe -> {
+                probe.server.releaseCatalog(); probe.server.releaseAudio();
+                AppSettings settings = AppSettings.load(context);
+                settings.apply(new JSONObject().put("duplicateMode", "content").put("freshUpdatesPolicy", "newFirst"));
+                settings.save(context);
+                assertEquals("newFirst", AppSettings.load(context).toJson().getString("freshUpdatesPolicy"));
+                isolatedStore.merge(owned);
+                assertEquals(3, isolatedStore.candidates(settings, "").size());
+                File music = ManagedMusicDirectory.requireFile(context, Uri.parse(settings.treeUri), true);
+                int filesBefore = countFiles(music); long bytesBefore = isolatedStore.todayBytes();
+                String attemptBefore = isolatedStore.readState("lastAttempt", "0");
+                String syncBefore = isolatedStore.readState("lastSync", "0");
+
+                // The real bridge must reject the entire malformed selection,
+                // including a valid prefix, before admitting any update request.
+                for (JSONObject malformed : new JSONObject[]{new JSONObject(),
+                        new JSONObject().put("ids", new JSONArray()),
+                        new JSONObject().put("ids", "not-an-array"),
+                        new JSONObject().put("ids", new JSONArray().put(first.id).put(7))}) {
+                    bridgeCommand("downloadSelected", malformed);
+                    awaitActivityCommandCompletion();
+                    assertTrue("Invalid selection cannot request a service", ManualUpdateProbe.idle());
+                    assertEquals(attemptBefore, isolatedStore.readState("lastAttempt", "0"));
+                    assertEquals(syncBefore, isolatedStore.readState("lastSync", "0"));
+                    assertEquals(0, probe.server.catalogRequests.get()); assertEquals(0, probe.server.audioRequests.get());
+                    for (Song song : owned) assertEquals("new", isolatedStore.statusForSong(song.id));
+                }
+
+                bridgeCommand("downloadSelected", new JSONObject().put("ids", new JSONArray().put(first.id).put(second.id)));
+                await("The actual selected-batch service must start", () ->
+                        Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > Long.parseLong(attemptBefore));
+                await("The selected-batch service must finish", ManualUpdateProbe::idle);
+                JSONObject terminal = new JSONObject(isolatedStore.readState("sync", "{}"));
+                assertEquals(terminal.toString(), "done", terminal.getString("phase")); assertFalse(terminal.getBoolean("running"));
+                assertEquals("downloaded", isolatedStore.statusForSong(first.id));
+                assertEquals("downloaded", isolatedStore.statusForSong(second.id));
+                assertEquals("new", isolatedStore.statusForSong(unselected.id));
+                assertEquals("", isolatedStore.uriForSong(unselected.id));
+                assertEquals(1, isolatedStore.candidates(settings, "").size());
+                assertEquals(unselected.id, isolatedStore.candidates(settings, "").get(0).id);
+                assertEquals(0, probe.server.catalogRequests.get());
+                assertEquals(2, probe.server.audioRequests.get()); assertEquals(1, probe.server.alternateAudioRequests.get());
+                assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
+                assertTrue(probe.server.hostnameValidationUnchanged());
+                assertNotEquals(probe.server.sha256, probe.server.alternateSha256);
+                String firstUri = isolatedStore.uriForSong(first.id), secondUri = isolatedStore.uriForSong(second.id);
+                assertNotEquals(firstUri, secondUri);
+                File firstFile = ManagedMusicDirectory.requireFile(context, Uri.parse(firstUri), false);
+                File secondFile = ManagedMusicDirectory.requireFile(context, Uri.parse(secondUri), false);
+                assertEquals(probe.server.sha256, AudioHasher.hash(firstFile, () -> false).fullSha256);
+                assertEquals(probe.server.alternateSha256, AudioHasher.hash(secondFile, () -> false).fullSha256);
+                long expectedBytes = (long) probe.server.wave.length + probe.server.alternateWave.length;
+                assertEquals(expectedBytes, isolatedStore.todayBytes() - bytesBefore);
+                assertEquals(expectedBytes, probe.server.audioBytesWritten.get());
+                assertEquals(filesBefore + 2, countFiles(music)); assertEquals(0, isolatedStore.pendingFiles().length());
+                assertTrue(Long.parseLong(isolatedStore.readState("lastSync", "0")) > Long.parseLong(syncBefore));
+                return new JSONObject().put("status", "PASS").put("scenario", "selected-two-of-three")
+                        .put("dispatch", "MainActivity Native.command downloadSelected / ManualUpdateService")
+                        .put("freshUpdatesPolicy", "newFirst").put("selectedCount", 2).put("savedCount", 2)
+                        .put("invalidSelectionsRejectedBeforeStart", 4).put("unselectedStatus", "new")
+                        .put("catalogRequests", 0).put("audioRequests", 2).put("chargedBytes", expectedBytes)
+                        .put("firstSha256", probe.server.sha256).put("secondSha256", probe.server.alternateSha256)
+                        .put("terminal", terminal);
+            });
+        } finally {
+            // Each URI must be a newly downloaded, UUID-named output of this
+            // case. A duplicate pointing at an unrelated existing file is never deleted.
+            for (Song song : owned) {
+                if (!"downloaded".equals(isolatedStore.statusForSong(song.id))) continue;
+                String uri = isolatedStore.uriForSong(song.id); if (uri.isEmpty()) continue;
+                File file = ManagedMusicDirectory.requireFile(context, Uri.parse(uri), false);
+                assertTrue(file.getName().contains(token));
+                if (file.exists()) assertTrue(file.delete());
+            }
+        }
+    }
+
+    @Test public void independentNameAndDateSearchKeepTheirOwnMembershipAndSaveToTheCorrectFolders() throws Exception {
+        String token = "searchqa" + UUID.randomUUID().toString().replace("-", "");
+        Song ordinary = selectionSong("ordinary-after-search:" + token, "Ordinary monthly " + token, "alternate.wav");
+        File root = ManagedMusicDirectory.requireFile(context, Uri.parse(AppSettings.load(context).treeUri), true);
+        String historicalMonth = CoreRules.gregorianMonth(CoreRules.startOfDay("2010-01-15", ZoneId.systemDefault()), ZoneId.systemDefault());
+        File historicalDirectory = new File(root, historicalMonth);
+        boolean createdHistoricalDirectory = !historicalDirectory.exists();
+        File sentinel = new File(historicalDirectory, "keep-" + token + ".txt");
+        byte[] sentinelBytes = new byte[]{7, 19, 42};
+        try {
+            assertTrue(historicalDirectory.isDirectory() || historicalDirectory.mkdirs());
+            try (FileOutputStream output = new FileOutputStream(sentinel)) { output.write(sentinelBytes); }
+            manual("2010-01-15", true, probe -> {
+                probe.server.releaseCatalog(); probe.server.releaseAudio();
+                AppSettings settings = AppSettings.load(context);
+                settings.duplicateMode = "content"; settings.folderMode = "gregorian";
+                settings.freshUpdatesPolicy = "newFirst"; settings.save(context);
+                String automaticSettings = AppSettings.load(context).toJson().toString();
+                isolatedStore.merge(Collections.singletonList(ordinary));
+                File music = ManagedMusicDirectory.requireFile(context, Uri.parse(settings.treeUri), true);
+                int filesBefore = countFiles(music); long bytesBefore = isolatedStore.todayBytes();
+                assertEquals(1, isolatedStore.catalogSummary(settings).getInt("matchingCount"));
+                assertEquals(1, isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
+
+                String query = probe.server.title;
+                String beforeSearch = isolatedStore.readState("lastAttempt", "0");
+                bridgeCommand("searchSongs", new JSONObject().put("query", query));
+                await("The independent search must start a real foreground session", () ->
+                        Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > Long.parseLong(beforeSearch));
+                await("The provider search must terminate", ManualUpdateProbe::idle);
+                assertEquals(query, isolatedStore.searchQuery());
+                Store.SongPage results = isolatedStore.searchPage(settings);
+                assertEquals(results.info.toString(), 1, results.info.getInt("total"));
+                assertEquals(1, results.rows.length());
+                assertEquals(probe.server.songId, results.rows.getJSONObject(0).getString("id"));
+                Song historical = isolatedStore.song(probe.server.songId);
+                assertNotNull(historical); assertTrue(historical.date > 0 && historical.date < settings.earliestDate());
+                assertEquals(1, probe.server.catalogRequests.get()); assertEquals(0, probe.server.audioRequests.get());
+                assertEquals(1, isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(historical.id)).size());
+                assertTrue("A search-only result cannot enter ordinary selected downloads",
+                        isolatedStore.selectedCandidates(settings, Collections.singletonList(historical.id)).isEmpty());
+                assertEquals(1, isolatedStore.candidates(settings, "").size());
+                assertEquals(ordinary.id, isolatedStore.candidates(settings, "").get(0).id);
+                assertEquals(1, isolatedStore.catalogSummary(settings).getInt("matchingCount"));
+                assertEquals("Search membership must not inflate ordinary available counts", 1,
+                        isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
+                assertEquals("new", isolatedStore.statusForSong(ordinary.id));
+
+                String beforeInvalid = isolatedStore.readState("lastAttempt", "0");
+                bridgeCommand("downloadSearchSelected", new JSONObject().put("query", query)
+                        .put("ids", new JSONArray().put(ordinary.id)));
+                awaitActivityCommandCompletion();
+                assertTrue("Only current search members can start a search download", ManualUpdateProbe.idle());
+                assertEquals(beforeInvalid, isolatedStore.readState("lastAttempt", "0"));
+                assertEquals(0, probe.server.audioRequests.get());
+
+                // The requested song is eligible, so this rejection specifically
+                // proves request-key ownership rather than completion filtering.
+                bridgeCommand("downloadSearchSelected", new JSONObject().put("requestKey", query + " previous")
+                        .put("ids", new JSONArray().put(historical.id)));
+                awaitActivityCommandCompletion();
+                assertTrue("A stale result key cannot admit an otherwise eligible song", ManualUpdateProbe.idle());
+                assertEquals(beforeInvalid, isolatedStore.readState("lastAttempt", "0"));
+                assertEquals("new", isolatedStore.statusForSong(historical.id));
+                assertEquals(0, probe.server.audioRequests.get());
+
+                bridgeCommand("downloadSearchSelected", new JSONObject().put("query", query)
+                        .put("ids", new JSONArray().put(historical.id)));
+                await("The selected search result must start downloading", () ->
+                        Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > Long.parseLong(beforeInvalid));
+                await("The search download must complete", ManualUpdateProbe::idle);
+                JSONObject searchTerminal = new JSONObject(isolatedStore.readState("sync", "{}"));
+                assertEquals(searchTerminal.toString(), "done", searchTerminal.getString("phase"));
+                assertFalse(searchTerminal.getBoolean("running"));
+                assertEquals("downloaded", isolatedStore.statusForSong(historical.id));
+                File searchFile = ManagedMusicDirectory.requireFile(context, Uri.parse(isolatedStore.uriForSong(historical.id)), false);
+                assertEquals(new File(music, "שירים מחיפוש").getCanonicalFile(), searchFile.getParentFile().getCanonicalFile());
+                assertEquals(probe.server.sha256, AudioHasher.hash(searchFile, () -> false).fullSha256);
+                assertEquals(1, isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
+                assertEquals(1, isolatedStore.catalogSummary(settings).getInt("eligibleCount"));
+                assertEquals("new", isolatedStore.statusForSong(ordinary.id));
+
+                String beforeOrdinary = isolatedStore.readState("lastAttempt", "0");
+                bridgeCommand("download", new JSONObject().put("id", ordinary.id));
+                await("The next ordinary download must start independently", () ->
+                        Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > Long.parseLong(beforeOrdinary));
+                await("The ordinary download must complete", ManualUpdateProbe::idle);
+                JSONObject terminal = new JSONObject(isolatedStore.readState("sync", "{}"));
+                assertEquals(terminal.toString(), "done", terminal.getString("phase"));
+                assertFalse(terminal.getBoolean("running"));
+                assertEquals("downloaded", isolatedStore.statusForSong(ordinary.id));
+                File ordinaryFile = ManagedMusicDirectory.requireFile(context, Uri.parse(isolatedStore.uriForSong(ordinary.id)), false);
+                String month = CoreRules.gregorianMonth(ordinary.date, ZoneId.systemDefault());
+                assertEquals(new File(music, month).getCanonicalFile(), ordinaryFile.getParentFile().getCanonicalFile());
+                assertNotEquals(searchFile.getParentFile(), ordinaryFile.getParentFile());
+                assertEquals(probe.server.alternateSha256, AudioHasher.hash(ordinaryFile, () -> false).fullSha256);
+                assertEquals("A later ordinary download cannot move or replace the search result",
+                        probe.server.sha256, AudioHasher.hash(searchFile, () -> false).fullSha256);
+
+                // Date search has its own request/range. Its new 880 Hz recording
+                // must use the ordinary historical month, without rewriting the
+                // automatic update policy or activating search-only catalog rows.
+                String beforeDateSearch = isolatedStore.readState("lastAttempt", "0");
+                bridgeCommand("searchSongs", new JSONObject().put("mode", "dates")
+                        .put("dateFrom", "2010-01-01").put("dateTo", "2010-01-31"));
+                await("Explicit date search must start independently", () ->
+                        Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > Long.parseLong(beforeDateSearch));
+                await("Explicit date search must finish", ManualUpdateProbe::idle);
+                Store.SongPage dateResults = isolatedStore.searchPage(settings);
+                assertEquals(dateResults.info.toString(), "dates", dateResults.info.getString("mode"));
+                assertEquals("2010-01-01", dateResults.info.getString("dateFrom"));
+                assertEquals("2010-01-31", dateResults.info.getString("dateTo"));
+                assertEquals(2, dateResults.info.getInt("total"));
+                List<String> dateIds = new ArrayList<>();
+                for (int i = 0; i < dateResults.rows.length(); i++) dateIds.add(dateResults.rows.getJSONObject(i).getString("id"));
+                assertTrue(dateIds.contains(historical.id)); assertTrue(dateIds.contains(probe.server.dateSongId));
+                assertEquals("Independent search must preserve every persisted automatic setting",
+                        automaticSettings, AppSettings.load(context).toJson().toString());
+                assertEquals(1, isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
+                assertTrue(isolatedStore.candidates(settings, "").isEmpty());
+                assertEquals("downloaded", isolatedStore.statusForSong(historical.id));
+                assertEquals("downloaded", isolatedStore.statusForSong(ordinary.id));
+                assertEquals("new", isolatedStore.statusForSong(probe.server.dateSongId));
+                assertEquals(1, isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(probe.server.dateSongId)).size());
+
+                String beforeDateDownload = isolatedStore.readState("lastAttempt", "0");
+                bridgeCommand("downloadSearchSelected", new JSONObject().put("requestKey", dateResults.info.getString("requestKey"))
+                        .put("ids", new JSONArray().put(probe.server.dateSongId)));
+                await("The selected date-search result must start downloading", () ->
+                        Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > Long.parseLong(beforeDateDownload));
+                await("The selected date-search result must finish", ManualUpdateProbe::idle);
+                JSONObject dateTerminal = new JSONObject(isolatedStore.readState("sync", "{}"));
+                assertEquals(dateTerminal.toString(), "done", dateTerminal.getString("phase"));
+                assertFalse(dateTerminal.getBoolean("running"));
+                assertEquals("downloaded", isolatedStore.statusForSong(probe.server.dateSongId));
+                File dateFile = ManagedMusicDirectory.requireFile(context, Uri.parse(isolatedStore.uriForSong(probe.server.dateSongId)), false);
+                assertEquals("Date search reuses the existing ordinary month directory",
+                        historicalDirectory.getCanonicalFile(), dateFile.getParentFile().getCanonicalFile());
+                assertArrayEquals(sentinelBytes, java.nio.file.Files.readAllBytes(sentinel.toPath()));
+                assertEquals(probe.server.dateSha256, AudioHasher.hash(dateFile, () -> false).fullSha256);
+                assertNotEquals(probe.server.sha256, probe.server.dateSha256);
+                assertNotEquals(probe.server.alternateSha256, probe.server.dateSha256);
+                assertEquals(new File(music, "שירים מחיפוש").getCanonicalFile(), searchFile.getParentFile().getCanonicalFile());
+                assertEquals(probe.server.sha256, AudioHasher.hash(searchFile, () -> false).fullSha256);
+                assertEquals(automaticSettings, AppSettings.load(context).toJson().toString());
+                assertEquals(1, isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
+                assertEquals(2, probe.server.catalogRequests.get());
+                assertEquals(3, probe.server.audioRequests.get()); assertEquals(1, probe.server.alternateAudioRequests.get());
+                assertEquals(1, probe.server.dateAudioRequests.get());
+                assertEquals(2L * probe.server.catalog.length + probe.server.wave.length + probe.server.alternateWave.length + probe.server.dateWave.length,
+                        isolatedStore.todayBytes() - bytesBefore);
+                assertEquals(filesBefore + 3, countFiles(music)); assertEquals(0, isolatedStore.pendingFiles().length());
+                assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
+                assertTrue(probe.server.hostnameValidationUnchanged());
+                return new JSONObject().put("status", "PASS").put("scenario", "independent-search-directory-isolation")
+                        .put("dispatch", "MainActivity searchSongs / downloadSearchSelected / download")
+                        .put("historicalPublication", "2010-01-15").put("ordinaryCatalogCount", 1)
+                        .put("searchFolder", searchFile.getParentFile().getName()).put("ordinaryFolder", month)
+                        .put("dateSearchFolder", historicalMonth).put("existingMonthSentinelPreserved", true)
+                        .put("nonMemberRejectedBeforeStart", true).put("staleRequestKeyRejectedBeforeStart", true)
+                        .put("catalogRequests", 2).put("audioRequests", 3)
+                        .put("independentDateSearch", dateResults.info).put("automaticSettingsPreserved", true)
+                        .put("chargedBytes", isolatedStore.todayBytes() - bytesBefore).put("terminal", dateTerminal);
+            });
+        } finally {
+            // The probe removes its two UUID-named historical WAVs. Only this
+            // ordinary output and the UUID-owned non-audio sentinel remain ours.
+            if ("downloaded".equals(isolatedStore.statusForSong(ordinary.id))) {
+                String uri = isolatedStore.uriForSong(ordinary.id);
+                if (!uri.isEmpty()) {
+                    File file = ManagedMusicDirectory.requireFile(context, Uri.parse(uri), false);
+                    assertTrue(file.getName().contains(token));
+                    if (file.exists()) assertTrue(file.delete());
+                }
+            }
+            if (sentinel.exists()) assertTrue(sentinel.delete());
+            if (createdHistoricalDirectory) {
+                File[] remaining = historicalDirectory.listFiles();
+                if (remaining != null && remaining.length == 0) assertTrue(historicalDirectory.delete());
+            }
+        }
+    }
+
+    @Test public void searchDuplicateNeedsAnExactOneShotDecisionBeforeAnyAudioAndForcePreservesTheOriginal() throws Exception {
+        List<File> owned = new ArrayList<>();
+        try {
+            manual(probe -> {
+                probe.server.releaseCatalog(); probe.server.releaseAudio();
+                AppSettings settings = AppSettings.load(context); settings.duplicateMode = "smart";
+                settings.folderMode = "gregorian"; settings.save(context);
+                File original = seedMatchingRecording(probe, settings, true, System.currentTimeMillis(), owned);
+                File root = ManagedMusicDirectory.requireFile(context, Uri.parse(settings.treeUri), true);
+                int before = countFiles(root); long charged = isolatedStore.todayBytes();
+                runCommand("searchSongs", new JSONObject().put("query", probe.server.title));
+                assertEquals(1, isolatedStore.searchPage(settings).rows.length());
+                JSONObject selection = new JSONObject().put("requestKey", isolatedStore.searchQuery())
+                        .put("ids", new JSONArray().put(probe.server.songId));
+                bridgeCommand("downloadSearchSelected", selection);
+                await("The actual Search session must ask before the first audio request", () -> !DuplicateReview.snapshot().optString("token").isEmpty());
+                JSONObject comparison = DuplicateReview.snapshot(); String token = comparison.getString("token");
+                assertEquals("metadata", comparison.getString("kind"));
+                assertEquals(probe.server.title, comparison.getJSONObject("song").getString("title"));
+                assertEquals(probe.server.artist, comparison.getJSONObject("existing").getString("artist"));
+                assertEquals(original.getName(), comparison.getJSONObject("existing").getString("name"));
+                awaitDom("The real comparison must be painted before capture",
+                        "!document.getElementById('duplicate-review-overlay').hidden && document.getElementById('duplicate-review-comparison').textContent.includes(" + JSONObject.quote(probe.server.artist) + ")");
+                screenshot("duplicate-review-populated.png");
+                assertEquals(0, probe.server.audioRequests.get()); assertEquals(before, countFiles(root));
+                assertEquals(charged + probe.server.catalog.length, isolatedStore.todayBytes());
+                assertEquals(0, isolatedStore.duplicateLogPage(settings, "").info.getInt("total"));
+                bridgeCommand("resolveDuplicate", new JSONObject().put("token", "stale-" + token).put("decision", "download"));
+                awaitActivityCommandCompletion();
+                assertEquals(token, DuplicateReview.snapshot().getString("token")); assertEquals(0, probe.server.audioRequests.get());
+                bridgeCommand("resolveDuplicate", new JSONObject().put("token", token).put("decision", "skip"));
+                await("The confirmed skip must finish", ManualUpdateProbe::idle);
+                assertEquals("duplicate", isolatedStore.statusForSong(probe.server.songId));
+                assertEquals(0, probe.server.audioRequests.get()); assertEquals(before, countFiles(root));
+                DuplicateLog skipped = onlyDuplicate(settings);
+                assertEquals("nameSearch", skipped.origin); assertEquals("metadata", skipped.kind);
+                assertEquals(original.toURI().getPath(), Uri.parse(skipped.existingUri).getPath());
+                long handled = isolatedStore.searchCompletionEvents().getJSONObject(0).getLong("sequence");
+                awaitDom("The closed comparison must release navigation", "document.getElementById('duplicate-review-overlay').hidden");
+                javascript("document.querySelector('[data-tab=library]').click(); document.getElementById('library-activity-tab').click(); document.getElementById('activity-duplicates-tab').click(); true;");
+                awaitDom("The real declined decision must populate its activity journal",
+                        "document.getElementById('activity-log-list').textContent.includes(" + JSONObject.quote(probe.server.title) + ")");
+                screenshot("duplicate-journal-populated.png");
+                assertEquals(1, isolatedStore.searchReviewCandidates(settings, Collections.singletonList(probe.server.songId)).size());
+                assertTrue(isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(probe.server.songId)).isEmpty());
+
+                bridgeCommand("downloadSearchSelected", selection);
+                await("A deliberate second choice must receive its own decision token", () -> !DuplicateReview.snapshot().optString("token").isEmpty());
+                String next = DuplicateReview.snapshot().getString("token"); assertNotEquals(token, next);
+                bridgeCommand("resolveDuplicate", new JSONObject().put("token", token).put("decision", "download"));
+                awaitActivityCommandCompletion(); assertEquals(next, DuplicateReview.snapshot().getString("token"));
+                assertEquals(0, probe.server.audioRequests.get());
+                bridgeCommand("resolveDuplicate", new JSONObject().put("token", next).put("decision", "download"));
+                await("The explicitly approved copy must complete", ManualUpdateProbe::idle);
+                assertEquals("done", terminal().getString("phase")); assertFalse(terminal().getBoolean("running"));
+                assertEquals("downloaded", isolatedStore.statusForSong(probe.server.songId));
+                File copy = output(probe.server.songId);
+                assertNotEquals(original.getCanonicalPath(), copy.getCanonicalPath());
+                assertEquals(original.getParentFile().getCanonicalPath(), copy.getParentFile().getCanonicalPath());
+                assertEquals("שירים מחיפוש", copy.getParentFile().getName());
+                assertEquals(probe.server.sha256, AudioHasher.hash(original, () -> false).fullSha256);
+                assertEquals(probe.server.sha256, AudioHasher.hash(copy, () -> false).fullSha256);
+                assertEquals(before + 1, countFiles(root)); assertEquals(1, probe.server.audioRequests.get());
+                assertEquals(charged + probe.server.catalog.length + probe.server.wave.length, isolatedStore.todayBytes());
+                assertTrue(isolatedStore.searchCompletionEvents().getJSONObject(0).getLong("sequence") > handled);
+                assertEquals("smart", AppSettings.load(context).duplicateMode);
+                assertEquals("The historical skipped decision remains recorded", 1, isolatedStore.duplicateLogPage(settings, "").info.getInt("total"));
+                assertTrue(DuplicateReview.snapshot().optString("token").isEmpty());
+                assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
+                return new JSONObject().put("status", "PASS").put("scenario", "search-duplicate-skip-then-force")
+                        .put("comparisonKind", "metadata").put("audioRequestsBeforeDecision", 0)
+                        .put("staleTokensRejected", 2).put("audioRequestsAfterApproval", 1)
+                        .put("originalPreserved", true).put("extraCopyInSearchFolder", true).put("preventionModeUnchanged", true);
+            });
+        } finally { removeOwned(owned); }
+    }
+
+    @Test public void automaticSkipJournalRetriesOnlyItsConfirmedSnapshotAndLaterAutomaticDedupStillWorks() throws Exception {
+        List<File> owned = new ArrayList<>(); JSONObject firstReport = new JSONObject();
+        try {
+            manual("2010-01-15", false, probe -> {
+                probe.server.releaseCatalog(); probe.server.releaseAudio();
+                AppSettings settings = AppSettings.load(context); settings.duplicateMode = "smart"; settings.folderMode = "gregorian";
+                settings.dateMode = "range"; settings.dateFrom = "2010-01-01"; settings.dateTo = "2010-01-31"; settings.save(context);
+                File original = seedMatchingRecording(probe, settings, true, CoreRules.startOfDay("2010-01-15", ZoneId.systemDefault()), owned);
+                File root = ManagedMusicDirectory.requireFile(context, Uri.parse(settings.treeUri), true); int before = countFiles(root);
+                runAutomatic();
+                assertEquals("duplicate", isolatedStore.statusForSong(probe.server.songId)); assertEquals(0, probe.server.audioRequests.get());
+                DuplicateLog skipped = onlyDuplicate(settings); assertEquals("auto", skipped.origin); assertEquals("metadata", skipped.kind);
+                assertEquals(probe.server.songId, skipped.snapshotSong().id);
+                assertEquals(probe.server.title, skipped.toJson(settings).getJSONObject("song").getString("title"));
+                assertEquals(original.getName(), skipped.toJson(settings).getJSONObject("existing").getString("name"));
+                long sourceDate = skipped.snapshotSong().date;
+                // The exact historical journal owns its URL/date, even if a later catalog version changes them.
+                Song changed = Song.fromJson(isolatedStore.song(probe.server.songId).toJson());
+                changed.title = "Changed catalog title " + probe.server.pid; changed.date = System.currentTimeMillis();
+                changed.url = "https://" + LocalUpdateFixture.AUDIO_HOST + "/must-not-request.wav";
+                isolatedStore.merge(Collections.singletonList(changed));
+                settings = AppSettings.load(context); settings.dateMode = "recent"; settings.lookbackDays = 1; settings.save(context);
+                long attempt = stamp(); int catalogs = probe.server.catalogRequests.get();
+                bridgeCommand("retryDuplicate", new JSONObject().put("eventId", skipped.id));
+                awaitNativeButton("הורדה בכל זאת", false);
+                assertTrue("The confirmation itself must not admit a service", ManualUpdateProbe.idle());
+                assertEquals(attempt, stamp()); assertEquals(0, probe.server.audioRequests.get());
+                awaitNativeButton("הורדה בכל זאת", true);
+                await("Confirmed exact-event retry must start", () -> stamp() > attempt);
+                await("Confirmed exact-event retry must finish", ManualUpdateProbe::idle);
+                assertEquals("done", terminal().getString("phase")); assertEquals("downloaded", isolatedStore.statusForSong(probe.server.songId));
+                File copy = output(probe.server.songId); owned.add(copy); probe.keepCompletedFileForRestart();
+                assertEquals(CoreRules.gregorianMonth(sourceDate, ZoneId.systemDefault()), copy.getParentFile().getName());
+                assertNotEquals(original.getCanonicalPath(), copy.getCanonicalPath()); assertTrue(copy.getName().startsWith(probe.server.title));
+                assertEquals(probe.server.sha256, AudioHasher.hash(original, () -> false).fullSha256);
+                assertEquals(probe.server.sha256, AudioHasher.hash(copy, () -> false).fullSha256);
+                assertEquals(before + 1, countFiles(root)); assertEquals(catalogs, probe.server.catalogRequests.get());
+                assertEquals(1, probe.server.audioRequests.get()); assertEquals("downloaded", isolatedStore.duplicateEvent(skipped.id).resolution);
+                assertFalse(isolatedStore.duplicateEvent(skipped.id).retryBlockedReason(AppSettings.load(context)).isEmpty());
+                assertEquals("smart", AppSettings.load(context).duplicateMode);
+                long after = stamp(); bridgeCommand("retryDuplicate", new JSONObject().put("eventId", skipped.id)); awaitActivityCommandCompletion();
+                assertTrue(ManualUpdateProbe.idle()); assertEquals(after, stamp()); assertEquals(1, probe.server.audioRequests.get());
+                assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
+                firstReport.put("confirmedNativeDialog", true).put("snapshotDateReused", sourceDate)
+                        .put("snapshotTitleAndUrlReused", true).put("resolvedRetryRejected", true).put("originalPreserved", true)
+                        .put("historicalTitle", probe.server.title);
+                return new JSONObject(firstReport.toString()).put("status", "PASS").put("scenario", "exact-auto-journal-retry");
+            });
+            // A real successful app download must remain evidence independently
+            // of both the Library display and the current destination contents.
+            isolatedStore.clearLibraryListing(); assertEquals(0, isolatedStore.visibleLibrarySavedCount());
+            assertEquals(2, owned.size()); removeOwned(owned);
+            for (File deleted : owned) assertFalse(deleted.exists());
+            firstReport.put("libraryResetBeforeHistoryCheck", true).put("allGeneratedCopiesDeleted", true);
+            instrumentation.runOnMainSync(activity::finish); instrumentation.waitForIdleSync(); activity = null; web = null;
+            manual(probe -> {
+                probe.server.releaseCatalog(); probe.server.releaseAudio();
+                AppSettings settings = AppSettings.load(context); settings.duplicateMode = "smart"; settings.folderMode = "gregorian"; settings.save(context);
+                File root = ManagedMusicDirectory.requireFile(context, Uri.parse(settings.treeUri), true); int before = countFiles(root);
+                assertNull(isolatedStore.song(probe.server.songId)); runAutomatic();
+                assertEquals("duplicate", isolatedStore.statusForSong(probe.server.songId));
+                assertEquals(before, countFiles(root)); assertEquals(0, probe.server.audioRequests.get());
+                assertEquals("smart", AppSettings.load(context).duplicateMode);
+                DuplicateLog.Page journal = isolatedStore.duplicateLogPage(settings, "");
+                DuplicateLog newest = isolatedStore.duplicateEvent(journal.rows.getJSONObject(0).getLong("eventId"));
+                assertEquals(probe.server.songId, newest.snapshotSong().id); assertEquals("auto", newest.origin);
+                assertEquals("skipped", newest.resolution);
+                JSONObject historical = newest.toJson(settings).getJSONObject("existing");
+                assertEquals("history", historical.getString("evidence")); assertTrue(historical.getLong("downloadedAt") > 0);
+                assertEquals(firstReport.getString("historicalTitle"), historical.getString("title"));
+                assertEquals("", historical.getString("displayPath"));
+                for (File deleted : owned) assertFalse(deleted.exists());
+                int catalogs = probe.server.catalogRequests.get(); long attempt = stamp();
+                bridgeCommand("retryDuplicate", new JSONObject().put("eventId", newest.id));
+                awaitNativeButton("הורדה בכל זאת", false);
+                assertEquals(0, probe.server.audioRequests.get()); assertTrue(ManualUpdateProbe.idle());
+                awaitNativeButton("הורדה בכל זאת", true);
+                await("A confirmed history override must start", () -> stamp() > attempt);
+                await("A confirmed history override must finish", ManualUpdateProbe::idle);
+                assertEquals("downloaded", isolatedStore.statusForSong(probe.server.songId));
+                assertEquals("downloaded", isolatedStore.duplicateEvent(newest.id).resolution);
+                File recovered = output(probe.server.songId);
+                assertEquals(probe.server.sha256, AudioHasher.hash(recovered, () -> false).fullSha256);
+                assertEquals(CoreRules.gregorianMonth(newest.snapshotSong().date, ZoneId.systemDefault()), recovered.getParentFile().getName());
+                assertEquals(1, probe.server.audioRequests.get()); assertEquals(catalogs, probe.server.catalogRequests.get());
+                assertEquals(before + 1, countFiles(root)); assertEquals("smart", AppSettings.load(context).duplicateMode);
+                assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
+                return new JSONObject(firstReport.toString()).put("status", "PASS").put("scenario", "durable-download-history-and-explicit-override")
+                        .put("newProviderIdStillDeduplicated", true).put("historyAutomaticAudioRequests", 0)
+                        .put("historyEvidence", historical).put("explicitNativeHistoryRetrySaved", true);
+            });
+        } finally { removeOwned(owned); }
+    }
+
+    @Test public void threeTechnicalAttemptsContinueToNextSongAndNetworkAndFilteredRetriesKeepSeparateJournals() throws Exception {
+        manual(LocalDate.now().toString(), true, true, probe -> {
+            probe.server.releaseCatalog(); probe.server.releaseAudio(); probe.server.toneStatus = 503;
+            AppSettings settings = AppSettings.load(context); settings.duplicateMode = "content";
+            settings.excludedTitleWords = new ArrayList<>(Collections.singletonList("Filtered")); settings.save(context);
+            runCommand("sync", new JSONObject());
+            assertEquals("partial", terminal().getString("phase"));
+            assertEquals(3, isolatedStore.technicalFailures(probe.server.songId)); assertEquals("error", isolatedStore.statusForSong(probe.server.songId));
+            assertEquals("downloaded", isolatedStore.statusForSong(probe.server.dateSongId));
+            assertEquals(4, probe.server.audioRequests.get()); assertEquals(1, probe.server.dateAudioRequests.get());
+            assertEquals(Arrays.asList("/tone.wav", "/tone.wav", "/tone.wav", "/date-only.wav"), probe.server.audioRequestPaths);
+            assertEquals(0, probe.server.alternateAudioRequests.get());
+            assertEquals(probe.server.dateSha256, AudioHasher.hash(output(probe.server.dateSongId), () -> false).fullSha256);
+            FailureLog.Page failed = isolatedStore.failureLogPage(settings, ""); assertEquals(1, failed.info.getInt("total"));
+            long failureId = failed.rows.getJSONObject(0).getLong("eventId");
+            assertEquals(3, isolatedStore.failureEvent(failureId).attempts); assertEquals("http", isolatedStore.failureEvent(failureId).kind);
+            assertEquals(probe.server.songId, isolatedStore.failureEvent(failureId).snapshotSong().id);
+            assertEquals(0, isolatedStore.duplicateLogPage(settings, "").info.getInt("total"));
+            FilteredLog.Page excluded = isolatedStore.filteredLogPage(settings, ""); assertEquals(1, excluded.info.getInt("total"));
+            long filteredId = excluded.rows.getJSONObject(0).getLong("eventId");
+            assertEquals(probe.server.filteredSongId, isolatedStore.filteredEvent(filteredId).snapshotSong().id);
+            assertEquals("new", isolatedStore.statusForSong(probe.server.filteredSongId));
+
+            runAutomatic();
+            assertEquals("Automatic retries must skip the durable three-failure row", 4, probe.server.audioRequests.get());
+            assertEquals(3, isolatedStore.technicalFailures(probe.server.songId));
+            assertEquals(1, isolatedStore.failureLogPage(settings, "").info.getInt("total"));
+            assertEquals("Repeated word filtering must retain one unresolved event", 1, isolatedStore.filteredLogPage(settings, "").info.getInt("total"));
+
+            int catalogs = probe.server.catalogRequests.get();
+            runCommand("retryFiltered", new JSONObject().put("eventId", filteredId));
+            assertEquals("downloaded", isolatedStore.statusForSong(probe.server.filteredSongId));
+            assertEquals("downloaded", isolatedStore.filteredEvent(filteredId).resolution);
+            assertEquals(1, probe.server.alternateAudioRequests.get());
+            assertEquals(probe.server.alternateSha256, AudioHasher.hash(output(probe.server.filteredSongId), () -> false).fullSha256);
+            assertEquals(catalogs, probe.server.catalogRequests.get());
+            assertEquals(Collections.singletonList("Filtered"), AppSettings.load(context).excludedTitleWords);
+
+            // An explicit retry resets the technical attempt budget, but a real
+            // truncated HTTPS body is a connection failure, never attempt 1/3.
+            probe.server.toneStatus = 200; probe.server.truncateTone = true;
+            long successfulSync = Long.parseLong(isolatedStore.readState("lastSync", "0"));
+            runCommand("download", new JSONObject().put("id", probe.server.songId));
+            assertEquals("waiting", terminal().getString("phase"));
+            assertEquals(0, isolatedStore.technicalFailures(probe.server.songId));
+            assertEquals(3, isolatedStore.failureEvent(failureId).attempts);
+            assertEquals(1, isolatedStore.failureLogPage(settings, "").info.getInt("total"));
+            assertEquals(successfulSync, Long.parseLong(isolatedStore.readState("lastSync", "0")));
+            assertEquals(0, isolatedStore.pendingFiles().length());
+            probe.server.truncateTone = false;
+            runCommand("retryFailure", new JSONObject().put("eventId", failureId));
+            assertEquals("downloaded", isolatedStore.statusForSong(probe.server.songId));
+            assertEquals("downloaded", isolatedStore.failureEvent(failureId).resolution);
+            assertEquals(0, isolatedStore.technicalFailures(probe.server.songId));
+            assertEquals(probe.server.sha256, AudioHasher.hash(output(probe.server.songId), () -> false).fullSha256);
+            assertEquals(catalogs, probe.server.catalogRequests.get());
+            assertEquals(0, isolatedStore.duplicateLogPage(settings, "").info.getInt("total"));
+            assertTrue(probe.server.hostnameValidationUnchanged()); assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
+            return new JSONObject().put("status", "PASS").put("scenario", "technical-network-and-title-filter-journals")
+                    .put("technicalAttemptsBeforeMovingOn", 3).put("nextSongSaved", true).put("automaticRetrySuppressed", true)
+                    .put("filteredRetryUsedOnlyItsSnapshot", true).put("titleFilterUnchanged", true)
+                    .put("transportTruncationPhase", "waiting").put("transportFailureAttemptCount", 0)
+                    .put("failureRetrySucceeded", true).put("duplicateEvents", 0);
+        });
+    }
+
+    private File seedMatchingRecording(ManualUpdateProbe probe, AppSettings settings, boolean search, long date, List<File> owned) throws Exception {
+        Song existing = selectionSong("seed:" + probe.server.pid, probe.server.title, "existing-" + probe.server.pid + ".wav");
+        existing.artist = probe.server.artist; existing.date = date;
+        File source = File.createTempFile("seed-", ".wav", context.getCacheDir());
+        try {
+            try (FileOutputStream out = new FileOutputStream(source)) { out.write(probe.server.wave); }
+            isolatedStore.merge(Collections.singletonList(existing));
+            String uri = new Storage(context, isolatedStore, settings, search).save(source, existing, AudioHasher.hash(source, () -> false), () -> false);
+            File file = ManagedMusicDirectory.requireFile(context, Uri.parse(uri), false); assertTrue(file.getName().contains(probe.server.pid));
+            owned.add(file); return file;
+        } finally { if (source.exists()) assertTrue(source.delete()); }
+    }
+    private DuplicateLog onlyDuplicate(AppSettings settings) throws Exception {
+        DuplicateLog.Page page = isolatedStore.duplicateLogPage(settings, ""); assertEquals(page.info.toString(), 1, page.info.getInt("total"));
+        return isolatedStore.duplicateEvent(page.rows.getJSONObject(0).getLong("eventId"));
+    }
+    private long stamp() { return Long.parseLong(isolatedStore.readState("lastAttempt", "0")); }
+    private JSONObject terminal() throws Exception { return new JSONObject(isolatedStore.readState("sync", "{}")); }
+    private File output(String id) throws Exception { return ManagedMusicDirectory.requireFile(context, Uri.parse(isolatedStore.uriForSong(id)), false); }
+    private void runCommand(String action, JSONObject payload) throws Exception {
+        long before = stamp(); bridgeCommand(action, payload);
+        await("The actual " + action + " service must start", () -> stamp() > before);
+        await("The actual " + action + " service must finish", ManualUpdateProbe::idle);
+    }
+    private void runAutomatic() throws Exception {
+        AppSettings settings = AppSettings.load(context); settings.autoEnabled = true; settings.windowStart = "00:00"; settings.windowEnd = "00:00"; settings.save(context);
+        WorkManager manager = WorkManager.getInstance(context); long before = stamp();
+        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(SyncWorker.class)
+                .setInputData(new Data.Builder().putString("mode", "auto").build())
+                .setConstraints(Scheduler.constraints(settings, false)).build(); workIds.add(request.getId());
+        manager.enqueueUniqueWork("qa-journal-auto-" + request.getId(), ExistingWorkPolicy.KEEP, request).getResult().get(10, TimeUnit.SECONDS);
+        await("Actual automatic worker must acquire its session", () -> stamp() > before);
+        await("Actual automatic worker must complete successfully", () -> {
+            try { return manager.getWorkInfoById(request.getId()).get(5, TimeUnit.SECONDS).getState() == WorkInfo.State.SUCCEEDED; }
+            catch (Exception failure) { return false; }
+        });
+        await("Automatic worker must release the session", ManualUpdateProbe::idle);
+        settings = AppSettings.load(context); settings.autoEnabled = false; settings.save(context);
+    }
+    private void awaitNativeButton(String text, boolean click) {
+        await("The real app confirmation must expose " + text, () -> {
+            AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
+            return nativeButton(root, text, click);
+        });
+    }
+    private void awaitDom(String label, String predicate) {
+        await(label, () -> { try { return "true".equals(javascript("Boolean(" + predicate + ")")); } catch (Exception error) { return false; } });
+    }
+    private void screenshot(String name) throws Exception {
+        CountDownLatch painted = new CountDownLatch(1);
+        instrumentation.runOnMainSync(() -> web.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+            @Override public void onComplete(long requestId) { painted.countDown(); }
+        }));
+        assertTrue("The WebView must complete the requested visual frame", painted.await(5, TimeUnit.SECONDS));
+        instrumentation.waitForIdleSync();
+        android.graphics.Bitmap bitmap = instrumentation.getUiAutomation().takeScreenshot(); assertNotNull(bitmap);
+        try {
+            File directory = new File(context.getFilesDir(), "native-qa"); assertTrue(directory.isDirectory() || directory.mkdirs());
+            try (FileOutputStream out = new FileOutputStream(new File(directory, name))) {
+                assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)); out.getFD().sync();
+            }
+            JSONObject frame = new JSONObject().put("status", "CAPTURED").put("file", name)
+                    .put("widthPx", bitmap.getWidth()).put("heightPx", bitmap.getHeight())
+                    .put("fontScale", activity.getResources().getConfiguration().fontScale)
+                    .put("sdk", android.os.Build.VERSION.SDK_INT);
+            try (FileOutputStream out = new FileOutputStream(new File(directory, name + ".json"))) {
+                out.write(frame.toString(2).getBytes(StandardCharsets.UTF_8));
+            }
+        } finally { bitmap.recycle(); }
+    }
+    private boolean nativeButton(AccessibilityNodeInfo node, String text, boolean click) {
+        if (node == null) return false;
+        if (node.isVisibleToUser() && node.isEnabled() && text.contentEquals(node.getText() == null ? "" : node.getText())
+                && context.getPackageName().contentEquals(node.getPackageName() == null ? "" : node.getPackageName())) {
+            AccessibilityNodeInfo target = node;
+            while (target != null && !target.isClickable()) target = target.getParent();
+            return target != null && (!click || target.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        }
+        for (int i = 0; i < node.getChildCount(); i++) if (nativeButton(node.getChild(i), text, click)) return true;
+        return false;
+    }
+    private static void removeOwned(List<File> files) {
+        for (File file : files) {
+            assertTrue("Only generated test filenames may be removed", file.getName().contains("manual-qa-"));
+            if (file.exists()) assertTrue(file.delete());
+        }
+    }
+
+    private static Song selectionSong(String id, String title, String path) {
+        Song song = new Song(); song.id = id; song.source = "nigun"; song.title = title;
+        song.url = "https://" + LocalUpdateFixture.AUDIO_HOST + "/" + path;
+        song.date = System.currentTimeMillis(); song.durationMs = 10000; song.mime = "audio/wav";
+        return song;
+    }
+    private static int countFiles(File directory) {
+        File[] children = directory.listFiles(); int count = 0;
+        if (children != null) for (File file : children) count += file.isDirectory() ? countFiles(file) : 1;
+        return count;
     }
 
     @After public void restoreOnlyTestOwnedState() throws Exception {

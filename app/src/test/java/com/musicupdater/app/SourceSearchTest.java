@@ -1,0 +1,136 @@
+package com.musicupdater.app;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import static org.junit.Assert.*;
+
+public final class SourceSearchTest {
+    @Test public void configuredOrderControlsRequestsAndStatuses() throws Exception {
+        AppSettings settings = new AppSettings(); settings.sourceOrder = Arrays.asList("bot", "drive", "news", "nigun");
+        List<String> calls = new ArrayList<>();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> {
+            calls.add(url);
+            if (url.contains("shir-bot")) return "[]";
+            if (url.contains("newsmusic")) return "<div id='Blog1'></div>";
+            return nigun("one", "Artist - Track", "28/11/2026");
+        }).load();
+        assertTrue(calls.get(0).contains("shir-bot")); assertTrue(calls.get(1).contains("newsmusic")); assertTrue(calls.get(2).contains("nigun"));
+        for (int i = 0; i < 4; i++) assertEquals(settings.sourceOrder.get(i), result.statuses.getJSONObject(i).getString("id"));
+    }
+
+    @Test public void recentPassDoesNotChangeTheOriginalHistoricalSettings() throws Exception {
+        AppSettings settings = only("news"); settings.dateMode = "range"; settings.dateFrom = "2010-01-01"; settings.dateTo = "2010-01-31";
+        settings.includeUndated = true; String before = settings.toJson().toString(); List<String> calls = new ArrayList<>();
+        repository(settings, (url, headers, limit, cancel) -> { calls.add(url); return "<div id='Blog1'></div>"; }).loadRecent();
+        YearMonth now = YearMonth.from(Instant.now().atZone(ZoneId.of("Asia/Jerusalem")));
+        assertTrue(calls.get(0).contains("/" + now.getYear() + "/" + String.format(java.util.Locale.ROOT, "%02d", now.getMonthValue()) + "/"));
+        assertEquals(before, settings.toJson().toString());
+    }
+
+    @Test public void botSearchExaminesRecordsBeyondTheOrdinaryCatalogCapAndIncludesUnknownDates() throws Exception {
+        AppSettings settings = only("bot"); assertFalse(settings.includeUndated);
+        JSONArray all = new JSONArray().put(bot("target", "Quiet path", "North artist", ""));
+        for (int i = 0; i < 5500; i++) all.put(bot("other" + i, "Unrelated track", "Other artist", ""));
+        AtomicInteger calls = new AtomicInteger(); String body = all.toString();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> {
+            assertTrue(url.endsWith("all_songs.json")); calls.incrementAndGet(); return body;
+        }).search("north quiet");
+        assertEquals(1, calls.get()); assertEquals(1, result.songs.size()); assertEquals(0, result.songs.get(0).date);
+        assertEquals("s:target", result.songs.get(0).id);
+        assertEquals(5501, status(result, "bot").getInt("scanned"));
+    }
+
+    @Test public void botAliasesAreMatchedBeforeDriveFileDeduplication() throws Exception {
+        JSONArray all = new JSONArray().put(object("serial", "old", "name", "Matching alias", "driveId", "sameFixtureFile01"))
+                .put(object("serial", "new", "name", "Different description", "driveId", "sameFixtureFile01"));
+        SourceRepository.Result result = repository(only("bot"), (url, headers, limit, cancel) -> all.toString()).search("matching");
+        assertEquals(1, result.songs.size()); assertEquals("s:old", result.songs.get(0).id);
+    }
+
+    @Test public void dateSearchFiltersAllBotRecordsBeforeTheResultCapAndPreservesSettings() throws Exception {
+        AppSettings settings = only("bot"); settings.includeUndated = true; String before = settings.toJson().toString();
+        JSONArray all = new JSONArray().put(bot("first", "Historical first", "Artist", "2010-01-01T12:00:00Z"))
+                .put(bot("last", "Historical last", "Artist", "2010-01-31T12:00:00Z"))
+                .put(bot("unknown", "Unknown date", "Artist", ""));
+        for (int i = 0; i < 5500; i++) all.put(bot("later" + i, "Later", "Artist", "2026-11-01T12:00:00Z"));
+        String key = SongSearch.parseRequest(object("mode", "dates", "dateFrom", "2010-01-01", "dateTo", "2010-01-31"));
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> all.toString()).search(key);
+        assertEquals(2, result.songs.size()); assertEquals("s:last", result.songs.get(0).id); assertEquals("s:first", result.songs.get(1).id);
+        assertEquals(before, settings.toJson().toString());
+    }
+
+    @Test public void newsUsesItsAdvertisedPublicSearchAndKeepsHistoricalMatchingTitles() throws Exception {
+        AppSettings settings = only("news"); settings.lookbackDays = 1; List<String> calls = new ArrayList<>();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> {
+            calls.add(url); assertTrue(url.startsWith("https://newsmusic.blogspot.com/search?"));
+            return "<div id='Blog1'>" + news("Artist - Quiet path", "old", "2010-01-05T12:00:00Z")
+                    + news("Other - Unrelated", "other", "2026-11-29T12:00:00Z") + "</div>";
+        }).search("quiet artist");
+        assertEquals(1, calls.size()); assertEquals("quiet artist", SourceRepository.queryValue(calls.get(0), "q"));
+        assertEquals(1, result.songs.size()); assertEquals(Instant.parse("2010-01-05T12:00:00Z").toEpochMilli(), result.songs.get(0).date);
+    }
+
+    @Test public void nigunNameSearchDoesNotStopAtTheAutomaticDateBoundary() throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        SourceRepository.Result result = repository(only("nigun"), (url, headers, limit, cancel) -> {
+            int call = calls.incrementAndGet();
+            return call == 1 ? nigun("old", "Unrelated", "01/01/2010") + "<a rel='next' href='https://nigun.pages.dev/page2'>Next</a>"
+                    : nigun("target", "Artist - Quiet path", "01/01/2009");
+        }).search("quiet");
+        assertEquals(2, calls.get()); assertEquals(1, result.songs.size()); assertEquals("partial", status(result, "nigun").getString("status"));
+    }
+
+    @Test public void driveSearchFiltersBeforeItsResultCapAndRetainsFolderContext() throws Exception {
+        AppSettings settings = only("drive"); settings.driveApiKey = "fixture-key";
+        settings.driveSources = Arrays.asList(new DriveSource("fixtureFolder01", "Fixture folder", true)); settings.driveAlbums = false;
+        AtomicInteger calls = new AtomicInteger();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> {
+            int page = calls.incrementAndGet(); JSONArray files = new JSONArray();
+            if (page <= 5) for (int i = 0; i < 1000; i++) files.put(object("id", "fixture" + page + "file" + i, "name", "Unrelated.mp3", "mimeType", "audio/mpeg"));
+            else files.put(object("id", "targetFixtureFile", "name", "Artist - Quiet path.mp3", "mimeType", "audio/mpeg"));
+            return object("files", files, "nextPageToken", page <= 5 ? "page" + (page + 1) : "").toString();
+        }).search("quiet artist");
+        assertEquals(6, calls.get()); assertEquals(1, result.songs.size());
+        assertEquals("drive:fixtureFolder01", result.songs.get(0).driveSourceId); assertEquals("Fixture folder", result.songs.get(0).parentFolderName);
+    }
+
+    @Test public void searchPreservesSourceIsolationAndCancellation() throws Exception {
+        AppSettings settings = only("bot"); settings.sourceNigun = true;
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> {
+            if (url.contains("nigun")) throw new IOException("Fixture unavailable");
+            return new JSONArray().put(bot("match", "Quiet", "Artist", "")).toString();
+        }).search("quiet");
+        assertEquals(1, result.songs.size()); assertEquals("error", status(result, "nigun").getString("status"));
+        AtomicBoolean cancelled = new AtomicBoolean();
+        SourceRepository repository = new SourceRepository(only("bot"), cancelled::get, (url, headers, limit, cancel) -> {
+            cancelled.set(true); return new JSONArray().put(bot("match", "Quiet", "Artist", "")).toString();
+        });
+        try { repository.search("quiet"); fail("Cancelled search returned success"); }
+        catch (InterruptedIOException expected) { /* Expected. */ }
+    }
+
+    private static AppSettings only(String source) {
+        AppSettings settings = new AppSettings(); settings.sourceNigun = source.equals("nigun"); settings.sourceNews = source.equals("news");
+        settings.sourceBot = source.equals("bot"); settings.driveEnabled = source.equals("drive"); return settings;
+    }
+    private static SourceRepository repository(AppSettings settings, SourceRepository.TextFetcher fetcher) { return new SourceRepository(settings, () -> false, fetcher); }
+    private static JSONObject object(Object... fields) {
+        try { JSONObject object = new JSONObject(); for (int i = 0; i < fields.length; i += 2) object.put((String)fields[i], fields[i + 1]); return object; }
+        catch (org.json.JSONException invalid) { throw new AssertionError(invalid); }
+    }
+    private static JSONObject bot(String id, String name, String artist, String date) { return object("serial", id, "name", name, "singer", artist, "driveId", "fixturefile" + id, "releaseDate", date); }
+    private static String nigun(String id, String title, String date) { return "<article class='song'><span class='d-greg'>" + date + "</span><button class='pp' data-pid='" + id + "' data-title='" + title + "'></button><a href='https://nigun.pages.dev/audio/" + id + ".mp3'>Audio</a></article>"; }
+    private static String news(String title, String id, String date) { return "<div class='post-outer'><h3 class='post-title'>" + title + "</h3><abbr itemprop='datePublished' title='" + date + "'></abbr><a href='https://archive.org/download/fixture/" + id + ".mp3'>Audio</a></div>"; }
+    private static JSONObject status(SourceRepository.Result result, String source) throws Exception { for (int i = 0; i < result.statuses.length(); i++) if (source.equals(result.statuses.getJSONObject(i).optString("id"))) return result.statuses.getJSONObject(i); throw new AssertionError(); }
+}

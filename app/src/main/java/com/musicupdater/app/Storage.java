@@ -25,7 +25,12 @@ import java.util.function.Consumer;
 /** SAF, app Music directories and explicitly registered shared-storage destinations. */
 public final class Storage {
     private final Context ctx; private final Store store; private final AppSettings settings;
-    public Storage(Context ctx, Store store, AppSettings settings) { this.ctx = ctx; this.store = store; this.settings = settings; }
+    private final boolean searchDownload;
+    public static final String SEARCH_FOLDER = "שירים מחיפוש";
+    public Storage(Context ctx, Store store, AppSettings settings) { this(ctx, store, settings, false); }
+    public Storage(Context ctx, Store store, AppSettings settings, boolean searchDownload) {
+        this.ctx = ctx; this.store = store; this.settings = settings; this.searchDownload = searchDownload;
+    }
     public DocumentFile root() throws IOException {
         if (settings.treeUri.isEmpty()) throw new IOException("בחרו תיקיית שמירה בהגדרות");
         DocumentFile root;
@@ -68,6 +73,9 @@ public final class Storage {
     }
     public static final class IndexResult { public int checked, hashed, failed; public boolean incomplete; }
     public IndexResult index(BooleanSupplier cancelled, Consumer<String> progress) throws Exception {
+        return index(cancelled, progress, false);
+    }
+    public IndexResult index(BooleanSupplier cancelled, Consumer<String> progress, boolean revealLibrary) throws Exception {
         DocumentFile root = root(); IndexResult result = new IndexResult();
         ArrayDeque<DocumentFile> todo = new ArrayDeque<>(); Set<String> visited = new HashSet<>(); todo.add(root);
         while (!todo.isEmpty()) {
@@ -87,18 +95,48 @@ public final class Storage {
                 String name = file.getName();
                 if (name == null || name.startsWith(".mu-") || !isAudio(name, file.getType())) continue;
                 result.checked++;
-                if (store.indexedUnchanged(file.getUri().toString(), file.length(), file.lastModified())) continue;
+                if (!file.canRead()) { result.failed++; continue; }
+                String uri = file.getUri().toString();
+                boolean unchanged = store.indexedUnchanged(uri, file.length(), file.lastModified());
+                if (unchanged && store.metadataCurrent(uri)) {
+                    if (revealLibrary) store.revealLibraryFile(uri);
+                    continue;
+                }
                 try {
-                    AudioHasher.Hashes hashes = hashDocument(file.getUri(), cancelled);
-                    store.recordFile(file.getUri().toString(), settings.treeUri, name, hashes.size, file.lastModified(), hashes);
-                    store.recordExisting(file.getUri().toString(), name, hashes);
-                    result.hashed++;
-                    if (result.hashed % 5 == 0) progress.accept("נסרקו " + result.checked + " קובצי שמע בתיקייה");
+                    if (!unchanged) {
+                        AudioHasher.Hashes hashes = hashDocument(file.getUri(), cancelled);
+                        store.recordFile(uri, settings.treeUri, name, hashes.size, file.lastModified(), hashes);
+                        store.recordExisting(uri, name, hashes); result.hashed++;
+                    }
+                    // A replaced tagless file must not inherit a previous recording's artist/title.
+                    AudioMetadata.Value metadata = metadata(uri, cancelled).fallback(unchanged ? store.savedMetadata(uri) : null);
+                    store.recordMetadata(uri, metadata); store.updateExistingMetadata(uri, metadata);
+                    if (revealLibrary) store.revealLibraryFile(uri);
+                    // Acoustic decoding is lazy: only duration-compatible candidates are analyzed.
+                    if (result.checked % 5 == 0) progress.accept("נסרקו " + result.checked + " קובצי שמע בתיקייה");
                 } catch (InterruptedException e) { throw e; }
                 catch (Exception e) { result.failed++; }
             }
         }
         return result;
+    }
+    public boolean unchanged(Store.AudioFile indexed) {
+        if (indexed == null) return false;
+        try {
+            DocumentFile current = document(Uri.parse(indexed.uri), false);
+            return current != null && current.isFile() && current.canRead() && current.length() == indexed.size
+                    && (indexed.modified <= 0 || current.lastModified() == indexed.modified);
+        } catch (Exception unavailable) { return false; }
+    }
+    public AudioMetadata.Value metadata(String value, BooleanSupplier cancelled) throws Exception {
+        Uri uri = Uri.parse(value); DocumentFile checked = document(uri, false);
+        if (checked == null || !checked.isFile()) throw new IOException("הקובץ אינו זמין לבדיקה");
+        return "file".equals(uri.getScheme()) ? AudioMetadata.read(localFile(uri, false), cancelled) : AudioMetadata.read(ctx, uri, cancelled);
+    }
+    public AcousticFingerprint.Result fingerprint(String value, BooleanSupplier cancelled) throws Exception {
+        Uri uri = Uri.parse(value); DocumentFile checked = document(uri, false);
+        if (checked == null || !checked.isFile()) throw new IOException("הקובץ אינו זמין לבדיקה");
+        return "file".equals(uri.getScheme()) ? AcousticFingerprint.read(localFile(uri, false), cancelled) : AcousticFingerprint.read(ctx, uri, cancelled);
     }
     private AudioHasher.Hashes hashDocument(Uri uri, BooleanSupplier cancelled) throws Exception {
         if ("file".equals(uri.getScheme())) return AudioHasher.hash(localFile(uri, false), cancelled);
@@ -133,7 +171,7 @@ public final class Storage {
             int year = cal.get(android.icu.util.Calendar.YEAR), month = cal.get(android.icu.util.Calendar.MONTH);
             String[] names = {"תשרי","חשוון","כסלו","טבת","שבט","אדר א","אדר","ניסן","אייר","סיוון","תמוז","אב","אלול"};
             if (month == 6 && isHebrewLeapYear(year)) names[6] = "אדר ב";
-            return String.format(Locale.ROOT, "%s-%02d %s", HebrewYearFormatter.format(year), month + 1, names[month]);
+            return names[month] + " " + HebrewYearFormatter.format(year);
         }
         return CoreRules.gregorianMonth(date, zone);
     }
@@ -146,14 +184,27 @@ public final class Storage {
     }
     static boolean isHebrewLeapYear(int year) { return ((7 * year + 1) % 19) < 7; }
     public String save(File source, Song song, AudioHasher.Hashes hashes, BooleanSupplier cancelled) throws Exception {
-        DocumentFile folder = root(); String month = monthFolder(song.date);
-        if (!month.isEmpty()) {
-            DocumentFile child = folder.findFile(month);
-            if (child == null) child = folder.createDirectory(month);
-            if (child != null && "file".equals(child.getUri().getScheme())) child = document(child.getUri(), false);
-            if (child == null || !child.isDirectory()) throw new IOException("לא הצלחנו ליצור את תיקיית החודש");
-            folder = child;
+        return save(source, song, hashes, cancelled, null, null);
+    }
+    public String save(File source, Song song, AudioHasher.Hashes hashes, BooleanSupplier cancelled,
+                       AudioMetadata.Value metadata, AcousticFingerprint.Result acoustic) throws Exception {
+        DocumentFile folder = root(); String month = searchDownload ? "" : monthFolder(song.date);
+        if (searchDownload) folder = directory(folder, SEARCH_FOLDER, "לא הצלחנו ליצור את תיקיית השירים מחיפוש");
+        AlbumGrouping.Group album = settings.driveAlbums ? AlbumGrouping.identify(song, metadata) : new AlbumGrouping.Group("", "");
+        String albumScope = settings.treeUri + (searchDownload ? "\u0000search" : "");
+        String albumKey = album.present() ? AlbumGrouping.stateKey(albumScope, album) : "", albumName = album.name;
+        if (album.present()) {
+            try {
+                JSONObject previous = new JSONObject(store.readState(albumKey, "{}"));
+                String oldMonth = previous.optString("month"), oldName = previous.optString("name");
+                if (previous.has("month") && (!searchDownload || oldMonth.isEmpty())
+                        && AlbumGrouping.safePart(oldMonth, true) && AlbumGrouping.safePart(oldName, false)) {
+                    month = oldMonth; albumName = oldName;
+                }
+            } catch (org.json.JSONException invalidMapping) { /* Recreate a safe mapping from the current source metadata. */ }
         }
+        if (!month.isEmpty()) folder = directory(folder, month, "לא הצלחנו ליצור את תיקיית החודש");
+        if (album.present()) folder = directory(folder, albumName, "לא הצלחנו ליצור את תיקיית האלבום");
         String stem = CoreRules.safeName(song.title.replaceAll("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", ""));
         String name = stem + hashes.extension;
         if (folder.findFile(name) != null) name = stem + " [" + hashes.fullSha256.substring(0, 10) + "]" + hashes.extension;
@@ -190,7 +241,13 @@ public final class Storage {
             }
             String uri = dest.getUri().toString();
             store.recordFile(uri, settings.treeUri, name, hashes.size, dest.lastModified(), hashes);
-            store.complete(song, uri, false); store.removePending(pendingUri); saved = true;
+            if (metadata != null) store.recordMetadata(uri, metadata);
+            if (acoustic != null) store.recordFingerprint(uri, acoustic);
+            if (album.present()) store.state(albumKey, new JSONObject().put("month", month).put("name", albumName).toString());
+            store.complete(song, uri, false); saved = true;
+            // Completion is the commit point. A later cleanup failure must never delete
+            // a successfully committed file or its durable download-history evidence.
+            // The completion transaction already removed all pending rows for this song.
             return uri;
         } finally {
             if (!saved) {
@@ -200,6 +257,14 @@ public final class Storage {
                 } catch (IOException unavailable) { /* Retain pending state until access is restored. */ }
             }
         }
+    }
+    private DocumentFile directory(DocumentFile parent, String name, String error) throws IOException {
+        if (!AlbumGrouping.safePart(name, false)) throw new IOException(error);
+        DocumentFile child = parent.findFile(name);
+        if (child == null) child = parent.createDirectory(name);
+        if (child != null && "file".equals(child.getUri().getScheme())) child = document(child.getUri(), false);
+        if (child == null || !child.isDirectory() || !child.canWrite()) throw new IOException(error);
+        return child;
     }
     private OutputStream output(Uri uri) throws IOException {
         if ("file".equals(uri.getScheme())) return new FileOutputStream(localFile(uri, false));

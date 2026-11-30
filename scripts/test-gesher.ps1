@@ -10,13 +10,16 @@ the evidence artifact.
 param(
     [Parameter(Mandatory = $true)][string] $ProductionApk,
     [Parameter(Mandatory = $true)][string] $CompatibilityApk,
-    [Parameter(Mandatory = $true)][string] $EvidenceDirectory
+    [Parameter(Mandatory = $true)][string] $EvidenceDirectory,
+    [string] $ProductionVerification = ''
 )
 
 # UI Automation and System.Drawing are part of Windows PowerShell's desktop CLR.
 if ($PSVersionTable.PSEdition -eq 'Core') {
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath `
-        -ProductionApk $ProductionApk -CompatibilityApk $CompatibilityApk -EvidenceDirectory $EvidenceDirectory
+    $forward = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath,
+        '-ProductionApk', $ProductionApk, '-CompatibilityApk', $CompatibilityApk, '-EvidenceDirectory', $EvidenceDirectory)
+    if ($ProductionVerification) { $forward += @('-ProductionVerification', $ProductionVerification) }
+    & powershell.exe @forward
     exit $LASTEXITCODE
 }
 $ErrorActionPreference = 'Stop'
@@ -44,9 +47,11 @@ $script:checks = New-Object 'System.Collections.Generic.List[string]'
 $summary = [ordered]@{
     status = 'RUNNING'; runtime = 'Gesher 0.3.0 portable'; runId = $runId
     productionSha256 = (Get-FileHash -LiteralPath $production -Algorithm SHA256).Hash.ToLowerInvariant()
+    productionMode = 'unclassified-local'; productionSize = (Get-Item -LiteralPath $production).Length
     compatibilitySha256 = (Get-FileHash -LiteralPath $compatibility -Algorithm SHA256).Hash.ToLowerInvariant()
     fixture = $fixture; fixtureVolume = [IO.Path]::GetPathRoot($fixture); checks = @()
     storageScope = 'Same-volume Windows folder; Gesher 0.3.0 previously rejected the cross-drive fixture before granting a tree URI.'
+    signaturePolicyScope = 'Pinned Gesher 0.3.0 exposes signature-integrity checking, but no documented deny-debug-certificate policy. The production release must retain the permanent certificate and be non-debuggable; no runtime verification policy is weakened.'
     limitation = 'No standard Android instrumentation runner is supported by Gesher 0.3.0.'
 }
 function Save-Summary {
@@ -156,6 +161,7 @@ using System;
 using System.Runtime.InteropServices;
 public static class MusicUpdaterSmokeWindow {
     [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] private struct Point { public int X, Y; }
     private delegate bool WindowVisitor(IntPtr window, IntPtr state);
     [DllImport("user32.dll")] private static extern bool EnumWindows(WindowVisitor visitor, IntPtr state);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
@@ -184,6 +190,23 @@ public static class MusicUpdaterSmokeWindow {
     public static bool ButtonReady(IntPtr control) { return IsWindow(control) && IsWindowVisible(control) && IsWindowEnabled(control); }
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr window);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect rect);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out Rect rect);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+    public static Rect ClientScreenBounds(IntPtr window) {
+        Rect rect; Point origin = new Point();
+        if (!GetClientRect(window, out rect) || !ClientToScreen(window, ref origin)) throw new InvalidOperationException("Cannot locate the owned client area.");
+        rect.Left += origin.X; rect.Right += origin.X; rect.Top += origin.Y; rect.Bottom += origin.Y;
+        return rect;
+    }
+    public static bool ResizeClient(IntPtr window, int width, int height) {
+        Rect outer, client;
+        if (!GetWindowRect(window, out outer) || !GetClientRect(window, out client)) return false;
+        return SetWindowPos(window, IntPtr.Zero, 0, 0,
+            width + outer.Right - outer.Left - client.Right + client.Left,
+            height + outer.Bottom - outer.Top - client.Bottom + client.Top,
+            0x0002 | 0x0004 | 0x0010); // SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
+    }
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -324,6 +347,317 @@ function Invoke-Button($Button) {
     $pattern = $Button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
     $pattern.Invoke()
 }
+function Find-SelectTrigger([IntPtr] $Window) {
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ComboBox)
+    $label = -join ([char[]](0x05ea, 0x05e6, 0x05d5, 0x05d2, 0x05d4))
+    foreach ($element in $root.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)) {
+        if ($element.Current.AutomationId -eq 'theme-trigger' -or $element.Current.Name.StartsWith($label, [StringComparison]::Ordinal)) {
+            return $element
+        }
+    }
+    return $null
+}
+function Wait-SelectTrigger([IntPtr] $Window) {
+    $until = [DateTime]::UtcNow.AddSeconds(12)
+    while ([DateTime]::UtcNow -lt $until) {
+        $element = Find-SelectTrigger $Window
+        if ($null -ne $element) { return $element }
+        Start-Sleep -Milliseconds 200
+    }
+    throw 'The actual production UI did not expose the theme combobox.'
+}
+function Read-AriaProperty($Element, [int] $Id) {
+    # Documented native UIA IDs: AriaRole=30101, AriaProperties=30102.
+    # Legacy managed UIAutomation may omit these string identifiers; in that
+    # case the required ControlType/ExpandCollapse/SelectionItem mappings below
+    # still verify the real browser accessibility semantics.
+    # https://learn.microsoft.com/windows/win32/winauto/uiauto-automation-element-propids
+    $property = [Windows.Automation.AutomationProperty]::LookupById($Id)
+    if ($null -eq $property) { return '' }
+    $value = $Element.GetCurrentPropertyValue($property, $true)
+    if ($value -eq [Windows.Automation.AutomationElement]::NotSupported) { return '' }
+    return [string]$value
+}
+function Describe-MenuElement($Element) {
+    $bounds = $Element.Current.BoundingRectangle
+    return [ordered]@{
+        id = $Element.Current.AutomationId; name = $Element.Current.Name
+        type = $Element.Current.ControlType.ProgrammaticName
+        ariaRole = Read-AriaProperty $Element 30101
+        ariaProperties = Read-AriaProperty $Element 30102
+        offscreen = $Element.Current.IsOffscreen
+        bounds = @{ left = $bounds.Left; top = $bounds.Top; right = $bounds.Right; bottom = $bounds.Bottom; width = $bounds.Width; height = $bounds.Height }
+    }
+}
+function Get-SelectMenu([IntPtr] $Window) {
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::List)
+    $label = -join ([char[]](0x05ea, 0x05e6, 0x05d5, 0x05d2, 0x05d4))
+    foreach ($element in $root.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)) {
+        if (($element.Current.AutomationId -eq 'theme-menu' -or $element.Current.Name -eq $label) -and -not $element.Current.IsOffscreen) {
+            return $element
+        }
+    }
+    return $null
+}
+function Focus-Select([IntPtr] $Window, $Trigger) {
+    $scroll = $null
+    if ($Trigger.TryGetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern, [ref] $scroll)) { $scroll.ScrollIntoView() }
+    $null = [MusicUpdaterSmokeWindow]::SetForegroundWindow($Window)
+    $Trigger.SetFocus()
+    Start-Sleep -Milliseconds 150
+    if ([MusicUpdaterSmokeWindow]::GetForegroundWindow() -ne $Window) {
+        throw 'The owned production window is not foreground; refusing to send menu keys elsewhere.'
+    }
+}
+function Send-SelectKeys([IntPtr] $Window, [string] $Keys) {
+    if ([MusicUpdaterSmokeWindow]::GetForegroundWindow() -ne $Window) {
+        throw 'Production window lost foreground ownership before keyboard input.'
+    }
+    [Windows.Forms.SendKeys]::SendWait($Keys)
+    Start-Sleep -Milliseconds 180
+}
+function Open-SelectMenu([IntPtr] $Window) {
+    $trigger = Wait-SelectTrigger $Window
+    Focus-Select $Window $trigger
+    $expand = $trigger.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+    if ($expand.Current.ExpandCollapseState -ne [Windows.Automation.ExpandCollapseState]::Expanded) { $expand.Expand() }
+    $until = [DateTime]::UtcNow.AddSeconds(5)
+    while ([DateTime]::UtcNow -lt $until) {
+        $menu = Get-SelectMenu $Window
+        if ($null -ne $menu) { return $trigger }
+        Start-Sleep -Milliseconds 150
+    }
+    throw 'The theme combobox did not open a real in-page listbox.'
+}
+function Assert-SelectClosed([IntPtr] $Window, [string] $Label) {
+    $until = [DateTime]::UtcNow.AddSeconds(5)
+    while ([DateTime]::UtcNow -lt $until) {
+        $trigger = Wait-SelectTrigger $Window
+        $expand = $trigger.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+        if ($expand.Current.ExpandCollapseState -eq [Windows.Automation.ExpandCollapseState]::Collapsed -and
+            $trigger.Current.Name.Contains($Label) -and $null -eq (Get-SelectMenu $Window)) { return }
+        Start-Sleep -Milliseconds 150
+    }
+    throw 'Keyboard selection or Escape did not retain the expected value and close the theme menu.'
+}
+function Check-ThemeMenu([IntPtr] $Window, [string] $Theme, [int] $Width, [string[]] $Labels, [int] $Selected) {
+    $trigger = Wait-SelectTrigger $Window
+    $menu = Get-SelectMenu $Window
+    if ($null -eq $menu) { throw 'Expected open theme listbox is missing.' }
+    if (-not $trigger.Current.IsKeyboardFocusable) { throw 'The theme combobox is not exposed as keyboard-focusable.' }
+    $expand = $trigger.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+    if ($expand.Current.ExpandCollapseState -ne [Windows.Automation.ExpandCollapseState]::Expanded) { throw 'The combobox accessibility state was not expanded.' }
+    $entry = [ordered]@{ theme = $Theme; clientWidth = $Width; trigger = Describe-MenuElement $trigger; menu = Describe-MenuElement $menu; options = @() }
+    if ($entry.trigger.ariaRole -and $entry.trigger.ariaRole -notmatch '(^|\s)combobox($|\s)') { throw 'The theme trigger exposes an unexpected ARIA role.' }
+    if ($entry.menu.ariaRole -and $entry.menu.ariaRole -notmatch '(^|\s)listbox($|\s)') { throw 'The theme menu exposes an unexpected ARIA role.' }
+    $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem)
+    $options = $menu.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)
+    if ($options.Count -ne 3) { throw "The theme menu must expose exactly three accessible options, found $($options.Count)." }
+    $client = [MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+    $entry.client = @{ left = $client.Left; top = $client.Top; width = $client.Right - $client.Left; height = $client.Bottom - $client.Top }
+    $elements = @($menu)
+    for ($i = 0; $i -lt 3; $i++) {
+        $option = $options[$i]
+        if ($option.Current.Name.Trim() -cne $Labels[$i]) { throw "Theme option $i has an unexpected accessible label." }
+        $selection = $option.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
+        if ($selection.Current.IsSelected -ne ($i -eq $Selected)) { throw "Theme option $i has an incorrect accessible selection state." }
+        $description = Describe-MenuElement $option
+        $description.selected = $selection.Current.IsSelected
+        if ($description.ariaRole -and $description.ariaRole -notmatch '(^|\s)option($|\s)') { throw 'A theme choice exposes an unexpected ARIA role.' }
+        $entry.options += $description; $elements += $option
+    }
+    foreach ($element in $elements) {
+        $bounds = $element.Current.BoundingRectangle
+        if ($element.Current.IsOffscreen -or $bounds.Width -lt 1 -or $bounds.Height -lt 1 -or
+            $bounds.Left -lt $client.Left - 1 -or $bounds.Top -lt $client.Top - 1 -or
+            $bounds.Right -gt $client.Right + 1 -or $bounds.Bottom -gt $client.Bottom + 1) {
+            throw 'An opened theme option or menu extends outside the actual application client area.'
+        }
+    }
+    $name = "production-menu-$Width-$Theme"
+    $null = Capture-Window $Window $name
+    $bitmap = [Drawing.Bitmap]::FromFile((Join-Path $evidence ($name + '.png')))
+    try {
+        $expected = switch ($Theme) { 'light' { @(255, 255, 255) } 'dim' { @(75, 96, 121) } default { @(21, 28, 38) } }
+        $bounds = $menu.Current.BoundingRectangle
+        $left = [Math]::Max(0, [int][Math]::Ceiling($bounds.Left - $client.Left + 4))
+        $top = [Math]::Max(0, [int][Math]::Ceiling($bounds.Top - $client.Top + 4))
+        $right = [Math]::Min($bitmap.Width, [int][Math]::Floor($bounds.Right - $client.Left - 4))
+        $bottom = [Math]::Min($bitmap.Height, [int][Math]::Floor($bounds.Bottom - $client.Top - 4))
+        $matchingPixels = 0; $samples = 0
+        for ($y = $top; $y -lt $bottom; $y += 3) {
+            for ($x = $left; $x -lt $right; $x += 3) {
+                $pixel = $bitmap.GetPixel($x, $y); $samples++
+                if ([Math]::Abs($pixel.R - $expected[0]) -le 8 -and
+                    [Math]::Abs($pixel.G - $expected[1]) -le 8 -and
+                    [Math]::Abs($pixel.B - $expected[2]) -le 8) { $matchingPixels++ }
+            }
+        }
+        if ($samples -lt 30 -or $matchingPixels / [double]$samples -lt 0.30) { throw 'The captured real menu does not match its selected theme background.' }
+        $entry.backgroundPixelRatio = [Math]::Round($matchingPixels / [double]$samples, 4)
+        $entry.backgroundRGB = $expected
+    } finally { $bitmap.Dispose() }
+    $entry | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $evidence ($name + '.json')) -Encoding UTF8
+    Passed "production_theme_${Theme}_${Width}px_real_options_roles_selection_bounds_and_pixels"
+}
+function Wait-ProductionElement([IntPtr] $Window, [string] $Id) {
+    $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
+    $until = [DateTime]::UtcNow.AddSeconds(8)
+    while ([DateTime]::UtcNow -lt $until) {
+        $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+        $element = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+        if ($null -ne $element -and -not $element.Current.IsOffscreen) { return $element }
+        Start-Sleep -Milliseconds 150
+    }
+    throw "The real production search form did not expose visible control $Id."
+}
+function Assert-ProductionHorizontalBounds([IntPtr] $Window, $Element) {
+    $client = [MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+    $bounds = $Element.Current.BoundingRectangle
+    if ($Element.Current.IsOffscreen -or $bounds.Width -lt 1 -or $bounds.Height -lt 1 -or
+        $bounds.Left -lt $client.Left - 1 -or $bounds.Right -gt $client.Right + 1) {
+        throw 'A real search control is hidden or extends outside the production window horizontally.'
+    }
+}
+function Test-ProductionSearchForms([IntPtr] $Window, [int] $Width) {
+    $searchLabel = -join ([char[]](0x05d7, 0x05d9, 0x05e4, 0x05d5, 0x05e9))
+    $nameLabel = -join ([char[]](0x05dc, 0x05e4, 0x05d9, 0x20, 0x05e9, 0x05dd))
+    $datesLabel = -join ([char[]](0x05dc, 0x05e4, 0x05d9, 0x20, 0x05ea, 0x05d0, 0x05e8, 0x05d9, 0x05db, 0x05d9, 0x05dd))
+    $settingsLabel = -join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea))
+    $navLabels = @(
+        (-join ([char[]](0x05e8, 0x05d0, 0x05e9, 0x05d9))), $searchLabel,
+        (-join ([char[]](0x05e1, 0x05e4, 0x05e8, 0x05d9, 0x05d9, 0x05d4))),
+        (-join ([char[]](0x05de, 0x05e7, 0x05d5, 0x05e8, 0x05d5, 0x05ea))), $settingsLabel
+    )
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $searchLabel '__no_matching_id__')
+    Start-Sleep -Milliseconds 250
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    $evidenceEntry = [ordered]@{ clientWidth = $Width; navigation = @(); nameMode = $null; dateMode = $null }
+    foreach ($label in $navLabels) {
+        $button = Find-Button $root $label '__no_matching_id__'
+        if ($null -eq $button) { throw 'One of the five real production navigation buttons is absent.' }
+        Assert-ProductionHorizontalBounds $Window $button
+        $bounds = $button.Current.BoundingRectangle
+        $client = [MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+        if ($bounds.Width -lt 43 -or $bounds.Height -lt 43 -or $bounds.Bottom -gt $client.Bottom + 1 -or $bounds.Top -lt $client.Top - 1) {
+            throw 'A production navigation target is clipped or smaller than the 44px target allowance.'
+        }
+        if (-not $button.Current.IsKeyboardFocusable) { throw 'A production navigation button is not keyboard-focusable.' }
+        $evidenceEntry.navigation += Describe-MenuElement $button
+    }
+    Invoke-Button (Find-Button $root $nameLabel '__no_matching_id__')
+    $name = Wait-ProductionElement $Window 'music-search-query'
+    Assert-ProductionHorizontalBounds $Window $name
+    if (-not $name.Current.IsKeyboardFocusable) { throw 'The name-search input is not exposed as keyboard-focusable.' }
+    $evidenceEntry.nameMode = Describe-MenuElement $name
+    $null = Capture-Window $Window "production-search-$Width-name"
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $datesLabel '__no_matching_id__')
+    $from = Wait-ProductionElement $Window 'music-search-date-from'
+    $to = Wait-ProductionElement $Window 'music-search-date-to'
+    Assert-ProductionHorizontalBounds $Window $from
+    Assert-ProductionHorizontalBounds $Window $to
+    if ($Width -le 440 -and $to.Current.BoundingRectangle.Top -lt $from.Current.BoundingRectangle.Bottom - 1) {
+        throw 'The date-search fields did not stack in the narrow production window.'
+    }
+    $evidenceEntry.dateMode = @{ from = Describe-MenuElement $from; to = Describe-MenuElement $to }
+    $null = Capture-Window $Window "production-search-$Width-dates"
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $nameLabel '__no_matching_id__')
+    $null = Wait-ProductionElement $Window 'music-search-query'
+    # Only switch actual forms. The smoke check does not submit a live source
+    # request or invent search results in the permanently signed application.
+    $evidenceEntry | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $evidence "production-search-$Width.json") -Encoding UTF8
+    Passed "production_search_${Width}px_name_and_date_forms_five_navigation_targets_and_bounds"
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $settingsLabel '__no_matching_id__')
+    Start-Sleep -Milliseconds 250
+}
+function Test-ProductionActivityJournal([IntPtr] $Window, [int] $Width) {
+    $libraryLabel = -join ([char[]](0x05e1, 0x05e4, 0x05e8, 0x05d9, 0x05d9, 0x05d4))
+    $activityLabel = -join ([char[]](0x05d9, 0x05d5, 0x05de, 0x05df, 0x20, 0x05e4, 0x05e2, 0x05d9, 0x05dc, 0x05d5, 0x05ea))
+    $duplicatesLabel = -join ([char[]](0x05db, 0x05e4, 0x05d9, 0x05dc, 0x05d5, 0x05d9, 0x05d5, 0x05ea))
+    $failuresLabel = -join ([char[]](0x05d4, 0x05d5, 0x05e8, 0x05d3, 0x05d5, 0x05ea, 0x20, 0x05e9, 0x05e0, 0x05db, 0x05e9, 0x05dc, 0x05d5))
+    $filteredLabel = -join ([char[]](0x05e0, 0x05d7, 0x05e1, 0x05de, 0x05d5, 0x20, 0x05d1, 0x05e1, 0x05d9, 0x05e0, 0x05d5, 0x05df))
+    $settingsLabel = -join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea))
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $libraryLabel '__no_matching_id__')
+    Start-Sleep -Milliseconds 200
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $activityLabel 'library-activity-tab')
+    Start-Sleep -Milliseconds 200
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $duplicatesLabel 'activity-duplicates-tab')
+    $search = Wait-ProductionElement $Window 'activity-log-search'
+    Assert-ProductionHorizontalBounds $Window $search
+    $null = Capture-Window $Window "production-journal-$Width-duplicates"
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $failuresLabel 'activity-failures-tab')
+    $search = Wait-ProductionElement $Window 'activity-log-search'
+    Assert-ProductionHorizontalBounds $Window $search
+    $null = Capture-Window $Window "production-journal-$Width-failures"
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $filteredLabel 'activity-filtered-tab')
+    $search = Wait-ProductionElement $Window 'activity-log-search'
+    Assert-ProductionHorizontalBounds $Window $search
+    $null = Capture-Window $Window "production-journal-$Width-filtered"
+    # Observe the real empty/persisted journal only. This release smoke phase
+    # neither injects log entries nor invokes retry/duplicate-override actions.
+    Passed "production_activity_journal_${Width}px_distinct_duplicate_failure_and_filter_views"
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $settingsLabel '__no_matching_id__')
+    Start-Sleep -Milliseconds 200
+}
+function Test-ProductionSelectMenus([IntPtr] $Window) {
+    $dark = -join ([char[]](0x05db, 0x05d4, 0x05d4))
+    $dim = -join ([char[]](0x05d1, 0x05d9, 0x05e0, 0x05d9, 0x05d9, 0x05dd))
+    $light = -join ([char[]](0x05d1, 0x05d4, 0x05d9, 0x05e8, 0x05d4))
+    $labels = @($dark, $dim, $light)
+    $homeLabel = -join ([char[]](0x05e8, 0x05d0, 0x05e9, 0x05d9))
+    $settingsLabel = -join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea))
+    foreach ($width in @(360, 800)) {
+        $height = if ($width -eq 360) { 640 } else { 600 }
+        if (-not [MusicUpdaterSmokeWindow]::ResizeClient($Window, $width, $height)) { throw 'Cannot resize the actual production window.' }
+        Start-Sleep -Milliseconds 600
+        $client = [MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+        if ($client.Right - $client.Left -ne $width -or $client.Bottom - $client.Top -ne $height) { throw 'Actual production client size did not match the requested narrow/wide case.' }
+        if ($width -eq 360) {
+            # The initial captures already cover the wide layout. These two
+            # checkpoints add the actual narrow Home/Settings composition
+            # without creating a second browser or a broad screenshot matrix.
+            $appRoot = [Windows.Automation.AutomationElement]::FromHandle($Window)
+            Invoke-Button (Find-Button $appRoot $homeLabel '__no_matching_id__')
+            Start-Sleep -Milliseconds 250
+            $null = Capture-Window $Window 'production-home-360'
+            Invoke-Button (Find-Button $appRoot $settingsLabel '__no_matching_id__')
+            Start-Sleep -Milliseconds 250
+            $null = Capture-Window $Window 'production-settings-360'
+        }
+        $null = Open-SelectMenu $Window
+        Check-ThemeMenu $Window 'dark' $width $labels 0
+        Send-SelectKeys $Window '{END}{ENTER}'
+        Assert-SelectClosed $Window $light
+        $null = Open-SelectMenu $Window
+        Check-ThemeMenu $Window 'light' $width $labels 2
+        Send-SelectKeys $Window '{HOME}{DOWN}{ENTER}'
+        Assert-SelectClosed $Window $dim
+        $null = Open-SelectMenu $Window
+        Check-ThemeMenu $Window 'dim' $width $labels 1
+        # Moving the highlight alone must not commit a new value on Escape.
+        Send-SelectKeys $Window '{HOME}{ESC}'
+        Assert-SelectClosed $Window $dim
+        Passed "production_theme_${width}px_keyboard_select_and_escape_cancellation"
+        $null = Open-SelectMenu $Window
+        Send-SelectKeys $Window '{HOME}{ENTER}'
+        Assert-SelectClosed $Window $dark
+        Test-ProductionSearchForms $Window $width
+        Test-ProductionActivityJournal $Window $width
+    }
+    $null = Capture-Window $Window 'production-settings-after-menu-checks'
+}
 function Invoke-DialogButton($Dialog, [int] $Id) {
     if ($Id -ne 1 -and $Id -ne 2) { throw 'Only the owned folder dialog standard buttons are allowed.' }
     $window = [IntPtr]$Dialog.Handle
@@ -383,6 +717,30 @@ function Select-FixtureFolder($Dialog) {
 }
 
 try {
+    if ($ProductionVerification) {
+        $verifiedPath = (Resolve-Path -LiteralPath $ProductionVerification).Path
+        $verified = Get-Content -LiteralPath $verifiedPath -Raw | ConvertFrom-Json
+        if ($verified.mode -notin @('signed-release', 'development-debug') -or
+            $verified.packageName -cne 'com.musicupdater.app' -or
+            $verified.apkSha256 -notmatch '^[0-9a-f]{64}$' -or
+            $verified.apkSha256 -cne $summary.productionSha256 -or
+            $verified.apkSize -ne $summary.productionSize -or
+            $verified.sourceFingerprint.sha256 -notmatch '^[0-9a-f]{64}$') {
+            throw 'The downloaded production APK does not match its verified source/hash record.'
+        }
+        if ($verified.mode -eq 'signed-release' -and
+            ($verified.signerCertificateSha256 -cne 'bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4' -or
+             $verified.debuggable -ne $false -or $verified.signerCertificateDN -match '(?i)android debug')) {
+            throw 'The release verification record must retain the permanent certificate and a non-debuggable manifest.'
+        }
+        $summary.productionMode = $verified.mode
+        $summary.productionVersionName = $verified.versionName
+        $summary.productionVersionCode = $verified.versionCode
+        $summary.productionSourceFingerprint = $verified.sourceFingerprint
+        $summary.productionSignerCertificateSha256 = $verified.signerCertificateSha256
+        Copy-Item -LiteralPath $verifiedPath -Destination (Join-Path $evidence 'production-verification.json')
+        Passed 'downloaded_production_apk_matches_verified_hash_size_and_source_record'
+    }
     $zip = Join-Path $scratch 'gesher-0.3.0-portable.zip'
     Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/gesher-runtime/gesher/releases/download/v0.3.0/gesher-0.3.0-portable.zip' -OutFile $zip
     $expected = '47618291fcd4959a993f256bfe90ded431388e723b4e42a95b4db41872e3a5db'
@@ -406,7 +764,20 @@ try {
     $compatibilityLocal = Join-Path $scratch 'compatibility.apk'
     Copy-Item -LiteralPath $production -Destination $productionLocal
     Copy-Item -LiteralPath $compatibility -Destination $compatibilityLocal
+    if ((Get-FileHash -LiteralPath $productionLocal -Algorithm SHA256).Hash.ToLowerInvariant() -cne $summary.productionSha256) {
+        throw 'The production APK changed during the same-volume copy.'
+    }
+    Passed 'production_apk_local_copy_matches_verified_sha256'
     Invoke-Gesher @('install', $productionLocal) 'production-install'
+    $installedRoot = Join-Path $gesherProfile 'data\app'
+    $installedPackages = @(Get-ChildItem -LiteralPath $installedRoot -Directory | Where-Object { $_.Name -cmatch '^com\.musicupdater\.app-[0-9]+$' })
+    if ($installedPackages.Count -ne 1) { throw 'Expected one newly installed production package in the isolated runtime.' }
+    $installedApk = Join-Path $installedPackages[0].FullName 'base.apk'
+    $installedHash = (Get-FileHash -LiteralPath $installedApk -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($installedHash -cne $summary.productionSha256) { throw 'Gesher installed different production APK bytes.' }
+    $summary.installedProductionSha256 = $installedHash
+    Passed 'installed_production_apk_matches_the_exact_verified_bytes'
+    if ($summary.productionMode -eq 'signed-release') { Passed 'signed_release_admitted_by_gesher_signature_verifier' }
     Invoke-Gesher @('launch', 'com.musicupdater.app', '--window', '--detach') 'production-launch'
     $productionWindow = Find-AppWindow 'com.musicupdater.app'
     $settingsName = -join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea))
@@ -427,6 +798,22 @@ try {
     Start-Sleep -Seconds 1
     $null = Capture-Window $productionWindow 'production-settings'
     Passed 'production_webview_accepts_settings_navigation'
+    try { Test-ProductionSelectMenus $productionWindow }
+    catch {
+        $menuFailure = $_
+        try { $null = Capture-Window $productionWindow 'production-menu-failure' } catch { }
+        try {
+            $menuInventory = @()
+            $menuRoot = [Windows.Automation.AutomationElement]::FromHandle($productionWindow)
+            foreach ($node in $menuRoot.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)) {
+                if ($node.Current.ControlType -in @([Windows.Automation.ControlType]::ComboBox, [Windows.Automation.ControlType]::List, [Windows.Automation.ControlType]::ListItem, [Windows.Automation.ControlType]::Button)) {
+                    $menuInventory += Describe-MenuElement $node
+                }
+            }
+            $menuInventory | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $evidence 'production-menu-failure-uia.json') -Encoding UTF8
+        } catch { }
+        throw $menuFailure
+    }
     $windowsFolderName = -join ([char[]](0x5d1, 0x5d7, 0x5d9, 0x5e8, 0x5ea, 0x20, 0x5ea, 0x5d9, 0x5e7, 0x5d9, 0x5d9, 0x5d4, 0x20, 0x5d1, 0x5be, 0x57, 0x69, 0x6e, 0x64, 0x6f, 0x77, 0x73))
     $windowsFolderButton = $null
     $platformDeadline = [DateTime]::UtcNow.AddSeconds(30)

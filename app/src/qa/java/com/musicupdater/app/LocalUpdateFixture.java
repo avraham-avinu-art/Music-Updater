@@ -54,14 +54,29 @@ public final class LocalUpdateFixture implements AutoCloseable {
     public final String pid = "manual-qa-" + UUID.randomUUID();
     public final String songId = "n:" + pid;
     public final String title = "Synthetic-" + pid;
-    public final byte[] wave = waveBytes();
+    public final String artist = "Fixture Ensemble";
+    public final String dateSongId = "n:" + pid + "-date-only";
+    public final String dateTitle = "DateOnly-" + pid;
+    public final String filteredSongId = "n:" + pid + "-filtered-only";
+    public final String filteredTitle = "Filtered-" + pid;
+    public final byte[] wave = waveBytes(440);
     public final String sha256 = hexDigest(wave);
+    public final byte[] alternateWave = waveBytes(660);
+    public final String alternateSha256 = hexDigest(alternateWave);
+    public final byte[] dateWave = waveBytes(880);
+    public final String dateSha256 = hexDigest(dateWave);
     public final byte[] catalog;
     public final AtomicInteger catalogRequests = new AtomicInteger();
     public final AtomicInteger audioRequests = new AtomicInteger();
+    public final AtomicInteger alternateAudioRequests = new AtomicInteger();
+    public final AtomicInteger dateAudioRequests = new AtomicInteger();
     public final AtomicLong audioBytesWritten = new AtomicLong();
+    public final List<String> audioRequestPaths = new CopyOnWriteArrayList<>();
     public final List<String> failures = new CopyOnWriteArrayList<>();
     public volatile int catalogStatus = 200;
+    /** Fixed fixture routes only: deterministic HTTP failure or transport truncation. */
+    public volatile int toneStatus = 200;
+    public volatile boolean truncateTone;
     private final CountDownLatch catalogGate = new CountDownLatch(1);
     private final CountDownLatch audioGate = new CountDownLatch(1);
     private final ServerSocket listener;
@@ -77,6 +92,17 @@ public final class LocalUpdateFixture implements AutoCloseable {
 
     public LocalUpdateFixture(InputStream caInput, InputStream certificateInput,
                               InputStream keyInput, String publicationDate) throws Exception {
+        this(caInput, certificateInput, keyInput, publicationDate, false);
+    }
+
+    public LocalUpdateFixture(InputStream caInput, InputStream certificateInput,
+                              InputStream keyInput, String publicationDate, boolean includeDateSearchSong) throws Exception {
+        this(caInput, certificateInput, keyInput, publicationDate, includeDateSearchSong, false);
+    }
+
+    public LocalUpdateFixture(InputStream caInput, InputStream certificateInput,
+                              InputStream keyInput, String publicationDate, boolean includeDateSearchSong,
+                              boolean includeFilteredSong) throws Exception {
         CertificateFactory certificates = CertificateFactory.getInstance("X.509");
         Certificate ca = certificates.generateCertificate(caInput);
         Certificate certificate = certificates.generateCertificate(certificateInput);
@@ -94,10 +120,18 @@ public final class LocalUpdateFixture implements AutoCloseable {
         trust.setCertificateEntry("fixture-ca", ca);
         TrustManagerFactory trusted = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()); trusted.init(trust);
         SSLContext clientTls = SSLContext.getInstance("TLS"); clientTls.init(null, trusted.getTrustManagers(), null);
-        catalog = ("<!doctype html><html><body><article class=\"song\" data-date=\"" + publicationDate
+        String dateCard = includeDateSearchSong ? "<article class=\"song\" data-artist=\"" + artist + "\" data-date=\"" + publicationDate
+                + "\"><button class=\"pp\" data-pid=\"" + pid + "-date-only\" data-title=\"" + dateTitle
+                + "\"></button><a href=\"https://" + AUDIO_HOST + "/date-only.wav\">generated date-search audio</a>"
+                + "<span class=\"d-greg\">" + publicationDate + "</span></article>" : "";
+        String filteredCard = includeFilteredSong ? "<article class=\"song\" data-artist=\"" + artist + "\" data-date=\"" + publicationDate
+                + "\"><button class=\"pp\" data-pid=\"" + pid + "-filtered-only\" data-title=\"" + filteredTitle
+                + "\"></button><a href=\"https://" + AUDIO_HOST + "/alternate.wav\">generated excluded-title audio</a>"
+                + "<span class=\"d-greg\">" + publicationDate + "</span></article>" : "";
+        catalog = ("<!doctype html><html><body><article class=\"song\" data-artist=\"" + artist + "\" data-date=\"" + publicationDate
                 + "\"><button class=\"pp\" data-pid=\"" + pid + "\" data-title=\"" + title
                 + "\"></button><a href=\"https://" + AUDIO_HOST + "/tone.wav\">generated audio</a>"
-                + "<span class=\"d-greg\">" + publicationDate + "</span></article></body></html>")
+                + "<span class=\"d-greg\">" + publicationDate + "</span></article>" + dateCard + filteredCard + "</body></html>")
                 .getBytes(StandardCharsets.UTF_8);
         listener = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
         previousProxy = ProxySelector.getDefault();
@@ -152,7 +186,22 @@ public final class LocalUpdateFixture implements AutoCloseable {
                     if (catalogStatus == 200) respond(output, 200, "text/html; charset=utf-8", catalog, false);
                     else respond(output, catalogStatus, "text/plain", "Synthetic source failure".getBytes(StandardCharsets.US_ASCII), false);
                 } else if (AUDIO_HOST.equals(host) && "GET /tone.wav HTTP/1.1".equals(request)) {
-                    audioRequests.incrementAndGet(); respond(output, 200, "audio/wav", wave, true);
+                    audioRequestPaths.add("/tone.wav");
+                    audioRequests.incrementAndGet();
+                    if (toneStatus != 200) respond(output, toneStatus, "text/plain", "Synthetic audio failure".getBytes(StandardCharsets.US_ASCII), false);
+                    else if (truncateTone) {
+                        output.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nContent-Length: " + wave.length
+                                + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                        output.write(wave, 0, 32768); output.flush(); audioBytesWritten.addAndGet(32768);
+                    } else respond(output, 200, "audio/wav", wave, true);
+                } else if (AUDIO_HOST.equals(host) && "GET /alternate.wav HTTP/1.1".equals(request)) {
+                    audioRequestPaths.add("/alternate.wav");
+                    audioRequests.incrementAndGet(); alternateAudioRequests.incrementAndGet();
+                    respond(output, 200, "audio/wav", alternateWave, true);
+                } else if (AUDIO_HOST.equals(host) && "GET /date-only.wav HTTP/1.1".equals(request)) {
+                    audioRequestPaths.add("/date-only.wav");
+                    audioRequests.incrementAndGet(); dateAudioRequests.incrementAndGet();
+                    respond(output, 200, "audio/wav", dateWave, true);
                 } else throw new IOException("Unknown fixture path or method");
             }
         } catch (Exception error) {
@@ -190,13 +239,13 @@ public final class LocalUpdateFixture implements AutoCloseable {
         while ((count = input.read(buffer)) >= 0) { if (count > 0) out.write(buffer, 0, count); }
         return out.toByteArray();
     }
-    private static byte[] waveBytes() {
+    private static byte[] waveBytes(int frequency) {
         int samples = 80_000, bytes = samples * 2;
         ByteBuffer wave = ByteBuffer.allocate(44 + bytes).order(ByteOrder.LITTLE_ENDIAN);
         wave.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + bytes).put("WAVEfmt ".getBytes(StandardCharsets.US_ASCII));
         wave.putInt(16).putShort((short) 1).putShort((short) 1).putInt(8000).putInt(16000).putShort((short) 2).putShort((short) 16);
         wave.put("data".getBytes(StandardCharsets.US_ASCII)).putInt(bytes);
-        for (int sample = 0; sample < samples; sample++) wave.putShort((short) (2000 * Math.sin(sample * 2 * Math.PI * 440 / 8000)));
+        for (int sample = 0; sample < samples; sample++) wave.putShort((short) (2000 * Math.sin(sample * 2 * Math.PI * frequency / 8000)));
         return wave.array();
     }
     private static String hexDigest(byte[] bytes) {

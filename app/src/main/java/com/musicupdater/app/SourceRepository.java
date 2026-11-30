@@ -55,10 +55,19 @@ public final class SourceRepository {
     private static final Pattern DRIVE_ID = Pattern.compile("[A-Za-z0-9_-]{10,200}");
     private static final Pattern DRIVE_DATA = Pattern.compile("_DRIVE_ivd(?:['\"]\\])?\\s*=\\s*'");
     private static final Pattern AUDIO_FILE = Pattern.compile("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)(?:[?#].*)?$");
+    private static final Pattern VIDEO_FILE = Pattern.compile("(?i)\\.(mp4|m4v|mkv|webm|mov|avi|wmv|flv|3gp|3g2|3gpp|mpg|mpeg|ts|mts|m2ts|vob|ogv|asf)$");
+    private static final Pattern VIDEO_LABEL = Pattern.compile("(?i)(?:^|[^\\p{L}\\p{N}])(?:mp4|m4v|mkv|webm|avi|mov|wmv|flv|3gp|video|וידאו|וידיאו|קליפ|לצפייה|לצפיה)(?:$|[^\\p{L}\\p{N}])");
 
     private final AppSettings settings;
     private final BooleanSupplier cancelled;
     private final SharedPreferences history;
+    private final TextFetcher textFetcher;
+    private final String searchKey;
+
+    /** Package-private transport seam for deterministic catalog fixtures; production always uses NetClient. */
+    interface TextFetcher {
+        String get(String url, Map<String, String> headers, int maxBytes, BooleanSupplier cancelled) throws IOException;
+    }
 
     public static final class Result {
         public final List<Song> songs = new ArrayList<>();
@@ -69,9 +78,25 @@ public final class SourceRepository {
         final LinkedHashMap<String, Song> songs = new LinkedHashMap<>();
         boolean partial;
         String note = "";
-        void add(Song song) {
-            if (songs.size() >= MAX_SOURCE_ITEMS) { partial = true; return; }
-            songs.putIfAbsent(song.id, song);
+        String statusOverride = "";
+        boolean recordSuccess = true;
+        int successfulPages, failures;
+        int scanned;
+        final SongSearch.Query query;
+        final long earliest, latest;
+        final JSONArray folders = new JSONArray();
+        Batch(SongSearch.Query query, long earliest, long latest) {
+            this.query = query; this.earliest = earliest; this.latest = latest;
+        }
+        boolean matches(Song song) {
+            return (earliest < 0 || (song.date > 0 && song.date >= earliest && song.date <= latest))
+                    && (query == null || query.matches(song.title, song.artist));
+        }
+        boolean add(Song song) {
+            scanned++;
+            if (!matches(song)) return false;
+            if (songs.size() >= MAX_SOURCE_ITEMS) { partial = true; return false; }
+            return songs.putIfAbsent(song.id, song) == null;
         }
         void warn(String message) { partial = true; note = message; }
     }
@@ -82,29 +107,77 @@ public final class SourceRepository {
         this.settings = settings;
         this.cancelled = cancelled;
         history = context.getApplicationContext().getSharedPreferences("source_status", Context.MODE_PRIVATE);
+        textFetcher = NetClient::getText;
+        searchKey = "";
+    }
+
+    SourceRepository(AppSettings settings, BooleanSupplier cancelled, TextFetcher textFetcher) {
+        this.settings = settings;
+        this.cancelled = cancelled;
+        this.textFetcher = textFetcher;
+        history = null;
+        searchKey = "";
+    }
+
+    private SourceRepository(SourceRepository original, AppSettings settings, String searchKey) {
+        this.settings = settings; this.searchKey = searchKey;
+        cancelled = original.cancelled; history = original.history; textFetcher = original.textFetcher;
+    }
+
+    /** A short discovery pass uses a private settings snapshot; historical selection remains untouched. */
+    public Result loadRecent() throws Exception {
+        AppSettings recent = copySettings(); recent.dateMode = "recent"; recent.lookbackDays = 2;
+        return new SourceRepository(this, recent, "").load();
+    }
+
+    /** A user search never imports results into the automatic catalog or changes the saved date range. */
+    public Result search(String requestKey) throws Exception {
+        String key = SongSearch.validateRequestKey(requestKey);
+        AppSettings searched = copySettings();
+        if (SongSearch.isDateRequest(key)) {
+            searched.dateMode = "range"; searched.dateFrom = SongSearch.dateFrom(key); searched.dateTo = SongSearch.dateTo(key);
+            searched.includeUndated = false;
+        }
+        return new SourceRepository(this, searched, key).load();
+    }
+
+    private AppSettings copySettings() {
+        AppSettings copy = new AppSettings(); copy.apply(settings.toJson()); return copy;
+    }
+
+    private boolean nameSearch() { return !searchKey.isEmpty() && !SongSearch.isDateRequest(searchKey); }
+    private Batch newBatch() {
+        return new Batch(nameSearch() ? new SongSearch.Query(searchKey) : null,
+                SongSearch.isDateRequest(searchKey) ? settings.earliestDate() : -1,
+                SongSearch.isDateRequest(searchKey) ? settings.latestDate() : Long.MAX_VALUE);
     }
 
     public Result load() throws Exception {
         Result result = new Result();
-        loadOne(result, "nigun", "שיר חדש", settings.sourceNigun, this::loadNigun);
-        loadOne(result, "news", "חדשות המוזיקה", settings.sourceNews, this::loadNews);
-        loadOne(result, "bot", "שיר בוט", settings.sourceBot, this::loadBot);
-        loadOne(result, "drive", "תיקיית Google Drive", settings.driveEnabled, this::loadDrive);
+        for (String id : settings.sourceOrder) {
+            switch (id) {
+                case "nigun": loadOne(result, id, "שיר חדש", settings.sourceNigun, this::loadNigun); break;
+                case "news": loadOne(result, id, "חדשות המוזיקה", settings.sourceNews, this::loadNews); break;
+                case "bot": loadOne(result, id, "שיר בוט", settings.sourceBot, this::loadBot); break;
+                case "drive": loadOne(result, id, "תיקיות Google Drive", settings.driveEnabled, this::loadDrive); break;
+                default: throw new IllegalArgumentException("סדר המקורות לא תקין. צריך לשמור שוב את ההגדרות");
+            }
+        }
         return result;
     }
 
     private void loadOne(Result result, String id, String label, boolean enabled, Loader loader) throws Exception {
         NetClient.checkCancelled(cancelled);
-        Batch batch = new Batch();
+        Batch batch = newBatch();
         String status = enabled ? "ok" : "disabled";
         String message = enabled ? "המקור זמין" : "המקור כבוי";
-        long lastSuccess = history.getLong(id, 0);
+        long lastSuccess = lastSuccess(id);
         if (enabled) {
             try {
                 loader.load(batch);
-                lastSuccess = System.currentTimeMillis();
-                history.edit().putLong(id, lastSuccess).apply();
-                status = batch.partial ? "partial" : "ok";
+                NetClient.checkCancelled(cancelled);
+                if (batch.recordSuccess) lastSuccess = recordSuccess(id);
+                status = batch.statusOverride.isEmpty() ? batch.partial ? "partial" : "ok" : batch.statusOverride;
                 if (!batch.note.isEmpty()) message = batch.note;
             } catch (InterruptedIOException interrupted) {
                 NetClient.checkCancelled(cancelled);
@@ -117,17 +190,29 @@ public final class SourceRepository {
         }
         if (batch.songs.size() >= MAX_SOURCE_ITEMS) {
             status = "partial";
-            message = "הגענו ל־5,000 שירים במקור הזה. אפשר לבחור טווח תאריכים קצר יותר";
+            message = "drive".equals(id) ? driveLimitMessage()
+                    : searchKey.isEmpty() ? "הגענו ל־5,000 שירים במקור הזה. אפשר לבחור טווח תאריכים קצר יותר"
+                    : "הגענו ל־5,000 תוצאות במקור הזה. אפשר לצמצם את החיפוש";
         }
         result.songs.addAll(batch.songs.values());
         JSONObject state = new JSONObject();
         state.put("id", id).put("label", label).put("status", status).put("message", message)
                 .put("count", batch.songs.size()).put("lastSuccess", lastSuccess);
+        if (!searchKey.isEmpty()) state.put("scanned", batch.scanned);
+        if ("drive".equals(id)) state.put("folders", batch.folders);
         result.statuses.put(state);
     }
 
+    private long lastSuccess(String id) { return history == null ? 0 : history.getLong(id, 0); }
+
+    private long recordSuccess(String id) {
+        long now = System.currentTimeMillis();
+        if (history != null) history.edit().putLong(id, now).apply();
+        return now;
+    }
+
     private String fetch(String url, int limit) throws IOException {
-        return NetClient.getText(url, Collections.emptyMap(), limit, cancelled);
+        return textFetcher.get(url, Collections.emptyMap(), limit, cancelled);
     }
 
     private void loadNigun(Batch batch) throws Exception {
@@ -147,9 +232,11 @@ public final class SourceRepository {
             }
             // Follow only pagination actually advertised by the source; do not guess private APIs.
             next = nextPage(page, "a[rel=next], a.next[href], .pagination a[aria-label*=Next]", "nigun.pages.dev");
-            if (earliestSeen <= settings.earliestDate()) break;
+            if (!nameSearch() && earliestSeen <= settings.earliestDate()) break;
         }
-        if (earliestSeen > settings.earliestDate() && settings.earliestDate() < System.currentTimeMillis() - 86_400_000L) {
+        if (nameSearch()) {
+            batch.warn("החיפוש נעשה ברשימה ובעמודים שהאתר מציג. האתר לא מספק כאן ארכיון מלא של כל השירים");
+        } else if (earliestSeen > settings.earliestDate() && settings.earliestDate() < System.currentTimeMillis() - 86_400_000L) {
             batch.warn("האתר מציג רק את השירים האחרונים. ייתכן ששירים ישנים יותר בטווח שבחרת חסרים ברשימה");
         }
         if (!next.isEmpty() && pages.size() >= MAX_HISTORY_PAGES) batch.warn("חלק מהעמודים הישנים לא נסרקו. אפשר לבחור טווח תאריכים קצר יותר");
@@ -166,7 +253,7 @@ public final class SourceRepository {
             String url = "";
             for (Element link : card.select("a[href]")) {
                 String candidate = link.absUrl("href");
-                if (AUDIO_FILE.matcher(candidate).find() && publicHttps(candidate)) { url = candidate; break; }
+                if (hasAudioExtension(candidate) && publicHttps(candidate) && !videoLink(link, candidate)) { url = candidate; break; }
             }
             if (url.isEmpty()) continue;
             Song song = new Song();
@@ -194,7 +281,9 @@ public final class SourceRepository {
         long latest = Math.min(System.currentTimeMillis(), settings.latestDate());
         if (latest <= 0) latest = System.currentTimeMillis();
         YearMonth month = YearMonth.from(Instant.ofEpochMilli(latest).atZone(ZoneId.of("Asia/Jerusalem")));
-        String next = NEWS + month.getYear() + "/" + String.format(Locale.ROOT, "%02d", month.getMonthValue()) + "/";
+        // This is the public GET form advertised by the blog itself (input name=q).
+        String next = nameSearch() ? NEWS + "search?q=" + encode(searchKey)
+                : NEWS + month.getYear() + "/" + String.format(Locale.ROOT, "%02d", month.getMonthValue()) + "/";
         Set<String> pages = new HashSet<>();
         boolean reachedStart = false;
         while (!next.isEmpty() && pages.size() < MAX_HISTORY_PAGES && pages.add(next)) {
@@ -213,11 +302,14 @@ public final class SourceRepository {
                 long date = postDate(post);
                 if (date > 0) earliest = Math.min(earliest, date);
             }
-            if (earliest <= settings.earliestDate()) { reachedStart = true; break; }
+            if (!nameSearch() && earliest <= settings.earliestDate()) { reachedStart = true; break; }
             next = nextPage(page, "a.blog-pager-older-link[href], a[rel=next]", "newsmusic.blogspot.com");
             if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
         }
-        if (!next.isEmpty() && !reachedStart) batch.warn("נסרק רק חלק מהארכיון. אפשר לבחור טווח תאריכים קצר יותר");
+        if (!next.isEmpty() && !reachedStart) batch.warn(nameSearch()
+                ? "נסרק רק חלק מעמודי תוצאות החיפוש באתר. אפשר לצמצם את החיפוש"
+                : "נסרק רק חלק מהארכיון. אפשר לבחור טווח תאריכים קצר יותר");
+        else if (nameSearch()) batch.note = "החיפוש נערך בתוצאות שהחיפוש הציבורי של האתר החזיר; ייתכן שאינו כולל את כל הארכיון";
     }
 
     public static List<Song> parseNews(String html, String baseUrl) {
@@ -233,8 +325,8 @@ public final class SourceRepository {
             LinkedHashMap<String, Element> drive = new LinkedHashMap<>();
             for (Element link : post.select("a[href], audio[src], source[src]")) {
                 String url = link.absUrl(link.hasAttr("href") ? "href" : "src");
-                if (!publicHttps(url)) continue;
-                if (host(url).equals("archive.org") && AUDIO_FILE.matcher(url).find()) audio.putIfAbsent(url, link);
+                if (!publicHttps(url) || videoLink(link, url)) continue;
+                if (host(url).equals("archive.org") && hasAudioExtension(url)) audio.putIfAbsent(url, link);
                 else if (!driveFileId(url).isEmpty()) drive.putIfAbsent(url, link);
             }
             if (audio.isEmpty()) audio.putAll(drive);
@@ -262,6 +354,23 @@ public final class SourceRepository {
     }
 
     private void loadBot(Batch batch) throws Exception {
+        if (!searchKey.isEmpty()) {
+            // Filter every available record before the result cap. Old or undated matches must not
+            // disappear behind thousands of unrelated recent records.
+            JSONArray catalog = new JSONArray(fetch(BOT + "all_songs.json", JSON_LIMIT));
+            Set<String> matchedFiles = new HashSet<>(); int valid = 0;
+            for (int index = catalog.length() - 1; index >= 0; index--) {
+                if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
+                Song song = botSong(catalog.optJSONObject(index)); if (song == null) continue;
+                valid++;
+                if (matchedFiles.contains(song.driveId)) { batch.scanned++; continue; }
+                if (batch.add(song)) matchedFiles.add(song.driveId);
+            }
+            if (catalog.length() > 0 && valid == 0) throw new IOException("הרשימה של שיר בוט השתנתה, ואי אפשר לקרוא אותה כרגע");
+            batch.note = nameSearch() ? "נבדקה כל הרשימה הציבורית שהמקור החזיר, כולל שירים בלי תאריך"
+                    : "נבדקה כל הרשימה הציבורית. רק שירים עם תאריך בטווח החיפוש נכללו בתוצאות";
+            return;
+        }
         JSONArray recent = new JSONArray(fetch(BOT + "new_songs.json", JSON_LIMIT));
         List<Song> fresh = parseBot(recent);
         for (int index = fresh.size() - 1; index >= 0; index--) batch.add(fresh.get(index));
@@ -279,98 +388,196 @@ public final class SourceRepository {
     public static List<Song> parseBot(JSONArray array) {
         LinkedHashMap<String, Song> output = new LinkedHashMap<>();
         for (int index = 0; index < array.length(); index++) {
-            JSONObject value = array.optJSONObject(index);
-            if (value == null) continue;
-            String driveId = value.optString("driveId", "");
-            if (!DRIVE_ID.matcher(driveId).matches()) continue;
-            String name = value.optString("name", "").trim();
-            if (name.isEmpty()) continue;
-            Song song = new Song();
-            song.source = "bot"; song.driveId = driveId;
-            song.id = "s:" + value.optString("serial", driveId);
-            song.artist = value.optString("singer", "").trim(); song.album = value.optString("album", "").trim();
-            song.title = name.contains(" - ") || song.artist.isEmpty() ? name : song.artist + " - " + name;
-            song.resourceKey = value.optString("resourceKey", "");
-            song.url = driveDownloadUrl(driveId, song.resourceKey);
-            song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
-            song.dateKind = song.date > 0 ? "publication" : "unknown";
-            output.putIfAbsent(driveId, song);
+            Song song = botSong(array.optJSONObject(index));
+            if (song != null) output.putIfAbsent(song.driveId, song);
         }
         return new ArrayList<>(output.values());
     }
 
+    private static Song botSong(JSONObject value) {
+        if (value == null) return null;
+        String driveId = value.optString("driveId", "");
+        if (!DRIVE_ID.matcher(driveId).matches()) return null;
+        String name = value.optString("name", "").trim(); if (name.isEmpty()) return null;
+        String mime = value.optString("mimeType", value.optString("mime", ""));
+        if (explicitVideo(name, mime) || explicitVideo(value.optString("fileName", ""), mime)) return null;
+        Song song = new Song(); song.source = "bot"; song.driveId = driveId;
+        song.id = "s:" + value.optString("serial", driveId);
+        song.artist = value.optString("singer", "").trim(); song.album = value.optString("album", "").trim();
+        song.title = name.contains(" - ") || song.artist.isEmpty() ? name : song.artist + " - " + name;
+        song.resourceKey = value.optString("resourceKey", ""); song.url = driveDownloadUrl(driveId, song.resourceKey);
+        song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
+        song.dateKind = song.date > 0 ? "publication" : "unknown";
+        return song;
+    }
+
     private void loadDrive(Batch batch) throws Exception {
-        Folder root = parseFolderUrl(settings.driveFolderUrl);
-        if (settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty()) loadPublicDrive(root, batch);
-        else loadDriveApi(root, batch);
+        batch.recordSuccess = false;
+        List<DriveSource> sources = settings.effectiveDriveSources();
+        if (sources.isEmpty()) throw new IOException("צריך להוסיף לפחות תיקייה אחת ב־Google Drive");
+        DriveBudget budget = new DriveBudget(batch);
+        int enabled = 0, usable = 0;
+        for (int index = 0; index < sources.size(); index++) {
+            NetClient.checkCancelled(cancelled);
+            DriveSource source = sources.get(index);
+            Batch own = newBatch();
+            String status = "disabled", message = "התיקייה כבויה";
+            long lastSuccess = lastSuccess(source.id);
+            if (source.enabled) {
+                enabled++;
+                if (index >= 20 || !budget.canRequest()) {
+                    own.warn(driveLimitMessage());
+                    status = "partial";
+                } else {
+                    Folder root = new Folder(source.folderId(), source.resourceKey(), source.name, 0);
+                    if (settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
+                        loadPublicDrive(root, source, budget, own);
+                    else loadDriveApi(root, source, budget, own);
+                    status = own.successfulPages == 0 && own.failures > 0 ? "error" : own.partial ? "partial" : "ok";
+                }
+                if (own.successfulPages > 0) {
+                    usable++;
+                    lastSuccess = recordSuccess(source.id);
+                }
+                message = own.note.isEmpty() ? "התיקייה נסרקה. התאריכים הם תאריכי העדכון של הקבצים ב־Drive" : own.note;
+                if (!"ok".equals(status)) batch.partial = true;
+            }
+            batch.folders.put(new JSONObject().put("id", source.id)
+                    .put("label", source.name.isEmpty() ? "תיקיית Drive " + (index + 1) : source.name)
+                    .put("status", status).put("message", message).put("count", own.songs.size())
+                    .put("lastSuccess", lastSuccess));
+        }
+        batch.recordSuccess = usable > 0;
+        if (enabled == 0) {
+            batch.statusOverride = "disabled";
+            batch.note = "כל תיקיות Drive כבויות. אפשר להפעיל תיקייה בהגדרות";
+        } else if (usable == 0) {
+            batch.statusOverride = "error";
+            batch.note = "לא הצלחנו לקרוא את תיקיות Drive. פרטי התקלה מופיעים ליד כל תיקייה";
+        } else if (batch.partial) {
+            batch.note = "נסרק רק חלק מהתיקיות או מהקבצים ב־Drive. הפרטים מופיעים ליד כל תיקייה";
+        } else {
+            batch.note = "תיקיות Drive נסרקו. התאריכים הם תאריכי העדכון של הקבצים";
+        }
     }
 
     private static final class Folder {
-        final String id, key;
-        Folder(String id, String key) { this.id = id; this.key = key; }
+        final String id, key, name;
+        final int depth;
+        Folder(String id, String key, String name, int depth) {
+            this.id = id; this.key = key; this.name = name; this.depth = depth;
+        }
     }
 
     static Folder parseFolderUrl(String value) throws IOException {
-        String address = value == null ? "" : value.trim();
-        if (DRIVE_ID.matcher(address).matches()) return new Folder(address, "");
-        URL url = NetClient.validatedUrl(address);
-        if (!"drive.google.com".equalsIgnoreCase(url.getHost())) throw new IOException("צריך להדביק קישור שמתחיל ב־https:// לתיקייה ב־Google Drive");
-        Matcher match = Pattern.compile("/folders/([A-Za-z0-9_-]{10,200})(?:/|$)").matcher(url.getPath());
-        if (!match.find()) throw new IOException("זה לא קישור לתיקייה ב־Drive. צריך להעתיק את קישור התיקייה");
-        String key = queryValue(address, "resourcekey");
-        if (!key.isEmpty() && !DRIVE_ID.matcher(key).matches()) throw new IOException("קישור השיתוף של Drive לא תקין. צריך להעתיק אותו שוב");
-        return new Folder(match.group(1), key);
+        try {
+            DriveSource source = new DriveSource(value, "", true);
+            return new Folder(source.folderId(), source.resourceKey(), "", 0);
+        } catch (IllegalArgumentException invalid) { throw new IOException(invalid.getMessage()); }
     }
 
-    private void loadDriveApi(Folder root, Batch batch) throws Exception {
+    private static final class DriveBudget {
+        final Batch all;
+        int requests, folders;
+        DriveBudget(Batch all) { this.all = all; }
+        boolean canRequest() { return requests < MAX_DRIVE_REQUESTS && all.songs.size() < MAX_SOURCE_ITEMS; }
+        boolean canVisit() { return canRequest() && folders < MAX_DRIVE_FOLDERS; }
+        void add(Batch own, Song song) {
+            own.scanned++; all.scanned++;
+            if (!all.matches(song)) return;
+            if (!all.songs.containsKey(song.id) && all.songs.size() >= MAX_SOURCE_ITEMS) {
+                own.warn(driveLimitMessage());
+                return;
+            }
+            own.songs.putIfAbsent(song.id, song);
+            // The first configured root supplies context for a file also listed in another root.
+            all.songs.putIfAbsent(song.id, song);
+        }
+    }
+
+    private static String driveLimitMessage() {
+        return "הגענו למגבלת הסריקה המשותפת לתיקיות Drive. חלק מהקבצים לא נסרקו; אפשר לכבות תיקיות או לבחור תיקיות קטנות יותר";
+    }
+
+    private void enqueueChild(Folder parent, String id, String key, String name, ArrayDeque<Folder> queue,
+                              Set<String> scheduled, DriveBudget budget, Batch batch) {
+        if (!(settings.driveRecursive || (settings.driveAlbums && parent.depth == 0)) || scheduled.contains(id)) return;
+        if (budget.folders + queue.size() >= MAX_DRIVE_FOLDERS) { batch.warn(driveLimitMessage()); return; }
+        scheduled.add(id);
+        queue.addLast(new Folder(id, key, name, parent.depth + 1));
+    }
+
+    private static void attachDriveContext(Song song, DriveSource source, Folder folder) {
+        song.driveSourceId = source.id; song.driveSourceName = source.name;
+        song.parentFolderId = folder.id; song.parentFolderName = folder.name; song.parentFolderDepth = folder.depth;
+    }
+
+    private void driveFailure(Batch batch, Exception failure) throws InterruptedIOException {
+        NetClient.checkCancelled(cancelled);
+        batch.failures++;
+        batch.warn(failure instanceof InterruptedIOException
+                ? "Drive לא ענה בזמן. הקבצים שכבר התקבלו נשארו ברשימה; ננסה שוב בעדכון הבא"
+                : friendlyError(failure));
+    }
+
+    private void loadDriveApi(Folder root, DriveSource source, DriveBudget budget, Batch batch) throws Exception {
         ArrayDeque<Folder> folders = new ArrayDeque<>();
         folders.add(root);
-        Set<String> visited = new HashSet<>();
-        int requests = 0;
-        while (!folders.isEmpty() && visited.size() < MAX_DRIVE_FOLDERS && requests < MAX_DRIVE_REQUESTS) {
+        Set<String> scheduled = new HashSet<>(); scheduled.add(root.id);
+        while (!folders.isEmpty()) {
+            NetClient.checkCancelled(cancelled);
+            if (!budget.canVisit()) { batch.warn(driveLimitMessage()); break; }
             Folder folder = folders.removeFirst();
-            if (!visited.add(folder.id)) continue;
+            budget.folders++;
             String token = "";
             Set<String> tokens = new HashSet<>();
-            do {
-                NetClient.checkCancelled(cancelled);
-                if (++requests > MAX_DRIVE_REQUESTS) { batch.warn("תיקיית Drive גדולה מדי לסריקה אחת. אפשר לבחור תיקייה קטנה יותר"); break; }
-                Map<String, String> headers = new HashMap<>();
-                headers.put("X-Goog-Api-Key", settings.driveApiKey.trim());
-                if (!folder.key.isEmpty()) headers.put("X-Goog-Drive-Resource-Keys", folder.id + "/" + folder.key);
-                String query = "'" + folder.id + "' in parents and trashed = false";
-                String url = "https://www.googleapis.com/drive/v3/files?q=" + encode(query)
-                        + "&supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000&orderBy=createdTime%20desc"
-                        + "&fields=" + encode("nextPageToken,incompleteSearch,files(id,name,mimeType,size,md5Checksum,createdTime,modifiedTime,resourceKey,capabilities(canDownload))")
-                        + (token.isEmpty() ? "" : "&pageToken=" + encode(token));
-                JSONObject response = new JSONObject(NetClient.getText(url, headers, JSON_LIMIT, cancelled));
-                JSONArray files = response.optJSONArray("files");
-                if (files == null) throw new IOException("אי אפשר לקרוא את הרשימה שהתקבלה מ־Drive");
-                for (int index = 0; index < files.length(); index++) {
-                    JSONObject file = files.optJSONObject(index);
-                    if (file == null || !DRIVE_ID.matcher(file.optString("id")).matches()) continue;
-                    String mime = file.optString("mimeType", "");
-                    if (FOLDER_MIME.equals(mime)) {
-                        if (settings.driveRecursive) folders.addLast(new Folder(file.optString("id"), file.optString("resourceKey", "")));
-                    } else {
-                        Song song = driveSong(file);
-                        if (song != null) batch.add(song);
+            try {
+                do {
+                    NetClient.checkCancelled(cancelled);
+                    if (!budget.canRequest()) { batch.warn(driveLimitMessage()); return; }
+                    budget.requests++;
+                    Map<String, String> headers = new HashMap<>();
+                    headers.put("X-Goog-Api-Key", settings.driveApiKey.trim());
+                    if (!folder.key.isEmpty()) headers.put("X-Goog-Drive-Resource-Keys", folder.id + "/" + folder.key);
+                    String query = "'" + folder.id + "' in parents and trashed = false";
+                    String url = "https://www.googleapis.com/drive/v3/files?q=" + encode(query)
+                            + "&supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000&orderBy=modifiedTime%20desc"
+                            + "&fields=" + encode("nextPageToken,incompleteSearch,files(id,name,mimeType,size,md5Checksum,createdTime,modifiedTime,resourceKey,capabilities(canDownload))")
+                            + (token.isEmpty() ? "" : "&pageToken=" + encode(token));
+                    JSONObject response = new JSONObject(textFetcher.get(url, headers, JSON_LIMIT, cancelled));
+                    NetClient.checkCancelled(cancelled);
+                    JSONArray files = response.optJSONArray("files");
+                    if (files == null) throw new IOException("אי אפשר לקרוא את הרשימה שהתקבלה מ־Drive");
+                    batch.successfulPages++;
+                    for (int index = 0; index < files.length(); index++) {
+                        if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
+                        JSONObject file = files.optJSONObject(index);
+                        if (file == null || !DRIVE_ID.matcher(file.optString("id")).matches()) continue;
+                        String mime = file.optString("mimeType", "");
+                        if (FOLDER_MIME.equals(mime)) {
+                            enqueueChild(folder, file.optString("id"), file.optString("resourceKey", ""),
+                                    file.optString("name", "").trim(), folders, scheduled, budget, batch);
+                        } else {
+                            Song song = driveSong(file);
+                            if (song != null) {
+                                attachDriveContext(song, source, folder);
+                                budget.add(batch, song);
+                            }
+                        }
+                        if (budget.all.songs.size() >= MAX_SOURCE_ITEMS) { batch.warn(driveLimitMessage()); return; }
                     }
-                }
-                if (response.optBoolean("incompleteSearch")) batch.warn("Drive החזיר רק חלק מהקבצים. ייתכן שחסרים שירים ברשימה");
-                token = response.optString("nextPageToken", "");
-                if (!token.isEmpty() && !tokens.add(token)) throw new IOException("Drive החזיר שוב את אותו עמוד, ולכן הסריקה לא הושלמה");
-                if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
-            } while (!token.isEmpty());
-            if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
+                    if (response.optBoolean("incompleteSearch")) batch.warn("Drive החזיר רק חלק מהקבצים. ייתכן שחסרים שירים ברשימה");
+                    token = response.optString("nextPageToken", "");
+                    if (!token.isEmpty() && !tokens.add(token)) throw new IOException("Drive החזיר שוב את אותו עמוד, ולכן הסריקה לא הושלמה");
+                } while (!token.isEmpty());
+            } catch (Exception failure) { driveFailure(batch, failure); }
         }
-        if (!folders.isEmpty()) batch.warn("חלק מתיקיית Drive לא נסרק. אפשר לבחור תיקייה קטנה יותר");
         if (batch.note.isEmpty()) batch.note = "התיקייה נסרקה. התאריכים הם תאריכי העדכון של הקבצים ב־Drive";
     }
 
     public static Song driveSong(JSONObject value) {
         String id = value.optString("id", ""), name = value.optString("name", "").trim();
-        String mime = value.optString("mimeType", "");
+        String mime = normalizedMime(value.optString("mimeType", ""));
         if (!DRIVE_ID.matcher(id).matches() || name.isEmpty() || !isAudio(name, mime)) return null;
         JSONObject capabilities = value.optJSONObject("capabilities");
         if (capabilities != null && capabilities.has("canDownload") && !capabilities.optBoolean("canDownload")) return null;
@@ -395,47 +602,57 @@ public final class SourceRepository {
         return song;
     }
 
-    private void loadPublicDrive(Folder root, Batch batch) throws Exception {
+    private void loadPublicDrive(Folder root, DriveSource source, DriveBudget budget, Batch batch) throws Exception {
         ArrayDeque<Folder> folders = new ArrayDeque<>(); folders.add(root);
-        Set<String> visited = new HashSet<>();
+        Set<String> scheduled = new HashSet<>(); scheduled.add(root.id);
         boolean truncated = false;
-        while (!folders.isEmpty() && visited.size() < MAX_DRIVE_REQUESTS) {
+        while (!folders.isEmpty()) {
             NetClient.checkCancelled(cancelled);
+            if (!budget.canVisit()) { batch.warn(driveLimitMessage()); return; }
             Folder folder = folders.removeFirst();
-            if (!visited.add(folder.id)) continue;
-            String url = "https://drive.google.com/drive/folders/" + folder.id
-                    + (folder.key.isEmpty() ? "" : "?resourcekey=" + encode(folder.key));
-            JSONArray data = parsePublicDriveFolder(fetch(url, HTML_LIMIT));
-            JSONArray rows = data.optJSONArray(0);
-            if (rows == null) throw new IOException("אי אפשר לקרוא את התיקייה. צריך לבדוק שהיא פתוחה לכל מי שיש לו קישור. לתיקייה ציבורית אפשר גם להוסיף מפתח Drive API");
-            // Public HTML is not a stable API and may contain just one page.
-            if (rows.length() >= 50 || (data.length() > 1 && !data.isNull(1))) truncated = true;
-            for (int index = 0; index < rows.length(); index++) {
-                JSONArray row = rows.optJSONArray(index);
-                if (row == null || row.length() < 4) continue;
-                String id = row.optString(0, ""), name = row.optString(2, ""), mime = row.optString(3, "");
-                if (!DRIVE_ID.matcher(id).matches()) continue;
-                if (FOLDER_MIME.equals(mime)) {
-                    if (settings.driveRecursive) folders.addLast(new Folder(id, ""));
-                    continue;
+            budget.folders++; budget.requests++;
+            try {
+                String url = "https://drive.google.com/drive/folders/" + folder.id
+                        + (folder.key.isEmpty() ? "" : "?resourcekey=" + encode(folder.key));
+                JSONArray data = parsePublicDriveFolder(fetch(url, HTML_LIMIT));
+                NetClient.checkCancelled(cancelled);
+                JSONArray rows = data.optJSONArray(0);
+                if (rows == null) throw new IOException("אי אפשר לקרוא את התיקייה. צריך לבדוק שהיא פתוחה לכל מי שיש לו קישור. לתיקייה ציבורית אפשר גם להוסיף מפתח Drive API");
+                batch.successfulPages++;
+                // Public HTML is not a stable API and may contain just one page.
+                if (rows.length() >= 50 || (data.length() > 1 && !data.isNull(1))) truncated = true;
+                for (int index = 0; index < rows.length(); index++) {
+                    if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
+                    JSONArray row = rows.optJSONArray(index);
+                    if (row == null || row.length() < 4) continue;
+                    String id = row.optString(0, ""), name = row.optString(2, "").trim(), mime = row.optString(3, "");
+                    if (!DRIVE_ID.matcher(id).matches()) continue;
+                    if (FOLDER_MIME.equals(mime)) {
+                        enqueueChild(folder, id, "", name, folders, scheduled, budget, batch);
+                        continue;
+                    }
+                    JSONObject file = new JSONObject();
+                    file.put("id", id).put("name", name).put("mimeType", mime);
+                    // These are Drive's public created/modified millisecond fields, never release dates.
+                    long created = plausibleTimestamp(row.optLong(9, 0));
+                    long modified = plausibleTimestamp(row.optLong(10, 0));
+                    if (created > 0) file.put("createdTime", Instant.ofEpochMilli(created).toString());
+                    if (modified > 0) file.put("modifiedTime", Instant.ofEpochMilli(modified).toString());
+                    file.put("size", Math.max(0, row.optLong(13, 0)));
+                    Song song = driveSong(file);
+                    if (song != null) {
+                        attachDriveContext(song, source, folder);
+                        budget.add(batch, song);
+                    }
+                    if (budget.all.songs.size() >= MAX_SOURCE_ITEMS) { batch.warn(driveLimitMessage()); return; }
                 }
-                JSONObject file = new JSONObject();
-                file.put("id", id).put("name", name).put("mimeType", mime);
-                // These are Drive's public created/modified millisecond fields, never release dates.
-                long created = plausibleTimestamp(row.optLong(9, 0));
-                long modified = plausibleTimestamp(row.optLong(10, 0));
-                if (created > 0) file.put("createdTime", Instant.ofEpochMilli(created).toString());
-                if (modified > 0) file.put("modifiedTime", Instant.ofEpochMilli(modified).toString());
-                file.put("size", Math.max(0, row.optLong(13, 0)));
-                Song song = driveSong(file);
-                if (song != null) batch.add(song);
-            }
-            if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
+            } catch (Exception failure) { driveFailure(batch, failure); }
         }
-        if (!folders.isEmpty()) truncated = true;
-        batch.warn(truncated
+        // Preserve actionable errors and budget notes instead of replacing them with a generic success note.
+        if (batch.note.isEmpty()) batch.warn(truncated
                 ? "הרשימה עשויה לכלול רק חלק מהקבצים. לסריקה של תיקייה גדולה אפשר להוסיף מפתח Drive API"
                 : "התאריכים הם תאריכי העדכון ב־Drive. הרשימה הציבורית עשויה להיות חלקית; מפתח API מאפשר לעבור גם לעמודים הבאים");
+        else batch.partial = true;
     }
 
     /** Parses a public Drive page's data, without executing its scripts or accessing private folders. */
@@ -563,12 +780,42 @@ public final class SourceRepository {
     }
 
     private static boolean isAudio(String name, String mime) {
-        return mime.startsWith("audio/") || (AUDIO_FILE.matcher(name).find()
-                && (mime.isEmpty() || mime.equals("application/octet-stream") || mime.equals("application/ogg")));
+        String type = normalizedMime(mime);
+        if (explicitVideo(name, type)) return false;
+        return type.startsWith("audio/") || (hasAudioExtension(name)
+                && (type.isEmpty() || type.equals("application/octet-stream") || type.equals("application/ogg")));
+    }
+
+    private static String normalizedMime(String mime) {
+        return mime == null ? "" : mime.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+    }
+    private static String mediaPath(String value) {
+        String path = value == null ? "" : value.trim();
+        if (path.contains("://")) {
+            try { path = new java.net.URI(path).getRawPath(); }
+            catch (Exception malformed) { /* The caller separately validates public URLs. */ }
+        }
+        if (path == null) return "";
+        path = path.split("[?#]", 2)[0];
+        try { return URLDecoder.decode(path.replace("+", "%2B"), "UTF-8"); }
+        catch (Exception malformed) { return path; }
+    }
+    private static boolean hasAudioExtension(String value) { return AUDIO_FILE.matcher(mediaPath(value)).find(); }
+    private static boolean explicitVideo(String name, String mime) {
+        return normalizedMime(mime).startsWith("video/") || VIDEO_FILE.matcher(mediaPath(name)).find();
+    }
+    private static boolean videoLink(Element link, String url) {
+        if (link.closest("video") != null || explicitVideo(url, link.attr("type"))
+                || explicitVideo(link.attr("download"), link.attr("data-mime-type"))) return true;
+        if (normalizedMime(link.attr("data-type")).startsWith("video/")) return true;
+        // Opaque Drive URLs need their advertised format respected. Their true container is
+        // checked again during transfer; an explicit MP4/video choice is never an audio fallback.
+        String label = link.text() + " " + link.attr("aria-label") + " " + link.attr("title");
+        return VIDEO_LABEL.matcher(label).find();
     }
 
     private static String guessMime(String name, String fallback) {
-        String value = name.toLowerCase(Locale.ROOT).split("[?#]", 2)[0];
+        String value = mediaPath(name).toLowerCase(Locale.ROOT);
         if (value.endsWith(".mp3")) return "audio/mpeg";
         if (value.endsWith(".m4a")) return "audio/mp4";
         if (value.endsWith(".aac")) return "audio/aac";

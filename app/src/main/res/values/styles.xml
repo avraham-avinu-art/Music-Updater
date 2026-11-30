@@ -9,6 +9,29 @@
         <item name="android:navigationBarColor">#0D111A</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <style name="AppThemeDim" parent="AppTheme">
+        <item name="android:windowBackground">#405269</item>
+        <item name="android:colorBackground">#405269</item>
+        <item name="android:colorBackgroundFloating">#4B6079</item>
+        <item name="android:textColorPrimary">#FCFDFF</item>
+        <item name="android:textColorSecondary">#E4ECF7</item>
+        <item name="android:colorAccent">#EEE3FF</item>
+        <item name="android:colorControlNormal">#E4ECF7</item>
+        <item name="android:colorControlActivated">#EEE3FF</item>
+        <item name="android:statusBarColor">#405269</item>
+        <item name="android:navigationBarColor">#405269</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:alertDialogTheme">@style/AppDialogThemeDim</item>
+    </style>
+    <style name="AppDialogThemeDim" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">#405269</item>
+        <item name="android:colorBackgroundFloating">#4B6079</item>
+        <item name="android:textColorPrimary">#FCFDFF</item>
+        <item name="android:textColorSecondary">#E4ECF7</item>
+        <item name="android:colorAccent">#EEE3FF</item>
+        <item name="android:colorControlNormal">#E4ECF7</item>
+        <item name="android:colorControlActivated">#EEE3FF</item>
+    </style>
     <style name="AppThemeLight" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowActionModeOverlay">true</item>

@@ -16,6 +16,7 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.lang.reflect.Constructor;
+import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -23,6 +24,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -32,13 +35,15 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
  * Exercises real Android SQLite, transactions and durable state. Each test owns a uniquely
  * named cache directory and a private Store instance. It never opens the production database,
- * modifies user preferences, invokes a network source or creates any music files.
+ * modifies user preferences or invokes a network source. Any generated audio fixture
+ * stays inside that test's owned cache directory and is removed during cleanup.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StoreInstrumentedTest {
@@ -278,7 +283,7 @@ public final class StoreInstrumentedTest {
         assertTrue(store.candidates(settings, "before").isEmpty());
     }
 
-    @Test public void chosenDateRangeRanksEligibleRowsBeforeTheSnapshotLimit() throws Exception {
+    @Test public void chosenDateRangeFiltersRowsBeforeTheSnapshotLimit() throws Exception {
         AppSettings settings = onlySource("nigun");
         settings.dateMode = "range"; settings.dateFrom = "2020-01-01"; settings.dateTo = "2020-01-31";
         settings.includeUndated = false;
@@ -289,13 +294,14 @@ public final class StoreInstrumentedTest {
         store.merge(rows);
 
         Store.SongPage page = store.songPage(false, settings, "");
-        assertEquals(1500, page.rows.length());
+        assertEquals(1, page.rows.length());
         assertEquals("requested-old-month", page.rows.getJSONObject(0).getString("id"));
         assertEquals("new", page.rows.getJSONObject(0).getString("status"));
-        assertEquals("excluded", page.rows.getJSONObject(1).getString("status"));
-        assertEquals(1511, page.info.getInt("total"));
-        assertEquals(1500, page.info.getInt("returned"));
-        assertTrue(page.info.getBoolean("truncated"));
+        assertEquals(1, page.info.getInt("total"));
+        assertEquals(1, page.info.getInt("returned"));
+        assertEquals(1511, page.info.getInt("totalAvailable"));
+        assertEquals(1510, page.info.getInt("outsideRangeCount"));
+        assertFalse(page.info.getBoolean("truncated"));
     }
 
     @Test public void newEligibleSongsAreNotHiddenBehindPreviouslySavedRows() throws Exception {
@@ -315,7 +321,7 @@ public final class StoreInstrumentedTest {
     }
 
     @Test public void fullCatalogSearchFindsOlderRowsAndCountsMatchesBeforeTheLimit() throws Exception {
-        AppSettings settings = onlySource("nigun");
+        AppSettings settings = onlySource("nigun"); settings.lookbackDays = 500;
         List<Song> rows = new ArrayList<>();
         long now = System.currentTimeMillis();
         for (int i = 0; i < 1510; i++) rows.add(song("search-noise-" + i, "nigun", now + i));
@@ -328,7 +334,7 @@ public final class StoreInstrumentedTest {
         assertEquals("  אבג  ", artist.info.getString("query"));
         assertEquals(1, artist.info.getInt("total"));
         assertEquals(older.id, artist.rows.getJSONObject(0).getString("id"));
-        assertEquals("excluded", artist.rows.getJSONObject(0).getString("status"));
+        assertEquals("new", artist.rows.getJSONObject(0).getString("status"));
         assertFalse(artist.info.getBoolean("truncated"));
         assertEquals(older.id, store.songPage(false, settings, "special album").rows.getJSONObject(0).getString("id"));
 
@@ -403,6 +409,102 @@ public final class StoreInstrumentedTest {
         assertEquals(1, store.songPage(false, settings, "renamed result").rows.length());
         settings.driveEnabled = false;
         assertEquals(0, store.songPage(false, settings, "renamed result").rows.length());
+    }
+
+    @Test public void clearingLibraryOnlyHidesHistoryAndNewResultsOrVerifiedFilesCanReappear() throws Exception {
+        AppSettings settings = onlySource("nigun");
+        File audio = AcousticFingerprintInstrumentedTest.wave(directory, "library-kept.wav", 1,
+                t -> AcousticFingerprintInstrumentedTest.sound(t, 1));
+        byte[] original = Files.readAllBytes(audio.toPath());
+        AudioHasher.Hashes hash = AudioHasher.hash(audio, () -> false);
+        String uri = audio.toURI().toString(), localId = "local:" + hash.fullSha256;
+        store.recordFile(uri, directory.toURI().toString(), audio.getName(), hash.size, audio.lastModified(), hash);
+        store.recordExisting(uri, audio.getName(), hash);
+        store.recordMetadata(uri, new AudioMetadata.Value("Kept recording", "Fixture artist", "Fixture album", 1000));
+        Song saved = song("listing-saved", "nigun", 0), other = song("listing-other", "nigun", 0);
+        Song duplicate = song("listing-duplicate", "nigun", 0), failed = song("listing-failed", "nigun", 0);
+        Song fresh = song("listing-fresh", "nigun", 0);
+        List<Song> catalog = Arrays.asList(saved, other, duplicate, failed, fresh);
+        store.merge(catalog);
+        store.complete(saved, uri, false);
+        store.complete(other, "content://test/unrelated-saved", false);
+        store.complete(duplicate, uri, true, "exact", "Existing content fixture");
+        store.status(failed.id, "error", "Earlier failure");
+        store.reserve(4096, 10000);
+        store.state("lastSync", "1234567");
+        store.pending("content://test/listing-pending", fresh.id, "content://test/tree", 100);
+        assertEquals(setOf(localId, saved.id, other.id, duplicate.id, failed.id), jsonIds(store.songList(true, settings)));
+        assertEquals(3L, store.visibleLibrarySavedCount());
+        String catalogBefore = store.songPage(false, settings, "").rows.toString();
+        String catalogInfoBefore = store.songPage(false, settings, "").info.toString();
+        Set<String> candidatesBefore = ids(store.candidates(settings, ""));
+        assertEquals(setOf(failed.id, fresh.id), candidatesBefore);
+        assertEquals(1, store.songPage(true, settings, "listing-saved").rows.length());
+        Map<String, String> preserved = new LinkedHashMap<>();
+        for (String sql : new String[]{
+                "SELECT id,source,json,published,status,local_uri,error,updated,downloaded_at,duplicate_of,duplicate_kind,duplicate_reason,catalog_active FROM songs ORDER BY id",
+                "SELECT * FROM identities ORDER BY identity", "SELECT * FROM files ORDER BY uri",
+                "SELECT * FROM usage ORDER BY day", "SELECT * FROM state ORDER BY key", "SELECT * FROM pending ORDER BY uri"})
+            preserved.put(sql, rows(sql));
+
+        store.clearLibraryListing();
+        assertEquals(0, store.songPage(true, settings, "").rows.length());
+        assertEquals(0, store.songPage(true, settings, "listing-saved").info.getInt("total"));
+        assertEquals(0L, store.visibleLibrarySavedCount());
+        assertEquals(catalogBefore, store.songPage(false, settings, "").rows.toString());
+        assertEquals(catalogInfoBefore, store.songPage(false, settings, "").info.toString());
+        assertEquals(candidatesBefore, ids(store.candidates(settings, "")));
+        for (Map.Entry<String, String> entry : preserved.entrySet()) assertEquals(entry.getKey(), entry.getValue(), rows(entry.getKey()));
+        assertArrayEquals(original, Files.readAllBytes(audio.toPath()));
+        assertEquals(uri, store.knownUri(saved)); assertEquals(uri, store.knownUri(duplicate));
+        assertEquals(uri, store.duplicateUri(hash)); assertEquals(uri, store.md5DuplicateUri(hash.md5));
+        assertEquals(4096L, store.todayBytes());
+
+        store.close(); store = newStore(context);
+        assertEquals("Visibility reset must survive a real SQLite reopen", 0, store.songList(true, settings).length());
+        // Refreshing the same source or re-observing an existing local row is not a restore request.
+        store.merge(catalog); store.recordExisting(uri, audio.getName(), hash);
+        assertEquals(0, store.songList(true, settings).length());
+        assertEquals("downloaded", store.statusForSong(saved.id));
+        assertEquals("duplicate", store.statusForSong(duplicate.id));
+        store.revealLibraryFile("content://test/not-indexed");
+        assertEquals(0, store.songList(true, settings).length());
+
+        store.status(failed.id, "error", "A new result after clearing");
+        assertEquals(Collections.singleton(failed.id), jsonIds(store.songList(true, settings)));
+        assertEquals(0L, store.visibleLibrarySavedCount());
+        store.clearLibraryListing();
+        store.status(failed.id, "downloading", "");
+        assertEquals(0, store.songList(true, settings).length());
+        store.complete(failed, uri, false);
+        assertEquals(Collections.singleton(failed.id), jsonIds(store.songList(true, settings)));
+        store.complete(fresh, uri, false);
+        assertEquals(setOf(failed.id, fresh.id), jsonIds(store.songList(true, settings)));
+        assertEquals(2L, store.visibleLibrarySavedCount());
+
+        // The index has verified this URI. Only its saved/local rows are restored;
+        // hidden duplicates and another URI do not become visible as a side effect.
+        store.revealLibraryFile(uri);
+        assertEquals(setOf(localId, saved.id, failed.id, fresh.id), jsonIds(store.songList(true, settings)));
+        assertEquals(4L, store.visibleLibrarySavedCount());
+        assertEquals("content://test/unrelated-saved", store.knownUri(other));
+        assertEquals(uri, store.knownUri(duplicate));
+        assertEquals(4096L, store.todayBytes());
+        assertEquals("1234567", store.readState("lastSync", ""));
+        assertArrayEquals(original, Files.readAllBytes(audio.toPath()));
+    }
+
+    private String rows(String sql) {
+        JSONArray values = new JSONArray();
+        try (Cursor cursor = store.getReadableDatabase().rawQuery(sql, null)) {
+            while (cursor.moveToNext()) {
+                JSONArray row = new JSONArray();
+                for (int column = 0; column < cursor.getColumnCount(); column++)
+                    row.put(cursor.isNull(column) ? JSONObject.NULL : cursor.getString(column));
+                values.put(row);
+            }
+        }
+        return values.toString();
     }
 
     private static Store newStore(Context context) throws Exception {

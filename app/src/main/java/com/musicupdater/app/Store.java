@@ -10,15 +10,32 @@ import org.json.JSONObject;
 import java.time.LocalDate;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /** Durable catalog, successful-file identities and conservative byte reservations. */
 public final class Store extends SQLiteOpenHelper {
     private static Store instance;
     private static final int SONG_PAGE_LIMIT = 1500;
     private long songRevision;
-    private PageCache catalogPage, historyPage;
+    private PageCache catalogPage, historyPage, searchPageCache;
+    private String summaryKey = "";
+    private long summaryRevision = -1;
+    private JSONObject cachedSummary;
+    private long duplicateRevision, duplicatePageRevision = -1;
+    private String duplicatePageKey = "";
+    private DuplicateLog.Page duplicatePageCache;
+    private long failureRevision, failurePageRevision = -1;
+    private String failurePageKey = "";
+    private FailureLog.Page failurePageCache;
+    private long filteredRevision, filteredPageRevision = -1;
+    private String filteredPageKey = "";
+    private FilteredLog.Page filteredPageCache;
     private static final class PageCache {
         final String key; final long revision; final SongPage page;
         PageCache(String key, long revision, SongPage page) { this.key = key; this.revision = revision; this.page = page; }
@@ -35,23 +52,140 @@ public final class Store extends SQLiteOpenHelper {
             } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
         }
     }
-    private void songsChanged() { songRevision++; catalogPage = null; historyPage = null; }
+    private void songsChanged() { songRevision++; catalogPage = null; historyPage = null; searchPageCache = null; }
     public static synchronized Store get(Context ctx) {
         if (instance == null) instance = new Store(ctx.getApplicationContext());
         return instance;
     }
-    private Store(Context ctx) { super(ctx, "music-updater.db", null, 1); setWriteAheadLoggingEnabled(true); }
+    private Store(Context ctx) { super(ctx, "music-updater.db", null, 2); setWriteAheadLoggingEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE songs(id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new', local_uri TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, downloaded_at INTEGER NOT NULL DEFAULT 0, duplicate_of TEXT NOT NULL DEFAULT '', catalog_active INTEGER NOT NULL DEFAULT 1)");
+        db.execSQL("CREATE TABLE songs(id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new', local_uri TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, downloaded_at INTEGER NOT NULL DEFAULT 0, duplicate_of TEXT NOT NULL DEFAULT '', duplicate_kind TEXT NOT NULL DEFAULT '', duplicate_reason TEXT NOT NULL DEFAULT '', catalog_active INTEGER NOT NULL DEFAULT 1, library_visible INTEGER NOT NULL DEFAULT 1, technical_failures INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE INDEX songs_status ON songs(status, published)");
         db.execSQL("CREATE TABLE identities(identity TEXT PRIMARY KEY, song_id TEXT NOT NULL, uri TEXT NOT NULL)");
-        db.execSQL("CREATE TABLE files(uri TEXT PRIMARY KEY, tree_uri TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, modified INTEGER NOT NULL, full_hash TEXT NOT NULL, audio_hash TEXT NOT NULL, md5 TEXT NOT NULL)");
+        db.execSQL("CREATE TABLE files(uri TEXT PRIMARY KEY, tree_uri TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, modified INTEGER NOT NULL, full_hash TEXT NOT NULL, audio_hash TEXT NOT NULL, md5 TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}', duration_ms INTEGER NOT NULL DEFAULT 0, metadata_version INTEGER NOT NULL DEFAULT 0, acoustic_signature TEXT NOT NULL DEFAULT '', acoustic_version INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE INDEX files_full ON files(full_hash)"); db.execSQL("CREATE INDEX files_audio ON files(audio_hash)"); db.execSQL("CREATE INDEX files_md5 ON files(md5)");
+        db.execSQL("CREATE INDEX files_duration ON files(duration_ms)");
         db.execSQL("CREATE TABLE usage(day TEXT PRIMARY KEY, bytes INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE state(key TEXT PRIMARY KEY, value TEXT NOT NULL)");
         db.execSQL("CREATE TABLE pending(uri TEXT PRIMARY KEY, song_id TEXT NOT NULL, tree_uri TEXT NOT NULL, expected_size INTEGER NOT NULL)");
+        createSearchTable(db);
+        createDuplicateTable(db);
+        createFailureTable(db);
+        createFilteredTable(db);
+        createDownloadHistoryTable(db);
     }
-    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) { throw new IllegalStateException("Explicit migration required"); }
+    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 2) {
+            // SQLiteOpenHelper wraps migration in a transaction. Preserve all delivery, quota and permission state.
+            db.execSQL("ALTER TABLE files ADD COLUMN metadata_json TEXT NOT NULL DEFAULT '{}'");
+            db.execSQL("ALTER TABLE files ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE files ADD COLUMN metadata_version INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE files ADD COLUMN acoustic_signature TEXT NOT NULL DEFAULT ''");
+            db.execSQL("ALTER TABLE files ADD COLUMN acoustic_version INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("CREATE INDEX files_duration ON files(duration_ms)");
+            db.execSQL("ALTER TABLE songs ADD COLUMN duplicate_kind TEXT NOT NULL DEFAULT ''");
+            db.execSQL("ALTER TABLE songs ADD COLUMN duplicate_reason TEXT NOT NULL DEFAULT ''");
+            db.execSQL("ALTER TABLE songs ADD COLUMN library_visible INTEGER NOT NULL DEFAULT 1");
+            db.execSQL("ALTER TABLE songs ADD COLUMN technical_failures INTEGER NOT NULL DEFAULT 0");
+            createSearchTable(db);
+            createDuplicateTable(db);
+            createFailureTable(db);
+            createFilteredTable(db);
+            createDownloadHistoryTable(db);
+        }
+    }
+
+    @Override public void onOpen(SQLiteDatabase db) {
+        super.onOpen(db);
+        if (db.isReadOnly()) return;
+        // Version 2 has not been released; additive initialization also preserves
+        // databases created by an earlier v2 preview without changing their rows.
+        db.beginTransaction();
+        try {
+            createDownloadHistoryTable(db);
+            backfillDownloadedHistory(db, null);
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+
+    private static void createDownloadHistoryTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS download_history(history_id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                + "song_id TEXT NOT NULL,remote_identity TEXT NOT NULL,song_json TEXT NOT NULL,metadata_json TEXT NOT NULL,"
+                + "original_uri TEXT NOT NULL,original_name TEXT NOT NULL,downloaded_at INTEGER NOT NULL,size INTEGER NOT NULL DEFAULT 0,"
+                + "full_hash TEXT NOT NULL DEFAULT '',audio_hash TEXT NOT NULL DEFAULT '',md5 TEXT NOT NULL DEFAULT '',"
+                + "acoustic_signature TEXT NOT NULL DEFAULT '',acoustic_version INTEGER NOT NULL DEFAULT 0,duration_ms INTEGER NOT NULL DEFAULT 0,"
+                + "legacy INTEGER NOT NULL DEFAULT 0,UNIQUE(song_id,original_uri,downloaded_at))");
+        db.execSQL("CREATE INDEX IF NOT EXISTS download_history_song ON download_history(song_id)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS download_history_remote ON download_history(remote_identity)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS download_history_full ON download_history(full_hash)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS download_history_audio ON download_history(audio_hash)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS download_history_md5 ON download_history(md5 COLLATE NOCASE)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS identities_uri ON identities(uri)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS songs_local_uri ON songs(local_uri)");
+    }
+
+    private static void backfillDownloadedHistory(SQLiteDatabase db, String uri) {
+        String where = "s.status='downloaded' AND s.source<>'local' AND s.downloaded_at>0"
+                + " AND (s.local_uri LIKE 'file:%' OR s.local_uri LIKE 'content:%')"
+                + " AND NOT EXISTS(SELECT 1 FROM download_history h WHERE h.song_id=s.id AND h.original_uri=s.local_uri AND h.downloaded_at=s.downloaded_at)";
+        if (uri != null) where += " AND s.local_uri=?";
+        try (Cursor rows = db.rawQuery("SELECT s.id,s.json,s.local_uri,s.downloaded_at FROM songs s WHERE " + where,
+                uri == null ? null : new String[]{uri})) {
+            while (rows.moveToNext()) {
+                try {
+                    Song song = Song.fromJson(new JSONObject(rows.getString(1)));
+                    if (rows.getString(0).equals(song.id)) insertDownloadedHistory(db, song, rows.getString(2), rows.getLong(3), true);
+                } catch (org.json.JSONException invalid) { /* Preserve an unreadable legacy row; never invent a successful identity. */ }
+            }
+        }
+    }
+
+    private static void insertDownloadedHistory(SQLiteDatabase db, Song song, String uri, long downloadedAt, boolean legacy) {
+        if ("local".equals(song.source) || uri == null || !(uri.startsWith("file:") || uri.startsWith("content:"))) return;
+        try (Cursor prior = db.rawQuery("SELECT 1 FROM download_history WHERE song_id=? AND original_uri=? AND downloaded_at=?",
+                new String[]{song.id, uri, Long.toString(downloadedAt)})) { if (prior.moveToFirst()) return; }
+        String name = DuplicateLog.fileName(uri), fullHash = "", audioHash = "", md5 = song.md5;
+        String signature = ""; int acousticVersion = 0; long size = song.size;
+        AudioMetadata.Value metadata = AudioMetadata.empty().fallback(song);
+        try (Cursor file = db.rawQuery("SELECT name,metadata_json,size,full_hash,audio_hash,md5,acoustic_signature,acoustic_version,duration_ms FROM files WHERE uri=?",
+                new String[]{uri})) {
+            // A legacy files row might already describe a replacement. Only an
+            // independently retained source checksum can tie those bytes to the
+            // old delivery. Otherwise retain source identity/metadata, not invented audio evidence.
+            if (file.moveToFirst() && (!legacy || (!song.md5.isEmpty() && song.md5.equalsIgnoreCase(file.getString(5))))) {
+                name = file.getString(0); metadata = AudioMetadata.fromJson(file.getString(1)).duration(file.getLong(8)).fallback(song);
+                size = file.getLong(2); fullHash = file.getString(3); audioHash = file.getString(4); md5 = file.getString(5);
+                signature = file.getString(6); acousticVersion = file.getInt(7);
+            }
+        }
+        if (name.isEmpty()) name = song.title;
+        ContentValues value = new ContentValues(); value.put("song_id", song.id); value.put("remote_identity", remoteIdentity(song));
+        value.put("song_json", song.toJson().toString()); value.put("metadata_json", metadata.toJson().toString());
+        value.put("original_uri", uri); value.put("original_name", name); value.put("downloaded_at", downloadedAt); value.put("size", size);
+        value.put("full_hash", fullHash); value.put("audio_hash", audioHash); value.put("md5", md5);
+        value.put("acoustic_signature", signature); value.put("acoustic_version", acousticVersion); value.put("duration_ms", metadata.durationMs);
+        value.put("legacy", legacy ? 1 : 0); db.insertOrThrow("download_history", null, value);
+    }
+
+    private static void createSearchTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE search_results(id TEXT PRIMARY KEY, json TEXT NOT NULL, query TEXT NOT NULL, position INTEGER NOT NULL, handled_sequence INTEGER NOT NULL DEFAULT 0)");
+        db.execSQL("CREATE INDEX search_results_position ON search_results(query, position)");
+    }
+
+    private static void createDuplicateTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE duplicate_events(event_id INTEGER PRIMARY KEY AUTOINCREMENT, song_json TEXT NOT NULL, song_id TEXT NOT NULL, existing_uri TEXT NOT NULL, existing_name TEXT NOT NULL, existing_metadata_json TEXT NOT NULL, kind TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL, origin TEXT NOT NULL, resolution TEXT NOT NULL DEFAULT 'skipped', retry_uri TEXT NOT NULL DEFAULT '', search_text TEXT NOT NULL)");
+        db.execSQL("CREATE INDEX duplicate_events_song ON duplicate_events(song_id,event_id)");
+    }
+
+    private static void createFailureTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE failure_events(event_id INTEGER PRIMARY KEY AUTOINCREMENT, song_json TEXT NOT NULL, song_id TEXT NOT NULL, created_at INTEGER NOT NULL, attempts INTEGER NOT NULL, reason TEXT NOT NULL, kind TEXT NOT NULL, origin TEXT NOT NULL, resolution TEXT NOT NULL DEFAULT 'failed', retry_uri TEXT NOT NULL DEFAULT '', search_text TEXT NOT NULL)");
+        db.execSQL("CREATE INDEX failure_events_song ON failure_events(song_id,resolution)");
+    }
+
+    private static void createFilteredTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE filtered_events(event_id INTEGER PRIMARY KEY AUTOINCREMENT, song_json TEXT NOT NULL, song_id TEXT NOT NULL, created_at INTEGER NOT NULL, word TEXT NOT NULL, normalized_word TEXT NOT NULL, reason TEXT NOT NULL, origin TEXT NOT NULL, resolution TEXT NOT NULL DEFAULT 'blocked', retry_uri TEXT NOT NULL DEFAULT '', search_text TEXT NOT NULL)");
+        db.execSQL("CREATE UNIQUE INDEX filtered_events_unresolved ON filtered_events(song_id,normalized_word) WHERE resolution='blocked'");
+    }
 
     public synchronized void merge(List<Song> songs) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
@@ -78,6 +212,34 @@ public final class Store extends SQLiteOpenHelper {
             merge(songs); db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
     }
+    /** A short fresh-items poll must never deactivate the older download backlog. */
+    public synchronized void mergeIncremental(List<Song> songs) {
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
+        try {
+            Map<String, Set<String>> driveVersions = new HashMap<>();
+            for (Song song : songs) if ("drive".equals(song.source) && !song.driveId.isEmpty())
+                driveVersions.computeIfAbsent(song.driveId, ignored -> new HashSet<>()).add(song.id);
+            List<String> obsolete = new ArrayList<>();
+            if (!driveVersions.isEmpty()) {
+                try (Cursor rows = db.query("songs", new String[]{"id", "json"},
+                        "source='drive' AND catalog_active=1", null, null, null, null)) {
+                    while (rows.moveToNext()) {
+                        try {
+                            JSONObject value = new JSONObject(rows.getString(1));
+                            Set<String> latest = driveVersions.get(value.optString("driveId"));
+                            if (latest != null && !latest.contains(rows.getString(0))) obsolete.add(rows.getString(0));
+                        } catch (org.json.JSONException malformed) { /* Keep unrelated legacy rows untouched. */ }
+                    }
+                }
+                for (int start = 0; start < obsolete.size(); start += 500) {
+                    List<String> part = obsolete.subList(start, Math.min(start + 500, obsolete.size()));
+                    db.execSQL("UPDATE songs SET catalog_active=0 WHERE id IN ("
+                            + String.join(",", Collections.nCopies(part.size(), "?")) + ")", part.toArray());
+                }
+            }
+            merge(songs); db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
     public synchronized void invalidateDriveCatalog() { getWritableDatabase().execSQL("UPDATE songs SET catalog_active=0 WHERE source='drive'"); songsChanged(); }
     public synchronized Song song(String id) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT json FROM songs WHERE id=?", new String[]{id})) {
@@ -90,75 +252,815 @@ public final class Store extends SQLiteOpenHelper {
     public synchronized String statusForSong(String id) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT status FROM songs WHERE id=?", new String[]{id})) { return c.moveToFirst() ? c.getString(0) : "new"; }
     }
+
+    /** Record only a decision that actually skipped a file; previews and forced immediate saves are not events. */
+    public synchronized long recordDuplicate(Song song, String existingUri, String kind, String reason, String origin) {
+        if (song == null || existingUri == null || existingUri.isEmpty()) throw new IllegalArgumentException("פרטי הכפילות לא תקינים");
+        DownloadSelection.validate(Collections.singletonList(song.id));
+        if (!java.util.Arrays.asList("auto", "sync", "nameSearch", "dateSearch").contains(origin))
+            throw new IllegalArgumentException("מקור החלטת הכפילות לא תקין");
+        DuplicateLog event = duplicateSnapshot(song, existingUri, kind, reason, origin);
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
+        long id;
+        try {
+            ContentValues values = new ContentValues(); values.put("song_json", event.snapshotSong().toJson().toString()); values.put("song_id", song.id);
+            values.put("existing_uri", event.existingUri); values.put("existing_name", event.existingName);
+            values.put("existing_metadata_json", event.existingMetadataJson); values.put("kind", event.kind); values.put("reason", event.reason);
+            values.put("created_at", event.createdAt); values.put("origin", event.origin); values.put("resolution", "skipped"); values.put("retry_uri", "");
+            AudioMetadata.Value metadata = AudioMetadata.fromJson(event.existingMetadataJson);
+            values.put("search_text", SongSearch.normalize(song.title + " " + song.artist + " " + song.album + " " + event.existingName
+                    + " " + metadata.title + " " + metadata.artist + " " + metadata.album + " " + event.reason));
+            id = db.insertOrThrow("duplicate_events", null, values);
+            // The sync lock serializes decisions/retries. The newest event is retained even if clocks move backwards.
+            db.execSQL("DELETE FROM duplicate_events WHERE event_id IN (SELECT event_id FROM duplicate_events ORDER BY event_id DESC LIMIT -1 OFFSET " + DuplicateLog.MAX_EVENTS + ")");
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        duplicateChanged(); return id;
+    }
+
+    /** A pending manual decision uses the same comparison display without creating a historical event. */
+    public synchronized JSONObject duplicateComparison(Song song, String existingUri, String kind, String reason) {
+        if (song == null || existingUri == null || existingUri.isEmpty()) throw new IllegalArgumentException("פרטי הכפילות לא תקינים");
+        return duplicateSnapshot(song, existingUri, kind, reason, "").comparison();
+    }
+
+    private DuplicateLog duplicateSnapshot(Song song, String uri, String kind, String reason, String origin) {
+        String name = "", metadataJson = "{}";
+        DownloadHistory historical = historyRecord(uri);
+        if (historical != null) {
+            try {
+                JSONObject details = historical.metadata.toJson().put("evidence", "history").put("downloadedAt", historical.downloadedAt);
+                return new DuplicateLog(0, song, uri, historical.name, details.toString(),
+                        kind == null || kind.isEmpty() ? "exact" : kind,
+                        reason == null || reason.isEmpty() ? "השיר הזה כבר הורד בעבר דרך האפליקציה" : reason,
+                        System.currentTimeMillis(), origin, "skipped", "");
+            } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
+        }
+        try (Cursor file = getReadableDatabase().rawQuery("SELECT name,metadata_json FROM files WHERE uri=?", new String[]{uri})) {
+            if (file.moveToFirst()) { name = file.getString(0); metadataJson = file.getString(1); }
+        }
+        AudioMetadata.Value metadata = AudioMetadata.fromJson(metadataJson).fallback(savedMetadata(uri));
+        if (name == null || name.isEmpty()) name = DuplicateLog.fileName(uri);
+        String matchKind = kind == null || kind.isEmpty() ? "exact" : kind;
+        String explanation = reason == null || reason.isEmpty() ? "אותו שיר כבר נמצא בתיקיית השמירה" : reason;
+        return new DuplicateLog(0, song, uri, name, metadata.toJson().toString(), matchKind, explanation,
+                System.currentTimeMillis(), origin, "skipped", "");
+    }
+
+    public synchronized DuplicateLog duplicateEvent(long eventId) {
+        if (eventId <= 0) return null;
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,existing_uri,existing_name,existing_metadata_json,kind,reason,created_at,origin,resolution,retry_uri FROM duplicate_events WHERE event_id=?", new String[]{Long.toString(eventId)})) {
+            return rows.moveToFirst() ? duplicateEvent(rows) : null;
+        }
+    }
+
+    private static DuplicateLog duplicateEvent(Cursor row) {
+        try {
+            Song song = Song.fromJson(new JSONObject(row.getString(1)));
+            if (!row.getString(2).equals(song.id)) return null;
+            return new DuplicateLog(row.getLong(0), song, row.getString(3), row.getString(4), row.getString(5),
+                    row.getString(6), row.getString(7), row.getLong(8), row.getString(9), row.getString(10), row.getString(11));
+        } catch (org.json.JSONException malformed) { return null; }
+    }
+
+    /** Resolution changes only this historical event; ordinary identities/status are handled by the successful save. */
+    public synchronized void markDuplicateRetryDownloaded(long eventId, String savedUri) {
+        if (eventId <= 0 || savedUri == null || savedUri.isEmpty()) throw new IllegalArgumentException("פרטי ההורדה מהיומן לא תקינים");
+        ContentValues values = new ContentValues(); values.put("resolution", "downloaded"); values.put("retry_uri", savedUri);
+        if (getWritableDatabase().update("duplicate_events", values, "event_id=? AND resolution='skipped'", new String[]{Long.toString(eventId)}) > 0)
+            duplicateChanged();
+    }
+
+    public synchronized DuplicateLog.Page duplicateLogPage(AppSettings settings, String query) {
+        String original = query == null ? "" : query.trim();
+        if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new IllegalArgumentException("אפשר לחפש ביומן עד 256 תווים");
+        StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
+        for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
+        String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
+        if (duplicatePageCache != null && duplicatePageRevision == duplicateRevision && duplicatePageKey.equals(key)) return duplicatePageCache;
+        String normalized = SongSearch.normalize(original), where = "1";
+        List<String> parameters = new ArrayList<>();
+        if (!normalized.isEmpty()) {
+            StringBuilder condition = new StringBuilder();
+            for (String token : normalized.split(" +")) {
+                if (condition.length() > 0) condition.append(" AND ");
+                condition.append("search_text LIKE ?"); parameters.add("%" + token + "%");
+            }
+            where = condition.toString();
+        }
+        String[] args = parameters.toArray(new String[0]); int total = 0;
+        try (Cursor count = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM duplicate_events WHERE " + where, args)) {
+            if (count.moveToFirst()) total = count.getInt(0);
+        }
+        JSONArray events = new JSONArray();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,existing_uri,existing_name,existing_metadata_json,kind,reason,created_at,origin,resolution,retry_uri"
+                + " FROM duplicate_events WHERE " + where + " ORDER BY event_id DESC LIMIT " + DuplicateLog.PAGE_LIMIT, args)) {
+            while (rows.moveToNext()) { DuplicateLog event = duplicateEvent(rows); if (event != null) events.put(event.toJson(settings)); }
+        }
+        duplicatePageCache = new DuplicateLog.Page(events, original, total);
+        duplicatePageRevision = duplicateRevision; duplicatePageKey = key; return duplicatePageCache;
+    }
+
+    private void duplicateChanged() { duplicateRevision++; duplicatePageCache = null; }
+
+    /** Recover a private journal snapshot without activating it in ordinary updates or replacing a live row. */
+    public synchronized void ensureRetrySong(Song song) {
+        if (song == null) throw new IllegalArgumentException("פרטי השיר ביומן לא תקינים");
+        DownloadSelection.validate(Collections.singletonList(song.id));
+        ContentValues values = new ContentValues(); values.put("id", song.id); values.put("source", song.source);
+        values.put("json", song.toJson().toString()); values.put("published", song.date);
+        values.put("updated", System.currentTimeMillis()); values.put("catalog_active", 0);
+        if (getWritableDatabase().insertWithOnConflict("songs", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1) songsChanged();
+    }
+
+    public synchronized int technicalFailures(String songId) {
+        try (Cursor row = getReadableDatabase().rawQuery("SELECT technical_failures FROM songs WHERE id=?", new String[]{songId})) {
+            return row.moveToFirst() ? Math.max(0, row.getInt(0)) : 0;
+        }
+    }
+
+    /** Called only for classified technical failures; network, quota and cancellation never reach this API. */
+    public synchronized int recordTechnicalFailure(Song song, String reason, String kind, String origin) {
+        if (song == null) throw new IllegalArgumentException("פרטי השיר שנכשל לא תקינים");
+        if (!java.util.Arrays.asList("auto", "sync", "nameSearch", "dateSearch").contains(origin))
+            throw new IllegalArgumentException("מקור ההורדה שנכשלה לא תקין");
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction(); int attempts;
+        try {
+            ensureRetrySong(song);
+            int before = technicalFailures(song.id); attempts = before == Integer.MAX_VALUE ? before : before + 1;
+            ContentValues count = new ContentValues(); count.put("technical_failures", attempts);
+            db.update("songs", count, "id=?", new String[]{song.id});
+            if (attempts >= FailureLog.MAX_ATTEMPTS) {
+                String detail = reason == null || reason.isEmpty() ? "ההורדה לא הושלמה אחרי כמה ניסיונות" : reason;
+                ContentValues event = new ContentValues(); event.put("song_json", song.toJson().toString()); event.put("song_id", song.id);
+                event.put("created_at", System.currentTimeMillis()); event.put("attempts", attempts); event.put("reason", detail);
+                event.put("kind", kind == null ? "technical" : kind); event.put("origin", origin);
+                event.put("resolution", "failed"); event.put("retry_uri", "");
+                event.put("search_text", SongSearch.normalize(song.title + " " + song.artist + " " + song.album + " " + detail));
+                long previousId = 0;
+                try (Cursor previous = db.rawQuery("SELECT event_id FROM failure_events WHERE song_id=? AND resolution='failed' ORDER BY event_id DESC LIMIT 1", new String[]{song.id})) {
+                    if (previous.moveToFirst()) previousId = previous.getLong(0);
+                }
+                if (previousId > 0) db.update("failure_events", event, "event_id=?", new String[]{Long.toString(previousId)});
+                else db.insertOrThrow("failure_events", null, event);
+                db.execSQL("DELETE FROM failure_events WHERE event_id IN (SELECT event_id FROM failure_events ORDER BY created_at DESC,event_id DESC LIMIT -1 OFFSET " + FailureLog.MAX_EVENTS + ")");
+            }
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        songsChanged(); if (attempts >= FailureLog.MAX_ATTEMPTS) failureChanged(); return attempts;
+    }
+
+    public synchronized void resetTechnicalFailures(String songId) {
+        DownloadSelection.validate(Collections.singletonList(songId));
+        ContentValues values = new ContentValues(); values.put("technical_failures", 0);
+        if (getWritableDatabase().update("songs", values, "id=? AND technical_failures<>0", new String[]{songId}) > 0) songsChanged();
+    }
+
+    public synchronized FailureLog failureEvent(long eventId) {
+        if (eventId <= 0) return null;
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,created_at,attempts,reason,kind,origin,resolution,retry_uri FROM failure_events WHERE event_id=?", new String[]{Long.toString(eventId)})) {
+            return rows.moveToFirst() ? failureEvent(rows) : null;
+        }
+    }
+    private static FailureLog failureEvent(Cursor row) {
+        try {
+            Song song = Song.fromJson(new JSONObject(row.getString(1)));
+            if (!row.getString(2).equals(song.id)) return null;
+            return new FailureLog(row.getLong(0), song, row.getLong(3), row.getInt(4), row.getString(5), row.getString(6),
+                    row.getString(7), row.getString(8), row.getString(9));
+        } catch (org.json.JSONException malformed) { return null; }
+    }
+
+    public synchronized void markFailureRetryDownloaded(long eventId, String savedUri) { resolveFailure(eventId, savedUri, "downloaded"); }
+    public synchronized void markFailureRetryExisting(long eventId, String existingUri) { resolveFailure(eventId, existingUri, "existing"); }
+    private void resolveFailure(long eventId, String uri, String resolution) {
+        if (eventId <= 0 || uri == null || uri.isEmpty()) throw new IllegalArgumentException("פרטי ההורדה מהיומן לא תקינים");
+        ContentValues values = new ContentValues(); values.put("resolution", resolution); values.put("retry_uri", uri);
+        if (getWritableDatabase().update("failure_events", values, "event_id=? AND resolution='failed'", new String[]{Long.toString(eventId)}) > 0) failureChanged();
+    }
+
+    public synchronized FailureLog.Page failureLogPage(AppSettings settings, String query) {
+        String original = query == null ? "" : query.trim();
+        if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new IllegalArgumentException("אפשר לחפש ביומן עד 256 תווים");
+        StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
+        for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
+        String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
+        if (failurePageCache != null && failurePageRevision == failureRevision && failurePageKey.equals(key)) return failurePageCache;
+        String normalized = SongSearch.normalize(original), where = "1";
+        List<String> parameters = new ArrayList<>();
+        if (!normalized.isEmpty()) {
+            StringBuilder condition = new StringBuilder();
+            for (String token : normalized.split(" +")) {
+                if (condition.length() > 0) condition.append(" AND ");
+                condition.append("search_text LIKE ?"); parameters.add("%" + token + "%");
+            }
+            where = condition.toString();
+        }
+        String[] args = parameters.toArray(new String[0]); int total = 0;
+        try (Cursor count = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM failure_events WHERE " + where, args)) {
+            if (count.moveToFirst()) total = count.getInt(0);
+        }
+        JSONArray events = new JSONArray();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,created_at,attempts,reason,kind,origin,resolution,retry_uri"
+                + " FROM failure_events WHERE " + where + " ORDER BY created_at DESC,event_id DESC LIMIT " + FailureLog.PAGE_LIMIT, args)) {
+            while (rows.moveToNext()) { FailureLog event = failureEvent(rows); if (event != null) events.put(event.toJson(settings)); }
+        }
+        failurePageCache = new FailureLog.Page(events, original, total);
+        failurePageRevision = failureRevision; failurePageKey = key; return failurePageCache;
+    }
+    private void failureChanged() { failureRevision++; failurePageCache = null; }
+
+    /** Only a real ordinary update calls this: discovery/search does not create skipped-download events. */
+    public synchronized int recordFilteredSkips(AppSettings settings, String origin) {
+        if (!"auto".equals(origin) && !"sync".equals(origin)) throw new IllegalArgumentException("מקור הדילוג לפי מילים לא תקין");
+        if (settings.excludedTitleWords.isEmpty()) return 0;
+        long earliest = settings.earliestDate(), latest = settings.latestDate();
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction(); int recorded = 0, matching = 0;
+        try {
+            try (Cursor rows = db.rawQuery("SELECT id,source,json FROM songs WHERE catalog_active=1 AND technical_failures<"
+                    + FailureLog.MAX_ATTEMPTS + " AND status NOT IN ('downloaded','duplicate','existing','queued','downloading')"
+                    + " ORDER BY published DESC,updated DESC,id ASC", null)) {
+                while (matching < FilteredLog.MAX_EVENTS && rows.moveToNext()) {
+                    if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException("העדכון נעצר");
+                    Song song;
+                    try { song = Song.fromJson(new JSONObject(rows.getString(2))); }
+                    catch (org.json.JSONException malformed) { continue; }
+                    if (!song.id.equals(rows.getString(0)) || !song.source.equals(rows.getString(1))
+                            || !settings.sourceEnabled(song.source)
+                            || !CoreRules.inDateRange(song.date, earliest, latest, settings.includeUndated)) continue;
+                    if ("drive".equals(song.source)) {
+                        boolean enabled = false;
+                        for (DriveSource folder : settings.effectiveDriveSources())
+                            if (folder.enabled && (song.driveSourceId.isEmpty() || folder.id.equals(song.driveSourceId))) { enabled = true; break; }
+                        if (!enabled) continue;
+                    }
+                    String word = TitleFilter.matchedWord(song.title, settings.excludedTitleWords);
+                    if (word.isEmpty()) continue;
+                    matching++; // Count prior unresolved matches too, so large repeated updates do not churn the journal.
+                    String reason = "דילגנו על השיר כי השם שלו מכיל את הביטוי שסיננת: " + word;
+                    ContentValues event = new ContentValues(); event.put("song_json", song.toJson().toString()); event.put("song_id", song.id);
+                    event.put("created_at", System.currentTimeMillis()); event.put("word", word); event.put("normalized_word", TitleFilter.normalize(word));
+                    event.put("reason", reason); event.put("origin", origin); event.put("resolution", "blocked"); event.put("retry_uri", "");
+                    event.put("search_text", SongSearch.normalize(song.title + " " + song.artist + " " + song.album + " " + word));
+                    if (db.insertWithOnConflict("filtered_events", null, event, SQLiteDatabase.CONFLICT_IGNORE) != -1) recorded++;
+                }
+            }
+            db.execSQL("DELETE FROM filtered_events WHERE event_id IN (SELECT event_id FROM filtered_events ORDER BY event_id DESC LIMIT -1 OFFSET " + FilteredLog.MAX_EVENTS + ")");
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        if (recorded > 0) filteredChanged(); return recorded;
+    }
+
+    public synchronized FilteredLog filteredEvent(long eventId) {
+        if (eventId <= 0) return null;
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,created_at,word,reason,origin,resolution,retry_uri FROM filtered_events WHERE event_id=?", new String[]{Long.toString(eventId)})) {
+            return rows.moveToFirst() ? filteredEvent(rows) : null;
+        }
+    }
+    private static FilteredLog filteredEvent(Cursor row) {
+        try {
+            Song song = Song.fromJson(new JSONObject(row.getString(1)));
+            if (!row.getString(2).equals(song.id)) return null;
+            return new FilteredLog(row.getLong(0), song, row.getLong(3), row.getString(4), row.getString(5),
+                    row.getString(6), row.getString(7), row.getString(8));
+        } catch (org.json.JSONException malformed) { return null; }
+    }
+    public synchronized void markFilteredRetryDownloaded(long eventId, String savedUri) { resolveFiltered(eventId, savedUri, "downloaded"); }
+    public synchronized void markFilteredRetryExisting(long eventId, String existingUri) { resolveFiltered(eventId, existingUri, "existing"); }
+    private void resolveFiltered(long eventId, String uri, String resolution) {
+        if (eventId <= 0 || uri == null || uri.isEmpty()) throw new IllegalArgumentException("פרטי ההורדה מהיומן לא תקינים");
+        ContentValues values = new ContentValues(); values.put("resolution", resolution); values.put("retry_uri", uri);
+        if (getWritableDatabase().update("filtered_events", values, "event_id=? AND resolution='blocked'", new String[]{Long.toString(eventId)}) > 0) filteredChanged();
+    }
+
+    public synchronized FilteredLog.Page filteredLogPage(AppSettings settings, String query) {
+        String original = query == null ? "" : query.trim();
+        if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new IllegalArgumentException("אפשר לחפש ביומן עד 256 תווים");
+        StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
+        for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
+        String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
+        if (filteredPageCache != null && filteredPageRevision == filteredRevision && filteredPageKey.equals(key)) return filteredPageCache;
+        String normalized = SongSearch.normalize(original), where = "1";
+        List<String> parameters = new ArrayList<>();
+        if (!normalized.isEmpty()) {
+            StringBuilder condition = new StringBuilder();
+            for (String token : normalized.split(" +")) {
+                if (condition.length() > 0) condition.append(" AND ");
+                condition.append("search_text LIKE ?"); parameters.add("%" + token + "%");
+            }
+            where = condition.toString();
+        }
+        String[] args = parameters.toArray(new String[0]); int total = 0;
+        try (Cursor count = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM filtered_events WHERE " + where, args)) {
+            if (count.moveToFirst()) total = count.getInt(0);
+        }
+        JSONArray events = new JSONArray();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,created_at,word,reason,origin,resolution,retry_uri"
+                + " FROM filtered_events WHERE " + where + " ORDER BY event_id DESC LIMIT " + FilteredLog.PAGE_LIMIT, args)) {
+            while (rows.moveToNext()) { FilteredLog event = filteredEvent(rows); if (event != null) events.put(event.toJson(settings)); }
+        }
+        filteredPageCache = new FilteredLog.Page(events, original, total);
+        filteredPageRevision = filteredRevision; filteredPageKey = key; return filteredPageCache;
+    }
+    private void filteredChanged() { filteredRevision++; filteredPageCache = null; }
+
     public synchronized List<Song> candidates(AppSettings settings, String requestedId) {
         List<Song> list = new ArrayList<>();
-        String where = requestedId.isEmpty() ? "catalog_active=1 AND status NOT IN ('downloaded','duplicate','existing')" : "id=? AND catalog_active=1 AND status NOT IN ('downloaded','duplicate','existing')";
+        long earliest = settings.earliestDate(), latest = settings.latestDate();
+        String where = requestedId.isEmpty() ? "catalog_active=1 AND technical_failures<" + FailureLog.MAX_ATTEMPTS + " AND status NOT IN ('downloaded','duplicate','existing')" : "id=? AND catalog_active=1 AND status NOT IN ('downloaded','duplicate','existing')";
         try (Cursor c = getReadableDatabase().query("songs", new String[]{"json"}, where,
                 requestedId.isEmpty() ? null : new String[]{requestedId}, null, null, "published DESC, updated DESC")) {
             while (c.moveToNext()) {
                 try {
                     Song s = Song.fromJson(new JSONObject(c.getString(0)));
-                    if (settings.sourceEnabled(s.source) && (requestedId.length() > 0 || CoreRules.inDateRange(s.date, settings.earliestDate(), settings.latestDate(), settings.includeUndated))) list.add(s);
+                    if (settings.sourceEnabled(s.source) && (requestedId.length() > 0
+                            || (CoreRules.inDateRange(s.date, earliest, latest, settings.includeUndated)
+                            && !TitleFilter.matches(s.title, settings.excludedTitleWords)))) list.add(s);
                 } catch (Exception ignored) { /* A malformed legacy row is isolated. */ }
             }
         }
         return list;
     }
+
+    /** Explicit ids override dates only. Missing or currently unavailable rows are never substituted. */
+    public synchronized List<Song> selectedCandidates(AppSettings settings, List<String> ids) {
+        List<String> requested = DownloadSelection.validate(ids);
+        Map<String, Song> eligible = new HashMap<>();
+        for (int start = 0; start < requested.size(); start += 500) {
+            List<String> chunk = requested.subList(start, Math.min(start + 500, requested.size()));
+            String placeholders = String.join(",", Collections.nCopies(chunk.size(), "?"));
+            try (Cursor rows = getReadableDatabase().query("songs", new String[]{"id", "json", "source", "status", "catalog_active"},
+                    "id IN (" + placeholders + ") AND catalog_active=1 AND status NOT IN ('downloaded','duplicate','existing','queued','downloading')",
+                    chunk.toArray(new String[0]), null, null, null)) {
+                while (rows.moveToNext()) {
+                    try {
+                        Song song = Song.fromJson(new JSONObject(rows.getString(1)));
+                        if (!rows.getString(0).equals(song.id) || !rows.getString(2).equals(song.source)) continue;
+                        if (selectionEligible(song.source, rows.getString(3), rows.getInt(4) != 0, song.url,
+                                song.driveSourceId, settings)) eligible.put(song.id, song);
+                    } catch (org.json.JSONException malformed) { /* An invalid requested row is excluded, never broadened. */ }
+                }
+            }
+        }
+        List<Song> result = new ArrayList<>();
+        for (String id : requested) { Song song = eligible.get(id); if (song != null) result.add(song); }
+        return result;
+    }
+
+    /** Reconcile only the accepted selection; cleared library visibility does not erase completion identity. */
+    public synchronized List<String> completedSelectionIds(List<String> ids) {
+        if (ids != null && ids.isEmpty()) return Collections.emptyList();
+        List<String> requested = DownloadSelection.validate(ids);
+        Set<String> complete = new HashSet<>();
+        for (int start = 0; start < requested.size(); start += 500) {
+            List<String> chunk = requested.subList(start, Math.min(start + 500, requested.size()));
+            String placeholders = String.join(",", Collections.nCopies(chunk.size(), "?"));
+            try (Cursor rows = getReadableDatabase().query("songs", new String[]{"id"},
+                    "id IN (" + placeholders + ") AND status IN ('downloaded','duplicate','existing')",
+                    chunk.toArray(new String[0]), null, null, null)) {
+                while (rows.moveToNext()) complete.add(rows.getString(0));
+            }
+        }
+        List<String> result = new ArrayList<>();
+        for (String id : requested) if (complete.contains(id)) result.add(id);
+        return Collections.unmodifiableList(result);
+    }
+
+    private static boolean selectionEligible(String source, String status, boolean active, String url,
+                                             String driveSourceId, AppSettings settings) {
+        if (!active || !newStatus(status) || !settings.sourceEnabled(source)) return false;
+        if ("drive".equals(source)) {
+            boolean enabled = false;
+            for (DriveSource root : settings.effectiveDriveSources())
+                if (root.enabled && (driveSourceId.isEmpty() || root.id.equals(driveSourceId))) { enabled = true; break; }
+            if (!enabled) return false;
+        }
+        try { NetClient.validatedUrl(url); return true; }
+        catch (Exception invalidUrl) { return false; }
+    }
+
+    /** Search membership is separate from the normal update catalog and its date range. */
+    public synchronized void beginSearch(String query) {
+        String validated = SongSearch.validateRequestKey(query);
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
+        try {
+            db.delete("search_results", null, null);
+            state("search", searchState(validated, "running", "מחפש שירים במקורות שבחרת").toString());
+            state("searchSources", "[]");
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        songsChanged();
+    }
+
+    public synchronized String searchQuery() { return currentSearchState().optString("query", ""); }
+
+    public synchronized void finishSearch(String expectedQuery, String status, String message) {
+        String validated = SongSearch.validateRequestKey(expectedQuery);
+        if (!validated.equals(searchQuery())) return;
+        if (!java.util.Arrays.asList("complete", "partial", "error", "cancelled").contains(status))
+            throw new IllegalArgumentException("מצב החיפוש לא תקין");
+        state("search", searchState(validated, status, message == null ? "" : message).toString());
+        searchPageCache = null;
+    }
+
+    public synchronized JSONArray searchSourceStates() {
+        try { return new JSONArray(readState("searchSources", "[]")); }
+        catch (org.json.JSONException invalid) { return new JSONArray(); }
+    }
+
+    /** Existing song metadata, active membership, progress and completion are never replaced by search. */
+    public synchronized void mergeSearchResults(String query, List<Song> songs, JSONArray statuses) {
+        String validated = SongSearch.validateRequestKey(query);
+        JSONObject current = currentSearchState();
+        if (!validated.equals(current.optString("query")) || !"running".equals(current.optString("status"))) return;
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
+        try {
+            db.delete("search_results", null, null);
+            int position = 0;
+            for (Song song : songs) {
+                if (song == null || song.id == null || song.id.isEmpty() || song.id.length() > DownloadSelection.MAX_ID_CHARS) continue;
+                String json = song.toJson().toString();
+                ContentValues row = new ContentValues(); row.put("id", song.id); row.put("source", song.source);
+                row.put("json", json); row.put("published", song.date); row.put("updated", System.currentTimeMillis());
+                row.put("catalog_active", 0);
+                db.insertWithOnConflict("songs", null, row, SQLiteDatabase.CONFLICT_IGNORE);
+                ContentValues member = new ContentValues(); member.put("id", song.id); member.put("json", json);
+                member.put("query", validated); member.put("position", position++);
+                db.insertWithOnConflict("search_results", null, member, SQLiteDatabase.CONFLICT_IGNORE);
+            }
+            JSONArray sourceStates = statuses == null ? new JSONArray() : statuses;
+            state("searchSources", sourceStates.toString());
+            boolean usable = false, partial = false, enabled = false;
+            for (int i = 0; i < sourceStates.length(); i++) {
+                JSONObject source = sourceStates.optJSONObject(i); if (source == null) continue;
+                String status = source.optString("status");
+                if (!"disabled".equals(status)) enabled = true;
+                if ("ok".equals(status) || "partial".equals(status)) usable = true;
+                if ("partial".equals(status) || "error".equals(status)) partial = true;
+            }
+            String status = enabled && !usable ? "error" : partial ? "partial" : "complete";
+            String message = !enabled ? "אין מקורות פעילים לחיפוש. אפשר להפעיל מקורות בהגדרות"
+                    : !usable ? "לא הצלחנו לחפש במקורות. פרטי התקלה מופיעים ליד כל מקור"
+                    : partial ? "החיפוש הושלם בחלק מהמידע הזמין. הפרטים מופיעים ליד כל מקור"
+                    : position == 0 ? "לא נמצאו שירים שמתאימים לחיפוש במקורות שנסרקו" : "החיפוש הושלם";
+            state("search", searchState(validated, status, message).toString());
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        songsChanged();
+    }
+
+    public synchronized SongPage searchPage(AppSettings settings) {
+        JSONObject state = currentSearchState(); String query = state.optString("query", "");
+        StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
+        for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
+        String key = query + "\u0000" + state + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
+        if (searchPageCache != null && searchPageCache.revision == songRevision && searchPageCache.key.equals(key))
+            return searchPageCache.page;
+        JSONArray rows = new JSONArray(); int total = 0;
+        try (Cursor count = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM search_results WHERE query=?", new String[]{query})) {
+            if (count.moveToFirst()) total = count.getInt(0);
+        }
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures"
+                + " FROM search_results r JOIN songs s ON s.id=r.id WHERE r.query=? ORDER BY r.position LIMIT " + SONG_PAGE_LIMIT,
+                new String[]{query})) {
+            while (c.moveToNext()) {
+                try {
+                    JSONObject song = new JSONObject(c.getString(1)); String status = c.getString(3);
+                    boolean validIdentity = c.getString(0).equals(song.optString("id")) && c.getString(2).equals(song.optString("source"));
+                    boolean canSelect = validIdentity && selectionEligible(c.getString(2), "new", true,
+                            song.optString("url", ""), song.optString("driveSourceId", ""), settings);
+                    String reason = blockedReason(c.getString(2), newStatus(status) ? status : "new", true, song.optString("url", ""), settings);
+                    if (reason.isEmpty() && !canSelect) reason = "המקור או הקישור של השיר כבר לא זמינים. צריך לחפש שוב";
+                    song.remove("url"); song.remove("resourceKey");
+                    song.put("status", status).put("localUri", c.getString(4)).put("error", c.getString(5))
+                            .put("downloadedAt", c.getLong(6)).put("duplicateReason", c.getString(7))
+                            .put("technicalFailures", c.getInt(8)).put("autoBlocked", c.getInt(8) >= FailureLog.MAX_ATTEMPTS)
+                            .put("updateBlockedByWord", TitleFilter.matchedWord(song.optString("title", ""), settings.excludedTitleWords))
+                            .put("selectionEligible", canSelect).put("downloadAllowed", reason.isEmpty())
+                            .put("downloadBlockedReason", reason).put("sourceLabel", sourceLabel(c.getString(2)));
+                    rows.put(song);
+                } catch (org.json.JSONException invalid) { /* Isolate malformed search metadata. */ }
+            }
+        }
+        SongPage page = new SongPage(rows, SongSearch.displayQuery(query), total);
+        try {
+            page.info.put("count", total).put("requestKey", query).put("mode", SongSearch.isDateRequest(query) ? "dates" : "name")
+                    .put("dateFrom", SongSearch.isDateRequest(query) ? SongSearch.dateFrom(query) : "")
+                    .put("dateTo", SongSearch.isDateRequest(query) ? SongSearch.dateTo(query) : "")
+                    .put("status", state.optString("status", "idle")).put("message", state.optString("message", ""));
+        }
+        catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
+        searchPageCache = new PageCache(key, songRevision, page); return page;
+    }
+
+    /** Explicit search downloads may ignore dates, but can only use the current search result set. */
+    public synchronized List<Song> selectedSearchCandidates(AppSettings settings, List<String> ids) {
+        return searchCandidates(settings, ids, false);
+    }
+
+    /** A deliberate search choice can review a prior saved/duplicate result without changing its state. */
+    public synchronized List<Song> searchReviewCandidates(AppSettings settings, List<String> ids) {
+        return searchCandidates(settings, ids, true);
+    }
+
+    private List<Song> searchCandidates(AppSettings settings, List<String> ids, boolean reviewCompleted) {
+        List<String> requested = DownloadSelection.validate(ids); String query = searchQuery();
+        Map<String, Song> eligible = new HashMap<>();
+        for (int start = 0; start < requested.size(); start += 500) {
+            List<String> chunk = requested.subList(start, Math.min(start + 500, requested.size()));
+            List<String> args = new ArrayList<>(); args.add(query); args.addAll(chunk);
+            String placeholders = String.join(",", Collections.nCopies(chunk.size(), "?"));
+            try (Cursor rows = getReadableDatabase().rawQuery("SELECT r.id,r.json,s.source,s.status FROM search_results r"
+                    + " JOIN songs s ON s.id=r.id WHERE r.query=? AND r.id IN (" + placeholders + ")"
+                    + (reviewCompleted ? " AND s.status NOT IN ('queued','downloading')"
+                    : " AND s.status NOT IN ('downloaded','duplicate','existing','queued','downloading')"), args.toArray(new String[0]))) {
+                while (rows.moveToNext()) {
+                    try {
+                        Song song = Song.fromJson(new JSONObject(rows.getString(1)));
+                        if (!rows.getString(0).equals(song.id) || !rows.getString(2).equals(song.source)) continue;
+                        if (selectionEligible(song.source, reviewCompleted ? "new" : rows.getString(3), true, song.url, song.driveSourceId, settings)) eligible.put(song.id, song);
+                    } catch (org.json.JSONException invalid) { /* Never replace an unavailable choice with an ordinary catalog song. */ }
+                }
+            }
+        }
+        List<Song> result = new ArrayList<>();
+        for (String id : requested) { Song song = eligible.get(id); if (song != null) result.add(song); }
+        return result;
+    }
+
+    /** Only an actual save/confirmed skip consumes a search choice; pre-existing completion never does. */
+    public synchronized long markSearchHandled(String id) {
+        DownloadSelection.validate(Collections.singletonList(id));
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
+        try {
+            String query = searchQuery();
+            try (Cursor member = db.rawQuery("SELECT 1 FROM search_results WHERE id=? AND query=?", new String[]{id, query})) {
+                if (!member.moveToFirst()) { db.setTransactionSuccessful(); return 0; }
+            }
+            long previous;
+            try { previous = Math.max(0, Long.parseLong(readState("searchHandledSequence", "0"))); }
+            catch (NumberFormatException malformed) { previous = 0; }
+            try (Cursor maximum = db.rawQuery("SELECT MAX(handled_sequence) FROM search_results", null)) {
+                if (maximum.moveToFirst()) previous = Math.max(previous, maximum.getLong(0));
+            }
+            if (previous == Long.MAX_VALUE) throw new IllegalStateException("לא הצלחנו לעדכן את מצב הבחירה");
+            long next = previous + 1;
+            ContentValues value = new ContentValues(); value.put("handled_sequence", next);
+            db.update("search_results", value, "id=? AND query=?", new String[]{id, query});
+            state("searchHandledSequence", Long.toString(next));
+            db.setTransactionSuccessful(); return next;
+        } finally { db.endTransaction(); }
+    }
+
+    public synchronized JSONArray searchCompletionEvents() {
+        JSONArray events = new JSONArray();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT id,handled_sequence FROM search_results WHERE query=? AND handled_sequence>0 ORDER BY handled_sequence", new String[]{searchQuery()})) {
+            while (rows.moveToNext()) {
+                try { events.put(new JSONObject().put("id", rows.getString(0)).put("sequence", rows.getLong(1))); }
+                catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
+            }
+        }
+        return events;
+    }
+
+    private JSONObject currentSearchState() {
+        try { return new JSONObject(readState("search", "{}")); }
+        catch (org.json.JSONException invalid) { return new JSONObject(); }
+    }
+    private static JSONObject searchState(String query, String status, String message) {
+        try { return new JSONObject().put("query", query).put("status", status).put("message", message); }
+        catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
+    }
+    private static String sourceLabel(String source) {
+        switch (source) {
+            case "nigun": return "שיר חדש";
+            case "news": return "חדשות המוזיקה";
+            case "bot": return "שיר בוט";
+            case "drive": return "Google Drive";
+            default: return source;
+        }
+    }
+
     public synchronized JSONArray songList(boolean history, AppSettings settings) {
         return songPage(history, settings, "").rows;
     }
-
-    /** Search the complete matching catalog before applying the bridge response bound. */
-    public synchronized SongPage songPage(boolean history, AppSettings settings, String query) {
-        String originalQuery = query == null ? "" : query;
-        String search = normalizeSearch(originalQuery);
-        long earliest = settings.earliestDate(), latest = settings.latestDate();
+    private static String datePredicate(AppSettings settings) {
+        return "((published>0 AND published>=" + settings.earliestDate() + " AND published<=" + settings.latestDate() + ")"
+                + (settings.includeUndated ? " OR published<=0" : "") + ")";
+    }
+    private static List<String> enabledSources(AppSettings settings) {
         List<String> enabled = new ArrayList<>();
         for (String source : new String[]{"nigun","news","bot","drive"}) if (settings.sourceEnabled(source)) enabled.add(source);
-        String key = originalQuery + "\u0000" + enabled + "|" + earliest + "|" + latest + "|" + settings.includeUndated;
-        PageCache cached = history ? historyPage : catalogPage;
-        if (cached != null && cached.revision == songRevision && cached.key.equals(key)) return cached.page;
+        return enabled;
+    }
+    private static String sourcePredicate(List<String> enabled) {
+        return enabled.isEmpty() ? "0" : "catalog_active=1 AND source IN ("
+                + String.join(",", java.util.Collections.nCopies(enabled.size(), "?")) + ")";
+    }
+    private static String statusPredicate(String filter) {
+        if ("new".equals(filter)) return "status NOT IN ('downloaded','duplicate','existing') AND technical_failures<" + FailureLog.MAX_ATTEMPTS;
+        if ("downloaded".equals(filter)) return "status IN ('downloaded','existing')";
+        return "1";
+    }
+    private static String catalogFilter(String value) {
+        return "new".equals(value) || "downloaded".equals(value) ? value : "all";
+    }
+    private static boolean savedStatus(String status) { return "downloaded".equals(status) || "existing".equals(status); }
+    private static boolean newStatus(String status) { return !savedStatus(status) && !"duplicate".equals(status); }
 
-        JSONArray rows = new JSONArray();
-        String where = history ? "status IN ('downloaded','duplicate','existing','error')" : enabled.isEmpty() ? "0" : "catalog_active=1 AND source IN (" + String.join(",", java.util.Collections.nCopies(enabled.size(), "?")) + ")";
-        String[] args = history || enabled.isEmpty() ? null : enabled.toArray(new String[0]);
-        // These numeric bounds come from validated settings, never interpolated search text.
-        String inRange = "((published>0 AND published>=" + earliest + " AND published<=" + latest + ")"
-                + (settings.includeUndated ? " OR published<=0" : "") + ")";
-        String order = history ? "downloaded_at DESC, updated DESC, id ASC"
-                : "CASE WHEN status NOT IN ('downloaded','duplicate','existing') AND " + inRange
-                + " THEN 0 WHEN status IN ('downloaded','duplicate','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
-        int total = 0;
-        if (search.isEmpty()) {
-            try (Cursor count = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM songs WHERE " + where, args)) {
-                if (count.moveToFirst()) total = count.getInt(0);
+    /** Counts use exactly the same date/source policy as the automatic queue. No network refresh is needed after a settings change. */
+    public synchronized JSONObject catalogSummary(AppSettings settings) {
+        long earliest = settings.earliestDate(), latest = settings.latestDate();
+        List<String> enabled = enabledSources(settings);
+        String key = enabled + "|" + earliest + "|" + latest + "|" + settings.includeUndated + "|" + new JSONArray(settings.excludedTitleWords);
+        if (cachedSummary != null && summaryRevision == songRevision && key.equals(summaryKey)) return cachedSummary;
+        if (!settings.excludedTitleWords.isEmpty()) {
+            JSONObject filtered = wordFilteredSummary(settings, earliest, latest);
+            cachedSummary = filtered; summaryKey = key; summaryRevision = songRevision; return filtered;
+        }
+        JSONObject result = new JSONObject(), sources = new JSONObject(), driveFolders = new JSONObject();
+        String range = datePredicate(settings);
+        long available = 0, matching = 0, unknown = 0, eligible = 0;
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT source,COUNT(*),SUM(CASE WHEN " + range + " THEN 1 ELSE 0 END),"
+                + "SUM(CASE WHEN published<=0 THEN 1 ELSE 0 END),SUM(CASE WHEN " + range + " AND " + statusPredicate("new")
+                + " THEN 1 ELSE 0 END) FROM songs WHERE catalog_active=1 GROUP BY source", null)) {
+            while (c.moveToNext()) {
+                JSONObject source = new JSONObject().put("totalAvailable", c.getLong(1)).put("matchingCount", c.getLong(2))
+                        .put("undatedCount", c.getLong(3)).put("eligibleCount", c.getLong(4))
+                        .put("includedUndatedCount", settings.includeUndated ? c.getLong(3) : 0)
+                        .put("outsideRangeCount", c.getLong(1) - c.getLong(2)).put("wordFilteredCount", 0);
+                sources.put(c.getString(0), source);
+                if (settings.sourceEnabled(c.getString(0))) {
+                    available += c.getLong(1); matching += c.getLong(2); unknown += c.getLong(3); eligible += c.getLong(4);
+                }
+            }
+            result.put("totalAvailable", available).put("matchingCount", matching).put("undatedCount", unknown)
+                    .put("eligibleCount", eligible).put("includedUndatedCount", settings.includeUndated ? unknown : 0)
+                    .put("outsideRangeCount", available - matching).put("rangeStart", earliest).put("rangeEnd", latest)
+                    .put("includeUndated", settings.includeUndated).put("bySource", sources).put("wordFilteredCount", 0);
+        } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
+        // Folder attribution lives in the source JSON to keep the migration lossless on API26 SQLite.
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT json,published,status,technical_failures FROM songs WHERE catalog_active=1 AND source='drive'", null)) {
+            while (rows.moveToNext()) {
+                try {
+                    String id = new JSONObject(rows.getString(0)).optString("driveSourceId");
+                    if (id.isEmpty()) continue;
+                    JSONObject count = driveFolders.optJSONObject(id);
+                    if (count == null) { count = summaryCount(); driveFolders.put(id, count); }
+                    count.put("totalAvailable", count.optLong("totalAvailable") + 1);
+                    boolean undated = rows.getLong(1) <= 0;
+                    boolean matches = CoreRules.inDateRange(rows.getLong(1), earliest, latest, settings.includeUndated);
+                    if (undated) count.put("undatedCount", count.optLong("undatedCount") + 1);
+                    if (undated && settings.includeUndated) count.put("includedUndatedCount", count.optLong("includedUndatedCount") + 1);
+                    if (matches) count.put("matchingCount", count.optLong("matchingCount") + 1);
+                    else count.put("outsideRangeCount", count.optLong("outsideRangeCount") + 1);
+                    if (matches && newStatus(rows.getString(2)) && rows.getInt(3) < FailureLog.MAX_ATTEMPTS) count.put("eligibleCount", count.optLong("eligibleCount") + 1);
+                } catch (org.json.JSONException malformed) { /* Isolate malformed legacy rows. */ }
             }
         }
-        try (Cursor c = getReadableDatabase().query("songs",
-                new String[]{"id","json","status","local_uri","error","downloaded_at","source","catalog_active"},
-                where, args, null, null, order, search.isEmpty() ? Integer.toString(SONG_PAGE_LIMIT) : null)) {
+        try { result.put("byDriveSource", driveFolders); }
+        catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
+        cachedSummary = result; summaryKey = key; summaryRevision = songRevision; return result;
+    }
+
+    /** Keyword filtering needs the full title; use one cached JSON pass before all counts/caps. */
+    private JSONObject wordFilteredSummary(AppSettings settings, long earliest, long latest) {
+        JSONObject total = summaryCount(), sources = new JSONObject(), folders = new JSONObject();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT source,json,published,status,technical_failures FROM songs WHERE catalog_active=1", null)) {
+            while (rows.moveToNext()) {
+                try {
+                    JSONObject song = new JSONObject(rows.getString(1)); String sourceId = rows.getString(0);
+                    boolean blocked = TitleFilter.matches(song.optString("title", ""), settings.excludedTitleWords);
+                    JSONObject source = sources.optJSONObject(sourceId);
+                    if (source == null) { source = summaryCount(); sources.put(sourceId, source); }
+                    addSummaryCount(source, rows.getLong(2), rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
+                    if (settings.sourceEnabled(sourceId)) addSummaryCount(total, rows.getLong(2), rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
+                    String folderId = song.optString("driveSourceId", "");
+                    if ("drive".equals(sourceId) && !folderId.isEmpty()) {
+                        JSONObject folder = folders.optJSONObject(folderId);
+                        if (folder == null) { folder = summaryCount(); folders.put(folderId, folder); }
+                        addSummaryCount(folder, rows.getLong(2), rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
+                    }
+                } catch (org.json.JSONException malformed) { /* Match the queue's exclusion of malformed legacy rows. */ }
+            }
+        }
+        try { return total.put("rangeStart", earliest).put("rangeEnd", latest).put("includeUndated", settings.includeUndated)
+                .put("bySource", sources).put("byDriveSource", folders); }
+        catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
+    }
+    private static JSONObject summaryCount() {
+        JSONObject count = new JSONObject();
+        try {
+            for (String field : new String[]{"totalAvailable", "matchingCount", "undatedCount", "eligibleCount", "includedUndatedCount", "outsideRangeCount", "wordFilteredCount"}) count.put(field, 0);
+            return count;
+        } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
+    }
+    private static void addSummaryCount(JSONObject count, long date, String status, int technicalFailures,
+                                        boolean blocked, AppSettings settings, long earliest, long latest) throws org.json.JSONException {
+        count.put("totalAvailable", count.optLong("totalAvailable") + 1);
+        if (date <= 0) count.put("undatedCount", count.optLong("undatedCount") + 1);
+        if (!CoreRules.inDateRange(date, earliest, latest, settings.includeUndated)) {
+            count.put("outsideRangeCount", count.optLong("outsideRangeCount") + 1); return;
+        }
+        if (blocked) { count.put("wordFilteredCount", count.optLong("wordFilteredCount") + 1); return; }
+        count.put("matchingCount", count.optLong("matchingCount") + 1);
+        if (date <= 0) count.put("includedUndatedCount", count.optLong("includedUndatedCount") + 1);
+        if (newStatus(status) && technicalFailures < FailureLog.MAX_ATTEMPTS) count.put("eligibleCount", count.optLong("eligibleCount") + 1);
+    }
+    public synchronized JSONArray sourceStates(AppSettings settings) {
+        JSONObject summary = catalogSummary(settings), counts = summary.optJSONObject("bySource");
+        JSONObject folders = summary.optJSONObject("byDriveSource");
+        JSONArray result = new JSONArray();
+        try {
+            JSONArray recorded = new JSONArray(readState("sources", "[]"));
+            for (int i = 0; i < recorded.length(); i++) {
+                JSONObject item = recorded.optJSONObject(i);
+                if (item == null) continue;
+                JSONObject count = counts.optJSONObject(item.optString("id"));
+                for (String field : new String[]{"totalAvailable","matchingCount","undatedCount","eligibleCount","includedUndatedCount","outsideRangeCount","wordFilteredCount"})
+                    item.put(field, count == null ? 0 : count.optLong(field));
+                if ("drive".equals(item.optString("id"))) {
+                    JSONArray recordedFolders = item.optJSONArray("folders");
+                    if (recordedFolders != null) for (int n = 0; n < recordedFolders.length(); n++) {
+                        JSONObject folder = recordedFolders.optJSONObject(n);
+                        if (folder == null) continue;
+                        JSONObject folderCounts = folders.optJSONObject(folder.optString("id"));
+                        for (String field : new String[]{"totalAvailable","matchingCount","undatedCount","eligibleCount","includedUndatedCount","outsideRangeCount","wordFilteredCount"})
+                            folder.put(field, folderCounts == null ? 0 : folderCounts.optLong(field));
+                    }
+                }
+                result.put(item);
+            }
+        } catch (org.json.JSONException malformedState) { return result; }
+        return result;
+    }
+    public synchronized SongPage songPage(boolean history, AppSettings settings, String query) {
+        return songPage(history, settings, query, "all");
+    }
+    /** Filter the complete catalog by dates, source, search and chip before the bridge response cap. */
+    public synchronized SongPage songPage(boolean history, AppSettings settings, String query, String requestedFilter) {
+        String originalQuery = query == null ? "" : query;
+        String search = normalizeSearch(originalQuery), filter = history ? "all" : catalogFilter(requestedFilter);
+        List<String> enabled = enabledSources(settings);
+        String key = originalQuery + "\u0000" + filter + "|" + enabled + "|" + settings.earliestDate() + "|" + settings.latestDate() + "|" + settings.includeUndated
+                + "|" + new JSONArray(settings.excludedTitleWords);
+        PageCache cached = history ? historyPage : catalogPage;
+        if (cached != null && cached.revision == songRevision && cached.key.equals(key)) return cached.page;
+        String baseWhere = history ? "library_visible=1 AND status IN ('downloaded','duplicate','existing','error')"
+                : sourcePredicate(enabled) + " AND " + datePredicate(settings);
+        String[] args = history || enabled.isEmpty() ? null : enabled.toArray(new String[0]);
+        String order = history ? "downloaded_at DESC, updated DESC, id ASC"
+                : "CASE WHEN " + statusPredicate("new") + " THEN 0 WHEN status IN ('downloaded','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
+        boolean inspectTitles = !history && !settings.excludedTitleWords.isEmpty();
+        boolean inspectRows = inspectTitles || !search.isEmpty();
+        int total = 0, all = 0, fresh = 0, downloaded = 0;
+        if (!inspectRows) {
+            try (Cursor count = getReadableDatabase().rawQuery("SELECT COUNT(*),SUM(CASE WHEN " + statusPredicate("new")
+                    + " THEN 1 ELSE 0 END),SUM(CASE WHEN " + statusPredicate("downloaded") + " THEN 1 ELSE 0 END) FROM songs WHERE " + baseWhere, args)) {
+                if (count.moveToFirst()) { all = count.getInt(0); fresh = count.getInt(1); downloaded = count.getInt(2); }
+            }
+            total = "new".equals(filter) ? fresh : "downloaded".equals(filter) ? downloaded : all;
+        }
+        String where = baseWhere + (!inspectRows && !history ? " AND " + statusPredicate(filter) : "");
+        JSONArray rows = new JSONArray();
+        try (Cursor c = getReadableDatabase().query("songs", new String[]{"id","json","status","local_uri","error","downloaded_at","source","catalog_active","duplicate_reason","technical_failures"},
+                where, args, null, null, order, inspectRows ? null : Integer.toString(SONG_PAGE_LIMIT))) {
             while (c.moveToNext()) {
                 try {
-                    JSONObject j = new JSONObject(c.getString(1));
+                    JSONObject j = new JSONObject(c.getString(1)); String status = c.getString(2);
+                    if (inspectTitles && TitleFilter.matches(j.optString("title", ""), settings.excludedTitleWords)) continue;
                     if (!search.isEmpty()) {
                         String searchable = j.optString("title", "") + " " + j.optString("artist", "") + " " + j.optString("album", "");
                         if (!normalizeSearch(searchable).contains(search)) continue;
-                        total++;
-                        if (rows.length() >= SONG_PAGE_LIMIT) continue;
                     }
-                    String status = c.getString(2);
+                    if (inspectRows) {
+                        boolean pending = newStatus(status) && c.getInt(9) < FailureLog.MAX_ATTEMPTS;
+                        all++; if (pending) fresh++; if (savedStatus(status)) downloaded++;
+                        if (("new".equals(filter) && !pending) || ("downloaded".equals(filter) && !savedStatus(status))) continue;
+                        total++; if (rows.length() >= SONG_PAGE_LIMIT) continue;
+                    }
                     String reason = blockedReason(c.getString(6), status, c.getInt(7) != 0, j.optString("url", ""), settings);
-                    if (!history && (status.equals("new") || status.equals("error") || status.equals("deferred_quota"))
-                            && !CoreRules.inDateRange(j.optLong("date"), earliest, latest, settings.includeUndated)) status = "excluded";
-                    // Never expose download URLs or Google keys to the display layer.
+                    boolean canSelect = c.getString(0).equals(j.optString("id")) && c.getString(6).equals(j.optString("source"))
+                            && selectionEligible(c.getString(6), status, c.getInt(7) != 0, j.optString("url", ""),
+                                    j.optString("driveSourceId", ""), settings);
                     j.remove("url"); j.remove("resourceKey");
                     j.put("status", status).put("localUri", c.getString(3)).put("error", c.getString(4))
-                            .put("downloadedAt", c.getLong(5)).put("downloadBlockedReason", reason);
+                            .put("downloadedAt", c.getLong(5)).put("downloadBlockedReason", reason).put("duplicateReason", c.getString(8))
+                            .put("technicalFailures", c.getInt(9)).put("autoBlocked", c.getInt(9) >= FailureLog.MAX_ATTEMPTS)
+                            .put("selectionEligible", canSelect);
                     rows.put(j);
-                } catch (Exception ignored) { }
+                } catch (org.json.JSONException malformedRow) { /* Isolate an invalid catalog row. */ }
             }
         }
         SongPage page = new SongPage(rows, originalQuery, total);
+        try {
+            page.info.put("filter", filter).put("byStatus", new JSONObject().put("all", all).put("new", fresh).put("downloaded", downloaded));
+            if (!history) {
+                JSONObject summary = catalogSummary(settings);
+                for (String field : new String[]{"totalAvailable","matchingCount","undatedCount","eligibleCount","includedUndatedCount","outsideRangeCount","wordFilteredCount","rangeStart","rangeEnd","includeUndated"})
+                    page.info.put(field, summary.get(field));
+            }
+        } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
         PageCache entry = new PageCache(key, songRevision, page);
         if (history) historyPage = entry; else catalogPage = entry;
         return page;
@@ -194,6 +1096,7 @@ public final class Store extends SQLiteOpenHelper {
 
     public synchronized void status(String id, String status, String error) {
         ContentValues v = new ContentValues(); v.put("status", status); v.put("error", error == null ? "" : error); v.put("updated", System.currentTimeMillis());
+        if ("error".equals(status)) v.put("library_visible", 1);
         if (getWritableDatabase().update("songs", v, "id=?", new String[]{id}) > 0) songsChanged();
     }
     public synchronized void recoverInterrupted() {
@@ -202,6 +1105,23 @@ public final class Store extends SQLiteOpenHelper {
     }
     public synchronized void clearErrors() { getWritableDatabase().execSQL("UPDATE songs SET status='new',error='' WHERE status='error'"); songsChanged(); }
 
+    /** Clear only the displayed library. Completed identities, content indexes and physical files remain intact. */
+    public synchronized void clearLibraryListing() {
+        getWritableDatabase().execSQL("UPDATE songs SET library_visible=0 WHERE status IN ('downloaded','duplicate','existing','error')");
+        songsChanged();
+    }
+    /** Only an explicit user library scan reveals old entries; automatic duplicate scans leave a cleared view alone. */
+    public synchronized void revealLibraryFile(String uri) {
+        ContentValues value = new ContentValues(); value.put("library_visible", 1);
+        if (getWritableDatabase().update("songs", value,
+                "library_visible=0 AND local_uri=? AND status IN ('downloaded','existing')", new String[]{uri}) > 0) songsChanged();
+    }
+    public synchronized long visibleLibrarySavedCount() {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM songs WHERE library_visible=1 AND status IN ('downloaded','existing')", null)) {
+            c.moveToFirst(); return c.getLong(0);
+        }
+    }
+
     private static String remoteIdentity(Song s) {
         if (!s.driveId.isEmpty()) {
             String revision = !s.md5.isEmpty() ? s.md5 : s.revision;
@@ -209,9 +1129,100 @@ public final class Store extends SQLiteOpenHelper {
         }
         return "url:" + CoreRules.canonicalUrl(s.url);
     }
+
+    /** Small session candidates; large acoustic signatures remain in SQLite until compared. */
+    public static final class HistoricalAudio {
+        public final String ref, name, originalUri;
+        public final AudioMetadata.Value metadata;
+        public final int acousticVersion;
+        public final long downloadedAt;
+        HistoricalAudio(String ref, String name, AudioMetadata.Value metadata, int acousticVersion, String originalUri, long downloadedAt) {
+            this.ref = ref; this.name = name; this.metadata = metadata; this.acousticVersion = acousticVersion;
+            this.originalUri = originalUri; this.downloadedAt = downloadedAt;
+        }
+    }
+
+    public synchronized String historicalUri(Song song) {
+        if (song == null) return "";
+        List<String> args = new ArrayList<>(); args.add(song.id);
+        String where = "song_id=?", remote = remoteIdentity(song);
+        if (!song.driveId.isEmpty() || !song.url.isEmpty()) { where += " OR remote_identity=?"; args.add(remote); }
+        if (!song.md5.isEmpty()) { where += " OR md5=? COLLATE NOCASE"; args.add(song.md5); }
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT history_id FROM download_history WHERE " + where
+                + " ORDER BY history_id DESC LIMIT 1", args.toArray(new String[0]))) {
+            return rows.moveToFirst() ? DownloadHistory.reference(rows.getLong(0)) : "";
+        }
+    }
+
+    public synchronized String historicalDuplicateUri(AudioHasher.Hashes hashes) {
+        if (hashes == null) return "";
+        List<String> terms = new ArrayList<>(), args = new ArrayList<>();
+        if (!hashes.fullSha256.isEmpty()) { terms.add("full_hash=?"); args.add(hashes.fullSha256); }
+        if (!hashes.audioSha256.isEmpty()) { terms.add("audio_hash=?"); args.add(hashes.audioSha256); }
+        if (!hashes.md5.isEmpty()) { terms.add("md5=? COLLATE NOCASE"); args.add(hashes.md5); }
+        if (terms.isEmpty()) return "";
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT history_id FROM download_history WHERE " + String.join(" OR ", terms)
+                + " ORDER BY history_id DESC LIMIT 1", args.toArray(new String[0]))) {
+            return rows.moveToFirst() ? DownloadHistory.reference(rows.getLong(0)) : "";
+        }
+    }
+
+    public synchronized List<HistoricalAudio> downloadedAudioHistory() {
+        List<HistoricalAudio> result = new ArrayList<>();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT history_id,original_name,metadata_json,duration_ms,acoustic_version,original_uri,downloaded_at"
+                + " FROM download_history ORDER BY history_id DESC", null)) {
+            while (rows.moveToNext()) result.add(historicalAudio(rows));
+        }
+        return result;
+    }
+
+    public synchronized HistoricalAudio historicalAudio(String ref) {
+        long id = DownloadHistory.identifier(ref); if (id == 0) return null;
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT history_id,original_name,metadata_json,duration_ms,acoustic_version,original_uri,downloaded_at"
+                + " FROM download_history WHERE history_id=?", new String[]{Long.toString(id)})) {
+            return rows.moveToFirst() ? historicalAudio(rows) : null;
+        }
+    }
+    private static HistoricalAudio historicalAudio(Cursor row) {
+        return new HistoricalAudio(DownloadHistory.reference(row.getLong(0)), row.getString(1),
+                AudioMetadata.fromJson(row.getString(2)).duration(row.getLong(3)), row.getInt(4), row.getString(5), row.getLong(6));
+    }
+
+    public synchronized String historicalFingerprintFor(String ref) {
+        long id = DownloadHistory.identifier(ref); if (id == 0) return "";
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT acoustic_signature FROM download_history WHERE history_id=? AND acoustic_version=?",
+                new String[]{Long.toString(id), Integer.toString(AcousticFingerprint.ANALYSIS_VERSION)})) {
+            return rows.moveToFirst() ? rows.getString(0) : "";
+        }
+    }
+
+    public synchronized DownloadHistory historyRecord(String ref) {
+        long id = DownloadHistory.identifier(ref); if (id == 0) return null;
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT history_id,song_json,original_uri,original_name,downloaded_at,metadata_json,"
+                + "full_hash,audio_hash,md5,size,duration_ms,acoustic_version,legacy FROM download_history WHERE history_id=?",
+                new String[]{Long.toString(id)})) {
+            return rows.moveToFirst() ? new DownloadHistory(rows.getLong(0), rows.getString(1), rows.getString(2), rows.getString(3), rows.getLong(4),
+                    rows.getString(5), rows.getString(6), rows.getString(7), rows.getString(8), rows.getLong(9), rows.getLong(10), rows.getInt(11), rows.getInt(12) != 0) : null;
+        }
+    }
+
     public synchronized String knownUri(Song s) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT uri FROM identities WHERE identity=? OR identity=? LIMIT 1",
                 new String[]{"id:" + s.id, remoteIdentity(s)})) { return c.moveToFirst() ? c.getString(0) : ""; }
+    }
+    /** A repeated manual review must retain the evidence of its earlier duplicate decision. */
+    public synchronized JSONObject knownDuplicateDecision(String songId, String uri) {
+        String kind = "exact", reason = DownloadHistory.identifier(uri) > 0
+                ? "השיר הזה כבר הורד בעבר דרך האפליקציה" : "השיר הזה כבר נמצא בתיקיית המוזיקה";
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT duplicate_kind,duplicate_reason FROM songs WHERE id=? AND local_uri=? AND status='duplicate'",
+                new String[]{songId, uri})) {
+            if (c.moveToFirst()) {
+                if (!c.getString(0).isEmpty()) kind = c.getString(0);
+                if (!c.getString(1).isEmpty()) reason = c.getString(1);
+            }
+        }
+        try { return new JSONObject().put("kind", kind).put("reason", reason); }
+        catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
     }
     public synchronized String md5DuplicateUri(String md5) { return hashUri("md5", md5); }
     private String hashUri(String column, String hash) {
@@ -223,18 +1234,127 @@ public final class Store extends SQLiteOpenHelper {
         return !full.isEmpty() ? full : hashUri("audio_hash", hashes.audioSha256);
     }
     public synchronized void forgetUnavailableFile(String uri) {
-        getWritableDatabase().delete("files", "uri=?", new String[]{uri});
-        if (getWritableDatabase().delete("songs", "source='local' AND local_uri=?", new String[]{uri}) > 0) songsChanged();
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction(); boolean changed = false;
+        try {
+            backfillDownloadedHistory(db, uri);
+            db.delete("files", "uri=?", new String[]{uri});
+            changed = db.delete("songs", "source='local' AND local_uri=?", new String[]{uri}) > 0;
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        if (changed) songsChanged();
         // Keep delivered identities: a user-deleted song must not return on every automatic update.
     }
     public synchronized boolean indexedUnchanged(String uri, long size, long modified) {
         if (modified <= 0) return false;
         try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM files WHERE uri=? AND size=? AND modified=?", new String[]{uri, Long.toString(size), Long.toString(modified)})) { return c.moveToFirst(); }
     }
+    public synchronized boolean metadataCurrent(String uri) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT metadata_version FROM files WHERE uri=?", new String[]{uri})) {
+            return c.moveToFirst() && c.getInt(0) >= AudioMetadata.VERSION;
+        }
+    }
+    public synchronized Song savedMetadata(String uri) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT json FROM songs WHERE local_uri=? AND status IN ('downloaded','existing') ORDER BY CASE WHEN status='downloaded' THEN 0 ELSE 1 END LIMIT 1", new String[]{uri})) {
+            return c.moveToFirst() ? Song.fromJson(new JSONObject(c.getString(0))) : null;
+        } catch (org.json.JSONException malformed) { return null; }
+    }
+    public synchronized void recordMetadata(String uri, AudioMetadata.Value metadata) {
+        ContentValues values = new ContentValues();
+        values.put("metadata_json", metadata.toJson().toString()); values.put("metadata_version", AudioMetadata.VERSION);
+        if (metadata.durationMs > 0) values.put("duration_ms", metadata.durationMs);
+        getWritableDatabase().update("files", values, "uri=?", new String[]{uri});
+    }
+    public synchronized void recordFingerprint(String uri, AcousticFingerprint.Result analysis) {
+        ContentValues values = new ContentValues();
+        values.put("acoustic_signature", analysis.signature); values.put("acoustic_version", AcousticFingerprint.ANALYSIS_VERSION);
+        if (analysis.durationMs > 0) values.put("duration_ms", analysis.durationMs);
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
+        try {
+            db.update("files", values, "uri=?", new String[]{uri});
+            // Legacy analysis can be filled later, but only for the same verified
+            // bytes/payload. A replacement never rewrites its predecessor's history.
+            try (Cursor file = db.rawQuery("SELECT full_hash,audio_hash FROM files WHERE uri=?", new String[]{uri})) {
+                if (file.moveToFirst()) {
+                    ContentValues history = new ContentValues(); history.put("acoustic_signature", analysis.signature);
+                    history.put("acoustic_version", AcousticFingerprint.ANALYSIS_VERSION);
+                    if (analysis.durationMs > 0) history.put("duration_ms", analysis.durationMs);
+                    db.update("download_history", history,
+                            "((full_hash<>'' AND full_hash=?) OR (audio_hash<>'' AND audio_hash=?)) AND (acoustic_version<? OR acoustic_signature='')",
+                            new String[]{file.getString(0), file.getString(1), Integer.toString(AcousticFingerprint.ANALYSIS_VERSION)});
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+    public static final class AudioFile {
+        public final String uri, name;
+        public final AudioMetadata.Value metadata;
+        public final int acousticVersion;
+        public final long size, modified;
+        AudioFile(String uri, String name, AudioMetadata.Value metadata, int acousticVersion, long size, long modified) {
+            this.uri = uri; this.name = name; this.metadata = metadata; this.acousticVersion = acousticVersion;
+            this.size = size; this.modified = modified;
+        }
+    }
+    /** Large acoustic strings stay in SQLite; only small metadata records are retained per update. */
+    public synchronized List<AudioFile> audioFiles() {
+        List<AudioFile> result = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT uri,name,metadata_json,duration_ms,acoustic_version,size,modified FROM files", null)) {
+            while (c.moveToNext()) result.add(new AudioFile(c.getString(0), c.getString(1),
+                    AudioMetadata.fromJson(c.getString(2)).duration(c.getLong(3)), c.getInt(4), c.getLong(5), c.getLong(6)));
+        }
+        return result;
+    }
+    public synchronized AudioFile audioFile(String uri) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT uri,name,metadata_json,duration_ms,acoustic_version,size,modified FROM files WHERE uri=?", new String[]{uri})) {
+            return c.moveToFirst() ? new AudioFile(c.getString(0), c.getString(1), AudioMetadata.fromJson(c.getString(2)).duration(c.getLong(3)),
+                    c.getInt(4), c.getLong(5), c.getLong(6)) : null;
+        }
+    }
+    public synchronized String fingerprintFor(String uri) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT acoustic_signature FROM files WHERE uri=? AND acoustic_version=?", new String[]{uri, Integer.toString(AcousticFingerprint.ANALYSIS_VERSION)})) {
+            return c.moveToFirst() ? c.getString(0) : "";
+        }
+    }
     public synchronized void recordFile(String uri, String tree, String name, long size, long modified, AudioHasher.Hashes hashes) {
-        ContentValues v = new ContentValues(); v.put("uri", uri); v.put("tree_uri", tree); v.put("name", name); v.put("size", size); v.put("modified", modified);
-        v.put("full_hash", hashes.fullSha256); v.put("audio_hash", hashes.audioSha256); v.put("md5", hashes.md5);
-        getWritableDatabase().insertWithOnConflict("files", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction(); boolean changedSongs = false;
+        try {
+            // Preserve the completed delivery before changing its current-file evidence.
+            backfillDownloadedHistory(db, uri);
+            boolean replaced = false, hadPrior = false;
+            try (Cursor prior = db.rawQuery("SELECT full_hash,audio_hash FROM files WHERE uri=?", new String[]{uri})) {
+                if (prior.moveToFirst()) {
+                    hadPrior = true;
+                    String full = prior.getString(0), audio = prior.getString(1);
+                    // Only MP3 has a separate payload hash. Empty audio hashes are unknown,
+                    // not evidence that two different WAV/AAC files contain the same recording.
+                    boolean sameAudio = !audio.isEmpty() && audio.equals(hashes.audioSha256);
+                    replaced = !full.isEmpty() && !hashes.fullSha256.isEmpty()
+                            && !full.equals(hashes.fullSha256) && !sameAudio;
+                }
+            }
+            boolean unverifiableBinding = false;
+            if (!hadPrior) try (Cursor bound = db.rawQuery("SELECT 1 FROM identities WHERE uri=? LIMIT 1", new String[]{uri})) {
+                unverifiableBinding = bound.moveToFirst();
+            }
+            if (replaced || unverifiableBinding) {
+                // Only current-file associations are detached. download_history retains
+                // the original successful delivery regardless of replacement or deletion.
+                // A previously forgotten file has no old hash evidence left to prove its binding.
+                db.delete("identities", "uri=?", new String[]{uri});
+                changedSongs = db.delete("songs", "source='local' AND local_uri=?", new String[]{uri}) > 0;
+                db.execSQL("UPDATE songs SET status=CASE WHEN status IN ('downloaded','duplicate','existing') THEN 'new' ELSE status END,"
+                                + "local_uri='',downloaded_at=0,duplicate_of='',duplicate_kind='',duplicate_reason='',error='' WHERE local_uri=?",
+                        new Object[]{uri});
+                changedSongs = true;
+            }
+            ContentValues v = new ContentValues(); v.put("uri", uri); v.put("tree_uri", tree); v.put("name", name); v.put("size", size); v.put("modified", modified);
+            v.put("full_hash", hashes.fullSha256); v.put("audio_hash", hashes.audioSha256); v.put("md5", hashes.md5);
+            if (db.insertWithOnConflict("files", null, v, SQLiteDatabase.CONFLICT_REPLACE) < 0)
+                throw new android.database.sqlite.SQLiteException("Could not record current file evidence");
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        if (changedSongs) songsChanged();
     }
     public synchronized void recordExisting(String uri, String name, AudioHasher.Hashes hashes) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM songs WHERE local_uri=? LIMIT 1", new String[]{uri})) { if (c.moveToFirst()) return; }
@@ -244,17 +1364,61 @@ public final class Store extends SQLiteOpenHelper {
         ContentValues v = new ContentValues(); v.put("status", "existing"); v.put("local_uri", uri); v.put("downloaded_at", System.currentTimeMillis());
         getWritableDatabase().update("songs", v, "id=?", new String[]{song.id});
     }
+    public synchronized void updateExistingMetadata(String uri, AudioMetadata.Value metadata) {
+        Song song = savedMetadata(uri);
+        if (song == null || !"local".equals(song.source)) return;
+        if (!metadata.title.isEmpty()) song.title = metadata.title;
+        if (!metadata.artist.isEmpty()) song.artist = metadata.artist;
+        if (!metadata.album.isEmpty()) song.album = metadata.album;
+        if (!metadata.albumArtist.isEmpty()) song.albumArtist = metadata.albumArtist;
+        if (metadata.durationMs > 0) song.durationMs = metadata.durationMs;
+        ContentValues values = new ContentValues(); values.put("json", song.toJson().toString());
+        if (getWritableDatabase().update("songs", values, "id=?", new String[]{song.id}) > 0) songsChanged();
+    }
     public synchronized void complete(Song song, String uri, boolean duplicate) {
+        complete(song, uri, duplicate, duplicate ? "exact" : "", "");
+    }
+    public synchronized void complete(Song song, String uri, boolean duplicate, String kind, String reason) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
+        boolean resolvedFailure = false, resolvedDuplicate = false, resolvedFilter = false;
         try {
-            ContentValues v = new ContentValues(); v.put("status", duplicate ? "duplicate" : "downloaded"); v.put("local_uri", uri); v.put("error", ""); v.put("downloaded_at", System.currentTimeMillis());
+            boolean preserveSaved = false;
+            if (duplicate) try (Cursor prior = db.rawQuery("SELECT status,local_uri FROM songs WHERE id=?", new String[]{song.id})) {
+                preserveSaved = prior.moveToFirst() && savedStatus(prior.getString(0)) && uri.equals(prior.getString(1));
+            }
+            long completedAt = System.currentTimeMillis();
+            ContentValues v = new ContentValues(); v.put("status", duplicate ? "duplicate" : "downloaded"); v.put("local_uri", uri); v.put("error", ""); v.put("downloaded_at", completedAt);
+            v.put("library_visible", 1);
+            v.put("duplicate_of", duplicate ? uri : ""); v.put("duplicate_kind", duplicate ? kind : ""); v.put("duplicate_reason", duplicate ? reason : "");
             v.put("json", song.toJson().toString());
-            db.update("songs", v, "id=?", new String[]{song.id});
+            if (!duplicate) v.put("technical_failures", 0);
+            if (!preserveSaved) db.update("songs", v, "id=?", new String[]{song.id});
+            // Only a completed app save creates successful-delivery history. Local
+            // indexing and skipped duplicates (including history refs) never do.
+            if (!duplicate) insertDownloadedHistory(db, song, uri, completedAt, false);
+            ContentValues resolved = new ContentValues(); resolved.put("resolution", duplicate ? "existing" : "downloaded");
+            resolved.put("retry_uri", uri);
+            resolvedFailure = db.update("failure_events", resolved, "song_id=? AND resolution='failed'", new String[]{song.id}) > 0;
+            resolvedFilter = db.update("filtered_events", resolved, "song_id=? AND resolution='blocked'", new String[]{song.id}) > 0;
+            if (!duplicate) resolvedDuplicate = db.update("duplicate_events", resolved, "song_id=? AND resolution='skipped'", new String[]{song.id}) > 0;
             for (String identity : new String[]{"id:" + song.id, remoteIdentity(song)}) {
                 ContentValues i = new ContentValues(); i.put("identity", identity); i.put("song_id", song.id); i.put("uri", uri);
                 db.insertWithOnConflict("identities", null, i, SQLiteDatabase.CONFLICT_REPLACE);
             }
             db.delete("pending", "song_id=?", new String[]{song.id}); db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        songsChanged();
+        if (resolvedFailure) failureChanged();
+        if (resolvedDuplicate) duplicateChanged();
+        if (resolvedFilter) filteredChanged();
+    }
+    /** Switching to content-only must allow a user to reconsider previous metadata-only decisions. */
+    public synchronized void reconsiderMetadataDuplicates() {
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
+        try {
+            db.execSQL("DELETE FROM identities WHERE song_id IN (SELECT id FROM songs WHERE status='duplicate' AND duplicate_kind='metadata')");
+            db.execSQL("UPDATE songs SET status='new',local_uri='',error='',downloaded_at=0,duplicate_of='',duplicate_kind='',duplicate_reason='' WHERE status='duplicate' AND duplicate_kind='metadata'");
+            db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         songsChanged();
     }

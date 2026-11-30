@@ -23,20 +23,20 @@ public final class AudioHasher {
     }
     public static Hashes hash(FileChannel channel, BooleanSupplier cancelled) throws Exception {
         long length = channel.size();
-        if (length < 16) throw new IOException("הקובץ ריק או אינו קובץ שמע תקין");
+        if (length < 16) throw malformed("הקובץ ריק או אינו קובץ שמע תקין");
         byte[] first = readAt(channel, 0, (int)Math.min(32, length));
         long start = 0, end = length;
         boolean mp3 = false;
         Hashes hashes = new Hashes(); hashes.size = length;
         if (matches(first, 0, "ID3")) {
-            if (first.length < 10 || first[3] < 2 || first[3] > 4) throw new IOException("תג שמע לא תקין");
-            for (int n = 6; n < 10; n++) if ((first[n] & 128) != 0) throw new IOException("גודל תג שמע לא תקין");
+            if (first.length < 10 || first[3] < 2 || first[3] > 4) throw malformed("תג שמע לא תקין");
+            for (int n = 6; n < 10; n++) if ((first[n] & 128) != 0) throw malformed("גודל תג שמע לא תקין");
             start = 10L + ((first[6] & 127L) << 21) + ((first[7] & 127L) << 14) + ((first[8] & 127L) << 7) + (first[9] & 127L);
             if (first[3] == 4 && (first[5] & 16) != 0) start += 10;
-            if (start >= end) throw new IOException("הקובץ מכיל תגיות ללא שמע");
+            if (start >= end) throw malformed("הקובץ מכיל תגיות ללא שמע");
             byte[] probe = readAt(channel, start, (int)Math.min(8192, end - start));
             int offset = mp3Offset(probe);
-            if (offset < 0) throw new IOException("לא נמצא שמע MP3 תקין לאחר התגיות");
+            if (offset < 0) throw malformed("לא נמצא שמע MP3 תקין לאחר התגיות");
             start += offset; mp3 = true;
         } else if (mp3Offset(first) == 0) mp3 = true;
         if (mp3) {
@@ -47,7 +47,7 @@ public final class AudioHasher {
                     byte[] footer = readAt(channel, end - 32, 32);
                     if (matches(footer, 0, "APETAGEX")) {
                         long size = le32(footer, 12);
-                        if (size < 32 || size > end - start) throw new IOException("תג APE לא תקין");
+                        if (size < 32 || size > end - start) throw malformed("תג APE לא תקין");
                         end -= size;
                         if (end - start >= 32 && matches(readAt(channel, end - 32, 8), 0, "APETAGEX")) end -= 32;
                         continue;
@@ -55,7 +55,7 @@ public final class AudioHasher {
                 }
                 break;
             }
-            if (end <= start + 4) throw new IOException("הקובץ אינו מכיל שמע");
+            if (end <= start + 4) throw malformed("הקובץ אינו מכיל שמע");
             verifyMpegFrames(channel, start, end);
             hashes.mime = "audio/mpeg"; hashes.extension = ".mp3";
         } else if (matches(first, 0, "fLaC")) { hashes.mime = "audio/flac"; hashes.extension = ".flac"; }
@@ -63,7 +63,7 @@ public final class AudioHasher {
         else if (matches(first, 0, "RIFF") && matches(first, 8, "WAVE")) { hashes.mime = "audio/wav"; hashes.extension = ".wav"; }
         else if (matches(first, 4, "ftyp")) { hashes.mime = "audio/mp4"; hashes.extension = ".m4a"; }
         else if (first.length > 2 && (first[0] & 255) == 255 && (first[1] & 246) == 240) { hashes.mime = "audio/aac"; hashes.extension = ".aac"; }
-        else throw new IOException("השרת החזיר קובץ שאינו שמע נתמך; ייתכן שנדרש אישור גישה");
+        else throw malformed("השרת החזיר קובץ שאינו שמע נתמך; ייתכן שנדרש אישור גישה");
 
         MessageDigest full = MessageDigest.getInstance("SHA-256"), md5 = MessageDigest.getInstance("MD5");
         MessageDigest audio = MessageDigest.getInstance("SHA-256");
@@ -78,7 +78,7 @@ public final class AudioHasher {
             }
             offset += n; buffer.clear();
         }
-        if (offset != length) throw new IOException("גודל הקובץ השתנה בזמן הבדיקה");
+        if (offset != length) throw malformed("גודל הקובץ השתנה בזמן הבדיקה");
         hashes.fullSha256 = hex(full.digest()); hashes.md5 = hex(md5.digest());
         hashes.audioSha256 = mp3 ? hex(audio.digest()) : "";
         return hashes;
@@ -103,11 +103,11 @@ public final class AudioHasher {
     }
     private static void verifyMpegFrames(FileChannel channel, long start, long end) throws IOException {
         byte[] first = readAt(channel, start, 4); int frame = frameLength(first);
-        if (frame <= 4 || start + frame + 4 > end) throw new IOException("קובץ MP3 קטוע");
+        if (frame <= 4 || start + frame + 4 > end) throw malformed("קובץ MP3 קטוע");
         byte[] second = readAt(channel, start + frame, 4); int secondLength = frameLength(second);
         if (secondLength <= 4 || start + frame + secondLength > end
                 || (first[1] & 30) != (second[1] & 30) || (first[2] & 12) != (second[2] & 12))
-            throw new IOException("מסגרות השמע בקובץ אינן תקינות");
+            throw malformed("מסגרות השמע בקובץ אינן תקינות");
     }
     private static int frameLength(byte[] header) {
         if (mp3Offset(header) != 0) return -1;
@@ -128,8 +128,11 @@ public final class AudioHasher {
     }
     private static byte[] readAt(FileChannel c, long offset, int count) throws IOException {
         ByteBuffer b = ByteBuffer.allocate(count); c.position(offset);
-        while (b.hasRemaining()) { int n = c.read(b); if (n < 0) throw new IOException("קובץ שמע קטוע"); }
+        while (b.hasRemaining()) { int n = c.read(b); if (n < 0) throw malformed("קובץ שמע קטוע"); }
         return b.array();
+    }
+    private static DownloadFailurePolicy.TechnicalException malformed(String message) {
+        return new DownloadFailurePolicy.TechnicalException("audio_content", message);
     }
     private static boolean matches(byte[] b, int offset, String text) {
         byte[] expected = text.getBytes(StandardCharsets.US_ASCII);

@@ -34,14 +34,16 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://music-updater.local";
     private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103;
-    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "app.js", "brand-logo.png"));
+    private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
+    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "app.js"));
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
     private LocalFolderPicker localPicker;
+    private boolean duplicateRetryDialogOpen;
     private int pendingBrowse;
     @Override protected void onCreate(Bundle state) {
         AppSettings appearance = AppSettings.load(this);
-        setTheme("light".equals(appearance.theme) ? R.style.AppThemeLight : R.style.AppTheme);
+        setTheme(themeResource(appearance.theme));
         super.onCreate(state);
         if (state != null) pendingBrowse = state.getInt("pendingBrowse", 0);
         web = new WebView(this); applyNativeTheme(appearance.theme);
@@ -79,10 +81,13 @@ public final class MainActivity extends Activity {
         });
         setContentView(web); web.loadUrl(ORIGIN + "/index.html");
     }
+    private static int themeResource(String theme) {
+        return "light".equals(theme) ? R.style.AppThemeLight : "dim".equals(theme) ? R.style.AppThemeDim : R.style.AppTheme;
+    }
     private void applyNativeTheme(String theme) {
         boolean light = "light".equals(theme);
-        setTheme(light ? R.style.AppThemeLight : R.style.AppTheme);
-        int background = Color.parseColor(light ? "#F5F6FA" : "#0B1017");
+        setTheme(themeResource(theme));
+        int background = Color.parseColor(light ? "#F5F6FA" : "dim".equals(theme) ? "#405269" : "#0B1017");
         getWindow().setStatusBarColor(background); getWindow().setNavigationBarColor(background);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));
         if (web != null) web.setBackgroundColor(background);
@@ -116,11 +121,19 @@ public final class MainActivity extends Activity {
     }
     private final class Bridge {
         @JavascriptInterface public String snapshot() { return buildSnapshot().toString(); }
-        @JavascriptInterface public String snapshotWithQueries(String catalogQuery, String libraryQuery) {
-            return buildSnapshot(searchQuery(catalogQuery), searchQuery(libraryQuery)).toString();
+        @JavascriptInterface public String snapshotWithQueries(String catalogQuery, String libraryQuery, String catalogFilter) {
+            return buildSnapshot(searchQuery(catalogQuery), searchQuery(libraryQuery), catalogFilter).toString();
+        }
+        @JavascriptInterface public String snapshotWithAllQueries(String catalogQuery, String libraryQuery, String catalogFilter, String logQuery) {
+            return buildSnapshot(searchQuery(catalogQuery), searchQuery(libraryQuery), catalogFilter, searchQuery(logQuery)).toString();
         }
         @JavascriptInterface public void command(String action, String payload) {
-            if (destroyed || action == null || payload == null || payload.length() > 32000) return;
+            if (destroyed || action == null || payload == null) return;
+            int limit = ("downloadSelected".equals(action) || "downloadSearchSelected".equals(action)) ? DownloadSelection.MAX_PAYLOAD_CHARS
+                    : "saveSettings".equals(action) ? 110000 : 32000;
+            if (payload.length() > limit) {
+                message("הבקשה גדולה מדי. אפשר לצמצם את הבחירה ולנסות שוב", true); return;
+            }
             commands.execute(() -> {
                 try { execute(action, new JSONObject(payload)); }
                 catch (Exception e) { message(SyncWorker.friendly(e), true); }
@@ -133,18 +146,27 @@ public final class MainActivity extends Activity {
         return query.length() > 256 ? query.substring(0, 256) : query;
     }
     private JSONObject buildSnapshot() {
-        return buildSnapshot("", "");
+        return buildSnapshot("", "", "all");
     }
-    private JSONObject buildSnapshot(String catalogQuery, String libraryQuery) {
+    private JSONObject buildSnapshot(String catalogQuery, String libraryQuery, String catalogFilter) {
+        return buildSnapshot(catalogQuery, libraryQuery, catalogFilter, "");
+    }
+    private JSONObject buildSnapshot(String catalogQuery, String libraryQuery, String catalogFilter, String logQuery) {
+        long sequence = SNAPSHOT_SEQUENCE.incrementAndGet();
         JSONObject out = new JSONObject();
         try {
+            out.put("snapshotSequence", sequence);
             AppSettings settings = AppSettings.load(this); Store store = Store.get(this);
             JSONObject sync = new JSONObject(store.readState("sync", "{}"));
             sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
                     .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
             out.put("schedulerError", store.readState("schedulerError", ""));
-            Store.SongPage catalog = store.songPage(false, settings, catalogQuery);
+            Store.SongPage catalog = store.songPage(false, settings, catalogQuery, catalogFilter);
             Store.SongPage history = store.songPage(true, settings, libraryQuery);
+            Store.SongPage search = store.searchPage(settings);
+            DuplicateLog.Page duplicates = store.duplicateLogPage(settings, logQuery);
+            FailureLog.Page failures = store.failureLogPage(settings, logQuery);
+            FilteredLog.Page filtered = store.filteredLogPage(settings, logQuery);
             out.put("settings", settings.toJson()).put("sync", sync)
                     .put("folderExamples", Storage.folderExamples(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
                     .put("platform", new JSONObject().put("gesher", RuntimePlatform.isGesher()))
@@ -153,12 +175,30 @@ public final class MainActivity extends Activity {
                             .put("pcVolumesAvailable", !SharedMusicDirectory.pcRoots(this).isEmpty())
                             .put("sharedFoldersAvailable", !SharedMusicDirectory.sharedRoots(this).isEmpty()))
                     .put("stats", new JSONObject().put("todayBytes", store.todayBytes()).put("dailyLimitBytes", settings.limitBytes())
-                            .put("downloadedCount", store.count("downloaded") + store.count("existing")).put("duplicateCount", store.count("duplicate")))
+                            .put("downloadedCount", store.visibleLibrarySavedCount()).put("duplicateCount", store.count("duplicate")))
                     .put("songs", catalog.rows).put("history", history.rows)
                     .put("catalogInfo", catalog.info).put("historyInfo", history.info)
-                    .put("sources", new JSONArray(store.readState("sources", "[]"))).put("version", "1.0.3");
+                    .put("searchSongs", search.rows).put("searchInfo", search.info).put("searchSources", store.searchSourceStates())
+                    .put("searchCompletionEvents", store.searchCompletionEvents())
+                    .put("duplicateReview", DuplicateReview.snapshot())
+                    .put("duplicateLog", duplicates.rows).put("duplicateLogInfo", duplicates.info)
+                    .put("failureLog", failures.rows).put("failureLogInfo", failures.info)
+                    .put("filteredLog", filtered.rows).put("filteredLogInfo", filtered.info)
+                    .put("selectionCompletedIds", selectionCompletedIds(store, "selectedDownloads"))
+                    .put("searchCompletedIds", selectionCompletedIds(store, "searchSelectedDownloads"))
+                    .put("selectionLimit", DownloadSelection.MAX_IDS)
+                    .put("sources", store.sourceStates(settings)).put("version", "1.0.4");
         } catch (Exception ignored) { }
         return out;
+    }
+    private org.json.JSONArray selectionCompletedIds(Store store, String key) {
+        try {
+            String saved = store.readState(key, "[]");
+            if (saved.length() > DownloadSelection.MAX_PAYLOAD_CHARS) return new org.json.JSONArray();
+            org.json.JSONArray ids = new org.json.JSONArray(saved);
+            if (ids.length() == 0) return ids;
+            return new org.json.JSONArray(store.completedSelectionIds(DownloadSelection.parse(new JSONObject().put("ids", ids))));
+        } catch (Exception invalidSelection) { return new org.json.JSONArray(); }
     }
     private void publish() {
         if (destroyed) return;
@@ -188,8 +228,12 @@ public final class MainActivity extends Activity {
                     if (interrupted) Scheduler.stop(this);
                     synchronized (store) {
                         settings.save(this);
-                        if (!previous.driveFolderUrl.equals(settings.driveFolderUrl)
-                                || previous.driveRecursive != settings.driveRecursive) store.invalidateDriveCatalog();
+                        if (!settings.sameDriveConfiguration(previous)) store.invalidateDriveCatalog();
+                        if (!previous.duplicateMode.equals(settings.duplicateMode) && "content".equals(settings.duplicateMode))
+                            store.reconsiderMetadataDuplicates();
+                        // A previous refresh summary belongs to its previous range/source settings.
+                        if (updateChanged && !interrupted) store.state("sync", new JSONObject()
+                                .put("phase", "idle").put("message", "").put("running", false).toString());
                     }
                 }
                 runOnUiThread(() -> applyNativeTheme(settings.theme));
@@ -205,7 +249,7 @@ public final class MainActivity extends Activity {
             case "requestStorageAccess": runOnUiThread(() -> requestStorageAccess(0)); break;
             case "previewTheme": {
                 String theme = payload.optString("theme");
-                if (!theme.equals("dark") && !theme.equals("light")) throw new IllegalArgumentException("צריך לבחור תצוגה כהה או בהירה");
+                if (!theme.equals("dark") && !theme.equals("dim") && !theme.equals("light")) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, ביניים או בהירה");
                 runOnUiThread(() -> applyNativeTheme(theme)); break;
             }
             case "useAppFolder": runOnUiThread(this::showManagedFolderChoice); break;
@@ -217,7 +261,31 @@ public final class MainActivity extends Activity {
                 if (!blocked.isEmpty()) throw new IllegalArgumentException(blocked);
                 enqueue("download", id); break;
             }
+            case "downloadSelected": enqueueSelected(DownloadSelection.parse(payload)); break;
+            case "searchSongs": enqueue("search", SongSearch.parseRequest(payload)); break;
+            case "downloadSearchSelected": {
+                String query = payload.has("requestKey") ? SongSearch.validateRequestKey(payload.optString("requestKey", ""))
+                        : SongSearch.parseRequest(payload);
+                if (!query.equals(store.searchQuery()))
+                    throw new IllegalArgumentException("תוצאות החיפוש השתנו. צריך לבחור שוב את השירים מהרשימה הנוכחית");
+                enqueueSelected(DownloadSelection.parse(payload), true, query); break;
+            }
+            case "resolveDuplicate": {
+                if (!DuplicateReview.resolve(payload.optString("token"), payload.optString("decision")))
+                    throw new IllegalArgumentException("הבקשה הזאת כבר נסגרה. אפשר לבדוק את המצב המעודכן במסך");
+                publish(); break;
+            }
+            case "retryDuplicate": {
+                long id = eventId(payload); DuplicateLog event = store.duplicateEvent(id);
+                if (event == null) throw new IllegalArgumentException("הרשומה הזאת כבר לא נמצאת ביומן");
+                String blocked = event.retryBlockedReason(AppSettings.load(this));
+                if (!blocked.isEmpty()) throw new IllegalArgumentException(blocked);
+                runOnUiThread(() -> showDuplicateRetryChoice(event)); break;
+            }
+            case "retryFailure": enqueueJournalRetry(eventId(payload), "failure"); break;
+            case "retryFiltered": enqueueJournalRetry(eventId(payload), "filtered"); break;
             case "indexFolder": enqueue("index", ""); break;
+            case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
             case "stop": Scheduler.stop(this); message("עוצר את העדכון…", false); publish(); break;
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);
@@ -245,17 +313,115 @@ public final class MainActivity extends Activity {
             default: throw new IllegalArgumentException("פעולה לא מוכרת");
         }
     }
+    private void showLibraryResetChoice() {
+        if (destroyed || isFinishing()) return;
+        if (App.running || ManualUpdateService.isRequested()) {
+            message("אפשר לאפס את הרשימה אחרי שהעדכון יסתיים או ייעצר", true); return;
+        }
+        new AlertDialog.Builder(this).setTitle("לאפס את רשימת הספרייה?")
+                .setMessage("הרשימה תתרוקן. קובצי המוזיקה יישארו בתיקיות שלהם, ומניעת הכפילויות תמשיך לפעול. אפשר להציג את הקבצים שוב בלחיצה על סריקת התיקייה.")
+                .setNegativeButton("ביטול", null)
+                .setPositiveButton("איפוס הרשימה", (dialog, which) -> commands.execute(() -> {
+                    if (!App.SYNC_LOCK.tryLock()) {
+                        message("אפשר לאפס את הרשימה אחרי שהעדכון יסתיים או ייעצר", true); return;
+                    }
+                    try {
+                        if (App.running || ManualUpdateService.isRequested()) {
+                            message("אפשר לאפס את הרשימה אחרי שהעדכון יסתיים או ייעצר", true); return;
+                        }
+                        Store.get(this).clearLibraryListing(); publish(); message("רשימת הספרייה אופסה", false);
+                    } catch (Exception error) { message(SyncWorker.friendly(error), true); }
+                    finally { App.SYNC_LOCK.unlock(); }
+                })).show();
+    }
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
-        if (!mode.equals("refresh") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
+        if (!mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) { message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return; }
         if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.driveEnabled) throw new IllegalArgumentException("צריך להפעיל לפחות מקור אחד במסך המקורות");
+        requestUpdateNotifications();
+        Scheduler.enqueue(this, mode, id); publish();
+    }
+    private void enqueueSelected(java.util.List<String> ids) throws Exception {
+        enqueueSelected(ids, false, "");
+    }
+    private void enqueueSelected(java.util.List<String> ids, boolean fromSearch, String requestKey) throws Exception {
+        AppSettings settings = AppSettings.load(this); Store store = Store.get(this);
+        if (settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
+        if (App.running || ManualUpdateService.isRequested()) {
+            message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return;
+        }
+        if ((fromSearch ? store.searchReviewCandidates(settings, ids) : store.selectedCandidates(settings, ids)).isEmpty())
+            throw new IllegalArgumentException(fromSearch
+                    ? "השירים שבחרת אינם זמינים כרגע להורדה. אפשר לחפש שוב ולבדוק את המקורות"
+                    : "השירים שבחרת כבר נשמרו או שאינם זמינים כרגע להורדה. אפשר לרענן את הרשימה ולבחור שוב");
+        requestUpdateNotifications();
+        if (fromSearch) Scheduler.enqueueSearchSelected(this, ids, requestKey);
+        else Scheduler.enqueueSelected(this, ids);
+        store.state(fromSearch ? "searchSelectedDownloads" : "selectedDownloads", new org.json.JSONArray(ids).toString());
+        publish();
+    }
+    private static long eventId(JSONObject payload) {
+        Object value = payload.opt("eventId");
+        if (!(value instanceof Number)) throw new IllegalArgumentException("צריך לבחור רשומה מתוך היומן");
+        long id = ((Number)value).longValue();
+        if (id <= 0 || ((Number)value).doubleValue() != (double)id)
+            throw new IllegalArgumentException("צריך לבחור רשומה מתוך היומן");
+        return id;
+    }
+    private void showDuplicateRetryChoice(DuplicateLog event) {
+        if (destroyed || isFinishing() || duplicateRetryDialogOpen) return;
+        if (App.running || ManualUpdateService.isRequested()) {
+            message("אפשר להוריד מהיומן אחרי שהעדכון הפעיל יסתיים או ייעצר", true); return;
+        }
+        duplicateRetryDialogOpen = true;
+        boolean historical = event.existingUri.startsWith("history:");
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("להוריד את השיר בכל זאת?")
+                .setMessage(event.song.title + (historical
+                        ? "\n\nהאפליקציה דילגה עליו בגלל התאמה להורדה קודמת:\n"
+                        : "\n\nהאפליקציה דילגה עליו בגלל התאמה לקובץ שנמצא בבדיקה:\n") + event.existingName
+                        + "\n\nהבחירה הזאת תאשר הורדה נוספת של השיר הזה בלבד. קבצים קיימים לא יידרסו.")
+                .setNegativeButton("ביטול", null)
+                .setPositiveButton("הורדה בכל זאת", (view, which) -> commands.execute(() -> {
+                    try { enqueueJournalRetry(event.id, "duplicate"); }
+                    catch (Exception error) { message(SyncWorker.friendly(error), true); }
+                })).create();
+        dialog.setOnDismissListener(ignored -> duplicateRetryDialogOpen = false);
+        dialog.show();
+    }
+    private void enqueueJournalRetry(long id, String type) throws Exception {
+        Store store = Store.get(this); AppSettings settings = AppSettings.load(this);
+        String blocked;
+        if ("duplicate".equals(type)) {
+            DuplicateLog event = store.duplicateEvent(id);
+            if (event == null) throw new IllegalArgumentException("הרשומה הזאת כבר לא נמצאת ביומן");
+            blocked = event.retryBlockedReason(settings);
+        } else if ("failure".equals(type)) {
+            FailureLog event = store.failureEvent(id);
+            if (event == null) throw new IllegalArgumentException("הרשומה הזאת כבר לא נמצאת ביומן");
+            blocked = event.retryBlockedReason(settings);
+        } else {
+            FilteredLog event = store.filteredEvent(id);
+            if (event == null) throw new IllegalArgumentException("הרשומה הזאת כבר לא נמצאת ביומן");
+            blocked = event.retryBlockedReason(settings);
+        }
+        if (!blocked.isEmpty()) throw new IllegalArgumentException(blocked);
+        if (settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
+        if (App.running || ManualUpdateService.isRequested()) {
+            message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return;
+        }
+        requestUpdateNotifications();
+        if ("duplicate".equals(type)) Scheduler.enqueueDuplicateRetry(this, id);
+        else if ("failure".equals(type)) Scheduler.enqueueFailureRetry(this, id);
+        else Scheduler.enqueueFilteredRetry(this, id);
+        publish();
+    }
+    private void requestUpdateNotifications() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false)) {
             getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply();
             runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION));
         }
-        Scheduler.enqueue(this, mode, id); publish();
     }
     private void pickFolder() {
         if (destroyed || isFinishing()) return;

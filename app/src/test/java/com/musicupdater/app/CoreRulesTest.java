@@ -121,8 +121,8 @@ public class CoreRulesTest {
 
     @Test public void monthFolderUsesLocalMonthAtUtcBoundary() {
         long timestamp = java.time.Instant.parse("2026-11-30T23:30:00Z").toEpochMilli();
-        assertEquals("2026-12", CoreRules.gregorianMonth(timestamp, ZoneId.of("Asia/Jerusalem")));
-        assertEquals("2026-11", CoreRules.gregorianMonth(timestamp, ZoneId.of("UTC")));
+        assertEquals("12-2026", CoreRules.gregorianMonth(timestamp, ZoneId.of("Asia/Jerusalem")));
+        assertEquals("11-2026", CoreRules.gregorianMonth(timestamp, ZoneId.of("UTC")));
     }
 
     @Test public void remainingBudgetNeverBecomesNegativeOrRewardsNegativeUsage() {

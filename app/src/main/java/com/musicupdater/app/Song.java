@@ -8,7 +8,9 @@ public final class Song {
     public String id = "", source = "", title = "", artist = "", album = "";
     public String url = "", mime = "audio/mpeg", driveId = "", resourceKey = "", md5 = "";
     public String revision = "", cover = "", dateKind = "unknown";
-    public long date, size;
+    public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
+    public int parentFolderDepth;
+    public long date, size, durationMs;
 
     public JSONObject toJson() {
         JSONObject value = new JSONObject();
@@ -16,7 +18,10 @@ public final class Song {
             value.put("id", id).put("source", source).put("title", title).put("artist", artist)
                     .put("album", album).put("url", url).put("mime", mime).put("driveId", driveId)
                     .put("resourceKey", resourceKey).put("md5", md5).put("revision", revision)
-                    .put("cover", cover).put("dateKind", dateKind).put("date", date).put("size", size);
+                    .put("cover", cover).put("dateKind", dateKind).put("date", date).put("size", size).put("durationMs", durationMs)
+                    .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
+                    .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
+                    .put("albumArtist", albumArtist);
         } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
         return value;
     }
@@ -32,6 +37,11 @@ public final class Song {
         song.cover = text(value, "cover"); song.dateKind = value.optString("dateKind", "unknown");
         song.date = Math.max(0, value.optLong("date", 0));
         song.size = Math.max(0, value.optLong("size", 0));
+        song.durationMs = Math.max(0, value.optLong("durationMs", 0));
+        song.driveSourceId = text(value, "driveSourceId"); song.driveSourceName = text(value, "driveSourceName");
+        song.parentFolderId = text(value, "parentFolderId"); song.parentFolderName = text(value, "parentFolderName");
+        song.parentFolderDepth = Math.max(0, Math.min(100, value.optInt("parentFolderDepth")));
+        song.albumArtist = text(value, "albumArtist");
         return song;
     }
 

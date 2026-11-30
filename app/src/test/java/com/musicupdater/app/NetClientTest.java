@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLStreamHandler;
@@ -67,27 +68,27 @@ public class NetClientTest {
 
         assertEquals("abcdefg", get(connection, 100));
         assertEquals(7, budget.used);
-        assertEquals(List.of(7, 4, 1), budget.requested);
-        assertEquals(List.of(4, 1, 0), budget.refunds);
+        assertEquals(List.of(7), budget.requested);
+        assertTrue(budget.refunds.isEmpty());
         assertEquals(3, connection.body.readCalls);
         assertEquals(0, connection.body.eofReads);
         assertTrue(connection.body.closed);
         assertTrue(connection.disconnected);
     }
 
-    @Test public void unknownLengthRefundsUnusedReadAndEntireEofReservation() throws Exception {
+    @Test public void unknownLengthKeepsReservationUntilEofAndRefundsRemainderOnce() throws Exception {
         FakeConnection connection = response("https://example.test/unknown", "catalog", -1);
         RecordingBudget budget = budget(40_000);
 
         assertEquals("catalog", get(connection, 100));
         assertEquals(7, connection.body.bytesRead);
         assertEquals(7, budget.used);
-        assertEquals(List.of(16_384, 16_384), budget.reserved);
-        assertEquals(List.of(16_377, 16_384), budget.refunds);
+        assertEquals(List.of(40_000), budget.reserved);
+        assertEquals(List.of(39_993), budget.refunds);
         assertEquals(1, connection.body.eofReads);
     }
 
-    @Test public void failedReadRetainsConservativeOutstandingReservation() throws Exception {
+    @Test public void failedReadRefundsKnownUnusedReservation() throws Exception {
         FakeConnection connection = response("https://example.test/failing", "abcdefghij", -1);
         connection.body.chunkSize = 3;
         connection.body.failAfter = 3;
@@ -95,9 +96,10 @@ public class NetClientTest {
 
         IOException failure = assertThrows(IOException.class, () -> get(connection, 100));
         assertEquals("Synthetic read failure", failure.getMessage());
+        assertTrue(DownloadFailurePolicy.isNetwork(failure)); assertFalse(DownloadFailurePolicy.isTechnical(failure));
         assertEquals(3, connection.body.bytesRead);
-        assertEquals(3 + 16_384, budget.used);
-        assertEquals(List.of(16_381), budget.refunds);
+        assertEquals(3, budget.used);
+        assertEquals(List.of(39_997), budget.refunds);
         assertTrue(connection.body.closed);
         assertTrue(connection.disconnected);
     }
@@ -110,8 +112,8 @@ public class NetClientTest {
         assertTrue(failure.getMessage().contains("המכסה"));
         assertEquals(20_000, connection.body.bytesRead);
         assertEquals(20_000, budget.used);
-        assertEquals(List.of(16_384, 3_616, 0), budget.reserved);
-        assertEquals(2, connection.body.readCalls);
+        assertEquals(List.of(20_000, 0), budget.reserved);
+        assertEquals(1, connection.body.readCalls);
         assertTrue(connection.disconnected);
     }
 
@@ -141,9 +143,10 @@ public class NetClientTest {
 
         IOException failure = assertThrows(IOException.class, () -> get(connection, 100));
         assertEquals("Incomplete catalog response", failure.getMessage());
+        assertTrue(DownloadFailurePolicy.isNetwork(failure)); assertFalse(DownloadFailurePolicy.isTechnical(failure));
         assertEquals(3, budget.used);
-        assertEquals(List.of(8, 5), budget.reserved);
-        assertEquals(List.of(5, 5), budget.refunds);
+        assertEquals(List.of(8), budget.reserved);
+        assertEquals(List.of(5), budget.refunds);
         assertEquals(1, connection.body.eofReads);
         assertTrue(connection.disconnected);
     }
@@ -154,6 +157,7 @@ public class NetClientTest {
 
         IOException failure = assertThrows(IOException.class, () -> get(connection, 5));
         assertEquals("Response exceeds catalog limit", failure.getMessage());
+        assertTrue(DownloadFailurePolicy.isTechnical(failure)); assertEquals("response_size", DownloadFailurePolicy.kind(failure));
         assertFalse(connection.inputOpened);
         assertEquals(0, budget.used);
         assertTrue(connection.disconnected);
@@ -166,8 +170,8 @@ public class NetClientTest {
 
         IOException failure = assertThrows(IOException.class, () -> get(connection, 5));
         assertEquals("Response exceeds catalog limit", failure.getMessage());
-        assertEquals(8, connection.body.bytesRead);
-        assertEquals(8, budget.used);
+        assertEquals(6, connection.body.bytesRead);
+        assertEquals(6, budget.used);
         assertTrue(connection.body.closed);
     }
 
@@ -179,9 +183,26 @@ public class NetClientTest {
         NetClient.HttpFailure failure = assertThrows(NetClient.HttpFailure.class, () -> get(connection, 100));
         assertEquals(403, failure.status);
         assertEquals("HTTP 403", failure.getMessage());
+        assertTrue(DownloadFailurePolicy.isTechnical(failure)); assertFalse(DownloadFailurePolicy.isNetwork(failure));
         assertFalse(connection.inputOpened);
         assertEquals(0, budget.used);
         assertTrue(connection.disconnected);
+    }
+
+    @Test public void transportWrapperPreservesPartialTimeoutAndCancellationByteAccounting() throws Exception {
+        for (InterruptedIOException interrupted : new InterruptedIOException[]{
+                new SocketTimeoutException("partial network timeout"), new InterruptedIOException("partial cancellation")}) {
+            FakeConnection connection = response("https://example.test/partial-" + interrupted.getClass().getSimpleName(), "x".repeat(100), 100);
+            interrupted.bytesTransferred = 19; connection.body.interruptedRead = interrupted;
+            RecordingBudget budget = budget(100);
+            InterruptedIOException failure = assertThrows(InterruptedIOException.class, () -> get(connection, 100));
+            assertSame("The transport boundary must preserve bytesTransferred and exception identity", interrupted, failure);
+            assertEquals(19, connection.body.bytesRead); assertEquals(19, budget.used);
+            assertEquals(List.of(81), budget.refunds);
+            assertEquals(interrupted instanceof SocketTimeoutException, DownloadFailurePolicy.isNetwork(failure));
+            assertFalse(DownloadFailurePolicy.isTechnical(failure));
+            assertTrue(connection.body.closed); assertTrue(connection.disconnected);
+        }
     }
 
     @Test public void redirectKeepsCredentialsOnSameOriginAndStripsThemOnDifferentOrigin() throws Exception {
@@ -340,6 +361,7 @@ public class NetClientTest {
         int position, bytesRead, readCalls, eofReads, chunkSize = Integer.MAX_VALUE, failAfter = Integer.MAX_VALUE;
         boolean closed;
         Runnable afterRead;
+        InterruptedIOException interruptedRead;
         ProbeInput(String content) { data = content.getBytes(StandardCharsets.UTF_8); }
         @Override public int read() throws IOException {
             byte[] one = new byte[1]; return read(one, 0, 1) < 0 ? -1 : one[0] & 255;
@@ -347,6 +369,11 @@ public class NetClientTest {
         @Override public int read(byte[] buffer, int offset, int length) throws IOException {
             readCalls++;
             if (closed) throw new IOException("Closed synthetic body");
+            if (interruptedRead != null) {
+                int count = Math.min(length, Math.min(data.length - position, Math.max(0, interruptedRead.bytesTransferred)));
+                System.arraycopy(data, position, buffer, offset, count); position += count; bytesRead += count;
+                throw interruptedRead;
+            }
             if (position >= failAfter) throw new IOException("Synthetic read failure");
             if (position == data.length) { eofReads++; return -1; }
             if (length == 0) return 0;

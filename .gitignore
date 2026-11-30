@@ -9,6 +9,9 @@ local.properties
 signing.json
 *Signing-Backup.zip
 *.apk
+# Only verified, permanent-signed distribution APKs are intentionally tracked.
+!releases/*/*.apk
 *.aab
 captures/
 .DS_Store
+__pycache__/

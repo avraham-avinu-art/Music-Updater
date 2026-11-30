@@ -255,3 +255,53 @@ On 2026-11-30, actual production static parsers read the public provider catalog
 A bounded HEAD-only check of one dated audio link selected by each production parser also returned HTTP 200 and `audio/mpeg`: Nigun on `nigun.pages.dev` (12,316,256 bytes), and News on `ia801400.us.archive.org` after one validated HTTPS redirect (9,092,487 bytes). No audio GET or audio body read occurred. See [route metadata evidence](verification-1.0.3/live-audio-head-metadata.json).
 
 This is not a claim of full historical coverage or successful live third-party audio downloads. The complete transfer tests use generated audio over real local HTTPS. Physical removable-card hardware, arbitrary Windows cross-drive trees and precise background trigger times remain outside the executed scope. Existing Gesher 0.3.0 same-volume guidance still applies.
+
+
+## Version 1.0.4 — range consistency, duplicate prevention, Drive albums and signed distribution
+
+This version uses a permanent-signed, non-debuggable release APK for the Windows production gate. Previous CI artifacts named `Music-Updater-APK` contained a debug build even though the separately delivered owner APK was permanently signed. Those ambiguous artifact names are removed: `Music-Updater-QA-Debug` is explicitly for Android instrumentation; `Music-Updater-APK` is emitted only after the exact release passes its source fingerprint, size/hash, package/version and signer checks.
+
+The user's reported installation failure after downloading an APK was not reproduced by local verification of the original 1.0.3 owner-delivery bytes. That APK passed official apksigner verification and the unmodified Gesher 0.3.0 verifier using its pinned apksig 8.13.0. It has the permanent certificate, not Android Debug. Re-signing succeeding on the user's computer is consistent with a different distribution artifact, but the user's actual downloaded bytes were not available for comparison. The new gate verifies and installs the exact distributed release bytes on Windows instead of relying on that inference.
+
+### Implemented regression scope
+
+- Real catalog date/source/chip filtering happens before the 1,500-row UI cap. Update counts, per-source and per-Drive-folder summaries, catalog filtering and the automatic queue follow the current range. A fixture reproduces 2,676 undated entries plus dated entries and changes from 30 days to one without re-fetching. The separate Search screen has independent title/artist and date-range requests; its results cannot activate ordinary update candidates.
+- Schema 1→2 migration retains catalog, identities, usage, pending files and state while adding local metadata/acoustic cache, duplicate decision reasons and library visibility. Resetting the library hides its rows/counter while preserving files, hashes, identities and quota; only an explicit scan restores present old entries, while ordinary update indexing keeps the cleared list. Switching to content-only reconsiders metadata-only duplicates.
+- Native metadata and decoded-audio fingerprint checks use synthetic WAV and AAC fixtures, not third-party music. Tests cover persisted/reopened signatures, cross-encoding comparison, distinct recordings, unreliable/short audio, cancellation and invalidating a changed local file. A real Native.command→foreground-service case must suppress a metadata duplicate before any audio request or charged byte.
+- Durable successful-download snapshots are independent of the current file index and the visible Library. They retain source identity, hashes, metadata and available acoustic analysis when a file is moved, deleted or replaced. A current replacement must not inherit stale tags, while the original successful delivery remains recognizable through history. Journal and manual comparison distinguish historical evidence and its original download date; one explicitly approved retry still permits downloading again. Migration can preserve only previously available evidence, and local scans or skipped duplicates do not manufacture successful-download history.
+- Drive supports 20 independent public roots with shared request/folder/item limits and failure isolation. Real storage cases require album separation, artist–album naming, persistent placement of later tracks across months and ordinary single-file behavior when grouping is disabled.
+- The default network restriction is off for a new install; a previously saved true preference remains true. Invalid legacy Drive settings are repaired without losing unrelated settings or making the Settings screen unusable.
+- The local vector brand has no remote image dependency. Select menus are in-page themed controls retaining the actual form values, with keyboard/focus/ARIA and viewport behavior covered by the UI state suite. The appearance card is separate from download controls; dark, light and dim are independent persisted choices. Native screenshots remain separate visual evidence.
+- Monthly previews and saves use `כסלו תשפ״ז` and `11-2026`. Existing folders remain unchanged.
+- Explicit selection validates and freezes up to 5,000 unique opaque IDs, chunks SQLite queries, and never falls back to downloading the whole catalog. Search selections additionally require membership in the current search request. A real bridge/TLS case checks two selected files out of three and zero catalog refreshes; a second checks historical search, a separate search destination, and unchanged automatic date settings.
+- The five-screen interface keeps manual selection in Search and bulk updates on Home. Name/artist search saves under `שירים מחיפוש` with a separate album-location mapping; explicit date search uses the ordinary per-song monthly path and reuses the existing update/album directories. Library rows are compact while action targets remain usable.
+- Source order is persisted and applied to discovery and the ordinary queue. New-first mode polls recent source data between files, retains the older backlog, retires outdated Drive revisions, and reapplies the original date/quota policy. Explicit selected downloads never admit these arrivals. Pure queue and native SQLite regressions cover ordering, fresh arrivals and backlog/date isolation.
+- Manual Search has an explicit, token-bound duplicate comparison. Skip, force, and cancellation are separate outcomes; approval applies to one file only. Journal retries remain singleton actions, and only an explicitly confirmed duplicate retry bypasses duplicate detection. Existing files are not overwritten.
+- The activity journal has distinct duplicate, repeated technical-failure, and title-filter categories. It preserves incoming-song snapshots, original reasons, resolved outcomes and, for duplicates, the matched existing file. Each category retains 5,000 events and searches before its 500-row response cap. Repeated filtered checks do not recreate the same unresolved decision.
+- Technical file/site failures are counted durably and bounded at three before advancing. Transport failures, cancellation, quota and condition/window control do not increment that counter. Explicit retry resets only that song. Native fixtures exercise the real HTTPS/bridge path and later automatic deduplication.
+- User title exclusions are normalized whole words/phrases with no implicit defaults. Automatic queue and catalog counts filter before the UI cap; explicit Search and journal choices may override a title rule for one song. `wordFilteredCount` is separate from date exclusions.
+- Known video alternatives are excluded by source adapters and response MIME checks. The native media validator inspects every track and rejects video even when an audio track is also present, while accepting audio-only M4A. Codec fixtures are generated synthetic media.
+
+### Local checks and native execution
+
+The final local pass includes all journal, manual review, bounded retry, audio-only, title-filter and durable download-history changes. Earlier 217/224/257-case builds were intermediate and are superseded by this complete pass.
+
+| Final local check | Result | Scope |
+| --- | --- | --- |
+| JVM tests | **283 passed**, 24 classes; zero failures, errors or skips | Source parsers, audio alternatives, dates, identity matching, queue ordering, title words, review ownership, quotas and typed retry policy. |
+| UI state tests | **55 passed**; zero failures or skips | Shipped JavaScript, five screens, selected-search membership/routing, three journals, explicit duplicate decisions, historical comparison, settings races, themes, menus and title words. |
+| Debug lint and assembly | **Passed**, zero errors; 18 warnings | Debug, Android instrumentation and separate compatibility APKs assembled. Warnings include dependency-update notices and existing platform/storage/bridge/resource advisories. |
+| Release lint and assembly | **Passed**, zero errors; 19 warnings | Optimized release signed with the original permanent certificate. The extra release advisory concerns configured user certificate support. |
+| QA packaging boundary | **Passed** | Disposable local TLS credentials and fixture classes occur only in instrumentation/compatibility packages, not production debug or release assets. |
+| Signed artifact verification | **Passed** | Official apksigner verification, non-debuggable package/version, original certificate, exact APK hash/size and production-source fingerprint. |
+
+The queued native gates require **83 applicable checks on API30** and **18 on API35**, plus the Windows Gesher job using the exact permanent-signed release APK. They include generated audio over real local TLS, Android media codecs, SQLite, system permission/picker interaction, historical duplicate prevention after deletion, and an explicitly approved re-download. Those counts describe required gates until execution results are recorded below; compilation and the local JVM suite do not substitute for device execution.
+
+### Version 1.0.4 signed artifact
+
+- Package `com.musicupdater.app`, version `1.0.4`, version code `5`, non-debuggable; APK Signature Scheme v2 verified.
+- File: `releases/1.0.4/Music-Updater-1.0.4.apk`, **525,838 bytes**.
+- APK SHA-256: `7a3e8e39cff5656afd983ca9d7be6b23ef568ec7e2bf913e8d39a869e9774364`.
+- Permanent signing certificate SHA-256: `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4`.
+- Production source fingerprint: `5e111c897ec403e3ae7f805d3a5d18593b86557a2a0f67f72ea8845247d1aa60`, 70 files, `sha256-path-nul-sha256-v1`.
+- Machine-readable checks: [manifest](../releases/manifest.json) and [verification](../releases/1.0.4/verification.json). Later documentation-only edits do not alter the artifact or its production source fingerprint.

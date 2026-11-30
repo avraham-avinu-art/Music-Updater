@@ -11,9 +11,9 @@ const html = fs.readFileSync(path.join(assets, "index.html"), "utf8");
 const script = fs.readFileSync(path.join(assets, "app.js"), "utf8");
 const copy = value => JSON.parse(JSON.stringify(value));
 
-function application(queryReply) {
-  const elements = [], handlers = new Map(), timers = new Map();
-  const commands = [], queries = [];
+function application(queryReply, options = {}) {
+  const elements = [], handlers = new Map(), windowHandlers = new Map(), timers = new Map();
+  const commands = [], queries = [], journalQueries = [];
   let timerId = 0;
   function matches(element, selector) {
     const attr = selector.match(/^(?:([\w-]+))?\[([\w-]+)(?:="([^"]*)")?\]$/);
@@ -26,14 +26,28 @@ function application(queryReply) {
     if (!elements.includes(element)) elements.push(element);
     return element;
   }
+  function unregister(element) {
+    element.childNodes.forEach(unregister);
+    const index = elements.indexOf(element);
+    if (index !== -1) elements.splice(index, 1);
+  }
+  function attributes(markup) {
+    const attrs = {};
+    for (const attr of markup.matchAll(/([\w-]+)(?:\s*=\s*"([^"]*)")?/g)) {
+      attrs[attr[1]] = (attr[2] || "").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+        .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    }
+    return attrs;
+  }
   class Element {
     constructor(tagName, attrs = {}) {
       this.tagName = tagName; this.attrs = attrs; this.dataset = {};
       this.classes = new Set((attrs.class || "").split(/\s+/).filter(Boolean));
       this.listeners = new Map(); this.children = new Map(); this.childNodes = [];
       this.type = attrs.type || ""; this.min = attrs.min || ""; this.max = attrs.max || "";
-      this.value = attrs.value || ""; this.checked = false; this.hidden = Object.hasOwn(attrs, "hidden");
+      this.value = attrs.value || ""; this.checked = Object.hasOwn(attrs, "checked"); this.disabled = Object.hasOwn(attrs, "disabled"); this.hidden = Object.hasOwn(attrs, "hidden");
       this.textContent = ""; this.innerHTML = ""; this.style = {};
+      this.scrollTop = 0;
       for (const [key, value] of Object.entries(attrs)) {
         if (key.startsWith("data-")) this.dataset[key.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = value;
       }
@@ -54,7 +68,22 @@ function application(queryReply) {
     set className(value) { this.classes = new Set(value.split(/\s+/)); }
     get value() { return this._value; }
     set value(value) { this._value = String(value); }
-    get scrollHeight() { return this.childNodes.length === 2 ? 3 : 0; }
+    get innerHTML() { return this._html; }
+    set innerHTML(value) {
+      this._html = String(value);
+      while (this.firstChild) this.removeChild(this.firstChild);
+      // Only interactive nodes emitted by the shipped row renderer are needed.
+      // This remains a state/event fixture, with no claim to browser layout.
+      for (const tag of this._html.matchAll(/<(input|button)\b([^<>]*?)>/g)) {
+        if (!/data-(?:catalog-select|search-select|song-action|log-event)=/.test(tag[2])) continue;
+        this.appendChild(new Element(tag[1], attributes(tag[2])));
+      }
+    }
+    get scrollHeight() { return this.classes.has("select-menu") ? this.childNodes.length * 54 + 12 : this.childNodes.length === 2 ? 3 : 0; }
+    get clientHeight() { return Math.min(this.scrollHeight, parseFloat(this.style.maxHeight) || 360); }
+    get offsetTop() { return this.parentNode ? this.parentNode.childNodes.indexOf(this) * 54 + 6 : 0; }
+    get offsetHeight() { return 48; }
+    get firstChild() { return this.childNodes[0] || null; }
     setAttribute(name, value) { this.attrs[name] = String(value); }
     getAttribute(name) { return this.attrs[name] ?? null; }
     removeAttribute(name) { delete this.attrs[name]; }
@@ -62,27 +91,53 @@ function application(queryReply) {
       if (!this.listeners.has(name)) this.listeners.set(name, []);
       this.listeners.get(name).push(callback);
     }
-    dispatch(name) {
-      const event = {target: this, preventDefault() {}};
+    dispatch(name, details = {}) {
+      const event = {...details, type: name, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }};
       for (const handler of this.listeners.get(name) || []) handler(event);
-      if (name === "click") for (const handler of handlers.get(name) || []) handler(event);
+      for (const handler of handlers.get(name) || []) handler(event);
+      return event;
     }
-    closest(selector) { return matches(this, selector) ? this : null; }
+    dispatchEvent(event) { this.dispatch(event.type, event); return true; }
+    contains(element) { return element === this || this.childNodes.some(child => child.contains(element)); }
+    closest(selector) { return matches(this, selector) ? this : this.parentNode ? this.parentNode.closest(selector) : null; }
     querySelector(selector) {
+      function find(node) {
+        for (const child of node.childNodes) {
+          if (matches(child, selector)) return child;
+          const nested = find(child); if (nested) return nested;
+        }
+        return null;
+      }
+      const real = find(this); if (real) return real;
       if (!this.children.has(selector)) this.children.set(selector, new Element(selector));
       return this.children.get(selector);
     }
-    appendChild(child) { this.childNodes.push(child); return register(child); }
-    removeChild(child) { this.childNodes = this.childNodes.filter(value => value !== child); }
+    appendChild(child) { child.parentNode = this; this.childNodes.push(child); return register(child); }
+    removeChild(child) { this.childNodes = this.childNodes.filter(value => value !== child); unregister(child); }
     insertAdjacentElement(_, child) { return register(child); }
-    focus() {}
+    focus() { document.activeElement = this; this.dispatch("focusin"); }
+    getBoundingClientRect() {
+      if (this.bounds) return this.bounds;
+      if (this.classes.has("bottom-nav")) return {left: 0, right: window.innerWidth, top: window.innerHeight - 80, bottom: window.innerHeight, width: window.innerWidth, height: 80};
+      return {left: 22, right: window.innerWidth - 22, top: 240, bottom: 288, width: window.innerWidth - 44, height: 48};
+    }
     showModal() { this.open = true; }
     close() { this.open = false; }
   }
-  for (const tag of html.matchAll(/<([a-z][\w-]*)\b([^<>]*?)>/g)) {
-    const attrs = {};
-    for (const attr of tag[2].matchAll(/([\w-]+)(?:\s*=\s*"([^"]*)")?/g)) attrs[attr[1]] = attr[2] || "";
-    register(new Element(tag[1], attrs));
+  const parents = [], voidTags = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+  for (const tag of html.matchAll(/<(\/?)([a-z][\w-]*)\b([^<>]*?)>/g)) {
+    if (tag[1]) { if (parents.at(-1)?.tagName === tag[2]) parents.pop(); continue; }
+    const node = register(new Element(tag[2], attributes(tag[3])));
+    if (parents.length) parents.at(-1).appendChild(node);
+    if (!voidTags.has(tag[2]) && !/\/\s*$/.test(tag[3])) parents.push(node);
+  }
+  for (const block of html.matchAll(/<select\b([^>]*)>([\s\S]*?)<\/select\s*>/g)) {
+    const id = block[1].match(/\bid="([^"]+)"/)[1];
+    const select = elements.find(element => element.id === id);
+    select.options = [...block[2].matchAll(/<option\b([^>]*)>([\s\S]*?)<\/option>/g)].map(option => ({
+      value: option[1].match(/\bvalue="([^"]*)"/)[1], textContent: option[2].trim(), disabled: /\bdisabled\b/.test(option[1]),
+    }));
+    select.value = select.options[0].value;
   }
   const document = {
     hidden: false,
@@ -90,6 +145,7 @@ function application(queryReply) {
     querySelector: selector => elements.find(element => matches(element, selector)) || null,
     querySelectorAll: selector => elements.filter(element => matches(element, selector)),
     createElement: tag => new Element(tag),
+    createEvent: () => ({initEvent(type) { this.type = type; }}),
     addEventListener: (name, callback) => {
       if (!handlers.has(name)) handlers.set(name, []);
       handlers.get(name).push(callback);
@@ -102,33 +158,96 @@ function application(queryReply) {
     stats: {}, sync: {}, songs: [], history: [], sources: [], folderExamples: {},
     catalogInfo: {query: "", total: 0, returned: 0, truncated: false},
     historyInfo: {query: "", total: 0, returned: 0, truncated: false},
+    searchCompletionEvents: [], duplicateReview: null,
+    duplicateLog: [], duplicateLogInfo: {query: "", total: 0, returned: 0, truncated: false},
+    failureLog: [], failureLogInfo: {query: "", total: 0, returned: 0, truncated: false},
+    filteredLog: [], filteredLogInfo: {query: "", total: 0, returned: 0, truncated: false},
   };
   const window = {
-    scrollY: 0, scrollTo() {}, confirm: () => true,
+    scrollY: 0, innerWidth: 360, innerHeight: 640,
+    scrollTo(_x, y) { window.scrollY = y; }, confirm: () => true,
+    addEventListener(name, callback) {
+      if (!windowHandlers.has(name)) windowHandlers.set(name, []);
+      windowHandlers.get(name).push(callback);
+    },
     Native: {
       command: (action, payload) => commands.push({action, payload: JSON.parse(payload)}),
       snapshot: () => JSON.stringify(snapshot),
-      snapshotWithQueries: (catalogQuery, libraryQuery) => {
-        queries.push([catalogQuery, libraryQuery]);
+      snapshotWithQueries: (catalogQuery, libraryQuery, catalogFilter) => {
+        queries.push([catalogQuery, libraryQuery, catalogFilter]);
         return JSON.stringify({...copy(snapshot),
-          catalogInfo: {...snapshot.catalogInfo, query: catalogQuery},
+          catalogInfo: {...snapshot.catalogInfo, query: catalogQuery, filter: catalogFilter},
           historyInfo: {...snapshot.historyInfo, query: libraryQuery},
-          ...(queryReply ? queryReply(catalogQuery, libraryQuery) : {}),
+          ...(queryReply ? queryReply(catalogQuery, libraryQuery, catalogFilter) : {}),
+        });
+      },
+      snapshotWithAllQueries: (catalogQuery, libraryQuery, catalogFilter, logQuery) => {
+        queries.push([catalogQuery, libraryQuery, catalogFilter]); journalQueries.push(logQuery);
+        return JSON.stringify({...copy(snapshot),
+          catalogInfo: {...snapshot.catalogInfo, query: catalogQuery, filter: catalogFilter},
+          historyInfo: {...snapshot.historyInfo, query: libraryQuery},
+          duplicateLogInfo: {...snapshot.duplicateLogInfo, query: logQuery},
+          failureLogInfo: {...snapshot.failureLogInfo, query: logQuery},
+          filteredLogInfo: {...snapshot.filteredLogInfo, query: logQuery},
+          ...(queryReply ? queryReply(catalogQuery, libraryQuery, catalogFilter, logQuery) : {}),
         });
       },
     },
   };
-  vm.runInNewContext(script, {window, document, console,
+  function FixtureRegExp(pattern, flags) {
+    if (options.legacyRegex && /\\p\{/.test(pattern)) throw new SyntaxError("Unicode property classes unavailable in this fixture");
+    return new RegExp(pattern, flags);
+  }
+  vm.runInNewContext(script, {window, document, console, RegExp: FixtureRegExp,
     setTimeout: (fn, delay) => { timers.set(++timerId, {fn, delay}); return timerId; },
     clearTimeout: id => timers.delete(id), setInterval: () => 0,
   }, {filename: "app.js"});
   return {
-    element: id => document.getElementById(id), commands, queries,
+    element: id => document.getElementById(id), commands, queries, journalQueries,
+    theme: () => document.documentElement.getAttribute("data-theme"),
+    inputMode: () => document.documentElement.getAttribute("data-input-mode"),
+    scroll(y) {
+      window.scrollY = y;
+      document.documentElement.scrollTop = y; document.body.scrollTop = y;
+      document.querySelector(".app-shell").scrollTop = y;
+    },
+    scrollState: () => [window.scrollY, document.documentElement.scrollTop, document.body.scrollTop, document.querySelector(".app-shell").scrollTop],
     edit(id, value, event = "input") { const element = document.getElementById(id); element.value = value; element.dispatch(event); },
+    toggle(id, checked) { const element = document.getElementById(id); element.checked = checked; element.dispatch("change"); },
     click(id) { document.getElementById(id).dispatch("click"); },
+    key(id, key, details = {}) { return document.getElementById(id).dispatch("keydown", {key, ...details}); },
+    pointer(id, type = "pointerdown") { document.getElementById(id).dispatch(type); },
+    focusedId: () => document.activeElement && document.activeElement.id,
+    back: () => window.onNativeBack(),
+    resize(width, height) {
+      window.innerWidth = width; window.innerHeight = height;
+      for (const handler of windowHandlers.get("resize") || []) handler();
+    },
     navigate(tab) { document.querySelector('[data-tab="' + tab + '"]').dispatch("click"); },
     dateMode(mode) { document.querySelector('[data-date-mode="' + mode + '"]').dispatch("click"); },
+    songMode(value) { document.querySelector('[data-song-mode="' + value + '"]').dispatch("click"); },
+    chooseSong(id, checked = true, scope = "search") {
+      const input = elements.find(element => element.dataset[scope + "Select"] === id);
+      assert.ok(input, "The rendered " + scope + " row must expose a checkbox for " + id);
+      input.checked = checked; input.dispatch("change");
+    },
+    rowAction(id, action) {
+      const button = elements.find(element => element.dataset.songId === id && element.dataset.songAction === action);
+      assert.ok(button, "The rendered row must expose action " + action + " for " + id);
+      button.dispatch("click");
+    },
+    logAction(eventId, kind) {
+      const button = elements.find(element => element.dataset.logEvent === String(eventId) && element.dataset.logAction === kind);
+      assert.ok(button, "The rendered log must expose the expected explicit retry action"); button.dispatch("click");
+    },
+    openActivityLog() { document.querySelector("[data-open-activity-log]").dispatch("click"); },
+    submitSearch(query) {
+      document.getElementById("music-search-query").value = query;
+      document.getElementById("music-search-form").dispatch("submit");
+    },
+    nativeMessage(text, error) { window.onNativeMessage(text, error); },
     publish(next) { snapshot = {...snapshot, ...copy(next)}; window.onNativeState(copy(snapshot)); },
+    deliver(next) { window.onNativeState(copy(next)); },
     flushSearch() {
       for (const [id, timer] of [...timers]) if (timer.delay === 250) { timers.delete(id); timer.fn(); }
     },
@@ -181,54 +300,981 @@ test("a valid explicit range saves despite an unfinished hidden days field", () 
 
 test("native unavailable reason blocks retry, while saved and manually selected dates remain usable", () => {
   const app = application();
-  app.publish({songs: [
+  app.publish({searchInfo: searchInfo(), searchSongs: [
     {id: "blocked", title: "Blocked", source: "drive", status: "error", downloadBlockedReason: "המקור כבוי"},
     {id: "manual", title: "Manual", source: "nigun", date: 1, status: "excluded"},
     {id: "saved", title: "Saved", status: "downloaded", localUri: "content://fixture/song", downloadBlockedReason: "הקובץ כבר נשמר"},
   ]});
-  const rendered = app.element("catalog-list").innerHTML;
+  const rendered = app.element("music-search-list").innerHTML;
   assert.match(rendered, /המקור כבוי/);
   assert.doesNotMatch(rendered, /data-song-id="blocked"/);
-  assert.match(rendered, /data-song-action="download" data-song-id="manual"/);
+  assert.match(rendered, /data-song-action="downloadSearch" data-song-id="manual"/);
   assert.match(rendered, /data-song-action="openFile" data-song-id="saved"/);
 });
 
-test("debounced native search can return a song absent from the current page", () => {
-  const archived = {id: "deep-result", title: "Deep archive", status: "new"};
-  const app = application(query => query === "Deep" ? {
-    songs: [archived], catalogInfo: {query, total: 1, returned: 1, truncated: false},
-  } : {});
-  const initialQueries = app.queries.length;
-  app.edit("catalog-search", "Deep");
-  assert.equal(app.queries.length, initialQueries);
-  app.flushSearch();
-  assert.deepEqual(app.queries.at(-1), ["Deep", ""]);
-  assert.match(app.element("catalog-list").innerHTML, /data-song-id="deep-result"/);
-  app.publish({songs: [], catalogInfo: {query: "", total: 0, returned: 0, truncated: false}, stats: {downloadedCount: 7}});
-  assert.match(app.element("catalog-list").innerHTML, /data-song-id="deep-result"/);
-  assert.equal(app.element("downloaded-count").textContent, "7");
-  assert.equal(app.pendingSearches(), 1);
-});
 
 test("library navigation queries only its active scope and discloses the native cap", () => {
   const app = application((catalogQuery, libraryQuery) => libraryQuery === "older" ? {
     history: Array.from({length: 1500}, (_, i) => ({id: "older-" + i, title: "older " + i, status: "downloaded", localUri: "content://fixture/older/" + i})),
     historyInfo: {query: libraryQuery, total: 2001, returned: 1500, truncated: true},
   } : {});
-  app.edit("catalog-search", "catalog query");
   app.edit("library-search", "older");
   app.navigate("library");
-  assert.deepEqual(app.queries.at(-1), ["", "older"]);
+  assert.deepEqual(app.queries.at(-1), ["", "older", "all"]);
   const note = app.element("library-search-note");
   assert.equal(note.hidden, false);
   assert.match(note.textContent, /1,500 מתוך 2,001/);
 });
 
-test("query clamp agrees with the native bridge and clear immediately reloads", () => {
+test("library query clamp agrees with the native bridge and clearing reloads all library rows", () => {
   const app = application();
-  app.edit("catalog-search", "x".repeat(300)); app.flushSearch();
-  assert.equal(app.queries.at(-1)[0].length, 256);
+  app.navigate("library");
+  app.edit("library-search", "x".repeat(300)); app.flushSearch();
+  assert.equal(app.queries.at(-1)[1].length, 256);
   assert.equal(app.pendingSearches(), 0);
-  app.click("clear-catalog-search");
-  assert.deepEqual(app.queries.at(-1), ["", ""]);
+  app.edit("library-search", ""); app.flushSearch();
+  assert.deepEqual(app.queries.at(-1), ["", "", "all"]);
+});
+
+function catalogInfo(total, extra = {}) {
+  return {
+    query: "", filter: "all", total, returned: total, truncated: false,
+    matchingCount: total, totalAvailable: total, eligibleCount: total,
+    undatedCount: 0, includedUndatedCount: 0, outsideRangeCount: 0, includeUndated: false,
+    rangeStart: Date.UTC(2026, 10, 1), rangeEnd: Date.UTC(2026, 11, 1) - 1,
+    byStatus: {all: total, new: total, downloaded: 0}, ...extra,
+  };
+}
+
+test("saving30 days to1 day updates the range count and an older publication cannot revert it", () => {
+  const app = application();
+  const earlier = {
+    snapshotSequence: 10,
+    settings: {lookbackDays: 30, treeUri: "content://fixture/music"},
+    songs: [{id: "older", title: "Earlier", status: "new"}, {id: "today", title: "Today", status: "new"}],
+    catalogInfo: catalogInfo(2),
+  };
+  app.publish(earlier);
+  assert.equal(app.element("catalog-count").textContent, "2 שירים");
+  app.edit("lookbackDays", "1"); app.click("save-settings");
+  app.publish({
+    snapshotSequence: 11, settings: app.savedPayload(),
+    songs: [{id: "today", title: "Today", status: "new"}],
+    catalogInfo: catalogInfo(1, {rangeStart: Date.UTC(2026, 10, 30), totalAvailable: 2, outsideRangeCount: 1}),
+  });
+  assert.equal(app.element("catalog-count").textContent, "1 שיר");
+  const currentRange = app.element("catalog-range-note").textContent;
+  app.deliver(earlier);
+  assert.equal(app.element("lookbackDays").value, "1");
+  assert.equal(app.element("catalog-count").textContent, "1 שיר");
+  assert.equal(app.element("catalog-range-note").textContent, currentRange);
+});
+
+test("unknown dates are excluded from range/source counts until explicitly included", () => {
+  const app = application();
+  app.publish({
+    catalogInfo: catalogInfo(3, {totalAvailable: 2676, undatedCount: 2673}),
+    sources: [{id: "bot", status: "ok", message: "2676 שירים במקור", count: 2676,
+      totalAvailable: 2676, matchingCount: 3, eligibleCount: 3, undatedCount: 2673}],
+  });
+  assert.equal(app.element("catalog-count").textContent, "3 שירים");
+  assert.match(app.element("catalog-undated-note").textContent, /2,673.*לא נכללים/);
+  assert.match(app.element("source-counts-bot").textContent, /^3 שירים בטווח שנבחר/);
+  assert.doesNotMatch(app.element("source-counts-bot").textContent, /2,676|2676/);
+  app.publish({
+    settings: {includeUndated: true},
+    catalogInfo: catalogInfo(2676, {totalAvailable: 2676, undatedCount: 2673, includedUndatedCount: 2673, includeUndated: true}),
+    sources: [{id: "bot", status: "ok", totalAvailable: 2676, matchingCount: 2676, eligibleCount: 2676, undatedCount: 2673}],
+  });
+  assert.equal(app.element("catalog-count").textContent, "2,676 שירים");
+  assert.match(app.element("catalog-undated-note").textContent, /2,673.*ללא תאריך.*אי אפשר לדעת/);
+  assert.match(app.element("source-counts-bot").textContent, /כולל 2,673 שירים ללא תאריך/);
+});
+
+
+test("duplicate prevention is a persisted setting and no home duplicate counter exists", () => {
+  const app = application();
+  assert.equal(app.element("duplicate-caption"), null);
+  assert.equal(app.element("duplicateMode").value, "smart");
+  app.edit("duplicateMode", "content", "change"); app.click("save-settings");
+  assert.equal(app.savedPayload().duplicateMode, "content");
+  app.publish({settings: app.savedPayload()});
+  assert.equal(app.element("duplicateMode").value, "content");
+  assert.equal(app.element("save-settings").classList.contains("dirty"), false);
+});
+
+test("every provider has a visible source label independent of the artist name", () => {
+  const app = application();
+  const labels = {nigun: "שיר חדש", news: "חדשות המוזיקה", bot: "שיר בוט", drive: "Google Drive", local: "קיים בספרייה"};
+  app.publish({searchInfo: searchInfo(), searchSongs: Object.keys(labels).map(source => ({
+    id: "provider-" + source, source, title: "Track", artist: "Artist", status: "new",
+  }))});
+  const rows = app.element("music-search-list").innerHTML.split("</article>").filter(Boolean);
+  assert.equal(rows.length, 5);
+  Object.values(labels).forEach((label, i) => {
+    assert.ok(rows[i].includes('class="song-source"'));
+    assert.ok(rows[i].includes("<bdi>" + label + "</bdi>"));
+    assert.match(rows[i], /class="song-subtitle" dir="auto">Artist<\/p>/);
+  });
+});
+
+test("the brand and launcher use bundled vector artwork without bitmap or remote image paths", () => {
+  assert.match(html, /<symbol id="i-logo"/);
+  assert.ok((html.match(/<use href="#i-logo"/g) || []).length >= 2);
+  assert.doesNotMatch(html, /<img\b|brand-logo\.png|brand_icon/);
+  assert.match(html, /class="brand-hebrew">מעדכן<\/span>/);
+  assert.match(html, /class="brand-latin" dir="ltr">music<\/bdi>/);
+  const resources = path.join(assets, "../res");
+  for (const name of ["drawable/ic_launcher.xml", "drawable/launcher_foreground.xml", "drawable/ic_notification.xml", "mipmap-anydpi/ic_launcher.xml"]) {
+    const vector = fs.readFileSync(path.join(resources, name), "utf8");
+    assert.match(vector, /<vector\b/);
+    assert.doesNotMatch(vector, /<bitmap\b|brand_icon|https?:\/\/(?!schemas\.android\.com)/);
+  }
+  assert.equal(fs.existsSync(path.join(assets, "brand-logo.png")), false);
+  assert.equal(fs.existsSync(path.join(resources, "drawable-nodpi/brand_icon.png")), false);
+});
+
+const firstDriveUrl = "https://drive.google.com/drive/folders/first-folder-123";
+const secondDriveUrl = "https://drive.google.com/drive/folders/second-folder-456";
+
+test("legacy Drive settings become one editable source while an explicit empty list stays empty", () => {
+  const app = application();
+  app.publish({settings: {driveEnabled: true, driveFolderUrl: firstDriveUrl}});
+  assert.equal(app.element("drive-source-url-0").value, firstDriveUrl);
+  assert.equal(app.element("drive-source-enabled-0").checked, true);
+  assert.equal(app.element("driveAlbums").checked, true);
+  app.edit("drive-source-name-0", "תיקיית האלבומים"); app.click("save-sources");
+  const saved = app.savedPayload();
+  assert.deepEqual(saved.driveSources.map(({url, name, enabled}) => ({url, name, enabled})), [
+    {url: firstDriveUrl, name: "תיקיית האלבומים", enabled: true},
+  ]);
+  app.publish({settings: {...saved, driveSources: saved.driveSources.map(row => ({...row, id: "native-folder-id"}))}});
+  assert.equal(app.element("save-sources").classList.contains("dirty"), false);
+  app.publish({settings: {driveFolderUrl: firstDriveUrl, driveSources: [], driveEnabled: false}});
+  assert.equal(app.element("drive-source-url-0"), null);
+  assert.equal(app.element("drive-sources-empty").hidden, false);
+});
+
+test("multiple Drive sources retain disabled rows and edits newer than a normalized save acknowledgement", () => {
+  const app = application();
+  app.toggle("driveEnabled", true);
+  app.click("add-drive-source"); app.edit("drive-source-url-0", " " + firstDriveUrl + " ");
+  app.edit("drive-source-name-0", " אלבומים ");
+  app.click("add-drive-source"); app.edit("drive-source-url-1", secondDriveUrl);
+  app.edit("drive-source-name-1", "סינגלים"); app.toggle("drive-source-enabled-1", false);
+  app.toggle("driveAlbums", false); app.toggle("driveRecursive", true);
+  app.edit("driveApiKey", "global-fixture-key"); app.click("save-sources");
+  const saved = copy(app.savedPayload());
+  assert.equal(saved.driveSources.length, 2);
+  assert.equal(saved.driveSources[0].name, "אלבומים");
+  assert.equal(saved.driveSources[0].url, firstDriveUrl);
+  assert.equal(saved.driveSources[1].enabled, false);
+  assert.equal(saved.driveApiKey, "global-fixture-key");
+  assert.equal(saved.driveAlbums, false); assert.equal(saved.driveRecursive, true);
+  app.edit("drive-source-name-1", "שם שנערך אחרי השמירה");
+  app.publish({settings: {...saved, driveSources: saved.driveSources.map((row, i) => ({...row, id: "derived-" + i}))}});
+  assert.equal(app.element("drive-source-name-1").value, "שם שנערך אחרי השמירה");
+  assert.equal(app.element("drive-source-enabled-1").checked, false);
+  assert.equal(app.element("save-sources").classList.contains("dirty"), true);
+  app.click("save-sources");
+  const secondSave = copy(app.savedPayload());
+  app.publish({settings: {...secondSave, driveSources: secondSave.driveSources.map((row, i) => ({...row, id: "derived-" + i}))}});
+  assert.equal(app.element("save-sources").classList.contains("dirty"), false);
+  const existingInput = app.element("drive-source-url-1");
+  app.publish({stats: {downloadedCount: 5}});
+  assert.equal(app.element("drive-source-url-1"), existingInput, "An unchanged poll must keep the same editing controls");
+});
+
+test("removing Drive folders preserves the remaining row and clearing all cannot resurrect the legacy URL", () => {
+  const app = application();
+  app.publish({settings: {driveEnabled: true, driveFolderUrl: firstDriveUrl, driveSources: [
+    {id: "first", url: firstDriveUrl, name: "ראשונה", enabled: true},
+    {id: "second", url: secondDriveUrl, name: "שנייה", enabled: false},
+  ]}});
+  app.click("drive-source-remove-0");
+  assert.equal(app.element("drive-source-name-0").value, "שנייה");
+  assert.equal(app.element("drive-source-enabled-0").checked, false);
+  assert.equal(app.element("drive-source-url-1"), null);
+  app.click("save-sources");
+  assert.equal(app.savedPayload().driveSources.length, 1);
+  assert.equal(app.savedPayload().driveFolderUrl, secondDriveUrl);
+  app.publish({settings: app.savedPayload()});
+  app.click("drive-source-remove-0"); app.click("save-sources");
+  assert.deepEqual(app.savedPayload().driveSources, []);
+  assert.equal(app.savedPayload().driveFolderUrl, "");
+  assert.equal(app.savedPayload().driveEnabled, false);
+  app.publish({settings: app.savedPayload()});
+  assert.equal(app.element("save-sources").classList.contains("dirty"), false);
+  assert.equal(app.element("drive-source-url-0"), null);
+});
+
+test("Drive folder health uses scoped counts and songs show an escaped friendly source name", () => {
+  const app = application();
+  app.publish({settings: {driveEnabled: true, includeUndated: false, driveSources: [
+    {id: "first", url: firstDriveUrl, name: "האלבומים שלי", enabled: true},
+    {id: "second", url: secondDriveUrl, name: "תיקייה שנייה", enabled: true},
+  ]}, sources: [{id: "drive", status: "partial", folders: [
+    {id: "first", label: "האלבומים שלי", status: "ok", count: 2676, matchingCount: 2, eligibleCount: 1, undatedCount: 7},
+    {id: "second", label: "תיקייה שנייה", status: "error", message: "צריך לבדוק את הרשאת השיתוף", matchingCount: 0, eligibleCount: 0, undatedCount: 0},
+  ]}], searchInfo: searchInfo(), searchSongs: [
+    {id: "from-first", title: "Track", source: "drive", driveSourceId: "first", driveSourceName: "האלבומים <שלי>", status: "new"},
+    {id: "without-name", title: "Another", source: "drive", status: "new"},
+  ]});
+  assert.equal(app.element("drive-source-status-0").textContent, "התיקייה זמינה.");
+  assert.match(app.element("drive-source-counts-0").textContent, /^2 שירים בטווח שנבחר.*1 שעדיין לא נשמר/);
+  assert.match(app.element("drive-source-counts-0").textContent, /7 שירים ללא תאריך לא נכללים/);
+  assert.doesNotMatch(app.element("drive-source-counts-0").textContent, /2676|2,676/);
+  assert.match(app.element("drive-source-status-1").textContent, /הרשאת השיתוף/);
+  const rendered = app.element("music-search-list").innerHTML;
+  assert.match(rendered, /Google Drive · האלבומים &lt;שלי&gt;/);
+  assert.match(rendered, /<bdi>Google Drive<\/bdi>/);
+  app.edit("drive-source-url-0", "https://drive.google.com/drive/folders/replacement-789");
+  assert.equal(app.element("drive-source-counts-0").hidden, true);
+  assert.match(app.element("drive-source-status-0").textContent, /אחרי שמירת המקורות/);
+});
+
+test("the Drive editor enforces20 folders and refuses to silently save an unfinished empty link", () => {
+  const app = application();
+  app.click("add-drive-source"); app.click("save-sources");
+  assert.equal(app.commands.filter(command => command.action === "saveSettings").length, 0);
+  assert.equal(app.element("drive-source-url-0").value, "");
+  for (let i = 1; i < 20; i++) app.click("add-drive-source");
+  assert.equal(app.element("add-drive-source").disabled, true);
+  assert.notEqual(app.element("drive-source-url-19"), null);
+  app.click("add-drive-source");
+  assert.equal(app.element("drive-source-url-20"), null);
+  app.click("drive-source-remove-19");
+  assert.equal(app.element("add-drive-source").disabled, false);
+  assert.equal(app.element("drive-source-url-19"), null);
+});
+
+test("the themed in-page menu commits real select values and immediately previews the native theme", () => {
+  const app = application();
+  assert.deepEqual(app.element("theme").options.map(option => option.value), ["dark", "dim", "light"]);
+  assert.equal(app.element("theme").hidden, true);
+  assert.equal(app.element("theme").getAttribute("aria-hidden"), "true");
+  assert.equal(app.element("theme-trigger").getAttribute("role"), "combobox");
+  assert.equal(app.element("theme-trigger").getAttribute("aria-controls"), "theme-menu");
+  assert.equal(app.element("theme-menu").getAttribute("role"), "listbox");
+  app.click("theme-trigger");
+  assert.equal(app.element("theme-menu").hidden, false);
+  assert.equal(app.element("theme-trigger").getAttribute("aria-expanded"), "true");
+  assert.equal(app.element("theme-option-0").getAttribute("aria-selected"), "true");
+  app.click("theme-option-2");
+  assert.equal(app.element("theme").value, "light");
+  assert.equal(app.element("theme-value").textContent, "בהירה");
+  assert.equal(app.element("theme-menu").hidden, true);
+  assert.equal(app.focusedId(), "theme-trigger");
+  assert.equal(app.commands.at(-1).action, "previewTheme");
+  assert.equal(app.commands.at(-1).payload.theme, "light");
+  app.click("save-settings");
+  assert.equal(app.savedPayload().theme, "light");
+  app.publish({settings: app.savedPayload()});
+  assert.equal(app.element("theme-value").textContent, "בהירה");
+  assert.equal(app.element("save-settings").classList.contains("dirty"), false);
+});
+
+test("the intermediate theme restores from native state and preserves a newer unsaved appearance change", () => {
+  const app = application();
+  app.publish({settings: {theme: "dim"}});
+  assert.equal(app.theme(), "dim");
+  assert.equal(app.element("theme-value").textContent, "ביניים");
+  assert.equal(app.commands.at(-1).payload.theme, "dim");
+  app.click("theme-trigger"); app.key("theme-trigger", "Home"); app.key("theme-trigger", "Enter");
+  app.click("save-settings");
+  const saved = app.savedPayload();
+  app.click("theme-trigger"); app.key("theme-trigger", "ArrowDown"); app.key("theme-trigger", "Enter");
+  assert.equal(app.element("theme").value, "dim");
+  app.publish({settings: saved});
+  assert.equal(app.theme(), "dim");
+  assert.equal(app.element("theme-value").textContent, "ביניים");
+  assert.equal(app.element("save-settings").classList.contains("dirty"), true);
+  app.click("save-settings"); app.publish({settings: app.savedPayload()});
+  assert.equal(app.element("save-settings").classList.contains("dirty"), false);
+  assert.equal(app.savedPayload().theme, "dim");
+});
+
+test("pointer and touch activations avoid a keyboard outline while keyboard navigation restores it", () => {
+  const app = application();
+  assert.equal(app.inputMode(), "pointer");
+  app.click("theme-trigger");
+  assert.equal(app.inputMode(), "pointer", "UI Automation invoke alone should keep the pointer default");
+  app.key("theme-trigger", "ArrowDown");
+  assert.equal(app.inputMode(), "keyboard");
+  app.key("theme-trigger", "Escape");
+  assert.equal(app.focusedId(), "theme-trigger");
+  assert.equal(app.inputMode(), "keyboard");
+  for (const event of ["pointerdown", "mousedown", "touchstart"]) {
+    app.pointer("theme-trigger", event);
+    assert.equal(app.inputMode(), "pointer");
+    app.key("theme-trigger", "Tab");
+    assert.equal(app.inputMode(), "keyboard");
+  }
+});
+
+test("every screen navigation starts at the top while same-screen polls, appearance previews and saves preserve scroll", () => {
+  const app = application();
+  app.navigate("settings"); app.scroll(580);
+  app.element("screen-settings").scrollTop = 580;
+  app.navigate("home");
+  assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
+  app.scroll(330); app.navigate("settings");
+  assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
+  assert.equal(app.element("screen-settings").scrollTop, 0);
+  app.scroll(260);
+  app.publish({stats: {todayBytes: 1024}});
+  assert.deepEqual(app.scrollState(), [260, 260, 260, 260]);
+  app.edit("theme", "dim", "change");
+  assert.deepEqual(app.scrollState(), [260, 260, 260, 260]);
+  app.click("save-settings"); app.publish({settings: app.savedPayload()});
+  assert.deepEqual(app.scrollState(), [260, 260, 260, 260]);
+  assert.equal(app.back(), true);
+  assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
+  app.navigate("library"); app.scroll(190); app.edit("library-search", "song"); app.flushSearch();
+  assert.deepEqual(app.scrollState(), [190, 190, 190, 190]);
+});
+
+test("menu keyboard navigation commits on Enter and cancels on Escape, Tab, outside click or native Back", () => {
+  const app = application();
+  app.publish({folderExamples: {hebrew: "כסלו תשפ״ז", gregorian: "11-2026", none: ""}});
+  app.key("folderMode-trigger", " "); app.key("folderMode-trigger", "End");
+  assert.equal(app.element("folderMode-trigger").getAttribute("aria-activedescendant"), "folderMode-option-2");
+  app.key("folderMode-trigger", "ArrowUp"); app.key("folderMode-trigger", "Enter");
+  assert.equal(app.element("folderMode").value, "hebrew");
+  assert.equal(app.element("folderMode-value").textContent, "חודשים עבריים");
+  assert.match(app.element("folder-example").querySelector("span").textContent, /כסלו תשפ״ז/);
+  app.click("folderMode-trigger"); app.key("folderMode-trigger", "Home"); app.key("folderMode-trigger", "Escape");
+  assert.equal(app.element("folderMode").value, "hebrew");
+  assert.equal(app.element("folderMode-menu").hidden, true);
+  assert.equal(app.focusedId(), "folderMode-trigger");
+  app.click("folderMode-trigger");
+  assert.equal(app.key("folderMode-trigger", "Tab").defaultPrevented, false);
+  assert.equal(app.element("folderMode-menu").hidden, true);
+  app.click("folderMode-trigger"); app.click("dailyLimitMb");
+  assert.equal(app.element("folderMode-menu").hidden, true);
+  app.click("folderMode-trigger");
+  assert.equal(app.back(), true);
+  assert.equal(app.element("folderMode-menu").hidden, true);
+  app.click("duplicateMode-trigger"); app.key("duplicateMode-trigger", "End"); app.key("duplicateMode-trigger", "Enter");
+  app.click("save-settings");
+  assert.equal(app.savedPayload().folderMode, "hebrew");
+  assert.equal(app.savedPayload().duplicateMode, "content");
+});
+
+test("an unchanged native poll preserves the highlighted menu option and only one menu can remain open", () => {
+  const app = application();
+  app.click("theme-trigger"); app.key("theme-trigger", "ArrowDown");
+  const before = app.element("theme-trigger").getAttribute("aria-activedescendant");
+  assert.equal(before, "theme-option-1");
+  app.publish({stats: {todayBytes: 512}});
+  assert.equal(app.element("theme-trigger").getAttribute("aria-activedescendant"), before);
+  assert.equal(app.element("theme").value, "dark");
+  app.click("duplicateMode-trigger");
+  assert.equal(app.element("theme-menu").hidden, true);
+  assert.equal(app.element("duplicateMode-menu").hidden, false);
+  app.navigate("sources");
+  assert.equal(app.element("duplicateMode-menu").hidden, true);
+});
+
+test("menu positioning stays inside narrow and wide viewports and moves upward near the bottom", () => {
+  const app = application();
+  for (const width of [320, 360, 412, 800, 1280]) {
+    app.resize(width, 600);
+    app.element("folderMode-trigger").bounds = {left: 22, right: width - 22, top: 410, bottom: 458, width: width - 44, height: 48};
+    app.click("folderMode-trigger");
+    const menu = app.element("folderMode-menu");
+    const left = parseFloat(menu.style.left), renderedWidth = parseFloat(menu.style.width), top = parseFloat(menu.style.top);
+    assert.ok(left >= 12 && left + renderedWidth <= width - 12);
+    assert.ok(top >= 12 && top < 410, "The menu should open above the lower control");
+    assert.ok(parseFloat(menu.style.maxHeight) <= 360);
+    app.key("folderMode-trigger", "Escape");
+  }
+});
+
+test("repaired stored settings display their notice without making it editable and mobile data is allowed by default", () => {
+  const app = application();
+  assert.equal(app.element("wifiOnly").checked, false);
+  const repairWarning = "הוסרו קישורי Drive לא תקינים. צריך לבדוק את המקורות ולשמור.";
+  app.publish({settings: {repairWarning, driveSources: []}});
+  assert.equal(app.element("settings-repair-notice").hidden, false);
+  assert.equal(app.element("settings-repair-message").textContent, repairWarning);
+  app.click("save-settings");
+  assert.equal(Object.hasOwn(app.savedPayload(), "repairWarning"), false);
+  assert.equal(app.savedPayload().wifiOnly, false);
+  app.publish({settings: app.savedPayload()});
+  assert.equal(app.element("settings-repair-notice").hidden, true);
+});
+
+test("battery troubleshooting keeps the real Android action and is hidden only for the Gesher runtime", () => {
+  const app = application();
+  app.publish({platform: {gesher: false}});
+  assert.equal(app.element("background-updates-card").hidden, false);
+  app.click("open-battery-settings");
+  assert.equal(app.commands.at(-1).action, "openBatterySettings");
+  app.publish({platform: {gesher: true}});
+  assert.equal(app.element("background-updates-card").hidden, true);
+  app.publish({platform: {gesher: false}});
+  assert.equal(app.element("background-updates-card").hidden, false);
+});
+
+test("library reset waits for native confirmation and explicit scanning can display retained files again", () => {
+  const app = application();
+  const saved = {id: "saved-library-song", title: "Previously saved music", artist: "Artist", source: "local", status: "existing", localUri: "content://fixture/song"};
+  app.publish({history: [saved], stats: {downloadedCount: 1}, historyInfo: {query: "", total: 1, returned: 1, truncated: false}});
+  app.navigate("library");
+  const before = app.element("library-list").innerHTML;
+  app.click("library-reset");
+  assert.equal(app.commands.at(-1).action, "resetLibrary");
+  assert.equal(Boolean(app.element("confirm-dialog").open), false, "Reset confirmation belongs to Android");
+  assert.equal(app.element("library-list").innerHTML, before, "Canceling the native dialog must not already clear the list");
+  app.publish({history: [], stats: {downloadedCount: 0}, historyInfo: {query: "", total: 0, returned: 0, truncated: false}});
+  assert.doesNotMatch(app.element("library-list").innerHTML, /Previously saved music/);
+  assert.equal(app.element("library-total").textContent, "0");
+  app.click("library-index");
+  assert.equal(app.element("confirm-dialog").open, true);
+  app.click("dialog-confirm");
+  assert.equal(app.commands.at(-1).action, "indexFolder");
+  app.publish({history: [saved], stats: {downloadedCount: 1}, historyInfo: {query: "", total: 1, returned: 1, truncated: false}});
+  assert.match(app.element("library-list").innerHTML, /Previously saved music/);
+  assert.equal(app.element("library-total").textContent, "1");
+});
+
+test("library reset remains unavailable during starting, indexing or downloading and returns afterward", () => {
+  const app = application();
+  for (const phase of ["starting", "indexing", "downloading"]) {
+    app.publish({sync: {running: true, phase}});
+    assert.equal(app.element("library-reset").disabled, true);
+    assert.equal(app.element("library-action-note").hidden, false);
+    const count = app.commands.filter(command => command.action === "resetLibrary").length;
+    app.click("library-reset");
+    assert.equal(app.commands.filter(command => command.action === "resetLibrary").length, count);
+  }
+  app.publish({sync: {running: false, phase: "idle"}});
+  assert.equal(app.element("library-reset").disabled, false);
+  assert.equal(app.element("library-action-note").hidden, true);
+  app.click("library-reset");
+  assert.equal(app.commands.at(-1).action, "resetLibrary");
+});
+
+
+function selectable(id, extra = {}) {
+  return {id, title: "Track " + id, artist: "Artist", source: "nigun", status: "new", selectionEligible: true, ...extra};
+}
+function batchCommands(app, action = "downloadSearchSelected") { return app.commands.filter(command => command.action === action); }
+function searchInfo(extra = {}) {
+  return {mode: "name", query: "Artist", requestKey: "opaque-artist-request", status: "complete", total: 1, returned: 1, truncated: false, ...extra};
+}
+function showSearch(app, songs, info = {}) {
+  const details = searchInfo({total: songs.length, returned: songs.length, ...info});
+  app.navigate("search");
+  if (details.mode === "dates") {
+    app.songMode("dates"); app.edit("music-search-date-from", details.dateFrom); app.edit("music-search-date-to", details.dateTo);
+  }
+  app.submitSearch(details.query);
+  app.publish({searchInfo: details, searchSongs: songs});
+}
+
+test("source order and fresh-update preference round-trip while an older save cannot erase newer reordering", () => {
+  const app = application();
+  assert.equal(app.element("source-order-up-nigun").disabled, true);
+  assert.equal(app.element("source-order-down-drive").disabled, true);
+  app.click("source-order-up-drive"); app.click("source-order-up-drive");
+  app.click("freshUpdatesPolicy-trigger"); app.key("freshUpdatesPolicy-trigger", "End"); app.key("freshUpdatesPolicy-trigger", "Enter");
+  app.click("save-sources");
+  const first = copy(app.savedPayload());
+  assert.deepEqual(first.sourceOrder, ["nigun", "drive", "news", "bot"]);
+  assert.equal(first.freshUpdatesPolicy, "newFirst");
+  app.click("source-order-up-drive");
+  app.publish({settings: first});
+  assert.equal(app.element("source-order-up-drive").disabled, true);
+  assert.equal(app.element("save-sources").classList.contains("dirty"), true);
+  app.click("save-sources");
+  assert.deepEqual(app.savedPayload().sourceOrder, ["drive", "nigun", "news", "bot"]);
+  app.publish({settings: copy(app.savedPayload())});
+  assert.equal(app.element("save-sources").classList.contains("dirty"), false);
+  const button = app.element("source-order-down-drive");
+  app.publish({stats: {todayBytes: 1024}});
+  assert.equal(app.element("source-order-down-drive"), button, "Ordinary polls retain the reorder controls and focus");
+});
+
+test("legacy or partial source order becomes a complete unique order without changing the default queue policy", () => {
+  const app = application();
+  app.publish({settings: {sourceOrder: ["drive", "drive", "unknown", "news"]}});
+  assert.equal(app.element("source-order-up-drive").disabled, true);
+  app.click("save-sources");
+  assert.deepEqual(app.savedPayload().sourceOrder, ["drive", "news", "nigun", "bot"]);
+  assert.equal(app.savedPayload().freshUpdatesPolicy, "continue");
+});
+
+test("search selections dispatch only checked IDs with the opaque request key and empty selection never starts updates", () => {
+  const app = application();
+  showSearch(app, [selectable("one"), selectable("two"), selectable("saved", {status: "downloaded", localUri: "content://fixture/saved", selectionEligible: false})]);
+  app.click("search-download-selected");
+  assert.equal(batchCommands(app).length, 0);
+  assert.equal(app.commands.some(command => command.action === "sync" || command.action === "downloadSelected"), false);
+  app.chooseSong("two");
+  assert.equal(app.element("search-selection-count").textContent, "נבחר שיר אחד");
+  assert.match(app.element("music-search-list").innerHTML, /data-song-action="downloadSearch" data-song-id="one"/);
+  assert.doesNotMatch(app.element("music-search-list").innerHTML, /data-search-select="saved"/);
+  app.click("search-download-selected");
+  assert.deepEqual(batchCommands(app)[0].payload, {ids: ["two"], requestKey: "opaque-artist-request"});
+  assert.equal(app.element("search-download-selected").disabled, true);
+  app.click("search-download-selected");
+  assert.equal(batchCommands(app).length, 1);
+  app.nativeMessage("The request was rejected", true);
+  assert.equal(app.element("search-download-selected").disabled, false);
+  app.click("search-clear-selection"); app.click("search-download-selected");
+  assert.equal(batchCommands(app).length, 1);
+  assert.doesNotMatch(app.element("music-search-summary").textContent, /opaque-artist-request/);
+});
+
+test("select visible includes only rendered eligible rows and preserves choices across screens and polls", () => {
+  const app = application(), rows = Array.from({length: 45}, (_, i) => selectable(String(i)));
+  showSearch(app, rows); app.click("search-select-visible");
+  assert.equal(app.element("search-selection-count").textContent, "נבחרו 40 שירים");
+  app.navigate("library"); app.navigate("search");
+  app.publish({stats: {downloadedCount: 7}});
+  assert.equal(app.element("search-selection-count").textContent, "נבחרו 40 שירים");
+  app.click("music-search-more"); app.chooseSong("44");
+  app.click("search-download-selected");
+  const ids = batchCommands(app)[0].payload.ids;
+  assert.equal(ids.length, 41); assert.ok(ids.includes("44")); assert.equal(ids.includes("40"), false);
+});
+
+test("queued, failed and quota selections survive while completed, stale and inactive-source states are handled separately", () => {
+  const app = application();
+  showSearch(app, [selectable("offpage"), selectable("queued"), selectable("failed"), selectable("quota"), selectable("disabled", {source: "news"})]);
+  app.publish({snapshotSequence: 10}); app.click("search-select-visible");
+  app.publish({snapshotSequence: 11, searchSongs: [
+    selectable("queued", {status: "queued", downloadBlockedReason: "ממתין בתור", selectionEligible: true}),
+    selectable("failed", {status: "error", error: "Network"}), selectable("quota", {status: "deferred_quota"}),
+  ], searchCompletionEvents: [{id: "offpage", sequence: 1}], sync: {running: true, phase: "downloading"}});
+  assert.equal(app.element("search-selection-count").textContent, "נבחרו 4 שירים");
+  assert.equal(app.element("search-download-selected").disabled, true);
+  assert.match(app.element("search-selection-help").textContent, /הבחירה נשמרת/);
+  app.publish({snapshotSequence: 12, settings: {treeUri: "content://fixture/music", sourceNews: false}, sync: {running: false}});
+  assert.equal(app.element("search-selection-count").textContent, "נבחרו 3 שירים");
+  app.deliver({snapshotSequence: 9, searchCompletionEvents: [{id: "queued", sequence: 1}, {id: "failed", sequence: 1}, {id: "quota", sequence: 1}], searchSongs: []});
+  assert.equal(app.element("search-selection-count").textContent, "נבחרו 3 שירים");
+  app.click("search-download-selected");
+  assert.deepEqual(batchCommands(app)[0].payload.ids, ["queued", "failed", "quota"]);
+});
+
+test("search does not require a folder and choosing a destination preserves its selected songs", () => {
+  const app = application(); app.publish({settings: {treeUri: ""}});
+  showSearch(app, [selectable("wanted"), selectable("other")]);
+  assert.equal(app.commands.some(command => command.action === "pickFolder"), false);
+  app.rowAction("wanted", "downloadSearch");
+  assert.equal(app.commands.at(-1).action, "pickFolder");
+  assert.equal(batchCommands(app).length, 0);
+  assert.equal(app.element("search-selection-count").textContent, "נבחר שיר אחד");
+  app.publish({settings: {treeUri: "content://fixture/chosen"}}); app.click("search-download-selected");
+  assert.deepEqual(batchCommands(app)[0].payload, {ids: ["wanted"], requestKey: "opaque-artist-request"});
+});
+
+test("search selection enforces the 5000-ID cap even if native returns more eligible rows", () => {
+  const app = application(); showSearch(app, []);
+  for (let i = 0; i < 125; i++) app.click("music-search-more");
+  const songs = Array.from({length: 5001}, (_, i) => selectable(String(i)));
+  app.publish({searchSongs: songs, searchInfo: searchInfo({total: 5001, returned: 5001})});
+  app.click("search-select-visible");
+  assert.equal(app.element("search-selection-count").textContent, "נבחרו 5,000 שירים");
+  assert.equal(app.element("search-select-visible").disabled, true);
+  app.chooseSong("5000"); app.click("search-download-selected");
+  const ids = batchCommands(app)[0].payload.ids;
+  assert.equal(ids.length, 5000); assert.equal(new Set(ids).size, 5000); assert.equal(ids.includes("5000"), false);
+});
+
+test("the exact Search screen contains the only selection list, resets navigation scroll and keeps Library rows compact without checkboxes", () => {
+  const app = application();
+  assert.equal(app.element("screen-home").hidden, false); assert.equal(app.element("screen-search").hidden, true);
+  assert.match(html, /<h1 id="search-title">חיפוש<\/h1>/);
+  assert.equal(app.element("catalog-list"), null); assert.equal(app.element("catalog-search"), null);
+  const home = html.slice(html.indexOf('id="screen-home"'), html.indexOf('id="screen-search"'));
+  assert.doesNotMatch(home, /song-list|selection-tools|data-search-select/);
+  assert.match(home, /data-tab="search"/);
+  app.scroll(400); app.navigate("search");
+  assert.equal(app.element("screen-search").hidden, false); assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
+  app.scroll(300); app.songMode("dates");
+  assert.equal(app.element("search-name-fields").hidden, true); assert.equal(app.element("search-date-fields").hidden, false);
+  assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
+  app.scroll(120); app.publish({stats: {todayBytes: 5}}); assert.deepEqual(app.scrollState(), [120, 120, 120, 120]);
+  assert.equal(app.back(), true); assert.equal(app.element("screen-home").hidden, false);
+  app.publish({history: [selectable("local", {status: "existing", localUri: "content://fixture/local"})]}); app.navigate("library");
+  assert.match(app.element("library-list").innerHTML, /song-row library-row/);
+  assert.doesNotMatch(app.element("library-list").innerHTML, /data-search-select/);
+  app.edit("library-search", "local"); app.flushSearch(); assert.deepEqual(app.queries.at(-1), ["", "local", "all"]);
+});
+
+test("name search starts only on submit and displays scoped source failures without applying update dates", () => {
+  const app = application(); app.navigate("search");
+  app.edit("music-search-query", "Old artist");
+  assert.equal(batchCommands(app, "searchSongs").length, 0);
+  app.submitSearch(" Old artist ");
+  assert.deepEqual(batchCommands(app, "searchSongs")[0].payload, {query: "Old artist"});
+  app.publish({sync: {running: true, phase: "searching"}, searchInfo: searchInfo({query: "Old artist", status: "running", total: 0}), searchSongs: []});
+  assert.equal(app.element("music-search-stop").hidden, false); assert.equal(app.element("music-search-submit").disabled, true);
+  app.publish({sync: {running: false}, searchInfo: searchInfo({query: "Old artist", status: "partial", total: 2, returned: 2, requestKey: "name-result-token", message: "מקור אחד לא היה זמין"}),
+    searchSongs: [selectable("old", {date: 1}), selectable("undated", {date: null})],
+    searchSources: [{id: "nigun", status: "ok", count: 2}, {id: "bot", status: "error", message: "המקור לא היה זמין"}]});
+  assert.equal(app.element("music-search-source-details").hidden, false);
+  assert.match(app.element("music-search-sources").innerHTML, /המקור לא היה זמין/);
+  assert.match(app.element("music-search-list").innerHTML, /data-search-select="old"/);
+  assert.match(app.element("music-search-list").innerHTML, /data-search-select="undated"/);
+  app.chooseSong("old"); app.click("search-download-selected");
+  assert.deepEqual(batchCommands(app)[0].payload, {ids: ["old"], requestKey: "name-result-token"});
+  assert.equal(app.commands.some(command => command.action === "sync" || command.action === "downloadSelected"), false);
+});
+
+test("date search uses independent inclusive bounds and never saves or changes automatic-update settings", () => {
+  const app = application();
+  app.publish({settings: {dateMode: "range", dateFrom: "2026-11-01", dateTo: "2026-11-30", treeUri: "content://fixture/music"}});
+  app.navigate("search"); app.songMode("dates");
+  assert.equal(app.element("music-search-date-from").value, "2026-11-01");
+  assert.equal(app.element("music-search-date-to").value, "2026-11-30");
+  app.edit("music-search-date-from", "2025-01-31"); app.edit("music-search-date-to", "2025-01-31"); app.submitSearch("");
+  assert.deepEqual(batchCommands(app, "searchSongs")[0].payload, {mode: "dates", dateFrom: "2025-01-31", dateTo: "2025-01-31"});
+  assert.equal(app.element("dateFrom").value, "2026-11-01"); assert.equal(app.element("dateTo").value, "2026-11-30");
+  assert.equal(app.element("save-settings").classList.contains("dirty"), false);
+  assert.equal(batchCommands(app, "saveSettings").length, 0);
+  app.publish({searchInfo: searchInfo({mode: "dates", query: "", dateFrom: "2025-01-31", dateTo: "2025-01-31", requestKey: "opaque-date-token"}), searchSongs: [selectable("on-end")]});
+  assert.doesNotMatch(app.element("music-search-summary").textContent, /opaque-date-token|dates:/);
+  assert.match(app.element("music-search-summary").textContent, /31.*2025/);
+  app.chooseSong("on-end"); app.click("search-download-selected");
+  assert.deepEqual(batchCommands(app)[0].payload, {ids: ["on-end"], requestKey: "opaque-date-token"});
+  app.publish({settings: {dateMode: "range", dateFrom: "2026-10-01", dateTo: "2026-10-30", treeUri: "content://fixture/music"}});
+  assert.equal(app.element("music-search-date-from").value, "2025-01-31", "A poll or settings change must not overwrite edited search dates");
+});
+
+test("invalid search ranges and empty name searches never invoke the native search or any update action", () => {
+  const app = application(); app.navigate("search"); app.submitSearch("   ");
+  assert.equal(batchCommands(app, "searchSongs").length, 0);
+  app.songMode("dates"); app.edit("music-search-date-from", "2026-11-30"); app.edit("music-search-date-to", "2026-11-01"); app.submitSearch("");
+  assert.equal(batchCommands(app, "searchSongs").length, 0);
+  assert.equal(app.commands.some(command => command.action === "sync"), false);
+});
+
+test("a different submitted search clears choices and a delayed result cannot replace its rows or prune its selection", () => {
+  const app = application(); showSearch(app, [selectable("first"), selectable("failed")]); app.click("search-select-visible");
+  app.navigate("settings"); app.navigate("search"); assert.equal(app.element("search-selection-count").textContent, "נבחרו 2 שירים");
+  app.publish({searchSongs: [selectable("failed", {status: "error"})], searchCompletionEvents: [{id: "first", sequence: 1}]});
+  assert.equal(app.element("search-selection-count").textContent, "נבחר שיר אחד");
+  app.edit("music-search-query", "Second"); assert.equal(app.element("search-selection-count").textContent, "נבחר שיר אחד");
+  app.submitSearch("Second"); assert.equal(app.element("search-selection-count").textContent, "בחירת שירים");
+  assert.doesNotMatch(app.element("music-search-list").innerHTML, /data-search-select="failed"/);
+  app.publish({searchInfo: searchInfo({query: "Second", requestKey: "second-token"}), searchSongs: [selectable("second")], searchCompletionEvents: []});
+  app.chooseSong("second");
+  app.deliver({searchInfo: searchInfo(), searchSongs: [selectable("old-reply")], searchCompletionEvents: [{id: "second", sequence: 99}]});
+  assert.equal(app.element("search-selection-count").textContent, "נבחר שיר אחד");
+  assert.match(app.element("music-search-list").innerHTML, /data-search-select="second"/);
+  assert.doesNotMatch(app.element("music-search-list").innerHTML, /old-reply/);
+  app.click("search-download-selected"); assert.deepEqual(batchCommands(app)[0].payload, {ids: ["second"], requestKey: "second-token"});
+});
+
+test("date criteria seed from the native local range only once and all five screen navigations reset scroll", () => {
+  const app = application(); app.publish({catalogInfo: catalogInfo(2, {rangeStart: new Date(2026, 10, 1).getTime(), rangeEnd: new Date(2026, 11, 1).getTime() - 1})});
+  app.navigate("search"); app.songMode("dates");
+  assert.equal(app.element("music-search-date-from").value, "2026-11-01"); assert.equal(app.element("music-search-date-to").value, "2026-11-30");
+  app.edit("music-search-date-from", "2024-06-01"); app.edit("music-search-date-to", "2024-06-30");
+  app.songMode("name"); app.songMode("dates");
+  assert.equal(app.element("music-search-date-from").value, "2024-06-01");
+  for (const tab of ["home", "search", "library", "sources", "settings"]) {
+    app.scroll(250); app.navigate(tab);
+    assert.equal(app.element("screen-" + tab).hidden, false); assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
+  }
+});
+
+test("download destination follows the actual name/date result even when the user switches the form mode", () => {
+  const app = application(); showSearch(app, [selectable("name-result")]); app.chooseSong("name-result");
+  assert.equal(app.element("search-download-label").textContent, "הורדה לתיקיית שירים מחיפוש");
+  app.songMode("dates");
+  assert.equal(app.element("search-download-label").textContent, "הורדה לתיקיית שירים מחיפוש");
+  assert.match(app.element("search-destination-text").textContent, /חיפוש לפי שם.*שירים מחיפוש/);
+  app.edit("music-search-date-from", "2026-10-01"); app.edit("music-search-date-to", "2026-10-31"); app.submitSearch("");
+  const dateKey = "\u001edates:2026-10-01:2026-10-31";
+  app.publish({searchInfo: searchInfo({mode: "dates", query: "", dateFrom: "2026-10-01", dateTo: "2026-10-31", requestKey: dateKey}), searchSongs: [selectable("date-result")]});
+  app.chooseSong("date-result");
+  assert.equal(app.element("search-download-label").textContent, "הורדת השירים שנבחרו");
+  assert.match(app.element("search-destination-text").textContent, /תיקיות החודשים של העדכונים/);
+  app.songMode("name");
+  assert.equal(app.element("search-download-label").textContent, "הורדת השירים שנבחרו");
+  assert.doesNotMatch(app.element("search-selection-help").textContent, /שירים מחיפוש/);
+  assert.doesNotMatch(app.element("music-search-summary").textContent, /dates:|\u001e/);
+  app.click("search-download-selected");
+  assert.deepEqual(batchCommands(app)[0].payload, {ids: ["date-result"], requestKey: dateKey});
+});
+
+function duplicateEntry(eventId, extra = {}) {
+  return {...selectable("duplicate-" + eventId), eventId, createdAt: Date.UTC(2026, 10, 30, 12), kind: "metadata",
+    reason: "התאמה בשם השיר ובשם האמן", origin: "auto", resolution: "skipped", retryAvailable: true,
+    existing: {name: "Original-file.mp3", title: "Original title", artist: "Existing artist", album: "Existing album", displayPath: "/Music/11-2026/Original-file.mp3"}, ...extra};
+}
+function logInfo(total, extra = {}) { return {query: "", total, returned: total, truncated: false, limit: 500, ...extra}; }
+function review(token = "review-a", extra = {}) {
+  return {token, song: selectable("requested", {title: "Requested title", artist: "Requested artist", album: "Requested album"}),
+    existing: {name: "existing.mp3", title: "Existing title", artist: "Existing artist", album: "Existing album", displayPath: "/Music/existing.mp3"},
+    kind: "acoustic", reason: "נמצאה התאמה בתוכן השמע", ...extra};
+}
+
+test("authoritative completion sequences are consumed once so saved and duplicate search rows can be intentionally reselected", () => {
+  const app = application();
+  const saved = selectable("saved-review", {status: "downloaded", localUri: "content://fixture/saved", selectionEligible: true});
+  const duplicate = selectable("duplicate-review", {status: "duplicate", selectionEligible: true});
+  showSearch(app, [saved, duplicate]);
+  app.publish({searchCompletionEvents: [{id: saved.id, sequence: 10}, {id: duplicate.id, sequence: 20}]});
+  app.chooseSong(saved.id); app.chooseSong(duplicate.id);
+  app.publish({history: [{...saved, selectionEligible: false}], searchCompletionEvents: [{id: saved.id, sequence: 10}, {id: duplicate.id, sequence: 20}], searchCompletedIds: [saved.id, duplicate.id]});
+  assert.equal(app.element("search-selection-count").textContent, "נבחרו 2 שירים", "Repeated events and legacy IDs must not undo a new selection");
+  app.publish({searchCompletionEvents: [{id: saved.id, sequence: 11}, {id: duplicate.id, sequence: 20}]});
+  assert.equal(app.element("search-selection-count").textContent, "נבחר שיר אחד");
+  app.chooseSong(saved.id);
+  app.publish({searchCompletionEvents: [{id: saved.id, sequence: 11}, {id: duplicate.id, sequence: 19}]});
+  assert.equal(app.element("search-selection-count").textContent, "נבחרו 2 שירים");
+  app.click("search-download-selected");
+  assert.deepEqual(batchCommands(app)[0].payload.ids, [duplicate.id, saved.id]);
+});
+
+test("manual duplicate review shows both files and sends only one explicit token-bound decision", () => {
+  const app = application(); app.navigate("search"); app.element("music-search-submit").focus();
+  app.publish({snapshotSequence: 20, sync: {running: true, phase: "review"}, duplicateReview: review("token-20", {song: selectable("requested", {title: "<Requested>", artist: "Requested artist"})})});
+  assert.equal(app.element("duplicate-review-overlay").hidden, false);
+  assert.equal(app.element("duplicate-review-dialog").getAttribute("role"), "dialog");
+  assert.equal(app.element("duplicate-review-dialog").getAttribute("aria-modal"), "true");
+  assert.equal(app.focusedId(), "duplicate-review-dialog");
+  const content = app.element("duplicate-review-comparison").innerHTML;
+  assert.match(content, /&lt;Requested&gt;/); assert.match(content, /Requested artist/);
+  assert.match(content, /Existing title/); assert.match(content, /Existing artist/); assert.match(content, /existing\.mp3/);
+  assert.match(content, /\/Music\/existing\.mp3/); assert.doesNotMatch(content, /<Requested>|token-20/);
+  assert.equal(batchCommands(app, "resolveDuplicate").length, 0);
+  app.click("duplicate-review-download"); app.click("duplicate-review-skip");
+  assert.deepEqual(batchCommands(app, "resolveDuplicate"), [{action: "resolveDuplicate", payload: {token: "token-20", decision: "download"}}]);
+  assert.equal(app.element("duplicate-review-download").disabled, true); assert.equal(app.element("duplicate-review-skip").disabled, true);
+  app.publish({snapshotSequence: 21, stats: {todayBytes: 2}});
+  assert.equal(app.element("duplicate-review-download").disabled, true);
+  app.publish({snapshotSequence: 22, duplicateReview: null, sync: {running: false}});
+  assert.equal(app.element("duplicate-review-overlay").hidden, true); assert.equal(app.focusedId(), "music-search-submit");
+  app.deliver({snapshotSequence: 19, duplicateReview: review("stale")});
+  assert.equal(app.element("duplicate-review-overlay").hidden, true);
+  app.publish({snapshotSequence: 23, sync: {running: true}, duplicateReview: review("token-23")});
+  app.click("duplicate-review-skip");
+  assert.deepEqual(batchCommands(app, "resolveDuplicate").at(-1).payload, {token: "token-23", decision: "skip"});
+});
+
+test("duplicate review traps focus, Escape and native Back stop without silently skipping or forcing", () => {
+  const app = application(); app.element("main-sync-button").focus();
+  app.publish({duplicateReview: review(), sync: {running: true}});
+  app.key("duplicate-review-dialog", "Tab"); assert.equal(app.focusedId(), "duplicate-review-skip");
+  app.key("duplicate-review-skip", "Tab"); assert.equal(app.focusedId(), "duplicate-review-download");
+  app.key("duplicate-review-download", "Tab"); assert.equal(app.focusedId(), "duplicate-review-stop");
+  app.key("duplicate-review-stop", "Tab"); assert.equal(app.focusedId(), "duplicate-review-skip");
+  app.key("duplicate-review-skip", "Tab", {shiftKey: true}); assert.equal(app.focusedId(), "duplicate-review-stop");
+  app.element("save-settings").focus(); assert.equal(app.focusedId(), "duplicate-review-dialog");
+  assert.equal(app.key("duplicate-review-dialog", "Escape").defaultPrevented, true);
+  assert.equal(app.commands.at(-1).action, "stop");
+  assert.equal(batchCommands(app, "resolveDuplicate").length, 0);
+  assert.equal(app.element("duplicate-review-overlay").hidden, false, "Only native clears the waiting token");
+  app.back(); assert.equal(batchCommands(app, "stop").length, 1);
+  app.publish({duplicateReview: {}, sync: {running: false}});
+  assert.equal(app.element("duplicate-review-overlay").hidden, true); assert.equal(app.focusedId(), "main-sync-button");
+});
+
+test("download-history comparisons show their original date without asserting a current file or exposing stale paths", () => {
+  const app = application();
+  const historical = {evidence: "history", downloadedAt: Date.UTC(2026, 9, 12, 8, 30), name: "Original download.mp3",
+    title: "<Historical song>", artist: "Historical artist", album: "Original album", displayPath: "/stale/location.mp3", uri: "history:123"};
+  app.publish({duplicateReview: review("history-token", {existing: historical, reason: ""}), sync: {running: true}});
+  assert.equal(app.element("duplicate-review-title").textContent, "נמצאה התאמה להורדה קודמת");
+  let content = app.element("duplicate-review-comparison").innerHTML;
+  assert.match(content, /הורדה קודמת/); assert.match(content, /&lt;Historical song&gt;/); assert.match(content, /Historical artist/);
+  assert.match(content, /Original download\.mp3/); assert.match(content, /מועד ההורדה:[\s\S]*2026/);
+  assert.match(content, /לא מעיד שהקובץ עדיין נמצא בתיקייה/);
+  assert.doesNotMatch(content, /הקובץ שכבר קיים|הקובץ שנמצא בבדיקה|\/stale\/location|history:123|<Historical song>/);
+  assert.match(app.element("duplicate-review-reason").textContent, /בהיסטוריית ההורדות/);
+  assert.equal(batchCommands(app, "resolveDuplicate").length, 0);
+  app.click("duplicate-review-skip");
+  assert.deepEqual(batchCommands(app, "resolveDuplicate").at(-1).payload, {token: "history-token", decision: "skip"});
+  app.publish({duplicateReview: null, sync: {running: false}, duplicateLog: [duplicateEntry(30, {existing: historical, reason: ""})], duplicateLogInfo: logInfo(1)});
+  app.openActivityLog(); content = app.element("activity-log-list").innerHTML;
+  assert.match(content, /דולג לפי היסטוריית ההורדות/); assert.match(content, /מועד ההורדה:[\s\S]*2026/);
+  assert.doesNotMatch(content, /\/stale\/location|history:123|כבר קיים בתיקייה/);
+  app.logAction(30, "duplicate"); assert.deepEqual(app.commands.at(-1), {action: "retryDuplicate", payload: {eventId: 30}});
+  app.publish({duplicateReview: review("legacy-history", {existing: {...historical, downloadedAt: 0}, reason: ""}), sync: {running: true}});
+  assert.match(app.element("duplicate-review-comparison").innerHTML, /מועד ההורדה הקודמת לא ידוע/);
+  assert.doesNotMatch(app.element("duplicate-review-comparison").innerHTML, /1970/);
+  app.publish({duplicateReview: review("file-token")});
+  assert.equal(app.element("duplicate-review-title").textContent, "נמצא קובץ שעשוי להתאים");
+  assert.match(app.element("duplicate-review-comparison").innerHTML, /הקובץ שנמצא בבדיקה/);
+  assert.match(app.element("duplicate-review-comparison").innerHTML, /\/Music\/existing\.mp3/);
+  assert.doesNotMatch(app.element("duplicate-review-comparison").innerHTML, /מועד ההורדה הקודמת/);
+  assert.match(html, /איפוס הרשימה לא מוחק קבצים או את היסטוריית ההורדות המשמשת למניעת כפילויות/);
+  assert.match(html, /הבדיקה כוללת גם שירים שהורדו בהצלחה בעבר/);
+});
+
+test("automatic duplicate log entries never open a review and journal retry waits for native confirmation", () => {
+  const app = application(); const row = duplicateEntry(17);
+  app.publish({duplicateLog: [row], duplicateLogInfo: logInfo(1), duplicateReview: null}); app.openActivityLog();
+  assert.equal(app.element("library-files-panel").hidden, true); assert.equal(app.element("activity-log-panel").hidden, false);
+  const content = app.element("activity-log-list").innerHTML;
+  assert.match(content, /דולג ככפול/); assert.match(content, /עדכון אוטומטי/);
+  assert.match(content, /Original-file\.mp3/); assert.match(content, /Existing artist/); assert.match(content, /שיר חדש/);
+  assert.equal(app.element("duplicate-review-overlay").hidden, true);
+  assert.equal(batchCommands(app, "resolveDuplicate").length, 0);
+  app.logAction(17, "duplicate");
+  assert.deepEqual(app.commands.at(-1), {action: "retryDuplicate", payload: {eventId: 17}});
+  assert.equal(app.element("activity-log-list").innerHTML, content, "Native cancellation must not mark an entry downloaded");
+  assert.equal(Boolean(app.element("confirm-dialog").open), false);
+  app.publish({duplicateLog: [{...row, resolution: "downloaded", retryAvailable: false}]});
+  assert.match(app.element("activity-log-list").innerHTML, /הורד בכל זאת/);
+  assert.doesNotMatch(app.element("activity-log-list").innerHTML, /data-log-event="17"/);
+  assert.equal(app.element("activity-log-count").textContent, "1 רשומה", "Resolved overrides remain in the historical log");
+});
+
+test("technical failures are separate from duplicates and retryFailure never requests a duplicate override", () => {
+  const app = application();
+  app.publish({duplicateLog: [duplicateEntry(1)], duplicateLogInfo: logInfo(1), failureLog: [
+    {...selectable("failure-song"), eventId: 1, createdAt: Date.now(), attempts: 3, maxAttempts: 3, reason: "השרת החזיר קובץ לא תקין", origin: "sync", resolution: "failed", retryAvailable: true},
+    {...selectable("resolved-song"), eventId: 2, createdAt: Date.now(), attempts: 3, reason: "תקלה קודמת", origin: "auto", resolution: "existing", retryAvailable: false},
+  ], failureLogInfo: logInfo(2)});
+  app.openActivityLog(); app.click("activity-failures-tab");
+  const content = app.element("activity-log-list").innerHTML;
+  assert.match(content, /נעצר אחרי 3 ניסיונות/); assert.match(content, /דולג לאחר בדיקת כפילות/); assert.match(content, /השרת החזיר קובץ לא תקין/);
+  assert.doesNotMatch(content, /Original-file\.mp3|data-log-action="duplicate"|data-log-event="2"/);
+  app.logAction(1, "failure");
+  assert.deepEqual(app.commands.at(-1), {action: "retryFailure", payload: {eventId: 1}});
+  assert.equal(batchCommands(app, "retryDuplicate").length, 0); assert.equal(batchCommands(app, "resolveDuplicate").length, 0);
+  app.publish({sync: {running: true}}); app.logAction(1, "failure");
+  assert.equal(batchCommands(app, "retryFailure").length, 1, "A busy snapshot prevents repeated dispatch");
+  app.click("activity-duplicates-tab");
+  assert.match(app.element("activity-log-list").innerHTML, /Original-file\.mp3/); assert.doesNotMatch(app.element("activity-log-list").innerHTML, /failure-song/);
+});
+
+test("activity search runs before the native cap and wrong-query publications cannot overwrite its results", () => {
+  const found = duplicateEntry(999, {title: "Unrelated visible title", existing: {name: "matching.mp3", title: "Other", artist: "Different", album: "Rare album"}});
+  const app = application((catalog, library, filter, query) => query === "Rare album" ? {
+    duplicateLog: [found], duplicateLogInfo: logInfo(701, {query, returned: 500, truncated: true}),
+    failureLog: [], failureLogInfo: logInfo(0, {query}),
+  } : {});
+  app.openActivityLog(); const count = app.journalQueries.length;
+  app.edit("activity-log-search", "Rare album"); assert.equal(app.journalQueries.length, count);
+  app.flushSearch(); assert.equal(app.journalQueries.at(-1), "Rare album");
+  assert.match(app.element("activity-log-search-note").textContent, /500 מתוך 701/);
+  assert.match(app.element("activity-log-list").innerHTML, /matching\.mp3/, "Native matches on additional indexed fields must remain visible");
+  app.deliver({duplicateLog: [], duplicateLogInfo: logInfo(0), stats: {downloadedCount: 8}});
+  assert.match(app.element("activity-log-list").innerHTML, /matching\.mp3/); assert.equal(app.pendingSearches(), 1);
+  app.click("library-files-tab"); assert.equal(app.journalQueries.at(-1), "");
+  assert.equal(app.element("library-files-panel").hidden, false);
+});
+
+test("title-filter journal retries only the chosen song without removing exclusions or forcing duplicates", () => {
+  const app = application();
+  const blocked = {...selectable("filtered-song", {title: "Live Song", artist: "Test artist", source: "drive", driveSourceName: "Music collection", date: "2026-11-25"}),
+    eventId: 1, createdAt: Date.UTC(2026, 10, 30, 12), word: "<Live>", reason: "שם השיר כולל מילה מרשימת הסינון", origin: "auto", resolution: "blocked", retryAvailable: true};
+  app.publish({settings: {excludedTitleWords: ["Live"]}, duplicateLog: [duplicateEntry(1)], duplicateLogInfo: logInfo(1), filteredLog: [blocked,
+    {...blocked, id: "filter-existing", eventId: 2, resolution: "existing", retryAvailable: false},
+    {...blocked, id: "filter-downloaded", eventId: 3, resolution: "downloaded", retryAvailable: false},
+  ], filteredLogInfo: logInfo(3)});
+  app.openActivityLog(); app.click("activity-filtered-tab");
+  const content = app.element("activity-log-list").innerHTML;
+  assert.match(content, /Live Song/); assert.match(content, /Test artist/); assert.match(content, /Google Drive · Music collection/);
+  assert.match(content, /מילת הסינון: <bdi>&lt;Live&gt;<\/bdi>/); assert.match(content, /נחסם בסינון/);
+  assert.match(content, /דולג לאחר בדיקת כפילות/); assert.match(content, /הורד בכל זאת/);
+  assert.doesNotMatch(content, /data-log-action="duplicate"|data-log-event="[23]"|Original-file\.mp3/);
+  assert.match(app.element("activity-log-intro").textContent, /המילה נשארת בהגדרות, ובדיקת הכפילויות עדיין חלה/);
+  const before = app.commands.length; app.logAction(1, "filtered");
+  assert.deepEqual(app.commands.slice(before), [{action: "retryFiltered", payload: {eventId: 1}}]);
+  assert.equal(app.element("activity-log-list").innerHTML, content, "Only a native outcome can resolve the historical row");
+  app.publish({sync: {running: true}}); app.logAction(1, "filtered");
+  assert.equal(batchCommands(app, "retryFiltered").length, 1, "Busy state blocks another retry");
+  assert.equal(batchCommands(app, "retryDuplicate").length, 0); assert.equal(batchCommands(app, "resolveDuplicate").length, 0);
+  app.publish({sync: {running: false}}); app.click("save-settings");
+  assert.deepEqual(app.savedPayload().excludedTitleWords, ["Live"], "Retry never removes the configured exclusion");
+  app.click("activity-duplicates-tab"); assert.match(app.element("activity-log-list").innerHTML, /Original-file\.mp3/);
+  assert.doesNotMatch(app.element("activity-log-list").innerHTML, /Live Song/);
+});
+
+test("filtered journal search uses native totals and rejects stale queries without hiding matching rows", () => {
+  const row = {...selectable("filtered-match", {title: "Matched title"}), eventId: 71, createdAt: Date.now(), word: "Live", reason: "Filtered title", origin: "sync", resolution: "blocked", retryAvailable: true};
+  const app = application((catalog, library, filter, query) => query === "Archived term" ? {
+    filteredLog: [row], filteredLogInfo: logInfo(780, {query, returned: 500, truncated: true}),
+  } : {});
+  app.openActivityLog(); app.click("activity-filtered-tab");
+  app.edit("activity-log-search", "Archived term"); app.flushSearch();
+  assert.equal(app.journalQueries.at(-1), "Archived term");
+  assert.match(app.element("activity-log-search-note").textContent, /500 מתוך 780/);
+  assert.match(app.element("activity-log-list").innerHTML, /Matched title/, "Native matching may include archived indexed fields");
+  app.deliver({filteredLog: [], filteredLogInfo: logInfo(0), stats: {downloadedCount: 9}});
+  assert.match(app.element("activity-log-list").innerHTML, /Matched title/); assert.equal(app.pendingSearches(), 1);
+  app.click("activity-failures-tab"); assert.doesNotMatch(app.element("activity-log-list").innerHTML, /Matched title/);
+  app.click("activity-filtered-tab"); assert.equal(app.element("activity-log-search").value, "Archived term");
+  assert.match(app.element("activity-log-list").innerHTML, /Matched title/);
+});
+
+test("technical auto-block remains manually selectable and the row explains the bounded attempts", () => {
+  const app = application(); showSearch(app, [selectable("blocked-auto", {status: "error", technicalFailures: 3, autoBlocked: true, selectionEligible: true})]);
+  assert.match(app.element("music-search-list").innerHTML, /נעצר אחרי 3 ניסיונות/);
+  app.chooseSong("blocked-auto"); app.click("search-download-selected");
+  assert.deepEqual(batchCommands(app)[0].payload, {ids: ["blocked-auto"], requestKey: "opaque-artist-request"});
+  assert.equal(batchCommands(app, "resolveDuplicate").length, 0);
+});
+
+test("editable title exclusions persist by array value while an older acknowledgement preserves newer chip edits", () => {
+  const app = application();
+  assert.equal(app.element("excluded-word-remove-0"), null, "Examples must not become preset exclusions");
+  app.edit("excluded-word-input", " לייב "); app.click("excluded-word-add");
+  app.edit("excluded-word-input", "ווקאלי"); app.key("excluded-word-input", "Enter");
+  app.click("save-settings"); const first = copy(app.savedPayload());
+  assert.deepEqual(first.excludedTitleWords, ["לייב", "ווקאלי"]);
+  app.click("excluded-word-remove-0"); app.edit("excluded-word-input", "Live Show"); app.click("excluded-word-add");
+  app.publish({settings: first});
+  assert.equal(app.element("save-settings").classList.contains("dirty"), true);
+  app.click("save-settings");
+  assert.deepEqual(app.savedPayload().excludedTitleWords, ["ווקאלי", "Live Show"]);
+  app.publish({settings: copy(app.savedPayload())});
+  assert.equal(app.element("save-settings").classList.contains("dirty"), false);
+  const chip = app.element("excluded-word-remove-1"); app.publish({stats: {todayBytes: 3}});
+  assert.equal(app.element("excluded-word-remove-1"), chip, "Unchanged snapshots retain chip controls and focus");
+  app.edit("excluded-word-input", "  Choir   Live  "); app.click("save-settings");
+  assert.deepEqual(app.savedPayload().excludedTitleWords, ["ווקאלי", "Live Show", "Choir   Live"], "Saving also commits an unfinished valid term without altering its display spelling");
+});
+
+test("title exclusions reject semantic duplicates, blank terms and over-limit input with the older-WebView regex fallback", () => {
+  for (const legacyRegex of [false, true]) {
+    const app = application(undefined, {legacyRegex});
+    app.edit("excluded-word-input", "לַיְיב"); app.click("excluded-word-add");
+    app.edit("excluded-word-input", "לייב"); app.click("excluded-word-add");
+    assert.equal(app.element("excluded-word-remove-1"), null); assert.match(app.element("excluded-word-error").textContent, /כבר נמצאים/);
+    app.edit("excluded-word-input", "LIVE-SHOW"); app.click("excluded-word-add");
+    app.edit("excluded-word-input", "live show"); app.click("excluded-word-add");
+    assert.equal(app.element("excluded-word-remove-2"), null);
+    app.edit("excluded-word-input", "! ?"); app.click("excluded-word-add"); assert.match(app.element("excluded-word-error").textContent, /אותיות או ספרות/);
+    app.edit("excluded-word-input", "x".repeat(65)); app.click("excluded-word-add"); assert.match(app.element("excluded-word-error").textContent, /64/);
+    app.edit("excluded-word-input", "");
+    app.click("save-settings"); assert.equal(app.savedPayload().excludedTitleWords.length, 2);
+    app.publish({settings: {...app.savedPayload(), excludedTitleWords: Array.from({length: 100}, (_, i) => "term " + i)}});
+    // This publication differs from the pending save, so settle that acknowledgement
+    // before testing a clean external configuration update.
+    app.publish({settings: app.savedPayload()});
+    app.publish({settings: {...app.savedPayload(), excludedTitleWords: Array.from({length: 100}, (_, i) => "term " + i)}});
+    assert.equal(app.element("excluded-word-add").disabled, true);
+    app.edit("excluded-word-input", "one more"); app.click("excluded-word-add"); assert.match(app.element("excluded-word-error").textContent, /100/);
+    assert.equal(app.element("excluded-word-remove-100"), null);
+  }
+});
+
+test("an update title exclusion is visible in manual search but never blocks the intentional selected download", () => {
+  const app = application();
+  app.publish({settings: {excludedTitleWords: ["לייב"], treeUri: "content://fixture/music"}});
+  showSearch(app, [selectable("live-song", {title: "שיר לייב", updateBlockedByWord: "לייב", selectionEligible: true})]);
+  assert.match(app.element("music-search-list").innerHTML, /מסונן מעדכונים: לייב/);
+  app.chooseSong("live-song"); app.click("search-download-selected");
+  assert.deepEqual(batchCommands(app)[0].payload, {ids: ["live-song"], requestKey: "opaque-artist-request"});
+});
+
+test("word-filtered totals remain separate from the update count and are explained in existing range/source text", () => {
+  const app = application();
+  app.publish({catalogInfo: catalogInfo(2, {wordFilteredCount: 3, totalAvailable: 5}),
+    sources: [{id: "nigun", status: "ok", matchingCount: 2, eligibleCount: 2, wordFilteredCount: 3}]});
+  assert.equal(app.element("catalog-count").textContent, "2 שירים");
+  assert.match(app.element("catalog-range-note").textContent, /3 שירים סוננו לפי המילים/);
+  assert.match(app.element("source-counts-nigun").textContent, /^2 שירים בטווח שנבחר.*3 שירים סוננו לפי המילים/);
 });

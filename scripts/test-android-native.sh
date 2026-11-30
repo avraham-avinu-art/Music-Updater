@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Bump this gate when adding an album/provider case to the storage class list below.
+export MUSIC_UPDATER_STORAGE_EXPECTED=29
+
 mkdir -p evidence/android
 collect_evidence() {
   adb logcat -d > evidence/android/logcat.txt || true
@@ -12,7 +15,7 @@ collect_evidence() {
 }
 trap collect_evidence EXIT
 
-adb install -r qa-apks/production/Music-Updater-1.0.3.apk
+adb install -r qa-apks/production/music-updater-qa-debug.apk
 adb install -r qa-apks/tests/app-debug-androidTest.apk
 adb shell wm size 720x1440
 adb shell wm density 320
@@ -116,31 +119,61 @@ toggle_all_files true
 # The real SAF destination and grant from the first stage remain in place.
 # All-files permission has now been re-enabled through the system UI.
 adb shell am instrument -w -r -e class \
-  com.musicupdater.app.FolderPickerInstrumentedTest,com.musicupdater.app.ManagedStorageInstrumentedTest,com.musicupdater.app.StorageIntegrationTest,com.musicupdater.app.CalendarInstrumentedTest,com.musicupdater.app.CalendarStorageInstrumentedTest,com.musicupdater.app.SharedStorageInstrumentedTest \
+  com.musicupdater.app.FolderPickerInstrumentedTest,com.musicupdater.app.ManagedStorageInstrumentedTest,com.musicupdater.app.StorageIntegrationTest,com.musicupdater.app.CalendarInstrumentedTest,com.musicupdater.app.CalendarStorageInstrumentedTest,com.musicupdater.app.SharedStorageInstrumentedTest,com.musicupdater.app.AlbumStorageInstrumentedTest \
   com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/storage-tests.txt
 python3 - <<'PY'
 from pathlib import Path
-import json, re
+import json, os, re
 text = Path('evidence/android/storage-tests.txt').read_text()
 passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
 ignored = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: -3\s*$', text))
-assert passed == 26, f'Expected 26 applicable API30 storage/calendar checks, observed {passed}; see storage-tests.txt'
+expected = int(os.environ['MUSIC_UPDATER_STORAGE_EXPECTED'])
+assert passed == expected, f'Expected {expected} applicable API30 storage/calendar checks, observed {passed}; see storage-tests.txt'
 assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
 assert re.search(r'OK \(\d+ tests?\)', text), 'No successful Android runner result'
 PY
 
 # The real SQLite suite covers reservations/refunds, filtering and durable
 # identities; it uses its own temporary databases and does not clear app data.
-adb shell am instrument -w -r -e class com.musicupdater.app.StoreInstrumentedTest \
+adb shell am instrument -w -r -e class com.musicupdater.app.StoreInstrumentedTest,com.musicupdater.app.StoreSelectionInstrumentedTest,com.musicupdater.app.StoreJournalInstrumentedTest,com.musicupdater.app.DownloadHistoryInstrumentedTest \
   com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/database-tests.txt
 python3 - <<'PY'
 from pathlib import Path
 import re
 text = Path('evidence/android/database-tests.txt').read_text()
 passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
-assert passed == 19, f'Expected 19 actual SQLite checks, observed {passed}; see database-tests.txt'
+assert passed == 25, f'Expected 20 state/visibility, 2 selected-only, 1 journal and 2 durable-history SQLite checks, observed {passed}; see database-tests.txt'
 assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
-assert re.search(r'OK \(19 tests\)', text), 'No successful SQLite runner result'
+assert re.search(r'OK \(25 tests\)', text), 'No successful SQLite runner result'
+PY
+
+# Policy and migration assertions run against their own real SQLite databases.
+adb shell am instrument -w -r -e class \
+  com.musicupdater.app.CatalogPolicyInstrumentedTest,com.musicupdater.app.StoreMigrationInstrumentedTest \
+  com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/policy-migration-tests.txt
+python3 - <<'PY'
+from pathlib import Path
+import re
+text = Path('evidence/android/policy-migration-tests.txt').read_text()
+passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
+assert passed == 9, f'Expected 9 real catalogue-policy/migration checks, observed {passed}'
+assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
+assert re.search(r'OK \(9 tests\)', text), 'No successful policy/migration runner result'
+PY
+
+# Android encodes original synthetic WAV as AAC64/AAC192; real decoders,
+# content descriptors, index and reopened SQLite supply duplicate evidence.
+adb shell am instrument -w -r -e class \
+  com.musicupdater.app.AcousticFingerprintInstrumentedTest,com.musicupdater.app.DuplicateDetectorInstrumentedTest,com.musicupdater.app.AudioContentInstrumentedTest \
+  com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/acoustic-duplicate-tests.txt
+python3 - <<'PY'
+from pathlib import Path
+import re
+text = Path('evidence/android/acoustic-duplicate-tests.txt').read_text()
+passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
+assert passed == 8, f'Expected 4 acoustic, 3 duplicate-integration and 1 audio-only container checks, observed {passed}'
+assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
+assert re.search(r'OK \(8 tests\)', text), 'No successful acoustic/duplicate runner result'
 PY
 
 # Real MainActivity dispatch and foreground service, followed by a real
@@ -151,23 +184,27 @@ adb shell am instrument -w -r -e class com.musicupdater.app.ManualUpdateInstrume
   com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/update-tests.txt
 python3 - <<'PY'
 from pathlib import Path
-import json, re
+import json, os, re
 def counts(filename, expected):
     text = Path('evidence/android', filename).read_text()
     passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
     ignored = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: -3\s*$', text))
     assert passed == expected, f'Expected {expected} actual passes in {filename}, observed {passed}'
+    assert ignored == 0, f'No applicable case may be skipped in {filename}'
     assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
     assert re.search(r'OK \(\d+ tests?\)', text), f'No successful runner result in {filename}'
     return passed, ignored
-storage, storage_ignored = counts('storage-tests.txt', 26)
-database, database_ignored = counts('database-tests.txt', 19)
-updates, updates_ignored = counts('update-tests.txt', 4)
+storage, storage_ignored = counts('storage-tests.txt', int(os.environ['MUSIC_UPDATER_STORAGE_EXPECTED']))
+database, database_ignored = counts('database-tests.txt', 25)
+policy, policy_ignored = counts('policy-migration-tests.txt', 9)
+acoustic, acoustic_ignored = counts('acoustic-duplicate-tests.txt', 8)
+updates, updates_ignored = counts('update-tests.txt', 10)
 Path('evidence/android/counts.json').write_text(json.dumps({
     'sdk': 30, 'uiFlowPassed': 1, 'freshProcessRevocationPassed': 1,
     'storageAndCalendarPassed': storage, 'sqlitePassed': database,
-    'actualUpdatePipelinePassed': updates, 'totalPassed': storage + database + updates + 2,
-    'runnerReportedIgnored': storage_ignored + database_ignored + updates_ignored,
+    'catalogPolicyAndMigrationPassed': policy, 'acousticFingerprintPassed': 4, 'duplicateIntegrationPassed': 3, 'audioOnlyContainerPassed': 1,
+    'actualUpdatePipelinePassed': updates, 'totalPassed': storage + database + policy + acoustic + updates + 2,
+    'runnerReportedIgnored': storage_ignored + database_ignored + policy_ignored + acoustic_ignored + updates_ignored,
     'platformExcludedApi29OrEarlier': 1,
     'note': 'The legacy permission-denial case has maxSdkVersion29; all applicable cases must pass.'
 }, indent=2))

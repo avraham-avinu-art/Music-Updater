@@ -1,0 +1,50 @@
+package com.musicupdater.app;
+
+import org.json.JSONObject;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public final class SongSearchTest {
+    @Test public void namesRemainPlainAndTrimmed() throws Exception {
+        assertEquals("Artist Track", SongSearch.parseRequest(new JSONObject().put("query", "  Artist Track  ")));
+        assertEquals("א", SongSearch.validateQuery("א"));
+        assertEquals("x".repeat(256), SongSearch.validateQuery("x".repeat(256)));
+    }
+
+    @Test public void punctuationAndHebrewMarksDoNotPreventArtistTitleSearch() {
+        SongSearch.Query query = new SongSearch.Query("צפון, שָׁקֵט");
+        assertTrue(query.matches("שקט - גרסה", "צָפוֹן"));
+        assertFalse(query.matches("שקט", "דרום"));
+        assertTrue(new SongSearch.Query("TRACK ARTIST").matches("Track", "Artist"));
+    }
+
+    @Test public void malformedNameInputNeverStartsABroadSearch() {
+        for (String value : new String[]{null, "", "  ", "!!!", "x".repeat(257), "abc\nname", "\u001edates:2010-01-01:2010-01-31"}) {
+            try { SongSearch.validateQuery(value); fail("Invalid query accepted"); }
+            catch (IllegalArgumentException expected) { /* Expected. */ }
+        }
+    }
+
+    @Test public void explicitDatesHaveAnUnambiguousInternalKey() throws Exception {
+        String key = SongSearch.parseRequest(new JSONObject().put("mode", "dates").put("dateFrom", "2020-02-29").put("dateTo", "2020-03-01"));
+        assertTrue(SongSearch.isDateRequest(key));
+        assertEquals(key, SongSearch.validateRequestKey(key));
+        assertEquals("2020-02-29", SongSearch.dateFrom(key)); assertEquals("2020-03-01", SongSearch.dateTo(key));
+        assertEquals("", SongSearch.displayQuery(key));
+    }
+
+    @Test public void typedDateLookingNamesAreNeverDateRequests() throws Exception {
+        String text = "dates:2020-01-01:2020-02-01";
+        assertEquals(text, SongSearch.parseRequest(new JSONObject().put("query", text)));
+        assertFalse(SongSearch.isDateRequest(text)); assertEquals(text, SongSearch.displayQuery(text));
+    }
+
+    @Test public void invalidDatesModesAndDateOrderAreRejected() throws Exception {
+        for (String[] dates : new String[][]{{"2021-02-29", "2021-03-01"}, {"2020-02-10", "2020-02-01"}, {"2020-2-01", "2020-03-01"}, {"", "2020-01-01"}}) {
+            try { SongSearch.parseRequest(new JSONObject().put("mode", "dates").put("dateFrom", dates[0]).put("dateTo", dates[1])); fail("Invalid dates accepted"); }
+            catch (IllegalArgumentException expected) { /* Expected. */ }
+        }
+        try { SongSearch.parseRequest(new JSONObject().put("mode", "anything").put("query", "Track")); fail(); }
+        catch (IllegalArgumentException expected) { /* Expected. */ }
+    }
+}

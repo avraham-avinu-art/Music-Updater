@@ -9,21 +9,92 @@ import java.time.ZoneId;
 import java.util.Arrays;
 
 public final class AppSettings {
-    public boolean autoEnabled = false, wifiOnly = true, chargingOnly = false;
+    public boolean autoEnabled = false, wifiOnly = false, chargingOnly = false;
     public boolean sourceNigun = true, sourceNews = true, sourceBot = true;
     public boolean driveEnabled = false, driveRecursive = false, includeUndated = false;
+    public boolean driveAlbums = true;
+    public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
     public String windowStart = "01:00", windowEnd = "07:00", dateMode = "recent", folderMode = "gregorian";
-    public String theme = "dark";
+    public String theme = "dark", duplicateMode = "smart";
+    public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "bot", "drive"));
+    public String freshUpdatesPolicy = "continue";
+    public java.util.List<String> excludedTitleWords = new java.util.ArrayList<>();
     public String dateFrom = LocalDate.now().minusDays(29).toString(), dateTo = LocalDate.now().toString();
     public String treeUri = "", treeName = "", driveFolderUrl = "", driveApiKey = "";
+    /** Transient read-repair notice; never accepted from UI input or persisted as a setting. */
+    public String repairWarning = "";
     public int dailyLimitMb = 500, lookbackDays = 30;
 
     public static AppSettings load(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE);
         AppSettings s = new AppSettings();
-        try { s.apply(new JSONObject(p.getString("json", "{}"))); } catch (Exception ignored) { /* Defaults survive corruption. */ }
+        try { s = fromPersistedJson(new JSONObject(p.getString("json", "{}"))); }
+        catch (Exception ignored) { s.repairWarning = "לא הצלחנו לקרוא את ההגדרות השמורות. צריך לבדוק אותן לפני העדכון הבא"; }
         try { s.driveApiKey = Secrets.decrypt(p.getString("driveKey", "")); } catch (Exception ignored) { s.driveApiKey = ""; }
         return s;
+    }
+
+    /** Recovery applies only to already-stored input. Submitted changes still use strict apply/validate. */
+    static AppSettings fromPersistedJson(JSONObject persisted) throws Exception {
+        JSONObject recovered = new JSONObject(persisted.toString());
+        boolean repaired = false;
+        boolean orderRepaired = false;
+        boolean wordsRepaired = false;
+        if (recovered.has("excludedTitleWords")) {
+            try { TitleFilter.parse(recovered.optJSONArray("excludedTitleWords")); }
+            catch (IllegalArgumentException invalid) {
+                org.json.JSONArray storedWords = recovered.optJSONArray("excludedTitleWords"), validWords = new org.json.JSONArray();
+                java.util.Set<String> normalized = new java.util.HashSet<>();
+                if (storedWords != null) for (int i = 0; i < storedWords.length() && validWords.length() < TitleFilter.MAX_WORDS; i++) {
+                    try {
+                        String word = TitleFilter.parse(new org.json.JSONArray().put(storedWords.opt(i))).get(0);
+                        if (normalized.add(TitleFilter.normalize(word))) validWords.put(word);
+                    } catch (IllegalArgumentException ignored) { }
+                }
+                recovered.put("excludedTitleWords", validWords); wordsRepaired = true;
+                // A damaged exclusion list must not silently admit songs into an unattended update.
+                recovered.put("autoEnabled", false);
+            }
+        }
+        if (recovered.has("sourceOrder")) {
+            try { parseSourceOrder(recovered.optJSONArray("sourceOrder")); }
+            catch (IllegalArgumentException invalid) { recovered.remove("sourceOrder"); orderRepaired = true; }
+        }
+        if (!Arrays.asList("continue", "newFirst").contains(recovered.optString("freshUpdatesPolicy", "continue"))) {
+            recovered.put("freshUpdatesPolicy", "continue"); orderRepaired = true;
+        }
+        if (recovered.has("driveSources")) {
+            org.json.JSONArray stored = recovered.optJSONArray("driveSources"), valid = new org.json.JSONArray();
+            java.util.Set<String> identities = new java.util.HashSet<>();
+            if (stored == null) repaired = true;
+            else for (int index = 0; index < stored.length(); index++) {
+                try {
+                    DriveSource source = DriveSource.fromJson(stored.optJSONObject(index));
+                    if (identities.contains(source.id) || valid.length() >= 20) { repaired = true; continue; }
+                    identities.add(source.id); valid.put(source.toJson());
+                } catch (IllegalArgumentException invalid) { repaired = true; }
+            }
+            recovered.put("driveSources", valid);
+        } else {
+            String legacy = recovered.optString("driveFolderUrl", "").trim();
+            if (!legacy.isEmpty()) {
+                try { new DriveSource(legacy, "", true); }
+                catch (IllegalArgumentException invalid) {
+                    recovered.put("driveFolderUrl", "").put("driveSources", new org.json.JSONArray());
+                    repaired = true;
+                }
+            }
+        }
+        AppSettings settings = new AppSettings(); settings.apply(recovered);
+        if (settings.driveEnabled && settings.effectiveDriveSources().isEmpty()) {
+            settings.driveEnabled = false; repaired = true;
+        }
+        if (repaired) settings.repairWarning = "חלק מפרטי תיקיות Drive שנשמרו לא היו תקינים. צריך לבדוק את רשימת התיקיות במסך המקורות ולשמור שוב";
+        if (orderRepaired) settings.repairWarning += (settings.repairWarning.isEmpty() ? "" : ". ")
+                + "סדר העדכונים שנשמר לא היה תקין וחזר לברירת המחדל. אפשר לשנות אותו במסך המקורות";
+        if (wordsRepaired) settings.repairWarning += (settings.repairWarning.isEmpty() ? "" : ". ")
+                + "חלק מהמילים לסינון לא נשמרו בצורה תקינה. העדכון האוטומטי נעצר עד לבדיקת הרשימה בהגדרות והפעלתו מחדש";
+        return settings;
     }
 
     public void apply(JSONObject j) {
@@ -32,12 +103,31 @@ public final class AppSettings {
         sourceNigun = j.optBoolean("sourceNigun", sourceNigun); sourceNews = j.optBoolean("sourceNews", sourceNews);
         sourceBot = j.optBoolean("sourceBot", sourceBot); driveEnabled = j.optBoolean("driveEnabled", driveEnabled);
         driveRecursive = j.optBoolean("driveRecursive", driveRecursive); includeUndated = j.optBoolean("includeUndated", includeUndated);
+        driveAlbums = j.optBoolean("driveAlbums", driveAlbums);
         windowStart = j.optString("windowStart", windowStart).trim(); windowEnd = j.optString("windowEnd", windowEnd).trim();
         dateMode = j.optString("dateMode", dateMode); folderMode = j.optString("folderMode", folderMode);
-        theme = j.optString("theme", theme);
+        theme = j.optString("theme", theme); duplicateMode = j.optString("duplicateMode", duplicateMode);
+        if (j.has("sourceOrder")) sourceOrder = parseSourceOrder(j.optJSONArray("sourceOrder"));
+        freshUpdatesPolicy = j.optString("freshUpdatesPolicy", freshUpdatesPolicy);
+        if (j.has("excludedTitleWords")) excludedTitleWords = TitleFilter.parse(j.optJSONArray("excludedTitleWords"));
         dateFrom = j.optString("dateFrom", dateFrom); dateTo = j.optString("dateTo", dateTo);
         dailyLimitMb = j.optInt("dailyLimitMb", dailyLimitMb); lookbackDays = j.optInt("lookbackDays", lookbackDays);
         driveFolderUrl = j.optString("driveFolderUrl", driveFolderUrl).trim(); driveApiKey = j.optString("driveApiKey", driveApiKey).trim();
+        if (j.has("driveSources")) {
+            org.json.JSONArray sources = j.optJSONArray("driveSources");
+            if (sources == null || sources.length() > 20) throw new IllegalArgumentException("אפשר להוסיף עד 20 תיקיות Google Drive");
+            java.util.List<DriveSource> updated = new java.util.ArrayList<>();
+            for (int i = 0; i < sources.length(); i++) {
+                JSONObject source = sources.optJSONObject(i);
+                if (source == null) throw new IllegalArgumentException("צריך לבדוק את פרטי תיקיית Google Drive");
+                updated.add(DriveSource.fromJson(source));
+            }
+            driveSources = updated;
+            driveFolderUrl = updated.isEmpty() ? "" : updated.get(0).url;
+        } else if (j.has("driveFolderUrl")) {
+            // Legacy payloads explicitly replace the former single connection.
+            driveSources = new java.util.ArrayList<>();
+        }
         treeUri = j.optString("treeUri", treeUri); treeName = j.optString("treeName", treeName);
     }
 
@@ -48,7 +138,12 @@ public final class AppSettings {
         if (lookbackDays < 1 || lookbackDays > 36500) throw new IllegalArgumentException("אפשר לבחור בין יום אחד ל־36,500 ימים אחורה");
         if (!Arrays.asList("recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
         if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new IllegalArgumentException("צריך לבחור איך לסדר את התיקיות");
-        if (!Arrays.asList("dark", "light").contains(theme)) throw new IllegalArgumentException("צריך לבחור תצוגה כהה או בהירה");
+        if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, ביניים או בהירה");
+        if (!Arrays.asList("smart", "content").contains(duplicateMode)) throw new IllegalArgumentException("צריך לבחור איך למנוע הורדות כפולות");
+        parseSourceOrder(new org.json.JSONArray(sourceOrder));
+        if (!Arrays.asList("continue", "newFirst").contains(freshUpdatesPolicy))
+            throw new IllegalArgumentException("צריך לבחור מה להוריד כשמגיעים שירים חדשים במהלך עדכון");
+        TitleFilter.parse(new org.json.JSONArray(excludedTitleWords));
         if ("range".equals(dateMode)) {
             try {
                 if (LocalDate.parse(dateFrom).isAfter(LocalDate.parse(dateTo))) throw new IllegalArgumentException();
@@ -61,7 +156,12 @@ public final class AppSettings {
             } catch (Exception e) { throw new IllegalArgumentException("צריך להדביק קישור שמתחיל ב־https:// לתיקייה ב־Google Drive"); }
         }
         if (autoEnabled && treeUri.isEmpty()) throw new IllegalArgumentException("צריך לבחור איפה לשמור את השירים לפני שמפעילים עדכון אוטומטי");
-        if (driveEnabled && driveFolderUrl.isEmpty()) throw new IllegalArgumentException("צריך להוסיף קישור לתיקייה ב־Drive");
+        java.util.List<DriveSource> sources = effectiveDriveSources();
+        if (sources.size() > 20) throw new IllegalArgumentException("אפשר להוסיף עד 20 תיקיות Google Drive");
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (DriveSource source : sources)
+            if (!ids.add(source.id)) throw new IllegalArgumentException("אותה תיקיית Google Drive מופיעה יותר מפעם אחת");
+        if (driveEnabled && sources.isEmpty()) throw new IllegalArgumentException("צריך להוסיף לפחות תיקייה אחת ב־Google Drive");
     }
 
     public JSONObject toJson() {
@@ -70,17 +170,24 @@ public final class AppSettings {
             j.put("autoEnabled", autoEnabled).put("wifiOnly", wifiOnly).put("chargingOnly", chargingOnly)
                     .put("sourceNigun", sourceNigun).put("sourceNews", sourceNews).put("sourceBot", sourceBot)
                     .put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
+                    .put("driveAlbums", driveAlbums)
                     .put("windowStart", windowStart).put("windowEnd", windowEnd).put("dateMode", dateMode)
                     .put("dateFrom", dateFrom).put("dateTo", dateTo).put("folderMode", folderMode)
-                    .put("theme", theme)
+                    .put("theme", theme).put("duplicateMode", duplicateMode)
+                    .put("sourceOrder", new org.json.JSONArray(sourceOrder)).put("freshUpdatesPolicy", freshUpdatesPolicy)
+                    .put("excludedTitleWords", new org.json.JSONArray(excludedTitleWords))
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
-                    .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey);
+                    .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey)
+                    .put("repairWarning", repairWarning);
+            org.json.JSONArray sources = new org.json.JSONArray();
+            for (DriveSource source : effectiveDriveSources()) sources.put(source.toJson());
+            j.put("driveSources", sources);
         } catch (Exception impossible) { throw new IllegalStateException(impossible); }
         return j;
     }
 
     public void save(Context ctx) throws Exception {
-        validate(); JSONObject j = toJson(); j.remove("driveApiKey");
+        validate(); JSONObject j = toJson(); j.remove("driveApiKey"); j.remove("repairWarning");
         if (!ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
                 .putString("json", j.toString()).putString("driveKey", Secrets.encrypt(driveApiKey)).commit()) {
             throw new java.io.IOException("ההגדרות לא נשמרו. אפשר לנסות שוב");
@@ -90,7 +197,7 @@ public final class AppSettings {
     public boolean sameUpdateConfiguration(AppSettings other) {
         if (other == null) return false;
         JSONObject current = toJson(), previous = other.toJson();
-        for (String displayOnly : new String[]{"theme", "treeName"}) {
+        for (String displayOnly : new String[]{"theme", "treeName", "repairWarning"}) {
             current.remove(displayOnly); previous.remove(displayOnly);
         }
         return current.toString().equals(previous.toString());
@@ -100,6 +207,33 @@ public final class AppSettings {
     }
     public long latestDate() { return CoreRules.endOfDay("range".equals(dateMode) ? dateTo : LocalDate.now().toString(), ZoneId.systemDefault()); }
     public long limitBytes() { return dailyLimitMb * 1024L * 1024L; }
+    private static java.util.List<String> parseSourceOrder(org.json.JSONArray value) {
+        java.util.List<String> known = Arrays.asList("nigun", "news", "bot", "drive");
+        if (value == null || value.length() != known.size())
+            throw new IllegalArgumentException("צריך לסדר את ארבעת המקורות ברשימה");
+        java.util.List<String> order = new java.util.ArrayList<>();
+        for (int i = 0; i < value.length(); i++) {
+            Object item = value.opt(i);
+            if (!(item instanceof String) || !known.contains(item) || order.contains(item))
+                throw new IllegalArgumentException("כל מקור צריך להופיע פעם אחת בסדר העדכונים");
+            order.add((String) item);
+        }
+        return order;
+    }
+    /** Read old installations without losing their configured single folder. New saves use the source array. */
+    public java.util.List<DriveSource> effectiveDriveSources() {
+        if (!driveSources.isEmpty()) return java.util.Collections.unmodifiableList(driveSources);
+        return driveFolderUrl.isEmpty() ? java.util.Collections.emptyList()
+                : java.util.Collections.singletonList(new DriveSource(driveFolderUrl, "", true));
+    }
+    public boolean sameDriveConfiguration(AppSettings other) {
+        if (other == null || driveAlbums != other.driveAlbums || driveRecursive != other.driveRecursive) return false;
+        java.util.List<DriveSource> current = effectiveDriveSources(), previous = other.effectiveDriveSources();
+        if (current.size() != previous.size()) return false;
+        for (int i = 0; i < current.size(); i++)
+            if (!current.get(i).toJson().toString().equals(previous.get(i).toJson().toString())) return false;
+        return true;
+    }
     public boolean sourceEnabled(String source) {
         switch (source) { case "nigun": return sourceNigun; case "news": return sourceNews; case "bot": return sourceBot; case "drive": return driveEnabled; default: return false; }
     }
