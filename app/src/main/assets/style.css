@@ -3589,7 +3589,7 @@ html[data-theme="light"] .select-wrap > select:focus {
   --accent-soft: #2a2740;
   --mint-soft: #19332f;
   --nav-surface: #111a25;
-  --hero-fill: linear-gradient(135deg, #28263e, #1c2838);
+  --hero-fill: linear-gradient(135deg, #292239 0, #211b32 54%, #252034 100%);
   --hero-border: #494261;
   --action-fill: var(--purple);
   --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
@@ -3601,7 +3601,7 @@ html[data-theme="dim"] {
   --accent-soft: #423d5f;
   --mint-soft: #294b46;
   --nav-surface: #273142;
-  --hero-fill: #30394e;
+  --hero-fill: linear-gradient(135deg, #363344 0, #302c40 54%, #343042 100%);
   --hero-border: #656581;
   --action-fill: var(--purple);
   --card-shadow: 0 6px 18px rgba(10, 16, 26, 0.12);
@@ -3611,7 +3611,7 @@ html[data-theme="light"] {
   --accent-soft: #eee8fa;
   --mint-soft: #e3f2ec;
   --nav-surface: #ffffff;
-  --hero-fill: linear-gradient(135deg, #efe8fc, #eaf3f6);
+  --hero-fill: linear-gradient(135deg, #eee6fb 0, #f3eefc 54%, #e7edf8 100%);
   --hero-border: #d6cce9;
   --card-shadow: 0 5px 18px rgba(36, 48, 72, 0.045);
 }
@@ -4213,3 +4213,21 @@ html[data-theme="light"] .duplicate-review-overlay { background: rgba(20, 31, 48
 #excluded-word-error { color: var(--danger); }
 #excluded-word-count { margin-bottom: 0; font-size: 14px; }
 .word-filter-note { color: var(--purple); }
+
+/* The two wordmark inks follow the violet note and turquoise arrow in the launcher artwork. */
+.brand-word .brand-hebrew, .footer-wordmark .brand-hebrew, .brand-inline .brand-hebrew { color: #25e6c4; }
+.brand-word .brand-latin, .footer-wordmark .brand-latin, .brand-inline .brand-latin { color: #bc74ff; }
+html[data-theme="light"] { --wordmark-teal: #007963; --wordmark-violet: #7e33b8; }
+html[data-theme="light"] .brand-hebrew { color: var(--wordmark-teal); }
+html[data-theme="light"] .brand-latin { color: var(--wordmark-violet); }
+.brand-word .brand-hebrew { font-size: 25px; line-height: 1; }
+.brand-word .brand-latin { font-size: 37px; line-height: .94; margin-top: -2px; }
+.footer-wordmark .brand-hebrew { font-size: 23px; }
+.footer-wordmark .brand-latin { font-size: 34px; }
+.brand-inline .brand-hebrew { font-size: 1.12em; }
+.brand-inline .brand-latin { font-size: 1.5em; }
+#date-mode { flex-wrap: wrap; }
+#date-mode button { flex: 1 1 auto; }
+#monthly-usage-caption { overflow-wrap: anywhere; }
+
+.desktop-player-button { margin-bottom: 12px; }

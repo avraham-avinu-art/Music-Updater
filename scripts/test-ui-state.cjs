@@ -989,7 +989,7 @@ test("legacy or partial source order becomes a complete unique order without cha
   assert.equal(app.element("source-order-up-drive").disabled, true);
   app.click("save-sources");
   assert.deepEqual(app.savedPayload().sourceOrder, ["drive", "news", "nigun", "bot", "shmil"]);
-  assert.equal(app.savedPayload().freshUpdatesPolicy, "continue");
+  assert.equal(app.savedPayload().freshUpdatesPolicy, "newFirst");
 });
 
 test("Music Shmil can be the sole enabled provider and keeps its saved switch and priority", () => {
@@ -1703,4 +1703,16 @@ test("word-filtered totals remain separate from the update count and are explain
   assert.equal(app.element("catalog-count").textContent, "2 שירים");
   assert.match(app.element("catalog-range-note").textContent, /3 שירים סוננו לפי המילים/);
   assert.match(app.element("source-counts-nigun").textContent, /^2 שירים בטווח שנבחר.*3 שירים סוננו לפי המילים/);
+});
+
+test("quota period controls and home totals follow the saved daily, monthly and combined settings", () => {
+  const app = application();
+  for (const mode of ["daily", "monthly", "both"]) {
+    app.publish({settings: {quotaMode: mode, dailyLimitMb: 2, monthlyLimitMb: 5},
+      stats: {todayBytes: 1048576, monthBytes: 4 * 1048576, dailyLimitBytes: 2 * 1048576, monthlyLimitBytes: 5 * 1048576}});
+    assert.equal(app.element("daily-quota-fields").hidden, mode === "monthly");
+    assert.equal(app.element("monthly-quota-fields").hidden, mode === "daily");
+    assert.equal(app.element("monthly-usage-caption").hidden, mode !== "both");
+    assert.equal(app.element("quota-fill").style.width, mode === "monthly" ? "80%" : "50%");
+  }
 });

@@ -91,7 +91,11 @@ public final class Storage {
                     try { file = document(file.getUri(), false); }
                     catch (IOException outsideRoot) { result.failed++; continue; }
                 }
-                if (file.isDirectory()) { todo.add(file); continue; }
+                if (file.isDirectory()) {
+                    if (!WindowsPlayback.FOLDER.equals(file.getName()) ||
+                            (file.findFile("player-session.txt") == null && file.findFile("Played") == null)) todo.add(file);
+                    continue;
+                }
                 String name = file.getName();
                 if (name == null || name.startsWith(".mu-") || !isAudio(name, file.getType())) continue;
                 result.checked++;

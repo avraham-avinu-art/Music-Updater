@@ -79,6 +79,12 @@ final class NativeCalendar {
         } catch (Exception invalid) { return error(result, "לא ניתן להציג כרגע את התאריך העברי"); }
     }
 
+    static LocalDate monthStart(LocalDate day, ZoneId zone) {
+        HebrewCalendar calendar = calendar(zone);
+        calendar.setTimeInMillis(day.atTime(12, 0).atZone(zone).toInstant().toEpochMilli());
+        return day.minusDays(calendar.get(Calendar.DAY_OF_MONTH) - 1L);
+    }
+
     private static HebrewCalendar calendar(ZoneId zone) {
         // Normalizing a fixed ZoneOffset preserves it in Android ICU instead of falling back to UTC.
         android.icu.util.TimeZone local = android.icu.util.TimeZone.getTimeZone(java.util.TimeZone.getTimeZone(zone).getID());

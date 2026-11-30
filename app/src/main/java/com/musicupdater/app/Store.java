@@ -1612,6 +1612,24 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM songs WHERE status=?", new String[]{status})) { c.moveToFirst(); return c.getLong(0); }
     }
     public synchronized long todayBytes() { return usage(LocalDate.now().toString()); }
+    public synchronized long monthBytes() {
+        return monthUsage(LocalDate.now());
+    }
+    private long monthUsage(LocalDate day) {
+        String start = NativeCalendar.monthStart(day, java.time.ZoneId.systemDefault()).toString();
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(bytes),0) FROM usage WHERE day BETWEEN ? AND ?",
+                new String[]{start, day.toString()})) { c.moveToFirst(); return c.getLong(0); }
+    }
+    public synchronized long remainingBytes(AppSettings settings) {
+        return remainingBytes(LocalDate.now(), settings.activeDailyLimit(), settings.activeMonthlyLimit());
+    }
+    private long remainingBytes(LocalDate day, long dailyLimit, long monthlyLimit) {
+        long daily = dailyLimit == Long.MAX_VALUE ? Long.MAX_VALUE
+                : CoreRules.remaining(dailyLimit, usage(day.toString()));
+        long monthly = monthlyLimit == Long.MAX_VALUE ? Long.MAX_VALUE
+                : CoreRules.remaining(monthlyLimit, monthUsage(day));
+        return Math.min(daily, monthly);
+    }
     private long usage(String day) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT bytes FROM usage WHERE day=?", new String[]{day})) { return c.moveToFirst() ? c.getLong(0) : 0L; }
     }
@@ -1620,10 +1638,16 @@ public final class Store extends SQLiteOpenHelper {
         Reservation(String day, int amount) { this.day = day; this.amount = amount; }
     }
     /** Reserve before reading. A killed process may overcount one block but never undercounts it. */
-    public synchronized Reservation reserve(int requested, long limit) {
+    public synchronized Reservation reserve(int requested, AppSettings settings) {
+        return reserve(requested, settings.activeDailyLimit(), settings.activeMonthlyLimit(), LocalDate.now());
+    }
+    public synchronized Reservation reserve(int requested, long dailyLimit) {
+        return reserve(requested, dailyLimit, Long.MAX_VALUE, LocalDate.now());
+    }
+    synchronized Reservation reserve(int requested, long dailyLimit, long monthlyLimit, LocalDate date) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
-            String day = LocalDate.now().toString(); int n = (int)Math.min(requested, CoreRules.remaining(limit, usage(day)));
+            String day = date.toString(); int n = (int)Math.min(requested, remainingBytes(date, dailyLimit, monthlyLimit));
             db.execSQL("INSERT OR IGNORE INTO usage(day,bytes) VALUES(?,0)", new Object[]{day});
             if (n > 0) db.execSQL("UPDATE usage SET bytes=bytes+? WHERE day=?", new Object[]{n,day});
             db.setTransactionSuccessful(); return new Reservation(day, n);

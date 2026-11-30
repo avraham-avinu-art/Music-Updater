@@ -22,7 +22,7 @@ public final class SyncSession {
     private final Progress observer;
     private final long generation;
     private final Object lifecycle = new Object();
-    private long deadline, nextConditionsCheck, nextFreshCheck;
+    private long nextConditionsCheck, nextFreshCheck;
     private static final long FRESH_CHECK_INTERVAL_MS = TimeUnit.MINUTES.toMillis(2);
     private volatile DownloadEngine engine;
     private volatile boolean ownsLock, aborted;
@@ -59,13 +59,15 @@ public final class SyncSession {
     }
     private boolean cancelled() {
         if (aborted || externalCancelled.getAsBoolean() || Thread.currentThread().isInterrupted()
-                || generation != App.CANCEL_GENERATION.get() || System.currentTimeMillis() > deadline) return true;
+                || generation != App.CANCEL_GENERATION.get()) return true;
         // Catalog fetches, file hashing and indexing use the same cancellation
         // boundary. A changed user condition stops them with its actual reason.
         long now = android.os.SystemClock.elapsedRealtime();
         if (settings != null && now >= nextConditionsCheck) {
             nextConditionsCheck = now + 750;
-            conditionReason = UpdateConditions.blockedReason(ctx, settings, "index".equals(mode));
+            conditionReason = "auto".equals(mode) && !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd)
+                    ? "שעות העדכון הסתיימו. ההורדה תמשיך בחלון העדכון הבא"
+                    : UpdateConditions.blockedReason(ctx, settings, "index".equals(mode));
         }
         return !conditionReason.isEmpty();
     }
@@ -90,10 +92,10 @@ public final class SyncSession {
             if (aborted || externalCancelled.getAsBoolean() || Thread.currentThread().isInterrupted()
                     || generation != App.CANCEL_GENERATION.get()) return Outcome.SUCCESS;
             settings = AppSettings.load(ctx);
-            if ("recent".equals(settings.dateMode)) {
+            if (!"range".equals(settings.dateMode)) {
                 // Keep this session's inclusive range stable even if a fresh-items poll crosses midnight.
                 java.time.LocalDate today = java.time.LocalDate.now();
-                settings.dateFrom = today.minusDays(settings.lookbackDays - 1L).toString();
+                settings.dateFrom = settings.rangeStart(today, java.time.ZoneId.systemDefault()).toString();
                 settings.dateTo = today.toString(); settings.dateMode = "range";
             }
             if (scheduled && (!settings.autoEnabled || !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd))) return Outcome.SUCCESS;
@@ -102,7 +104,6 @@ public final class SyncSession {
             if (scheduled && ManualUpdateService.isRequested()) return Outcome.RETRY;
             if (!App.SYNC_LOCK.tryLock()) return Outcome.RETRY;
             ownsLock = true;
-            deadline = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(8);
             App.running = true;
         }
         boolean quota = false, failed = false, completed = false;
@@ -154,13 +155,13 @@ public final class SyncSession {
                 state("done", "הסריקה הסתיימה. נמצאו " + result.checked + " קובצי שמע" + (result.failed > 0 ? ". " + result.failed + " קבצים לא נפתחו לבדיקה" : "") + (result.incomplete ? ". יש עוד תיקיות שלא נסרקו. אפשר לבחור תיקייה קטנה יותר" : ""), 100, false);
                 completed = true; return Outcome.SUCCESS;
             }
-            if (store.todayBytes() >= settings.limitBytes()) {
-                state("quota", "המכסה היומית נגמרה. אפשר להמשיך מחר או להגדיל אותה בהגדרות", 0, false);
+            if (store.remainingBytes(settings) <= 0) {
+                state("quota", "מכסת העדכון נוצלה. אפשר להגדיל אותה בהגדרות או להמתין לחידושה", 0, false);
                 completed = true; return Outcome.SUCCESS;
             }
             NetClient.setBudget(new NetClient.Budget() {
                 private Store.Reservation reservation;
-                @Override public int reserve(int requested) { reservation = store.reserve(requested, settings.limitBytes()); return reservation.amount; }
+                @Override public int reserve(int requested) { reservation = store.reserve(requested, settings); return reservation.amount; }
                 @Override public void refund(int unused) { store.refund(reservation, unused); }
             });
             if ("search".equals(mode)) {
@@ -174,8 +175,8 @@ public final class SyncSession {
                     if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                 }
                 synchronized (store) { check(); store.mergeSearchResults(songId, search.songs, search.statuses); }
-                if (store.todayBytes() >= settings.limitBytes()) {
-                    state("quota", "המכסה היומית נגמרה בזמן החיפוש. התוצאות שכבר נמצאו נשמרו, ואפשר להמשיך מחר או להגדיל את המכסה", 0, false);
+                if (store.remainingBytes(settings) <= 0) {
+                    state("quota", "מכסת העדכון נוצלה בזמן החיפוש. התוצאות שכבר נמצאו נשמרו, ואפשר להמשיך כשהמכסה תתחדש או להגדיל אותה בהגדרות", 0, false);
                     completed = true; return Outcome.SUCCESS;
                 }
                 if (enabled == 0) throw new java.io.IOException("צריך לבחור לפחות מקור אחד במסך המקורות");
@@ -206,8 +207,8 @@ public final class SyncSession {
                     if ("ok".equals(status) || "partial".equals(status)) usable++;
                     if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                 }
-                if (store.todayBytes() >= settings.limitBytes()) {
-                    state("quota", "המכסה היומית נגמרה בזמן בדיקת המקורות. השירים שכבר נמצאו נשמרו ברשימה", 0, false);
+                if (store.remainingBytes(settings) <= 0) {
+                    state("quota", "מכסת העדכון נוצלה בזמן בדיקת המקורות. השירים שכבר נמצאו נשמרו ברשימה", 0, false);
                     completed = true; return Outcome.SUCCESS;
                 }
                 if (enabled == 0) throw new java.io.IOException("צריך לבחור לפחות מקור אחד במסך המקורות");
@@ -246,7 +247,7 @@ public final class SyncSession {
                 check();
                 if (scheduled && !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd)) throw new DownloadEngine.WindowException();
                 if (checkFresh && android.os.SystemClock.elapsedRealtime() >= nextFreshCheck) {
-                    if (store.todayBytes() >= settings.limitBytes()) { quota = true; break; }
+                    if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                     state("catalog", "בודק אם נוספו שירים חדשים לפני המשך ההורדה", 0, true);
                     SourceRepository.Result recent = new SourceRepository(ctx, settings, this::cancelled).loadRecent();
                     synchronized (store) {
@@ -262,7 +263,7 @@ public final class SyncSession {
                     }
                     nextFreshCheck = android.os.SystemClock.elapsedRealtime() + FRESH_CHECK_INTERVAL_MS;
                     total = done + updates.size();
-                    if (store.todayBytes() >= settings.limitBytes()) { quota = true; break; }
+                    if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                 }
                 Song queued = updates != null ? updates.take() : selection.hasNext() ? selection.next() : null;
                 if (queued == null) break;
@@ -323,7 +324,7 @@ public final class SyncSession {
             store.state("lastSync", Long.toString(System.currentTimeMillis()));
             String summary = "נשמרו " + added + " שירים חדשים" + (duplicates > 0 ? ". דילגנו על " + duplicates + " שירים שכבר קיימים" : "")
                     + (errors > 0 ? ". " + errors + " הורדות לא הצליחו. אפשר לנסות שוב" : "")
-                    + (quota ? ". לשאר הקבצים לא נשאר מספיק נפח במכסה היומית" : "");
+                    + (quota ? ". לשאר הקבצים לא נשאר מספיק נפח במכסת העדכון" : "");
             if (index.failed > 0) summary += ". " + index.failed + " קבצים בתיקייה לא נפתחו לבדיקת כפילויות";
             if (total == 0) summary = selectedIds.isEmpty()
                     ? "לא נמצאו שירים חדשים לפי ההגדרות שבחרת. אפשר לבדוק את הטווח או את המקורות"
@@ -341,20 +342,12 @@ public final class SyncSession {
             if (!conditionReason.isEmpty()) {
                 state("waiting", conditionReason, 0, false); completed = true; return Outcome.RETRY;
             }
-            if (System.currentTimeMillis() > deadline && generation == App.CANCEL_GENERATION.get() && !externalCancelled.getAsBoolean()) {
-                state("waiting", scheduled ? "העדכון ימשיך בפעם הבאה" : "העדכון נעצר אחרי כמה דקות. אפשר ללחוץ על עדכון עכשיו כדי להמשיך", 0, false);
-                return Outcome.RETRY;
-            }
             state("stopped", "העדכון נעצר. שירים שכבר נשמרו נשארו בתיקייה", 0, false); return Outcome.SUCCESS;
         } catch (Exception e) {
             failed = true;
             if (cancelled()) {
                 if (!conditionReason.isEmpty()) {
                     state("waiting", conditionReason, 0, false); completed = true; return Outcome.RETRY;
-                }
-                if (System.currentTimeMillis() > deadline && generation == App.CANCEL_GENERATION.get() && !externalCancelled.getAsBoolean()) {
-                    state("waiting", scheduled ? "הבדיקה תמשיך בעדכון הבא" : "הבדיקה נעצרה אחרי כמה דקות. אפשר ללחוץ על עדכון עכשיו כדי להמשיך", 0, false);
-                    return Outcome.RETRY;
                 }
                 state("stopped", "העדכון נעצר", 0, false); return Outcome.SUCCESS;
             }

@@ -14,22 +14,27 @@ public final class AppSettings {
     public boolean driveEnabled = false, driveRecursive = false, includeUndated = false;
     public boolean driveAlbums = true;
     public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
-    public String windowStart = "01:00", windowEnd = "07:00", dateMode = "recent", folderMode = "gregorian";
+    public String windowStart = "01:00", windowEnd = "07:00", dateMode = "hebrewMonth", folderMode = "hebrew";
     public String theme = "dark", duplicateMode = "smart", dateCalendar = "hebrew";
     public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "bot", "drive", "shmil"));
-    public String freshUpdatesPolicy = "continue";
+    public String freshUpdatesPolicy = "newFirst", quotaMode = "daily";
     public java.util.List<String> excludedTitleWords = new java.util.ArrayList<>();
     public String dateFrom = LocalDate.now().minusDays(29).toString(), dateTo = LocalDate.now().toString();
     public String treeUri = "", treeName = "", driveFolderUrl = "", driveApiKey = "";
     /** Transient read-repair notice; never accepted from UI input or persisted as a setting. */
     public String repairWarning = "";
-    public int dailyLimitMb = 500, lookbackDays = 30;
+    public int dailyLimitMb = 500, monthlyLimitMb = 5120, lookbackDays = 30;
 
     public static AppSettings load(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE);
         AppSettings s = new AppSettings();
         try { s = fromPersistedJson(new JSONObject(p.getString("json", "{}"))); }
         catch (Exception ignored) { s.repairWarning = "לא הצלחנו לקרוא את ההגדרות השמורות. צריך לבדוק אותן לפני העדכון הבא"; }
+        if ("hebrewMonth".equals(s.dateMode)) {
+            ZoneId zone = ZoneId.systemDefault();
+            LocalDate today = LocalDate.now(zone);
+            s.dateFrom = s.rangeStart(today, zone).toString(); s.dateTo = today.toString();
+        }
         try { s.driveApiKey = Secrets.decrypt(p.getString("driveKey", "")); } catch (Exception ignored) { s.driveApiKey = ""; }
         return s;
     }
@@ -37,6 +42,15 @@ public final class AppSettings {
     /** Recovery applies only to already-stored input. Submitted changes still use strict apply/validate. */
     static AppSettings fromPersistedJson(JSONObject persisted) throws Exception {
         JSONObject recovered = new JSONObject(persisted.toString());
+        // Previous versions saved every control, including untouched defaults, whenever the folder was chosen.
+        if (!recovered.has("quotaMode") && recovered.has("dateMode") && recovered.has("folderMode")
+                && recovered.has("freshUpdatesPolicy")) {
+            if ("recent".equals(recovered.optString("dateMode")) && recovered.optInt("lookbackDays", 30) == 30
+                    && "hebrew".equals(recovered.optString("dateCalendar", "hebrew")))
+                recovered.put("dateMode", "hebrewMonth");
+            if ("gregorian".equals(recovered.optString("folderMode"))) recovered.put("folderMode", "hebrew");
+            if ("continue".equals(recovered.optString("freshUpdatesPolicy"))) recovered.put("freshUpdatesPolicy", "newFirst");
+        }
         boolean repaired = false;
         boolean orderRepaired = false;
         boolean wordsRepaired = false;
@@ -70,8 +84,8 @@ public final class AppSettings {
             try { parseSourceOrder(recovered.optJSONArray("sourceOrder")); }
             catch (IllegalArgumentException invalid) { recovered.remove("sourceOrder"); orderRepaired = true; }
         }
-        if (!Arrays.asList("continue", "newFirst").contains(recovered.optString("freshUpdatesPolicy", "continue"))) {
-            recovered.put("freshUpdatesPolicy", "continue"); orderRepaired = true;
+        if (!Arrays.asList("continue", "newFirst").contains(recovered.optString("freshUpdatesPolicy", "newFirst"))) {
+            recovered.put("freshUpdatesPolicy", "newFirst"); orderRepaired = true;
         }
         if (recovered.has("driveSources")) {
             org.json.JSONArray stored = recovered.optJSONArray("driveSources"), valid = new org.json.JSONArray();
@@ -126,6 +140,8 @@ public final class AppSettings {
         freshUpdatesPolicy = j.optString("freshUpdatesPolicy", freshUpdatesPolicy);
         if (j.has("excludedTitleWords")) excludedTitleWords = TitleFilter.parse(j.optJSONArray("excludedTitleWords"));
         dateFrom = j.optString("dateFrom", dateFrom); dateTo = j.optString("dateTo", dateTo);
+        quotaMode = j.optString("quotaMode", quotaMode);
+        monthlyLimitMb = j.optInt("monthlyLimitMb", monthlyLimitMb);
         dailyLimitMb = j.optInt("dailyLimitMb", dailyLimitMb); lookbackDays = j.optInt("lookbackDays", lookbackDays);
         driveFolderUrl = j.optString("driveFolderUrl", driveFolderUrl).trim(); driveApiKey = j.optString("driveApiKey", driveApiKey).trim();
         if (j.has("driveSources")) {
@@ -150,8 +166,10 @@ public final class AppSettings {
         try { LocalTime.parse(windowStart); LocalTime.parse(windowEnd); }
         catch (Exception e) { throw new IllegalArgumentException("צריך להזין שעה תקינה, למשל 08:30"); }
         if (dailyLimitMb < 1 || dailyLimitMb > 1024000) throw new IllegalArgumentException("המכסה היומית צריכה להיות בין 1 ל־1,024,000 MB");
+        if (!Arrays.asList("daily", "monthly", "both").contains(quotaMode)) throw new IllegalArgumentException("צריך לבחור תקופה למכסה");
+        if (monthlyLimitMb < 1 || monthlyLimitMb > 1024000) throw new IllegalArgumentException("המכסה החודשית צריכה להיות בין 1 ל־1,024,000 MB");
         if (lookbackDays < 1 || lookbackDays > 36500) throw new IllegalArgumentException("אפשר לבחור בין יום אחד ל־36,500 ימים אחורה");
-        if (!Arrays.asList("recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
+        if (!Arrays.asList("hebrewMonth", "recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
         if (!Arrays.asList("hebrew", "gregorian").contains(dateCalendar)) throw new IllegalArgumentException("צריך לבחור לוח שנה עברי או לועזי");
         if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new IllegalArgumentException("צריך לבחור איך לסדר את התיקיות");
         if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, אפור כהה או בהירה");
@@ -192,6 +210,7 @@ public final class AppSettings {
                     .put("theme", theme).put("duplicateMode", duplicateMode)
                     .put("sourceOrder", new org.json.JSONArray(sourceOrder)).put("freshUpdatesPolicy", freshUpdatesPolicy)
                     .put("excludedTitleWords", new org.json.JSONArray(excludedTitleWords))
+                    .put("quotaMode", quotaMode).put("monthlyLimitMb", monthlyLimitMb)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey)
                     .put("repairWarning", repairWarning);
@@ -219,8 +238,16 @@ public final class AppSettings {
         return current.toString().equals(previous.toString());
     }
     public long earliestDate() {
-        return CoreRules.startOfDay("range".equals(dateMode) ? dateFrom : LocalDate.now().minusDays(lookbackDays - 1L).toString(), ZoneId.systemDefault());
+        return CoreRules.startOfDay(rangeStart(LocalDate.now(), ZoneId.systemDefault()).toString(), ZoneId.systemDefault());
     }
+    LocalDate rangeStart(LocalDate today, ZoneId zone) {
+        if ("range".equals(dateMode)) return LocalDate.parse(dateFrom);
+        if ("hebrewMonth".equals(dateMode)) return NativeCalendar.monthStart(today, zone);
+        return today.minusDays(lookbackDays - 1L);
+    }
+    long activeDailyLimit() { return "monthly".equals(quotaMode) ? Long.MAX_VALUE : limitBytes(); }
+    long activeMonthlyLimit() { return "daily".equals(quotaMode) ? Long.MAX_VALUE : monthlyLimitBytes(); }
+    public long monthlyLimitBytes() { return monthlyLimitMb * 1024L * 1024L; }
     public long latestDate() { return CoreRules.endOfDay("range".equals(dateMode) ? dateTo : LocalDate.now().toString(), ZoneId.systemDefault()); }
     public long limitBytes() { return dailyLimitMb * 1024L * 1024L; }
     private static java.util.List<String> parseSourceOrder(org.json.JSONArray value) {

@@ -8,6 +8,26 @@ import java.util.ArrayList;
 import static org.junit.Assert.*;
 
 public final class AppSettingsTest {
+    @Test public void defaultsAndUpgradeUseTheRequestedMonthFoldersPriorityAndQuotas() throws Exception {
+        AppSettings fresh = AppSettings.fromPersistedJson(new JSONObject());
+        assertEquals("hebrewMonth", fresh.dateMode); assertEquals("hebrew", fresh.dateCalendar);
+        assertEquals("hebrew", fresh.folderMode); assertEquals("newFirst", fresh.freshUpdatesPolicy);
+        assertEquals("daily", fresh.quotaMode); assertEquals(Long.MAX_VALUE, fresh.activeMonthlyLimit());
+        JSONObject old = fresh.toJson().put("folderMode", "gregorian").put("dateMode", "recent").put("freshUpdatesPolicy", "continue");
+        old.remove("quotaMode");
+        AppSettings upgraded = AppSettings.fromPersistedJson(old);
+        assertEquals("hebrewMonth", upgraded.dateMode); assertEquals("hebrew", upgraded.folderMode); assertEquals("newFirst", upgraded.freshUpdatesPolicy);
+        old.put("lookbackDays", 9).put("folderMode", "none");
+        AppSettings custom = AppSettings.fromPersistedJson(old);
+        assertEquals("recent", custom.dateMode); assertEquals("none", custom.folderMode);
+        JSONObject saved = fresh.toJson().put("quotaMode", "monthly").put("folderMode", "gregorian")
+                .put("freshUpdatesPolicy", "continue").put("monthlyLimitMb", 100);
+        AppSettings monthly = AppSettings.fromPersistedJson(saved);
+        assertEquals("gregorian", monthly.folderMode); assertEquals("continue", monthly.freshUpdatesPolicy);
+        assertEquals(Long.MAX_VALUE, monthly.activeDailyLimit()); assertEquals(100L * 1048576, monthly.activeMonthlyLimit());
+        monthly.quotaMode = "both"; assertEquals(500L * 1048576, monthly.activeDailyLimit());
+    }
+
     @Test public void appearanceAndDisplayNamePreserveAnActiveUpdate() {
         AppSettings before = new AppSettings(), after = new AppSettings();
         after.apply(before.toJson());
@@ -81,11 +101,11 @@ public final class AppSettingsTest {
                 .put("driveAlbums", false)
                 .put("includeUndated", true).put("windowStart", "02:00").put("windowEnd", "08:00")
                 .put("dateMode", "range").put("dateFrom", "2020-01-01").put("dateTo", "2020-02-01")
-                .put("folderMode", "hebrew").put("duplicateMode", "content").put("dailyLimitMb", 400).put("lookbackDays", 45)
+                .put("folderMode", "gregorian").put("duplicateMode", "content").put("dailyLimitMb", 400).put("lookbackDays", 45)
                 .put("treeUri", "content://fixture/new-folder").put("driveFolderUrl", "differentFolder001")
                 .put("driveApiKey", "fixture-api-key");
         changes.put("sourceOrder", new JSONArray(Arrays.asList("drive", "bot", "news", "nigun", "shmil")))
-                .put("freshUpdatesPolicy", "newFirst");
+                .put("freshUpdatesPolicy", "continue");
         java.util.Iterator<String> keys = changes.keys();
         while (keys.hasNext()) {
             String key = keys.next(); AppSettings after = new AppSettings();
@@ -108,7 +128,7 @@ public final class AppSettingsTest {
     @Test public void sourceOrderAndNewArrivalPreferenceRoundTripWithoutResettingOtherSettings() throws Exception {
         AppSettings settings = new AppSettings();
         assertEquals(Arrays.asList("nigun", "news", "bot", "drive", "shmil"), settings.sourceOrder);
-        assertEquals("continue", settings.freshUpdatesPolicy);
+        assertEquals("newFirst", settings.freshUpdatesPolicy);
         settings.wifiOnly = true; settings.dailyLimitMb = 123;
         settings.apply(new JSONObject().put("sourceOrder", new JSONArray(Arrays.asList("drive", "news", "bot", "nigun", "shmil")))
                 .put("freshUpdatesPolicy", "newFirst"));
@@ -160,7 +180,7 @@ public final class AppSettingsTest {
         AppSettings repaired = AppSettings.fromPersistedJson(stored);
         repaired.validate();
         assertEquals(Arrays.asList("nigun", "news", "bot", "drive", "shmil"), repaired.sourceOrder);
-        assertEquals("continue", repaired.freshUpdatesPolicy);
+        assertEquals("newFirst", repaired.freshUpdatesPolicy);
         assertEquals("dim", repaired.theme); assertTrue(repaired.wifiOnly);
         assertEquals(777, repaired.dailyLimitMb);
         assertEquals("content://fixture/existing", repaired.treeUri);

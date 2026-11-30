@@ -177,6 +177,12 @@
           <div class="responsive-columns home-layout">
             <div class="home-overview">
               <article class="hero-card">
+                <div class="hero-noise" aria-hidden="true"></div>
+                <div class="hero-art" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span
+                  ><span></span><span></span><span></span><span></span
+                  ><span></span><span></span><span></span>
+                </div>
                 <div class="hero-top">
                   <span class="tiny-label"
                     ><span class="status-dot"></span
@@ -215,7 +221,7 @@
               <div class="stat-grid">
                 <article class="stat-card quota-stat">
                   <div class="stat-heading">
-                    <span>נפח העדכון היום</span
+                    <span id="quota-period-label">נפח העדכון היום</span
                     ><svg><use href="#i-down"></use></svg>
                   </div>
                   <div class="stat-value" dir="ltr">
@@ -224,6 +230,7 @@
                   </div>
                   <div class="quota-track"><div id="quota-fill"></div></div>
                   <p id="quota-caption">מתוך 500 MB ביום</p>
+                  <p id="monthly-usage-caption" hidden=""></p>
                 </article>
                 <article class="stat-card library-stat">
                   <div class="stat-heading">
@@ -412,6 +419,7 @@
               ><svg><use href="#i-library"></use></svg
             ></span>
           </div>
+          <button type="button" class="secondary-button desktop-player-button" id="windows-player" data-action="windowsPlayer" hidden="">חיבור לנגן Windows</button>
           <div id="library-files-panel">
           <div class="library-overview">
             <div class="library-summary">
@@ -527,7 +535,7 @@
                 <div class="select-wrap" id="freshUpdatesPolicy-control">
                   <select id="freshUpdatesPolicy" data-setting="freshUpdatesPolicy">
                     <option value="continue">המשך התור הנוכחי</option>
-                    <option value="newFirst">העדפת שירים חדשים</option>
+                    <option value="newFirst" selected>העדפת שירים חדשים</option>
                   </select>
                   <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
                 </div>
@@ -550,7 +558,6 @@
                   ></span>
                   <div class="source-title">
                     <h2>שיר חדש</h2>
-                    <p>עדכונים מהאתר</p>
                   </div>
                   <label class="switch"
                     ><input
@@ -572,7 +579,6 @@
                   ></span>
                   <div class="source-title">
                     <h2>חדשות המוזיקה</h2>
-                    <p>פרסומים וארכיון</p>
                   </div>
                   <label class="switch"
                     ><input
@@ -594,7 +600,6 @@
                   ></span>
                   <div class="source-title">
                     <h2>שיר בוט</h2>
-                    <p>ארכיון מוזיקה לפי חודשים ושנים</p>
                   </div>
                   <label class="switch"
                     ><input
@@ -608,11 +613,6 @@
                   <span class="source-status-dot"></span
                   ><span data-source-status="bot">עדיין לא בוצע עדכון</span>
                 </div>
-                <p class="source-footnote">
-                  נכללים רק חודשי הארכיון החופפים לטווח שבחרתם. כשיום הפרסום
-                  אינו ידוע, מוצג חודש הארכיון. בכל בדיקה נשמרת הרשימה לזיהוי
-                  שירים שנוספו בבדיקות הבאות.
-                </p>
               </div>
               <div class="source-card" data-source-id="shmil">
                 <div class="source-top">
@@ -621,7 +621,6 @@
                   ></span>
                   <div class="source-title">
                     <h2>מיוזיק שמיל</h2>
-                    <p>קובצי שמע לפי תאריך ההעלאה לאתר</p>
                   </div>
                   <label class="switch"
                     ><input
@@ -646,7 +645,6 @@
                   ></span>
                   <div class="source-title">
                     <h2>Google Drive</h2>
-                    <p>תיקיות ואלבומים</p>
                   </div>
                   <label class="switch"
                     ><input
@@ -896,10 +894,22 @@
                     ><svg><use href="#i-down"></use></svg
                   ></span>
                   <div>
-                    <h2>כמה להוריד בכל יום?</h2>
-                    <p>ההורדה תיעצר כשתגיע למגבלה</p>
+                    <h2>מגבלת נפח העדכון</h2>
+                    <p>העדכון ייעצר כשהמכסה שנבחרה תנוצל.</p>
                   </div>
                 </div>
+                <div class="field">
+                  <label for="quotaMode" id="quotaMode-label">תקופת המכסה</label>
+                  <div class="select-wrap" id="quotaMode-control">
+                    <select id="quotaMode" data-setting="quotaMode">
+                      <option value="daily">מכסה יומית</option>
+                      <option value="monthly">מכסה חודשית</option>
+                      <option value="both">מכסה יומית וחודשית</option>
+                    </select>
+                    <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </div>
+                </div>
+                <div id="daily-quota-fields">
                 <div
                   class="quota-options"
                   role="group"
@@ -911,7 +921,7 @@
                   ><button type="button" data-quota="2048">2 GB</button>
                 </div>
                 <div class="field">
-                  <label for="dailyLimitMb">או הזינו כמות אחרת</label>
+                  <label for="dailyLimitMb">מכסה יומית</label>
                   <div class="unit-input quota-unit-input">
                     <input
                       type="number"
@@ -925,11 +935,17 @@
                     />
                     <span class="quota-unit" dir="rtl"><bdi dir="ltr">MB</bdi> <bdi dir="rtl">ליום</bdi></span>
                   </div>
-                  <p class="field-help">
-                    הספירה מתחילה מחדש בכל יום בחצות. היא כוללת את רשימות השירים
-                    ואת הקבצים שהתקבלו, גם אם ההורדה לא הסתיימה.
-                  </p>
                 </div>
+                </div>
+                <div class="field" id="monthly-quota-fields" hidden="">
+                  <label for="monthlyLimitMb">מכסה חודשית</label>
+                  <div class="unit-input quota-unit-input">
+                    <input type="number" id="monthlyLimitMb" data-setting="monthlyLimitMb" min="1" max="1024000" step="1" inputmode="numeric" dir="rtl" />
+                    <span class="quota-unit" dir="rtl"><bdi dir="ltr">MB</bdi> <bdi dir="rtl">לחודש</bdi></span>
+                  </div>
+                  <p class="field-help">המכסה מתחדשת בחצות בתחילת כל חודש עברי.</p>
+                </div>
+                <p class="field-help">הספירה כוללת את רשימות השירים ואת הנפח שהתקבל גם בהורדה חלקית.</p>
               </div>
               <p class="section-kicker">מילים לסינון</p>
               <section class="settings-card excluded-words-card" aria-labelledby="excluded-words-title">
@@ -967,11 +983,11 @@
                   role="group"
                   aria-label="מצב טווח תאריכים"
                 >
+                  <button type="button" data-date-mode="hebrewMonth" class="selected" aria-pressed="true">החודש העברי</button>
                   <button
                     type="button"
                     data-date-mode="recent"
-                    class="selected"
-                    aria-pressed="true"
+                    aria-pressed="false"
                   >
                     ימים אחרונים</button
                   ><button
@@ -982,7 +998,8 @@
                     בחירת תאריכים
                   </button>
                 </div>
-                <div id="lookback-field" class="field">
+                <p id="rolling-month-caption" class="field-help">מתחילת החודש העברי הנוכחי ועד היום.</p>
+                <div id="lookback-field" class="field" hidden="">
                   <label for="lookbackDays">כמה ימים אחורה?</label>
                   <div class="unit-input">
                     <input
@@ -1168,7 +1185,7 @@
                   <div class="select-wrap" id="folderMode-control">
                     <select id="folderMode" data-setting="folderMode">
                       <option value="gregorian">חודשים לועזיים</option>
-                      <option value="hebrew">חודשים עבריים</option>
+                      <option value="hebrew" selected>חודשים עבריים</option>
                       <option value="none">הכול באותה תיקייה</option></select
                     ><svg><use href="#i-arrow"></use></svg>
                   </div>

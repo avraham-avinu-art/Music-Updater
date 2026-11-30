@@ -9,20 +9,22 @@
     windowStart: "01:00",
     windowEnd: "07:00",
     dailyLimitMb: 500,
+    monthlyLimitMb: 5120,
+    quotaMode: "daily",
     lookbackDays: 30,
-    dateMode: "recent",
+    dateMode: "hebrewMonth",
     dateCalendar: "hebrew",
     dateFrom: "",
     dateTo: "",
     includeUndated: false,
     duplicateMode: "smart",
-    folderMode: "gregorian",
+    folderMode: "hebrew",
     sourceNigun: true,
     sourceNews: true,
     sourceBot: true,
     sourceShmil: true,
     sourceOrder: ["nigun", "news", "bot", "drive", "shmil"],
-    freshUpdatesPolicy: "continue",
+    freshUpdatesPolicy: "newFirst",
     excludedTitleWords: [],
     driveEnabled: false,
     driveFolderUrl: "",
@@ -49,7 +51,7 @@
     journalKind = "duplicates",
     dirty = false,
     hydrated = false,
-    dateMode = "recent";
+    dateMode = "hebrewMonth";
   let catalogLimit = 40,
     libraryLimit = 40,
     journalLimit = 20,
@@ -1382,21 +1384,19 @@
       escape(
         sync.lastSync ? syncLabel(sync.lastSync) : "עדיין לא בוצע עדכון",
       );
-    const b = bytes(stats.todayBytes);
+    const monthlyOnly = settings.quotaMode === "monthly";
+    const monthlyLimit = Number(stats.monthlyLimitBytes) || (settings.monthlyLimitMb || defaults.monthlyLimitMb) * 1048576;
+    const used = Number(monthlyOnly ? stats.monthBytes : stats.todayBytes) || 0;
+    const limit = monthlyOnly ? monthlyLimit : Number(stats.dailyLimitBytes) || settings.dailyLimitMb * 1048576;
+    const b = bytes(used), ratio = limit > 0 ? Math.min(100, 100 * used / limit) : 0;
+    $("quota-period-label").textContent = monthlyOnly ? "נפח העדכון החודש" : "נפח העדכון היום";
     $("today-amount").textContent = b.number;
     $("today-unit").textContent = b.unit;
-    const limit =
-      Number(stats.dailyLimitBytes) || Number(settings.dailyLimitMb) * 1048576;
-    const ratio =
-      limit > 0
-        ? Math.min(
-            100,
-            Math.max(0, ((Number(stats.todayBytes) || 0) / limit) * 100),
-          )
-        : 0;
     $("quota-fill").style.width = ratio + "%";
     $("quota-fill").classList.toggle("full", ratio >= 100);
-    $("quota-caption").textContent = "מתוך " + formatBytes(limit) + " ביום";
+    $("quota-caption").textContent = "מתוך " + formatBytes(limit) + (monthlyOnly ? " החודש" : " ביום");
+    $("monthly-usage-caption").hidden = settings.quotaMode !== "both";
+    $("monthly-usage-caption").textContent = "החודש: " + formatBytes(Number(stats.monthBytes) || 0) + " מתוך " + formatBytes(monthlyLimit);
     $("downloaded-count").textContent = (
       Number(stats.downloadedCount) || 0
     ).toLocaleString("he-IL");
@@ -1616,11 +1616,19 @@
       button.classList.toggle("selected", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
-    $("lookback-field").hidden = dateMode === "range";
+    $("lookback-field").hidden = dateMode !== "recent";
+    $("rolling-month-caption").hidden = dateMode !== "hebrewMonth";
+    if (dateMode === "hebrewMonth") {
+      const values = currentCalendarDefaults();
+      if (values) $("rolling-month-caption").textContent = rangeDateLabel(values.hebrewMonthStart, "hebrew") + " – " + rangeDateLabel(values.today, "hebrew");
+    }
     $("date-range-fields").hidden = dateMode !== "range";
     if (dateMode === "range") renderCalendarRange("settings");
   }
   function renderStorageAccess() {
+    const player = $("windows-player"), platform = state.platform || {};
+    player.hidden = !(platform.desktopPlayerAvailable || platform.desktopPlayerEnabled || platform.gesher || (state.storageAccess || {}).sharedFoldersAvailable);
+    player.textContent = platform.desktopPlayerEnabled ? "נגן Windows מחובר" : "חיבור לנגן Windows";
     const access = state.storageAccess || {};
     const granted = access.granted === true;
     const gesher = state.platform && state.platform.gesher === true;
@@ -1846,6 +1854,9 @@
       command("previewTheme", { theme: theme });
   }
   function highlightQuota() {
+    const mode = $("quotaMode").value;
+    $("daily-quota-fields").hidden = mode === "monthly";
+    $("monthly-quota-fields").hidden = mode === "daily";
     const value = Number($("dailyLimitMb").value);
     document.querySelectorAll("[data-quota]").forEach((button) => {
       const selected = Number(button.dataset.quota) === value;
@@ -1875,7 +1886,7 @@
     if (JSON.stringify(excludedWords) !== JSON.stringify(excludedWordsDraft)) {
       excludedWordsDraft = excludedWords; renderExcludedWords();
     }
-    dateMode = settings.dateMode === "range" ? "range" : "recent";
+    dateMode = settings.dateMode || "hebrewMonth";
     updateDateMode();
     highlightQuota();
     folderExample();
@@ -2054,8 +2065,10 @@
         ) {
           // An unfinished value in the inactive mode must not block a valid
           // explicit range. Keep its saved value for the next mode switch.
-          if (input.id === "lookbackDays" && dateMode === "range") {
-            settings.lookbackDays = state.settings.lookbackDays;
+          if ((input.id === "lookbackDays" && dateMode !== "recent") ||
+              (input.id === "dailyLimitMb" && $("quotaMode").value === "monthly") ||
+              (input.id === "monthlyLimitMb" && $("quotaMode").value === "daily")) {
+            settings[input.id] = state.settings[input.id] || defaults[input.id];
             return;
           }
           invalid = input;
@@ -2070,8 +2083,8 @@
     settings.driveFolderUrl = settings.driveSources.length ? settings.driveSources[0].url : "";
     if (invalid) {
       message(
-        invalid.id === "dailyLimitMb"
-          ? "הזינו מגבלה יומית בין 1 ל־1,024,000 MB."
+        invalid.id !== "lookbackDays"
+          ? "הזינו מגבלת נפח בין 1 ל־1,024,000 MB."
           : "הזינו מספר ימים בין 1 ל־36,500.",
         true,
       );
@@ -2281,6 +2294,10 @@
     }
     const dateButton = event.target.closest("[data-date-mode]");
     if (dateButton) {
+      if (dateMode === "hebrewMonth" && dateButton.dataset.dateMode === "range" && (!$("dateFrom").value || !$("dateTo").value)) {
+        const range = currentCalendarDefaults();
+        if (range) { $("dateFrom").value = range.hebrewMonthStart; $("dateTo").value = range.today; }
+      }
       dateMode = dateButton.dataset.dateMode;
       updateDateMode();
       markDirty(true);
@@ -2314,13 +2331,14 @@
     input.addEventListener("input", () => {
       markDirty(true);
       refreshSelectControl(input.id);
-      if (input.id === "dailyLimitMb") highlightQuota();
+      if (input.id === "dailyLimitMb" || input.id === "quotaMode") highlightQuota();
       if (input.id === "folderMode") folderExample();
     });
     input.addEventListener("change", () => {
       markDirty(true);
       refreshSelectControl(input.id);
       if (input.id === "folderMode") folderExample();
+      if (input.id === "quotaMode") highlightQuota();
       if (input.id === "theme") applyTheme(input.value);
       if (input.id === "driveEnabled") renderDriveSourceHealth();
     });

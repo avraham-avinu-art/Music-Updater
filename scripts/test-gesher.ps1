@@ -965,7 +965,11 @@ function Test-ProductionCalendar([IntPtr] $Window, [int] $Width, [string] $Scope
             Invoke-Button $range
             Invoke-Button (Show-ProductionControl $Window 'settings-calendar-hebrew')
         }
-        $null = Wait-ProductionCalendar $Scope $before.from.iso $before.to.iso 'hebrew'
+        if ($Scope -eq 'settings' -and $before.dateMode -eq 'hebrewMonth') {
+            $null = Wait-ProductionCalendar $Scope $before.defaults.hebrewMonthStart $before.defaults.today 'hebrew'
+        } else {
+            $null = Wait-ProductionCalendar $Scope $before.from.iso $before.to.iso 'hebrew'
+        }
         # The independent ICU tests pin 1 Adar II 5784 to 2024-03-11. Choosing
         # day 2 also exercises a real day change from the month's default day 1.
         $known = Read-ProductionDom 'JSON.parse(Native.resolveHebrewDate(5784,6,1))'

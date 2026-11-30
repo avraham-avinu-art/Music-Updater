@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
   "packageName": "com.musicupdater.app",
-  "versionName": "1.0.8",
-  "versionCode": 9,
+  "versionName": "1.0.9",
+  "versionCode": 10,
   "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
-  "apkPath": "releases/1.0.8/Music-Updater-1.0.8.apk",
-  "apkSha256": "b37339e83ab7469e98da95d27649dd1d06ac213fde2f8dcd7fea8431a22ba6f5",
-  "apkSize": 880299,
+  "apkPath": "releases/1.0.9/Music-Updater-1.0.9.apk",
+  "apkSha256": "5babb3c62de792e35c5c4e5c20602bad79d24f855085ae6405a06f5b3db3c1d7",
+  "apkSize": 885435,
   "sourceFingerprint": {
     "algorithm": "sha256-path-nul-sha256-v1",
-    "sha256": "8822c7b9623212e71025d6ce70552c8389786de12fcc378c9bb5b3b12961b9fe",
-    "fileCount": 83
+    "sha256": "6caaa6f2de729d17b7a85c9a261c248e2fcbe6d4d2e9b77809b7cae1a27b69d0",
+    "fileCount": 84
   },
   "previousRelease": {
-    "apkPath": "releases/1.0.7/Music-Updater-1.0.7.apk",
-    "apkSha256": "dab531a181162d26fa23c1da1d4dcdcffb27832b4e2f106ec6f41084baecb4d4",
-    "versionCode": 8,
-    "versionName": "1.0.7",
+    "apkPath": "releases/1.0.8/Music-Updater-1.0.8.apk",
+    "apkSha256": "b37339e83ab7469e98da95d27649dd1d06ac213fde2f8dcd7fea8431a22ba6f5",
+    "versionCode": 9,
+    "versionName": "1.0.8",
     "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4"
   }
 }

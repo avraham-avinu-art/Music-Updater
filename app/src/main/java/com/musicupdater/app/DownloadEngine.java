@@ -65,7 +65,7 @@ public final class DownloadEngine {
                 throw new DownloadFailurePolicy.TechnicalException("media_type", "הקישור פתח עמוד כניסה או הודעה במקום קובץ שמע");
             long length = connection.getContentLengthLong();
             long expected = length > 0 ? length : song.size;
-            if (expected > CoreRules.remaining(settings.limitBytes(), store.todayBytes())) throw new QuotaException("לא נשאר מספיק נפח במכסה היומית להורדת הקובץ");
+            if (expected > store.remainingBytes(settings)) throw new QuotaException("לא נשאר מספיק נפח במכסת העדכון להורדת הקובץ");
             final long maximum = 1024L * 1024 * 1024;
             if (expected > maximum) throw new DownloadFailurePolicy.TechnicalException("file_size", "הקובץ גדול מ־1 GB. אפשר להוריד קובצי שמע קטנים יותר");
             long free = dir.getUsableSpace();
@@ -74,12 +74,12 @@ public final class DownloadEngine {
             check(true); // Headers may have taken time: recheck before the first body byte.
             NetClient.Budget transferBudget = new NetClient.Budget() {
                 private Store.Reservation reservation;
-                @Override public int reserve(int requested) { reservation = store.reserve(requested, settings.limitBytes()); return reservation.amount; }
+                @Override public int reserve(int requested) { reservation = store.reserve(requested, settings); return reservation.amount; }
                 @Override public void refund(int unused) { store.refund(reservation, unused); }
             };
             try (InputStream in = NetClient.responseBody(connection);
                  TransferReader reader = new TransferReader(in, transferBudget, length,
-                         "המכסה היומית נגמרה. אפשר להמשיך מחר או להגדיל אותה בהגדרות");
+                         "מכסת העדכון נוצלה. אפשר להגדיל אותה בהגדרות או להמתין לחידושה");
                  FileOutputStream out = new FileOutputStream(file)) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 while (true) {

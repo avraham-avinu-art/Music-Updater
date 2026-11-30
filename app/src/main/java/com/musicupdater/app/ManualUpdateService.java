@@ -177,6 +177,7 @@ public final class ManualUpdateService extends Service {
         if (service != null) service.finish(request);
     }
 
+    @android.annotation.SuppressLint("WakelockTimeout")
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         long token = intent == null ? 0 : intent.getLongExtra(EXTRA_TOKEN, 0);
         Request request;
@@ -210,7 +211,8 @@ public final class ManualUpdateService extends Service {
                 PowerManager.WakeLock wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
                         getPackageName() + ":manual-update");
                 wakeLock.setReferenceCounted(false);
-                wakeLock.acquire(TimeUnit.MINUTES.toMillis(8));
+                // The foreground request owns the lock through finish(), stop, timeout and destruction.
+                wakeLock.acquire();
                 request.wakeLock = wakeLock;
             }
             request.session = new SyncSession(this, request.mode, request.songId, request.selectedIds, request::cancelled,
@@ -247,19 +249,23 @@ public final class ManualUpdateService extends Service {
     }
 
     private Notification notification(Request request, String message, int progress) {
-        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Intent stop = new Intent(this, ManualUpdateService.class).setAction(ACTION_STOP)
                 .setData(Uri.parse("music-updater://manual-update/" + request.token))
                 .putExtra(EXTRA_TOKEN, request.token);
         PendingIntent cancel = PendingIntent.getService(this, 0, stop,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder builder = new Notification.Builder(this, App.CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification).setContentTitle(getString(R.string.app_name))
+        return progressNotification(this, message, progress, cancel);
+    }
+
+    static Notification progressNotification(Context context, String message, int progress, PendingIntent cancel) {
+        PendingIntent open = PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder builder = new Notification.Builder(context, App.CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification).setContentTitle(context.getString(R.string.app_name))
                 .setContentText(message).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_PROGRESS)
-                .setProgress(100, Math.max(0, Math.min(100, progress)), progress <= 0)
-                .addAction(new Notification.Action.Builder(R.drawable.ic_notification, "עצירה", cancel).build());
+                .setProgress(100, Math.max(0, Math.min(100, progress)), progress <= 0);
+        if (cancel != null) builder.addAction(new Notification.Action.Builder(R.drawable.ic_notification, "עצירה", cancel).build());
         if (Build.VERSION.SDK_INT >= 31)
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return builder.build();

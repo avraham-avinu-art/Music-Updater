@@ -34,10 +34,11 @@ import java.util.concurrent.Executors;
 /** Trusted packaged UI. Remote HTML is parsed by native providers and is never displayed here. */
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://music-updater.local";
-    private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103;
+    private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103, PICK_PLAYER_FOLDER = 104;
     private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
     private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "app.js", "brand-logo.png",
             "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf"));
+    private final ExecutorService playback = Executors.newSingleThreadExecutor();
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
     private FrameLayout content;
@@ -128,7 +129,7 @@ public final class MainActivity extends Activity {
         state.putInt("pendingBrowse", pendingBrowse); super.onSaveInstanceState(state);
     }
     @Override protected void onDestroy() {
-        destroyed = true; commands.shutdown();
+        destroyed = true; commands.shutdown(); playback.shutdownNow();
         if (localPicker != null) localPicker.close();
         if (web != null) {
             web.removeJavascriptInterface("Native");
@@ -197,12 +198,15 @@ public final class MainActivity extends Activity {
             out.put("settings", settings.toJson()).put("sync", sync)
                     .put("calendarDefaults", NativeCalendar.defaults(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
                     .put("folderExamples", Storage.folderExamples(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
-                    .put("platform", new JSONObject().put("gesher", RuntimePlatform.isGesher()))
+                    .put("platform", new JSONObject().put("gesher", RuntimePlatform.isGesher())
+                            .put("desktopPlayerAvailable", RuntimePlatform.isDesktopRuntime())
+                            .put("desktopPlayerEnabled", new WindowsPlayback(this).enabled()))
                     .put("storageAccess", new JSONObject().put("granted", SharedMusicDirectory.hasAccess(this))
                             .put("supported", true).put("permissionKind", Build.VERSION.SDK_INT >= 30 ? "allFiles" : "legacy")
                             .put("pcVolumesAvailable", !SharedMusicDirectory.pcRoots(this).isEmpty())
                             .put("sharedFoldersAvailable", !SharedMusicDirectory.sharedRoots(this).isEmpty()))
                     .put("stats", new JSONObject().put("todayBytes", store.todayBytes()).put("dailyLimitBytes", settings.limitBytes())
+                            .put("monthBytes", "daily".equals(settings.quotaMode) ? 0L : store.monthBytes()).put("monthlyLimitBytes", settings.monthlyLimitBytes())
                             .put("downloadedCount", store.visibleLibrarySavedCount()).put("duplicateCount", store.count("duplicate")))
                     .put("songs", catalog.rows).put("history", history.rows)
                     .put("catalogInfo", catalog.info).put("historyInfo", history.info)
@@ -315,6 +319,7 @@ public final class MainActivity extends Activity {
             case "indexFolder": enqueue("index", ""); break;
             case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
             case "stop": Scheduler.stop(this); message("עוצר את העדכון…", false); publish(); break;
+            case "windowsPlayer": runOnUiThread(this::chooseWindowsPlayer); break;
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);
                 Storage storage = new Storage(this, store, AppSettings.load(this));
@@ -322,6 +327,15 @@ public final class MainActivity extends Activity {
                 Uri playbackUri = storage.playbackUri(uri);
                 String resolvedMime = getContentResolver().getType(playbackUri);
                 String mime = resolvedMime != null && resolvedMime.startsWith("audio/") ? resolvedMime : song == null ? "audio/*" : song.mime;
+                WindowsPlayback desktop = new WindowsPlayback(this);
+                if (desktop.enabled()) {
+                    playback.execute(() -> {
+                        try { desktop.open(storage, playbackUri, mime); message("השיר נפתח בנגן Windows", false); }
+                        catch (InterruptedException stopped) { Thread.currentThread().interrupt(); }
+                        catch (Exception failure) { message(SyncWorker.friendly(failure), true); }
+                    });
+                    break;
+                }
                 runOnUiThread(() -> {
                     try {
                         Intent open = new Intent(Intent.ACTION_VIEW).setDataAndType(playbackUri, mime)
@@ -329,7 +343,10 @@ public final class MainActivity extends Activity {
                         open.setClipData(ClipData.newRawUri("Music", playbackUri));
                         startActivity(open);
                     }
-                    catch (ActivityNotFoundException e) { message("אין במכשיר נגן שיכול לפתוח את הקובץ", true); }
+                    catch (ActivityNotFoundException e) {
+                        if (RuntimePlatform.isDesktopRuntime()) chooseWindowsPlayer();
+                        else message("אין במכשיר נגן שיכול לפתוח את הקובץ", true);
+                    }
                     catch (SecurityException e) { message("הנגן לא קיבל גישה לקובץ. נסו לפתוח אותו שוב", true); }
                 }); break;
             }
@@ -451,6 +468,31 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION));
         }
     }
+    private void chooseWindowsPlayer() {
+        WindowsPlayback player = new WindowsPlayback(this);
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("ניגון במחשב Windows")
+                .setMessage("הפעילו במחשב את Music Updater Player ובחרו בו תיקייה משותפת. בחרו כאן את אותה תיקייה. לאחר החיבור, לחיצה על שיר בספרייה תפתח אותו בנגן ברירת המחדל של Windows.")
+                .setPositiveButton("בחירת תיקיית החיבור", (d, which) -> {
+                    if (!FolderPicker.launch(intent -> startActivityForResult(intent, PICK_PLAYER_FOLDER))) {
+                        connectPlayerToMusicFolder();
+                    }
+                }).setNegativeButton("סגירה", null);
+        if (player.enabled()) dialog.setNeutralButton("חזרה לנגן Android", (d, which) -> {
+            player.disconnect(); publish();
+        });
+        else dialog.setNeutralButton("שימוש בתיקיית המוזיקה", (d, which) -> connectPlayerToMusicFolder());
+        dialog.show();
+    }
+    private void connectPlayerToMusicFolder() {
+        commands.execute(() -> {
+            try {
+                Storage storage = new Storage(this, Store.get(this), AppSettings.load(this));
+                new WindowsPlayback(this).connect(storage.root(), "library");
+                message("הספרייה מחוברת לנגן Windows", false); publish();
+            } catch (Exception error) { message(SyncWorker.friendly(error), true); }
+        });
+    }
+
     private void pickFolder() {
         if (destroyed || isFinishing()) return;
         String previous = AppSettings.load(this).treeUri;
@@ -569,6 +611,21 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == STORAGE_SETTINGS && !destroyed) { storagePermissionReturned(); return; }
+        if (requestCode == PICK_PLAYER_FOLDER && !destroyed) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri folder = data.getData();
+                commands.execute(() -> {
+                    try {
+                        WindowsPlayback player = new WindowsPlayback(this);
+                        player.checkFolder(DocumentFile.fromTreeUri(this, folder));
+                        DocumentFile tree = FolderPicker.persistAndValidate(this, folder, data.getFlags());
+                        player.connect(tree, folder.toString());
+                        message("הספרייה מחוברת לנגן Windows", false); publish();
+                    } catch (Exception error) { message(SyncWorker.friendly(error), true); }
+                });
+            }
+            return;
+        }
         // Back/cancel is a normal user decision: keep the previous destination and show no fallback.
         if (requestCode != PICK_FOLDER || resultCode != RESULT_OK || destroyed) return;
         if (data == null || data.getData() == null) { showPickerAlternatives(); return; }

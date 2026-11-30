@@ -86,7 +86,7 @@ public final class NetClient {
             long expected = connection.getContentLengthLong();
             try (InputStream input = responseBody(connection);
                  TransferReader reader = new TransferReader(input, BUDGET.get(), expected,
-                         "המכסה היומית נגמרה בזמן טעינת רשימת השירים");
+                         "המכסה שנבחרה נוצלה בזמן טעינת רשימת השירים");
                  ByteArrayOutputStream output = new ByteArrayOutputStream(Math.min(maxBytes, 32_768))) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 int count;
