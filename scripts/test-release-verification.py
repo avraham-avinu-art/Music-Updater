@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 
@@ -95,6 +96,29 @@ class ReleasePublicationTest(unittest.TestCase):
         self.save_manifest()
         self.info["signerCertificateDN"] = "CN=Android Debug, O=Android, C=US"
         self.assert_rejected("debug certificate cannot be published")
+
+    def test_public_aosp_testkey_is_explicitly_rejected(self):
+        self.save_manifest()
+        self.info.update(signerCertificateDN="CN=Android, O=Android",
+                         signerCertificateSha256="a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc")
+        self.assert_rejected("public Android test signing key")
+
+    def test_current_release_requires_each_signature_scheme(self):
+        self.save_manifest()
+        for field in ("verifiedV1", "verifiedV2", "verifiedV3"):
+            with self.subTest(field=field):
+                self.info[field] = False
+                self.assert_rejected("all three APK signing schemes")
+                self.info[field] = True
+
+    def test_zip_integrity_rejects_changed_entry_even_with_valid_zip_directory(self):
+        fixture = self.root / "fixture.apk"
+        with zipfile.ZipFile(fixture, "w", compression=zipfile.ZIP_STORED) as archive:
+            archive.writestr("assets/logo.png", b"original-payload")
+        release.validate_zip_integrity(fixture)
+        fixture.write_bytes(fixture.read_bytes().replace(b"original-payload", b"modified-payload"))
+        with self.assertRaisesRegex(ValueError, "APK ZIP integrity check failed"):
+            release.validate_zip_integrity(fixture)
 
     def test_debuggable_release_is_rejected(self):
         self.save_manifest()
