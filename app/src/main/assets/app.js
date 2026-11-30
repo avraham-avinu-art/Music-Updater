@@ -1896,6 +1896,9 @@
     if (dateMode === "range" && !updateRangeSeeded) {
       const range = currentCalendarDefaults();
       if (range) { $("dateFrom").value = range.hebrewMonthStart; $("dateTo").value = range.today; updateRangeSeeded = true; }
+      else if (!$("dateFrom").value || !$("dateTo").value) {
+        const today = new Date(); $("dateFrom").value = localDateValue(new Date(today.getFullYear(), today.getMonth(), 1)); $("dateTo").value = localDateValue(today); updateRangeSeeded = true;
+      }
     }
     updateDateMode();
     highlightQuota();
@@ -1970,9 +1973,17 @@
       next = Object.assign({}, next);
       ["searchInfo", "searchSongs", "searchSources", "searchCompletedIds", "searchCompletionEvents"].forEach(key => { delete next[key]; });
     }
-    if (next.settings) next = Object.assign({}, next, {
-      settings: Object.assign({}, next.settings, { driveSources: driveSourcesFrom(next.settings) }),
-    });
+    if (next.settings) {
+      const incoming = next.settings, previous = state.settings || defaults;
+      // Preserve the date controls if a partial snapshot omits their values.
+      // Legacy snapshots that explicitly specify only lookbackDays represent recent days.
+      next = Object.assign({}, next, {settings: Object.assign({}, incoming, {
+        dateMode: incoming.dateMode || (incoming.lookbackDays != null ? "recent" : previous.dateMode),
+        dateFrom: incoming.dateFrom != null ? incoming.dateFrom : previous.dateFrom,
+        dateTo: incoming.dateTo != null ? incoming.dateTo : previous.dateTo,
+        driveSources: driveSourcesFrom(incoming)
+      })});
+    }
     state = Object.assign({}, state, next);
     state.settings = Object.assign({}, defaults, state.settings);
     if (state.calendarDefaults) seedSearchDates();
