@@ -39,5 +39,6 @@
     "rawOutput": "verified=true v1=false v2=false v3=true\nerrors=[]\nwarnings=[]\nsigners=1",
     "schemeSelectionScope": "The official verifier chooses v3 on its checked platform. Independent apksigner checks verify v1, v2 and v3 in releases/1.0.8/verification.json."
   },
-  "nativeRuntimeStatus": "Pending CI"
+  "nativeRuntimeStatus": "PASS: Windows, API 35 and the unchanged API 30 retry; see ci-results.json for the complete run and first-attempt history",
+  "nativeRuntimeEvidence": "ci-results.json"
 }
