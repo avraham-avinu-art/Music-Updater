@@ -30,7 +30,10 @@ public final class DownloadEngine {
         ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
         NetworkCapabilities caps = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
         if (caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) throw new IOException("אין חיבור לאינטרנט");
-        if (settings.wifiOnly && (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))) throw new IOException("ממתין לחיבור Wi-Fi שאינו מוגבל בנפח");
+        if (!CoreRules.networkAllowed(settings.wifiOnly, true,
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI), caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)))
+            throw new IOException("ממתין לחיבור Wi-Fi או כבל רשת שאינו מוגבל בנפח");
     }
     public File download(Song song, Progress progress) throws Exception {
         check(); File dir = new File(ctx.getCacheDir(), "staging");

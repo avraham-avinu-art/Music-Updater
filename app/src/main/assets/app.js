@@ -33,6 +33,8 @@
     history: [],
     sources: [],
     folderExamples: {},
+    storageAccess: {},
+    platform: {},
   };
   let activeTab = "home",
     filter = "all",
@@ -434,6 +436,7 @@
     const sync = state.sync || {},
       settings = state.settings || defaults,
       stats = state.stats || {};
+    const gesher = state.platform && state.platform.gesher === true;
     const running = !!sync.running,
       folderSet = !!settings.treeUri;
     document.body.classList.toggle("is-running", running);
@@ -510,10 +513,14 @@
         : "0 קבצים כפולים";
     $("folder-banner-title").textContent = folderSet
       ? settings.treeName || "תיקיית המוזיקה נבחרה"
-      : "בחירת תיקייה לשמירה";
+      : gesher
+        ? "בחירת תיקייה ב־Windows"
+        : "בחירת תיקייה לשמירה";
     $("folder-banner-subtitle").textContent = folderSet
       ? "לחצו כדי לשנות את תיקיית השמירה"
-      : "במכשיר או בכרטיס הזיכרון";
+      : gesher
+        ? "פתיחת בורר התיקיות של Windows"
+        : "במכשיר או בכרטיס הזיכרון";
     $("settings-folder").textContent = folderSet
       ? settings.treeName || "תיקייה נבחרה"
       : "עדיין לא נבחרה תיקייה";
@@ -575,6 +582,55 @@
     });
     $("lookback-field").hidden = dateMode === "range";
     $("date-range-fields").hidden = dateMode !== "range";
+  }
+  function renderStorageAccess() {
+    const access = state.storageAccess || {};
+    const granted = access.granted === true;
+    const gesher = state.platform && state.platform.gesher === true;
+    $("pick-folder-label").textContent = gesher
+      ? "בחירת תיקייה ב־Windows"
+      : "בחירת תיקייה";
+    $("storage-access-title").textContent =
+      access.permissionKind === "allFiles" ? "ניהול כל הקבצים" : "גישה לקבצים";
+    $("storage-access-panel").classList.toggle("granted", granted);
+    $("storage-access-status").textContent =
+      access.supported === false
+        ? "גישה רחבה לקבצים אינה זמינה במכשיר הזה."
+        : granted
+          ? "ההרשאה פעילה. הגישה לתיקיות עדיין כפופה להגבלות Android."
+          : access.granted === false
+            ? "נדרשת הרשאה כדי לדפדף באחסון המשותף ובכרטיס הזיכרון."
+            : "אפשר לבדוק כאן את הגישה לאחסון המשותף ולכרטיס הזיכרון.";
+    $("storage-access-button").textContent = granted
+      ? "ניהול ההרשאה"
+      : "הגדרת גישה";
+    $("storage-access-button").disabled = access.supported === false;
+    $("shared-folder-title").textContent = gesher
+      ? "תיקיות Windows"
+      : "תיקייה משותפת עם Windows";
+    $("shared-folder-help").textContent = gesher
+      ? "״בחירת תיקייה ב־Windows״ פותחת את בורר התיקיות של Windows. בחרו תיקייה בתוך הכונן, למשל Music. בגרסאות Gesher שבהן קיימת האפשרות PC Storage ב־Control Center, אפשר להגדיר שם גישה לכונני המחשב ואז לעיין בהם כאן."
+      : "אם משתמשים באמולטור, צריך קודם להגדיר בו תיקייה משותפת עם Windows. כאן אפשר לבחור רק תיקיות שהאמולטור חשף ל־Android.";
+    if (gesher) {
+      $("shared-folder-status").textContent =
+        access.pcVolumesAvailable === true
+          ? "כונני מחשב זמינים לעיון מתוך האפליקציה."
+          : access.pcVolumesAvailable === false
+            ? "לא זוהו כונני מחשב זמינים. אפשר לבחור תיקייה דרך בורר Windows גם בלי PC Storage."
+            : "הזמינות תלויה בהגדרת PC Storage ב־Gesher.";
+      $("shared-folder-action-label").textContent = "עיון בתיקיות המחשב";
+    } else {
+      $("shared-folder-status").textContent =
+        access.sharedFoldersAvailable === true
+          ? "נמצאה תיקייה משותפת שאפשר לבחור."
+          : access.sharedFoldersAvailable === false
+            ? "לא נמצאה כרגע תיקייה משותפת. אפשר לבדוק שוב אחרי ההגדרה באמולטור."
+            : "נבדוק אם יש תיקייה משותפת זמינה.";
+      $("shared-folder-action-label").textContent =
+        access.sharedFoldersAvailable === true
+          ? "בחירת תיקייה משותפת"
+          : "בדיקת תיקיות משותפות";
+    }
   }
   function folderExample() {
     const mode = $("folderMode").value;
@@ -669,6 +725,7 @@
     }
     renderSummary();
     renderSources();
+    renderStorageAccess();
     if (activeTab === "home") renderCatalog();
     if (activeTab === "library") renderLibrary();
   }

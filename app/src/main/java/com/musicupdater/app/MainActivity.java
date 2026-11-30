@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -32,14 +33,17 @@ import java.util.concurrent.Executors;
 /** Trusted packaged UI. Remote HTML is parsed by native providers and is never displayed here. */
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://music-updater.local";
-    private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101;
-    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "app.js"));
+    private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103;
+    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "app.js", "brand-logo.png"));
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
+    private LocalFolderPicker localPicker;
+    private int pendingBrowse;
     @Override protected void onCreate(Bundle state) {
         AppSettings appearance = AppSettings.load(this);
         setTheme("light".equals(appearance.theme) ? R.style.AppThemeLight : R.style.AppTheme);
         super.onCreate(state);
+        if (state != null) pendingBrowse = state.getInt("pendingBrowse", 0);
         web = new WebView(this); applyNativeTheme(appearance.theme);
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setAllowFileAccessFromFileURLs(false);
@@ -55,8 +59,8 @@ public final class MainActivity extends Activity {
                     String name = path.startsWith("/") ? path.substring(1) : path;
                     if (ASSETS.contains(name)) {
                         try {
-                            String mime = name.endsWith(".css") ? "text/css" : name.endsWith(".js") ? "application/javascript" : "text/html";
-                            WebResourceResponse response = new WebResourceResponse(mime, "UTF-8", getAssets().open(name));
+                            String mime = name.endsWith(".png") ? "image/png" : name.endsWith(".css") ? "text/css" : name.endsWith(".js") ? "application/javascript" : "text/html";
+                            WebResourceResponse response = new WebResourceResponse(mime, name.endsWith(".png") ? null : "UTF-8", getAssets().open(name));
                             response.setResponseHeaders(Collections.singletonMap("Cache-Control", "no-store")); return response;
                         } catch (Exception ignored) { }
                     }
@@ -88,9 +92,21 @@ public final class MainActivity extends Activity {
         decor.setSystemUiVisibility(light ? flags | lightBars : flags & ~lightBars);
     }
     @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); publish(); } }
+    @Override public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        if (localPicker != null) localPicker.close();
+        if (web != null) {
+            web.getSettings().setTextZoom(Math.round(configuration.fontScale * 100));
+            web.requestLayout();
+        }
+    }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putInt("pendingBrowse", pendingBrowse); super.onSaveInstanceState(state);
+    }
     @Override protected void onDestroy() {
         destroyed = true; commands.shutdown();
+        if (localPicker != null) localPicker.close();
         if (web != null) { web.removeJavascriptInterface("Native"); web.destroy(); web = null; }
         super.onDestroy();
     }
@@ -116,10 +132,15 @@ public final class MainActivity extends Activity {
             sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")));
             out.put("settings", settings.toJson()).put("sync", sync)
                     .put("folderExamples", Storage.folderExamples(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
+                    .put("platform", new JSONObject().put("gesher", RuntimePlatform.isGesher()))
+                    .put("storageAccess", new JSONObject().put("granted", SharedMusicDirectory.hasAccess(this))
+                            .put("supported", true).put("permissionKind", Build.VERSION.SDK_INT >= 30 ? "allFiles" : "legacy")
+                            .put("pcVolumesAvailable", !SharedMusicDirectory.pcRoots(this).isEmpty())
+                            .put("sharedFoldersAvailable", !SharedMusicDirectory.sharedRoots(this).isEmpty()))
                     .put("stats", new JSONObject().put("todayBytes", store.todayBytes()).put("dailyLimitBytes", settings.limitBytes())
                             .put("downloadedCount", store.count("downloaded") + store.count("existing")).put("duplicateCount", store.count("duplicate")))
                     .put("songs", store.songList(false, settings)).put("history", store.songList(true, settings))
-                    .put("sources", new JSONArray(store.readState("sources", "[]"))).put("version", "1.0.1");
+                    .put("sources", new JSONArray(store.readState("sources", "[]"))).put("version", "1.0.2");
         } catch (Exception ignored) { }
         return out;
     }
@@ -139,7 +160,7 @@ public final class MainActivity extends Activity {
             case "saveSettings": {
                 AppSettings settings = AppSettings.load(this);
                 String oldDriveFolder = settings.driveFolderUrl; boolean oldRecursive = settings.driveRecursive;
-                // Folder capabilities can only come from the system picker, never from text fields.
+                // Destinations are accepted only by the native folder selection flows, never by text fields.
                 payload.remove("treeUri"); payload.remove("treeName");
                 settings.apply(payload); settings.save(this);
                 runOnUiThread(() -> applyNativeTheme(settings.theme));
@@ -147,12 +168,16 @@ public final class MainActivity extends Activity {
                 Scheduler.stop(this); Scheduler.configure(this); publish(); message("ההגדרות נשמרו", false); break;
             }
             case "pickFolder": runOnUiThread(this::pickFolder); break;
+            case "pickWindowsFolder": runOnUiThread(this::pickFolder); break;
+            case "browseFolders": runOnUiThread(() -> browseFolders(false)); break;
+            case "browseSharedFolders": runOnUiThread(() -> browseFolders(true)); break;
+            case "requestStorageAccess": runOnUiThread(() -> requestStorageAccess(0)); break;
             case "previewTheme": {
                 String theme = payload.optString("theme");
                 if (!theme.equals("dark") && !theme.equals("light")) throw new IllegalArgumentException("צריך לבחור תצוגה כהה או בהירה");
                 runOnUiThread(() -> applyNativeTheme(theme)); break;
             }
-            case "useAppFolder": runOnUiThread(() -> showManagedFolderChoice(false)); break;
+            case "useAppFolder": runOnUiThread(this::showManagedFolderChoice); break;
             case "refresh": enqueue("refresh", ""); break;
             case "sync": enqueue("sync", ""); break;
             case "download": {
@@ -204,20 +229,94 @@ public final class MainActivity extends Activity {
     }
     private void pickFolder() {
         if (destroyed || isFinishing()) return;
-        if (!FolderPicker.launch(intent -> startActivityForResult(intent, PICK_FOLDER))) showManagedFolderChoice(true);
+        String previous = AppSettings.load(this).treeUri;
+        Uri initial = previous.isEmpty() ? null : Uri.parse(previous);
+        if (!FolderPicker.launch(intent -> startActivityForResult(intent, PICK_FOLDER), initial)) showPickerAlternatives();
     }
-    private void showManagedFolderChoice(boolean pickerFailed) {
+    private void showPickerAlternatives() {
         if (destroyed || isFinishing()) return;
-        String explanation = pickerFailed
-                ? "לא הצלחנו לבחור תיקייה. אפשר לנסות שוב או לשמור בתיקיית האפליקציה."
-                : "אפשר לשמור בתיקיית Music של האפליקציה בלי לפתוח את בורר התיקיות. הקבצים יהיו זמינים דרך הספרייה באפליקציה.";
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
-                .setTitle(pickerFailed ? "בחירת תיקיית שמירה" : "תיקיית האפליקציה")
+        new AlertDialog.Builder(this).setTitle("אפשר לבחור תיקייה בדרך אחרת")
+                .setItems(new String[]{"בחירת תיקייה מתוך האפליקציה", RuntimePlatform.isGesher() ? "תיקיות המחשב ב־Gesher" : "תיקייה משותפת עם Windows", "שמירה בתיקיית האפליקציה", RuntimePlatform.isGesher() ? "ניסיון נוסף עם בורר Windows" : "ניסיון נוסף עם בורר Android"}, (view, which) -> {
+                    if (which == 0) browseFolders(false);
+                    else if (which == 1) browseFolders(true);
+                    else if (which == 2) showManagedFolderChoice();
+                    else pickFolder();
+                }).setNegativeButton("ביטול", null).show();
+    }
+    private void showManagedFolderChoice() {
+        if (destroyed || isFinishing()) return;
+        String explanation = "אפשר לשמור בתיקיית Music של האפליקציה בלי לפתוח את בורר התיקיות. הקבצים יהיו זמינים דרך הספרייה באפליקציה.";
+        new AlertDialog.Builder(this)
+                .setTitle("תיקיית האפליקציה")
                 .setMessage(explanation + "\n\nהקבצים בתיקייה הזו יימחקו אם תסירו את האפליקציה.")
                 .setPositiveButton("תיקיית האפליקציה", (view, which) -> selectManagedFolder())
-                .setNegativeButton("ביטול", null);
-        if (pickerFailed) dialog.setNeutralButton("ניסיון נוסף", (view, which) -> pickFolder());
-        dialog.show();
+                .setNegativeButton("ביטול", null).show();
+    }
+    private void browseFolders(boolean sharedOnly) {
+        if (destroyed || isFinishing()) return;
+        if (!SharedMusicDirectory.hasAccess(this)) {
+            String permission = Build.VERSION.SDK_INT >= 30 ? "ניהול כל הקבצים" : "קריאה וכתיבה באחסון";
+            new AlertDialog.Builder(this).setTitle("גישה לתיקיות")
+                    .setMessage("כדי לבחור תיקייה מתוך האפליקציה, צריך לאפשר " + permission + ". כך אפשר לשמור גם באחסון המשותף ובכרטיס זיכרון.")
+                    .setPositiveButton("פתיחת ההרשאה", (dialog, which) -> requestStorageAccess(sharedOnly ? 2 : 1))
+                    .setNegativeButton("ביטול", null).show();
+            return;
+        }
+        if (sharedOnly && SharedMusicDirectory.sharedRoots(this).isEmpty()) {
+            boolean gesher = RuntimePlatform.isGesher();
+            new AlertDialog.Builder(this).setTitle(gesher ? "תיקיות המחשב ב־Gesher" : "תיקייה משותפת עם Windows")
+                    .setMessage(gesher
+                            ? "אפשר לבחור תיקייה במחשב באמצעות בורר Windows.\n\nלעיון בכוננים מתוך האפליקציה, פתחו את מרכז הבקרה של Gesher והפעילו PC Storage, אם האפשרות קיימת בגרסה המותקנת. בחרו שם את הכוננים שתרצו להציג, ואשרו לאפליקציה ניהול כל הקבצים."
+                            : "לא נמצאה כרגע תיקייה משותפת. פתחו את הגדרות השיתוף של האמולטור ובחרו שם תיקייה במחשב. לאחר מכן אפשר לחזור לכאן ולבחור אותה.\n\nהאפליקציה יכולה לגשת לתיקיות שהאמולטור חושף ל־Android.")
+                    .setPositiveButton(gesher ? "בחירה ב־Windows" : "בחירת תיקייה אחרת", (dialog, which) -> { if (gesher) pickFolder(); else browseFolders(false); })
+                    .setNegativeButton("סגירה", null).show();
+            return;
+        }
+        if (localPicker != null) localPicker.close();
+        localPicker = LocalFolderPicker.show(this, sharedOnly, directory -> {
+            if (destroyed) return;
+            commands.execute(() -> {
+                try { saveDestination(Uri.fromFile(directory), directory.getName()); }
+                catch (Exception error) { message(SyncWorker.friendly(error), true); }
+            });
+        });
+    }
+    private void requestStorageAccess(int browseAfterGrant) {
+        if (destroyed || isFinishing()) return;
+        pendingBrowse = browseAfterGrant;
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())), STORAGE_SETTINGS);
+                return;
+            } catch (RuntimeException unavailable) {
+                try { startActivityForResult(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION), STORAGE_SETTINGS); return; }
+                catch (RuntimeException missingSettings) {
+                    pendingBrowse = 0;
+                    message("מסך ניהול כל הקבצים אינו זמין. אפשר לבחור תיקייה בבורר Android או לשמור בתיקיית האפליקציה", true);
+                    return;
+                }
+            }
+        }
+        if (SharedMusicDirectory.hasAccess(this)) {
+            if (browseAfterGrant != 0) { pendingBrowse = 0; browseFolders(browseAfterGrant == 2); }
+            else {
+                try { startActivityForResult(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())), STORAGE_SETTINGS); }
+                catch (RuntimeException unavailable) { message("אפשר לשנות את הרשאת האחסון בהגדרות Android", false); }
+            }
+        } else {
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_PERMISSION);
+        }
+    }
+    private void storagePermissionReturned() {
+        int resume = pendingBrowse; pendingBrowse = 0; publish();
+        if (SharedMusicDirectory.hasAccess(this)) {
+            if (resume != 0) browseFolders(resume == 2);
+            else message("הגישה לקבצים מאושרת", false);
+        } else if (resume != 0) message("ההרשאה לא אושרה. אפשר להשתמש בבורר Android או בתיקיית האפליקציה", true);
+    }
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == STORAGE_PERMISSION && !destroyed) storagePermissionReturned();
     }
     private void selectManagedFolder() {
         if (destroyed) return;
@@ -237,17 +336,19 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == STORAGE_SETTINGS && !destroyed) { storagePermissionReturned(); return; }
         // Back/cancel is a normal user decision: keep the previous destination and show no fallback.
         if (requestCode != PICK_FOLDER || resultCode != RESULT_OK || destroyed) return;
-        if (data == null || data.getData() == null) { showManagedFolderChoice(true); return; }
+        if (data == null || data.getData() == null) { showPickerAlternatives(); return; }
         Uri uri = data.getData(); int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         commands.execute(() -> {
             try {
                 DocumentFile tree = FolderPicker.persistAndValidate(this, uri, flags);
                 saveDestination(uri, tree.getName() == null ? "תיקיית המוזיקה" : tree.getName());
             } catch (Exception error) {
+                android.util.Log.w("MusicUpdater", "Selected folder could not be validated", error);
                 message(SyncWorker.friendly(error), true);
-                runOnUiThread(() -> showManagedFolderChoice(true));
+                runOnUiThread(this::showPickerAlternatives);
             }
         });
     }

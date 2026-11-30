@@ -32,15 +32,21 @@ jobs:
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
       - name: Verify and assemble installable development APK
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleCompatibility
       - name: Name installable APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Music-Updater-1.0.1.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Music-Updater-1.0.2.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Music-Updater-APK
-          path: Music-Updater-1.0.1.apk
+          path: Music-Updater-1.0.2.apk
           if-no-files-found: error
           retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gesher-Compatibility-APK
+          path: app/build/outputs/apk/compatibility/app-compatibility.apk
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -49,3 +55,35 @@ jobs:
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
+
+  gesher-windows:
+    name: Gesher on Windows
+    needs: verify-and-build
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Music-Updater-APK
+          path: qa-apks/production
+      - uses: actions/download-artifact@v4
+        with:
+          name: Gesher-Compatibility-APK
+          path: qa-apks/compatibility
+      - name: Verify Windows runtime and app integration
+        shell: pwsh
+        run: >-
+          ./scripts/test-gesher.ps1
+          -ProductionApk qa-apks/production/Music-Updater-1.0.2.apk
+          -CompatibilityApk qa-apks/compatibility/app-compatibility.apk
+          -EvidenceDirectory evidence/gesher
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Gesher-Windows-Verification
+          path: evidence/gesher
+          if-no-files-found: warn
+          retention-days: 30

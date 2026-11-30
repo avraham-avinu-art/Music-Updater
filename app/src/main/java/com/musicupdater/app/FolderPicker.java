@@ -19,11 +19,18 @@ final class FolderPicker {
     interface Launcher { void launch(Intent intent); }
 
     static boolean launch(Launcher launcher) {
+        return launch(launcher, null);
+    }
+
+    static boolean launch(Launcher launcher, Uri previousTree) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
                 .addFlags(READ_WRITE | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        if (previousTree != null && "content".equals(previousTree.getScheme()) && DocumentsContract.isTreeUri(previousTree))
+            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, previousTree);
         try { launcher.launch(intent); return true; }
         catch (RuntimeException unavailable) {
             // Includes absent/disabled handlers, SecurityException and broken OEM/emulator launchers.
+            android.util.Log.w("MusicUpdater", "Folder picker could not start", unavailable);
             return false;
         }
     }

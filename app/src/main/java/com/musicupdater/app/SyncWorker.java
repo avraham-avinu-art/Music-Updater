@@ -55,8 +55,12 @@ public final class SyncWorker extends Worker {
             if (settings.wifiOnly) {
                 android.net.ConnectivityManager cm = ctx.getSystemService(android.net.ConnectivityManager.class);
                 android.net.NetworkCapabilities caps = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
-                if (caps == null || !caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) {
-                    state("waiting", "ממתין לחיבור Wi-Fi", 0, false); completed = true; return Result.retry();
+                if (caps == null || !CoreRules.networkAllowed(true,
+                        caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET),
+                        caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+                        caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI),
+                        caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET))) {
+                    state("waiting", "ממתין לחיבור Wi-Fi או כבל רשת שאינו מוגבל בנפח", 0, false); completed = true; return Result.retry();
                 }
             }
             NetClient.setBudget(new NetClient.Budget() {

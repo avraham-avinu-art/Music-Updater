@@ -99,3 +99,53 @@ The delivered release is version `1.0.1` (version code `2`), application ID `com
 - The final release's Hebrew folder preview visibly showed `5787-03 כסלו` for November 30, 2026, matching the native formatter used when saving files.
 
 These checks were performed on an Android 9 / API 28 emulator. No physical-device test or complete external live-music transfer was performed for this update; the external-provider limitations described above remain unchanged.
+
+## Version 1.0.2 — native shared-directory browser
+
+This version adds a native directory browser, explicit platform storage-permission handling, selection of Android-visible shared directories and recognized emulator-share shortcuts. Shared destinations are registered by native code and checked against canonical path boundaries. Playback uses a separate read-only provider with expiring per-file tokens; the existing application-folder FileProvider is not broadened.
+
+### Executed automated results
+
+These full-build results were recorded after the Gesher mapped-volume, network and Windows filename changes.
+
+| Suite or build step | Verified result | Scope |
+| --- | --- | --- |
+| JVM suite | **96 passed, zero failures** | CoreRules 14, AudioHasher 15, SourceRepository 13, NetClient 18, ManagedMusicDirectory 7, SharedPathPolicy 22, NetworkRules 4 and WindowsFileName 3. |
+| `SharedPathPolicyTest` | **22 passed**, included in the JVM total | Registered roots, descendants, traversal, sibling-prefix collisions, symlink escapes, protected Android directories, virtual PC-volume paths and changed mappings. |
+| `lintDebug` | **Passed, zero errors** | Current debug source and manifest. |
+| `assembleDebug` | **Passed** | Installable debug APK built. |
+| `assembleDebugAndroidTest` | **Passed** | Android instrumentation APK built; assembly alone does not establish that its tests passed. |
+| `assembleCompatibility` | **Passed** | Separate application ID and test-only activity for Windows execution; excluded from the production APK. |
+| `lintRelease` / `assembleRelease` | **Passed** | Release APK built and signed using the existing application key. |
+
+### Native execution pending
+
+The following are planned targeted runs, not completed results:
+
+| Environment | Planned scope | Execution status |
+| --- | --- | --- |
+| Android 9 / API 28 | 26 cases: FolderPicker 3, ManagedStorage 4, SAF StorageIntegration 3, Calendar 8 and SharedStorage 8. | **Pending** |
+| Android 11 / API 30 | 25 applicable cases from the same suites; the single legacy-only permission-denial case is intentionally excluded by its SDK annotation. | **Pending; one expected legacy-only skip** |
+
+The eight `SharedStorageInstrumentedTest` cases exercise shared-volume save and collision handling, indexing, token-based SHA-256 readback, cancellation cleanup, native registration persistence, rejection of unregistered/private/protected paths, legacy permission denial, token persistence across provider recreation, read-only/expiry/URI validation and playback from a previously selected destination. They use generated audio fixtures and dedicated temporary directories. The suite preserves and restores the pre-existing native registry keys and uses an isolated SQLite database.
+
+Native permission dialogs, operation with DocumentsUI unavailable, signed-release installation and browser interaction require separate execution evidence. The earlier 1.0.0 and 1.0.1 records do not certify these new paths.
+
+### Environment boundaries
+
+No Windows host machine, real Windows folder mapping or physical removable SD/USB storage has been tested for this version at this point. On conventional emulators, a shared shortcut is useful only when the emulator exposes it to Android and the actual write/read probe succeeds. Gesher has a separate documented integration: its framework opens a native Windows folder dialog for the standard Android tree-picker intent and returns a persisted SAF capability. The app does not configure Gesher's PC Storage setting or override runtime/host permissions. The existing limits on live external-provider downloads and physical-device coverage remain unchanged.
+
+### Gesher source review and follow-up
+
+The source review compares stable v0.3.0 at `e2685dc71e01122b25283ae17f5a2828bfc3f1f1` with main at `c22882f00e86ac2f606df6d5f5e4888a2add8e8a`. Both implement the Windows-native SAF tree picker and durable read/write grants. The optional `/storage/PC-*` volumes appear in the reviewed main revision and are not assumed to exist in v0.3.0. The complete contract and source links are recorded in [GESHER_COMPATIBILITY.md](GESHER_COMPATIBILITY.md).
+
+After that review, the shared-directory implementation was updated to preserve policy-qualified PC volume names for every I/O operation. It records the selected logical path, resolved target and platform-exposed volume identity, rejects changed mappings, and accepts Gesher's exact platform-reported primary shared location without assuming an Android-style filesystem prefix.
+
+- **22 `SharedPathPolicyTest` cases passed** in a focused JVM run, including 11 new mapped-volume cases. These use local path/symlink fixtures and an explicit canonicalization fixture; they do not run Gesher or Windows.
+- The updated storage helpers and provider **compiled against the Android 35 API** with the runtime-detection helper.
+- The existing eight-case Android shared-storage suite now also checks that a changed persisted canonical target invalidates access. Its case count is unchanged.
+- The complete JVM suite, debug/release lint and APK builds passed after this follow-up, as recorded above. Native and Windows execution remain pending in this record. Ordinary Android emulator results must not be represented as Gesher execution evidence.
+
+### Windows verification harness
+
+The Windows CI job uses the official Gesher v0.3.0 portable release, verifies its pinned SHA-256, and starts a fresh isolated profile. It launches the production UI, then a separate compatibility fixture using the production storage implementation. The fixture checks real Windows folder-picker cancellation and selection, durable read/write grants, generated-audio save/readback, collision handling, indexing, cancellation cleanup and retained access after a full runtime restart. The harness waits for the actual grant store to commit before restarting and automates only the dialog owned by its own runtime process. Its execution result will be recorded here after the CI run; adding the job alone does not establish compatibility.

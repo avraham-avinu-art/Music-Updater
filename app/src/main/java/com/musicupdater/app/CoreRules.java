@@ -12,6 +12,12 @@ import java.util.Locale;
 public final class CoreRules {
     private CoreRules() {}
 
+    /** The restricted option allows unmetered Wi-Fi or Ethernet, including desktop runtimes. */
+    public static boolean networkAllowed(boolean restricted, boolean internet, boolean unmetered,
+                                         boolean wifi, boolean ethernet) {
+        return internet && (!restricted || (unmetered && (wifi || ethernet)));
+    }
+
     public static boolean inWindow(LocalTime now, String start, String end) {
         LocalTime a = LocalTime.parse(start), b = LocalTime.parse(end);
         if (a.equals(b)) return true;
@@ -42,10 +48,16 @@ public final class CoreRules {
                 .replaceAll("[\\p{Cntrl}\\p{Cf}\\\\/:*?\"<>|]", " ")
                 .replaceAll("\\s+", " ").replaceAll("^[. ]+|[. ]+$", "");
         if (n.isEmpty()) n = "Music";
+        // Windows treats these names as devices even when a file extension is appended.
+        if (windowsDeviceName(n)) n = "_" + n;
         // Leave room for a content-identity suffix and extension on 255-byte filesystems.
         while (n.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 170)
             n = n.substring(0, n.offsetByCodePoints(n.length(), -1));
         return n;
+    }
+
+    static boolean windowsDeviceName(String value) {
+        return value != null && value.matches("(?i)^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\\..*)?$");
     }
 
     public static String canonicalUrl(String value) {

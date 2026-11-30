@@ -1,0 +1,56 @@
+# Gesher storage compatibility review
+
+This review covers the storage contracts used by the application. It is a source review plus application regression work; it does not claim that the APK was executed on a Windows machine running Gesher.
+
+## Pinned runtime revisions
+
+| Revision | Storage capability established by source |
+| --- | --- |
+| [Stable v0.3.0 — `e2685dc71e01122b25283ae17f5a2828bfc3f1f1`](https://github.com/gesher-runtime/gesher/tree/e2685dc71e01122b25283ae17f5a2828bfc3f1f1) | Native Windows open/save/folder dialogs behind Android document intents, the `com.gesher.documents` DocumentsProvider, durable URI grants, a primary shared volume and managed all-files access. |
+| [Main — `c22882f00e86ac2f606df6d5f5e4888a2add8e8a`](https://github.com/gesher-runtime/gesher/tree/c22882f00e86ac2f606df6d5f5e4888a2add8e8a) | The same SAF tree/grant contract, further provider refinements and optional PC Storage volumes exposed through StorageManager. |
+
+The PC Storage feature is not present in the reviewed v0.3.0 storage service. It must be detected from actual exposed volumes, not inferred from the Gesher name alone.
+
+## Native Windows folder picker
+
+In both pinned revisions, `DocumentPicker.handles()` accepts an implicit `ACTION_OPEN_DOCUMENT_TREE` without an explicit component or package. The activity-task manager delegates it to the Windows document backend, which opens a native folder dialog. A successful choice becomes a `content://com.gesher.documents/tree/...` URI. Its encoded document ID is a canonical guest path; the application treats it as an opaque provider identifier.
+
+The tree result offers read, write, persistable and prefix permission flags. `UriGrantsManagerService` implements taking, listing and releasing retained permissions through the durable grant store. The provider exposes document queries, creation, reads/writes, renaming and deletion through Android's DocumentsProvider contract. No all-files permission is required merely to consume a properly granted SAF tree.
+
+The stable revision includes the single URI in both data and ClipData and assigns its MIME type. The reviewed main revision returns a single non-photo SAF URI directly in the result data. This app reads `Intent.getData()` and its permission flags, so neither shape requires a special parser or a weaker permission check.
+
+Relevant source:
+
+- [v0.3.0 DocumentPicker](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/app/java/com/gesher/server/DocumentPicker.java)
+- [Main DocumentPicker](https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/app/java/com/gesher/server/DocumentPicker.java)
+- [Main DocumentsStorageProvider](https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/app/java/com/gesher/server/DocumentsStorageProvider.java)
+- [Stable durable-grant service](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/app/java/com/gesher/server/UriGrantsManagerService.java)
+- [Native picker backend](https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/compat/devsvc/devsvc_win32.cc)
+
+The application keeps its strict SAF validation: a real tree, persisted read/write access, readable/writable directory metadata and a successful temporary write/read probe. It does not accept arbitrary `file://` results or reinterpret missing persistence as success. A failed backend may return cancellation without a URI; that is not distinguishable from normal cancellation solely from the activity result. The source review therefore does not diagnose the user's original failure without the installed runtime version and its actual result/log.
+
+## Primary storage and all-files access
+
+Gesher's `StorageService` reports its primary shared directory under the runtime's data location as `media/0`. Its canonical spelling can be a Windows-backed guest path outside Android's usual `/storage` prefix. Native `/sdcard` and `/storage/emulated/0` aliases map to that shared directory. The application now accepts the exact primary root reported by the framework when Gesher is identified, while still requiring an explicitly selected subdirectory.
+
+All-files access is implemented, not treated as a granted stub. `ExternalStorageAccess.isExternalStorageManager()` consults the real app-op/permission state and accounts for failed policy publication. The runtime's special-access settings include `MANAGE_EXTERNAL_STORAGE`. The app uses the ordinary settings intents and rechecks permission on return and during shared-file access.
+
+Sources: [stable StorageService](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/app/java/com/gesher/server/Services.java), [stable external-storage access](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/app/java/com/gesher/server/ExternalStorageAccess.java), [special-access settings](https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/app/java/com/gesher/server/SpecialAccess.java), [native path mapping](https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/compat/posix/src/path.cc).
+
+## Optional PC Storage volumes
+
+The reviewed main revision adds an explicit Control Center setting, disabled by default. When enabled, StorageManager can expose `/storage/PC-USER` and selected `/storage/PC-<DRIVE>` volumes. The stable native Windows SAF dialog is a separate route and does not require this newer feature.
+
+Gesher applies the PC-volume policy to operations made through those `/storage/PC-*` names. Its canonical path conversion can instead produce an ordinary host-drive guest alias such as `/mnt/d/...`. Opening that alias would not retain the PC-volume access path. The application therefore preserves the virtual volume spelling for all actual operations: browsing, creating, saving, moving, indexing, cleanup and token-based playback.
+
+Canonical values are stored only for identity and containment checks. A registration records the selected logical path, its resolved target, the exposed volume path and the volume's resolved target. Each later access checks logical containment, canonical containment, unchanged mapping, current permission and continued platform exposure. Whole volume roots are not save destinations. Direct canonical aliases and guessed `/mnt/<drive>` browsing are not admitted.
+
+Gesher itself enforces its protected Windows/runtime locations and current PC Storage configuration. The app does not edit that configuration or substitute a direct host alias when the runtime refuses access. It also skips application-private external-directory discovery on Gesher, since its PC volumes intentionally reject that directory-creation route.
+
+Sources: [PC Storage contract](https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/docs/pc-storage.md), [reported volume metadata](https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/app/java/com/gesher/server/Services.java), [native storage policy](https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/compat/posix/src/storage_policy.cc).
+
+## Application verification scope
+
+`SharedPathPolicyTest` includes mapped-root fixtures for virtual-name preservation, refusal of canonical aliases, traversal/sibling escapes, changed root targets, child-link escapes, protected Android paths and exact PC-volume names. A fixture also covers a mapped PC drive resolving to guest `/` while keeping that alias unavailable as an application I/O path. These are local JVM policy checks, not a Windows filesystem test.
+
+The Android shared-storage suite is designed to cover registration persistence, rejecting a changed stored target, actual selected-directory writes and content-provider readback. Its version-specific execution status belongs in [VERIFICATION.md](VERIFICATION.md). No result from ordinary Android emulators establishes native Windows dialog behavior or a successful end-to-end Gesher transfer.

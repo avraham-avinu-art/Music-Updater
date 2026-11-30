@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-/** SAF destinations plus tightly scoped, permission-free app Music directories. */
+/** SAF, app Music directories and explicitly registered shared-storage destinations. */
 public final class Storage {
     private final Context ctx; private final Store store; private final AppSettings settings;
     public Storage(Context ctx, Store store, AppSettings settings) { this.ctx = ctx; this.store = store; this.settings = settings; }
@@ -40,19 +40,28 @@ public final class Storage {
         catch (Exception e) { return false; }
     }
     private DocumentFile document(Uri uri, boolean rootOnly) throws IOException {
-        if ("file".equals(uri.getScheme())) return DocumentFile.fromFile(ManagedMusicDirectory.requireFile(ctx, uri, rootOnly));
+        if ("file".equals(uri.getScheme())) return DocumentFile.fromFile(localFile(uri, rootOnly));
         if (!"content".equals(uri.getScheme())) throw new IOException("כתובת הקובץ אינה תקינה");
         if (rootOnly && !android.provider.DocumentsContract.isTreeUri(uri)) throw new IOException("כתובת תיקיית השמירה אינה תקינה");
         return rootOnly ? DocumentFile.fromTreeUri(ctx, uri) : DocumentFile.fromSingleUri(ctx, uri);
+    }
+    private File localFile(Uri uri, boolean rootOnly) throws IOException {
+        try { return ManagedMusicDirectory.requireFile(ctx, uri, rootOnly); }
+        catch (IOException notManaged) { return SharedMusicDirectory.requireFile(ctx, uri, rootOnly); }
     }
     /** No file:// URI is ever sent to an external player. */
     public Uri playbackUri(String value) throws IOException {
         Uri uri = Uri.parse(value);
         if (!exists(value)) throw new IOException("הקובץ אינו זמין כרגע בתיקייה");
         if ("file".equals(uri.getScheme())) {
-            File file = ManagedMusicDirectory.requireFile(ctx, uri, false);
-            try { return FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".files", file); }
-            catch (IllegalArgumentException error) { throw new IOException("לא הצלחנו לפתוח את הקובץ בנגן", error); }
+            File managed = null;
+            try { managed = ManagedMusicDirectory.requireFile(ctx, uri, false); }
+            catch (IOException notManaged) { /* Shared files use a token, never a broad FileProvider root. */ }
+            if (managed != null) {
+                try { return FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".files", managed); }
+                catch (IllegalArgumentException error) { throw new IOException("לא הצלחנו לפתוח את הקובץ בנגן", error); }
+            }
+            return SharedMusicProvider.uriForFile(ctx, SharedMusicDirectory.requireFile(ctx, uri, false));
         }
         if (!"content".equals(uri.getScheme())) throw new IOException("כתובת הקובץ אינה תקינה");
         return uri;
@@ -92,7 +101,7 @@ public final class Storage {
         return result;
     }
     private AudioHasher.Hashes hashDocument(Uri uri, BooleanSupplier cancelled) throws Exception {
-        if ("file".equals(uri.getScheme())) return AudioHasher.hash(ManagedMusicDirectory.requireFile(ctx, uri, false), cancelled);
+        if ("file".equals(uri.getScheme())) return AudioHasher.hash(localFile(uri, false), cancelled);
         if (!"content".equals(uri.getScheme())) throw new IOException("כתובת הקובץ אינה תקינה");
         try {
             ParcelFileDescriptor fd = ctx.getContentResolver().openFileDescriptor(uri, "r");
@@ -164,7 +173,13 @@ public final class Storage {
             }
             if (dest.length() != source.length()) throw new IOException("הקובץ לא נשמר במלואו. ייתכן שאין די מקום פנוי");
             if (cancelled.getAsBoolean()) throw new InterruptedException("ההורדה נעצרה");
-            if (!dest.renameTo(name)) {
+            if ("file".equals(dest.getUri().getScheme())) {
+                File temporary = localFile(dest.getUri(), false);
+                File target = localFile(Uri.fromFile(new File(temporary.getParentFile(), name)), false);
+                // No REPLACE_EXISTING: a file created after our name check must never be overwritten.
+                java.nio.file.Files.move(temporary.toPath(), target.toPath());
+                dest = DocumentFile.fromFile(target);
+            } else if (!dest.renameTo(name)) {
                 // Some Android providers move the file, then fail while looking up metadata
                 // using its old document ID. Recover only the exact expected bytes.
                 DocumentFile recovered = !dest.exists() ? folder.findFile(name) : null;
@@ -178,11 +193,16 @@ public final class Storage {
             store.complete(song, uri, false); store.removePending(pendingUri); saved = true;
             return uri;
         } finally {
-            if (!saved) { if (dest.delete() || !dest.exists()) store.removePending(pendingUri); }
+            if (!saved) {
+                try {
+                    DocumentFile checked = document(dest.getUri(), false);
+                    if (checked.delete() || !checked.exists()) store.removePending(pendingUri);
+                } catch (IOException unavailable) { /* Retain pending state until access is restored. */ }
+            }
         }
     }
     private OutputStream output(Uri uri) throws IOException {
-        if ("file".equals(uri.getScheme())) return new FileOutputStream(ManagedMusicDirectory.requireFile(ctx, uri, false));
+        if ("file".equals(uri.getScheme())) return new FileOutputStream(localFile(uri, false));
         if (!"content".equals(uri.getScheme())) throw new IOException("כתובת הקובץ אינה תקינה");
         return ctx.getContentResolver().openOutputStream(uri, "wt");
     }

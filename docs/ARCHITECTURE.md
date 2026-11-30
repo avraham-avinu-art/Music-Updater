@@ -1,6 +1,6 @@
 # Architecture — מעדכן MUSIC
 
-The Android application combines a packaged interface, native source adapters, WorkManager jobs, SQLite state and two supported storage modes. This document describes their implemented behavior and trust boundaries.
+The Android application combines a packaged interface, native source adapters, WorkManager jobs, SQLite state and three supported storage modes. This document describes their implemented behavior and trust boundaries.
 
 ## Runtime boundaries
 
@@ -8,15 +8,20 @@ The Android application combines a packaged interface, native source adapters, W
 | --- | --- |
 | `MainActivity` | Hosts packaged HTML/CSS/JavaScript at a synthetic HTTPS origin, exposes an allowlisted native command bridge, coordinates destination selection and opens completed files in an installed player. |
 | `FolderPicker` | Launches Android's tree picker and validates returned directory access, persisted read/write permission and a temporary write/read probe. |
+| `LocalFolderPicker` | Provides a native directory browser with location shortcuts, parent navigation, folder creation and explicit destination selection. Directory I/O runs on a worker thread. |
+| `RuntimePlatform` | Identifies Gesher through its public Android Build identity fields so the UI can use its documented Windows-picker integration. |
 | `ManagedMusicDirectory` | Creates a fixed application-owned Music directory and enforces canonical path boundaries for local file destinations and operations. |
+| `SharedMusicDirectory` | Discovers platform-exposed shared volumes and approved emulator-share shortcuts, checks current storage permission and registers selected directories with their volume identity and resolved target. |
+| `SharedPathPolicy` | Enforces both logical selected-root and canonical-target containment, preserves policy-qualified virtual paths, rejects traversal and symlink escapes, and blocks private/system paths plus protected Android data directories. |
 | `MusicFileProvider` | Shares completed files through temporary content-URI read grants, restricted to the application's two Music directories. |
+| `SharedMusicProvider` | Shares one registered shared-storage file through an expiring, read-only token and revalidates storage permission and path access when opened. |
 | `AppSettings` | Validates and persists synchronization, network, date, provider, quota and folder settings. |
 | `Scheduler` | Configures unique periodic WorkManager work and unique manual requests with network, storage and optional charging constraints. |
 | `SyncWorker` | Owns each synchronization/indexing/refresh session, serializes work, publishes progress and performs source refresh, local indexing, download, duplicate checking and commit. |
 | `SourceRepository` | Discovers remote items using isolated provider adapters; emits items and a status for each enabled/disabled source. |
 | `NetClient` | Enforces HTTPS, bounded redirects, timeouts, bounded text responses and credential-header removal across redirect origins. |
 | `DownloadEngine` | Streams audio into private staging, enforces byte reservations, size/free-space checks and cancellation, and rejects obvious error-document responses. |
-| `Storage` | Supports persisted Storage Access Framework trees or a validated application Music directory, indexes files and commits temporary outputs without overwriting existing names. |
+| `Storage` | Supports persisted Storage Access Framework trees, fixed application Music directories and native-registered shared directories; indexes files and commits temporary outputs without overwriting existing names. |
 | `AudioHasher` | Produces full SHA-256, MD5 and metadata-independent MP3 audio SHA-256 where supported; identifies supported audio/container signatures. |
 | `Store` | SQLite catalog, durable completed identities, indexed-file hashes, per-day byte reservations, source/sync state and pending output documents. |
 | `Secrets` | Encrypts the optional Drive API key using AES-GCM and an Android Keystore AES key. |
@@ -77,6 +82,8 @@ There is no OAuth client or private-account login in this version. Google Docs e
 | One audio download | 1 GiB |
 | Local index | 20,000 directories / 50,000 audio entries |
 | Displayed catalog/history snapshot | Up to 1,500 rows per list |
+| Remembered shared destination roots | 32 |
+| Shared-file playback tokens | 64, each valid for at most 24 hours |
 
 These bounds prevent unlimited work or allocations from an external source. A provider limit is not evidence of complete archive coverage. The status explains a partial scan. The persisted catalog and processing queue are distinct from the bounded UI snapshot.
 
@@ -105,15 +112,45 @@ Completed identity history intentionally survives manual deletion of an output f
 
 ## Destination selection and storage access
 
-The user can choose a directory through Android's Storage Access Framework (SAF), or choose the application's Music folder. The latter is also offered when the system picker cannot launch or returns an unusable result. The interface explains before selection that uninstalling the application removes files in the application folder. No broad storage permission is requested for either mode.
+The three destination modes have separate access rules:
 
-`MainActivity` launches `ACTION_OPEN_DOCUMENT_TREE` on the main thread with read, write, persistable and prefix grant flags. `FolderPicker.launch()` returns a failure signal for unavailable, disabled, restricted or otherwise failing picker launchers. The resulting native dialog offers retry, cancellation or the application folder. A normal picker cancellation preserves the previous destination and does not force a fallback choice.
+| Mode | Selection and access |
+| --- | --- |
+| Android Storage Access Framework (SAF) | The system picker returns a chosen directory and a persisted read/write URI grant. No broad storage permission is required. |
+| Application Music folder | Native code selects a fixed external or internal application-files Music directory. No broad storage permission is required. The selection dialog explains that uninstalling the application removes these files. |
+| Native shared-directory browser | The user explicitly opens the application's directory browser and grants the applicable Android storage permission. Native code validates and registers the selected shared directory before updating destination settings. |
+
+### System picker and application folder
+
+`MainActivity` launches `ACTION_OPEN_DOCUMENT_TREE` on the main thread with read, write, persistable and prefix grant flags. `FolderPicker.launch()` returns a failure signal for unavailable, disabled, restricted or otherwise failing picker launchers. The alternatives dialog offers the native browser, emulator-share shortcuts, the application folder or another system-picker attempt. A normal picker cancellation preserves the previous destination and does not force a fallback choice.
 
 A successful activity result is validated before settings change. The URI must be a content tree backed by an existing readable, writable directory. The application requires a persisted read/write grant, acquiring it from the returned flags when necessary, and checks actual access by creating a one-byte temporary document, writing it and reading it back. The probe is then deleted on a best-effort basis. If validation fails after acquiring a new grant, that new grant is released; an older existing grant is preserved. Missing or invalid successful results lead to the fallback choice without replacing the saved destination.
 
 The application-folder mode first tries `getExternalFilesDir(null)/Music`, then `getFilesDir()/Music` if the external location is unavailable or unusable. Creation and a write/read probe must succeed before the destination is saved. The stored file URI is an internal representation; arbitrary local paths are not accepted. `ManagedMusicDirectory` canonicalizes the trusted application roots and every requested path. A configured destination must equal one of these fixed roots, and subsequent operations must stay within a root. Traversal, similarly named sibling directories and symbolic links escaping the approved roots are rejected, including a Music root that itself points elsewhere.
 
-`Storage` applies that local path policy during root access, recursive indexing, hashing, output creation, availability checks, pending-file cleanup and playback. Monthly folders and collision-safe filenames use the same commit workflow as SAF. Existing SAF destinations retain their normal persisted-grant behavior.
+### Native browser and permission flow
+
+`LocalFolderPicker` lists locations and directories without depending on DocumentsUI or an installed file manager. It supports parent navigation and creating a named subdirectory. It validates a prospective child before `mkdir`, omits protected or escaping entries, and runs listings and selection probes off the UI thread. Selection changes the active destination only after validation and native registration succeed. Canceling the browser leaves the previous destination settings intact.
+
+The broader permission is requested only through an explicit storage-access or browser action. On API 30 and later, `MainActivity` opens the application's all-files-access settings, with the general all-files settings page as a fallback. On return it checks `Environment.isExternalStorageManager()` before continuing the requested browser operation. On API 26–29 it requests both `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`; these manifest declarations are capped at API 29, and `requestLegacyExternalStorage` enables the legacy direct-path mode where applicable. A denied or unavailable permission flow leaves SAF and the application-folder choice available. It does not silently enable access or replace the selected destination.
+
+`SharedMusicDirectory.roots()` combines the primary shared volume and volumes reported by `StorageManager` where its public directory API is available. On ordinary Android environments, it also derives volume roots from application external-files directories and checks approved emulator-share shortcuts such as `/mnt/shared` and `/sdcard/windows/BstSharedFolder`. Discovery uses bounded location checks, not a recursive filesystem search. Generic Music, Pictures and Download folders are not labeled as Windows shares merely because they exist.
+
+On Gesher, discovery uses platform-reported volumes only. Its primary shared volume may have a Windows-backed canonical location outside the usual Android `/storage` or `/mnt` prefixes; that exact reported root is accepted. `pcRoots()` returns only actual `/storage/PC-USER` or `/storage/PC-<DRIVE>` volumes reported with matching volume UUIDs. `sharedRoots()` uses those PC volumes instead of guessed emulator mounts. The implementation does not enumerate host drive aliases, and it avoids `getExternalFilesDirs()` on Gesher because the runtime rejects application-private directory creation on PC volumes.
+
+An exact volume root cannot be selected as the save destination; the user chooses or creates a subdirectory. An approved conventional-emulator share shortcut itself can be selected. `select()` requires current permission, a readable/writable directory and a successful temporary write/read probe. Only then does it persist the selected logical path, captured canonical target and exposed-volume identity in a native-only SharedPreferences registry. The registry retains up to 32 selected roots so changing destination does not immediately prevent playback from a previous location. A root evicted from this bounded registry must be selected again before shared-path access is accepted. Older canonical Android registry entries remain readable under the current path and exposure checks.
+
+`SharedPathPolicy` requires a configured destination to equal a registered root. Subsequent files must remain within its logical path and the canonical target captured when selected. Parent traversal, similarly named siblings, symlinks escaping into another root, a selected root or volume whose resolved target changes, private/system paths, and `Android/data` or `Android/obb` descendants are rejected. `requireFile()` also rechecks current permission and that the same approved volume remains exposed. The OS-level all-files grant therefore does not itself authorize an arbitrary file URI as an application destination.
+
+### Gesher and emulator storage
+
+Gesher is a Windows compatibility runtime with its own Android framework integration. Its stable v0.3.0 source already maps implicit `ACTION_OPEN_DOCUMENT_TREE` to a native Windows folder dialog and returns a `content://com.gesher.documents` tree with read, write, persistable and prefix grants. The application's ordinary strict SAF flow can use that contract. The runtime opens the Windows dialog; no arbitrary host path is accepted from JavaScript or substituted for a grant. This route does not depend on the newer PC Storage feature.
+
+The subsequently reviewed Gesher main revision also exposes optional PC Storage volumes after an explicit Control Center setting. Every I/O operation on such a selection keeps its `/storage/PC-*` name. Canonical targets are comparison values only: replacing the virtual path with `/mnt/<drive>` would discard Gesher's PC-volume policy and is deliberately rejected. Disabling or changing a volume invalidates the remembered access until an exposed destination is selected again. See [GESHER_COMPATIBILITY.md](GESHER_COMPATIBILITY.md) for the two pinned source revisions and contract review.
+
+On conventional Android emulators, host folders still need to be exposed through the emulator's sharing mechanism before this application's directory browser can use them. A recognized shortcut is only a candidate; selection needs an actual write/read probe. Neither Android's all-files grant nor the app overrides host permissions, mount availability or runtime restrictions. Removable-volume discovery similarly depends on what the platform exposes and permits. Source review and path fixtures do not establish Windows-host or physical SD/USB testing.
+
+`Storage` applies the applicable local path policy during root access, recursive indexing, hashing, output creation, availability checks, pending-file cleanup and playback. Monthly folders and collision-safe filenames use the same commit workflow across the local destination modes. Existing SAF destinations retain their persisted-grant behavior.
 
 ## Byte budget and commit integrity
 
@@ -132,11 +169,13 @@ The transfer sequence is:
 5. Otherwise create a `.mu-*.part` document in the chosen destination and persist it in `pending` before copying.
 6. Copy and verify the destination size, rename to its final collision-safe name, record file hashes and completion, then clear pending state.
 
+Local-file commits use `Files.move` without `REPLACE_EXISTING`, so a name collision is not resolved by replacing an existing file. Local cleanup revalidates the path; if permission is unavailable, pending state is retained for a later cleanup attempt.
+
 Cleanup only removes incomplete documents recorded as created by this application and still using its temporary prefix. Instrumentation exposed an ExternalStorageProvider behavior in which rename moves the file but its subsequent metadata lookup reports failure. Recovery now accepts the final-name document only when the old document no longer exists and both length and full SHA-256 match the expected staged bytes. A genuinely failed rename still yields an actionable error. No range-resume implementation is claimed: a partial transfer is retried from the beginning.
 
 ## UI and security boundaries
 
-The interface is packaged locally, with Hebrew RTL layout, and served through `https://music-updater.local` by the activity's asset interceptor. Only `index.html`, `style.css` and `app.js` are served. All other WebView requests are blocked. File/content access, universal file URL access and mixed content are disabled. The native command bridge has an explicit command switch and a payload-size limit.
+The interface is packaged locally, with Hebrew RTL layout, and served through `https://music-updater.local` by the activity's asset interceptor. Only the explicitly allowlisted `index.html`, `style.css`, `app.js` and `brand-logo.png` assets are served. All other WebView requests are blocked. File/content access, universal file URL access and mixed content are disabled. The native command bridge has an explicit command switch and a payload-size limit.
 
 The display name is **מעדכן MUSIC**. The interface uses a minimum explicit text size of 16 CSS pixels, larger controls and labels, and WebView text zoom derived from Android's font-scale preference. Narrow layouts stack the time/date fields instead of truncating their values. The navigation background is opaque so older WebViews do not show page text through the navigation labels.
 
@@ -144,9 +183,11 @@ The validated `theme` setting is `dark` or `light`, with dark as the default for
 
 Folder examples come from the native `folderExamples` snapshot map. Both the preview and file saving call `Storage.monthFolder` with the same device timezone and Android ICU calendar implementation. The UI does not use WebView's `Intl` calendar support to infer a year; it displays a placeholder until native values arrive. Existing numeric-year folder names stay unchanged.
 
-Destination changes pass through native selection flows: the system picker grants a chosen SAF tree, while the explicit application-folder choice selects a fixed validated Music root. A JavaScript settings payload cannot replace `treeUri` or `treeName`, and the application-folder command does not accept a path. Download addresses and Drive resource keys are removed from song-list snapshots before display.
+Destination changes pass through native selection flows: the system picker grants a chosen SAF tree, the application-folder choice selects a fixed Music root, and the native directory browser validates and registers a selected shared directory. A JavaScript settings payload cannot replace `treeUri` or `treeName`. Browser and application-folder commands do not accept an arbitrary path. Download addresses and Drive resource keys are removed from song-list snapshots before display.
 
 Local file URIs are never sent to external players. `Storage.playbackUri()` validates the requested file and converts an application-owned file to a content URI through `MusicFileProvider`. The provider is not exported, allows temporary URI grants and exposes only `Music/` under the application's external files and internal files directories. Playback uses a temporary read grant and `ClipData`; other application files are outside the provider's configured roots. SAF files retain their content URIs and are shared with the same temporary read permission.
+
+Registered shared files use the separate, non-exported `SharedMusicProvider`. Its content URI contains an opaque token for one file, with no raw filesystem path or broad shared root. Up to 64 tokens are stored in private preferences and survive provider recreation; each expires after 24 hours. Every open rechecks token validity, the registered root and current permission. Only read mode is implemented; writing, inserting, updating and deleting are rejected. Metadata is limited to a display name, size and MIME type. Temporary Android URI grants remain required for another app to open the file.
 
 Networking uses platform certificate validation; there is no trust-all TLS manager. HTTPS redirects are revalidated, and authorization, cookies, API keys and Drive resource-key headers are removed when the redirect origin changes. API keys are encrypted in app preferences with an Android Keystore key. Application backup is disabled; no application backend or analytics endpoint is introduced.
 
@@ -161,5 +202,7 @@ The SQLite suite uses isolated databases and covers an eight-thread byte-quota r
 The 1.0.0 debug application was launched in the Android emulator, granted a persisted SAF destination, and reopened after force-stop with its settings retained. A WorkManager indexing request successfully processed two synthetic MP3 fixtures. The actual Chromium 66 WebView exposed a layout gutter issue, which was corrected. This verification does not establish physical-device coverage, exact background execution timing, or a full live music download from an external provider through to device storage. Live provider checks verified catalog structure/parsing on the host.
 
 Version 1.0.1 passed 67 JVM tests and 18 targeted Android instrumented tests on API 28. Added coverage includes seven `ManagedMusicDirectoryTest` cases for canonical path boundaries, three `FolderPickerInstrumentedTest` cases for launch/result handling, four `ManagedStorageInstrumentedTest` cases for application-folder writes, indexing, collision handling, cancellation, restricted sharing and internal-storage fallback, and eight `CalendarInstrumentedTest` cases for native Hebrew month/year formatting, timezones and preview consistency. The three real SAF integration tests were also rerun. See [VERIFICATION.md](VERIFICATION.md) for version-specific execution records, signed-upgrade checks and the CI reference.
+
+The initial 1.0.2 candidate passed 78 JVM tests, `lintDebug` with zero errors, `assembleDebug` and `assembleDebugAndroidTest`. The subsequent Gesher storage follow-up expands `SharedPathPolicyTest` from 11 to 22 cases; all 22 passed in a focused JVM run, and the storage helpers/provider type-checked against the Android 35 API. The added cases cover logical-path preservation, rejection of canonical aliases, mapped-target replacement and escapes, and platform-style primary/PC root names. The full build after that follow-up and its native runs must be recorded separately. The eight new `SharedStorageInstrumentedTest` cases target real shared-volume writes, indexing/readback, cancellation, registration persistence, permission denial, token behavior and earlier-destination playback. The planned combined native runs are 26 targeted cases on API 28 and 25 applicable cases on API 30, where the legacy-only permission case is skipped. No Windows-host or physical removable-storage verification is claimed.
 
 The source provider fixtures are deterministic and do not download copyrighted music. Live structural checks read public catalogs and report counts/schema/date availability, without copying song descriptions into tests.
