@@ -1,0 +1,256 @@
+package com.musicupdater.app;
+
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.provider.DocumentsContract;
+import android.view.KeyEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+import static org.junit.Assert.*;
+
+/**
+ * Two bounded UI stages on a fresh API30 CI device. They use real Android
+ * Settings and DocumentsUI, leaves its explicitly selected SAF destination for
+ * the existing storage integration suite, and adds no production entrypoints.
+ */
+@RunWith(AndroidJUnit4.class)
+@SdkSuppress(minSdkVersion = 30)
+public final class StorageUiInstrumentedTest {
+    private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    private final Context context = instrumentation.getTargetContext();
+    private final UiAutomation ui = instrumentation.getUiAutomation();
+    private MainActivity activity;
+    private File evidence;
+
+    private void waitFor(String description, BooleanSupplier condition) throws Exception {
+        long end = SystemClock.elapsedRealtime() + 20000;
+        while (SystemClock.elapsedRealtime() < end) {
+            if (condition.getAsBoolean()) return;
+            SystemClock.sleep(150);
+        }
+        capture("failure");
+        throw new AssertionError("Timed out: " + description + "\n" + describe(ui.getRootInActiveWindow()));
+    }
+    private String describe(AccessibilityNodeInfo node) {
+        if (node == null) return "(no active accessibility root)";
+        StringBuilder out = new StringBuilder();
+        describe(node, out, 0); return out.toString();
+    }
+    private void describe(AccessibilityNodeInfo node, StringBuilder out, int depth) {
+        if (node == null || depth > 18 || out.length() > 16000) return;
+        if (node.getText() != null || node.getContentDescription() != null)
+            out.append(node.getClassName()).append(" text=").append(node.getText())
+                    .append(" description=").append(node.getContentDescription()).append('\n');
+        for (int i = 0; i < node.getChildCount(); i++) describe(node.getChild(i), out, depth + 1);
+    }
+    private AccessibilityNodeInfo find(AccessibilityNodeInfo root, Predicate<AccessibilityNodeInfo> condition) {
+        if (root == null) return null;
+        if (root.isVisibleToUser() && condition.test(root)) return root;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            AccessibilityNodeInfo result = find(root.getChild(i), condition);
+            if (result != null) return result;
+        }
+        return null;
+    }
+    private AccessibilityNodeInfo awaitNode(String description, Predicate<AccessibilityNodeInfo> condition) throws Exception {
+        final AccessibilityNodeInfo[] found = {null};
+        waitFor(description, () -> (found[0] = find(ui.getRootInActiveWindow(), condition)) != null);
+        return found[0];
+    }
+    private boolean text(AccessibilityNodeInfo node, String value) {
+        return (node.getText() != null && value.equalsIgnoreCase(node.getText().toString().trim()))
+                || (node.getContentDescription() != null && value.equalsIgnoreCase(node.getContentDescription().toString().trim()));
+    }
+    private void click(AccessibilityNodeInfo node) {
+        while (node != null && !node.isClickable()) node = node.getParent();
+        assertNotNull("Clickable ancestor", node);
+        assertTrue("Enabled control", node.isEnabled());
+        assertTrue("Accessibility click accepted", node.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+    }
+    private void clickText(String value) throws Exception {
+        click(awaitNode(value, node -> text(node, value) && node.isEnabled()));
+    }
+    private void back() throws Exception {
+        long now = SystemClock.uptimeMillis();
+        assertTrue(ui.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, 0), true));
+        assertTrue(ui.injectInputEvent(new KeyEvent(now, now + 1, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK, 0), true));
+        waitFor("return to the app", () -> {
+            AccessibilityNodeInfo root = ui.getRootInActiveWindow();
+            return root != null && root.getPackageName() != null
+                    && context.getPackageName().contentEquals(root.getPackageName());
+        });
+    }
+    private void invoke(String name, Class<?> type, Object argument) throws Exception {
+        Method method = MainActivity.class.getDeclaredMethod(name, type); method.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try { method.invoke(activity, argument); }
+            catch (Exception error) { throw new IllegalStateException(error); }
+        });
+    }
+    private void launch() {
+        activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+    }
+    private AccessibilityNodeInfo accessSwitch() throws Exception {
+        return awaitNode("Android all-files Settings switch", node -> node.isEnabled()
+                && node.getPackageName() != null && "com.android.settings".contentEquals(node.getPackageName())
+                && node.isCheckable() && ((node.getClassName() != null && "android.widget.Switch".contentEquals(node.getClassName()))
+                || "android:id/switch_widget".equals(node.getViewIdResourceName())));
+    }
+    private void capture(String name) throws Exception {
+        if (evidence == null) return;
+        Bitmap bitmap = ui.takeScreenshot();
+        if (bitmap != null) {
+            try (FileOutputStream output = new FileOutputStream(new File(evidence, name + ".png"))) {
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
+            } finally { bitmap.recycle(); }
+        }
+    }
+    private File wave() throws Exception {
+        ByteBuffer bytes = ByteBuffer.allocate(844).order(ByteOrder.LITTLE_ENDIAN);
+        bytes.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(836).put("WAVEfmt ".getBytes(StandardCharsets.US_ASCII));
+        bytes.putInt(16).putShort((short)1).putShort((short)1).putInt(8000).putInt(16000).putShort((short)2).putShort((short)16);
+        bytes.put("data".getBytes(StandardCharsets.US_ASCII)).putInt(800);
+        while (bytes.hasRemaining()) bytes.putShort((short)17);
+        File file = new File(context.getCacheDir(), "ui-probe.wav");
+        try (FileOutputStream output = new FileOutputStream(file)) { output.write(bytes.array()); }
+        return file;
+    }
+
+    @Test public void realPermissionFolderAndSafFlow() throws Exception {
+        evidence = new File(context.getExternalFilesDir(null), "native-qa");
+        assertTrue(evidence.mkdirs() || evidence.isDirectory());
+        try {
+            launch();
+            assertFalse("Fresh CI app must begin without all-files access", SharedMusicDirectory.hasAccess(context));
+            invoke("requestStorageAccess", int.class, 0);
+            assertFalse(accessSwitch().isChecked());
+            capture("all-files-denied");
+            back();
+            assertFalse("Returning without approval must keep access denied", SharedMusicDirectory.hasAccess(context));
+
+            // The app's own rationale button resumes its native browser after approval.
+            invoke("browseFolders", boolean.class, false);
+            clickText("פתיחת ההרשאה");
+            click(accessSwitch());
+            waitFor("real user all-files approval", () -> SharedMusicDirectory.hasAccess(context));
+            back();
+            String rootPath = Environment.getExternalStorageDirectory().getAbsolutePath();
+            click(awaitNode("shared storage root", node -> node.getText() != null && node.getText().toString().contains(rootPath)));
+            clickText("תיקייה חדשה");
+            String name = "MusicUpdaterCI-" + UUID.randomUUID().toString().substring(0, 8);
+            AccessibilityNodeInfo input = awaitNode("new folder text field", node -> node.getClassName() != null
+                    && "android.widget.EditText".contentEquals(node.getClassName()));
+            Bundle value = new Bundle(); value.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, name);
+            assertTrue(input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, value));
+            clickText("יצירה");
+            File directory = new File(Environment.getExternalStorageDirectory(), name);
+            waitFor("native browser creates the new shared directory", directory::isDirectory);
+            waitFor("native browser opens the new directory", () -> find(ui.getRootInActiveWindow(), node -> node.getText() != null
+                    && node.getText().toString().equals(directory.getAbsolutePath())) != null);
+            capture("native-folder-created");
+            clickText("שמירה כאן");
+            String fileTree = Uri.fromFile(directory.getCanonicalFile()).toString();
+            waitFor("selected shared destination is committed", () -> fileTree.equals(AppSettings.load(context).treeUri));
+            String savedSettings = AppSettings.load(context).toJson().toString();
+            instrumentation.runOnMainSync(activity::finish);
+            launch();
+            assertEquals("Activity restart preserves the complete saved settings", savedSettings, AppSettings.load(context).toJson().toString());
+
+            Store store = Store.get(context); AppSettings settings = AppSettings.load(context); settings.folderMode = "none";
+            Storage storage = new Storage(context, store, settings);
+            File generated = wave(); AudioHasher.Hashes hash = AudioHasher.hash(generated, () -> false);
+            Song song = new Song(); song.id = "ui-qa:" + UUID.randomUUID(); song.title = "synthetic-ui-probe";
+            song.source = "nigun"; song.mime = "audio/wav"; store.merge(Collections.singletonList(song));
+            String saved = storage.save(generated, song, hash, () -> false);
+            try (InputStream stream = context.getContentResolver().openInputStream(storage.playbackUri(saved))) {
+                assertNotNull(stream); assertEquals(hash.fullSha256, AudioHasher.hashStream(stream, () -> false).fullSha256);
+            }
+            assertTrue(SharedMusicDirectory.requireFile(context, Uri.parse(saved), false).delete());
+            assertTrue(generated.delete());
+            assertTrue(context.getSharedPreferences("native_ui_qa", 0).edit().putString("fileTree", fileTree).commit());
+
+            // Production launch/result code, with a navigation hint to our one new directory.
+            // The real DocumentsUI button and confirmation supply the grant; no shell grants.
+            Uri initial = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:" + name);
+            Field field = MainActivity.class.getDeclaredField("PICK_FOLDER"); field.setAccessible(true);
+            int request = field.getInt(null);
+            instrumentation.runOnMainSync(() -> assertTrue(FolderPicker.launch(intent -> activity.startActivityForResult(intent, request), initial)));
+            click(awaitNode("SAF use this folder", node -> node.isEnabled()
+                    && (text(node, "Use this folder") || text(node, "SELECT"))));
+            clickText("Allow");
+            waitFor("real persisted SAF selection", () -> initial.toString().equals(AppSettings.load(context).treeUri));
+            assertNotNull(FolderPicker.persistAndValidate(context, initial, 0));
+            assertEquals(name, AppSettings.load(context).treeName);
+
+            // Capture a real Android accessibility font setting, separate from CSS geometry tests.
+            try (ParcelFileDescriptor descriptor = ui.executeShellCommand("settings put system font_scale 1.3");
+                 InputStream result = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
+                while (result.read() != -1) { }
+            }
+            waitFor("Android font_scale=1.3 reaches Activity resources", () -> Math.abs(activity.getResources().getConfiguration().fontScale - 1.3f) < 0.02f);
+            SystemClock.sleep(800);
+            capture("native-fontscale-1_3");
+            JSONObject report = new JSONObject().put("status", "PASS").put("sdk", android.os.Build.VERSION.SDK_INT)
+                    .put("allFilesGranted", SharedMusicDirectory.hasAccess(context)).put("sharedFolderCreated", directory.getPath())
+                    .put("savedTree", AppSettings.load(context).treeUri).put("fontScale", activity.getResources().getConfiguration().fontScale)
+                    .put("syntheticWriteReadback", true).put("settingsPersisted", true);
+            try (FileOutputStream output = new FileOutputStream(new File(evidence, "ui-flow.json"))) {
+                output.write(report.toString(2).getBytes(StandardCharsets.UTF_8));
+            }
+        } finally {
+            capture("final-state");
+            if (activity != null) instrumentation.runOnMainSync(activity::finish);
+        }
+    }
+
+    /** Run separately after the host toggles the real Settings switch off.
+     * Android kills the app UID when this permission is revoked, so this check
+     * intentionally starts in a new instrumentation process. */
+    @Test public void revokedAccessIsEnforcedAfterRestart() throws Exception {
+        assertFalse("Host must revoke access through Android Settings before this stage", SharedMusicDirectory.hasAccess(context));
+        AppSettings settings = AppSettings.load(context);
+        assertTrue("The earlier real SAF grant must remain selected", settings.treeUri.startsWith("content://"));
+        String safTree = settings.treeUri;
+        String fileTree = context.getSharedPreferences("native_ui_qa", 0).getString("fileTree", "");
+        assertFalse("The production native picker must have registered a shared destination", fileTree.isEmpty());
+        settings.treeUri = fileTree;
+        try { new Storage(context, Store.get(context), settings).root(); fail("Revocation must block shared file access"); }
+        catch (java.io.IOException expected) { }
+        settings.treeUri = safTree;
+        assertTrue("Explicit SAF permission remains usable independently of all-files access", new Storage(context, Store.get(context), settings).root().canWrite());
+        assertNotNull(FolderPicker.persistAndValidate(context, Uri.parse(safTree), 0));
+        File directory = new File(context.getExternalFilesDir(null), "native-qa");
+        assertTrue(directory.mkdirs() || directory.isDirectory());
+        JSONObject report = new JSONObject().put("status", "PASS").put("allFilesGranted", false)
+                .put("rawSharedAccessBlocked", true).put("savedSafGrantStillWorks", true).put("freshInstrumentationProcess", true);
+        try (FileOutputStream output = new FileOutputStream(new File(directory, "revocation.json"))) {
+            output.write(report.toString(2).getBytes(StandardCharsets.UTF_8));
+        }
+    }
+}

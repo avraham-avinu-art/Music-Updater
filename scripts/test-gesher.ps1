@@ -148,6 +148,20 @@ using System;
 using System.Runtime.InteropServices;
 public static class MusicUpdaterSmokeWindow {
     [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+    private delegate bool WindowVisitor(IntPtr window, IntPtr state);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(WindowVisitor visitor, IntPtr state);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern int GetWindowTextW(IntPtr window, System.Text.StringBuilder text, int capacity);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder text, int capacity);
+    public static IntPtr[] VisibleWindows() {
+        var result = new System.Collections.Generic.List<IntPtr>();
+        EnumWindows(delegate(IntPtr window, IntPtr state) { if (IsWindowVisible(window)) result.Add(window); return true; }, IntPtr.Zero);
+        return result.ToArray();
+    }
+    public static int ProcessId(IntPtr window) { uint process; GetWindowThreadProcessId(window, out process); return (int)process; }
+    public static string Title(IntPtr window) { var text = new System.Text.StringBuilder(2048); GetWindowTextW(window, text, text.Capacity); return text.ToString(); }
+    public static string ClassName(IntPtr window) { var text = new System.Text.StringBuilder(256); GetClassNameW(window, text, text.Capacity); return text.ToString(); }
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr window);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect rect);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
@@ -193,23 +207,40 @@ function Find-AppWindow([string] $Package, [int] $Seconds = 90) {
 }
 function Find-Dialog([int] $Seconds = 40) {
     $until = [DateTime]::UtcNow.AddSeconds($Seconds)
-    $windows = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Window)
+    $inventory = @()
+    $expectedProcess = [IO.Path]::GetFullPath((Join-Path $runtime 'dalvikvm.exe'))
     while ([DateTime]::UtcNow -lt $until) {
-        $items = [Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Children, $windows)
-        foreach ($item in $items) {
+        $inventory = @()
+        # Owned modal dialogs need not be direct UIA desktop children. Enumerate
+        # native HWNDs, then apply the same exact runtime identity checks.
+        foreach ($handle in [MusicUpdaterSmokeWindow]::VisibleWindows()) {
             try {
-                $owner = Get-Process -Id $item.Current.ProcessId -ErrorAction Stop
-                if ($owner.ProcessName -ne 'dalvikvm' -or $item.Current.ClassName -ne '#32770' -or
-                    $item.Current.Name -ne 'Select folder') { continue }
-                $expectedProcess = [IO.Path]::GetFullPath((Join-Path $runtime 'dalvikvm.exe'))
+                $owner = Get-Process -Id ([MusicUpdaterSmokeWindow]::ProcessId($handle)) -ErrorAction Stop
+                if ($owner.ProcessName -ne 'dalvikvm') { continue }
                 if (-not $owner.Path -or -not [string]::Equals([IO.Path]::GetFullPath($owner.Path), $expectedProcess, [StringComparison]::OrdinalIgnoreCase)) { continue }
+                $title = [MusicUpdaterSmokeWindow]::Title($handle)
+                $class = [MusicUpdaterSmokeWindow]::ClassName($handle)
+                $entry = [ordered]@{ handle = $handle.ToInt64(); processId = $owner.Id; title = $title; className = $class }
+                $inventory += $entry
+                if ($class -ne '#32770' -or $title -ne 'Select folder') { continue }
+                $item = [Windows.Automation.AutomationElement]::FromHandle($handle)
                 $cancel = Find-Button $item 'Cancel' '2'
                 $select = Find-Button $item 'Select Folder' '1'
+                $entry.cancelFound = $null -ne $cancel
+                $entry.selectFound = $null -ne $select
                 if ($null -ne $cancel -and $null -ne $select) { return $item }
+                $entry.buttons = @()
+                foreach ($control in $item.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)) {
+                    if ($control.Current.ControlType -eq [Windows.Automation.ControlType]::Button -or
+                        $control.Current.ControlType -eq [Windows.Automation.ControlType]::SplitButton) {
+                        $entry.buttons += @{ name = $control.Current.Name; id = $control.Current.AutomationId; type = $control.Current.ControlType.ProgrammaticName }
+                    }
+                }
             } catch { }
         }
         Start-Sleep -Milliseconds 400
     }
+    ConvertTo-Json -InputObject $inventory -Depth 8 | Set-Content -LiteralPath (Join-Path $evidence 'picker-window-inventory.json') -Encoding UTF8
     throw 'The real Windows folder dialog did not become available for UI Automation.'
 }
 function Find-Button($Root, [string] $Name, [string] $Id) {
@@ -217,6 +248,13 @@ function Find-Button($Root, [string] $Name, [string] $Id) {
     $items = $Root.FindAll([Windows.Automation.TreeScope]::Descendants, $type)
     foreach ($item in $items) {
         if ($item.Current.AutomationId -eq $Id -or $item.Current.Name -eq $Name) { return $item }
+    }
+    return $null
+}
+function Find-ButtonByNamePrefix($Root, [string] $Prefix) {
+    $type = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
+    foreach ($item in $Root.FindAll([Windows.Automation.TreeScope]::Descendants, $type)) {
+        if ($item.Current.Name.Trim().StartsWith($Prefix, [StringComparison]::Ordinal)) { return $item }
     }
     return $null
 }
@@ -287,6 +325,28 @@ try {
     Start-Sleep -Seconds 1
     $null = Capture-Window $productionWindow 'production-settings'
     Passed 'production_webview_accepts_settings_navigation'
+    $windowsFolderName = -join ([char[]](0x5d1, 0x5d7, 0x5d9, 0x5e8, 0x5ea, 0x20, 0x5ea, 0x5d9, 0x5e7, 0x5d9, 0x5d9, 0x5d4, 0x20, 0x5d1, 0x5be, 0x57, 0x69, 0x6e, 0x64, 0x6f, 0x77, 0x73))
+    $windowsFolderButton = $null
+    $platformDeadline = [DateTime]::UtcNow.AddSeconds(30)
+    while ($null -eq $windowsFolderButton -and [DateTime]::UtcNow -lt $platformDeadline) {
+        $productionElement = [Windows.Automation.AutomationElement]::FromHandle($productionWindow)
+        $windowsFolderButton = Find-ButtonByNamePrefix $productionElement $windowsFolderName
+        if ($null -eq $windowsFolderButton) { Start-Sleep -Milliseconds 400 }
+    }
+    if ($null -eq $windowsFolderButton) { throw 'The production WebView did not receive the Gesher platform snapshot.' }
+    $summary.productionWindowsFolderLabel = $windowsFolderButton.Current.Name
+    $scrollItem = $null
+    if ($windowsFolderButton.TryGetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern, [ref] $scrollItem)) {
+        $scrollItem.ScrollIntoView()
+        Start-Sleep -Milliseconds 400
+    }
+    $null = Capture-Window $productionWindow 'production-windows-storage'
+    Passed 'production_webview_receives_gesher_platform_snapshot'
+    Invoke-Button $windowsFolderButton
+    $productionDialog = Find-Dialog
+    $null = Capture-Window ([IntPtr]$productionDialog.Current.NativeWindowHandle) 'production-windows-folder-dialog'
+    Invoke-Button (Find-Button $productionDialog 'Cancel' '2')
+    Passed 'production_folder_button_opens_real_windows_dialog'
     $null = [MusicUpdaterSmokeWindow]::PostMessageW($productionWindow, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
     Invoke-Gesher @('shutdown') 'production-shutdown' 60
 
