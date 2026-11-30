@@ -1,4 +1,4 @@
-# Verification record — מעדכן MUSIC
+# Verification record — מעדכן music
 
 This record distinguishes executed automated/emulator checks from external-provider and physical-device coverage. Test fixtures contain synthetic metadata and synthetic audio bytes.
 
@@ -202,7 +202,7 @@ Run [46347083564](https://github.com/avraham-avinu-art/Music-Updater/actions/run
 
 ## Version 1.0.3 — update dispatch, recovery and comprehensive regression review
 
-The release name is **מעדכן music**, version `1.0.3`, version code `4`. This revision replaces manual WorkManager admission with an immediate foreground service sharing the same update pipeline as the scheduled worker. It adds bounded startup feedback, exact unmet-condition messages, cancellation ownership guards and honest last-attempt/last-success state.
+The release name is **מעדכן music**, version `1.0.3`, version code `4`. This revision replaces manual WorkManager admission with an immediate foreground service sharing the same update pipeline as the scheduled worker. It adds bounded startup feedback, exact unmet-condition messages, cancellation ownership guards and separate last-attempt/completed-update timestamps. A completed update can still contain partial results or quota-deferred downloads; the result message reports that outcome.
 
 The review also fixes late save acknowledgements discarding newer edits, appearance/no-op saves canceling transfers, an old Drive response reactivating the previous folder, eligible historical songs hidden behind a 1,500-row display limit, full-catalog search, unavailable retry actions, hidden date-input validation and orphaned private staging files. Hebrew years use letters in both previews and new monthly folders. Existing folders are not renamed.
 
@@ -214,17 +214,39 @@ The review also fixes late save acknowledgements discarding newer edits, appeara
 | UI state tests | **7 passed** | Actual shipped app.js with a deterministic DOM/native-bridge fixture; save races, hidden date input, retry availability, full-search bridge, stale publications and query limits. |
 | Debug lint/build | **Passed**, zero lint errors | Debug, Android instrumentation and separate compatibility APKs assembled. |
 | QA transport smoke | **Passed** | Actual NetClient over local TLS CONNECT, strict CA/hostname checks, exact 160,044-byte generated WAV. |
-| QA packaging boundary | **Passed** | No fixture CA/key/assets in production debug; test assets occur only in androidTest and compatibility. Release is checked separately before delivery. |
+| QA packaging boundary | **Passed** | No fixture CA/key/assets or compatibility/test classes in production debug/release; test assets occur only in androidTest and compatibility. Disposable TLS credentials are generated only in the ignored build directory. |
 
 The final late-canceled-session regression is part of the device gate: a task captured before Stop is delivered only after the next real update completes and must preserve its state and lastAttempt. This final admission guard is verified by the device jobs, not inferred from the earlier JVM total.
 
 ### Device and Windows execution
 
-The configured gates run 51 applicable API 30 cases, four update cases on API 35, and the Gesher 0.3.0 Windows fixture. Results and exact run/commit links are appended after the run completes; configured cases are not reported as passed before execution.
+All four jobs in [final run 46369174488](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488) **passed** on source commit [`38f00074da7f24614d0657afd04f87007a6044ad`](https://github.com/avraham-avinu-art/Music-Updater/commit/38f00074da7f24614d0657afd04f87007a6044ad). The compact [execution record](verification-1.0.3/ci-results.json) retains exact job IDs, counts and artifact hashes.
 
-API 30 includes two real permission/UI cases, 26 storage/calendar cases, 19 real SQLite cases and four real update scenarios. API 35 repeats the four update scenarios to exercise modern foreground-service requirements. The four scenarios cover manual start/progress/save/repeated dedup, all-source 503 failure, cancellation with recovery and theme/no-op setting preservation, and actual one-time WorkManager dispatch using automatic mode and production constraints. They also verify orphan cleanup, exact audio bytes/hash and last-success semantics.
+| Executed gate | Result | Evidence |
+| --- | --- | --- |
+| JVM, UI state, lint and APK assembly | **Passed** | [Build job 141681792116](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488/job/141681792116) |
+| Android 11 / API 30 | **51 passed**, zero runner-reported ignored cases | [Native job 141682387781](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488/job/141682387781) |
+| Android 15 / API 35 | **4 passed**, zero ignored cases | [Modern update job 141682387795](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488/job/141682387795) |
+| Gesher 0.3.0 on Windows | **Passed**, including an actual update and full runtime restart | [Windows job 141682387750](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488/job/141682387750) |
+
+One legacy permission-denial case is explicitly restricted to API 29 and earlier and is not applicable to the API 30 gate; it is not included in the 51. The final native evidence includes real Settings revoke/regrant reports, a persisted SAF destination, synthetic write/readback, saved settings, and a readable screenshot at font scale 1.3. All eight update reports across API 30/35 passed. Their network-readiness waits took 0–9 milliseconds; no fixed delay was added to the application. The inspected native logcats contain no application fatal exception or ANR marker during these runs.
+
+API 30 includes two real permission/UI cases, 26 storage/calendar cases, 19 real SQLite cases and four real update scenarios. API 35 repeats the four update scenarios to exercise modern foreground-service requirements. The four scenarios cover manual start/progress/save/repeated dedup, all-source 503 failure, cancellation with recovery and theme/no-op setting preservation, and actual one-time WorkManager dispatch using automatic mode and production constraints. They also verify orphan cleanup, exact audio bytes/hash and completed-update timestamp semantics. The calendar/storage case writes a real file under a Hebrew-letter year and verifies that the pre-existing numeric-year folder is left untouched.
 
 The Windows fixture now invokes production Scheduler.enqueue, service, source parser, transport, extraction, hashes and SAF save with a generated WAV. It checks progress, repeat-without-another-audio-request, durable lastSync and file contents after full runtime restart, in addition to the existing real Windows picker/storage checks. The fixture is a separate application and does not modify production transport code.
+
+The Windows evidence confirms two catalog requests, one 160,044-byte audio response, nonzero transfer progress, exact readback, no repeat audio transfer, orphan staging cleanup without touching an unrelated cache file, and no pending output at completion. The [detailed Windows record](verification-1.0.3/gesher-results.json) keeps the first inspected fixture values separate from two later passing confirmations, including the final source commit. The Windows source and destination were on the same volume.
+
+Repeated execution exposed two test-fixture readiness defects. In [run 46367259981](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46367259981), API 30 passed all 51 cases, but API 35 started its first update before an active network existed. The fixture now waits for an actual INTERNET-capable route, records the observed network and fails explicitly if it is not ready. In [run 46368103479](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46368103479), all four API 35 cases passed, but the API 30 permission test retained a destroyed Activity after Android recreated the screen. Logcat recorded the old instance being destroyed and its replacement resuming. The test now resolves and acts on the current resumed Activity in one main-thread turn, and accepts a native dialog owning focus after the permission return. Production already saves/restores the pending folder action. Neither fix skips a test, weakens TLS, nor bypasses production network/permission rules.
+
+### Signed release identity
+
+The delivered APK is the optimized release build of the same source commit, not the separate compatibility fixture. `lintRelease` completed with zero errors, release assembly succeeded, and APK Signature Scheme v2 verification passed with the original signing certificate. Package `com.musicupdater.app`, label **מעדכן music**, version `1.0.3`, version code `4`, minimum API 26 and target API 35 were verified. QA classes, test credentials and fixture assets are absent. Its embedded version-control record names the tested source commit. Later documentation-only commits do not alter the APK.
+
+- File: `Music-Updater-1.0.3.apk`, 705,877 bytes.
+- APK SHA-256: `0afc504e885593de872c640a6b2ddc256542c0f236f8c67ea5b6f8a6ee9e0050`.
+- Signing certificate SHA-256: `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4`.
+- Machine-readable record: [release identity](verification-1.0.3/release-identity.json).
 
 ### Live metadata observations
 

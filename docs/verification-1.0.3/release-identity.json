@@ -1,0 +1,15 @@
+{
+  "fileName": "Music-Updater-1.0.3.apk",
+  "size": 705877,
+  "sha256": "0afc504e885593de872c640a6b2ddc256542c0f236f8c67ea5b6f8a6ee9e0050",
+  "applicationId": "com.musicupdater.app",
+  "label": "מעדכן music",
+  "versionName": "1.0.3",
+  "versionCode": 4,
+  "minSdk": 26,
+  "targetSdk": 35,
+  "apkV2Verified": true,
+  "signingCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+  "sourceCommit": "38f00074da7f24614d0657afd04f87007a6044ad",
+  "qaClassesAndAssetsExcluded": true
+}

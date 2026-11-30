@@ -1,4 +1,4 @@
-# מעדכן MUSIC — brand assets
+# מעדכן music — brand assets
 
 Version 1.0.2 replaces the earlier separate note/arrow artwork with a single music-and-download mark. The dark tile, violet-to-mint gradient, generous note shapes and downward arrow are designed to remain readable at launcher size. There is no text inside the icon; the application name remains real, accessible text in Android and in the interface.
 

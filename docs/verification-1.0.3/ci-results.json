@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-30",
+  "run": 46369174488,
+  "runUrl": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488",
+  "sourceCommit": "38f00074da7f24614d0657afd04f87007a6044ad",
+  "status": "PASS",
+  "jobs": [
+    {
+      "id": 141681792116,
+      "name": "verify-and-build",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141682387750,
+      "name": "Gesher on Windows",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141682387781,
+      "name": "Android 30 update and storage",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141682387795,
+      "name": "Android 35 actual update pipeline",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "checks": {
+    "jvmTests": 114,
+    "uiStateTests": 7,
+    "android30": {
+      "passed": 51,
+      "runnerIgnored": 0,
+      "platformExcludedApi29OrEarlier": 1,
+      "groups": {
+        "permissionUi": 1,
+        "freshProcessRevocation": 1,
+        "storageAndCalendar": 26,
+        "sqlite": 19,
+        "actualUpdate": 4
+      }
+    },
+    "android35": {
+      "passed": 4,
+      "runnerIgnored": 0
+    },
+    "gesher": {
+      "runtime": "0.3.0 portable",
+      "manualPipelineAndRepeat": true,
+      "fullRuntimeRestart": true,
+      "sameVolumeOnly": true
+    }
+  },
+  "artifacts": [
+    {
+      "id": 15353772263,
+      "name": "Gesher-Windows-Verification",
+      "bytes": 485153,
+      "sha256": "2142180cd1f87b572841659ade8a1d106acb0b4d8abe14c6ebc34c84db2d9741",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488/artifacts/15353772263"
+    },
+    {
+      "id": 15353727251,
+      "name": "Android-Native-Verification",
+      "bytes": 1824079,
+      "sha256": "23a02e0175d368289e2b3a6ff7af0d759c4f0095bbb29b87a3b619895f9e6b5f",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488/artifacts/15353727251"
+    },
+    {
+      "id": 15353134495,
+      "name": "Android-35-Update-Verification",
+      "bytes": 386363,
+      "sha256": "134146b58db0cb55150db28d2c486887bf188d84efde92f9981e8cff5ae768c5",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488/artifacts/15353134495"
+    },
+    {
+      "id": 15353114447,
+      "name": "verification-reports",
+      "bytes": 40085,
+      "sha256": "cc67de3043fb275c8c8ae732983d10a1e49852082aa5415d751559908cf3362b",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488/artifacts/15353114447"
+    }
+  ],
+  "scope": "Native tests use production debug source; Windows uses the separate compatibility fixture. Complete transfers use generated audio over real HTTPS. The separately signed optimized release is identified in release-identity.json.",
+  "localJvmReportTotals": {
+    "tests": 114,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

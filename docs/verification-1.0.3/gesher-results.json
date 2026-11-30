@@ -1,0 +1,146 @@
+{
+  "run": 46367259981,
+  "job": 141676321579,
+  "commit": "b65c7bd02ed474d65f827cb176c54a4accf6643c",
+  "status": "PASS",
+  "runtime": "Gesher 0.3.0 portable",
+  "sdk": 36,
+  "runtimeVolume": "D:\\",
+  "fixtureVolume": "D:\\",
+  "manualUpdate": {
+    "status": "PASS",
+    "dispatch": "Scheduler.enqueue from visible CompatibilityActivity",
+    "catalogRequests": 2,
+    "audioRequests": 1,
+    "audioBytesWritten": 160044,
+    "expectedAudioBytes": 160044,
+    "lastAttempt": 1796020604705,
+    "lastSync": 1796020604800,
+    "hostnameVerificationRetained": true,
+    "verifiedReadback": true,
+    "secondRunAvoidsDuplicate": true,
+    "interruptedStagingRecovered": true,
+    "unrelatedCacheFileRetained": true
+  },
+  "observedPhases": [
+    {
+      "phase": "starting",
+      "progress": 0,
+      "running": true
+    },
+    {
+      "phase": "catalog",
+      "progress": 0,
+      "running": true
+    },
+    {
+      "phase": "indexing",
+      "progress": 0,
+      "running": true
+    },
+    {
+      "phase": "downloading",
+      "progress": 5,
+      "running": true
+    },
+    {
+      "phase": "saving",
+      "progress": 100,
+      "running": true
+    },
+    {
+      "phase": "done",
+      "progress": 100,
+      "running": false
+    },
+    {
+      "phase": "starting",
+      "progress": 0,
+      "running": true
+    },
+    {
+      "phase": "indexing",
+      "progress": 0,
+      "running": true
+    },
+    {
+      "phase": "done",
+      "progress": 100,
+      "running": false
+    }
+  ],
+  "terminalPhase": "done",
+  "pendingFiles": 0,
+  "stagingFiles": 0,
+  "restartChecks": [
+    "stage1_state_present_after_restart",
+    "selected_tree_survives_process_restart",
+    "settings_survive_process_restart",
+    "persisted_grant_survives_device_restart",
+    "manual_update_timestamp_survives_runtime_restart",
+    "saved_file_exists_after_restart_0",
+    "readback_stream_available",
+    "saved_file_hash_after_restart_0",
+    "saved_database_row_after_restart_0",
+    "saved_file_exists_after_restart_1",
+    "readback_stream_available",
+    "saved_file_hash_after_restart_1",
+    "saved_database_row_after_restart_1",
+    "saved_file_exists_after_restart_2",
+    "readback_stream_available",
+    "saved_file_hash_after_restart_2",
+    "saved_file_exists_after_restart_3",
+    "readback_stream_available",
+    "saved_file_hash_after_restart_3",
+    "saved_database_row_after_restart_3",
+    "restart_has_no_pending_copy",
+    "shared_fixture_cleanup_0",
+    "shared_fixture_cleanup_1",
+    "shared_fixture_cleanup_2",
+    "shared_fixture_cleanup_3",
+    "empty_fixture_month_cleanup"
+  ],
+  "scope": "Same-volume Windows folder; Gesher 0.3.0 previously rejected the cross-drive fixture before granting a tree URI.",
+  "limitation": "No standard Android instrumentation runner is supported by Gesher 0.3.0.",
+  "evidenceArtifact": {
+    "id": 15352394378,
+    "bytes": 482435,
+    "sha256": "f74cb15efc01bcd2cf4703bef6c6f43200591fa44f3c09df3f35e09d362f44b1"
+  },
+  "imagesVisuallyReviewed": [
+    "production-home.png",
+    "fixture-stage2.png"
+  ],
+  "runUrl": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46367259981",
+  "jobUrl": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46367259981/job/141676321579",
+  "confirmationRuns": [
+    {
+      "run": 46368103479,
+      "job": 141678991377,
+      "commit": "7962b85f9203d7d58d45126d4cef4e5835de26a8",
+      "status": "PASS",
+      "manualPipelineAndRepeatPassed": true,
+      "fullRuntimeRestartPassed": true,
+      "artifact": {
+        "id": 15353132747,
+        "bytes": 481721,
+        "sha256": "e7f95a23a0b2f7482b1722d59278f227510848f2ef2318c6e7e5fab958c5c571"
+      },
+      "runUrl": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46368103479"
+    },
+    {
+      "run": 46369174488,
+      "job": 141682387750,
+      "commit": "38f00074da7f24614d0657afd04f87007a6044ad",
+      "status": "PASS",
+      "manualPipelineAndRepeatPassed": true,
+      "fullRuntimeRestartPassed": true,
+      "artifact": {
+        "id": 15353772263,
+        "bytes": 485153,
+        "sha256": "2142180cd1f87b572841659ade8a1d106acb0b4d8abe14c6ebc34c84db2d9741"
+      },
+      "runUrl": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46369174488"
+    }
+  ]
+}
