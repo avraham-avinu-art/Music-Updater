@@ -1,5 +1,6 @@
 package com.musicupdater.app;
 
+import android.app.Activity;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.content.Context;
@@ -19,6 +20,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -31,8 +34,10 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import static org.junit.Assert.*;
 
@@ -48,6 +53,7 @@ public final class StorageUiInstrumentedTest {
     private final Context context = instrumentation.getTargetContext();
     private final UiAutomation ui = instrumentation.getUiAutomation();
     private MainActivity activity;
+    private int activityInstances;
     private File evidence;
 
     private void waitFor(String description, BooleanSupplier condition) throws Exception {
@@ -132,22 +138,64 @@ public final class StorageUiInstrumentedTest {
         long now = SystemClock.uptimeMillis();
         assertTrue(ui.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, 0), true));
         assertTrue(ui.injectInputEvent(new KeyEvent(now, now + 1, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK, 0), true));
-        waitFor("return to the app", () -> {
+        waitFor("return to the resumed app", () -> {
             AccessibilityNodeInfo root = ui.getRootInActiveWindow();
-            return root != null && root.getPackageName() != null
-                    && context.getPackageName().contentEquals(root.getPackageName());
+            if (root == null || root.getPackageName() == null
+                    || !context.getPackageName().contentEquals(root.getPackageName())) return false;
+            boolean[] resumed = {false};
+            // A successful permission result may already have opened the
+            // native folder dialog, which legitimately owns window focus.
+            instrumentation.runOnMainSync(() -> resumed[0] = resumedActivityOnMain(false) != null);
+            return resumed[0];
+        });
+    }
+    private MainActivity resumedActivityOnMain(boolean requireFocus) {
+        for (Activity candidate : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
+            if (!(candidate instanceof MainActivity) || candidate.isDestroyed() || candidate.isFinishing()
+                    || (requireFocus && !candidate.hasWindowFocus())) continue;
+            if (activity != candidate) {
+                activity = (MainActivity) candidate; activityInstances++;
+                android.util.Log.i("MU_UI_ACTIVITY", "Using resumed MainActivity "
+                        + Integer.toHexString(System.identityHashCode(candidate)) + "; focused=" + candidate.hasWindowFocus());
+            }
+            return (MainActivity) candidate;
+        }
+        return null;
+    }
+    private void onCurrentActivity(String description, Consumer<MainActivity> action) throws Exception {
+        waitFor(description, () -> {
+            boolean[] invoked = {false};
+            instrumentation.runOnMainSync(() -> {
+                MainActivity current = resumedActivityOnMain(true);
+                if (current == null) return;
+                // Resolve and act in one main-thread turn: a Settings-triggered
+                // recreation cannot leave the action targeting a stale object.
+                action.accept(current); invoked[0] = true;
+            });
+            return invoked[0];
+        });
+    }
+    private void finishMainActivities() {
+        instrumentation.runOnMainSync(() -> {
+            HashSet<Activity> current = new HashSet<>();
+            for (Stage stage : new Stage[]{Stage.CREATED, Stage.STARTED, Stage.RESUMED, Stage.PAUSED, Stage.STOPPED})
+                current.addAll(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(stage));
+            for (Activity candidate : current)
+                if (candidate instanceof MainActivity && !candidate.isDestroyed() && !candidate.isFinishing()) candidate.finish();
+            activity = null;
         });
     }
     private void invoke(String name, Class<?> type, Object argument) throws Exception {
         Method method = MainActivity.class.getDeclaredMethod(name, type); method.setAccessible(true);
-        instrumentation.runOnMainSync(() -> {
-            try { method.invoke(activity, argument); }
+        onCurrentActivity("focused current MainActivity before " + name, current -> {
+            try { method.invoke(current, argument); }
             catch (Exception error) { throw new IllegalStateException(error); }
         });
     }
-    private void launch() {
-        activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
+    private void launch() throws Exception {
+        instrumentation.startActivitySync(new Intent(context, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        onCurrentActivity("focused current MainActivity after launch", current -> { });
     }
     private AccessibilityNodeInfo accessSwitch() throws Exception {
         return awaitNode("Android all-files Settings switch", node -> node.isEnabled()
@@ -211,7 +259,7 @@ public final class StorageUiInstrumentedTest {
             String fileTree = Uri.fromFile(directory.getCanonicalFile()).toString();
             waitFor("selected shared destination is committed", () -> fileTree.equals(AppSettings.load(context).treeUri));
             String savedSettings = AppSettings.load(context).toJson().toString();
-            instrumentation.runOnMainSync(activity::finish);
+            finishMainActivities();
             launch();
             assertEquals("Activity restart preserves the complete saved settings", savedSettings, AppSettings.load(context).toJson().toString());
 
@@ -233,7 +281,8 @@ public final class StorageUiInstrumentedTest {
             Uri initial = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:" + name);
             Field field = MainActivity.class.getDeclaredField("PICK_FOLDER"); field.setAccessible(true);
             int request = field.getInt(null);
-            instrumentation.runOnMainSync(() -> assertTrue(FolderPicker.launch(intent -> activity.startActivityForResult(intent, request), initial)));
+            onCurrentActivity("focused current MainActivity before SAF launch", current ->
+                    assertTrue(FolderPicker.launch(intent -> current.startActivityForResult(intent, request), initial)));
             AccessibilityNodeInfo selectFolder = awaitNode("SAF folder selector", node -> text(node, "Use this folder") || text(node, "SELECT"));
             if (!selectFolder.isEnabled()) {
                 // API30 may ignore an initial tree hint before its first grant and
@@ -253,19 +302,26 @@ public final class StorageUiInstrumentedTest {
                  InputStream result = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
                 while (result.read() != -1) { }
             }
-            waitFor("Android font_scale=1.3 reaches Activity resources", () -> Math.abs(activity.getResources().getConfiguration().fontScale - 1.3f) < 0.02f);
+            float[] fontScale = {0};
+            waitFor("Android font_scale=1.3 reaches current Activity resources", () -> {
+                instrumentation.runOnMainSync(() -> {
+                    MainActivity current = resumedActivityOnMain(true);
+                    fontScale[0] = current == null ? 0 : current.getResources().getConfiguration().fontScale;
+                });
+                return Math.abs(fontScale[0] - 1.3f) < 0.02f;
+            });
             SystemClock.sleep(800);
             capture("native-fontscale-1_3");
             JSONObject report = new JSONObject().put("status", "PASS").put("sdk", android.os.Build.VERSION.SDK_INT)
                     .put("allFilesGranted", SharedMusicDirectory.hasAccess(context)).put("sharedFolderCreated", directory.getPath())
-                    .put("savedTree", AppSettings.load(context).treeUri).put("fontScale", activity.getResources().getConfiguration().fontScale)
+                    .put("savedTree", AppSettings.load(context).treeUri).put("fontScale", fontScale[0]).put("activityInstances", activityInstances)
                     .put("syntheticWriteReadback", true).put("settingsPersisted", true);
             try (FileOutputStream output = new FileOutputStream(new File(evidence, "ui-flow.json"))) {
                 output.write(report.toString(2).getBytes(StandardCharsets.UTF_8));
             }
         } finally {
             capture("final-state");
-            if (activity != null) instrumentation.runOnMainSync(activity::finish);
+            finishMainActivities();
         }
     }
 
