@@ -60,6 +60,9 @@ function Start-Gesher([string[]] $Arguments, [string] $Name) {
     $quoted = ($all | ForEach-Object { Quote-Argument $_ }) -join ' '
     $process = Start-Process -FilePath 'powershell.exe' -ArgumentList $quoted -PassThru `
         -RedirectStandardOutput ($base + '.stdout.log') -RedirectStandardError ($base + '.stderr.log')
+    # Windows PowerShell must retain the native handle before an asynchronously
+    # started child exits; otherwise ExitCode can remain null after WaitForExit.
+    $null = $process.Handle
     return $process
 }
 function Invoke-Gesher([string[]] $Arguments, [string] $Name, [int] $Seconds = 180) {
