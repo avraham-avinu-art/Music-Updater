@@ -1,0 +1,138 @@
+# Music Updater architecture
+
+This document describes the implemented Android application, not a proposed server architecture. The runtime has no dependency on a PC, USB transport, Node.js, PowerShell or a companion service.
+
+## Runtime boundaries
+
+| Component | Responsibility |
+| --- | --- |
+| `MainActivity` | Hosts packaged HTML/CSS/JavaScript at a synthetic HTTPS origin, exposes an allowlisted native command bridge, invokes Android's folder picker and opens completed files in an installed player. |
+| `AppSettings` | Validates and persists synchronization, network, date, provider, quota and folder settings. |
+| `Scheduler` | Configures unique periodic WorkManager work and unique manual requests with network, storage and optional charging constraints. |
+| `SyncWorker` | Owns each synchronization/indexing/refresh session, serializes work, publishes progress and performs source refresh, local indexing, download, duplicate checking and commit. |
+| `SourceRepository` | Discovers remote items using isolated provider adapters; emits items and a status for each enabled/disabled source. |
+| `NetClient` | Enforces HTTPS, bounded redirects, timeouts, bounded text responses and credential-header removal across redirect origins. |
+| `DownloadEngine` | Streams audio into private staging, enforces byte reservations, size/free-space checks and cancellation, and rejects obvious error-document responses. |
+| `Storage` | Uses persisted Storage Access Framework grants, recursively indexes selected files and commits temporary documents without overwriting existing names. |
+| `AudioHasher` | Produces full SHA-256, MD5 and metadata-independent MP3 audio SHA-256 where supported; identifies supported audio/container signatures. |
+| `Store` | SQLite catalog, durable completed identities, indexed-file hashes, per-day byte reservations, source/sync state and pending output documents. |
+| `Secrets` | Encrypts the optional Drive API key using AES-GCM and an Android Keystore AES key. |
+| `CoreRules` | Pure date/window/path/identity helpers shared by production code and tests. |
+
+The application targets SDK 35 and requires API 26 or later. Java 17 is used for compilation. AndroidX WorkManager, DocumentFile and jsoup are the application dependencies.
+
+## Session lifecycle and scheduling
+
+`Scheduler.configure()` creates a unique 15-minute periodic work request when automatic updates are enabled and a destination is selected. An automatic worker verifies the configured local-time window before work begins. It checks the window again between downloads, and `DownloadEngine` checks it while reading audio. A midnight-crossing window is supported; equal endpoints mean all day.
+
+Manual requests use a separate unique work name and `KEEP`, so repeated button taps do not create a parallel queue of identical manual sessions. A process-wide lock serializes manual and automatic sessions. A contending worker asks WorkManager to retry. Manual work ignores the time window while retaining quota, network and optional charging constraints. A specifically selected song bypasses the bulk date filter.
+
+Each worker has an approximately eight-minute application deadline. This is below ordinary WorkManager's execution budget. Incomplete work remains in SQLite and can be reconsidered later. Manual sessions use a data-sync foreground notification with a cancellation action; scheduled sessions do not create a persistent foreground service.
+
+Stop requests advance a cancellation generation and cancel the pending/current manual work. The active automatic session also observes the generation. Periodic scheduling remains configured unless automatic updates are disabled. A stopped/failed download does not become a completed identity.
+
+WorkManager execution is deferrable. The code does not promise an exact trigger minute, bypass Doze, or guarantee that a manufacturer permits work after the user force-stops the application. The user can open the platform battery settings from the UI.
+
+## Catalog and provider behavior
+
+`Song` carries source identity, title/artist/album, an HTTPS download address, optional Drive ID/resource key/MD5/revision, a date, date meaning and size. `date == 0` means unknown. Publication dates, Drive modification dates and discovery time are not silently conflated.
+
+Each provider contributes independent `ok`, `partial`, `error` or `disabled` status with a label, safe message, item count and last successful refresh timestamp. Partial results from a provider survive a later failure. A failed provider does not prevent the following provider from being attempted. Cancellation is propagated instead of being disguised as successful refresh.
+
+### Built-in providers
+
+- **Nigun:** parses scoped `article.song` cards with jsoup, allowing reordered attributes and multiple button classes. Associates the download link, date and title within the same card. Follows same-host HTTPS pagination only when the source actually advertises it. The currently observed front page does not advertise historical pages, so an older requested range is explicitly reported as partial.
+- **News blog:** starts at the archive month containing the requested end date and follows advertised same-host older links. Stops after reaching the beginning of the requested range or a configured bound. Parses every audio item in a multi-track post and prefers concrete archive audio links over alternate Drive links. Dates come from the post's published metadata.
+- **Bot catalog:** reads the public JSON endpoints consumed by Pulse. The recent list is always fetched when the source is enabled; the larger historical list is added when undated inclusion is enabled. Duplicate records with the same Drive ID are collapsed. Missing publication dates stay unknown.
+
+Provider HTML is parsed as data in native code. It is never navigated to inside the privileged WebView.
+
+### Google Drive
+
+The source accepts a validated Drive folder URL or folder ID. It preserves a resource key present in the supplied URL. Two transports are supported:
+
+1. **Public HTML:** reads the folder's publicly served `_DRIVE_ivd` data, with a bounded linear scanner and JavaScript-string unescaping. It does not execute remote scripts. This is a compatibility path whose incomplete-page and metadata limitations are visible in source status. Subfolders are optionally visited with a cycle check. It does not authenticate private folders.
+2. **Drive API v3:** uses `files.list` with a parent query, `trashed = false`, explicit fields, pagination and optional recursive traversal. The API key is sent through `X-Goog-Api-Key`; the folder's resource key is sent through `X-Goog-Drive-Resource-Keys`. API keys do not grant user authorization to private content.
+
+Drive items use `modifiedTime` for date filtering, with `createdTime` only as a fallback. `dateKind` identifies that meaning. Revisions prefer a valid MD5 checksum and otherwise use a hash of modification time. This allows a changed file ID to create a new catalog revision. A modified timestamp is not proof that the audio changed; the downloaded content hashes make the final decision.
+
+There is no OAuth client or private-account login in this version. Google Docs exports, Drive shortcuts and remote deletion mirroring are not implemented. The destination retains files already downloaded when a remote item disappears. Direct public audio downloads are used; an authentication/confirmation/error HTML document is rejected rather than saved as music.
+
+### Bounded work
+
+| Bound | Implemented value |
+| --- | --- |
+| Items per provider refresh | 5,000 |
+| Archive pages per provider refresh | 16 |
+| Drive API requests | 64 |
+| Drive API visited folders | 100 |
+| Public Drive visited folders | 64 |
+| One fetched HTML document | 6 MiB |
+| One fetched JSON document | 12 MiB |
+| Redirect chain | 8 redirects |
+| Connection/read timeout | 15 / 30 seconds |
+| One audio download | 1 GiB |
+| Local index | 20,000 directories / 50,000 audio entries |
+| Displayed catalog/history snapshot | Up to 1,500 rows per list |
+
+These bounds prevent unlimited work or allocations from an external source. A provider limit is not evidence of complete archive coverage. The status explains a partial scan. The persisted catalog and processing queue are distinct from the bounded UI snapshot.
+
+## Durable state and identity
+
+SQLite uses write-ahead logging and parameterized values. The tables are:
+
+| Table | Contents |
+| --- | --- |
+| `songs` | Source JSON, effective date, download state, local URI and error/completion information. |
+| `identities` | Completed source identities and their local URI. |
+| `files` | Indexed URI, selected tree, display name, size/modification metadata and full/audio/MD5 hashes. |
+| `usage` | Reserved catalog/audio response bytes by local calendar day. |
+| `state` | Current source reports, synchronization summary and timestamps. |
+| `pending` | Output documents created by the application but not fully committed. |
+
+Refresh merges source metadata without resetting completed states. Each successful or partial provider refresh marks its returned items as the active catalog; retained older rows remain available as history rather than being treated as current discoveries. A failed provider does not discard its previous catalog. Changing the configured Drive folder invalidates its former active catalog. Interrupted `downloading` and `queued` states become eligible for another attempt. Errors remain visible and can be reset for retry.
+
+Before downloading, known completed source/Drive identities and available MD5 matches can avoid network transfer. Drive identities include the checksum revision or modification revision when available, so a changed remote file is not suppressed solely because its Drive ID is unchanged. Hash matches are checked for actual local availability; stale file-index entries are removed while intentional completed-history records remain. After download, exact full SHA-256 or supported MP3 audio SHA-256 can identify an existing file even when its name differs. Local indexing includes subfolders and skips rehashing a URI only when usable size and modification metadata are unchanged.
+
+The MP3 audio hash excludes recognized leading ID3v2 data and trailing ID3v1/APE tags. It does not decode or fingerprint audio perceptually. Other supported formats get full-file identity. A non-seekable SAF provider gets full-stream identity for existing files. Different encodings of the same performance can therefore remain separate files, deliberately avoiding unsupported claims of acoustic recognition.
+
+Names alone are not used to suppress a different file. Filename generation sanitizes control/path characters and bounds UTF-8 length. If a chosen name already exists, a content-hash suffix and, if necessary, a numeric suffix are used. Existing files are never replaced merely because the filename matches.
+
+Completed identity history intentionally survives manual deletion of an output file. This prevents a user-deleted song from being automatically restored at every refresh. It is not a two-way folder mirror.
+
+## Byte budget and commit integrity
+
+The budget applies to bytes read from both catalog and audio response bodies. Refreshing source lists therefore consumes budget even if no audio is downloaded. It excludes HTTP headers, TLS and network-stack overhead. Transfers that later fail, are stopped or are found to be duplicates still consumed response bytes and remain counted.
+
+`Store.reserve()` transactionally reserves a buffer-sized amount before reading. Unused bytes from a successful shorter read are refunded to the same day that owns the reservation. If the process dies or reading throws before the unused portion is known, the reservation remains conservative. At most one normal 64 KiB buffer reservation is outstanding for the single active download.
+
+The day key uses the device's local calendar day. The user-entered MB amount uses 1,048,576 bytes per unit. Content-Length and advertised Drive size are used for early checks, but each read is also budgeted so missing Content-Length does not disable enforcement.
+
+The transfer sequence is:
+
+1. Create a private cache staging file and check quota, connectivity and available temporary space.
+2. Stream bounded data; enforce cancellation, optional schedule window and network policy while reading.
+3. Verify nonempty/complete size, detect a supported audio/container signature, and compute identities.
+4. If identical content is already indexed, record a duplicate result and discard staging.
+5. Otherwise create a `.mu-*.part` document in the chosen destination and persist it in `pending` before copying.
+6. Copy and verify the destination size, rename to its final collision-safe name, record file hashes and completion, then clear pending state.
+
+Cleanup only removes incomplete documents recorded as created by this application and still using its temporary prefix. A document provider that cannot complete rename yields an actionable error. No range-resume implementation is claimed: a partial transfer is retried from the beginning.
+
+## UI and security boundaries
+
+The interface is packaged locally, with Hebrew RTL layout, and served through `https://music-updater.local` by the activity's asset interceptor. Only `index.html`, `style.css` and `app.js` are served. All other WebView requests are blocked. File/content access, universal file URL access and mixed content are disabled. The native command bridge has an explicit command switch and a payload-size limit.
+
+Android's system folder picker is the only path that grants a destination URI. A JavaScript settings payload cannot replace `treeUri` or `treeName`. Download addresses and Drive resource keys are removed from song-list snapshots before display.
+
+Networking uses platform certificate validation; there is no trust-all TLS manager. HTTPS redirects are revalidated, and authorization, cookies, API keys and Drive resource-key headers are removed when the redirect origin changes. API keys are encrypted in app preferences with an Android Keystore key. Application backup is disabled; no application backend or analytics endpoint is introduced.
+
+## Build and verification
+
+The repository contains a pinned Gradle Wrapper, Android SDK target and GitHub Actions workflow. CI runs unit tests, `lintDebug` and `assembleDebug`, and publishes an installable development APK plus test/lint reports. The owner delivery uses an R8-optimized release APK signed with a dedicated private key. The key and its recovery bundle are retained outside the repository. Release signing uses the environment variables documented in README. Debug builds on unrelated environments do not guarantee the same signing certificate and cannot update the separately signed release installation.
+
+The current integration verification passed all **42 unit tests**, completed `lintDebug` with zero errors, and completed `assembleDebug`, producing an approximately 2.7 MB development APK. Source fixtures cover scoped Nigun parsing, multi-track blog parsing, unknown dates, Drive resource keys and revisions, public Drive escaped data including a large payload, HTTPS URL validation and cross-origin credential stripping. Policy and audio identity tests live alongside them.
+
+Native emulator installation, first launch, folder selection, lifecycle and background verification remain pending. They must be marked passed only after execution; a successful unit-test and APK build does not establish coverage of every device or storage provider.
+
+The source provider fixtures are deterministic and do not download copyrighted music. Live structural checks read public catalogs and report counts/schema/date availability, without copying song descriptions into tests.

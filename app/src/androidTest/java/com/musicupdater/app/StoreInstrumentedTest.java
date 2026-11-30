@@ -1,0 +1,346 @@
+package com.musicupdater.app;
+
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.database.Cursor;
+import android.database.DatabaseErrorHandler;
+import android.database.sqlite.SQLiteDatabase;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.lang.reflect.Constructor;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * Exercises real Android SQLite, transactions and durable state. Each test owns a uniquely
+ * named cache directory and a private Store instance. It never opens the production database,
+ * modifies user preferences, invokes a network source or creates any music files.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StoreInstrumentedTest {
+    private Store store;
+    private IsolatedDatabaseContext context;
+    private File directory;
+
+    @Before public void createIsolatedStore() throws Exception {
+        Context target = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        directory = new File(target.getCacheDir(), "store-instrumentation-" + UUID.randomUUID());
+        assertTrue("Could not create isolated database directory", directory.mkdirs());
+        context = new IsolatedDatabaseContext(target, directory);
+        store = newStore(context);
+        store.getWritableDatabase();
+    }
+
+    @After public void removeIsolatedStore() {
+        if (store != null) store.close();
+        if (context != null) context.deleteDatabase("music-updater.db");
+        if (directory != null) {
+            File[] remnants = directory.listFiles();
+            if (remnants != null) for (File file : remnants) file.delete();
+            directory.delete();
+        }
+    }
+
+    @Test public void reservesStrictLimitAndRefundsOnlyUnusedBytes() {
+        Store.Reservation first = store.reserve(700, 1000);
+        assertEquals(700, first.amount);
+        store.refund(first, 200);
+        assertEquals(500L, store.todayBytes());
+
+        Store.Reservation second = store.reserve(800, 1000);
+        assertEquals(500, second.amount);
+        assertEquals(1000L, store.todayBytes());
+        assertEquals(0, store.reserve(1, 1000).amount);
+
+        // Invalid refund values must not create additional download allowance.
+        store.refund(second, second.amount + 1);
+        store.refund(second, -1);
+        assertEquals(1000L, store.todayBytes());
+        store.refund(second, 50);
+        assertEquals(950L, store.todayBytes());
+        assertEquals(50, store.reserve(100, 1000).amount);
+        assertEquals(1000L, store.todayBytes());
+        assertEquals(0, store.reserve(1, 900).amount);
+    }
+
+    @Test public void unfinishedReservationSurvivesDatabaseReopen() throws Exception {
+        assertEquals(65536, store.reserve(65536, 100000).amount);
+        // No refund simulates interruption between reserving and consuming a block.
+        store.close();
+        store = newStore(context);
+        assertEquals(65536L, store.todayBytes());
+        assertEquals(34464, store.reserve(100000, 100000).amount);
+        assertEquals(100000L, store.todayBytes());
+    }
+
+    @Test public void usageAndRefundsStayOnTheirOriginalCalendarDay() {
+        String yesterday = LocalDate.now().minusDays(1).toString();
+        store.getWritableDatabase().execSQL("INSERT INTO usage(day,bytes) VALUES(?,?)", new Object[]{yesterday, 400});
+        assertEquals(0L, store.todayBytes());
+        Store.Reservation today = store.reserve(100, 1000);
+        assertEquals(LocalDate.now().toString(), today.day);
+
+        // Model a read begun before midnight whose unused reservation is refunded afterwards.
+        store.refund(new Store.Reservation(yesterday, 100), 50);
+        assertEquals(100L, store.todayBytes());
+        try (Cursor cursor = store.getReadableDatabase().rawQuery("SELECT bytes FROM usage WHERE day=?", new String[]{yesterday})) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals(350L, cursor.getLong(0));
+        }
+    }
+
+    @Test public void competingThreadsCannotOverbookDailyQuota() throws Exception {
+        final int workers = 8;
+        final long limit = 20000;
+        ExecutorService executor = Executors.newFixedThreadPool(workers);
+        CountDownLatch ready = new CountDownLatch(workers), start = new CountDownLatch(1);
+        List<Future<Long>> results = new ArrayList<>();
+        try {
+            for (int worker = 0; worker < workers; worker++) results.add(executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(30, TimeUnit.SECONDS)) throw new IllegalStateException("Concurrent start timed out");
+                long allocated = 0;
+                for (int attempt = 0; attempt < 40; attempt++) {
+                    Store.Reservation reservation = store.reserve(97, limit);
+                    assertTrue(reservation.amount >= 0 && reservation.amount <= 97);
+                    allocated += reservation.amount;
+                }
+                return allocated;
+            }));
+            assertTrue("Workers did not become ready", ready.await(30, TimeUnit.SECONDS));
+            start.countDown();
+            long total = 0;
+            for (Future<Long> result : results) total += result.get(90, TimeUnit.SECONDS);
+            assertEquals(limit, total);
+            assertEquals(limit, store.todayBytes());
+            assertEquals(0, store.reserve(65536, limit).amount);
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+            assertTrue("Test worker threads did not terminate", executor.awaitTermination(30, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test public void replacingPublicDriveContentDoesNotMatchOlderRevision() {
+        Song original = driveSong("g:file:old", "modified-old", "");
+        store.merge(Collections.singletonList(original));
+        store.complete(original, "content://test/original", false);
+
+        Song replacement = driveSong("g:file:new", "modified-new", "");
+        assertEquals("", store.knownUri(replacement));
+        Song sameRevisionDifferentTitle = driveSong("another-catalog-id", "modified-old", "");
+        sameRevisionDifferentTitle.title = "Renamed copy";
+        assertEquals("content://test/original", store.knownUri(sameRevisionDifferentTitle));
+    }
+
+    @Test public void driveChecksumChangeIsANewContentIdentity() {
+        Song original = driveSong("g:file:checksum-a", "same-time", repeated('a', 32));
+        store.merge(Collections.singletonList(original));
+        store.complete(original, "content://test/checksum-a", false);
+
+        Song changed = driveSong("g:file:checksum-b", "same-time", repeated('b', 32));
+        assertEquals("", store.knownUri(changed));
+        Song unchanged = driveSong("g:file:alias", "later-time", repeated('a', 32));
+        assertEquals("content://test/checksum-a", store.knownUri(unchanged));
+    }
+
+    @Test public void successfulDriveRefreshRemovesOldCandidatesButPreservesHistory() throws Exception {
+        AppSettings settings = onlySource("drive");
+        Song retained = song("retained", "drive", 0), removed = song("removed", "drive", 0);
+        Song delivered = song("delivered", "drive", 0), fresh = song("fresh", "drive", 0);
+        store.merge(Arrays.asList(retained, removed, delivered));
+        store.complete(delivered, "content://test/delivered", false);
+
+        store.mergeCatalog(Arrays.asList(retained, fresh), sourceState("drive", "ok"));
+        assertEquals(setOf("retained", "fresh"), ids(store.candidates(settings, "")));
+        assertEquals(setOf("retained", "fresh"), jsonIds(store.songList(false, settings)));
+        assertEquals(Collections.singleton("delivered"), jsonIds(store.songList(true, settings)));
+        assertTrue(store.candidates(settings, "removed").isEmpty());
+        assertEquals("content://test/delivered", store.knownUri(delivered));
+    }
+
+    @Test public void failedRefreshKeepsPreviouslyAvailableCatalogAndFolderChangeInvalidatesIt() throws Exception {
+        AppSettings settings = onlySource("drive");
+        Song cached = song("cached-drive", "drive", 0);
+        Song unrelated = song("unrelated-site", "nigun", 0);
+        store.merge(Arrays.asList(cached, unrelated));
+        store.mergeCatalog(Collections.emptyList(), sourceState("drive", "error"));
+        assertEquals(Collections.singleton("cached-drive"), ids(store.candidates(settings, "")));
+
+        store.invalidateDriveCatalog();
+        assertTrue(store.candidates(settings, "").isEmpty());
+        settings.sourceNigun = true;
+        assertEquals(Collections.singleton("unrelated-site"), ids(store.candidates(settings, "")));
+    }
+
+    @Test public void sourceFilteringOccursBeforeTheCatalogRowLimit() throws Exception {
+        List<Song> songs = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (int n = 0; n < 1510; n++) songs.add(song("disabled-" + n, "drive", now + n));
+        songs.add(song("visible-older-song", "nigun", now - TimeUnit.DAYS.toMillis(1)));
+        store.merge(songs);
+
+        JSONArray visible = store.songList(false, onlySource("nigun"));
+        assertEquals(1, visible.length());
+        assertEquals("visible-older-song", visible.getJSONObject(0).getString("id"));
+    }
+
+    @Test public void indexedExistingFileAppearsInHistoryAndMatchesRenamedAudio() throws Exception {
+        String uri = "content://test/existing";
+        AudioHasher.Hashes original = hashes('a', 'b', 'c');
+        store.recordFile(uri, "content://test/tree", "Original.mp3", original.size, 1234, original);
+        store.recordExisting(uri, "Original.mp3", original);
+        assertEquals(1L, store.count("existing"));
+        assertTrue(store.indexedUnchanged(uri, original.size, 1234));
+        assertFalse(store.indexedUnchanged(uri, original.size + 1, 1234));
+        assertFalse(store.indexedUnchanged(uri, original.size, 0));
+
+        AudioHasher.Hashes retagged = hashes('d', 'b', 'e');
+        assertEquals(uri, store.duplicateUri(retagged));
+        assertEquals(uri, store.md5DuplicateUri(original.md5));
+        JSONArray history = store.songList(true, onlySource("nigun"));
+        assertEquals(1, history.length());
+        assertEquals("existing", history.getJSONObject(0).getString("status"));
+        assertEquals("local", history.getJSONObject(0).getString("source"));
+        assertEquals(uri, history.getJSONObject(0).getString("localUri"));
+        assertTrue(store.candidates(onlySource("nigun"), "").isEmpty());
+    }
+
+    @Test public void staleIndexedFileRemovalDoesNotEraseDeliveredIdentityHistory() {
+        String uri = "content://test/removed";
+        AudioHasher.Hashes hashes = hashes('a', 'b', 'c');
+        store.recordFile(uri, "content://test/tree", "Existing.mp3", hashes.size, 1234, hashes);
+        store.recordExisting(uri, "Existing.mp3", hashes);
+        Song delivered = song("delivered", "nigun", 0);
+        store.merge(Collections.singletonList(delivered));
+        store.complete(delivered, uri, false);
+
+        store.forgetUnavailableFile(uri);
+        assertEquals("", store.md5DuplicateUri(hashes.md5));
+        assertEquals("", store.duplicateUri(hashes));
+        assertEquals(0L, store.count("existing"));
+        assertEquals(uri, store.knownUri(delivered));
+    }
+
+    @Test public void interruptedRecoveryPreservesCompletedFilesAndRealErrors() {
+        Song downloading = song("downloading", "nigun", 0), queued = song("queued", "nigun", 0);
+        Song saved = song("saved", "nigun", 0), failed = song("failed", "nigun", 0);
+        store.merge(Arrays.asList(downloading, queued, saved, failed));
+        store.status(downloading.id, "downloading", "");
+        store.status(queued.id, "queued", "");
+        store.complete(saved, "content://test/saved", false);
+        store.status(failed.id, "error", "A real error");
+        store.recoverInterrupted();
+        assertEquals("new", store.statusForSong(downloading.id));
+        assertEquals("new", store.statusForSong(queued.id));
+        assertEquals("downloaded", store.statusForSong(saved.id));
+        assertEquals("content://test/saved", store.uriForSong(saved.id));
+        assertEquals("error", store.statusForSong(failed.id));
+    }
+
+    @Test public void candidatesRespectInclusiveDatesUnknownDatesAndExplicitSelection() {
+        AppSettings settings = onlySource("nigun");
+        settings.dateMode = "range"; settings.dateFrom = "2026-11-10"; settings.dateTo = "2026-11-20";
+        settings.includeUndated = false;
+        long first = CoreRules.startOfDay(settings.dateFrom, ZoneId.systemDefault());
+        long last = CoreRules.endOfDay(settings.dateTo, ZoneId.systemDefault());
+        store.merge(Arrays.asList(song("first", "nigun", first), song("last", "nigun", last),
+                song("before", "nigun", first - 1), song("after", "nigun", last + 1), song("unknown", "nigun", 0)));
+        assertEquals(setOf("first", "last"), ids(store.candidates(settings, "")));
+        settings.includeUndated = true;
+        assertEquals(setOf("first", "last", "unknown"), ids(store.candidates(settings, "")));
+        assertEquals(Collections.singleton("before"), ids(store.candidates(settings, "before")));
+        settings.sourceNigun = false;
+        assertTrue(store.candidates(settings, "before").isEmpty());
+    }
+
+    private static Store newStore(Context context) throws Exception {
+        Constructor<Store> constructor = Store.class.getDeclaredConstructor(Context.class);
+        constructor.setAccessible(true);
+        return constructor.newInstance(context);
+    }
+
+    private static AppSettings onlySource(String source) {
+        AppSettings settings = new AppSettings();
+        settings.sourceNigun = source.equals("nigun"); settings.sourceNews = source.equals("news");
+        settings.sourceBot = source.equals("bot"); settings.driveEnabled = source.equals("drive");
+        settings.includeUndated = true;
+        return settings;
+    }
+
+    private static Song song(String id, String source, long date) {
+        Song song = new Song(); song.id = id; song.source = source; song.title = "Fixture " + id;
+        song.date = date; song.url = "https://example.org/audio/" + id + ".mp3";
+        return song;
+    }
+
+    private static Song driveSong(String id, String revision, String md5) {
+        Song song = song(id, "drive", 0); song.driveId = "public-drive-fixture-id";
+        song.revision = revision; song.md5 = md5;
+        return song;
+    }
+
+    private static JSONArray sourceState(String source, String status) throws Exception {
+        return new JSONArray().put(new JSONObject().put("id", source).put("status", status));
+    }
+
+    private static Set<String> ids(List<Song> songs) {
+        Set<String> ids = new HashSet<>(); for (Song song : songs) ids.add(song.id); return ids;
+    }
+
+    private static Set<String> jsonIds(JSONArray songs) throws Exception {
+        Set<String> ids = new HashSet<>();
+        for (int n = 0; n < songs.length(); n++) ids.add(songs.getJSONObject(n).getString("id"));
+        return ids;
+    }
+
+    private static Set<String> setOf(String... values) { return new HashSet<>(Arrays.asList(values)); }
+
+    private static String repeated(char character, int size) {
+        char[] chars = new char[size]; Arrays.fill(chars, character); return new String(chars);
+    }
+
+    private static AudioHasher.Hashes hashes(char full, char audio, char md5) {
+        AudioHasher.Hashes hashes = new AudioHasher.Hashes();
+        hashes.fullSha256 = repeated(full, 64); hashes.audioSha256 = repeated(audio, 64); hashes.md5 = repeated(md5, 32);
+        hashes.size = 12345; hashes.mime = "audio/mpeg"; hashes.extension = ".mp3";
+        return hashes;
+    }
+
+    private static final class IsolatedDatabaseContext extends ContextWrapper {
+        private final File directory;
+        IsolatedDatabaseContext(Context base, File directory) { super(base); this.directory = directory; }
+        @Override public File getDatabasePath(String name) { return new File(directory, name); }
+        @Override public SQLiteDatabase openOrCreateDatabase(String name, int mode, SQLiteDatabase.CursorFactory factory) {
+            return SQLiteDatabase.openDatabase(getDatabasePath(name).getPath(), factory, SQLiteDatabase.CREATE_IF_NECESSARY);
+        }
+        @Override public SQLiteDatabase openOrCreateDatabase(String name, int mode, SQLiteDatabase.CursorFactory factory, DatabaseErrorHandler handler) {
+            return SQLiteDatabase.openDatabase(getDatabasePath(name).getPath(), factory, SQLiteDatabase.CREATE_IF_NECESSARY, handler);
+        }
+        @Override public boolean deleteDatabase(String name) { return SQLiteDatabase.deleteDatabase(getDatabasePath(name)); }
+    }
+}

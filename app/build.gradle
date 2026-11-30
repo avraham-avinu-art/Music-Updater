@@ -1,0 +1,57 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.musicupdater.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.musicupdater.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    signingConfigs {
+        if (System.getenv('MUSIC_UPDATER_KEYSTORE')) {
+            release {
+                storeFile file(System.getenv('MUSIC_UPDATER_KEYSTORE'))
+                storePassword System.getenv('MUSIC_UPDATER_STORE_PASSWORD')
+                keyAlias System.getenv('MUSIC_UPDATER_KEY_ALIAS')
+                keyPassword System.getenv('MUSIC_UPDATER_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        debug { applicationIdSuffix '' }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv('MUSIC_UPDATER_KEYSTORE')) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+        htmlReport true
+        xmlReport true
+    }
+}
+
+dependencies {
+    implementation 'androidx.work:work-runtime:2.10.1'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'org.jsoup:jsoup:1.18.3'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

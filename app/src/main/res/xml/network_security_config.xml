@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <!-- Honor a certificate the device owner deliberately installed. -->
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

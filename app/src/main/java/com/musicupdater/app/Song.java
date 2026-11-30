@@ -1,0 +1,41 @@
+package com.musicupdater.app;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** A source item. A zero date means that the source did not provide a usable date. */
+public final class Song {
+    public String id = "", source = "", title = "", artist = "", album = "";
+    public String url = "", mime = "audio/mpeg", driveId = "", resourceKey = "", md5 = "";
+    public String revision = "", cover = "", dateKind = "unknown";
+    public long date, size;
+
+    public JSONObject toJson() {
+        JSONObject value = new JSONObject();
+        try {
+            value.put("id", id).put("source", source).put("title", title).put("artist", artist)
+                    .put("album", album).put("url", url).put("mime", mime).put("driveId", driveId)
+                    .put("resourceKey", resourceKey).put("md5", md5).put("revision", revision)
+                    .put("cover", cover).put("dateKind", dateKind).put("date", date).put("size", size);
+        } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
+        return value;
+    }
+
+    public static Song fromJson(JSONObject value) {
+        Song song = new Song();
+        song.id = text(value, "id"); song.source = text(value, "source");
+        song.title = text(value, "title"); song.artist = text(value, "artist");
+        song.album = text(value, "album"); song.url = text(value, "url");
+        song.mime = value.optString("mime", "audio/mpeg");
+        song.driveId = text(value, "driveId"); song.resourceKey = text(value, "resourceKey");
+        song.md5 = text(value, "md5"); song.revision = text(value, "revision");
+        song.cover = text(value, "cover"); song.dateKind = value.optString("dateKind", "unknown");
+        song.date = Math.max(0, value.optLong("date", 0));
+        song.size = Math.max(0, value.optLong("size", 0));
+        return song;
+    }
+
+    private static String text(JSONObject object, String key) {
+        return object.isNull(key) ? "" : object.optString(key, "");
+    }
+}

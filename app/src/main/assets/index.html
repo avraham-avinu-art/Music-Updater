@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b1017" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Music Updater</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="svg-defs" aria-hidden="true">
+      <defs>
+        <symbol id="i-wave" viewBox="0 0 24 24">
+          <path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4" />
+        </symbol>
+        <symbol id="i-home" viewBox="0 0 24 24">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" />
+        </symbol>
+        <symbol id="i-library" viewBox="0 0 24 24">
+          <path d="M4 4v16M9 4v16m5-15 5-1 3 15-5 1Z" />
+        </symbol>
+        <symbol id="i-source" viewBox="0 0 24 24">
+          <path d="M7 3h10l4 7-9 11L3 10Z M3 10h18M7 3l5 7 5-7m-5 7v11" />
+        </symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24">
+          <path
+            d="m9 3-.5 3-2 1.2L3.7 6 1.8 9.3l2.3 2v2l-2.3 2L3.7 19l2.8-1.2L8.5 19l.5 3h4l.5-3 2-1.2 2.8 1.2 1.9-3.7-2.3-2v-2l2.3-2L18.3 6l-2.8 1.2-2-1.2-.5-3Z"
+            transform="translate(1 -0.5) scale(.94)"
+          />
+          <circle cx="12" cy="12" r="3" />
+        </symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24">
+          <path
+            d="M20 7a9 9 0 0 0-15-2L2 8m0-5v5h5M4 17a9 9 0 0 0 15 2l3-3m0 5v-5h-5"
+          />
+        </symbol>
+        <symbol id="i-down" viewBox="0 0 24 24">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+          <path d="m5 12 4 4L19 6" />
+        </symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24">
+          <path d="M3 7V4h7l2 3h9v13H3Zm0 3h18" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </symbol>
+        <symbol id="i-date" viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="16" rx="3" />
+          <path d="M7 3v4m10-4v4M3 11h18m-13 4h1m6 0h1" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m16 16 5 5" />
+        </symbol>
+        <symbol id="i-music" viewBox="0 0 24 24">
+          <path d="M9 18V5l11-2v13M9 9l11-2" />
+          <ellipse cx="6" cy="18" rx="3" ry="2.5" />
+          <ellipse cx="17" cy="16" rx="3" ry="2.5" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z" />
+          <path d="m8 12 3 3 5-6" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+          <path d="m14 6-6 6 6 6" />
+        </symbol>
+        <symbol id="i-link" viewBox="0 0 24 24">
+          <path
+            d="m10 13 4-4m-6 7-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 1 2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0"
+            transform="translate(2 -1)"
+          />
+        </symbol>
+        <symbol id="i-wifi" viewBox="0 0 24 24">
+          <path
+            d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"
+          />
+          <circle cx="12" cy="20" r=".6" />
+        </symbol>
+        <symbol id="i-battery" viewBox="0 0 24 24">
+          <rect x="2" y="6" width="18" height="12" rx="3" />
+          <path d="M23 10v4m-12-6-3 5h5l-3 4" />
+        </symbol>
+        <symbol id="i-info" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v6m0-10v.5" />
+        </symbol>
+        <symbol id="i-close" viewBox="0 0 24 24">
+          <path d="m6 6 12 12M6 18 18 6" />
+        </symbol>
+        <symbol id="i-drive" viewBox="0 0 24 24">
+          <path d="m9 3 7 0 7 12-4 6H5l-4-6Zm0 0 7 12m7 0H9m7-12L5 21" />
+        </symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24">
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24">
+          <path d="m9 5 11 7-11 7Z" />
+        </symbol>
+        <symbol id="i-error" viewBox="0 0 24 24">
+          <path
+            d="M10 4a2 2 0 0 1 4 0l8 15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z M12 9v4m0 4v.1"
+          />
+        </symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24">
+          <path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" />
+        </symbol>
+        <symbol id="i-file" viewBox="0 0 24 24">
+          <path d="M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h6" />
+        </symbol>
+      </defs>
+    </svg>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#home" aria-label="Music Updater, מסך הבית"
+          ><span class="brand-mark"
+            ><svg><use href="#i-wave" /></svg></span
+          ><span class="brand-word" dir="ltr"
+            >music<span>updater</span></span
+          ></a
+        >
+        <span class="connection-pill"
+          ><span class="status-dot"></span
+          ><span id="top-status">ישירות למכשיר</span></span
+        >
+      </header>
+      <main id="main-content">
+        <section
+          id="screen-home"
+          class="screen active"
+          aria-labelledby="home-title"
+        >
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">בקצב שלך</p>
+              <h1 id="home-title">המוזיקה מתחדשת.</h1>
+              <p class="subheading">כל העדכונים. מקום אחד.</p>
+            </div>
+            <button
+              class="icon-button"
+              data-action="refresh"
+              aria-label="רענון רשימת השירים"
+            >
+              <svg><use href="#i-refresh" /></svg>
+            </button>
+          </div>
+          <article class="hero-card">
+            <div class="hero-noise" aria-hidden="true"></div>
+            <div class="hero-art" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span
+              ><span></span>
+            </div>
+            <div class="hero-top">
+              <span class="tiny-label"
+                ><span class="status-dot"></span
+                ><span id="hero-label">מוכנים למוזיקה חדשה</span></span
+              ><svg class="hero-spark"><use href="#i-spark" /></svg>
+            </div>
+            <h2 id="hero-title">העדכון הבא שלך<br />מתחיל כאן.</h2>
+            <p id="hero-message">
+              בוחרים תיקייה, מגדירים מה להוריד —<br />והמוזיקה מגיעה ישר למכשיר.
+            </p>
+            <div id="sync-progress-wrap" class="sync-progress-wrap" hidden>
+              <div class="sync-progress-track">
+                <div id="sync-progress"></div>
+              </div>
+              <div class="sync-progress-caption">
+                <span id="sync-progress-label"></span
+                ><span id="sync-progress-value" dir="ltr"></span>
+              </div>
+            </div>
+            <button
+              id="main-sync-button"
+              class="primary-button hero-button"
+              data-action="sync"
+            >
+              <svg><use href="#i-down" /></svg><span>עדכון עכשיו</span
+              ><svg class="button-chevron"><use href="#i-arrow" /></svg>
+            </button>
+            <p class="hero-footnote" id="last-sync-text">
+              <svg><use href="#i-shield" /></svg>עם הגנה מפני הורדות כפולות
+            </p>
+          </article>
+          <div class="stat-grid">
+            <article class="stat-card quota-stat">
+              <div class="stat-heading">
+                <span>נפח העדכון היום</span><svg><use href="#i-down" /></svg>
+              </div>
+              <div class="stat-value" dir="ltr">
+                <span id="today-amount">0</span><span id="today-unit">MB</span>
+              </div>
+              <div class="quota-track"><div id="quota-fill"></div></div>
+              <p id="quota-caption">מתוך 500 MB ביום</p>
+            </article>
+            <article class="stat-card library-stat">
+              <div class="stat-heading">
+                <span>בספרייה שלך</span><svg><use href="#i-music" /></svg>
+              </div>
+              <div class="stat-value">
+                <span id="downloaded-count">0</span><span>שירים</span>
+              </div>
+              <div class="stat-secondary">
+                <svg><use href="#i-check" /></svg
+                ><span id="duplicate-caption">כל שיר, פעם אחת</span>
+              </div>
+            </article>
+          </div>
+          <button
+            class="folder-banner"
+            id="folder-banner"
+            data-action="pickFolder"
+          >
+            <span class="square-icon"
+              ><svg><use href="#i-folder" /></svg></span
+            ><span
+              ><strong id="folder-banner-title">איפה לשמור את המוזיקה?</strong
+              ><small id="folder-banner-subtitle"
+                >בחירת תיקייה במכשיר או בכרטיס הזיכרון</small
+              ></span
+            ><svg class="end-icon"><use href="#i-arrow" /></svg>
+          </button>
+          <div class="section-heading">
+            <h2>מה חדש</h2>
+            <span id="catalog-count" class="counter-pill">0 שירים</span>
+          </div>
+          <div class="search-field">
+            <svg><use href="#i-search" /></svg
+            ><input
+              type="search"
+              id="catalog-search"
+              aria-label="חיפוש שיר או אמן"
+              placeholder="חיפוש שיר או אמן"
+              autocomplete="off"
+            /><button
+              id="clear-catalog-search"
+              class="search-clear"
+              aria-label="ניקוי החיפוש"
+              hidden
+            >
+              <svg><use href="#i-close" /></svg>
+            </button>
+          </div>
+          <div
+            class="filter-row"
+            id="catalog-filters"
+            role="group"
+            aria-label="סינון שירים"
+          >
+            <button
+              class="filter-chip selected"
+              data-filter="all"
+              aria-pressed="true"
+            >
+              הכול</button
+            ><button class="filter-chip" data-filter="new" aria-pressed="false">
+              מוכנים להורדה</button
+            ><button
+              class="filter-chip"
+              data-filter="downloaded"
+              aria-pressed="false"
+            >
+              כבר הורדו
+            </button>
+          </div>
+          <div id="catalog-list" class="song-list" aria-live="polite"></div>
+          <button class="load-more secondary-button" id="catalog-more" hidden>
+            הצגת שירים נוספים
+          </button>
+        </section>
+        <section
+          id="screen-library"
+          class="screen"
+          aria-labelledby="library-title"
+          hidden
+        >
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">הכול נשמר</p>
+              <h1 id="library-title">הספרייה שלך</h1>
+              <p class="subheading">המוזיקה שהגיעה למכשיר.</p>
+            </div>
+            <span class="heading-icon"
+              ><svg><use href="#i-library" /></svg
+            ></span>
+          </div>
+          <div class="library-summary">
+            <div>
+              <span class="library-total" id="library-total">0</span
+              ><span>שירים בספרייה</span>
+            </div>
+            <span class="library-summary-art" aria-hidden="true"
+              ><svg><use href="#i-wave" /></svg
+            ></span>
+          </div>
+          <div class="search-field">
+            <svg><use href="#i-search" /></svg
+            ><input
+              type="search"
+              id="library-search"
+              aria-label="חיפוש בספרייה"
+              placeholder="חיפוש בספרייה"
+              autocomplete="off"
+            />
+          </div>
+          <div class="section-heading">
+            <h2>הורדות ופעילות</h2>
+            <button class="text-button" data-action="indexFolder">
+              סריקת תיקייה
+            </button>
+          </div>
+          <div id="library-list" class="song-list" aria-live="polite"></div>
+          <button class="load-more secondary-button" id="library-more" hidden>
+            הצגת פריטים נוספים
+          </button>
+          <div class="note-panel">
+            <svg><use href="#i-info" /></svg>
+            <p>
+              כבר יש מוזיקה בתיקייה? סריקה מאפשרת לזהות קבצים קיימים ולצמצם
+              הורדות כפולות.
+            </p>
+          </div>
+        </section>
+        <section
+          id="screen-sources"
+          class="screen"
+          aria-labelledby="sources-title"
+          hidden
+        >
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">מגלים דברים חדשים</p>
+              <h1 id="sources-title">מקורות המוזיקה</h1>
+              <p class="subheading">בחרו מאיפה יגיע העדכון הבא.</p>
+            </div>
+            <span class="heading-icon"
+              ><svg><use href="#i-source" /></svg
+            ></span>
+          </div>
+          <p class="section-kicker">מקורות מובנים</p>
+          <div class="source-card" data-source-id="nigun">
+            <div class="source-top">
+              <span class="source-logo lavender"
+                ><svg><use href="#i-wave" /></svg
+              ></span>
+              <div class="source-title">
+                <h2>שיר חדש</h2>
+                <p>עדכונים מהאתר</p>
+              </div>
+              <label class="switch"
+                ><input
+                  type="checkbox"
+                  id="sourceNigun"
+                  data-setting="sourceNigun"
+                  aria-label="הפעלת מקור שיר חדש" /><span></span
+              ></label>
+            </div>
+            <div class="source-status">
+              <span class="source-status-dot"></span
+              ><span data-source-status="nigun">טרם בוצע עדכון</span>
+            </div>
+          </div>
+          <div class="source-card" data-source-id="news">
+            <div class="source-top">
+              <span class="source-logo teal"
+                ><svg><use href="#i-music" /></svg
+              ></span>
+              <div class="source-title">
+                <h2>חדשות המוזיקה</h2>
+                <p>פרסומים וארכיון</p>
+              </div>
+              <label class="switch"
+                ><input
+                  type="checkbox"
+                  id="sourceNews"
+                  data-setting="sourceNews"
+                  aria-label="הפעלת מקור חדשות המוזיקה" /><span></span
+              ></label>
+            </div>
+            <div class="source-status">
+              <span class="source-status-dot"></span
+              ><span data-source-status="news">טרם בוצע עדכון</span>
+            </div>
+          </div>
+          <div class="source-card" data-source-id="bot">
+            <div class="source-top">
+              <span class="source-logo peach"
+                ><svg><use href="#i-spark" /></svg
+              ></span>
+              <div class="source-title">
+                <h2>שיר בוט</h2>
+                <p>שירים ממאגר המוזיקה</p>
+              </div>
+              <label class="switch"
+                ><input
+                  type="checkbox"
+                  id="sourceBot"
+                  data-setting="sourceBot"
+                  aria-label="הפעלת מקור שיר בוט" /><span></span
+              ></label>
+            </div>
+            <div class="source-status">
+              <span class="source-status-dot"></span
+              ><span data-source-status="bot">טרם בוצע עדכון</span>
+            </div>
+            <p class="source-footnote">
+              לשירים במקור זה אין תמיד תאריך פרסום. אפשר לכלול שירים ללא תאריך
+              בהגדרות.
+            </p>
+          </div>
+          <p class="section-kicker">המקור האישי שלך</p>
+          <div class="source-card drive-card" data-source-id="drive">
+            <div class="source-top">
+              <span class="source-logo drive"
+                ><svg><use href="#i-drive" /></svg
+              ></span>
+              <div class="source-title">
+                <h2>Google Drive</h2>
+                <p>תיקייה שמתעדכנת איתך</p>
+              </div>
+              <label class="switch"
+                ><input
+                  type="checkbox"
+                  id="driveEnabled"
+                  data-setting="driveEnabled"
+                  aria-label="הפעלת עדכון מתיקיית Google Drive" /><span></span
+              ></label>
+            </div>
+            <p class="drive-description">
+              מוסיפים קישור לתיקייה ציבורית, וקובצי מוזיקה חדשים מתווספים
+              לעדכונים.
+            </p>
+            <div class="field">
+              <label for="driveFolderUrl">קישור לתיקייה</label
+              ><input
+                id="driveFolderUrl"
+                data-setting="driveFolderUrl"
+                type="url"
+                inputmode="url"
+                dir="ltr"
+                placeholder="https://drive.google.com/drive/folders/…"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+            <label class="setting-row slim"
+              ><span
+                ><strong>כולל תיקיות משנה</strong
+                ><small>סריקת מוזיקה גם בתוך תיקיות פנימיות</small></span
+              ><span class="switch"
+                ><input
+                  type="checkbox"
+                  id="driveRecursive"
+                  data-setting="driveRecursive" /><span></span></span
+            ></label>
+            <details class="advanced-details">
+              <summary>
+                הגדרות חיבור ל־Drive<svg><use href="#i-arrow" /></svg>
+              </summary>
+              <div class="field">
+                <label for="driveApiKey"
+                  >מפתח Google Drive API (אופציונלי)</label
+                ><input
+                  id="driveApiKey"
+                  data-setting="driveApiKey"
+                  type="password"
+                  dir="ltr"
+                  placeholder="API key"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <p class="field-help">
+                  אפשר לבדוק תיקייה ציבורית גם ללא מפתח, אך הרשימה הציבורית
+                  עשויה להיות חלקית. לקריאת תיקיות גדולות דרך ה־API הרשמי נדרש
+                  מפתח מפרויקט שבו הופעל Drive API. המפתח נשמר במכשיר בלבד.
+                  תיקיות פרטיות אינן נתמכות בחיבור זה.
+                </p>
+              </div>
+            </details>
+            <div class="source-status">
+              <span class="source-status-dot"></span
+              ><span data-source-status="drive">טרם הוגדרה תיקייה</span>
+            </div>
+          </div>
+          <button class="primary-button save-button" id="save-sources">
+            <svg><use href="#i-check" /></svg><span>שמירת המקורות</span>
+          </button>
+          <p class="save-note" id="sources-save-note">
+            המקורות הפעילים ייכללו בעדכון הבא.
+          </p>
+          <div class="note-panel">
+            <svg><use href="#i-info" /></svg>
+            <p>
+              זמינות השירים והתאריכים תלויה במקור. מצב החיבור והתקלות מוצגים כאן
+              אחרי כל בדיקה.
+            </p>
+          </div>
+        </section>
+        <section
+          id="screen-settings"
+          class="screen"
+          aria-labelledby="settings-title"
+          hidden
+        >
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">בדיוק כמו שנוח לך</p>
+              <h1 id="settings-title">העדכון, בדרך שלך</h1>
+              <p class="subheading">זמן, מקום וכמות. הכול בשליטה.</p>
+            </div>
+            <span class="heading-icon"
+              ><svg><use href="#i-settings" /></svg
+            ></span>
+          </div>
+          <p class="section-kicker">תזמון וחיבור</p>
+          <div class="settings-card">
+            <label class="setting-row"
+              ><span class="setting-symbol lavender"
+                ><svg><use href="#i-refresh" /></svg></span
+              ><span class="setting-text"
+                ><strong>עדכון אוטומטי</strong
+                ><small>בדיקה והורדה ברקע</small></span
+              ><span class="switch"
+                ><input
+                  type="checkbox"
+                  id="autoEnabled"
+                  data-setting="autoEnabled" /><span></span></span
+            ></label>
+            <div class="setting-divider"></div>
+            <div class="field">
+              <label>שעות העדכון</label>
+              <div class="time-range">
+                <div>
+                  <label for="windowStart">משעה</label
+                  ><input
+                    type="time"
+                    id="windowStart"
+                    data-setting="windowStart"
+                    value="01:00"
+                  />
+                </div>
+                <span class="range-dash">—</span>
+                <div>
+                  <label for="windowEnd">עד שעה</label
+                  ><input
+                    type="time"
+                    id="windowEnd"
+                    data-setting="windowEnd"
+                    value="07:00"
+                  />
+                </div>
+              </div>
+              <p class="field-help">
+                ניתן לבחור טווח שעובר את חצות. שעות זהות מאפשרות עדכון לאורך כל
+                היום. Android עשוי לדחות עבודה ברקע בהתאם לסוללה ולחיבור. ״עדכון
+                עכשיו״ מתחיל גם מחוץ לשעות שנבחרו, ושומר על תנאי החיבור והמכסה.
+              </p>
+            </div>
+            <div class="setting-divider"></div>
+            <label class="setting-row"
+              ><span class="setting-symbol"
+                ><svg><use href="#i-wifi" /></svg></span
+              ><span class="setting-text"
+                ><strong>רק בחיבור Wi-Fi</strong
+                ><small>רשת Wi-Fi ללא חיוב לפי נפח</small></span
+              ><span class="switch"
+                ><input
+                  type="checkbox"
+                  id="wifiOnly"
+                  data-setting="wifiOnly" /><span></span></span
+            ></label>
+            <div class="setting-divider"></div>
+            <label class="setting-row"
+              ><span class="setting-symbol"
+                ><svg><use href="#i-battery" /></svg></span
+              ><span class="setting-text"
+                ><strong>רק בזמן טעינה</strong
+                ><small>עדכון כשיש חיבור לחשמל</small></span
+              ><span class="switch"
+                ><input
+                  type="checkbox"
+                  id="chargingOnly"
+                  data-setting="chargingOnly" /><span></span></span
+            ></label>
+          </div>
+          <p class="section-kicker">נפח עדכון יומי</p>
+          <div class="settings-card">
+            <div class="setting-card-heading">
+              <span class="setting-symbol teal"
+                ><svg><use href="#i-down" /></svg
+              ></span>
+              <div>
+                <h2>כמה מוזיקה ביום?</h2>
+                <p>ההורדה נעצרת כשהמכסה נגמרת</p>
+              </div>
+            </div>
+            <div
+              class="quota-options"
+              role="group"
+              aria-label="מכסת עדכון יומית"
+            >
+              <button type="button" data-quota="100">100 MB</button
+              ><button type="button" data-quota="500">500 MB</button
+              ><button type="button" data-quota="1024">1 GB</button
+              ><button type="button" data-quota="2048">2 GB</button>
+            </div>
+            <div class="field">
+              <label for="dailyLimitMb">כמות מותאמת אישית</label>
+              <div class="unit-input">
+                <input
+                  type="number"
+                  id="dailyLimitMb"
+                  data-setting="dailyLimitMb"
+                  min="1"
+                  max="1024000"
+                  step="1"
+                  inputmode="numeric"
+                  dir="ltr"
+                /><span dir="ltr">MB / יום</span>
+              </div>
+              <p class="field-help">
+                המכסה מתאפסת בחצות לפי שעון המכשיר. נספרים נתוני המקורות
+                והקבצים, גם כשהורדה נקטעת.
+              </p>
+            </div>
+          </div>
+          <p class="section-kicker">טווח תאריכים</p>
+          <div class="settings-card">
+            <div class="setting-card-heading">
+              <span class="setting-symbol lavender"
+                ><svg><use href="#i-date" /></svg
+              ></span>
+              <div>
+                <h2>איזו תקופה לגלות?</h2>
+                <p>לפי התאריך שמספק מקור המוזיקה</p>
+              </div>
+            </div>
+            <div
+              class="segmented"
+              id="date-mode"
+              role="group"
+              aria-label="מצב טווח תאריכים"
+            >
+              <button
+                type="button"
+                data-date-mode="recent"
+                class="selected"
+                aria-pressed="true"
+              >
+                ימים אחרונים</button
+              ><button
+                type="button"
+                data-date-mode="range"
+                aria-pressed="false"
+              >
+                טווח מסוים
+              </button>
+            </div>
+            <div id="lookback-field" class="field">
+              <label for="lookbackDays">כמה ימים אחורה?</label>
+              <div class="unit-input">
+                <input
+                  type="number"
+                  id="lookbackDays"
+                  data-setting="lookbackDays"
+                  min="1"
+                  max="36500"
+                  step="1"
+                  inputmode="numeric"
+                  dir="ltr"
+                /><span>ימים</span>
+              </div>
+            </div>
+            <div id="date-range-fields" class="date-range-fields" hidden>
+              <div class="field">
+                <label for="dateFrom">מתאריך</label
+                ><input type="date" id="dateFrom" data-setting="dateFrom" />
+              </div>
+              <div class="field">
+                <label for="dateTo">עד תאריך</label
+                ><input type="date" id="dateTo" data-setting="dateTo" />
+              </div>
+            </div>
+            <div class="setting-divider"></div>
+            <label class="setting-row"
+              ><span class="setting-text"
+                ><strong>כולל שירים ללא תאריך</strong
+                ><small>לא ניתן לוודא שהם שייכים לתקופה שנבחרה</small></span
+              ><span class="switch"
+                ><input
+                  type="checkbox"
+                  id="includeUndated"
+                  data-setting="includeUndated" /><span></span></span
+            ></label>
+            <p class="field-help">
+              מקור שאינו מפרסם ארכיון מלא עשוי לספק רק חלק מהשירים בטווח שנבחר.
+              ב־Drive נלקח בחשבון תאריך השינוי של הקובץ.
+            </p>
+          </div>
+          <p class="section-kicker">שמירה וסידור</p>
+          <div class="settings-card">
+            <button class="setting-row clickable-row" data-action="pickFolder">
+              <span class="setting-symbol teal"
+                ><svg><use href="#i-folder" /></svg></span
+              ><span class="setting-text"
+                ><strong>תיקיית המוזיקה</strong
+                ><small id="settings-folder">עדיין לא נבחרה תיקייה</small></span
+              ><svg class="end-icon"><use href="#i-arrow" /></svg>
+            </button>
+            <div class="setting-divider"></div>
+            <div class="field">
+              <label for="folderMode">סידור בתיקיות חודשיות</label>
+              <div class="select-wrap">
+                <select id="folderMode" data-setting="folderMode">
+                  <option value="gregorian">לפי חודשים לועזיים</option>
+                  <option value="hebrew">לפי חודשים עבריים</option>
+                  <option value="none">ללא חלוקה לתיקיות</option></select
+                ><svg><use href="#i-arrow" /></svg>
+              </div>
+              <p id="folder-example" class="folder-example" dir="rtl">
+                <svg><use href="#i-folder" /></svg><span></span>
+              </p>
+              <p class="field-help">
+                התיקייה נקבעת לפי תאריך הפרסום. לשיר ללא תאריך תיווצר תיקיית
+                ״ללא תאריך״.
+              </p>
+            </div>
+          </div>
+          <div class="protection-card">
+            <span class="protection-icon"
+              ><svg><use href="#i-shield" /></svg
+            ></span>
+            <div>
+              <h2>כל שיר, פעם אחת</h2>
+              <p>
+                מזהי קבצים ובדיקת תוכן עוזרים לזהות כפילויות גם כשהשם השתנה.
+                גרסאות שונות של אותו ביצוע אינן תמיד ניתנות לזיהוי אוטומטי.
+              </p>
+            </div>
+          </div>
+          <button
+            class="secondary-button wide"
+            data-action="openBatterySettings"
+          >
+            <svg><use href="#i-battery" /></svg
+            ><span>הגדרות הסוללה של Android</span
+            ><svg class="button-chevron"><use href="#i-arrow" /></svg>
+          </button>
+          <button class="primary-button save-button" id="save-settings">
+            <svg><use href="#i-check" /></svg><span>שמירת ההגדרות</span>
+          </button>
+          <p class="save-note" id="settings-save-note">
+            השינויים יחולו בעדכון הבא.
+          </p>
+          <footer class="app-footer">
+            <svg><use href="#i-wave" /></svg><span dir="ltr">Music Updater</span
+            ><span>מוזיקה חדשה. בקצב שלך.</span>
+          </footer>
+        </section>
+      </main>
+      <nav class="bottom-nav" aria-label="ניווט ראשי">
+        <button data-tab="home" class="nav-item active" aria-current="page">
+          <span
+            ><svg><use href="#i-home" /></svg></span
+          ><span>ראשי</span></button
+        ><button data-tab="library" class="nav-item">
+          <span
+            ><svg><use href="#i-library" /></svg></span
+          ><span>ספרייה</span></button
+        ><button data-tab="sources" class="nav-item">
+          <span
+            ><svg><use href="#i-source" /></svg></span
+          ><span>מקורות</span></button
+        ><button data-tab="settings" class="nav-item">
+          <span
+            ><svg><use href="#i-settings" /></svg></span
+          ><span>הגדרות</span><i class="unsaved-dot" hidden></i>
+        </button>
+      </nav>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+      <svg><use href="#i-check" /></svg><span></span
+      ><button aria-label="סגירת הודעה">
+        <svg><use href="#i-close" /></svg>
+      </button>
+    </div>
+    <dialog id="confirm-dialog" class="confirm-dialog">
+      <div class="dialog-icon">
+        <svg><use href="#i-info" /></svg>
+      </div>
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-message"></p>
+      <div class="dialog-buttons">
+        <button id="dialog-confirm" class="primary-button"></button
+        ><button id="dialog-cancel" class="secondary-button">ביטול</button>
+      </div>
+    </dialog>
+  </body>
+</html>

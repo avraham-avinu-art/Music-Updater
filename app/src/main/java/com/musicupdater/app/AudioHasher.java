@@ -1,0 +1,146 @@
+package com.musicupdater.app;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Locale;
+import java.util.function.BooleanSupplier;
+
+/** Exact byte identity, plus MPEG audio identity with ID3/APE metadata removed. */
+public final class AudioHasher {
+    public static final class Hashes {
+        public String fullSha256 = "", audioSha256 = "", md5 = "", mime = "", extension = "";
+        public long size;
+    }
+    private AudioHasher() {}
+    public static Hashes hash(File file, BooleanSupplier cancelled) throws Exception {
+        try (FileInputStream in = new FileInputStream(file)) { return hash(in.getChannel(), cancelled); }
+    }
+    public static Hashes hash(FileChannel channel, BooleanSupplier cancelled) throws Exception {
+        long length = channel.size();
+        if (length < 16) throw new IOException("הקובץ ריק או אינו קובץ שמע תקין");
+        byte[] first = readAt(channel, 0, (int)Math.min(32, length));
+        long start = 0, end = length;
+        boolean mp3 = false;
+        Hashes hashes = new Hashes(); hashes.size = length;
+        if (matches(first, 0, "ID3")) {
+            if (first.length < 10 || first[3] < 2 || first[3] > 4) throw new IOException("תג שמע לא תקין");
+            for (int n = 6; n < 10; n++) if ((first[n] & 128) != 0) throw new IOException("גודל תג שמע לא תקין");
+            start = 10L + ((first[6] & 127L) << 21) + ((first[7] & 127L) << 14) + ((first[8] & 127L) << 7) + (first[9] & 127L);
+            if (first[3] == 4 && (first[5] & 16) != 0) start += 10;
+            if (start >= end) throw new IOException("הקובץ מכיל תגיות ללא שמע");
+            byte[] probe = readAt(channel, start, (int)Math.min(8192, end - start));
+            int offset = mp3Offset(probe);
+            if (offset < 0) throw new IOException("לא נמצא שמע MP3 תקין לאחר התגיות");
+            start += offset; mp3 = true;
+        } else if (mp3Offset(first) == 0) mp3 = true;
+        if (mp3) {
+            // Tags can appear in either order. APE size includes its footer, but not its optional header.
+            for (int pass = 0; pass < 4; pass++) {
+                if (end - start >= 128 && matches(readAt(channel, end - 128, 3), 0, "TAG")) { end -= 128; continue; }
+                if (end - start >= 32) {
+                    byte[] footer = readAt(channel, end - 32, 32);
+                    if (matches(footer, 0, "APETAGEX")) {
+                        long size = le32(footer, 12);
+                        if (size < 32 || size > end - start) throw new IOException("תג APE לא תקין");
+                        end -= size;
+                        if (end - start >= 32 && matches(readAt(channel, end - 32, 8), 0, "APETAGEX")) end -= 32;
+                        continue;
+                    }
+                }
+                break;
+            }
+            if (end <= start + 4) throw new IOException("הקובץ אינו מכיל שמע");
+            verifyMpegFrames(channel, start, end);
+            hashes.mime = "audio/mpeg"; hashes.extension = ".mp3";
+        } else if (matches(first, 0, "fLaC")) { hashes.mime = "audio/flac"; hashes.extension = ".flac"; }
+        else if (matches(first, 0, "OggS")) { hashes.mime = "audio/ogg"; hashes.extension = ".ogg"; }
+        else if (matches(first, 0, "RIFF") && matches(first, 8, "WAVE")) { hashes.mime = "audio/wav"; hashes.extension = ".wav"; }
+        else if (matches(first, 4, "ftyp")) { hashes.mime = "audio/mp4"; hashes.extension = ".m4a"; }
+        else if (first.length > 2 && (first[0] & 255) == 255 && (first[1] & 246) == 240) { hashes.mime = "audio/aac"; hashes.extension = ".aac"; }
+        else throw new IOException("השרת החזיר קובץ שאינו שמע נתמך; ייתכן שנדרש אישור גישה");
+
+        MessageDigest full = MessageDigest.getInstance("SHA-256"), md5 = MessageDigest.getInstance("MD5");
+        MessageDigest audio = MessageDigest.getInstance("SHA-256");
+        channel.position(0); ByteBuffer buffer = ByteBuffer.allocate(64 * 1024); long offset = 0;
+        while (channel.read(buffer) != -1) {
+            if (cancelled.getAsBoolean()) throw new InterruptedException("הפעולה נעצרה");
+            int n = buffer.position(); if (n == 0) continue;
+            byte[] bytes = buffer.array(); full.update(bytes, 0, n); md5.update(bytes, 0, n);
+            if (mp3) {
+                int a = (int)Math.max(0, start - offset), b = (int)Math.min(n, end - offset);
+                if (a < b) audio.update(bytes, a, b - a);
+            }
+            offset += n; buffer.clear();
+        }
+        if (offset != length) throw new IOException("גודל הקובץ השתנה בזמן הבדיקה");
+        hashes.fullSha256 = hex(full.digest()); hashes.md5 = hex(md5.digest());
+        hashes.audioSha256 = mp3 ? hex(audio.digest()) : "";
+        return hashes;
+    }
+    /** Non-seekable providers still get exact whole-file rename detection. */
+    public static Hashes hashStream(InputStream in, BooleanSupplier cancelled) throws Exception {
+        MessageDigest full = MessageDigest.getInstance("SHA-256"), md5 = MessageDigest.getInstance("MD5");
+        Hashes out = new Hashes(); byte[] bytes = new byte[65536]; int n;
+        while ((n = in.read(bytes)) != -1) {
+            if (cancelled.getAsBoolean()) throw new InterruptedException("הפעולה נעצרה");
+            full.update(bytes, 0, n); md5.update(bytes, 0, n); out.size += n;
+        }
+        out.fullSha256 = hex(full.digest()); out.md5 = hex(md5.digest()); return out;
+    }
+    private static int mp3Offset(byte[] b) {
+        for (int i = 0; i + 3 < b.length; i++) {
+            int a = b[i] & 255, c = b[i+1] & 255, d = b[i+2] & 255;
+            if (a == 255 && (c & 224) == 224 && ((c >>> 3) & 3) != 1 && ((c >>> 1) & 3) != 0
+                    && (d >>> 4) > 0 && (d >>> 4) < 15 && ((d >>> 2) & 3) < 3) return i;
+        }
+        return -1;
+    }
+    private static void verifyMpegFrames(FileChannel channel, long start, long end) throws IOException {
+        byte[] first = readAt(channel, start, 4); int frame = frameLength(first);
+        if (frame <= 4 || start + frame + 4 > end) throw new IOException("קובץ MP3 קטוע");
+        byte[] second = readAt(channel, start + frame, 4); int secondLength = frameLength(second);
+        if (secondLength <= 4 || start + frame + secondLength > end
+                || (first[1] & 30) != (second[1] & 30) || (first[2] & 12) != (second[2] & 12))
+            throw new IOException("מסגרות השמע בקובץ אינן תקינות");
+    }
+    private static int frameLength(byte[] header) {
+        if (mp3Offset(header) != 0) return -1;
+        int version = (header[1] >>> 3) & 3, layer = (header[1] >>> 1) & 3;
+        int index = (header[2] >>> 4) & 15, padding = (header[2] >>> 1) & 1;
+        int[] rates;
+        if (layer == 3) rates = version == 3
+                ? new int[]{0,32,64,96,128,160,192,224,256,288,320,352,384,416,448}
+                : new int[]{0,32,48,56,64,80,96,112,128,144,160,176,192,224,256};
+        else if (version != 3) rates = new int[]{0,8,16,24,32,40,48,56,64,80,96,112,128,144,160};
+        else if (layer == 2) rates = new int[]{0,32,48,56,64,80,96,112,128,160,192,224,256,320,384};
+        else rates = new int[]{0,32,40,48,56,64,80,96,112,128,160,192,224,256,320};
+        int sampleRate = new int[]{44100,48000,32000}[(header[2] >>> 2) & 3];
+        if (version == 2) sampleRate /= 2; else if (version == 0) sampleRate /= 4;
+        int bitrate = rates[index] * 1000;
+        return layer == 3 ? (12 * bitrate / sampleRate + padding) * 4
+                : ((layer == 1 && version != 3 ? 72 : 144) * bitrate / sampleRate + padding);
+    }
+    private static byte[] readAt(FileChannel c, long offset, int count) throws IOException {
+        ByteBuffer b = ByteBuffer.allocate(count); c.position(offset);
+        while (b.hasRemaining()) { int n = c.read(b); if (n < 0) throw new IOException("קובץ שמע קטוע"); }
+        return b.array();
+    }
+    private static boolean matches(byte[] b, int offset, String text) {
+        byte[] expected = text.getBytes(StandardCharsets.US_ASCII);
+        if (offset + expected.length > b.length) return false;
+        for (int i = 0; i < expected.length; i++) if (b[offset+i] != expected[i]) return false;
+        return true;
+    }
+    private static long le32(byte[] b, int p) { return (b[p]&255L) | ((b[p+1]&255L)<<8) | ((b[p+2]&255L)<<16) | ((b[p+3]&255L)<<24); }
+    private static String hex(byte[] bytes) {
+        StringBuilder b = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) b.append(String.format(Locale.ROOT, "%02x", value & 255));
+        return b.toString();
+    }
+}
