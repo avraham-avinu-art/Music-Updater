@@ -152,6 +152,7 @@ public static class MusicUpdaterSmokeWindow {
     [DllImport("user32.dll")] private static extern bool EnumWindows(WindowVisitor visitor, IntPtr state);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [DllImport("user32.dll", ExactSpelling = true)] public static extern IntPtr GetWindow(IntPtr window, uint command);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern int GetWindowTextW(IntPtr window, System.Text.StringBuilder text, int capacity);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder text, int capacity);
     public static IntPtr[] VisibleWindows() {
@@ -205,7 +206,10 @@ function Find-AppWindow([string] $Package, [int] $Seconds = 90) {
     }
     throw "No real app window appeared for $Package."
 }
-function Find-Dialog([int] $Seconds = 40) {
+function Find-Dialog([IntPtr] $ExpectedOwner, [int] $Seconds = 40) {
+    if ($ExpectedOwner -eq [IntPtr]::Zero -or -not [MusicUpdaterSmokeWindow]::IsWindow($ExpectedOwner)) {
+        throw 'The expected application window is not available for picker ownership validation.'
+    }
     $until = [DateTime]::UtcNow.AddSeconds($Seconds)
     $inventory = @()
     $expectedProcess = [IO.Path]::GetFullPath((Join-Path $runtime 'dalvikvm.exe'))
@@ -214,21 +218,49 @@ function Find-Dialog([int] $Seconds = 40) {
         # Owned modal dialogs need not be direct UIA desktop children. Enumerate
         # native HWNDs, then apply the same exact runtime identity checks.
         foreach ($handle in [MusicUpdaterSmokeWindow]::VisibleWindows()) {
+            $entry = $null
             try {
-                $owner = Get-Process -Id ([MusicUpdaterSmokeWindow]::ProcessId($handle)) -ErrorAction Stop
-                if ($owner.ProcessName -ne 'dalvikvm') { continue }
-                if (-not $owner.Path -or -not [string]::Equals([IO.Path]::GetFullPath($owner.Path), $expectedProcess, [StringComparison]::OrdinalIgnoreCase)) { continue }
                 $title = [MusicUpdaterSmokeWindow]::Title($handle)
                 $class = [MusicUpdaterSmokeWindow]::ClassName($handle)
-                $entry = [ordered]@{ handle = $handle.ToInt64(); processId = $owner.Id; title = $title; className = $class }
+                $processId = [MusicUpdaterSmokeWindow]::ProcessId($handle)
+                $owner = Get-Process -Id $processId -ErrorAction Stop
+                $processPath = ''
+                try { $processPath = $owner.Path } catch { }
+                $sameRuntimeImage = $processPath -and [string]::Equals([IO.Path]::GetFullPath($processPath), $expectedProcess, [StringComparison]::OrdinalIgnoreCase)
+                $candidate = $class -eq '#32770' -or $title -eq 'Select folder'
+                if (-not $candidate -and -not $sameRuntimeImage) { continue }
+                $entry = [ordered]@{ handle = $handle.ToInt64(); processId = $owner.Id; processName = $owner.ProcessName; processPath = $processPath; title = $title; className = $class; sameRuntimeImage = [bool]$sameRuntimeImage }
                 $inventory += $entry
-                if ($class -ne '#32770' -or $title -ne 'Select folder') { continue }
+                $chain = @()
+                $seen = New-Object 'System.Collections.Generic.HashSet[long]'
+                $null = $seen.Add($handle.ToInt64())
+                $currentOwner = $handle
+                $reachesApp = $false
+                $completeChain = $false
+                for ($depth = 0; $depth -lt 8; $depth++) {
+                    $currentOwner = [MusicUpdaterSmokeWindow]::GetWindow($currentOwner, 4)
+                    if ($currentOwner -eq [IntPtr]::Zero) { $completeChain = $true; break }
+                    if (-not $seen.Add($currentOwner.ToInt64())) { break }
+                    $chain += $currentOwner.ToInt64()
+                    if ($currentOwner -eq $ExpectedOwner) { $reachesApp = $true }
+                }
+                $ownedByApp = $completeChain -and $reachesApp
+                $entry.ownerChain = $chain
+                $entry.completeOwnerChain = $completeChain
+                $entry.ownedByExpectedApp = $ownedByApp
+                if ($class -ne '#32770' -or $title -ne 'Select folder') { $entry.rejection = 'not_the_expected_folder_dialog'; continue }
+                if (-not $completeChain) { $entry.rejection = 'cyclic_or_overlong_owner_chain'; continue }
+                # A Windows broker may own the native dialog process. It is
+                # accepted only when its complete owner chain reaches this
+                # exact current app HWND, never merely a PID or process name.
+                if (-not $sameRuntimeImage -and -not $ownedByApp) { $entry.rejection = 'unverified_dialog_owner'; continue }
                 $item = [Windows.Automation.AutomationElement]::FromHandle($handle)
                 $cancel = Find-Button $item 'Cancel' '2'
                 $select = Find-Button $item 'Select Folder' '1'
                 $entry.cancelFound = $null -ne $cancel
                 $entry.selectFound = $null -ne $select
                 if ($null -ne $cancel -and $null -ne $select) { return $item }
+                $entry.rejection = 'expected_dialog_controls_missing'
                 $entry.buttons = @()
                 foreach ($control in $item.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)) {
                     if ($control.Current.ControlType -eq [Windows.Automation.ControlType]::Button -or
@@ -236,11 +268,12 @@ function Find-Dialog([int] $Seconds = 40) {
                         $entry.buttons += @{ name = $control.Current.Name; id = $control.Current.AutomationId; type = $control.Current.ControlType.ProgrammaticName }
                     }
                 }
-            } catch { }
+            } catch { if ($null -ne $entry) { $entry.error = $_.Exception.Message } }
         }
         Start-Sleep -Milliseconds 400
     }
-    ConvertTo-Json -InputObject $inventory -Depth 8 | Set-Content -LiteralPath (Join-Path $evidence 'picker-window-inventory.json') -Encoding UTF8
+    [ordered]@{ expectedAppWindow = $ExpectedOwner.ToInt64(); windows = $inventory } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $evidence 'picker-window-inventory.json') -Encoding UTF8
+    try { $null = Capture-Window $ExpectedOwner 'picker-timeout-app' } catch { }
     throw 'The real Windows folder dialog did not become available for UI Automation.'
 }
 function Find-Button($Root, [string] $Name, [string] $Id) {
@@ -343,7 +376,8 @@ try {
     $null = Capture-Window $productionWindow 'production-windows-storage'
     Passed 'production_webview_receives_gesher_platform_snapshot'
     Invoke-Button $windowsFolderButton
-    $productionDialog = Find-Dialog
+    $null = Capture-Window $productionWindow 'production-picker-invoked'
+    $productionDialog = Find-Dialog $productionWindow
     $null = Capture-Window ([IntPtr]$productionDialog.Current.NativeWindowHandle) 'production-windows-folder-dialog'
     Invoke-Button (Find-Button $productionDialog 'Cancel' '2')
     Passed 'production_folder_button_opens_real_windows_dialog'
@@ -353,12 +387,13 @@ try {
     Invoke-Gesher @('install', $compatibilityLocal) 'fixture-install'
     $firstLaunch = Start-Gesher @('launch', 'com.musicupdater.app.compat', '--activity', 'com.musicupdater.app.CompatibilityActivity', '--window', '--detach') 'fixture-stage1-launch'
     $null = Wait-Report 'awaiting_cancel'
-    $dialog = Find-Dialog
+    $fixtureWindow = Find-AppWindow 'com.musicupdater.app.compat'
+    $dialog = Find-Dialog $fixtureWindow
     $null = Capture-Window ([IntPtr]$dialog.Current.NativeWindowHandle) 'windows-folder-cancel'
     Invoke-Button (Find-Button $dialog 'Cancel' '2')
     $null = Wait-Report 'awaiting_selection'
     Passed 'real_windows_folder_dialog_cancel_preserves_destination'
-    $dialog = Find-Dialog
+    $dialog = Find-Dialog $fixtureWindow
     Select-FixtureFolder $dialog
     $stage1 = Wait-Report 'stage1_pass'
     $summary.stage1 = $stage1

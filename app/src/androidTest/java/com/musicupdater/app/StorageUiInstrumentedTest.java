@@ -143,7 +143,7 @@ public final class StorageUiInstrumentedTest {
     }
 
     @Test public void realPermissionFolderAndSafFlow() throws Exception {
-        evidence = new File(context.getExternalFilesDir(null), "native-qa");
+        evidence = new File(context.getFilesDir(), "native-qa");
         assertTrue(evidence.mkdirs() || evidence.isDirectory());
         try {
             launch();
@@ -201,6 +201,13 @@ public final class StorageUiInstrumentedTest {
             Field field = MainActivity.class.getDeclaredField("PICK_FOLDER"); field.setAccessible(true);
             int request = field.getInt(null);
             instrumentation.runOnMainSync(() -> assertTrue(FolderPicker.launch(intent -> activity.startActivityForResult(intent, request), initial)));
+            AccessibilityNodeInfo selectFolder = awaitNode("SAF folder selector", node -> text(node, "Use this folder") || text(node, "SELECT"));
+            if (!selectFolder.isEnabled()) {
+                // API30 may ignore an initial tree hint before its first grant and
+                // show the storage root, where Android disables root selection.
+                // Navigate only into this test's exact, newly created directory.
+                clickText(name);
+            }
             click(awaitNode("SAF use this folder", node -> node.isEnabled()
                     && (text(node, "Use this folder") || text(node, "SELECT"))));
             clickText("Allow");
@@ -245,7 +252,7 @@ public final class StorageUiInstrumentedTest {
         settings.treeUri = safTree;
         assertTrue("Explicit SAF permission remains usable independently of all-files access", new Storage(context, Store.get(context), settings).root().canWrite());
         assertNotNull(FolderPicker.persistAndValidate(context, Uri.parse(safTree), 0));
-        File directory = new File(context.getExternalFilesDir(null), "native-qa");
+        File directory = new File(context.getFilesDir(), "native-qa");
         assertTrue(directory.mkdirs() || directory.isDirectory());
         JSONObject report = new JSONObject().put("status", "PASS").put("allFilesGranted", false)
                 .put("rawSharedAccessBlocked", true).put("savedSafGrantStillWorks", true).put("freshInstrumentationProcess", true);

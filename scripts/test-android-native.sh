@@ -4,7 +4,10 @@ set -euo pipefail
 mkdir -p evidence/android
 collect_evidence() {
   adb logcat -d > evidence/android/logcat.txt || true
-  adb pull /sdcard/Android/data/com.musicupdater.app/files/native-qa evidence/android/ || true
+  # Only our debug test evidence is exported; Android/data is shell-restricted.
+  if adb exec-out run-as com.musicupdater.app tar -C files -cf - native-qa > evidence/android/native-qa.tar; then
+    tar -xf evidence/android/native-qa.tar -C evidence/android || true
+  fi
   adb shell dumpsys package com.musicupdater.app > evidence/android/package.txt || true
 }
 trap collect_evidence EXIT
@@ -19,7 +22,7 @@ adb logcat -c
 # The first real UI test supplies the persisted SAF grant for the provider suite.
 # No appops or shell URI grants are injected; approval occurs in Android Settings
 # and DocumentsUI through instrumentation's accessibility/input APIs.
-adb shell am instrument -w -e class 'com.musicupdater.app.StorageUiInstrumentedTest#realPermissionFolderAndSafFlow' \
+adb shell am instrument -w -r -e class 'com.musicupdater.app.StorageUiInstrumentedTest#realPermissionFolderAndSafFlow' \
   com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/ui-flow.txt
 python3 - <<'PY'
 from pathlib import Path
@@ -99,7 +102,7 @@ PY
 }
 
 toggle_all_files false
-adb shell am instrument -w -e class 'com.musicupdater.app.StorageUiInstrumentedTest#revokedAccessIsEnforcedAfterRestart' \
+adb shell am instrument -w -r -e class 'com.musicupdater.app.StorageUiInstrumentedTest#revokedAccessIsEnforcedAfterRestart' \
   com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/revocation.txt
 python3 - <<'PY'
 from pathlib import Path
@@ -112,7 +115,7 @@ toggle_all_files true
 
 # The real SAF destination and grant from the first stage remain in place.
 # All-files permission has now been re-enabled through the system UI.
-adb shell am instrument -w -e class \
+adb shell am instrument -w -r -e class \
   com.musicupdater.app.FolderPickerInstrumentedTest,com.musicupdater.app.ManagedStorageInstrumentedTest,com.musicupdater.app.StorageIntegrationTest,com.musicupdater.app.CalendarInstrumentedTest,com.musicupdater.app.SharedStorageInstrumentedTest \
   com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/storage-tests.txt
 python3 - <<'PY'
