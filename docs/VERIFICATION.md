@@ -299,9 +299,11 @@ The queued native gates require **83 applicable checks on API30** and **18 on AP
 
 ### Version 1.0.4 signed artifact
 
+The first complete CI execution, [run 46412242666](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46412242666), passed the build and both Android gates. Windows verified, installed and launched the exact permanent-signed bytes, then exposed a responsive lifecycle gap: shrinking from 800×600 to 360×640 emitted configuration changes `0x180`, while the manifest handled `0x40001ca3` and omitted `screenLayout`. Gesher relaunched the Activity; the visual fixture tried to navigate after a fixed 600 ms and failed during page recreation. The manifest now handles `screenLayout` alongside its existing resize configurations, and the fixture waits for the actual process-owned visible window, exact size and five accessible navigation controls on two successive observations. No assertion is bypassed. The signed artifact below includes that correction; final execution is tracked separately.
+
 - Package `com.musicupdater.app`, version `1.0.4`, version code `5`, non-debuggable; APK Signature Scheme v2 verified.
 - File: `releases/1.0.4/Music-Updater-1.0.4.apk`, **525,838 bytes**.
-- APK SHA-256: `7a3e8e39cff5656afd983ca9d7be6b23ef568ec7e2bf913e8d39a869e9774364`.
+- APK SHA-256: `d32e1143fd53b57717dc332a3680bcfeb2913cba968f520334e471c20818fd9c`.
 - Permanent signing certificate SHA-256: `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4`.
-- Production source fingerprint: `5e111c897ec403e3ae7f805d3a5d18593b86557a2a0f67f72ea8845247d1aa60`, 70 files, `sha256-path-nul-sha256-v1`.
+- Production source fingerprint: `65e03777f8d88bf97a20588fb71137f4969423d3cd4054a57b9c78a6aa16adce`, 70 files, `sha256-path-nul-sha256-v1`.
 - Machine-readable checks: [manifest](../releases/manifest.json) and [verification](../releases/1.0.4/verification.json). Later documentation-only edits do not alter the artifact or its production source fingerprint.

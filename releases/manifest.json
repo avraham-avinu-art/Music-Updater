@@ -5,11 +5,11 @@
   "versionCode": 5,
   "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
   "apkPath": "releases/1.0.4/Music-Updater-1.0.4.apk",
-  "apkSha256": "7a3e8e39cff5656afd983ca9d7be6b23ef568ec7e2bf913e8d39a869e9774364",
+  "apkSha256": "d32e1143fd53b57717dc332a3680bcfeb2913cba968f520334e471c20818fd9c",
   "apkSize": 525838,
   "sourceFingerprint": {
     "algorithm": "sha256-path-nul-sha256-v1",
-    "sha256": "5e111c897ec403e3ae7f805d3a5d18593b86557a2a0f67f72ea8845247d1aa60",
+    "sha256": "65e03777f8d88bf97a20588fb71137f4969423d3cd4054a57b9c78a6aa16adce",
     "fileCount": 70
   }
 }

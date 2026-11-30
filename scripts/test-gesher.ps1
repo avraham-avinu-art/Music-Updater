@@ -347,6 +347,62 @@ function Invoke-Button($Button) {
     $pattern = $Button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
     $pattern.Invoke()
 }
+function Wait-ProductionNavigation([IntPtr] $Window, [int] $ExpectedProcess, [int] $Width, [int] $Height) {
+    $labels = @(
+        (-join ([char[]](0x05e8, 0x05d0, 0x05e9, 0x05d9))),
+        (-join ([char[]](0x05d7, 0x05d9, 0x05e4, 0x05d5, 0x05e9))),
+        (-join ([char[]](0x05e1, 0x05e4, 0x05e8, 0x05d9, 0x05d9, 0x05d4))),
+        (-join ([char[]](0x05de, 0x05e7, 0x05d5, 0x05e8, 0x05d5, 0x05ea))),
+        (-join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea)))
+    )
+    $until = [DateTime]::UtcNow.AddSeconds(25)
+    $stable = 0
+    $lastIssue = 'The resized WebView has not exposed its navigation.'
+    while ([DateTime]::UtcNow -lt $until) {
+        try {
+            if (-not [MusicUpdaterSmokeWindow]::IsWindow($Window) -or
+                [MusicUpdaterSmokeWindow]::ProcessId($Window) -ne $ExpectedProcess -or
+                [MusicUpdaterSmokeWindow]::VisibleWindows() -notcontains $Window) {
+                throw 'The expected owned top-level production window is not visible.'
+            }
+            $client = [MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+            if ($client.Right - $client.Left -ne $Width -or $client.Bottom - $client.Top -ne $Height) {
+                throw 'The requested production client size is not stable.'
+            }
+            # Reacquire UIA nodes on every poll. A configuration transition can
+            # replace the WebView tree; a fixed delay admitted a blank surface
+            # in run 46412242666 immediately after its ActivityRelaunchItem.
+            $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+            $navigation = @()
+            foreach ($label in $labels) {
+                $button = Find-Button $root $label '__no_matching_id__'
+                if ($null -eq $button -or $button.Current.IsOffscreen) {
+                    throw 'One of the five real navigation controls is not visible yet.'
+                }
+                $bounds = $button.Current.BoundingRectangle
+                if ($bounds.Width -lt 43 -or $bounds.Height -lt 43 -or
+                    $bounds.Left -lt $client.Left - 1 -or $bounds.Right -gt $client.Right + 1 -or
+                    $bounds.Top -lt $client.Top - 1 -or $bounds.Bottom -gt $client.Bottom + 1 -or
+                    -not $button.Current.IsKeyboardFocusable) {
+                    throw 'A production navigation control is clipped, too small, or not keyboard-focusable.'
+                }
+                $navigation += Describe-MenuElement $button
+            }
+            $stable++
+            if ($stable -ge 2) {
+                [ordered]@{ window = $Window.ToInt64(); process = $ExpectedProcess; clientWidth = $Width; clientHeight = $Height; navigation = $navigation } |
+                    ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $evidence "production-resize-$Width.json") -Encoding UTF8
+                Passed "production_resize_${Width}px_owned_window_and_five_visible_navigation_targets_ready"
+                return
+            }
+        } catch {
+            $stable = 0
+            $lastIssue = $_.Exception.Message
+        }
+        Start-Sleep -Milliseconds 200
+    }
+    throw "The production UI did not become ready after resize to ${Width}x${Height}: $lastIssue"
+}
 function Find-SelectTrigger([IntPtr] $Window) {
     $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
     $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ComboBox)
@@ -618,12 +674,11 @@ function Test-ProductionSelectMenus([IntPtr] $Window) {
     $labels = @($dark, $dim, $light)
     $homeLabel = -join ([char[]](0x05e8, 0x05d0, 0x05e9, 0x05d9))
     $settingsLabel = -join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea))
+    $expectedProcess = [MusicUpdaterSmokeWindow]::ProcessId($Window)
     foreach ($width in @(360, 800)) {
         $height = if ($width -eq 360) { 640 } else { 600 }
         if (-not [MusicUpdaterSmokeWindow]::ResizeClient($Window, $width, $height)) { throw 'Cannot resize the actual production window.' }
-        Start-Sleep -Milliseconds 600
-        $client = [MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
-        if ($client.Right - $client.Left -ne $width -or $client.Bottom - $client.Top -ne $height) { throw 'Actual production client size did not match the requested narrow/wide case.' }
+        Wait-ProductionNavigation $Window $expectedProcess $width $height
         if ($width -eq 360) {
             # The initial captures already cover the wide layout. These two
             # checkpoints add the actual narrow Home/Settings composition
@@ -632,10 +687,11 @@ function Test-ProductionSelectMenus([IntPtr] $Window) {
             Invoke-Button (Find-Button $appRoot $homeLabel '__no_matching_id__')
             Start-Sleep -Milliseconds 250
             $null = Capture-Window $Window 'production-home-360'
-            Invoke-Button (Find-Button $appRoot $settingsLabel '__no_matching_id__')
-            Start-Sleep -Milliseconds 250
-            $null = Capture-Window $Window 'production-settings-360'
         }
+        $appRoot = [Windows.Automation.AutomationElement]::FromHandle($Window)
+        Invoke-Button (Find-Button $appRoot $settingsLabel '__no_matching_id__')
+        $null = Wait-SelectTrigger $Window
+        if ($width -eq 360) { $null = Capture-Window $Window 'production-settings-360' }
         $null = Open-SelectMenu $Window
         Check-ThemeMenu $Window 'dark' $width $labels 0
         Send-SelectKeys $Window '{END}{ENTER}'
