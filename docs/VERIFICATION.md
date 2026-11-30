@@ -1,4 +1,4 @@
-# Verification record — Music Updater
+# Verification record — מעדכן MUSIC
 
 This record distinguishes executed automated/emulator checks from external-provider and physical-device coverage. Test fixtures contain synthetic metadata and synthetic audio bytes.
 
@@ -61,18 +61,34 @@ No physical-device test or full end-to-end live music transfer from an external 
 
 An earlier GitHub Actions run was verified successful for commit `9069306`: [Android build run 46332618105](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46332618105). That run is an identified historical result; it does not by itself certify later commits containing the final regression and interface changes. The test/build results above record the 1.0.0 local integration checks. The repository's Actions page exposes the status for each subsequently pushed commit.
 
-## Version 1.0.1 — storage compatibility changes
+## Version 1.0.1 — readability, appearance, calendar and storage updates
 
 The system-picker flow now handles launch failures and validates returned tree access before changing the destination. Normal cancellation preserves the previous choice. A native dialog offers retry or the application's Music folder when selection fails; the application folder is also an explicit settings choice. Its uninstall behavior is explained before selection.
 
 The application folder uses a fixed external application-files Music directory, with an internal Music fallback when necessary. Local operations enforce canonical path boundaries, and external playback uses a restricted FileProvider with temporary read grants. Arbitrary application files and arbitrary local paths are not exposed through this mode.
 
-### Added regression coverage
+The interface now uses the display name **מעדכן MUSIC**, a music-note/down-arrow logo, plain Hebrew copy, larger text and a selectable light appearance. Android font scaling is respected. Narrow time controls stack vertically, and the fixed navigation surface is opaque.
 
-| Suite | Added cases | Coverage described by the tests |
+The Hebrew folder preview is computed by the same Android ICU formatter that names saved folders. The preview no longer asks WebView to infer a Hebrew calendar/year, and existing folder names are preserved.
+
+### Executed regression coverage
+
+| Suite | Executed result | Coverage |
 | --- | --- | --- |
-| `ManagedMusicDirectoryTest` | 7 JVM cases | Fixed-root selection, valid descendants, parent traversal, sibling-prefix collisions and file/directory/root symlink escapes. |
-| `FolderPickerInstrumentedTest` | 3 Android cases | Tree-picker intent/grant flags; missing, restricted or nonconforming launchers; rejection of invalid/read-only results while preserving existing persisted permissions. |
-| `ManagedStorageInstrumentedTest` | 4 Android cases | Application-folder writes, indexing, filename collisions, FileProvider SHA-256 readback, canceled-copy cleanup, private-path rejection and internal Music fallback when external storage is unavailable. |
+| JVM suite | **67 passed** | The previous 60 cases plus seven canonical-path cases in `ManagedMusicDirectoryTest`, including traversal, sibling-prefix collisions and file/directory/root symlink escapes. |
+| `FolderPickerInstrumentedTest` | **3 passed** | Tree-picker intent/grant flags; missing, restricted or nonconforming launchers; rejection of invalid/read-only results while preserving existing persisted permissions. |
+| `ManagedStorageInstrumentedTest` | **4 passed** | Application-folder writes, indexing, filename collisions, FileProvider SHA-256 readback, canceled-copy cleanup, private-path rejection and internal Music fallback when external storage is unavailable. |
+| `StorageIntegrationTest` | **3 passed** | Actual SAF provider writes and readback, filename collision handling, cancellation and calendar folders. A real selected SAF grant was present. |
+| `CalendarInstrumentedTest` | **8 passed** | August/November 2026, exact year transition, leap/common-year month names, device/fixed-offset timezone behavior, locale independence, preview/save equality and unknown dates. |
+| Android instrumentation total | **18 passed on Android 9 / API 28** | The ten picker/storage checks completed in 4.84 seconds; the eight ICU checks completed in 0.924 seconds. |
+| Debug and release build/lint | **Passed, zero lint errors** | Both installable variants and the test APK were assembled. Release uses the original signing certificate. |
 
-These entries describe the new test cases, not completed execution results. The 1.0.1 build, instrumentation and emulator compatibility results are pending integration verification. The 1.0.0 execution record above must not be used as evidence that the new version passed those checks.
+### Executed native compatibility checks
+
+- The original missing-picker failure was reproduced by disabling DocumentsUI in the emulator. The old release showed an error with no alternative destination.
+- A signed upgrade from 1.0.0 to 1.0.1 succeeded, with the settings file byte-for-byte unchanged immediately after installation.
+- With DocumentsUI disabled, the new native dialog offered application-folder selection, retry and cancel. Cancel preserved every setting. Acceptance created the managed Music folder, preserved unrelated settings and survived force-stop/relaunch.
+- After DocumentsUI was restored, the regular picker opened again. Cancel preserved the prior destination; selection saved a persisted SAF tree grant. The SAF integration tests then ran against that grant.
+- The exact Android app label and new launcher icon were checked. At 360dp and font scale 1.3, readable text and real scrolling were verified. The initial home action was moved above the fold by removing a redundant subtitle; time fields were stacked after an actual AM/PM clipping issue was found.
+
+Final light-theme persistence and calendar-preview visual checks are being recorded separately after the signed build. Physical-device and external live-music transfer limitations from the earlier record remain unchanged.

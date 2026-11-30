@@ -2,6 +2,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const defaults = {
+    theme: "dark",
     autoEnabled: false,
     wifiOnly: true,
     chargingOnly: false,
@@ -31,6 +32,7 @@
     songs: [],
     history: [],
     sources: [],
+    folderExamples: {},
   };
   let activeTab = "home",
     filter = "all",
@@ -576,26 +578,22 @@
   }
   function folderExample() {
     const mode = $("folderMode").value;
-    let text = "המוזיקה שלי / ";
-    const now = new Date();
-    if (mode === "none") text += "שם השיר.mp3";
-    else if (mode === "hebrew") {
-      try {
-        const label = new Intl.DateTimeFormat("he-IL-u-ca-hebrew", {
-          month: "long",
-          year: "numeric",
-        }).format(now);
-        text += label + " / שם השיר.mp3";
-      } catch (_) {
-        text += "חודש עברי / שם השיר.mp3";
-      }
-    } else
-      text +=
-        now.getFullYear() +
-        "-" +
-        String(now.getMonth() + 1).padStart(2, "0") +
-        " / שם השיר.mp3";
+    const label = state.folderExamples && state.folderExamples[mode];
+    let text = "שם תיקיית החודש יופיע כשהנתונים ייטענו.";
+    if (mode === "none") text = "המוזיקה שלי / שם השיר.mp3";
+    else if (typeof label === "string" && label.trim())
+      text = "המוזיקה שלי / " + label + " / שם השיר.mp3";
     $("folder-example").querySelector("span").textContent = text;
+  }
+  function applyTheme(value) {
+    const theme = value === "light" ? "light" : "dark";
+    const previous = document.documentElement.getAttribute("data-theme");
+    document.documentElement.setAttribute("data-theme", theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta)
+      meta.setAttribute("content", theme === "light" ? "#f5f6fa" : "#0b1017");
+    if (previous !== theme && nativeAvailable())
+      command("previewTheme", { theme: theme });
   }
   function highlightQuota() {
     const value = Number($("dailyLimitMb").value);
@@ -616,6 +614,7 @@
     updateDateMode();
     highlightQuota();
     folderExample();
+    applyTheme($("theme").value);
     hydrated = true;
   }
   function markDirty(value) {
@@ -664,6 +663,10 @@
       }
     }
     if (!hydrated || !dirty) hydrateSettings();
+    else {
+      folderExample();
+      applyTheme($("theme").value);
+    }
     renderSummary();
     renderSources();
     if (activeTab === "home") renderCatalog();
@@ -878,6 +881,7 @@
     input.addEventListener("change", () => {
       markDirty(true);
       if (input.id === "folderMode") folderExample();
+      if (input.id === "theme") applyTheme(input.value);
     });
   });
   $("catalog-search").addEventListener("input", () => {

@@ -13,6 +13,7 @@ public final class AppSettings {
     public boolean sourceNigun = true, sourceNews = true, sourceBot = true;
     public boolean driveEnabled = false, driveRecursive = false, includeUndated = false;
     public String windowStart = "01:00", windowEnd = "07:00", dateMode = "recent", folderMode = "gregorian";
+    public String theme = "dark";
     public String dateFrom = LocalDate.now().minusDays(29).toString(), dateTo = LocalDate.now().toString();
     public String treeUri = "", treeName = "", driveFolderUrl = "", driveApiKey = "";
     public int dailyLimitMb = 500, lookbackDays = 30;
@@ -33,6 +34,7 @@ public final class AppSettings {
         driveRecursive = j.optBoolean("driveRecursive", driveRecursive); includeUndated = j.optBoolean("includeUndated", includeUndated);
         windowStart = j.optString("windowStart", windowStart).trim(); windowEnd = j.optString("windowEnd", windowEnd).trim();
         dateMode = j.optString("dateMode", dateMode); folderMode = j.optString("folderMode", folderMode);
+        theme = j.optString("theme", theme);
         dateFrom = j.optString("dateFrom", dateFrom); dateTo = j.optString("dateTo", dateTo);
         dailyLimitMb = j.optInt("dailyLimitMb", dailyLimitMb); lookbackDays = j.optInt("lookbackDays", lookbackDays);
         driveFolderUrl = j.optString("driveFolderUrl", driveFolderUrl).trim(); driveApiKey = j.optString("driveApiKey", driveApiKey).trim();
@@ -46,6 +48,7 @@ public final class AppSettings {
         if (lookbackDays < 1 || lookbackDays > 36500) throw new IllegalArgumentException("אפשר לבחור בין יום אחד ל־36,500 ימים אחורה");
         if (!Arrays.asList("recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
         if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new IllegalArgumentException("צריך לבחור איך לסדר את התיקיות");
+        if (!Arrays.asList("dark", "light").contains(theme)) throw new IllegalArgumentException("צריך לבחור תצוגה כהה או בהירה");
         if ("range".equals(dateMode)) {
             try {
                 if (LocalDate.parse(dateFrom).isAfter(LocalDate.parse(dateTo))) throw new IllegalArgumentException();
@@ -69,6 +72,7 @@ public final class AppSettings {
                     .put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
                     .put("windowStart", windowStart).put("windowEnd", windowEnd).put("dateMode", dateMode)
                     .put("dateFrom", dateFrom).put("dateTo", dateTo).put("folderMode", folderMode)
+                    .put("theme", theme)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey);
         } catch (Exception impossible) { throw new IllegalStateException(impossible); }

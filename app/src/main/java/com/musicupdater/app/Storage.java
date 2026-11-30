@@ -110,16 +110,30 @@ public final class Storage {
         return (mime != null && mime.startsWith("audio/")) || name.toLowerCase(Locale.ROOT).matches(".*\\.(mp3|m4a|aac|flac|ogg|opus|wav)$");
     }
     public String monthFolder(long date) {
-        if ("none".equals(settings.folderMode)) return "";
+        return monthFolder(settings.folderMode, date, ZoneId.systemDefault());
+    }
+    /** UI examples and saved files share this formatter, including its existing folder names. */
+    static String monthFolder(String mode, long date, ZoneId zone) {
+        if ("none".equals(mode)) return "";
         if (date <= 0) return "ללא תאריך";
-        if ("hebrew".equals(settings.folderMode)) {
-            android.icu.util.HebrewCalendar cal = new android.icu.util.HebrewCalendar(); cal.setTimeInMillis(date);
+        if ("hebrew".equals(mode)) {
+            // java.util normalizes fixed offsets to an ICU-supported ID, e.g. GMT+03:00.
+            android.icu.util.TimeZone calendarZone = android.icu.util.TimeZone.getTimeZone(java.util.TimeZone.getTimeZone(zone).getID());
+            android.icu.util.HebrewCalendar cal = new android.icu.util.HebrewCalendar(calendarZone, Locale.ROOT);
+            cal.setTimeInMillis(date);
             int year = cal.get(android.icu.util.Calendar.YEAR), month = cal.get(android.icu.util.Calendar.MONTH);
             String[] names = {"תשרי","חשוון","כסלו","טבת","שבט","אדר א","אדר","ניסן","אייר","סיוון","תמוז","אב","אלול"};
             if (month == 6 && isHebrewLeapYear(year)) names[6] = "אדר ב";
             return String.format(Locale.ROOT, "%04d-%02d %s", year, month + 1, names[month]);
         }
-        return CoreRules.gregorianMonth(date, ZoneId.systemDefault());
+        return CoreRules.gregorianMonth(date, zone);
+    }
+    static JSONObject folderExamples(long date, ZoneId zone) {
+        JSONObject examples = new JSONObject();
+        try {
+            for (String mode : new String[]{"none", "gregorian", "hebrew"}) examples.put(mode, monthFolder(mode, date, zone));
+        } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
+        return examples;
     }
     static boolean isHebrewLeapYear(int year) { return ((7 * year + 1) % 19) < 7; }
     public String save(File source, Song song, AudioHasher.Hashes hashes, BooleanSupplier cancelled) throws Exception {

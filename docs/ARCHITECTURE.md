@@ -1,4 +1,4 @@
-# Music Updater architecture
+# Architecture — מעדכן MUSIC
 
 The Android application combines a packaged interface, native source adapters, WorkManager jobs, SQLite state and two supported storage modes. This document describes their implemented behavior and trust boundaries.
 
@@ -137,6 +137,12 @@ Cleanup only removes incomplete documents recorded as created by this applicatio
 ## UI and security boundaries
 
 The interface is packaged locally, with Hebrew RTL layout, and served through `https://music-updater.local` by the activity's asset interceptor. Only `index.html`, `style.css` and `app.js` are served. All other WebView requests are blocked. File/content access, universal file URL access and mixed content are disabled. The native command bridge has an explicit command switch and a payload-size limit.
+
+The display name is **מעדכן MUSIC**. The interface uses a minimum explicit text size of 16 CSS pixels, larger controls and labels, and WebView text zoom derived from Android's font-scale preference. Narrow layouts stack the time/date fields instead of truncating their values. The navigation background is opaque so older WebViews do not show page text through the navigation labels.
+
+The validated `theme` setting is `dark` or `light`, with dark as the default for existing installations. Selecting a theme previews it immediately; saving settings persists the choice. The `previewTheme` command changes native system-bar colors, icon brightness and dialog appearance without recreating the activity or saving unrelated draft fields. Initial hydration and restoration synchronize native and web colors only when the applied theme changes.
+
+Folder examples come from the native `folderExamples` snapshot map. Both the preview and file saving call `Storage.monthFolder` with the same device timezone and Android ICU calendar implementation. The UI does not use WebView's `Intl` calendar support to infer a year; it displays a placeholder until native values arrive. Existing numeric-year folder names stay unchanged.
 
 Destination changes pass through native selection flows: the system picker grants a chosen SAF tree, while the explicit application-folder choice selects a fixed validated Music root. A JavaScript settings payload cannot replace `treeUri` or `treeName`, and the application-folder command does not accept a path. Download addresses and Drive resource keys are removed from song-list snapshots before display.
 

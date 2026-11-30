@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -555,6 +555,21 @@
             <span class="heading-icon"
               ><svg><use href="#i-settings"></use></svg
             ></span>
+          </div>
+          <div class="settings-card theme-card">
+            <div class="field">
+              <label for="theme">תצוגה</label>
+              <div class="select-wrap">
+                <select id="theme" data-setting="theme">
+                  <option value="dark">כהה</option>
+                  <option value="light">בהירה</option>
+                </select>
+                <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+              </div>
+              <p class="field-help">
+                התצוגה משתנה מיד. לחצו על ״שמירת ההגדרות״ כדי לשמור.
+              </p>
+            </div>
           </div>
           <p class="section-kicker">עדכון אוטומטי וחיבור לרשת</p>
           <div class="settings-card">

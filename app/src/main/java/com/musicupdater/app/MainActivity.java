@@ -37,9 +37,10 @@ public final class MainActivity extends Activity {
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
     @Override protected void onCreate(Bundle state) {
+        AppSettings appearance = AppSettings.load(this);
+        setTheme("light".equals(appearance.theme) ? R.style.AppThemeLight : R.style.AppTheme);
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(11, 16, 23)); getWindow().setNavigationBarColor(Color.rgb(11, 16, 23));
-        web = new WebView(this); web.setBackgroundColor(Color.rgb(11, 16, 23));
+        web = new WebView(this); applyNativeTheme(appearance.theme);
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -74,6 +75,18 @@ public final class MainActivity extends Activity {
         });
         setContentView(web); web.loadUrl(ORIGIN + "/index.html");
     }
+    private void applyNativeTheme(String theme) {
+        boolean light = "light".equals(theme);
+        setTheme(light ? R.style.AppThemeLight : R.style.AppTheme);
+        int background = Color.parseColor(light ? "#F5F6FA" : "#0B1017");
+        getWindow().setStatusBarColor(background); getWindow().setNavigationBarColor(background);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));
+        if (web != null) web.setBackgroundColor(background);
+        int lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        decor.setSystemUiVisibility(light ? flags | lightBars : flags & ~lightBars);
+    }
     @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); publish(); } }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
@@ -102,6 +115,7 @@ public final class MainActivity extends Activity {
             JSONObject sync = new JSONObject(store.readState("sync", "{}"));
             sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")));
             out.put("settings", settings.toJson()).put("sync", sync)
+                    .put("folderExamples", Storage.folderExamples(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
                     .put("stats", new JSONObject().put("todayBytes", store.todayBytes()).put("dailyLimitBytes", settings.limitBytes())
                             .put("downloadedCount", store.count("downloaded") + store.count("existing")).put("duplicateCount", store.count("duplicate")))
                     .put("songs", store.songList(false, settings)).put("history", store.songList(true, settings))
@@ -128,10 +142,16 @@ public final class MainActivity extends Activity {
                 // Folder capabilities can only come from the system picker, never from text fields.
                 payload.remove("treeUri"); payload.remove("treeName");
                 settings.apply(payload); settings.save(this);
+                runOnUiThread(() -> applyNativeTheme(settings.theme));
                 if (!oldDriveFolder.equals(settings.driveFolderUrl) || oldRecursive != settings.driveRecursive) store.invalidateDriveCatalog();
                 Scheduler.stop(this); Scheduler.configure(this); publish(); message("ההגדרות נשמרו", false); break;
             }
             case "pickFolder": runOnUiThread(this::pickFolder); break;
+            case "previewTheme": {
+                String theme = payload.optString("theme");
+                if (!theme.equals("dark") && !theme.equals("light")) throw new IllegalArgumentException("צריך לבחור תצוגה כהה או בהירה");
+                runOnUiThread(() -> applyNativeTheme(theme)); break;
+            }
             case "useAppFolder": runOnUiThread(() -> showManagedFolderChoice(false)); break;
             case "refresh": enqueue("refresh", ""); break;
             case "sync": enqueue("sync", ""); break;
