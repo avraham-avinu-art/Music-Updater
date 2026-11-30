@@ -104,7 +104,6 @@ svg {
   min-height: 100dvh;
   margin: 0 auto;
   padding: 0 22px calc(var(--nav-height) + 26px);
-  padding: 0 22px calc(var(--nav-height) + 26px + env(safe-area-inset-bottom));
   position: relative;
 }
 .topbar {
@@ -831,12 +830,10 @@ input[type="search"]::-webkit-search-cancel-button {
   width: 100%;
   max-width: 680px;
   height: var(--nav-height);
-  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   align-items: start;
   padding: 9px 12px 8px;
-  padding: 9px 12px calc(8px + env(safe-area-inset-bottom));
   background: rgba(16, 23, 33, 0.9608);
   border-top: 1px solid #25303e;
   z-index: 20;
@@ -1477,7 +1474,6 @@ input[type="number"] {
 .toast {
   position: fixed;
   bottom: calc(var(--nav-height) + 14px);
-  bottom: calc(var(--nav-height) + 14px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 36px);
@@ -1925,5 +1921,22 @@ input[type="number"] {
   .no-flex-gap .song-row > * + *,
   .no-flex-gap .source-top > * + * {
     margin-right: 9px;
+  }
+}
+
+/* Gate env() itself: var() can defer an unsupported env() until computed-value time,
+   which would invalidate even an earlier same-property fallback on old WebView. */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .app-shell {
+    padding-bottom: calc(
+      var(--nav-height) + 26px + env(safe-area-inset-bottom)
+    );
+  }
+  .bottom-nav {
+    height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .toast {
+    bottom: calc(var(--nav-height) + 14px + env(safe-area-inset-bottom));
   }
 }

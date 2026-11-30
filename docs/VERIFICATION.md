@@ -1,0 +1,58 @@
+# Verification record — Music Updater 1.0.0
+
+This record distinguishes executed automated/emulator checks from external-provider and physical-device coverage. Test fixtures contain synthetic metadata and synthetic audio bytes.
+
+## Automated results
+
+| Suite or build step | Executed result | Coverage |
+| --- | --- | --- |
+| `CoreRulesTest` | 14 passed | Time windows, dates, canonical identities and safe filenames. |
+| `AudioHasherTest` | 15 passed | Exact file identity, MP3 identity across supported tag changes, format detection and malformed input. |
+| `SourceRepositoryTest` | 13 passed | Scoped HTML parsing, multi-track posts, unknown dates, Drive revisions/resource keys and public listing decoding. |
+| `NetClientTest` | 18 passed | Response-byte reservations/refunds, EOF and failed reads, hard quotas, truncation/size bounds, redirects, credential removal and cancellation. |
+| **JVM total** | **60 passed** | Real production methods with deterministic fixtures; HTTPS transport tests use in-memory connections without network access. |
+| `StoreInstrumentedTest` | 13 passed on Android 9 / API 28 | Real SQLite transactions, concurrent quota reservation, persistence, refunds, Drive revisions, active catalogs, stale identities and filtering. |
+| `StorageIntegrationTest` | 3 passed on Android 9 / API 28 | Real SAF writes, collision handling, SHA-256 readback, cancellation cleanup and Hebrew leap-month folders. |
+| **Android instrumentation total** | **16 passed** | Android emulator with the platform document provider; these are not mocked storage APIs. |
+| `lintDebug` / `assembleDebug` | Passed; zero lint errors | Development build. |
+| `lintRelease` / `assembleRelease` | Passed; zero lint errors | Release build. |
+
+The SQLite concurrency case uses eight threads competing for a shared quota. Network tests verify that cancellation can disconnect a request waiting for headers, using bounded latches rather than real network timeouts.
+
+## Native application checks
+
+The debug APK was installed and launched in an Android 9 / API 28 emulator. The following interactions were exercised:
+
+- The packaged Hebrew interface rendered in the device WebView.
+- Android's system picker selected a destination and granted persisted read/write access.
+- Saved settings survived force-stop and reopening.
+- A WorkManager indexing operation processed two synthetic MP3 files in the selected directory.
+- The actual Chromium 66 WebView revealed a layout gutter problem; the stylesheet was corrected for that environment.
+
+The final signed release APK was also installed cleanly on the same emulator and launched successfully without a recorded application crash. A physical tap on the main update action opened Android's native folder picker, confirming that the R8-optimized JavaScript/native command bridge remained functional. The delivered APK is version 1.0.0, requires Android 8.0 / API 26 or later, and targets API 35. APK Signature Scheme v2 verification passed with a dedicated RSA-3072 signing key. The APK SHA-256 is `4ca32e66b32f4ab45b951ae8e9254bc64c673a5f92ba12b57934bd3f70385d7a`.
+
+The SAF suite writes to the real ExternalStorageProvider and reads saved bytes back for a SHA-256 comparison. It also confirms that different contents requesting the same filename do not overwrite the first file, that a canceled copy cleans up its temporary document, and that Hebrew leap-month grouping distinguishes the two Adar months.
+
+### Storage issue found and fixed
+
+On the tested provider, `renameTo()` could move a document successfully and then report failure while looking up its old document ID. The application now looks for the expected final-name document only if the original document no longer exists. Recovery requires both the expected length and the exact full-file SHA-256. This avoids accepting a different pre-existing file as a completed download.
+
+## Source integration evidence and limits
+
+Host-side live structural probes successfully parsed the built-in HTML/JSON catalogs and publicly accessible Drive folder data. They checked item/schema/date availability without importing live song text into fixtures. These probes verify discovery/parsing, not the complete Android download pipeline.
+
+The current implementation retains these explicit boundaries:
+
+- Nigun historical coverage can be partial when the source exposes only its latest page. Blog archives are traversed with a page bound.
+- Bot items generally lack publication dates and remain excluded from bulk downloads unless the user enables undated items.
+- Drive date filtering uses modification time, with creation time as fallback; these are not music release dates.
+- Public Drive HTML can provide an incomplete listing. The optional API-key path supports official pagination for public content. Private Google-account OAuth access is not implemented.
+- Duplicate prevention compares exact file/audio content. MP3 metadata changes are handled where supported; reencoding, trimming or audio edits are not perceptually matched.
+- The byte budget includes catalog and audio response bodies and excludes HTTP/TLS/network-stack overhead.
+- WorkManager scheduling is deferrable and constrained by Android. Emulator checks do not establish exact execution minutes or continuous background operation across every manufacturer.
+
+No physical-device test or full end-to-end live music transfer from an external provider to Android storage is claimed here. Source accessibility, provider download quotas, removable-card behavior on other devices and manufacturer battery restrictions remain environment-dependent.
+
+## CI reference
+
+An earlier GitHub Actions run was verified successful for commit `9069306`: [Android build run 46332618105](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46332618105). That run is an identified historical result; it does not by itself certify later commits containing the final regression and interface changes. The test/build results above record the current local integration checks. The repository's Actions page exposes the status for each subsequently pushed commit.

@@ -104,6 +104,7 @@ public final class SyncWorker extends Worker {
                     check(); state("checking", "בודק את תוכן הקובץ לפני השמירה", 100, true);
                     AudioHasher.Hashes hashes = AudioHasher.hash(file, this::cancelled);
                     validateAudio(file);
+                    song.mime = hashes.mime; song.size = hashes.size;
                     if (!song.md5.isEmpty() && !song.md5.equalsIgnoreCase(hashes.md5)) throw new java.io.IOException("בדיקת שלמות הקובץ נכשלה. יש לרענן את המקור ולנסות שוב");
                     String duplicate = store.duplicateUri(hashes);
                     while (!duplicate.isEmpty() && !storage.exists(duplicate)) { store.forgetUnavailableFile(duplicate); duplicate = store.duplicateUri(hashes); }

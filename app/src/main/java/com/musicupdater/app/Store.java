@@ -161,6 +161,7 @@ public final class Store extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
             ContentValues v = new ContentValues(); v.put("status", duplicate ? "duplicate" : "downloaded"); v.put("local_uri", uri); v.put("error", ""); v.put("downloaded_at", System.currentTimeMillis());
+            v.put("json", song.toJson().toString());
             db.update("songs", v, "id=?", new String[]{song.id});
             for (String identity : new String[]{"id:" + song.id, remoteIdentity(song)}) {
                 ContentValues i = new ContentValues(); i.put("identity", identity); i.put("song_id", song.id); i.put("uri", uri);

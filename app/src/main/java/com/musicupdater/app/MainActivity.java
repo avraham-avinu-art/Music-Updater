@@ -141,7 +141,8 @@ public final class MainActivity extends Activity {
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);
                 if (uri.isEmpty() || !new Storage(this, store, AppSettings.load(this)).exists(uri)) throw new IllegalArgumentException("הקובץ אינו זמין בתיקייה. ייתכן שהועבר או נמחק");
-                String mime = song == null ? "audio/*" : song.mime;
+                String resolvedMime = getContentResolver().getType(Uri.parse(uri));
+                String mime = resolvedMime != null && resolvedMime.startsWith("audio/") ? resolvedMime : song == null ? "audio/*" : song.mime;
                 runOnUiThread(() -> {
                     try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
                     catch (ActivityNotFoundException e) { message("לא נמצאה אפליקציה לפתיחת קובץ שמע במכשיר", true); }

@@ -1,0 +1,402 @@
+package com.musicupdater.app;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLConnection;
+import java.net.URLStreamHandler;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.junit.Assert.*;
+
+/** Exercises production transport paths without sockets, certificates, remote services or music. */
+public class NetClientTest {
+    private static final Map<String, FakeConnection> ROUTES = new ConcurrentHashMap<>();
+    private static final List<String> OPENED = new CopyOnWriteArrayList<>();
+
+    @BeforeClass public static void installInMemoryHttpsHandler() {
+        // One factory per test-worker JVM. Other transport tests only inspect URL values.
+        // Unknown HTTPS routes fail closed instead of falling through to a real network.
+        URL.setURLStreamHandlerFactory(protocol -> "https".equals(protocol) ? new URLStreamHandler() {
+            @Override protected int getDefaultPort() { return 443; }
+            @Override protected URLConnection openConnection(URL url) throws IOException {
+                FakeConnection connection = ROUTES.get(url.toExternalForm());
+                if (connection == null) throw new IOException("Unregistered in-memory HTTPS test route");
+                OPENED.add(url.toExternalForm());
+                return connection;
+            }
+        } : null);
+    }
+
+    @Before public void before() {
+        NetClient.cancelActive();
+        NetClient.setBudget(null);
+        ROUTES.clear(); OPENED.clear();
+    }
+
+    @After public void after() {
+        NetClient.cancelActive();
+        NetClient.setBudget(null);
+        ROUTES.clear(); OPENED.clear();
+    }
+
+    @Test public void knownLengthChargesOnlyReceivedBytesAndNeedsNoEofReservation() throws Exception {
+        FakeConnection connection = response("https://example.test/catalog", "abcdefg", 7);
+        connection.body.chunkSize = 3;
+        RecordingBudget budget = budget(7);
+
+        assertEquals("abcdefg", get(connection, 100));
+        assertEquals(7, budget.used);
+        assertEquals(List.of(7, 4, 1), budget.requested);
+        assertEquals(List.of(4, 1, 0), budget.refunds);
+        assertEquals(3, connection.body.readCalls);
+        assertEquals(0, connection.body.eofReads);
+        assertTrue(connection.body.closed);
+        assertTrue(connection.disconnected);
+    }
+
+    @Test public void unknownLengthRefundsUnusedReadAndEntireEofReservation() throws Exception {
+        FakeConnection connection = response("https://example.test/unknown", "catalog", -1);
+        RecordingBudget budget = budget(40_000);
+
+        assertEquals("catalog", get(connection, 100));
+        assertEquals(7, connection.body.bytesRead);
+        assertEquals(7, budget.used);
+        assertEquals(List.of(16_384, 16_384), budget.reserved);
+        assertEquals(List.of(16_377, 16_384), budget.refunds);
+        assertEquals(1, connection.body.eofReads);
+    }
+
+    @Test public void failedReadRetainsConservativeOutstandingReservation() throws Exception {
+        FakeConnection connection = response("https://example.test/failing", "abcdefghij", -1);
+        connection.body.chunkSize = 3;
+        connection.body.failAfter = 3;
+        RecordingBudget budget = budget(40_000);
+
+        IOException failure = assertThrows(IOException.class, () -> get(connection, 100));
+        assertEquals("Synthetic read failure", failure.getMessage());
+        assertEquals(3, connection.body.bytesRead);
+        assertEquals(3 + 16_384, budget.used);
+        assertEquals(List.of(16_381), budget.refunds);
+        assertTrue(connection.body.closed);
+        assertTrue(connection.disconnected);
+    }
+
+    @Test public void unknownLengthCannotReadBeyondRemainingBudget() throws Exception {
+        FakeConnection connection = response("https://example.test/large", "x".repeat(30_000), -1);
+        RecordingBudget budget = budget(20_000);
+
+        IOException failure = assertThrows(IOException.class, () -> get(connection, 40_000));
+        assertTrue(failure.getMessage().contains("המכסה"));
+        assertEquals(20_000, connection.body.bytesRead);
+        assertEquals(20_000, budget.used);
+        assertEquals(List.of(16_384, 3_616, 0), budget.reserved);
+        assertEquals(2, connection.body.readCalls);
+        assertTrue(connection.disconnected);
+    }
+
+    @Test public void exhaustedBudgetDoesNotReadAnyResponseBody() throws Exception {
+        FakeConnection connection = response("https://example.test/no-budget", "payload", -1);
+        RecordingBudget budget = budget(0);
+
+        assertThrows(IOException.class, () -> get(connection, 100));
+        assertEquals(0, connection.body.bytesRead);
+        assertEquals(0, connection.body.readCalls);
+        assertEquals(0, budget.used);
+    }
+
+    @Test public void emptyKnownLengthResponseDoesNotConsumeBudget() throws Exception {
+        FakeConnection connection = response("https://example.test/empty", "", 0);
+        RecordingBudget budget = budget(0);
+
+        assertEquals("", get(connection, 100));
+        assertTrue(budget.reserved.isEmpty());
+        assertEquals(0, connection.body.readCalls);
+        assertTrue(connection.disconnected);
+    }
+
+    @Test public void truncatedKnownLengthIsRejectedAndOnlyReceivedBytesRemainCharged() throws Exception {
+        FakeConnection connection = response("https://example.test/truncated", "abc", 8);
+        RecordingBudget budget = budget(100);
+
+        IOException failure = assertThrows(IOException.class, () -> get(connection, 100));
+        assertEquals("Incomplete catalog response", failure.getMessage());
+        assertEquals(3, budget.used);
+        assertEquals(List.of(8, 5), budget.reserved);
+        assertEquals(List.of(5, 5), budget.refunds);
+        assertEquals(1, connection.body.eofReads);
+        assertTrue(connection.disconnected);
+    }
+
+    @Test public void declaredResponseAboveParserLimitIsRejectedBeforeReading() throws Exception {
+        FakeConnection connection = response("https://example.test/declared-large", "0123456789", 10);
+        RecordingBudget budget = budget(100);
+
+        IOException failure = assertThrows(IOException.class, () -> get(connection, 5));
+        assertEquals("Response exceeds catalog limit", failure.getMessage());
+        assertFalse(connection.inputOpened);
+        assertEquals(0, budget.used);
+        assertTrue(connection.disconnected);
+    }
+
+    @Test public void unknownLengthAboveParserLimitIsRejectedAndReceivedBytesAreCharged() throws Exception {
+        FakeConnection connection = response("https://example.test/stream-large", "0123456789", -1);
+        connection.body.chunkSize = 4;
+        RecordingBudget budget = budget(100);
+
+        IOException failure = assertThrows(IOException.class, () -> get(connection, 5));
+        assertEquals("Response exceeds catalog limit", failure.getMessage());
+        assertEquals(8, connection.body.bytesRead);
+        assertEquals(8, budget.used);
+        assertTrue(connection.body.closed);
+    }
+
+    @Test public void httpFailureDoesNotParseOrChargeAnErrorPage() throws Exception {
+        FakeConnection connection = response("https://example.test/forbidden", "error page", 10);
+        connection.status = 403;
+        RecordingBudget budget = budget(100);
+
+        NetClient.HttpFailure failure = assertThrows(NetClient.HttpFailure.class, () -> get(connection, 100));
+        assertEquals(403, failure.status);
+        assertEquals("HTTP 403", failure.getMessage());
+        assertFalse(connection.inputOpened);
+        assertEquals(0, budget.used);
+        assertTrue(connection.disconnected);
+    }
+
+    @Test public void redirectKeepsCredentialsOnSameOriginAndStripsThemOnDifferentOrigin() throws Exception {
+        FakeConnection first = redirect("https://example.test/first", "/second");
+        FakeConnection second = redirect("https://example.test/second", "https://other.test/file");
+        FakeConnection third = response("https://other.test/file", "ok", 2);
+        Map<String, String> headers = new HashMap<>();
+        headers.put("X-Goog-Api-Key", "synthetic-key");
+        headers.put("aUtHoRiZaTiOn", "Bearer synthetic-token");
+        headers.put("Cookie", "synthetic-cookie");
+        headers.put("X-Goog-Drive-Resource-Keys", "synthetic-id/synthetic-resource");
+        headers.put("Range", "bytes=0-");
+
+        assertEquals("ok", NetClient.getText(first.getURL().toString(), headers, 100, () -> false));
+        for (FakeConnection connection : List.of(first, second)) {
+            assertEquals("synthetic-key", connection.header("x-goog-api-key"));
+            assertEquals("Bearer synthetic-token", connection.header("authorization"));
+            assertEquals("synthetic-cookie", connection.header("cookie"));
+            assertEquals("synthetic-id/synthetic-resource", connection.header("x-goog-drive-resource-keys"));
+        }
+        assertNull(third.header("X-Goog-Api-Key"));
+        assertNull(third.header("Authorization"));
+        assertNull(third.header("Cookie"));
+        assertNull(third.header("X-Goog-Drive-Resource-Keys"));
+        assertEquals("bytes=0-", third.header("Range"));
+        assertEquals("synthetic-key", headers.get("X-Goog-Api-Key"));
+        assertEquals(3, OPENED.size());
+        assertTrue(first.disconnected && second.disconnected && third.disconnected);
+    }
+
+    @Test public void equivalentExplicitHttpsPortRetainsCredentials() throws Exception {
+        FakeConnection first = redirect("https://example.test/start", "https://example.test:443/final");
+        FakeConnection last = response("https://example.test:443/final", "ok", 2);
+
+        assertEquals("ok", NetClient.getText(first.getURL().toString(),
+                Map.of("X-Goog-Api-Key", "synthetic-key"), 100, () -> false));
+        assertEquals("synthetic-key", last.header("X-Goog-Api-Key"));
+    }
+
+    @Test public void redirectDowngradeIsRejectedBeforeOpeningTheTarget() throws Exception {
+        FakeConnection first = redirect("https://example.test/secure", "http://example.test/plain");
+
+        IOException failure = assertThrows(IOException.class, () -> get(first, 100));
+        assertEquals("Only public HTTPS addresses are supported", failure.getMessage());
+        assertEquals(List.of("https://example.test/secure"), OPENED);
+        assertTrue(first.disconnected);
+    }
+
+    @Test public void redirectChainIsBounded() throws Exception {
+        for (int index = 0; index < 10; index++) redirect("https://example.test/hop/" + index, "/hop/" + (index + 1));
+
+        IOException failure = assertThrows(IOException.class, () -> NetClient.getText(
+                "https://example.test/hop/0", Collections.emptyMap(), 100, () -> false));
+        assertEquals("Too many or invalid redirects", failure.getMessage());
+        assertEquals(9, OPENED.size());
+        assertFalse(OPENED.contains("https://example.test/hop/9"));
+        for (String address : OPENED) assertTrue(ROUTES.get(address).disconnected);
+    }
+
+    @Test public void cancellationBetweenRedirectHopsNeverOpensSecondConnection() throws Exception {
+        AtomicBoolean cancelled = new AtomicBoolean();
+        FakeConnection first = redirect("https://example.test/before-cancel", "/after-cancel");
+        first.onHeaders = () -> cancelled.set(true);
+        FakeConnection second = response("https://example.test/after-cancel", "not read", 8);
+
+        assertThrows(InterruptedIOException.class, () -> NetClient.getText(first.getURL().toString(),
+                Collections.emptyMap(), 100, cancelled::get));
+        assertEquals(1, OPENED.size());
+        assertTrue(first.disconnected);
+        assertFalse(second.inputOpened);
+    }
+
+    @Test public void cancellationBetweenBodyReadsDoesNotReserveAnotherBlock() throws Exception {
+        AtomicBoolean cancelled = new AtomicBoolean();
+        FakeConnection connection = response("https://example.test/cancel-body", "abcdef", -1);
+        connection.body.chunkSize = 3;
+        connection.body.afterRead = () -> cancelled.set(true);
+        RecordingBudget budget = budget(100);
+
+        assertThrows(InterruptedIOException.class, () -> NetClient.getText(connection.getURL().toString(),
+                Collections.emptyMap(), 100, cancelled::get));
+        assertEquals(3, connection.body.bytesRead);
+        assertEquals(3, budget.used);
+        assertEquals(1, budget.reserved.size());
+        assertTrue(connection.body.closed);
+        assertTrue(connection.disconnected);
+    }
+
+    @Test public void cancellationBeforeStartDoesNotOpenConnection() throws Exception {
+        FakeConnection connection = response("https://example.test/already-cancelled", "unused", 6);
+
+        assertThrows(InterruptedIOException.class, () -> NetClient.getText(connection.getURL().toString(),
+                Collections.emptyMap(), 100, () -> true));
+        assertTrue(OPENED.isEmpty());
+        assertFalse(connection.inputOpened);
+    }
+
+    @Test public void cancelActiveAbortsConnectionBlockedWaitingForHeaders() throws Exception {
+        FakeConnection connection = response("https://example.test/blocked-headers", "unused", 6);
+        connection.headersEntered = new CountDownLatch(1);
+        connection.headersReleased = new CountDownLatch(1);
+        FutureTask<HttpURLConnection> task = new FutureTask<>(() -> NetClient.open(
+                connection.getURL().toString(), Collections.emptyMap(), () -> false));
+        Thread thread = new Thread(task, "fake-https-header-wait"); thread.setDaemon(true); thread.start();
+        try {
+            assertTrue("Request did not enter the bounded header wait", connection.headersEntered.await(2, TimeUnit.SECONDS));
+            NetClient.cancelActive();
+            ExecutionException failure = assertThrows(ExecutionException.class, () -> task.get(2, TimeUnit.SECONDS));
+            assertTrue(failure.getCause() instanceof IOException);
+            assertTrue(connection.disconnected);
+            assertFalse(connection.inputOpened);
+        } finally {
+            connection.headersReleased.countDown();
+            thread.interrupt(); thread.join(1_000);
+        }
+        assertFalse("Header request thread leaked after abort", thread.isAlive());
+    }
+
+    private static String get(FakeConnection connection, int maxBytes) throws IOException {
+        return NetClient.getText(connection.getURL().toString(), Collections.emptyMap(), maxBytes, () -> false);
+    }
+
+    private static RecordingBudget budget(int limit) {
+        RecordingBudget budget = new RecordingBudget(limit); NetClient.setBudget(budget); return budget;
+    }
+
+    private static FakeConnection response(String address, String content, long length) throws Exception {
+        FakeConnection connection = new FakeConnection(new URL(address), content, length);
+        ROUTES.put(address, connection); return connection;
+    }
+
+    private static FakeConnection redirect(String address, String target) throws Exception {
+        FakeConnection connection = response(address, "", 0);
+        connection.status = 302; connection.location = target; return connection;
+    }
+
+    private static final class RecordingBudget implements NetClient.Budget {
+        final int limit;
+        int used;
+        final List<Integer> requested = new ArrayList<>(), reserved = new ArrayList<>(), refunds = new ArrayList<>();
+        RecordingBudget(int limit) { this.limit = limit; }
+        @Override public int reserve(int request) {
+            requested.add(request);
+            int amount = Math.min(request, Math.max(0, limit - used));
+            used += amount; reserved.add(amount); return amount;
+        }
+        @Override public void refund(int unused) {
+            assertTrue("Cannot refund a negative amount", unused >= 0);
+            assertTrue("Refund exceeds the last reservation", unused <= reserved.get(reserved.size() - 1));
+            used -= unused; refunds.add(unused);
+        }
+    }
+
+    private static final class ProbeInput extends InputStream {
+        final byte[] data;
+        int position, bytesRead, readCalls, eofReads, chunkSize = Integer.MAX_VALUE, failAfter = Integer.MAX_VALUE;
+        boolean closed;
+        Runnable afterRead;
+        ProbeInput(String content) { data = content.getBytes(StandardCharsets.UTF_8); }
+        @Override public int read() throws IOException {
+            byte[] one = new byte[1]; return read(one, 0, 1) < 0 ? -1 : one[0] & 255;
+        }
+        @Override public int read(byte[] buffer, int offset, int length) throws IOException {
+            readCalls++;
+            if (closed) throw new IOException("Closed synthetic body");
+            if (position >= failAfter) throw new IOException("Synthetic read failure");
+            if (position == data.length) { eofReads++; return -1; }
+            if (length == 0) return 0;
+            int count = Math.min(Math.min(length, chunkSize), Math.min(data.length - position, failAfter - position));
+            System.arraycopy(data, position, buffer, offset, count);
+            position += count; bytesRead += count;
+            if (afterRead != null) afterRead.run();
+            return count;
+        }
+        @Override public void close() { closed = true; }
+    }
+
+    private static final class FakeConnection extends HttpURLConnection {
+        final ProbeInput body;
+        final long declaredLength;
+        final Map<String, String> sentHeaders = new ConcurrentHashMap<>();
+        int status = 200;
+        String location;
+        volatile boolean disconnected, inputOpened;
+        Runnable onHeaders;
+        CountDownLatch headersEntered, headersReleased;
+        FakeConnection(URL url, String content, long length) {
+            super(url); body = new ProbeInput(content); declaredLength = length;
+        }
+        String header(String name) { return sentHeaders.get(name.toLowerCase(Locale.ROOT)); }
+        @Override public void setRequestProperty(String name, String value) { sentHeaders.put(name.toLowerCase(Locale.ROOT), value); }
+        @Override public int getResponseCode() throws IOException {
+            if (onHeaders != null) onHeaders.run();
+            if (headersEntered != null) {
+                headersEntered.countDown();
+                try {
+                    if (!headersReleased.await(3, TimeUnit.SECONDS)) throw new IOException("Synthetic header wait timed out");
+                } catch (InterruptedException stopped) {
+                    Thread.currentThread().interrupt(); throw new InterruptedIOException("Synthetic header wait interrupted");
+                }
+            }
+            if (disconnected) throw new IOException("Synthetic connection aborted");
+            return status;
+        }
+        @Override public String getHeaderField(String name) { return "Location".equalsIgnoreCase(name) ? location : null; }
+        @Override public long getContentLengthLong() { return declaredLength; }
+        @Override public InputStream getInputStream() throws IOException {
+            if (disconnected) throw new IOException("Synthetic connection aborted");
+            inputOpened = true; return body;
+        }
+        @Override public void disconnect() {
+            disconnected = true;
+            if (headersReleased != null) headersReleased.countDown();
+        }
+        @Override public boolean usingProxy() { return false; }
+        @Override public void connect() { connected = true; }
+    }
+}

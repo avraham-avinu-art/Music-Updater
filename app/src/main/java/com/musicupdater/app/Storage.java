@@ -122,7 +122,15 @@ public final class Storage {
             }
             if (dest.length() != source.length()) throw new IOException("הקובץ לא נשמר במלואו. ייתכן שאין די מקום פנוי");
             if (cancelled.getAsBoolean()) throw new InterruptedException("ההורדה נעצרה");
-            if (!dest.renameTo(name)) throw new IOException("ספק האחסון אינו מאפשר להשלים את שם הקובץ. יש לבחור תיקייה מקומית");
+            if (!dest.renameTo(name)) {
+                // Some Android providers move the file, then fail while looking up metadata
+                // using its old document ID. Recover only the exact expected bytes.
+                DocumentFile recovered = !dest.exists() ? folder.findFile(name) : null;
+                if (recovered == null || !recovered.isFile() || recovered.length() != source.length()
+                        || !hashes.fullSha256.equals(hashDocument(recovered.getUri(), cancelled).fullSha256))
+                    throw new IOException("ספק האחסון אינו מאפשר להשלים את שם הקובץ. יש לבחור תיקייה מקומית");
+                dest = recovered;
+            }
             String uri = dest.getUri().toString();
             store.recordFile(uri, settings.treeUri, name, hashes.size, dest.lastModified(), hashes);
             store.complete(song, uri, false); store.removePending(pendingUri); saved = true;
