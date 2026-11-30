@@ -5,6 +5,7 @@ import android.app.UiAutomation;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -12,6 +13,8 @@ import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.view.KeyEvent;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
@@ -94,6 +97,28 @@ public final class StorageUiInstrumentedTest {
     }
     private void clickText(String value) throws Exception {
         click(awaitNode(value, node -> text(node, value) && node.isEnabled()));
+    }
+    private void tapDocumentsFolder(String exactName) throws Exception {
+        AccessibilityNodeInfo node = awaitNode("exact generated folder in DocumentsUI", item -> item.isEnabled()
+                && item.getPackageName() != null && "com.android.documentsui".contentEquals(item.getPackageName())
+                && item.getText() != null && exactName.equals(item.getText().toString().trim()));
+        Rect bounds = new Rect(); node.getBoundsInScreen(bounds);
+        AccessibilityNodeInfo root = ui.getRootInActiveWindow();
+        assertNotNull("DocumentsUI accessibility root", root);
+        Rect window = new Rect(); root.getBoundsInScreen(window);
+        assertTrue("Generated folder has visible nonempty bounds", bounds.intersect(window) && !bounds.isEmpty());
+        // DocumentsUI's RecyclerView handles row touch events without exposing
+        // a clickable accessibility ancestor for its title TextView.
+        long start = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(start, start, MotionEvent.ACTION_DOWN, bounds.centerX(), bounds.centerY(), 0);
+        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        try { assertTrue("Folder touch down accepted", ui.injectInputEvent(down, true)); }
+        finally { down.recycle(); }
+        SystemClock.sleep(70);
+        MotionEvent up = MotionEvent.obtain(start, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, bounds.centerX(), bounds.centerY(), 0);
+        up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        try { assertTrue("Folder touch up accepted", ui.injectInputEvent(up, true)); }
+        finally { up.recycle(); }
     }
     private void back() throws Exception {
         long now = SystemClock.uptimeMillis();
@@ -206,7 +231,7 @@ public final class StorageUiInstrumentedTest {
                 // API30 may ignore an initial tree hint before its first grant and
                 // show the storage root, where Android disables root selection.
                 // Navigate only into this test's exact, newly created directory.
-                clickText(name);
+                tapDocumentsFolder(name);
             }
             click(awaitNode("SAF use this folder", node -> node.isEnabled()
                     && (text(node, "Use this folder") || text(node, "SELECT"))));
