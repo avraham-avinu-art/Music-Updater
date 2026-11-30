@@ -1,20 +1,35 @@
 # מעדכן music — brand assets
 
-Version 1.0.4 uses a repository-native vector mark: two music notes and a clearly downward download arrow, with a violet/mint palette on a dark rounded tile. The wordmark is real accessible Hebrew/Latin text. The compact Hebrew line and larger lowercase music line keep the requested name while allowing a deliberate visual hierarchy.
+The application uses the original raster music-and-download artwork introduced in version 1.0.2: a violet-to-mint note and downward arrow on a dark rounded tile. The exact packaged PNGs were restored from commit `3a8a9ab8c34e0e5dec0cb217545b7e72cf749c26` after the user requested reversal of the vector replacement in version 1.0.4. They have not been regenerated, redrawn, recolored or re-encoded.
+
+The application name remains accessible Hebrew/Latin text. The current compact wordmark and responsive layout are retained; only the artwork returns to the original design.
 
 ## Packaged assets
 
 | File | Use |
 | --- | --- |
-| `app/src/main/assets/index.html` | Inline SVG in the page header and footer; no image request or remote origin. |
-| `app/src/main/res/drawable/launcher_foreground.xml` | Vector foreground for Android adaptive masks. |
-| `app/src/main/res/drawable/launcher_background.xml` | Local vector background. |
-| `app/src/main/res/drawable/ic_launcher.xml` | Vector fallback launcher. |
-| `app/src/main/res/mipmap-anydpi/ic_launcher.xml` | Fallback entry point. |
-| `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` | Android adaptive icon. |
-| `app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml` | Adaptive icon with a monochrome layer for themed launchers. |
-| `app/src/main/res/drawable/ic_notification.xml` | Monochrome notification music/download mark. |
+| `app/src/main/assets/brand-logo.png` | Original 256 × 256 RGBA artwork shared by the page header and settings footer. |
+| `app/src/main/res/drawable-nodpi/brand_icon.png` | Original 512 × 512 RGBA Android launcher artwork. |
+| `app/src/main/res/drawable/ic_launcher.xml` | Bitmap wrapper for the original launcher artwork. |
+| `app/src/main/res/mipmap-anydpi/ic_launcher.xml` | Bitmap fallback entry point for launchers. |
+| `app/src/main/res/drawable/launcher_foreground.xml` | Original bitmap foreground with a 12% inset on all sides. |
+| `app/src/main/res/drawable/launcher_background.xml` | Original `#050925` adaptive-icon background. |
+| `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` | Android adaptive icon using the original foreground and background. |
+| `app/src/main/res/drawable/ic_notification.xml` | Monochrome notification symbol, separate from the full-color app logo. |
 
-The old `brand-logo.png` and `brand_icon.png` are removed. The versions inspected in the repository were valid PNG artwork; the user's displayed NetFree block page was not reproduced from those bytes. Replacing both image paths removes that cached/raster dependency: the visible in-app logo is part of the HTML, and launcher artwork is compiled from local vectors. There is no external image fetch to be filtered and no weakened network policy.
+The header and footer load `brand-logo.png` from the packaged local asset origin. `MainActivity` explicitly allows that exact filename and serves it as `image/png`; the existing content security and native asset restrictions remain in force. There is no remote image request.
 
-The earlier 1.0.2 raster was generated artwork. The new vector adapts the established music/downward-arrow concept rather than introducing downloaded artwork. Layout and screenshot verification are recorded in [VERIFICATION.md](VERIFICATION.md).
+The vector brand symbol and the Android 13 monochrome launcher override have been removed so they cannot replace or recolor the requested artwork. Future changes to the application should preserve these exact original images unless the user explicitly requests a new logo. The existing UI contract test verifies the image identities and their use by the interface and launcher.
+
+## Original image identities
+
+| Asset | SHA-256 |
+| --- | --- |
+| `brand-logo.png` | `3befa213c1540f7c046b43c21de5224cb1d0dbe8e6ff3d824951ceaeba5db75a` |
+| `brand_icon.png` | `ce84ca33d2463732b48a56e51d494824cafdbfbc8dfa1c8a50b71f7f2e0aa2a7` |
+
+## Design generation record
+
+The new raster artwork was created using the built-in image generation tool. The production prompt was:
+
+> Use case: logo-brand. Asset type: a production-ready square Android launcher icon and in-app brand mark for a sophisticated music-update/download app. Create one exceptionally polished contemporary app icon, no wordmark and no text. The single distinctive emblem must elegantly fuse a musical eighth note with a clearly DOWNWARD arrow into one coherent custom geometric glyph; the arrow must point toward the bottom and music must be unmistakable at a glance. It should feel designed by a top brand studio: refined geometry, graceful continuous shape, meticulously balanced optical weight and negative space, restrained sculpted depth, smooth clean surfaces, crisp edges, premium but not flashy. Use the app's existing visual language of deep midnight/navy, luminous violet and mint/teal. Main glyph may have a tasteful violet-to-teal gradient with controlled highlights, on a dark midnight squircle tile with softly rounded corners. Avoid separate clip-art icons pasted next to each other, avoid an upward arrow, avoid fussy ornaments, rings, sparkles, equalizers, metallic chrome, excessive glass, mockup scenes, shadows outside the tile, lettering and watermarks. Front-facing flat orthographic app asset, centered on a truly transparent background outside the squircle. Icon tile nearly fills the square; internal symbol generous and bold but has safe inset padding so it remains intact under circular Android adaptive masks. One icon only, no alternatives, no presentation board. Think premium music product, immediately legible at 48 pixels.

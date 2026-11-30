@@ -148,10 +148,10 @@ svg {
   display: grid;
   place-items: center;
 }
-.brand-mark svg {
+.brand-mark img {
   height: 23px;
   width: 23px;
-  stroke-width: 2.2;
+  object-fit: contain;
 }
 .brand-word {
   font-size: 19px;
@@ -2788,7 +2788,7 @@ h1 {
   }
 }
 
-/* Inline artwork and a compact RTL wordmark never require an image request. */
+/* The original packaged bitmap artwork accompanies the compact RTL wordmark. */
 .brand {
   direction: rtl;
   gap: 11px;
@@ -2802,11 +2802,11 @@ h1 {
   background: transparent;
   border-radius: 13px;
 }
-.brand-mark svg {
+.brand-mark img {
   width: 48px;
   height: 48px;
   display: block;
-  stroke: none;
+  object-fit: contain;
 }
 .brand-word {
   display: flex;
@@ -2837,7 +2837,7 @@ h1 {
 .app-footer > .app-logo {
   width: 42px;
   height: 42px;
-  stroke: none;
+  object-fit: contain;
 }
 .app-footer > span.footer-wordmark {
   color: var(--muted);
@@ -3065,7 +3065,7 @@ html[data-input-mode="keyboard"] .select-option.highlighted {
 }
 @media (min-width: 760px) {
   .brand-mark,
-  .brand-mark svg {
+  .brand-mark img {
     width: 52px;
     height: 52px;
   }

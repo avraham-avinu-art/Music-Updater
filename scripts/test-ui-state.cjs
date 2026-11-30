@@ -418,20 +418,30 @@ test("every provider has a visible source label independent of the artist name",
   });
 });
 
-test("the brand and launcher use bundled vector artwork without bitmap or remote image paths", () => {
-  assert.match(html, /<symbol id="i-logo"/);
-  assert.ok((html.match(/<use href="#i-logo"/g) || []).length >= 2);
-  assert.doesNotMatch(html, /<img\b|brand-logo\.png|brand_icon/);
+test("the header, footer and launcher preserve the original packaged bitmap artwork", () => {
+  assert.equal((html.match(/<img\b[^>]*src="brand-logo\.png"/g) || []).length, 2);
+  assert.doesNotMatch(html, /id="i-logo"|href="#i-logo"|<img\b[^>]*src="https?:/);
   assert.match(html, /class="brand-hebrew">מעדכן<\/span>/);
   assert.match(html, /class="brand-latin" dir="ltr">music<\/bdi>/);
   const resources = path.join(assets, "../res");
-  for (const name of ["drawable/ic_launcher.xml", "drawable/launcher_foreground.xml", "drawable/ic_notification.xml", "mipmap-anydpi/ic_launcher.xml"]) {
-    const vector = fs.readFileSync(path.join(resources, name), "utf8");
-    assert.match(vector, /<vector\b/);
-    assert.doesNotMatch(vector, /<bitmap\b|brand_icon|https?:\/\/(?!schemas\.android\.com)/);
+  const { createHash } = require("node:crypto");
+  // These hashes identify the exact approved PNGs from the pre-vector release.
+  for (const [filename, expected] of [
+    [path.join(assets, "brand-logo.png"), "3befa213c1540f7c046b43c21de5224cb1d0dbe8e6ff3d824951ceaeba5db75a"],
+    [path.join(resources, "drawable-nodpi/brand_icon.png"), "ce84ca33d2463732b48a56e51d494824cafdbfbc8dfa1c8a50b71f7f2e0aa2a7"]
+  ]) {
+    assert.equal(createHash("sha256").update(fs.readFileSync(filename)).digest("hex"), expected);
   }
-  assert.equal(fs.existsSync(path.join(assets, "brand-logo.png")), false);
-  assert.equal(fs.existsSync(path.join(resources, "drawable-nodpi/brand_icon.png")), false);
+  for (const name of ["drawable/ic_launcher.xml", "drawable/launcher_foreground.xml", "mipmap-anydpi/ic_launcher.xml"]) {
+    const drawable = fs.readFileSync(path.join(resources, name), "utf8");
+    assert.match(drawable, /<bitmap\b[^>]*android:src="@drawable\/brand_icon"/);
+    assert.doesNotMatch(drawable, /<vector\b|https?:\/\/(?!schemas\.android\.com)/);
+  }
+  assert.match(fs.readFileSync(path.join(resources, "drawable/launcher_background.xml"), "utf8"), /android:color="#050925"/);
+  assert.equal(fs.existsSync(path.join(resources, "mipmap-anydpi-v33/ic_launcher.xml")), false);
+  const activity = fs.readFileSync(path.join(assets, "../java/com/musicupdater/app/MainActivity.java"), "utf8");
+  assert.match(activity, /ASSETS\s*=.*"brand-logo\.png"/);
+  assert.match(activity, /name\.endsWith\("\.png"\)\s*\?\s*"image\/png"/);
 });
 
 const firstDriveUrl = "https://drive.google.com/drive/folders/first-folder-123";

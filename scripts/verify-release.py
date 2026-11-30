@@ -2,8 +2,9 @@
 """Select and verify the exact signed APK used by the Windows runtime gate.
 
 `fingerprint` prints the production-source fingerprint for releases/manifest.json.
-`verify` uses that manifest when present, otherwise an explicitly labelled debug
-APK. A present but stale/invalid release manifest is an error, never a fallback.
+`verify --require-release` only accepts the permanent-signed release manifest.
+Development fallback is an explicit separate option, and never applies when
+release is required or a present manifest is stale/invalid.
 The script reads public APK/certificate data only; no signing key is needed.
 """
 
@@ -15,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 
 
 PACKAGE = "com.musicupdater.app"
@@ -84,6 +86,20 @@ def inspect_apk(apk, apksigner):
     certificate_dn = re.search(r"^Signer #1 certificate DN: (.+)$", signature, re.MULTILINE)
     if not certificate_dn:
         raise ValueError("The verified APK signer certificate has no reported subject")
+    # APK verification for minSdk 26 correctly prefers v2/v3 and does not prove
+    # its optional JAR signature. Check that signature separately for consumers
+    # which still inspect META-INF, using the last pre-v2 platform API.
+    with zipfile.ZipFile(apk) as archive:
+        has_v1 = any(name.startswith("META-INF/") and name.upper().endswith(".SF")
+                     for name in archive.namelist())
+    verified_v1 = False
+    if has_v1:
+        legacy_signature = run_tool([str(apksigner), "verify", "--verbose", "--print-certs",
+                                     "--min-sdk-version", "23", "--max-sdk-version", "23", str(apk)])
+        legacy_certificates = re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})", legacy_signature)
+        if [value.lower() for value in legacy_certificates] != [value.lower() for value in certificates]:
+            raise ValueError("The APK v1 signature must use the same permanent signer as v2/v3")
+        verified_v1 = "Verified using v1 scheme (JAR signing): true" in legacy_signature
     aapt = apksigner.with_name("aapt.exe" if apksigner.suffix == ".bat" else "aapt")
     package = run_tool([str(aapt), "dump", "badging", str(apk)])
     match = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'", package, re.MULTILINE)
@@ -94,9 +110,46 @@ def inspect_apk(apk, apksigner):
         "signerCertificateSha256": certificates[0].lower(),
         "signerCertificateDN": certificate_dn.group(1),
         "debuggable": bool(re.search(r"^application-debuggable\s*$", package, re.MULTILINE)),
+        "verifiedV1": verified_v1,
         "verifiedV2": "Verified using v2 scheme (APK Signature Scheme v2): true" in signature,
         "verifiedV3": "Verified using v3 scheme (APK Signature Scheme v3): true" in signature,
     }
+
+
+def require_permanent_signer(info):
+    if info["debuggable"] or "android debug" in info["signerCertificateDN"].lower():
+        raise ValueError("An Android debug APK or debug certificate cannot be published as the permanent release")
+    if info["signerCertificateSha256"] != SIGNER:
+        raise ValueError("The APK does not retain the original permanent signing certificate")
+    if not (info["verifiedV2"] or info["verifiedV3"]):
+        raise ValueError("The release needs a verified APK v2 or v3 signature")
+
+
+def verify_previous_release(root, record, current, apksigner):
+    if not isinstance(record, dict):
+        raise ValueError("previousRelease must be an object")
+    artifact = record.get("apkPath")
+    if not isinstance(artifact, str) or not artifact.endswith(".apk"):
+        raise ValueError("previousRelease.apkPath must name the previous committed APK")
+    previous = repository_path(root, artifact)
+    if not previous.is_file():
+        raise ValueError("The previous release APK is missing from the checkout")
+    digest = sha256(previous)
+    if digest != expected_hash(record.get("apkSha256"), "previousRelease.apkSha256"):
+        raise ValueError("The previous release APK does not match its recorded hash")
+    info = inspect_apk(previous, apksigner)
+    require_permanent_signer(info)
+    if info["packageName"] != current["packageName"]:
+        raise ValueError("Previous and current release package names do not match")
+    for key in ("versionCode", "versionName", "signerCertificateSha256"):
+        if info[key] != record.get(key):
+            raise ValueError("Verified previous APK does not match previousRelease field: " + key)
+    if info["signerCertificateSha256"] != current["signerCertificateSha256"]:
+        raise ValueError("Previous and current releases must have the same permanent signer")
+    if info["versionCode"] >= current["versionCode"]:
+        raise ValueError("The new release versionCode must be greater than the previous release")
+    return dict(info, apkPath=previous.relative_to(root).as_posix(), apkSha256=digest,
+                apkSize=previous.stat().st_size)
 
 
 def verify(args, root):
@@ -119,6 +172,8 @@ def verify(args, root):
         apk = repository_path(root, artifact)
         mode = "signed-release"
     else:
+        if args.require_release:
+            raise ValueError("A permanent-signed release manifest is required; development fallback is disabled")
         if not args.fallback_apk:
             raise ValueError("No release manifest exists and no development fallback APK was supplied")
         apk = repository_path(root, args.fallback_apk)
@@ -129,17 +184,15 @@ def verify(args, root):
     if manifest:
         if digest != expected_hash(manifest.get("apkSha256"), "apkSha256") or size != manifest.get("apkSize"):
             raise ValueError("The signed APK bytes do not match the release manifest hash and size")
-    info = inspect_apk(apk, Path(args.apksigner).resolve())
+    apksigner = Path(args.apksigner).resolve()
+    info = inspect_apk(apk, apksigner)
     if info["packageName"] != PACKAGE:
         raise ValueError("Selected APK does not contain the production package")
     if manifest:
+        require_permanent_signer(info)
         for key in ("versionCode", "versionName", "signerCertificateSha256"):
             if info[key] != manifest.get(key):
                 raise ValueError("Verified APK does not match release manifest field: " + key)
-        if not (info["verifiedV2"] or info["verifiedV3"]):
-            raise ValueError("The release needs a verified APK v2 or v3 signature")
-        if info["debuggable"] or "android debug" in info["signerCertificateDN"].lower():
-            raise ValueError("An Android debug APK or debug certificate cannot be published as the permanent release")
         gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
         version_code = re.search(r"\bversionCode\s+(\d+)", gradle)
         version_name = re.search(r"\bversionName\s+['\"]([^'\"]+)['\"]", gradle)
@@ -147,6 +200,8 @@ def verify(args, root):
             raise ValueError("Release APK version differs from the current production build configuration")
     report = dict(info, mode=mode, apkPath=apk.relative_to(root).as_posix(), apkSha256=digest,
                   apkSize=size, sourceFingerprint=source)
+    if manifest and "previousRelease" in manifest:
+        report["previousRelease"] = verify_previous_release(root, manifest["previousRelease"], info, apksigner)
     if args.output_apk:
         destination = repository_path(root, args.output_apk)
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -169,8 +224,9 @@ def main():
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("fingerprint", help="Print the exact sourceFingerprint object for the release manifest")
-    check = commands.add_parser("verify", help="Verify and select a signed release or an explicit development fallback")
+    check = commands.add_parser("verify", help="Verify a signed release; development fallback requires explicit opt-in")
     check.add_argument("--manifest", default="releases/manifest.json")
+    check.add_argument("--require-release", action="store_true", help="Fail if the permanent-signed release manifest is absent; never use debug fallback")
     check.add_argument("--fallback-apk")
     check.add_argument("--apksigner", required=True)
     check.add_argument("--output-apk")

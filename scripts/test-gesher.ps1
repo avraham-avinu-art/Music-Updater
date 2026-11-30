@@ -1,6 +1,6 @@
 <#
 Runs the shipped application and a separately identified compatibility fixture on
-the official Gesher 0.3.0 portable runtime. No instrumentation hook is added to
+the official Gesher 0.3.5 portable runtime. No instrumentation hook is added to
 the production APK. The only shared-directory writes are generated WAV fixtures
 inside a new MusicUpdaterSmoke-* directory explicitly chosen in Windows' real
 folder dialog on the runtime's volume. Runtime binaries are never included in
@@ -11,7 +11,7 @@ param(
     [Parameter(Mandatory = $true)][string] $ProductionApk,
     [Parameter(Mandatory = $true)][string] $CompatibilityApk,
     [Parameter(Mandatory = $true)][string] $EvidenceDirectory,
-    [string] $ProductionVerification = ''
+    [Parameter(Mandatory = $true)][string] $ProductionVerification
 )
 
 # UI Automation and System.Drawing are part of Windows PowerShell's desktop CLR.
@@ -45,14 +45,14 @@ $gesherProfile = $null
 $script:cliCounter = 0
 $script:checks = New-Object 'System.Collections.Generic.List[string]'
 $summary = [ordered]@{
-    status = 'RUNNING'; runtime = 'Gesher 0.3.0 portable'; runId = $runId
+    status = 'RUNNING'; runtime = 'Gesher 0.3.5 portable'; runId = $runId
     productionSha256 = (Get-FileHash -LiteralPath $production -Algorithm SHA256).Hash.ToLowerInvariant()
     productionMode = 'unclassified-local'; productionSize = (Get-Item -LiteralPath $production).Length
     compatibilitySha256 = (Get-FileHash -LiteralPath $compatibility -Algorithm SHA256).Hash.ToLowerInvariant()
     fixture = $fixture; fixtureVolume = [IO.Path]::GetPathRoot($fixture); checks = @()
     storageScope = 'Same-volume Windows folder; Gesher 0.3.0 previously rejected the cross-drive fixture before granting a tree URI.'
-    signaturePolicyScope = 'Pinned Gesher 0.3.0 exposes signature-integrity checking, but no documented deny-debug-certificate policy. The production release must retain the permanent certificate and be non-debuggable; no runtime verification policy is weakened.'
-    limitation = 'No standard Android instrumentation runner is supported by Gesher 0.3.0.'
+    signaturePolicyScope = 'Pinned Gesher 0.3.5 verifies APK integrity and update signer continuity. Both clean installation and upgrade from the previous permanent-signed release are exercised without changing runtime verification policy.'
+    limitation = 'No standard Android instrumentation runner is supported by Gesher 0.3.5.'
 }
 function Save-Summary {
     $summary.checks = @($script:checks.ToArray())
@@ -512,6 +512,135 @@ function Assert-SelectClosed([IntPtr] $Window, [string] $Label) {
     }
     throw 'Keyboard selection or Escape did not retain the expected value and close the theme menu.'
 }
+function Open-ProductionSettings([IntPtr] $Window) {
+    $label = -join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea))
+    $until = [DateTime]::UtcNow.AddSeconds(45)
+    while ([DateTime]::UtcNow -lt $until) {
+        $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+        $button = Find-Button $root $label '__no_matching_id__'
+        if ($null -ne $button) {
+            Invoke-Button $button
+            $null = Wait-SelectTrigger $Window
+            return
+        }
+        Start-Sleep -Milliseconds 250
+    }
+    throw 'The production app did not expose Settings for the upgrade check.'
+}
+function Assert-InstalledProduction([string] $ExpectedHash) {
+    $installedRoot = Join-Path $gesherProfile 'data\app'
+    $packages = @(Get-ChildItem -LiteralPath $installedRoot -Directory | Where-Object { $_.Name -cmatch '^com\.musicupdater\.app-[0-9]+$' })
+    if ($packages.Count -ne 1) { throw 'Expected exactly one installed production package.' }
+    $apk = Join-Path $packages[0].FullName 'base.apk'
+    if ((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLowerInvariant() -cne $ExpectedHash) {
+        throw 'Gesher installed different APK bytes than the verified production release.'
+    }
+}
+function Test-ProductionUpgrade($Verified, [string] $CurrentApk) {
+    if (-not $Verified.PSObject.Properties['previousRelease']) {
+        throw 'The production verification report must identify the verified previous release for the upgrade check.'
+    }
+    $previous = $Verified.previousRelease
+    if ($previous.packageName -cne 'com.musicupdater.app' -or
+        $previous.signerCertificateSha256 -cne $Verified.signerCertificateSha256 -or
+        $previous.debuggable -ne $false -or $previous.versionCode -ge $Verified.versionCode) {
+        throw 'The previous release must have the same permanent signer, package, and a lower versionCode.'
+    }
+    $checkout = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+    $previousApk = [IO.Path]::GetFullPath((Join-Path $checkout $previous.apkPath))
+    if (-not $previousApk.StartsWith($checkout.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
+        (Get-FileHash -LiteralPath $previousApk -Algorithm SHA256).Hash.ToLowerInvariant() -cne $previous.apkSha256) {
+        throw 'The previous committed APK does not match its verified path and hash.'
+    }
+    $previousLocal = Join-Path $scratch 'previous-production.apk'
+    Copy-Item -LiteralPath $previousApk -Destination $previousLocal
+    $primaryProfile = $gesherProfile
+    # Use a second disposable profile. The clean-install smoke profile and all
+    # actual user profiles remain untouched; no package data is injected.
+    $gesherProfile = Join-Path $scratch 'UpgradeProfile'
+    $null = New-Item -ItemType Directory -Path $gesherProfile
+    $env:GESHER_PROFILE = $gesherProfile
+    $light = -join ([char[]](0x05d1, 0x05d4, 0x05d9, 0x05e8, 0x05d4))
+    try {
+        Invoke-Gesher @('install', $previousLocal) 'upgrade-previous-install'
+        Assert-InstalledProduction $previous.apkSha256
+        Invoke-Gesher @('launch', 'com.musicupdater.app', '--window', '--detach') 'upgrade-previous-launch'
+        $window = Find-AppWindow 'com.musicupdater.app'
+        Open-ProductionSettings $window
+        $null = Open-SelectMenu $window
+        Send-SelectKeys $window '{END}{ENTER}'
+        Assert-SelectClosed $window $light
+        # Theme selection is only a preview until the user saves the settings.
+        $root = [Windows.Automation.AutomationElement]::FromHandle($window)
+        $save = Find-Button $root '__no_matching_name__' 'save-settings'
+        if ($null -eq $save) { throw 'The previous app did not expose its Save Settings button.' }
+        $scroll = $null
+        if ($save.TryGetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern, [ref] $scroll)) { $scroll.ScrollIntoView() }
+        Invoke-Button $save
+        # Observe the real app's durable settings. Do not create a fixture file
+        # inside its private storage or grant any new runtime capability.
+        $settingsFile = $null
+        $until = [DateTime]::UtcNow.AddSeconds(15)
+        while ($null -eq $settingsFile -and [DateTime]::UtcNow -lt $until) {
+            foreach ($candidate in (Get-ChildItem -LiteralPath (Join-Path $gesherProfile 'data') -Filter 'settings.xml' -Recurse -File)) {
+                if ($candidate.FullName -notmatch '[\\/]com\.musicupdater\.app[\\/]shared_prefs[\\/]settings\.xml$') { continue }
+                try {
+                    $document = New-Object Xml.XmlDocument
+                    $document.XmlResolver = $null
+                    $document.LoadXml((Read-Text $candidate.FullName))
+                    $json = $document.SelectSingleNode('/map/string[@name="json"]')
+                    if ($null -ne $json -and ($json.InnerText | ConvertFrom-Json).theme -ceq 'light') { $settingsFile = $candidate; break }
+                } catch { }
+            }
+            if ($null -eq $settingsFile) { Start-Sleep -Milliseconds 200 }
+        }
+        if ($null -eq $settingsFile) { throw 'The previous release did not persist the UI-selected light theme.' }
+        Invoke-Gesher @('shutdown') 'upgrade-previous-shutdown' 60
+        $packageData = $settingsFile.Directory.Parent.FullName
+        $before = @()
+        foreach ($name in @('shared_prefs', 'databases')) {
+            $directory = Join-Path $packageData $name
+            if (Test-Path -LiteralPath $directory) {
+                foreach ($file in (Get-ChildItem -LiteralPath $directory -Recurse -File)) {
+                    $before += [ordered]@{ path = $file.FullName; relative = $file.FullName.Substring($packageData.Length + 1); sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
+                }
+            }
+        }
+        if ($before.Count -eq 0) { throw 'The previous release produced no durable settings to check.' }
+        Invoke-Gesher @('install', $CurrentApk) 'upgrade-current-install'
+        Assert-InstalledProduction $Verified.apkSha256
+        foreach ($file in $before) {
+            if (-not (Test-Path -LiteralPath $file.path) -or
+                (Get-FileHash -LiteralPath $file.path -Algorithm SHA256).Hash.ToLowerInvariant() -cne $file.sha256) {
+                throw 'Installing the same-signer release changed or removed existing app settings/database bytes.'
+            }
+        }
+        $summary.upgrade = [ordered]@{
+            previousVersion = $previous.versionName; currentVersion = $Verified.versionName
+            previousSha256 = $previous.apkSha256; currentSha256 = $Verified.apkSha256
+            signerCertificateSha256 = $Verified.signerCertificateSha256
+            preservedFiles = @($before | ForEach-Object { [ordered]@{ path = $_.relative; sha256 = $_.sha256 } })
+            noUninstall = $true
+        }
+        Passed 'permanent_signed_release_updates_previous_release_without_uninstall_or_data_loss'
+        Invoke-Gesher @('launch', 'com.musicupdater.app', '--window', '--detach') 'upgrade-current-launch'
+        $window = Find-AppWindow 'com.musicupdater.app'
+        Open-ProductionSettings $window
+        Assert-SelectClosed $window $light
+        $null = Capture-Window $window 'production-upgrade-preserved-theme'
+        Passed 'updated_production_app_reads_the_previous_ui_selected_theme'
+    } finally {
+        try { Invoke-Gesher @('shutdown') 'upgrade-cleanup-shutdown' 60 } catch { Write-Warning $_ }
+        try {
+            if (Test-Path -LiteralPath (Join-Path $gesherProfile 'logs')) {
+                Copy-Item -LiteralPath (Join-Path $gesherProfile 'logs') -Destination (Join-Path $evidence 'upgrade-runtime-logs') -Recurse -Force
+            }
+        } finally {
+            $gesherProfile = $primaryProfile
+            $env:GESHER_PROFILE = $primaryProfile
+        }
+    }
+}
 function Check-ThemeMenu([IntPtr] $Window, [string] $Theme, [int] $Width, [string[]] $Labels, [int] $Selected) {
     $trigger = Wait-SelectTrigger $Window
     $menu = Get-SelectMenu $Window
@@ -790,7 +919,7 @@ try {
     if ($ProductionVerification) {
         $verifiedPath = (Resolve-Path -LiteralPath $ProductionVerification).Path
         $verified = Get-Content -LiteralPath $verifiedPath -Raw | ConvertFrom-Json
-        if ($verified.mode -notin @('signed-release', 'development-debug') -or
+        if ($verified.mode -cne 'signed-release' -or
             $verified.packageName -cne 'com.musicupdater.app' -or
             $verified.apkSha256 -notmatch '^[0-9a-f]{64}$' -or
             $verified.apkSha256 -cne $summary.productionSha256 -or
@@ -798,9 +927,9 @@ try {
             $verified.sourceFingerprint.sha256 -notmatch '^[0-9a-f]{64}$') {
             throw 'The downloaded production APK does not match its verified source/hash record.'
         }
-        if ($verified.mode -eq 'signed-release' -and
-            ($verified.signerCertificateSha256 -cne 'bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4' -or
-             $verified.debuggable -ne $false -or $verified.signerCertificateDN -match '(?i)android debug')) {
+        if ($verified.signerCertificateSha256 -cne 'bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4' -or
+            $verified.debuggable -ne $false -or $verified.signerCertificateDN -match '(?i)android debug' -or
+            $verified.verifiedV1 -ne $true -or $verified.verifiedV2 -ne $true -or $verified.verifiedV3 -ne $true) {
             throw 'The release verification record must retain the permanent certificate and a non-debuggable manifest.'
         }
         $summary.productionMode = $verified.mode
@@ -811,11 +940,11 @@ try {
         Copy-Item -LiteralPath $verifiedPath -Destination (Join-Path $evidence 'production-verification.json')
         Passed 'downloaded_production_apk_matches_verified_hash_size_and_source_record'
     }
-    $zip = Join-Path $scratch 'gesher-0.3.0-portable.zip'
-    Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/gesher-runtime/gesher/releases/download/v0.3.0/gesher-0.3.0-portable.zip' -OutFile $zip
-    $expected = '47618291fcd4959a993f256bfe90ded431388e723b4e42a95b4db41872e3a5db'
+    $zip = Join-Path $scratch 'gesher-0.3.5-portable.zip'
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/gesher-runtime/gesher/releases/download/v0.3.5/gesher-0.3.5-portable.zip' -OutFile $zip
+    $expected = '0ab17d231c5cbed946e76959893cf0f3964ef8901a971141c4bdfe58f488971e'
     $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($actual -ne $expected -or (Get-Item -LiteralPath $zip).Length -ne 144953196) { throw 'Gesher portable download identity did not match the pinned release.' }
+    if ($actual -ne $expected -or (Get-Item -LiteralPath $zip).Length -ne 146988753) { throw 'Gesher portable download identity did not match the pinned release.' }
     $summary.runtimeSha256 = $actual
     Passed 'official_runtime_archive_hash_and_size'
     Expand-Archive -LiteralPath $zip -DestinationPath $scratch
@@ -912,6 +1041,8 @@ try {
     Passed 'production_folder_button_opens_real_windows_dialog'
     $null = [MusicUpdaterSmokeWindow]::PostMessageW($productionWindow, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
     Invoke-Gesher @('shutdown') 'production-shutdown' 60
+
+    Test-ProductionUpgrade $verified $productionLocal
 
     Invoke-Gesher @('install', $compatibilityLocal) 'fixture-install'
     $firstLaunch = Start-Gesher @('launch', 'com.musicupdater.app.compat', '--activity', 'com.musicupdater.app.CompatibilityActivity', '--window', '--detach') 'fixture-stage1-launch'

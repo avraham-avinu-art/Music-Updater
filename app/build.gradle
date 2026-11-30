@@ -19,8 +19,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 5
-        versionName '1.0.4'
+        versionCode 6
+        versionName '1.0.5'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -31,6 +31,10 @@ android {
                 storePassword System.getenv('MUSIC_UPDATER_STORE_PASSWORD')
                 keyAlias System.getenv('MUSIC_UPDATER_KEY_ALIAS')
                 keyPassword System.getenv('MUSIC_UPDATER_KEY_PASSWORD')
+                // Keep the same release identity across all supported verifiers.
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
@@ -75,6 +79,15 @@ android {
 
 // Ordinary debug/release builds never run the generator or consume its output.
 tasks.configureEach {
+    if (name == 'preReleaseBuild') {
+        doFirst {
+            def requiredSigning = ['MUSIC_UPDATER_KEYSTORE', 'MUSIC_UPDATER_STORE_PASSWORD',
+                    'MUSIC_UPDATER_KEY_ALIAS', 'MUSIC_UPDATER_KEY_PASSWORD']
+            if (requiredSigning.any { !System.getenv(it) }) {
+                throw new GradleException('Release builds require the permanent Music Updater signing key. Unsigned or debug-signed release output is not permitted.')
+            }
+        }
+    }
     if (name == 'mergeDebugAndroidTestAssets' || name == 'mergeCompatibilityAssets') {
         dependsOn(generateQaTlsAssets)
     }
