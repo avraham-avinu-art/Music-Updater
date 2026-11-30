@@ -83,6 +83,10 @@ The Hebrew folder preview is computed by the same Android ICU formatter that nam
 | Android instrumentation total | **18 passed on Android 9 / API 28** | The ten picker/storage checks completed in 4.84 seconds; the eight ICU checks completed in 0.924 seconds. |
 | Debug and release build/lint | **Passed, zero lint errors** | Both installable variants and the test APK were assembled. Release uses the original signing certificate. |
 
+The final code commit `f91d603abac3a1c5c7b30c43e7f91f383637d33c` passed [GitHub Actions run 46337675662](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46337675662), including JVM tests, debug lint and APK assembly. The native checks below were performed separately on the emulator.
+
+The delivered release is version `1.0.1` (version code `2`), application ID `com.musicupdater.app`, with Android 8.0 / API 26 as its minimum. APK Signature Scheme v2 verification passed, using the same signing certificate as 1.0.0. The 419,830-byte APK has SHA-256 `b4fbdf77f01527f0e84b3b8de78182638129ac11fd4b535aeff97621d52b399e`.
+
 ### Executed native compatibility checks
 
 - The original missing-picker failure was reproduced by disabling DocumentsUI in the emulator. The old release showed an error with no alternative destination.
@@ -90,5 +94,8 @@ The Hebrew folder preview is computed by the same Android ICU formatter that nam
 - With DocumentsUI disabled, the new native dialog offered application-folder selection, retry and cancel. Cancel preserved every setting. Acceptance created the managed Music folder, preserved unrelated settings and survived force-stop/relaunch.
 - After DocumentsUI was restored, the regular picker opened again. Cancel preserved the prior destination; selection saved a persisted SAF tree grant. The SAF integration tests then ran against that grant.
 - The exact Android app label and new launcher icon were checked. At 360dp and font scale 1.3, readable text and real scrolling were verified. The initial home action was moved above the fold by removing a redundant subtitle; time fields were stacked after an actual AM/PM clipping issue was found.
+- Light appearance was selected through the real settings UI on the final signed release. The native status/navigation icons, settings controls and application-folder confirmation dialog used the matching light colors. Both full time values remained visible at 360dp and font scale 1.3.
+- Saving light appearance together with Hebrew monthly folders succeeded. After force-stop/relaunch, the settings file was byte-for-byte identical and the home screen reopened in light appearance.
+- The final release's Hebrew folder preview visibly showed `5787-03 כסלו` for November 30, 2026, matching the native formatter used when saving files.
 
-Final light-theme persistence and calendar-preview visual checks are being recorded separately after the signed build. Physical-device and external live-music transfer limitations from the earlier record remain unchanged.
+These checks were performed on an Android 9 / API 28 emulator. No physical-device test or complete external live-music transfer was performed for this update; the external-provider limitations described above remain unchanged.
