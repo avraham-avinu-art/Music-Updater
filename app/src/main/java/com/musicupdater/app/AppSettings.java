@@ -23,7 +23,7 @@ public final class AppSettings {
     public String treeUri = "", treeName = "", driveFolderUrl = "", driveApiKey = "";
     /** Transient read-repair notice; never accepted from UI input or persisted as a setting. */
     public String repairWarning = "";
-    public int dailyLimitMb = 500, monthlyLimitMb = 5120, lookbackDays = 30;
+    public int dailyLimitMb = 500, monthlyLimitMb = 5120, lookbackDays = 30, quotaResetDay = 1;
 
     public static AppSettings load(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE);
@@ -34,6 +34,8 @@ public final class AppSettings {
             ZoneId zone = ZoneId.systemDefault();
             LocalDate today = LocalDate.now(zone);
             s.dateFrom = s.rangeStart(today, zone).toString(); s.dateTo = today.toString();
+            // Legacy rolling-month setting becomes the editable range.
+            s.dateMode = "range";
         }
         try { s.driveApiKey = Secrets.decrypt(p.getString("driveKey", "")); } catch (Exception ignored) { s.driveApiKey = ""; }
         return s;
@@ -51,6 +53,7 @@ public final class AppSettings {
             if ("gregorian".equals(recovered.optString("folderMode"))) recovered.put("folderMode", "hebrew");
             if ("continue".equals(recovered.optString("freshUpdatesPolicy"))) recovered.put("freshUpdatesPolicy", "newFirst");
         }
+        if (recovered.has("quotaResetDay")) recovered.put("quotaResetDay", Math.max(1, Math.min(31, recovered.optInt("quotaResetDay", 1))));
         boolean repaired = false;
         boolean orderRepaired = false;
         boolean wordsRepaired = false;
@@ -142,6 +145,7 @@ public final class AppSettings {
         dateFrom = j.optString("dateFrom", dateFrom); dateTo = j.optString("dateTo", dateTo);
         quotaMode = j.optString("quotaMode", quotaMode);
         monthlyLimitMb = j.optInt("monthlyLimitMb", monthlyLimitMb);
+        quotaResetDay = j.optInt("quotaResetDay", quotaResetDay);
         dailyLimitMb = j.optInt("dailyLimitMb", dailyLimitMb); lookbackDays = j.optInt("lookbackDays", lookbackDays);
         driveFolderUrl = j.optString("driveFolderUrl", driveFolderUrl).trim(); driveApiKey = j.optString("driveApiKey", driveApiKey).trim();
         if (j.has("driveSources")) {
@@ -167,6 +171,7 @@ public final class AppSettings {
         catch (Exception e) { throw new IllegalArgumentException("צריך להזין שעה תקינה, למשל 08:30"); }
         if (dailyLimitMb < 1 || dailyLimitMb > 1024000) throw new IllegalArgumentException("המכסה היומית צריכה להיות בין 1 ל־1,024,000 MB");
         if (!Arrays.asList("daily", "monthly", "both").contains(quotaMode)) throw new IllegalArgumentException("צריך לבחור תקופה למכסה");
+        if (quotaResetDay < 1 || quotaResetDay > 31) throw new IllegalArgumentException("צריך לבחור יום חידוש בחודש הלועזי בין 1 ל־31");
         if (monthlyLimitMb < 1 || monthlyLimitMb > 1024000) throw new IllegalArgumentException("המכסה החודשית צריכה להיות בין 1 ל־1,024,000 MB");
         if (lookbackDays < 1 || lookbackDays > 36500) throw new IllegalArgumentException("אפשר לבחור בין יום אחד ל־36,500 ימים אחורה");
         if (!Arrays.asList("hebrewMonth", "recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
@@ -210,7 +215,7 @@ public final class AppSettings {
                     .put("theme", theme).put("duplicateMode", duplicateMode)
                     .put("sourceOrder", new org.json.JSONArray(sourceOrder)).put("freshUpdatesPolicy", freshUpdatesPolicy)
                     .put("excludedTitleWords", new org.json.JSONArray(excludedTitleWords))
-                    .put("quotaMode", quotaMode).put("monthlyLimitMb", monthlyLimitMb)
+                    .put("quotaMode", quotaMode).put("monthlyLimitMb", monthlyLimitMb).put("quotaResetDay", quotaResetDay)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey)
                     .put("repairWarning", repairWarning);
@@ -244,6 +249,15 @@ public final class AppSettings {
         if ("range".equals(dateMode)) return LocalDate.parse(dateFrom);
         if ("hebrewMonth".equals(dateMode)) return NativeCalendar.monthStart(today, zone);
         return today.minusDays(lookbackDays - 1L);
+    }
+    static LocalDate quotaCycleStart(LocalDate day, int resetDay) {
+        int selected = Math.max(1, Math.min(31, resetDay));
+        LocalDate start = day.withDayOfMonth(Math.min(selected, day.lengthOfMonth()));
+        if (day.isBefore(start)) {
+            LocalDate previous = day.withDayOfMonth(1).minusMonths(1);
+            start = previous.withDayOfMonth(Math.min(selected, previous.lengthOfMonth()));
+        }
+        return start;
     }
     long activeDailyLimit() { return "monthly".equals(quotaMode) ? Long.MAX_VALUE : limitBytes(); }
     long activeMonthlyLimit() { return "daily".equals(quotaMode) ? Long.MAX_VALUE : monthlyLimitBytes(); }

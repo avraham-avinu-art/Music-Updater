@@ -230,7 +230,7 @@
                   </div>
                   <div class="quota-track"><div id="quota-fill"></div></div>
                   <p id="quota-caption">מתוך 500 MB ביום</p>
-                  <p id="monthly-usage-caption" hidden=""></p>
+                  <div id="monthly-usage" class="monthly-usage" hidden=""><div class="monthly-usage-heading"><strong>מכסה חודשית</strong><span id="monthly-usage-caption"></span></div><div class="quota-track"><div id="monthly-quota-fill"></div></div></div>
                 </article>
                 <article class="stat-card library-stat">
                   <div class="stat-heading">
@@ -304,7 +304,6 @@
                       <button type="button" id="search-calendar-hebrew" class="selected" data-range-calendar="hebrew" data-calendar-scope="search" aria-pressed="true">עברי</button>
                       <button type="button" id="search-calendar-gregorian" data-range-calendar="gregorian" data-calendar-scope="search" aria-pressed="false">לועזי</button>
                     </div>
-                    <button type="button" id="search-current-hebrew-month" data-current-hebrew-month="search" class="text-button calendar-preset">מתחילת החודש העברי</button>
                   </div>
                   <div class="date-range-fields calendar-range-grid">
                     <div class="calendar-endpoint">
@@ -329,7 +328,7 @@
                           </div>
                           <div class="field calendar-year">
                             <label for="music-search-date-from-hebrew-year">שנה</label>
-                            <input type="number" id="music-search-date-from-hebrew-year" data-calendar-date="music-search-date-from" data-calendar-part="year" min="5500" max="6200" step="1" inputmode="numeric" dir="rtl" />
+                            <input type="text" id="music-search-date-from-hebrew-year" data-calendar-date="music-search-date-from" data-calendar-part="year" maxlength="12" lang="he" dir="rtl" autocomplete="off" spellcheck="false" />
                           </div>
                         </div>
                       </fieldset>
@@ -357,7 +356,7 @@
                           </div>
                           <div class="field calendar-year">
                             <label for="music-search-date-to-hebrew-year">שנה</label>
-                            <input type="number" id="music-search-date-to-hebrew-year" data-calendar-date="music-search-date-to" data-calendar-part="year" min="5500" max="6200" step="1" inputmode="numeric" dir="rtl" />
+                            <input type="text" id="music-search-date-to-hebrew-year" data-calendar-date="music-search-date-to" data-calendar-part="year" maxlength="12" lang="he" dir="rtl" autocomplete="off" spellcheck="false" />
                           </div>
                         </div>
                       </fieldset>
@@ -419,7 +418,6 @@
               ><svg><use href="#i-library"></use></svg
             ></span>
           </div>
-          <button type="button" class="secondary-button desktop-player-button" id="windows-player" data-action="windowsPlayer" hidden="">חיבור לנגן Windows</button>
           <div id="library-files-panel">
           <div class="library-overview">
             <div class="library-summary">
@@ -523,7 +521,7 @@
           </div>
 
           <details class="settings-card advanced-details source-priority-card">
-            <summary>סדר המקורות ואופן העדכון<svg aria-hidden="true"><use href="#i-arrow"></use></svg></summary>
+            <summary class="source-priority-trigger"><span>סדר המקורות ואופן העדכון</span><svg class="source-priority-chevron" aria-hidden="true"><use href="#i-arrow"></use></svg></summary>
             <div class="source-priority-layout">
               <section aria-labelledby="source-order-title">
                 <h2 id="source-order-title">סדר המקורות</h2>
@@ -887,7 +885,7 @@
                   </p>
                 </details>
               </aside>
-              <p class="section-kicker">מגבלת הורדה יומית</p>
+              <p class="section-kicker">מכסות עדכון</p>
               <div class="settings-card">
                 <div class="setting-card-heading">
                   <span class="setting-symbol teal"
@@ -909,7 +907,7 @@
                     <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
                   </div>
                 </div>
-                <div id="daily-quota-fields">
+                <div class="quota-limits" id="quota-limits"><section id="daily-quota-fields" class="quota-limit-panel" aria-labelledby="daily-quota-title"><h3 id="daily-quota-title">מכסה יומית</h3><p class="field-help">הנפח המרבי בכל יום.</p>
                 <div
                   class="quota-options"
                   role="group"
@@ -917,11 +915,11 @@
                 >
                   <button type="button" data-quota="100">100 MB</button
                   ><button type="button" data-quota="500">500 MB</button
-                  ><button type="button" data-quota="1024">1 GB</button
-                  ><button type="button" data-quota="2048">2 GB</button>
+                  ><button type="button" data-quota="1024">1024 MB</button
+                  ><button type="button" data-quota="2048">2048 MB</button>
                 </div>
                 <div class="field">
-                  <label for="dailyLimitMb">מכסה יומית</label>
+                  <label for="dailyLimitMb">נפח ליום</label>
                   <div class="unit-input quota-unit-input">
                     <input
                       type="number"
@@ -936,15 +934,24 @@
                     <span class="quota-unit" dir="rtl"><bdi dir="ltr">MB</bdi> <bdi dir="rtl">ליום</bdi></span>
                   </div>
                 </div>
+                </section>
+                  <section class="quota-limit-panel" id="monthly-quota-fields" hidden="" aria-labelledby="monthly-quota-title">
+                    <h3 id="monthly-quota-title">מכסה חודשית</h3>
+                    <p class="field-help">הנפח המרבי בכל מחזור של חבילת הגלישה.</p>
+                    <div class="field"><label for="monthlyLimitMb">נפח לחודש</label>
+                      <div class="unit-input quota-unit-input">
+                        <input type="number" id="monthlyLimitMb" data-setting="monthlyLimitMb" min="0.0009765625" max="1000" step="any" inputmode="decimal" dir="ltr" />
+                        <span class="quota-unit" dir="rtl"><bdi dir="ltr">GB</bdi> <bdi dir="rtl">לחודש</bdi></span>
+                      </div>
+                    </div>
+                    <div class="field quota-renewal-field">
+                      <label for="quotaResetDay">יום חידוש החבילה בחודש הלועזי</label>
+                      <input type="number" id="quotaResetDay" data-setting="quotaResetDay" min="1" max="31" step="1" inputmode="numeric" aria-describedby="quota-renewal-help" dir="ltr" />
+                    </div>
+                    <p class="field-help" id="quota-renewal-help">המכסה מתחדשת בחצות ביום שבחרתם. בחודש קצר היא מתחדשת ביום האחרון של החודש.</p>
+                  </section>
                 </div>
-                <div class="field" id="monthly-quota-fields" hidden="">
-                  <label for="monthlyLimitMb">מכסה חודשית</label>
-                  <div class="unit-input quota-unit-input">
-                    <input type="number" id="monthlyLimitMb" data-setting="monthlyLimitMb" min="1" max="1024000" step="1" inputmode="numeric" dir="rtl" />
-                    <span class="quota-unit" dir="rtl"><bdi dir="ltr">MB</bdi> <bdi dir="rtl">לחודש</bdi></span>
-                  </div>
-                  <p class="field-help">המכסה מתחדשת בחצות בתחילת כל חודש עברי.</p>
-                </div>
+                <p id="quota-combined-help" class="field-help quota-combined-help" hidden="">שתי המכסות פועלות במקביל: העדכון ייעצר ברגע שאחת מהן תתמלא.</p>
                 <p class="field-help">הספירה כוללת את רשימות השירים ואת הנפח שהתקבל גם בהורדה חלקית.</p>
               </div>
               <p class="section-kicker">מילים לסינון</p>
@@ -983,7 +990,6 @@
                   role="group"
                   aria-label="מצב טווח תאריכים"
                 >
-                  <button type="button" data-date-mode="hebrewMonth" class="selected" aria-pressed="true">החודש העברי</button>
                   <button
                     type="button"
                     data-date-mode="recent"
@@ -993,12 +999,11 @@
                   ><button
                     type="button"
                     data-date-mode="range"
-                    aria-pressed="false"
+                    class="selected" aria-pressed="true"
                   >
                     בחירת תאריכים
                   </button>
                 </div>
-                <p id="rolling-month-caption" class="field-help">מתחילת החודש העברי הנוכחי ועד היום.</p>
                 <div id="lookback-field" class="field" hidden="">
                   <label for="lookbackDays">כמה ימים אחורה?</label>
                   <div class="unit-input">
@@ -1015,13 +1020,12 @@
                   </div>
                 </div>
 <input type="hidden" id="dateCalendar" data-setting="dateCalendar" value="hebrew" />
-                <div id="date-range-fields" class="calendar-range" hidden="">
+                <div id="date-range-fields" class="calendar-range">
                   <div class="calendar-range-toolbar">
                     <div class="segmented calendar-mode" role="group" aria-label="לוח תאריכים לעדכון">
                       <button type="button" id="settings-calendar-hebrew" class="selected" data-range-calendar="hebrew" data-calendar-scope="settings" aria-pressed="true">עברי</button>
                       <button type="button" id="settings-calendar-gregorian" data-range-calendar="gregorian" data-calendar-scope="settings" aria-pressed="false">לועזי</button>
                     </div>
-                    <button type="button" id="settings-current-hebrew-month" data-current-hebrew-month="settings" class="text-button calendar-preset">מתחילת החודש העברי</button>
                   </div>
                   <div class="date-range-fields calendar-range-grid">
                     <div class="calendar-endpoint">
@@ -1046,7 +1050,7 @@
                           </div>
                           <div class="field calendar-year">
                             <label for="dateFrom-hebrew-year">שנה</label>
-                            <input type="number" id="dateFrom-hebrew-year" data-calendar-date="dateFrom" data-calendar-part="year" min="5500" max="6200" step="1" inputmode="numeric" dir="rtl" />
+                            <input type="text" id="dateFrom-hebrew-year" data-calendar-date="dateFrom" data-calendar-part="year" maxlength="12" lang="he" dir="rtl" autocomplete="off" spellcheck="false" />
                           </div>
                         </div>
                       </fieldset>
@@ -1074,7 +1078,7 @@
                           </div>
                           <div class="field calendar-year">
                             <label for="dateTo-hebrew-year">שנה</label>
-                            <input type="number" id="dateTo-hebrew-year" data-calendar-date="dateTo" data-calendar-part="year" min="5500" max="6200" step="1" inputmode="numeric" dir="rtl" />
+                            <input type="text" id="dateTo-hebrew-year" data-calendar-date="dateTo" data-calendar-part="year" maxlength="12" lang="he" dir="rtl" autocomplete="off" spellcheck="false" />
                           </div>
                         </div>
                       </fieldset>
@@ -1234,7 +1238,7 @@
           <footer class="app-footer">
             <img class="app-logo" src="brand-logo.png" alt="" aria-hidden="true" width="42" height="42" />
             <span class="footer-wordmark" dir="rtl"><span class="brand-hebrew">מעדכן</span><bdi class="brand-latin" dir="ltr">music</bdi></span>
-            <span class="app-version">גרסה 1.0.8</span>
+            <span class="app-version">גרסה 1.0.11</span>
           </footer>
         </section>
       </main>

@@ -10,9 +10,10 @@
     windowEnd: "07:00",
     dailyLimitMb: 500,
     monthlyLimitMb: 5120,
+    quotaResetDay: 1,
     quotaMode: "daily",
     lookbackDays: 30,
-    dateMode: "hebrewMonth",
+    dateMode: "range",
     dateCalendar: "hebrew",
     dateFrom: "",
     dateTo: "",
@@ -51,7 +52,7 @@
     journalKind = "duplicates",
     dirty = false,
     hydrated = false,
-    dateMode = "hebrewMonth";
+    dateMode = "range";
   let catalogLimit = 40,
     libraryLimit = 40,
     journalLimit = 20,
@@ -862,7 +863,7 @@
     }
     if (info && info.ok) {
       ["day", "month", "year"].forEach(part => $(id + "-hebrew-" + part).removeAttribute("aria-invalid"));
-      $(id + "-hebrew-year").value = info.year;
+      $(id + "-hebrew-year").value = info.yearLabel || String(info.year);
       fillCalendarSelect(id + "-hebrew-month", info.months, info.month);
       fillCalendarSelect(id + "-hebrew-day", hebrewDays.slice(0, info.monthLength).map((label, index) => ({value: index + 1, label})), info.day);
     }
@@ -874,7 +875,6 @@
       button.classList.toggle("selected", selected); button.setAttribute("aria-pressed", String(selected));
       button.disabled = value === "hebrew" && !available;
     });
-    $(scope + "-current-hebrew-month").disabled = !available;
     calendarEndpoints[scope].forEach(id => {
       drawCalendarEndpoint(id, force);
       $(id + "-hebrew").hidden = !hebrew;
@@ -886,10 +886,21 @@
     const error = hebrew && calendarEndpoints[scope].map(id => calendarDrafts[id] && calendarDrafts[id].error).find(Boolean);
     calendarError(scope, error || (!available ? "בחירת תאריך עברי אינה זמינה כרגע. אפשר לבחור טווח לועזי." : ""));
   }
+  function parseHebrewYear(raw) {
+    const value = String(raw || "").trim();
+    if (/^\d+$/.test(value)) return Number(value);
+    let text = value.replace(/['"׳״\s]/g,"").replace(/[\u0591-\u05c7]/g,"");
+    if (text.startsWith("ה") && value.startsWith("ה׳")) text = text.slice(1);
+    const letters = "אבגדהוזחטיכלמנסעפצקרשת";
+    const values = [1,2,3,4,5,6,7,8,9,10,20,30,40,50,60,70,80,90,100,200,300,400];
+    let n = 0;
+    for (const letter of text) { const i = letters.indexOf(letter); if (i < 0) return NaN; n += values[i]; }
+    return n ? 5000 + n : NaN;
+  }
   function editedCalendarDate(input) {
     const id = input.dataset.calendarDate, scope = calendarScope(id), part = input.dataset.calendarPart;
     if (scope === "settings") markDirty(true); else { dateSearchSeeded = true; dateSearchEdited = true; }
-    const year = Number($(id + "-hebrew-year").value);
+    const year = parseHebrewYear($(id + "-hebrew-year").value);
     const rawMonth = $(id + "-hebrew-month").value, rawDay = $(id + "-hebrew-day").value;
     let month = Number(rawMonth), day = Number(rawDay);
     if (Number.isInteger(year) && year >= 5500 && year <= 6200 && (rawMonth === "" || rawDay === "")) {
@@ -903,7 +914,7 @@
       calendarError(scope, calendarDrafts[id].error); return;
     }
     let info = !Number.isInteger(year) || year < 5500 || year > 6200
-      ? {ok: false, error: "הזינו שנה עברית בין 5500 ל־6200."}
+      ? {ok: false, error: "הזינו שנה עברית באותיות, למשל תשפ״ז."}
       : calendarCall("resolveHebrewDate", [year, month, day]);
     let adjusted = false;
     if (!info.ok && part === "year" && Array.isArray(info.months) && month === 5 && !info.months.some(item => item.value === 5)) {
@@ -923,16 +934,6 @@
     calendarInfoCache.set(info.iso, info); $(id).value = info.iso;
     drawCalendarEndpoint(id, true); renderCalendarRange(scope);
     if (adjusted) message("התאריך הותאם לחודש שנבחר: " + info.label + ".", false);
-  }
-  function useCurrentHebrewMonth(scope) {
-    const values = currentCalendarDefaults();
-    if (!values) { calendarError(scope, "לא ניתן לקרוא את החודש העברי כרגע. נסו שוב."); return; }
-    const ids = calendarEndpoints[scope];
-    $(ids[0]).value = values.hebrewMonthStart; $(ids[1]).value = values.today;
-    if (scope === "settings") {
-      $("dateCalendar").value = "hebrew"; dateMode = "range"; markDirty(true); updateDateMode();
-    } else { searchCalendar = "hebrew"; dateSearchSeeded = true; dateSearchEdited = true; }
-    renderCalendarRange(scope, true);
   }
   function calendarDraftValid(scope) {
     if (rangeCalendar(scope) !== "hebrew" || !calendarAvailable()) return true;
@@ -1389,14 +1390,18 @@
     const used = Number(monthlyOnly ? stats.monthBytes : stats.todayBytes) || 0;
     const limit = monthlyOnly ? monthlyLimit : Number(stats.dailyLimitBytes) || settings.dailyLimitMb * 1048576;
     const b = bytes(used), ratio = limit > 0 ? Math.min(100, 100 * used / limit) : 0;
-    $("quota-period-label").textContent = monthlyOnly ? "נפח העדכון החודש" : "נפח העדכון היום";
+    $("quota-period-label").textContent = monthlyOnly ? "מכסה חודשית" : "מכסה יומית";
     $("today-amount").textContent = b.number;
     $("today-unit").textContent = b.unit;
     $("quota-fill").style.width = ratio + "%";
     $("quota-fill").classList.toggle("full", ratio >= 100);
     $("quota-caption").textContent = "מתוך " + formatBytes(limit) + (monthlyOnly ? " החודש" : " ביום");
-    $("monthly-usage-caption").hidden = settings.quotaMode !== "both";
-    $("monthly-usage-caption").textContent = "החודש: " + formatBytes(Number(stats.monthBytes) || 0) + " מתוך " + formatBytes(monthlyLimit);
+    $("monthly-usage").hidden = settings.quotaMode !== "both";
+    const monthUsed = Number(stats.monthBytes) || 0;
+    $("monthly-usage-caption").textContent = formatBytes(monthUsed) + " מתוך " + formatBytes(monthlyLimit);
+    const monthRatio = monthlyLimit > 0 ? Math.min(100, 100 * monthUsed / monthlyLimit) : 0;
+    $("monthly-quota-fill").style.width = monthRatio + "%";
+    $("monthly-quota-fill").classList.toggle("full", monthRatio >= 100);
     $("downloaded-count").textContent = (
       Number(stats.downloadedCount) || 0
     ).toLocaleString("he-IL");
@@ -1617,18 +1622,13 @@
       button.setAttribute("aria-pressed", String(selected));
     });
     $("lookback-field").hidden = dateMode !== "recent";
-    $("rolling-month-caption").hidden = dateMode !== "hebrewMonth";
-    if (dateMode === "hebrewMonth") {
-      const values = currentCalendarDefaults();
-      if (values) $("rolling-month-caption").textContent = rangeDateLabel(values.hebrewMonthStart, "hebrew") + " – " + rangeDateLabel(values.today, "hebrew");
-    }
     $("date-range-fields").hidden = dateMode !== "range";
     if (dateMode === "range") renderCalendarRange("settings");
   }
   function renderStorageAccess() {
-    const player = $("windows-player"), platform = state.platform || {};
-    player.hidden = !(platform.desktopPlayerAvailable || platform.desktopPlayerEnabled || platform.gesher || (state.storageAccess || {}).sharedFoldersAvailable);
-    player.textContent = platform.desktopPlayerEnabled ? "נגן Windows מחובר" : "חיבור לנגן Windows";
+    const platform = state.platform || {};
+    const sharedDetails = document.querySelector(".shared-folder-details");
+    if (sharedDetails) sharedDetails.hidden = !platform.gesher && !platform.desktopPlayerAvailable;
     const access = state.storageAccess || {};
     const granted = access.granted === true;
     const gesher = state.platform && state.platform.gesher === true;
@@ -1857,6 +1857,8 @@
     const mode = $("quotaMode").value;
     $("daily-quota-fields").hidden = mode === "monthly";
     $("monthly-quota-fields").hidden = mode === "daily";
+    $("quota-combined-help").hidden = mode !== "both";
+    $("quota-limits").classList.toggle("combined-quotas", mode === "both");
     const value = Number($("dailyLimitMb").value);
     document.querySelectorAll("[data-quota]").forEach((button) => {
       const selected = Number(button.dataset.quota) === value;
@@ -1869,6 +1871,7 @@
     document.querySelectorAll("[data-setting]").forEach((input) => {
       const value = settings[input.dataset.setting];
       if (input.type === "checkbox") input.checked = !!value;
+      else if (input.id === "monthlyLimitMb") input.value = Number(value || defaults.monthlyLimitMb) / 1024;
       else input.value = value == null ? "" : value;
       refreshSelectControl(input.id);
     });
@@ -1886,7 +1889,11 @@
     if (JSON.stringify(excludedWords) !== JSON.stringify(excludedWordsDraft)) {
       excludedWordsDraft = excludedWords; renderExcludedWords();
     }
-    dateMode = settings.dateMode || "hebrewMonth";
+    dateMode = settings.dateMode === "recent" ? "recent" : "range";
+    if (settings.dateMode === "hebrewMonth" || !settings.dateFrom || !settings.dateTo) {
+      const range = currentCalendarDefaults();
+      if (range) { $("dateFrom").value = range.hebrewMonthStart; $("dateTo").value = range.today; }
+    }
     updateDateMode();
     highlightQuota();
     folderExample();
@@ -2061,19 +2068,19 @@
           !Number.isFinite(value) ||
           value < Number(input.min) ||
           value > Number(input.max) ||
-          !Number.isInteger(value)
+          (input.id !== "monthlyLimitMb" && !Number.isInteger(value))
         ) {
           // An unfinished value in the inactive mode must not block a valid
           // explicit range. Keep its saved value for the next mode switch.
           if ((input.id === "lookbackDays" && dateMode !== "recent") ||
               (input.id === "dailyLimitMb" && $("quotaMode").value === "monthly") ||
-              (input.id === "monthlyLimitMb" && $("quotaMode").value === "daily")) {
+              (["monthlyLimitMb", "quotaResetDay"].includes(input.id) && $("quotaMode").value === "daily")) {
             settings[input.id] = state.settings[input.id] || defaults[input.id];
             return;
           }
           invalid = input;
         }
-        settings[input.dataset.setting] = value;
+        settings[input.dataset.setting] = input.id === "monthlyLimitMb" ? Math.round(value * 1024) : value;
       } else settings[input.dataset.setting] = input.value.trim();
     });
     settings.dateMode = dateMode;
@@ -2083,9 +2090,7 @@
     settings.driveFolderUrl = settings.driveSources.length ? settings.driveSources[0].url : "";
     if (invalid) {
       message(
-        invalid.id !== "lookbackDays"
-          ? "הזינו מגבלת נפח בין 1 ל־1,024,000 MB."
-          : "הזינו מספר ימים בין 1 ל־36,500.",
+        invalid.id === "quotaResetDay" ? "הזינו יום חידוש בין 1 ל־31." : invalid.id === "monthlyLimitMb" ? "הזינו מכסה חודשית תקינה ב־GB, עד 1000." : invalid.id !== "lookbackDays" ? "הזינו מכסה יומית תקינה ב־MB." : "הזינו מספר ימים בין 1 ל־36,500.",
         true,
       );
       invalid.focus();
@@ -2294,7 +2299,7 @@
     }
     const dateButton = event.target.closest("[data-date-mode]");
     if (dateButton) {
-      if (dateMode === "hebrewMonth" && dateButton.dataset.dateMode === "range" && (!$("dateFrom").value || !$("dateTo").value)) {
+      if (dateButton.dataset.dateMode === "range" && (!$("dateFrom").value || !$("dateTo").value)) {
         const range = currentCalendarDefaults();
         if (range) { $("dateFrom").value = range.hebrewMonthStart; $("dateTo").value = range.today; }
       }
@@ -2313,8 +2318,6 @@
       if (scope === "search") renderMusicSearch();
       return;
     }
-    const monthPreset = event.target.closest("[data-current-hebrew-month]");
-    if (monthPreset) useCurrentHebrewMonth(monthPreset.dataset.currentHebrewMonth);
   });
   document.addEventListener("change", event => {
     ["search"].forEach(scope => {

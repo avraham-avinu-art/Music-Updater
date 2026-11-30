@@ -1,0 +1,37 @@
+name: Build Music Updater release candidate
+on:
+  push:
+    branches: [release/music-updates]
+    paths: ['app/**', '.github/workflows/build-release-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Validate UI syntax and billing logic
+        run: |
+          node --check app/src/main/assets/app.js
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests com.musicupdater.app.BillingCycleTest
+      - name: Build unsigned non-debuggable release candidate
+        run: ./gradlew --no-daemon :app:assembleUnsignedCandidate
+      - name: Prepare candidate for offline release signing
+        run: |
+          mkdir -p candidate
+          cp app/build/outputs/apk/unsignedCandidate/*-unsigned.apk candidate/Music-Updater-unsigned.apk
+          python3 scripts/verify-release.py fingerprint > candidate/source-fingerprint.json
+          sha256sum candidate/Music-Updater-unsigned.apk > candidate/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Music-Updater-1.0.11-unsigned-candidate
+          path: candidate/
+          retention-days: 3
+          if-no-files-found: error

@@ -1613,21 +1613,22 @@ public final class Store extends SQLiteOpenHelper {
     }
     public synchronized long todayBytes() { return usage(LocalDate.now().toString()); }
     public synchronized long monthBytes() {
-        return monthUsage(LocalDate.now());
+        return monthUsage(LocalDate.now(), 1);
     }
-    private long monthUsage(LocalDate day) {
-        String start = NativeCalendar.monthStart(day, java.time.ZoneId.systemDefault()).toString();
+    public synchronized long monthBytes(AppSettings settings) { return monthUsage(LocalDate.now(), settings.quotaResetDay); }
+    private long monthUsage(LocalDate day, int resetDay) {
+        String start = AppSettings.quotaCycleStart(day, resetDay).toString();
         try (Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(bytes),0) FROM usage WHERE day BETWEEN ? AND ?",
                 new String[]{start, day.toString()})) { c.moveToFirst(); return c.getLong(0); }
     }
     public synchronized long remainingBytes(AppSettings settings) {
-        return remainingBytes(LocalDate.now(), settings.activeDailyLimit(), settings.activeMonthlyLimit());
+        return remainingBytes(LocalDate.now(), settings.activeDailyLimit(), settings.activeMonthlyLimit(), settings.quotaResetDay);
     }
-    private long remainingBytes(LocalDate day, long dailyLimit, long monthlyLimit) {
+    private long remainingBytes(LocalDate day, long dailyLimit, long monthlyLimit, int resetDay) {
         long daily = dailyLimit == Long.MAX_VALUE ? Long.MAX_VALUE
                 : CoreRules.remaining(dailyLimit, usage(day.toString()));
         long monthly = monthlyLimit == Long.MAX_VALUE ? Long.MAX_VALUE
-                : CoreRules.remaining(monthlyLimit, monthUsage(day));
+                : CoreRules.remaining(monthlyLimit, monthUsage(day, resetDay));
         return Math.min(daily, monthly);
     }
     private long usage(String day) {
@@ -1639,15 +1640,18 @@ public final class Store extends SQLiteOpenHelper {
     }
     /** Reserve before reading. A killed process may overcount one block but never undercounts it. */
     public synchronized Reservation reserve(int requested, AppSettings settings) {
-        return reserve(requested, settings.activeDailyLimit(), settings.activeMonthlyLimit(), LocalDate.now());
+        return reserve(requested, settings.activeDailyLimit(), settings.activeMonthlyLimit(), LocalDate.now(), settings.quotaResetDay);
     }
     public synchronized Reservation reserve(int requested, long dailyLimit) {
         return reserve(requested, dailyLimit, Long.MAX_VALUE, LocalDate.now());
     }
     synchronized Reservation reserve(int requested, long dailyLimit, long monthlyLimit, LocalDate date) {
+        return reserve(requested, dailyLimit, monthlyLimit, date, 1);
+    }
+    synchronized Reservation reserve(int requested, long dailyLimit, long monthlyLimit, LocalDate date, int resetDay) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
-            String day = date.toString(); int n = (int)Math.min(requested, remainingBytes(date, dailyLimit, monthlyLimit));
+            String day = date.toString(); int n = (int)Math.min(requested, remainingBytes(date, dailyLimit, monthlyLimit, resetDay));
             db.execSQL("INSERT OR IGNORE INTO usage(day,bytes) VALUES(?,0)", new Object[]{day});
             if (n > 0) db.execSQL("UPDATE usage SET bytes=bytes+? WHERE day=?", new Object[]{n,day});
             db.setTransactionSuccessful(); return new Reservation(day, n);
