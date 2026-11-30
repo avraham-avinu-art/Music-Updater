@@ -41,24 +41,24 @@ public final class AppSettings {
 
     public void validate() {
         try { LocalTime.parse(windowStart); LocalTime.parse(windowEnd); }
-        catch (Exception e) { throw new IllegalArgumentException("יש לבחור שעות תקינות בפורמט 00:00"); }
+        catch (Exception e) { throw new IllegalArgumentException("צריך להזין שעה תקינה, למשל 08:30"); }
         if (dailyLimitMb < 1 || dailyLimitMb > 1024000) throw new IllegalArgumentException("המכסה היומית צריכה להיות בין 1 ל־1,024,000 MB");
-        if (lookbackDays < 1 || lookbackDays > 36500) throw new IllegalArgumentException("יש לבחור בין יום אחד ל־36,500 ימים אחורה");
-        if (!Arrays.asList("recent", "range").contains(dateMode)) throw new IllegalArgumentException("סוג טווח תאריכים לא תקין");
-        if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new IllegalArgumentException("סידור התיקיות לא תקין");
+        if (lookbackDays < 1 || lookbackDays > 36500) throw new IllegalArgumentException("אפשר לבחור בין יום אחד ל־36,500 ימים אחורה");
+        if (!Arrays.asList("recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
+        if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new IllegalArgumentException("צריך לבחור איך לסדר את התיקיות");
         if ("range".equals(dateMode)) {
             try {
                 if (LocalDate.parse(dateFrom).isAfter(LocalDate.parse(dateTo))) throw new IllegalArgumentException();
-            } catch (Exception e) { throw new IllegalArgumentException("תאריך ההתחלה צריך להיות לפני תאריך הסיום"); }
+            } catch (Exception e) { throw new IllegalArgumentException("צריך לבחור תאריכים תקינים. תאריך הסיום לא יכול להיות לפני תאריך ההתחלה"); }
         }
         if (!driveFolderUrl.isEmpty() && !driveFolderUrl.matches("[A-Za-z0-9_-]{10,}")) {
             try {
                 java.net.URI u = new java.net.URI(driveFolderUrl);
                 if (!"https".equalsIgnoreCase(u.getScheme()) || !"drive.google.com".equalsIgnoreCase(u.getHost())) throw new Exception();
-            } catch (Exception e) { throw new IllegalArgumentException("יש להזין קישור HTTPS לתיקייה ב־Google Drive"); }
+            } catch (Exception e) { throw new IllegalArgumentException("צריך להדביק קישור שמתחיל ב־https:// לתיקייה ב־Google Drive"); }
         }
-        if (autoEnabled && treeUri.isEmpty()) throw new IllegalArgumentException("לפני הפעלת עדכון אוטומטי יש לבחור תיקיית שמירה");
-        if (driveEnabled && driveFolderUrl.isEmpty()) throw new IllegalArgumentException("יש להזין כתובת תיקייה ב־Drive");
+        if (autoEnabled && treeUri.isEmpty()) throw new IllegalArgumentException("צריך לבחור איפה לשמור את השירים לפני שמפעילים עדכון אוטומטי");
+        if (driveEnabled && driveFolderUrl.isEmpty()) throw new IllegalArgumentException("צריך להוסיף קישור לתיקייה ב־Drive");
     }
 
     public JSONObject toJson() {
@@ -79,7 +79,7 @@ public final class AppSettings {
         validate(); JSONObject j = toJson(); j.remove("driveApiKey");
         if (!ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
                 .putString("json", j.toString()).putString("driveKey", Secrets.encrypt(driveApiKey)).commit()) {
-            throw new java.io.IOException("לא ניתן לשמור את ההגדרות כרגע");
+            throw new java.io.IOException("ההגדרות לא נשמרו. אפשר לנסות שוב");
         }
     }
     public long earliestDate() {

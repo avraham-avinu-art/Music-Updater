@@ -1,19 +1,22 @@
 # Music Updater architecture
 
-This document describes the implemented Android application, not a proposed server architecture. The runtime has no dependency on a PC, USB transport, Node.js, PowerShell or a companion service.
+The Android application combines a packaged interface, native source adapters, WorkManager jobs, SQLite state and two supported storage modes. This document describes their implemented behavior and trust boundaries.
 
 ## Runtime boundaries
 
 | Component | Responsibility |
 | --- | --- |
-| `MainActivity` | Hosts packaged HTML/CSS/JavaScript at a synthetic HTTPS origin, exposes an allowlisted native command bridge, invokes Android's folder picker and opens completed files in an installed player. |
+| `MainActivity` | Hosts packaged HTML/CSS/JavaScript at a synthetic HTTPS origin, exposes an allowlisted native command bridge, coordinates destination selection and opens completed files in an installed player. |
+| `FolderPicker` | Launches Android's tree picker and validates returned directory access, persisted read/write permission and a temporary write/read probe. |
+| `ManagedMusicDirectory` | Creates a fixed application-owned Music directory and enforces canonical path boundaries for local file destinations and operations. |
+| `MusicFileProvider` | Shares completed files through temporary content-URI read grants, restricted to the application's two Music directories. |
 | `AppSettings` | Validates and persists synchronization, network, date, provider, quota and folder settings. |
 | `Scheduler` | Configures unique periodic WorkManager work and unique manual requests with network, storage and optional charging constraints. |
 | `SyncWorker` | Owns each synchronization/indexing/refresh session, serializes work, publishes progress and performs source refresh, local indexing, download, duplicate checking and commit. |
 | `SourceRepository` | Discovers remote items using isolated provider adapters; emits items and a status for each enabled/disabled source. |
 | `NetClient` | Enforces HTTPS, bounded redirects, timeouts, bounded text responses and credential-header removal across redirect origins. |
 | `DownloadEngine` | Streams audio into private staging, enforces byte reservations, size/free-space checks and cancellation, and rejects obvious error-document responses. |
-| `Storage` | Uses persisted Storage Access Framework grants, recursively indexes selected files and commits temporary documents without overwriting existing names. |
+| `Storage` | Supports persisted Storage Access Framework trees or a validated application Music directory, indexes files and commits temporary outputs without overwriting existing names. |
 | `AudioHasher` | Produces full SHA-256, MD5 and metadata-independent MP3 audio SHA-256 where supported; identifies supported audio/container signatures. |
 | `Store` | SQLite catalog, durable completed identities, indexed-file hashes, per-day byte reservations, source/sync state and pending output documents. |
 | `Secrets` | Encrypts the optional Drive API key using AES-GCM and an Android Keystore AES key. |
@@ -100,6 +103,18 @@ Names alone are not used to suppress a different file. Filename generation sanit
 
 Completed identity history intentionally survives manual deletion of an output file. This prevents a user-deleted song from being automatically restored at every refresh. It is not a two-way folder mirror.
 
+## Destination selection and storage access
+
+The user can choose a directory through Android's Storage Access Framework (SAF), or choose the application's Music folder. The latter is also offered when the system picker cannot launch or returns an unusable result. The interface explains before selection that uninstalling the application removes files in the application folder. No broad storage permission is requested for either mode.
+
+`MainActivity` launches `ACTION_OPEN_DOCUMENT_TREE` on the main thread with read, write, persistable and prefix grant flags. `FolderPicker.launch()` returns a failure signal for unavailable, disabled, restricted or otherwise failing picker launchers. The resulting native dialog offers retry, cancellation or the application folder. A normal picker cancellation preserves the previous destination and does not force a fallback choice.
+
+A successful activity result is validated before settings change. The URI must be a content tree backed by an existing readable, writable directory. The application requires a persisted read/write grant, acquiring it from the returned flags when necessary, and checks actual access by creating a one-byte temporary document, writing it and reading it back. The probe is then deleted on a best-effort basis. If validation fails after acquiring a new grant, that new grant is released; an older existing grant is preserved. Missing or invalid successful results lead to the fallback choice without replacing the saved destination.
+
+The application-folder mode first tries `getExternalFilesDir(null)/Music`, then `getFilesDir()/Music` if the external location is unavailable or unusable. Creation and a write/read probe must succeed before the destination is saved. The stored file URI is an internal representation; arbitrary local paths are not accepted. `ManagedMusicDirectory` canonicalizes the trusted application roots and every requested path. A configured destination must equal one of these fixed roots, and subsequent operations must stay within a root. Traversal, similarly named sibling directories and symbolic links escaping the approved roots are rejected, including a Music root that itself points elsewhere.
+
+`Storage` applies that local path policy during root access, recursive indexing, hashing, output creation, availability checks, pending-file cleanup and playback. Monthly folders and collision-safe filenames use the same commit workflow as SAF. Existing SAF destinations retain their normal persisted-grant behavior.
+
 ## Byte budget and commit integrity
 
 The budget applies to bytes read from both catalog and audio response bodies. Refreshing source lists therefore consumes budget even if no audio is downloaded. It excludes HTTP headers, TLS and network-stack overhead. Transfers that later fail, are stopped or are found to be duplicates still consumed response bytes and remain counted.
@@ -123,7 +138,9 @@ Cleanup only removes incomplete documents recorded as created by this applicatio
 
 The interface is packaged locally, with Hebrew RTL layout, and served through `https://music-updater.local` by the activity's asset interceptor. Only `index.html`, `style.css` and `app.js` are served. All other WebView requests are blocked. File/content access, universal file URL access and mixed content are disabled. The native command bridge has an explicit command switch and a payload-size limit.
 
-Android's system folder picker is the only path that grants a destination URI. A JavaScript settings payload cannot replace `treeUri` or `treeName`. Download addresses and Drive resource keys are removed from song-list snapshots before display.
+Destination changes pass through native selection flows: the system picker grants a chosen SAF tree, while the explicit application-folder choice selects a fixed validated Music root. A JavaScript settings payload cannot replace `treeUri` or `treeName`, and the application-folder command does not accept a path. Download addresses and Drive resource keys are removed from song-list snapshots before display.
+
+Local file URIs are never sent to external players. `Storage.playbackUri()` validates the requested file and converts an application-owned file to a content URI through `MusicFileProvider`. The provider is not exported, allows temporary URI grants and exposes only `Music/` under the application's external files and internal files directories. Playback uses a temporary read grant and `ClipData`; other application files are outside the provider's configured roots. SAF files retain their content URIs and are shared with the same temporary read permission.
 
 Networking uses platform certificate validation; there is no trust-all TLS manager. HTTPS redirects are revalidated, and authorization, cookies, API keys and Drive resource-key headers are removed when the redirect origin changes. API keys are encrypted in app preferences with an Android Keystore key. Application backup is disabled; no application backend or analytics endpoint is introduced.
 
@@ -131,10 +148,12 @@ Networking uses platform certificate validation; there is no trust-all TLS manag
 
 The repository contains a pinned Gradle Wrapper, Android SDK target and GitHub Actions workflow. CI runs unit tests, `lintDebug` and `assembleDebug`, and publishes an installable development APK plus test/lint reports. The owner delivery uses an R8-optimized release APK signed with a dedicated private key. The key and its recovery bundle are retained outside the repository. Release signing uses the environment variables documented in README. Debug builds on unrelated environments do not guarantee the same signing certificate and cannot update the separately signed release installation.
 
-The current integration verification passed **60 JVM tests**: 14 CoreRules, 15 AudioHasher, 13 SourceRepository and 18 NetClient tests. It also passed **16 instrumented tests on Android 9 / API 28**: 13 SQLite tests and three real Storage Access Framework integration tests. Both `lintDebug` and `lintRelease` completed with zero errors, and `assembleDebug` and `assembleRelease` completed successfully.
+The recorded **1.0.0** integration verification passed **60 JVM tests**: 14 CoreRules, 15 AudioHasher, 13 SourceRepository and 18 NetClient tests. It also passed **16 instrumented tests on Android 9 / API 28**: 13 SQLite tests and three real Storage Access Framework integration tests. Both `lintDebug` and `lintRelease` completed with zero errors, and `assembleDebug` and `assembleRelease` completed successfully for that version.
 
 The SQLite suite uses isolated databases and covers an eight-thread byte-quota race, durable reservations, day-specific refunds, Drive revisions, active catalogs, stale file identities and date filtering. The storage suite exercises Android's real ExternalStorageProvider: monthly output, filename collision handling without overwrite, readback SHA-256, cancellation cleanup and Hebrew leap-month grouping. Source and network fixtures cover parser boundaries, unknown dates, public Drive escaped payloads, revision/resource-key preservation, body-byte accounting, truncated responses, redirects, credential stripping and bounded cancellation.
 
-The debug application was launched in the Android emulator, granted a persisted SAF destination, and reopened after force-stop with its settings retained. A WorkManager indexing request successfully processed two synthetic MP3 fixtures. The actual Chromium 66 WebView exposed a layout gutter issue, which was corrected. This verification does not establish physical-device coverage, exact background execution timing, or a full live music download from an external provider through to device storage. Live provider checks verified catalog structure/parsing on the host. See [VERIFICATION.md](VERIFICATION.md) for the recorded scope and CI reference.
+The 1.0.0 debug application was launched in the Android emulator, granted a persisted SAF destination, and reopened after force-stop with its settings retained. A WorkManager indexing request successfully processed two synthetic MP3 fixtures. The actual Chromium 66 WebView exposed a layout gutter issue, which was corrected. This verification does not establish physical-device coverage, exact background execution timing, or a full live music download from an external provider through to device storage. Live provider checks verified catalog structure/parsing on the host.
+
+Version 1.0.1 adds seven `ManagedMusicDirectoryTest` cases for canonical path boundaries, three `FolderPickerInstrumentedTest` cases for launch/result handling and four `ManagedStorageInstrumentedTest` cases for application-folder writes, indexing, collision handling, cancellation, restricted sharing and internal-storage fallback. These describe added test coverage; the historical 1.0.0 results do not certify the new version. See [VERIFICATION.md](VERIFICATION.md) for version-specific execution records and the CI reference.
 
 The source provider fixtures are deterministic and do not download copyrighted music. Live structural checks read public catalogs and report counts/schema/date availability, without copying song descriptions into tests.

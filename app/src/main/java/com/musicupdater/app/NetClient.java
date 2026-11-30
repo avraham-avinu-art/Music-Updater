@@ -83,7 +83,7 @@ public final class NetClient {
                     if (expected >= 0 && output.size() == expected) break;
                     int requested = (int)Math.min(buffer.length, expected >= 0 ? expected - output.size() : buffer.length);
                     int reserved = budget == null ? requested : budget.reserve(requested);
-                    if (reserved <= 0) throw new IOException("המכסה היומית נוצלה בזמן קריאת רשימת העדכונים");
+                    if (reserved <= 0) throw new IOException("המכסה היומית נגמרה בזמן טעינת רשימת השירים");
                     count = input.read(buffer, 0, reserved);
                     if (budget != null) budget.refund(count < 0 ? reserved : reserved - count);
                     if (count < 0) break;

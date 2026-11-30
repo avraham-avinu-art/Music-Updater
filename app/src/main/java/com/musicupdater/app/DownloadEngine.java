@@ -16,7 +16,7 @@ import java.util.function.BooleanSupplier;
 public final class DownloadEngine {
     public interface Progress { void update(long received, long total); }
     public static final class QuotaException extends IOException { public QuotaException(String message) { super(message); } }
-    public static final class WindowException extends IOException { public WindowException() { super("חלון העדכון הסתיים; ההמשך בחלון הבא"); } }
+    public static final class WindowException extends IOException { public WindowException() { super("שעות העדכון הסתיימו. ההורדה תמשיך בזמן העדכון הבא"); } }
     private final Context ctx; private final Store store; private final AppSettings settings;
     private final BooleanSupplier cancelled; private final boolean scheduled;
     private volatile HttpURLConnection active;
@@ -29,31 +29,31 @@ public final class DownloadEngine {
         if (scheduled && !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd)) throw new WindowException();
         ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
         NetworkCapabilities caps = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
-        if (caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) throw new IOException("אין חיבור זמין לאינטרנט");
-        if (settings.wifiOnly && (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))) throw new IOException("ההורדה ממתינה לרשת Wi-Fi ללא חיוב לפי נפח");
+        if (caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) throw new IOException("אין חיבור לאינטרנט");
+        if (settings.wifiOnly && (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))) throw new IOException("ממתין לחיבור Wi-Fi שאינו מוגבל בנפח");
     }
     public File download(Song song, Progress progress) throws Exception {
         check(); File dir = new File(ctx.getCacheDir(), "staging");
-        if (!dir.exists() && !dir.mkdirs()) throw new IOException("לא ניתן ליצור קובץ זמני");
+        if (!dir.exists() && !dir.mkdirs()) throw new IOException("אי אפשר ליצור קובץ זמני במכשיר");
         File file = File.createTempFile("download-", ".part", dir); boolean completed = false;
         try {
             HttpURLConnection connection = NetClient.open(song.url, Collections.emptyMap(), cancelled); active = connection;
             int code = connection.getResponseCode();
             if (code < 200 || code >= 300) {
-                if (code == 401 || code == 403) throw new IOException("המקור לא מאפשר הורדה כרגע. יש לבדוק הרשאות וגישה לקישור");
-                if (code == 429) throw new IOException("המקור הגביל זמנית את קצב ההורדה. ננסה בעדכון הבא");
+                if (code == 401 || code == 403) throw new IOException("המקור לא מאפשר להוריד את הקובץ. כדאי לבדוק שהקישור פתוח להורדה");
+                if (code == 429) throw new IOException("המקור מגביל כרגע את ההורדות. ננסה שוב בעדכון הבא");
                 throw new IOException("המקור החזיר שגיאה " + code);
             }
             String type = connection.getContentType();
             if (type != null && (type.toLowerCase(Locale.ROOT).contains("text/html") || type.toLowerCase(Locale.ROOT).contains("json")))
-                throw new IOException("הקישור החזיר דף כניסה או הודעה במקום קובץ שמע");
+                throw new IOException("הקישור פתח עמוד כניסה או הודעה במקום קובץ שמע");
             long length = connection.getContentLengthLong();
             long expected = length > 0 ? length : song.size;
-            if (expected > CoreRules.remaining(settings.limitBytes(), store.todayBytes())) throw new QuotaException("הקובץ גדול מהנפח שנותר במכסה היומית");
+            if (expected > CoreRules.remaining(settings.limitBytes(), store.todayBytes())) throw new QuotaException("לא נשאר מספיק נפח במכסה היומית להורדת הקובץ");
             final long maximum = 1024L * 1024 * 1024;
-            if (expected > maximum) throw new IOException("הקובץ גדול מ־1 GB. יש לבחור קובצי שמע נפרדים");
+            if (expected > maximum) throw new IOException("הקובץ גדול מ־1 GB. אפשר להוריד קובצי שמע קטנים יותר");
             long free = dir.getUsableSpace();
-            if (free < (expected > 0 ? expected : 16 * 1024 * 1024L) + 32 * 1024 * 1024L) throw new IOException("אין מספיק מקום פנוי לשמירת ההורדה הזמנית");
+            if (free < (expected > 0 ? expected : 16 * 1024 * 1024L) + 32 * 1024 * 1024L) throw new IOException("אין מספיק מקום פנוי להורדה. צריך לפנות מקום במכשיר");
             long received = 0, lastProgress = 0;
             try (InputStream in = connection.getInputStream(); FileOutputStream out = new FileOutputStream(file)) {
                 byte[] buffer = new byte[65536];
@@ -65,12 +65,12 @@ public final class DownloadEngine {
                         request = (int)Math.min(request, length - received);
                     }
                     Store.Reservation reservation = store.reserve(request, settings.limitBytes());
-                    if (reservation.amount == 0) throw new QuotaException("המכסה היומית נוצלה. ההמשך יתאפשר ביום הבא");
+                    if (reservation.amount == 0) throw new QuotaException("המכסה היומית נגמרה. אפשר להמשיך מחר או להגדיל אותה בהגדרות");
                     int n = in.read(buffer, 0, reservation.amount);
                     if (n < 0) { store.refund(reservation, reservation.amount); break; }
                     store.refund(reservation, reservation.amount - n);
                     received += n;
-                    if (received > maximum) throw new IOException("הקובץ חורג מגודל ההורדה הנתמך");
+                    if (received > maximum) throw new IOException("הקובץ גדול מדי להורדה");
                     out.write(buffer, 0, n);
                     if (System.currentTimeMillis() - lastProgress > 650) {
                         progress.update(received, expected); lastProgress = System.currentTimeMillis();
@@ -79,8 +79,8 @@ public final class DownloadEngine {
                 }
                 out.getFD().sync();
             }
-            if (received == 0 || (length >= 0 && length != received)) throw new IOException("החיבור נקטע לפני שהקובץ הושלם");
-            if (song.size > 0 && song.source.equals("drive") && song.size != received) throw new IOException("הקובץ ב־Drive השתנה במהלך ההורדה. יש לרענן את הרשימה");
+            if (received == 0 || (length >= 0 && length != received)) throw new IOException("החיבור נקטע והקובץ לא ירד עד הסוף");
+            if (song.size > 0 && song.source.equals("drive") && song.size != received) throw new IOException("הקובץ ב־Drive השתנה בזמן ההורדה. צריך לרענן את הרשימה ולנסות שוב");
             progress.update(received, expected); completed = true; return file;
         } finally { HttpURLConnection connection = active; active = null; if (connection != null) connection.disconnect(); if (!completed) file.delete(); }
     }

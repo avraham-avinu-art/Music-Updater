@@ -34,11 +34,11 @@ jobs:
       - name: Verify and assemble installable development APK
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
       - name: Name installable APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Music-Updater-1.0.0.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Music-Updater-1.0.1.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Music-Updater-APK
-          path: Music-Updater-1.0.0.apk
+          path: Music-Updater-1.0.1.apk
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v4

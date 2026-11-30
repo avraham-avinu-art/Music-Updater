@@ -3,6 +3,7 @@ package com.musicupdater.app;
 import android.content.Context;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import androidx.core.content.FileProvider;
 import androidx.documentfile.provider.DocumentFile;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -21,22 +22,40 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-/** Scoped Storage access, selected and authorized by Android's system picker. */
+/** SAF destinations plus tightly scoped, permission-free app Music directories. */
 public final class Storage {
     private final Context ctx; private final Store store; private final AppSettings settings;
     public Storage(Context ctx, Store store, AppSettings settings) { this.ctx = ctx; this.store = store; this.settings = settings; }
     public DocumentFile root() throws IOException {
-        if (settings.treeUri.isEmpty()) throw new IOException("יש לבחור תיקיית שמירה בהגדרות");
+        if (settings.treeUri.isEmpty()) throw new IOException("בחרו תיקיית שמירה בהגדרות");
         DocumentFile root;
-        try { root = DocumentFile.fromTreeUri(ctx, Uri.parse(settings.treeUri)); }
-        catch (Exception e) { throw new IOException("אין גישה לתיקיית השמירה. יש לבחור אותה שוב", e); }
+        try { root = document(Uri.parse(settings.treeUri), true); }
+        catch (Exception e) { throw new IOException("אין גישה לתיקיית השמירה. בחרו אותה מחדש", e); }
         if (root == null || !root.exists() || !root.isDirectory() || !root.canRead() || !root.canWrite())
-            throw new IOException("אין הרשאה לקרוא ולכתוב בתיקייה שנבחרה. יש לבחור אותה שוב");
+            throw new IOException("אין הרשאה לקרוא ולשמור בתיקייה. בחרו אותה מחדש");
         return root;
     }
     public boolean exists(String uri) {
-        try { DocumentFile f = DocumentFile.fromSingleUri(ctx, Uri.parse(uri)); return f != null && f.exists() && f.canRead(); }
+        try { DocumentFile f = document(Uri.parse(uri), false); return f != null && f.isFile() && f.exists() && f.canRead(); }
         catch (Exception e) { return false; }
+    }
+    private DocumentFile document(Uri uri, boolean rootOnly) throws IOException {
+        if ("file".equals(uri.getScheme())) return DocumentFile.fromFile(ManagedMusicDirectory.requireFile(ctx, uri, rootOnly));
+        if (!"content".equals(uri.getScheme())) throw new IOException("כתובת הקובץ אינה תקינה");
+        if (rootOnly && !android.provider.DocumentsContract.isTreeUri(uri)) throw new IOException("כתובת תיקיית השמירה אינה תקינה");
+        return rootOnly ? DocumentFile.fromTreeUri(ctx, uri) : DocumentFile.fromSingleUri(ctx, uri);
+    }
+    /** No file:// URI is ever sent to an external player. */
+    public Uri playbackUri(String value) throws IOException {
+        Uri uri = Uri.parse(value);
+        if (!exists(value)) throw new IOException("הקובץ אינו זמין כרגע בתיקייה");
+        if ("file".equals(uri.getScheme())) {
+            File file = ManagedMusicDirectory.requireFile(ctx, uri, false);
+            try { return FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".files", file); }
+            catch (IllegalArgumentException error) { throw new IOException("לא הצלחנו לפתוח את הקובץ בנגן", error); }
+        }
+        if (!"content".equals(uri.getScheme())) throw new IOException("כתובת הקובץ אינה תקינה");
+        return uri;
     }
     public static final class IndexResult { public int checked, hashed, failed; public boolean incomplete; }
     public IndexResult index(BooleanSupplier cancelled, Consumer<String> progress) throws Exception {
@@ -45,11 +64,16 @@ public final class Storage {
         while (!todo.isEmpty()) {
             if (cancelled.getAsBoolean()) throw new InterruptedException("סריקת הספרייה נעצרה");
             DocumentFile dir = todo.removeFirst();
+            if ("file".equals(dir.getUri().getScheme())) dir = document(dir.getUri(), false);
             if (!visited.add(dir.getUri().toString())) continue;
             if (visited.size() > 20000 || result.checked > 50000) { result.incomplete = true; break; }
             DocumentFile[] files = dir.listFiles();
             for (DocumentFile file : files) {
                 if (cancelled.getAsBoolean()) throw new InterruptedException("סריקת הספרייה נעצרה");
+                if ("file".equals(file.getUri().getScheme())) {
+                    try { file = document(file.getUri(), false); }
+                    catch (IOException outsideRoot) { result.failed++; continue; }
+                }
                 if (file.isDirectory()) { todo.add(file); continue; }
                 String name = file.getName();
                 if (name == null || name.startsWith(".mu-") || !isAudio(name, file.getType())) continue;
@@ -68,14 +92,16 @@ public final class Storage {
         return result;
     }
     private AudioHasher.Hashes hashDocument(Uri uri, BooleanSupplier cancelled) throws Exception {
+        if ("file".equals(uri.getScheme())) return AudioHasher.hash(ManagedMusicDirectory.requireFile(ctx, uri, false), cancelled);
+        if (!"content".equals(uri.getScheme())) throw new IOException("כתובת הקובץ אינה תקינה");
         try {
             ParcelFileDescriptor fd = ctx.getContentResolver().openFileDescriptor(uri, "r");
-            if (fd == null) throw new IOException("לא ניתן לפתוח את הקובץ");
+            if (fd == null) throw new IOException("לא הצלחנו לפתוח את הקובץ");
             try (ParcelFileDescriptor.AutoCloseInputStream input = new ParcelFileDescriptor.AutoCloseInputStream(fd)) { return AudioHasher.hash(input.getChannel(), cancelled); }
         } catch (InterruptedException e) { throw e; }
         catch (Exception noSeek) {
             try (InputStream in = ctx.getContentResolver().openInputStream(uri)) {
-                if (in == null) throw new IOException("לא ניתן לקרוא את הקובץ", noSeek);
+                if (in == null) throw new IOException("לא הצלחנו לקרוא את הקובץ", noSeek);
                 return AudioHasher.hashStream(in, cancelled);
             }
         }
@@ -101,7 +127,8 @@ public final class Storage {
         if (!month.isEmpty()) {
             DocumentFile child = folder.findFile(month);
             if (child == null) child = folder.createDirectory(month);
-            if (child == null || !child.isDirectory()) throw new IOException("לא ניתן ליצור את תיקיית החודש");
+            if (child != null && "file".equals(child.getUri().getScheme())) child = document(child.getUri(), false);
+            if (child == null || !child.isDirectory()) throw new IOException("לא הצלחנו ליצור את תיקיית החודש");
             folder = child;
         }
         String stem = CoreRules.safeName(song.title.replaceAll("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", ""));
@@ -110,12 +137,13 @@ public final class Storage {
         // A content collision with a different existing file never overwrites it.
         for (int n = 2; folder.findFile(name) != null; n++) name = stem + " [" + hashes.fullSha256.substring(0, 10) + "-" + n + "]" + hashes.extension;
         DocumentFile dest = folder.createFile(hashes.mime, ".mu-" + UUID.randomUUID() + ".part");
-        if (dest == null) throw new IOException("לא ניתן ליצור קובץ בתיקיית השמירה");
+        if (dest == null) throw new IOException("לא הצלחנו ליצור קובץ בתיקיית השמירה");
+        if ("file".equals(dest.getUri().getScheme())) dest = document(dest.getUri(), false);
         String pendingUri = dest.getUri().toString(); store.pending(pendingUri, song.id, settings.treeUri, source.length());
         boolean saved = false;
         try {
-            try (InputStream in = new FileInputStream(source); OutputStream out = ctx.getContentResolver().openOutputStream(dest.getUri(), "wt")) {
-                if (out == null) throw new IOException("לא ניתן לכתוב לתיקיית השמירה");
+            try (InputStream in = new FileInputStream(source); OutputStream out = output(dest.getUri())) {
+                if (out == null) throw new IOException("לא הצלחנו לכתוב לתיקיית השמירה");
                 byte[] buffer = new byte[65536]; int n;
                 while ((n = in.read(buffer)) != -1) { if (cancelled.getAsBoolean()) throw new InterruptedException("ההורדה נעצרה"); out.write(buffer, 0, n); }
                 out.flush();
@@ -128,7 +156,7 @@ public final class Storage {
                 DocumentFile recovered = !dest.exists() ? folder.findFile(name) : null;
                 if (recovered == null || !recovered.isFile() || recovered.length() != source.length()
                         || !hashes.fullSha256.equals(hashDocument(recovered.getUri(), cancelled).fullSha256))
-                    throw new IOException("ספק האחסון אינו מאפשר להשלים את שם הקובץ. יש לבחור תיקייה מקומית");
+                    throw new IOException("לא הצלחנו להשלים את שמירת הקובץ. בחרו תיקייה מקומית או את תיקיית האפליקציה");
                 dest = recovered;
             }
             String uri = dest.getUri().toString();
@@ -139,6 +167,11 @@ public final class Storage {
             if (!saved) { if (dest.delete() || !dest.exists()) store.removePending(pendingUri); }
         }
     }
+    private OutputStream output(Uri uri) throws IOException {
+        if ("file".equals(uri.getScheme())) return new FileOutputStream(ManagedMusicDirectory.requireFile(ctx, uri, false));
+        if (!"content".equals(uri.getScheme())) throw new IOException("כתובת הקובץ אינה תקינה");
+        return ctx.getContentResolver().openOutputStream(uri, "wt");
+    }
     /** Only incomplete documents created by this app are eligible for cleanup. */
     public void cleanPending() {
         JSONArray rows = store.pendingFiles();
@@ -146,7 +179,7 @@ public final class Storage {
             JSONObject row = rows.optJSONObject(i); if (row == null) continue;
             String uri = row.optString("uri");
             try {
-                DocumentFile f = DocumentFile.fromSingleUri(ctx, Uri.parse(uri));
+                DocumentFile f = document(Uri.parse(uri), false);
                 if (f == null || !f.exists()) { store.removePending(uri); continue; }
                 String name = f.getName();
                 if (name != null && name.startsWith(".mu-") && f.delete()) store.removePending(uri);

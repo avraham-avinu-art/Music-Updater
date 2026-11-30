@@ -97,7 +97,7 @@ public final class SourceRepository {
         NetClient.checkCancelled(cancelled);
         Batch batch = new Batch();
         String status = enabled ? "ok" : "disabled";
-        String message = enabled ? "המקור נבדק בהצלחה" : "המקור כבוי";
+        String message = enabled ? "המקור זמין" : "המקור כבוי";
         long lastSuccess = history.getLong(id, 0);
         if (enabled) {
             try {
@@ -109,7 +109,7 @@ public final class SourceRepository {
             } catch (InterruptedIOException interrupted) {
                 NetClient.checkCancelled(cancelled);
                 status = batch.songs.isEmpty() ? "error" : "partial";
-                message = "המקור לא השיב בזמן; ניסיון נוסף יתבצע בעדכון הבא";
+                message = "המקור לא ענה בזמן. ננסה שוב בעדכון הבא";
             } catch (Exception error) {
                 status = batch.songs.isEmpty() ? "error" : "partial";
                 message = friendlyError(error);
@@ -117,7 +117,7 @@ public final class SourceRepository {
         }
         if (batch.songs.size() >= MAX_SOURCE_ITEMS) {
             status = "partial";
-            message = "הסריקה מוגבלת ל־5,000 פריטים למקור; יש לצמצם את טווח העדכון";
+            message = "הגענו ל־5,000 שירים במקור הזה. אפשר לבחור טווח תאריכים קצר יותר";
         }
         result.songs.addAll(batch.songs.values());
         JSONObject state = new JSONObject();
@@ -139,7 +139,7 @@ public final class SourceRepository {
             Document page = Jsoup.parse(fetch(next, HTML_LIMIT), next);
             List<Song> songs = parseNigun(page.outerHtml(), next);
             if (songs.isEmpty() && page.select("article.song, button.pp").isEmpty()) {
-                throw new IOException("מקור שיר חדש החזיר מבנה לא מוכר; יש לנסות מאוחר יותר");
+                throw new IOException("רשימת השירים באתר שיר חדש השתנתה, ואי אפשר לקרוא אותה כרגע");
             }
             for (Song song : songs) {
                 batch.add(song);
@@ -150,9 +150,9 @@ public final class SourceRepository {
             if (earliestSeen <= settings.earliestDate()) break;
         }
         if (earliestSeen > settings.earliestDate() && settings.earliestDate() < System.currentTimeMillis() - 86_400_000L) {
-            batch.warn("המקור מספק כרגע רשימה אחרונה בלבד; אין אישור לכיסוי מלא של טווח העבר שנבחר");
+            batch.warn("האתר מציג רק את השירים האחרונים. ייתכן ששירים ישנים יותר בטווח שבחרת חסרים ברשימה");
         }
-        if (!next.isEmpty() && pages.size() >= MAX_HISTORY_PAGES) batch.warn("הסריקה נעצרה במגבלת עמודים; טווח העבר כוסה חלקית");
+        if (!next.isEmpty() && pages.size() >= MAX_HISTORY_PAGES) batch.warn("חלק מהעמודים הישנים לא נסרקו. אפשר לבחור טווח תאריכים קצר יותר");
     }
 
     public static List<Song> parseNigun(String html, String baseUrl) {
@@ -205,7 +205,7 @@ public final class SourceRepository {
             if (posts.isEmpty() && !page.select(".blog-posts, #Blog1").isEmpty()) {
                 // A valid empty month: its previous-month link is still useful.
             } else if (posts.isEmpty()) {
-                throw new IOException("מקור החדשות החזיר מבנה לא מוכר; יש לנסות מאוחר יותר");
+                throw new IOException("רשימת השירים באתר חדשות המוזיקה השתנתה, ואי אפשר לקרוא אותה כרגע");
             }
             for (Song song : parseNews(page.outerHtml(), next)) batch.add(song);
             long earliest = Long.MAX_VALUE;
@@ -217,7 +217,7 @@ public final class SourceRepository {
             next = nextPage(page, "a.blog-pager-older-link[href], a[rel=next]", "newsmusic.blogspot.com");
             if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
         }
-        if (!next.isEmpty() && !reachedStart) batch.warn("הארכיון נסרק חלקית בגלל מגבלת עמודים; אפשר לצמצם את טווח התאריכים");
+        if (!next.isEmpty() && !reachedStart) batch.warn("נסרק רק חלק מהארכיון. אפשר לבחור טווח תאריכים קצר יותר");
     }
 
     public static List<Song> parseNews(String html, String baseUrl) {
@@ -270,10 +270,10 @@ public final class SourceRepository {
             List<Song> all = parseBot(catalog);
             for (int index = all.size() - 1; index >= 0; index--) batch.add(all.get(index));
         }
-        if (recent.length() > 0 && fresh.isEmpty()) throw new IOException("מאגר שיר בוט החזיר מבנה לא מוכר");
+        if (recent.length() > 0 && fresh.isEmpty()) throw new IOException("הרשימה של שיר בוט השתנתה, ואי אפשר לקרוא אותה כרגע");
         batch.note = settings.includeUndated
-                ? "במקור זה אין בדרך כלל תאריך פרסום; הפריטים ללא תאריך נכללים לפי בחירתך"
-                : "פריטים ללא תאריך פרסום לא ייכללו בהורדה; ניתן לכלול אותם בהגדרות";
+                ? "לרוב השירים במקור הזה אין תאריך. הם ייכללו בעדכון כי בחרת להוריד גם שירים בלי תאריך"
+                : "שירים בלי תאריך לא יירדו. אפשר לאפשר אותם בהגדרות";
     }
 
     public static List<Song> parseBot(JSONArray array) {
@@ -314,11 +314,11 @@ public final class SourceRepository {
         String address = value == null ? "" : value.trim();
         if (DRIVE_ID.matcher(address).matches()) return new Folder(address, "");
         URL url = NetClient.validatedUrl(address);
-        if (!"drive.google.com".equalsIgnoreCase(url.getHost())) throw new IOException("יש להזין קישור HTTPS לתיקייה ב־Google Drive");
+        if (!"drive.google.com".equalsIgnoreCase(url.getHost())) throw new IOException("צריך להדביק קישור שמתחיל ב־https:// לתיקייה ב־Google Drive");
         Matcher match = Pattern.compile("/folders/([A-Za-z0-9_-]{10,200})(?:/|$)").matcher(url.getPath());
-        if (!match.find()) throw new IOException("יש להזין קישור לתיקייה ב־Drive, ולא קישור לקובץ");
+        if (!match.find()) throw new IOException("זה לא קישור לתיקייה ב־Drive. צריך להעתיק את קישור התיקייה");
         String key = queryValue(address, "resourcekey");
-        if (!key.isEmpty() && !DRIVE_ID.matcher(key).matches()) throw new IOException("מפתח הגישה שבקישור Drive אינו תקין");
+        if (!key.isEmpty() && !DRIVE_ID.matcher(key).matches()) throw new IOException("קישור השיתוף של Drive לא תקין. צריך להעתיק אותו שוב");
         return new Folder(match.group(1), key);
     }
 
@@ -334,7 +334,7 @@ public final class SourceRepository {
             Set<String> tokens = new HashSet<>();
             do {
                 NetClient.checkCancelled(cancelled);
-                if (++requests > MAX_DRIVE_REQUESTS) { batch.warn("תיקיית Drive גדולה ממגבלת הסריקה; יש לבחור תיקייה מצומצמת יותר"); break; }
+                if (++requests > MAX_DRIVE_REQUESTS) { batch.warn("תיקיית Drive גדולה מדי לסריקה אחת. אפשר לבחור תיקייה קטנה יותר"); break; }
                 Map<String, String> headers = new HashMap<>();
                 headers.put("X-Goog-Api-Key", settings.driveApiKey.trim());
                 if (!folder.key.isEmpty()) headers.put("X-Goog-Drive-Resource-Keys", folder.id + "/" + folder.key);
@@ -345,7 +345,7 @@ public final class SourceRepository {
                         + (token.isEmpty() ? "" : "&pageToken=" + encode(token));
                 JSONObject response = new JSONObject(NetClient.getText(url, headers, JSON_LIMIT, cancelled));
                 JSONArray files = response.optJSONArray("files");
-                if (files == null) throw new IOException("Drive החזיר רשימה לא תקינה");
+                if (files == null) throw new IOException("אי אפשר לקרוא את הרשימה שהתקבלה מ־Drive");
                 for (int index = 0; index < files.length(); index++) {
                     JSONObject file = files.optJSONObject(index);
                     if (file == null || !DRIVE_ID.matcher(file.optString("id")).matches()) continue;
@@ -357,15 +357,15 @@ public final class SourceRepository {
                         if (song != null) batch.add(song);
                     }
                 }
-                if (response.optBoolean("incompleteSearch")) batch.warn("Google Drive דיווח שהחיפוש חלקי; חלק מהקבצים לא הוחזרו");
+                if (response.optBoolean("incompleteSearch")) batch.warn("Drive החזיר רק חלק מהקבצים. ייתכן שחסרים שירים ברשימה");
                 token = response.optString("nextPageToken", "");
-                if (!token.isEmpty() && !tokens.add(token)) throw new IOException("Drive החזיר עמוד חוזר; הסריקה חלקית");
+                if (!token.isEmpty() && !tokens.add(token)) throw new IOException("Drive החזיר שוב את אותו עמוד, ולכן הסריקה לא הושלמה");
                 if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
             } while (!token.isEmpty());
             if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
         }
-        if (!folders.isEmpty()) batch.warn("הסריקה הגיעה למגבלת תיקיות או בקשות; חלק מתיקיית Drive לא נסרק");
-        if (batch.note.isEmpty()) batch.note = "תיקייה ציבורית נסרקה; הסינון מתבסס על מועד עדכון הקובץ ב־Drive";
+        if (!folders.isEmpty()) batch.warn("חלק מתיקיית Drive לא נסרק. אפשר לבחור תיקייה קטנה יותר");
+        if (batch.note.isEmpty()) batch.note = "התיקייה נסרקה. התאריכים הם תאריכי העדכון של הקבצים ב־Drive";
     }
 
     public static Song driveSong(JSONObject value) {
@@ -407,7 +407,7 @@ public final class SourceRepository {
                     + (folder.key.isEmpty() ? "" : "?resourcekey=" + encode(folder.key));
             JSONArray data = parsePublicDriveFolder(fetch(url, HTML_LIMIT));
             JSONArray rows = data.optJSONArray(0);
-            if (rows == null) throw new IOException("התיקייה אינה ציבורית או שהרשימה אינה זמינה. יש לאפשר גישה לכל מי שיש לו קישור, או להגדיר מפתח Drive API לתיקייה ציבורית");
+            if (rows == null) throw new IOException("אי אפשר לקרוא את התיקייה. צריך לבדוק שהיא פתוחה לכל מי שיש לו קישור. לתיקייה ציבורית אפשר גם להוסיף מפתח Drive API");
             // Public HTML is not a stable API and may contain just one page.
             if (rows.length() >= 50 || (data.length() > 1 && !data.isNull(1))) truncated = true;
             for (int index = 0; index < rows.length(); index++) {
@@ -434,14 +434,14 @@ public final class SourceRepository {
         }
         if (!folders.isEmpty()) truncated = true;
         batch.warn(truncated
-                ? "הרשימה הציבורית עלולה להיות חלקית. לסריקת כל הקבצים בתיקייה גדולה יש להגדיר מפתח Drive API"
-                : "חיבור ציבורי ללא מפתח API; הסינון לפי עדכון ב־Drive. לסריקה מלאה ואמינה של תיקיות גדולות ניתן להגדיר מפתח API");
+                ? "הרשימה עשויה לכלול רק חלק מהקבצים. לסריקה של תיקייה גדולה אפשר להוסיף מפתח Drive API"
+                : "התאריכים הם תאריכי העדכון ב־Drive. הרשימה הציבורית עשויה להיות חלקית; מפתח API מאפשר לעבור גם לעמודים הבאים");
     }
 
     /** Parses a public Drive page's data, without executing its scripts or accessing private folders. */
     public static JSONArray parsePublicDriveFolder(String html) throws Exception {
         Matcher match = DRIVE_DATA.matcher(html);
-        if (!match.find()) throw new IOException("לא נמצאה רשימת קבצים ציבורית ב־Drive. יש לבדוק שיתוף או להגדיר מפתח Drive API");
+        if (!match.find()) throw new IOException("אי אפשר לראות את הקבצים בתיקייה. צריך לבדוק את השיתוף, או להוסיף מפתח Drive API לתיקייה ציבורית");
         int start = match.end();
         // A character scanner avoids regex recursion/stack overflows on real multi-kilobyte Drive payloads.
         for (int index = start; index < html.length(); index++) {
@@ -449,7 +449,7 @@ public final class SourceRepository {
             if (value == '\\') { index++; continue; }
             if (value == '\'') return new JSONArray(unescapeJavascriptString(html.substring(start, index)));
         }
-        throw new IOException("רשימת Drive הציבורית נקטעה; יש לנסות שוב או להגדיר מפתח API");
+        throw new IOException("הרשימה מ־Drive נקטעה. אפשר לנסות שוב או להוסיף מפתח API");
     }
 
     static String unescapeJavascriptString(String value) throws IOException {
@@ -595,15 +595,15 @@ public final class SourceRepository {
     private static String friendlyError(Exception error) {
         if (error instanceof NetClient.HttpFailure) {
             int code = ((NetClient.HttpFailure) error).status;
-            if (code == 401 || code == 403) return "הגישה למקור נדחתה. ב־Drive יש לבדוק שיתוף ציבורי, מפתח API והרשאות הורדה";
-            if (code == 404) return "המקור או התיקייה לא נמצאו; יש לבדוק את הכתובת";
-            if (code == 429) return "המקור מגביל בקשות כרגע; ניסיון נוסף יתבצע בעדכון הבא";
-            return "המקור אינו זמין כרגע (HTTP " + code + ")";
+            if (code == 401 || code == 403) return "המקור חסם את הגישה. צריך לבדוק את השיתוף ואת מפתח ה־API, אם הוגדר";
+            if (code == 404) return "המקור או התיקייה לא נמצאו. צריך לבדוק את הקישור";
+            if (code == 429) return "המקור מגביל כרגע את הגישה. ננסה שוב בעדכון הבא";
+            return "המקור לא זמין כרגע (שגיאה " + code + ")";
         }
-        if (error instanceof JSONException) return "המקור החזיר נתונים בפורמט לא צפוי";
+        if (error instanceof JSONException) return "אי אפשר לקרוא את הרשימה שהמקור החזיר";
         String message = error.getMessage();
         // Only our Hebrew actionable messages are exposed. Transport errors may contain URLs or credentials.
         if (message != null && message.matches("(?s).*[֐-׿].*") && !message.contains("http")) return message;
-        return "לא ניתן לקרוא את המקור כרגע; יש לבדוק חיבור לאינטרנט ולנסות שוב";
+        return "אי אפשר לקרוא את המקור כרגע. צריך לבדוק שהאינטרנט עובד ולנסות שוב";
     }
 }

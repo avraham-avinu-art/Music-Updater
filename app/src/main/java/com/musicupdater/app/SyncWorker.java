@@ -39,24 +39,24 @@ public final class SyncWorker extends Worker {
         try {
             // User-initiated sessions expose an ongoing cancellable notification. Scheduled sessions
             // stay within ordinary WorkManager's ten-minute budget and avoid foreground-service quotas.
-            if (manual) setForegroundAsync(foreground("מכין את עדכון המוזיקה", 0)).get(20, TimeUnit.SECONDS);
+            if (manual) setForegroundAsync(foreground("מתחיל את העדכון", 0)).get(20, TimeUnit.SECONDS);
             store.recoverInterrupted();
             Storage storage = new Storage(ctx, store, settings); storage.cleanPending();
             if (mode.equals("index")) {
-                state("indexing", "בודק קובצי שמע קיימים בתיקייה", 0, true);
+                state("indexing", "בודק אילו שירים כבר נמצאים בתיקייה", 0, true);
                 Storage.IndexResult result = storage.index(this::cancelled, message -> state("indexing", message, 0, true));
-                state("done", "נסרקו " + result.checked + " קבצים; עודכנו " + result.hashed + " טביעות תוכן" + (result.failed > 0 ? ". " + result.failed + " קבצים לא היו זמינים לבדיקה" : "") + (result.incomplete ? ". הסריקה הגיעה למגבלת התיקיות" : ""), 100, false);
+                state("done", "הסריקה הסתיימה. נמצאו " + result.checked + " קובצי שמע" + (result.failed > 0 ? ". " + result.failed + " קבצים לא נפתחו לבדיקה" : "") + (result.incomplete ? ". יש עוד תיקיות שלא נסרקו. אפשר לבחור תיקייה קטנה יותר" : ""), 100, false);
                 completed = true; return Result.success();
             }
             if (store.todayBytes() >= settings.limitBytes()) {
-                state("quota", "המכסה היומית נוצלה; בדיקת המקורות וההורדות ימשיכו ביום הבא", 0, false);
+                state("quota", "המכסה היומית נגמרה. אפשר להמשיך מחר או להגדיל אותה בהגדרות", 0, false);
                 completed = true; return Result.success();
             }
             if (settings.wifiOnly) {
                 android.net.ConnectivityManager cm = ctx.getSystemService(android.net.ConnectivityManager.class);
                 android.net.NetworkCapabilities caps = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
                 if (caps == null || !caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) {
-                    state("waiting", "ממתין לחיבור Wi-Fi בהתאם להגדרות", 0, false); completed = true; return Result.retry();
+                    state("waiting", "ממתין לחיבור Wi-Fi", 0, false); completed = true; return Result.retry();
                 }
             }
             NetClient.setBudget(new NetClient.Budget() {
@@ -68,20 +68,20 @@ public final class SyncWorker extends Worker {
             SourceRepository.Result catalog = new SourceRepository(ctx, settings, this::cancelled).load(); check();
             store.mergeCatalog(catalog.songs, catalog.statuses); store.state("sources", catalog.statuses.toString());
             if (store.todayBytes() >= settings.limitBytes()) {
-                state("quota", "המכסה היומית נוצלה במהלך בדיקת המקורות. הפריטים שכבר התקבלו נשמרו", 0, false);
+                state("quota", "המכסה היומית נגמרה בזמן בדיקת המקורות. השירים שכבר נמצאו נשמרו ברשימה", 0, false);
                 completed = true; return Result.success();
             }
             if (mode.equals("refresh")) {
                 store.state("lastRefresh", Long.toString(System.currentTimeMillis()));
-                state("done", "רשימת העדכונים רועננה: " + catalog.songs.size() + " פריטים. מצב כל מקור מופיע במסך המקורות", 100, false);
+                state("done", "הרשימה עודכנה: " + catalog.songs.size() + " שירים. פרטים נוספים במסך המקורות", 100, false);
                 completed = true; return Result.success();
             }
             storage.root();
             state("indexing", "בודק את התיקייה כדי למנוע הורדות כפולות", 0, true);
             Storage.IndexResult index = storage.index(this::cancelled, message -> state("indexing", message, 0, true));
             check();
-            if (index.incomplete) throw new java.io.IOException("התיקייה גדולה מדי לסריקה מלאה. יש לבחור תיקיית מוזיקה מצומצמת יותר");
-            if (index.failed > 0) store.state("indexWarning", "לא ניתן היה לבדוק " + index.failed + " קבצים קיימים");
+            if (index.incomplete) throw new java.io.IOException("יש יותר מדי קבצים בתיקייה לסריקה אחת. כדאי לבחור תיקייה קטנה יותר");
+            if (index.failed > 0) store.state("indexWarning", "לא היה אפשר לבדוק " + index.failed + " קבצים קיימים");
             else store.state("indexWarning", "");
             String requestedId = getInputData().getString("songId"); if (requestedId == null) requestedId = "";
             List<Song> queue = store.candidates(settings, requestedId); total = queue.size();
@@ -105,7 +105,7 @@ public final class SyncWorker extends Worker {
                     AudioHasher.Hashes hashes = AudioHasher.hash(file, this::cancelled);
                     validateAudio(file);
                     song.mime = hashes.mime; song.size = hashes.size;
-                    if (!song.md5.isEmpty() && !song.md5.equalsIgnoreCase(hashes.md5)) throw new java.io.IOException("בדיקת שלמות הקובץ נכשלה. יש לרענן את המקור ולנסות שוב");
+                    if (!song.md5.isEmpty() && !song.md5.equalsIgnoreCase(hashes.md5)) throw new java.io.IOException("הקובץ שהתקבל לא תואם לקובץ במקור. צריך לרענן את הרשימה ולנסות שוב");
                     String duplicate = store.duplicateUri(hashes);
                     while (!duplicate.isEmpty() && !storage.exists(duplicate)) { store.forgetUnavailableFile(duplicate); duplicate = store.duplicateUri(hashes); }
                     if (!duplicate.isEmpty()) { store.complete(song, duplicate, true); duplicates++; }
@@ -122,18 +122,18 @@ public final class SyncWorker extends Worker {
                 } finally { if (file != null) file.delete(); }
             }
             store.state("lastSync", Long.toString(System.currentTimeMillis()));
-            String summary = "נשמרו " + added + " שירים חדשים" + (duplicates > 0 ? ", דולגו " + duplicates + " כפילויות" : "")
-                    + (errors > 0 ? ". " + errors + " הורדות דורשות ניסיון נוסף" : "")
-                    + (quota ? ". קבצים נוספים ממתינים למכסה פנויה" : "");
-            if (index.failed > 0) summary += ". " + index.failed + " קבצים קיימים לא היו זמינים לבדיקת כפילויות";
-            if (total == 0) summary = "אין שירים חדשים להורדה בטווח ובהגדרות שנבחרו. אפשר לבדוק את מצב המקורות";
+            String summary = "נשמרו " + added + " שירים חדשים" + (duplicates > 0 ? ". לא הורדו שוב " + duplicates + " שירים שכבר קיימים" : "")
+                    + (errors > 0 ? ". " + errors + " הורדות לא הצליחו. אפשר לנסות שוב" : "")
+                    + (quota ? ". לשאר הקבצים לא נשאר מספיק נפח במכסה היומית" : "");
+            if (index.failed > 0) summary += ". " + index.failed + " קבצים בתיקייה לא נפתחו לבדיקת כפילויות";
+            if (total == 0) summary = "לא נמצאו שירים חדשים לפי ההגדרות שבחרת. אפשר לבדוק את הטווח או את המקורות";
             state(quota ? "quota" : errors > 0 ? "partial" : "done", summary, 100, false);
             completed = true; return Result.success();
         } catch (DownloadEngine.WindowException e) {
             state("waiting", e.getMessage(), 0, false); completed = true; return Result.success();
         } catch (InterruptedException e) {
             if (System.currentTimeMillis() > deadline && generation == App.CANCEL_GENERATION.get() && !isStopped()) {
-                state("waiting", "ההמשך נשמר לעדכון הבא כדי לאפשר למערכת לנהל את העבודה ברקע", 0, false);
+                state("waiting", "העדכון ימשיך בפעם הבאה", 0, false);
                 return getRunAttemptCount() < 3 ? Result.retry() : Result.success();
             }
             state("stopped", "העדכון נעצר. שירים שכבר נשמרו נשארו בתיקייה", 0, false); return Result.success();
@@ -141,7 +141,7 @@ public final class SyncWorker extends Worker {
             failed = true;
             if (cancelled()) {
                 if (System.currentTimeMillis() > deadline && generation == App.CANCEL_GENERATION.get() && !isStopped()) {
-                    state("waiting", "הבדיקה תמשיך בעדכון הבא בהתאם לתנאי המערכת", 0, false);
+                    state("waiting", "הבדיקה תמשיך בעדכון הבא", 0, false);
                     return getRunAttemptCount() < 3 ? Result.retry() : Result.success();
                 }
                 state("stopped", "העדכון נעצר", 0, false); return Result.success();
@@ -152,7 +152,7 @@ public final class SyncWorker extends Worker {
             NetClient.setBudget(null);
             DownloadEngine current = engine; engine = null; if (current != null) current.abort();
             store.recoverInterrupted(); App.running = false;
-            if (!completed && !failed && isStopped()) state("stopped", "המערכת עצרה את העדכון. ניתן להמשיך בעדכון הבא", 0, false);
+            if (!completed && !failed && isStopped()) state("stopped", "Android עצר את העדכון. אפשר להפעיל אותו שוב", 0, false);
             ownsLock = false; App.SYNC_LOCK.unlock();
             if (!manual) { NotificationManager n = ctx.getSystemService(NotificationManager.class); if (n != null) n.cancel(NOTIFICATION_ID); }
         }
@@ -173,7 +173,7 @@ public final class SyncWorker extends Worker {
     private Notification notification(String message, int progress) {
         PendingIntent open = PendingIntent.getActivity(ctx, 0, new Intent(ctx, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(ctx, App.CHANNEL).setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("Music Updater").setContentText(message).setContentIntent(open)
+                .setContentTitle(ctx.getString(R.string.app_name)).setContentText(message).setContentIntent(open)
                 .setOngoing(true).setOnlyAlertOnce(true).setProgress(100, progress, progress == 0)
                 .addAction(new Notification.Action.Builder(null, "עצירה", androidx.work.WorkManager.getInstance(ctx).createCancelPendingIntent(getId())).build())
                 .setCategory(Notification.CATEGORY_PROGRESS).build();
@@ -184,13 +184,13 @@ public final class SyncWorker extends Worker {
                 : new ForegroundInfo(NOTIFICATION_ID, notification(message, progress));
     }
     static String friendly(Exception e) {
-        if (e instanceof javax.net.ssl.SSLException) return "לא ניתן לאמת את החיבור המאובטח. יש לבדוק את רשת המכשיר והתעודות המותקנות";
-        if (e instanceof java.net.UnknownHostException) return "לא ניתן להגיע לשרת. יש לבדוק את החיבור לאינטרנט";
-        if (e instanceof java.net.SocketTimeoutException) return "המקור לא השיב בזמן. ניתן לנסות שוב";
-        if (e instanceof SecurityException) return "אין הרשאה לתיקייה. יש לבחור מחדש את תיקיית השמירה";
+        if (e instanceof javax.net.ssl.SSLException) return "החיבור המאובטח לא עובד. כדאי לבדוק את הרשת ואת תעודות האבטחה במכשיר";
+        if (e instanceof java.net.UnknownHostException) return "אין חיבור למקור. כדאי לבדוק שהאינטרנט עובד";
+        if (e instanceof java.net.SocketTimeoutException) return "המקור לא ענה בזמן. אפשר לנסות שוב";
+        if (e instanceof SecurityException) return "אין גישה לתיקייה. צריך לבחור אותה שוב בהגדרות";
         String text = e.getMessage();
         if (text != null && text.matches("(?s).*[\\u0590-\\u05ff].*") && text.length() < 400) return text;
-        return "לא ניתן להשלים את הפעולה כרגע. יש לבדוק חיבור, הרשאות ומקום פנוי ולנסות שוב";
+        return "הפעולה לא הצליחה. כדאי לבדוק את החיבור לאינטרנט ואת הגישה והמקום הפנוי בתיקיית השמירה";
     }
     private static void validateAudio(File file) throws java.io.IOException {
         android.media.MediaExtractor extractor = new android.media.MediaExtractor();
@@ -205,7 +205,7 @@ public final class SyncWorker extends Worker {
                     extractor.unselectTrack(i);
                 }
             }
-            throw new java.io.IOException("לא נמצא ערוץ שמע תקין בקובץ שהתקבל");
+            throw new java.io.IOException("הקובץ שהתקבל לא מכיל שמע שאפשר לנגן");
         } finally { extractor.release(); }
     }
 }

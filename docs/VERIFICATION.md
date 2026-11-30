@@ -1,8 +1,12 @@
-# Verification record — Music Updater 1.0.0
+# Verification record — Music Updater
 
 This record distinguishes executed automated/emulator checks from external-provider and physical-device coverage. Test fixtures contain synthetic metadata and synthetic audio bytes.
 
-## Automated results
+## Version 1.0.0 — recorded execution
+
+The following results belong to version 1.0.0. Later changes have a separate section below.
+
+### Automated results
 
 | Suite or build step | Executed result | Coverage |
 | --- | --- | --- |
@@ -19,7 +23,7 @@ This record distinguishes executed automated/emulator checks from external-provi
 
 The SQLite concurrency case uses eight threads competing for a shared quota. Network tests verify that cancellation can disconnect a request waiting for headers, using bounded latches rather than real network timeouts.
 
-## Native application checks
+### Native application checks
 
 The debug APK was installed and launched in an Android 9 / API 28 emulator. The following interactions were exercised:
 
@@ -29,15 +33,15 @@ The debug APK was installed and launched in an Android 9 / API 28 emulator. The 
 - A WorkManager indexing operation processed two synthetic MP3 files in the selected directory.
 - The actual Chromium 66 WebView revealed a layout gutter problem; the stylesheet was corrected for that environment.
 
-The final signed release APK was also installed cleanly on the same emulator and launched successfully without a recorded application crash. A physical tap on the main update action opened Android's native folder picker, confirming that the R8-optimized JavaScript/native command bridge remained functional. The delivered APK is version 1.0.0, requires Android 8.0 / API 26 or later, and targets API 35. APK Signature Scheme v2 verification passed with a dedicated RSA-3072 signing key. The APK SHA-256 is `4ca32e66b32f4ab45b951ae8e9254bc64c673a5f92ba12b57934bd3f70385d7a`.
+The final signed 1.0.0 release APK was also installed cleanly on the same emulator and launched successfully without a recorded application crash. A physical tap on the main update action opened Android's native folder picker, confirming that the R8-optimized JavaScript/native command bridge remained functional. That APK requires Android 8.0 / API 26 or later and targets API 35. APK Signature Scheme v2 verification passed with a dedicated RSA-3072 signing key. Its SHA-256 is `4ca32e66b32f4ab45b951ae8e9254bc64c673a5f92ba12b57934bd3f70385d7a`.
 
 The SAF suite writes to the real ExternalStorageProvider and reads saved bytes back for a SHA-256 comparison. It also confirms that different contents requesting the same filename do not overwrite the first file, that a canceled copy cleans up its temporary document, and that Hebrew leap-month grouping distinguishes the two Adar months.
 
-### Storage issue found and fixed
+#### Storage issue found and fixed
 
 On the tested provider, `renameTo()` could move a document successfully and then report failure while looking up its old document ID. The application now looks for the expected final-name document only if the original document no longer exists. Recovery requires both the expected length and the exact full-file SHA-256. This avoids accepting a different pre-existing file as a completed download.
 
-## Source integration evidence and limits
+### Source integration evidence and limits
 
 Host-side live structural probes successfully parsed the built-in HTML/JSON catalogs and publicly accessible Drive folder data. They checked item/schema/date availability without importing live song text into fixtures. These probes verify discovery/parsing, not the complete Android download pipeline.
 
@@ -53,6 +57,22 @@ The current implementation retains these explicit boundaries:
 
 No physical-device test or full end-to-end live music transfer from an external provider to Android storage is claimed here. Source accessibility, provider download quotas, removable-card behavior on other devices and manufacturer battery restrictions remain environment-dependent.
 
-## CI reference
+### CI reference
 
-An earlier GitHub Actions run was verified successful for commit `9069306`: [Android build run 46332618105](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46332618105). That run is an identified historical result; it does not by itself certify later commits containing the final regression and interface changes. The test/build results above record the current local integration checks. The repository's Actions page exposes the status for each subsequently pushed commit.
+An earlier GitHub Actions run was verified successful for commit `9069306`: [Android build run 46332618105](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46332618105). That run is an identified historical result; it does not by itself certify later commits containing the final regression and interface changes. The test/build results above record the 1.0.0 local integration checks. The repository's Actions page exposes the status for each subsequently pushed commit.
+
+## Version 1.0.1 — storage compatibility changes
+
+The system-picker flow now handles launch failures and validates returned tree access before changing the destination. Normal cancellation preserves the previous choice. A native dialog offers retry or the application's Music folder when selection fails; the application folder is also an explicit settings choice. Its uninstall behavior is explained before selection.
+
+The application folder uses a fixed external application-files Music directory, with an internal Music fallback when necessary. Local operations enforce canonical path boundaries, and external playback uses a restricted FileProvider with temporary read grants. Arbitrary application files and arbitrary local paths are not exposed through this mode.
+
+### Added regression coverage
+
+| Suite | Added cases | Coverage described by the tests |
+| --- | --- | --- |
+| `ManagedMusicDirectoryTest` | 7 JVM cases | Fixed-root selection, valid descendants, parent traversal, sibling-prefix collisions and file/directory/root symlink escapes. |
+| `FolderPickerInstrumentedTest` | 3 Android cases | Tree-picker intent/grant flags; missing, restricted or nonconforming launchers; rejection of invalid/read-only results while preserving existing persisted permissions. |
+| `ManagedStorageInstrumentedTest` | 4 Android cases | Application-folder writes, indexing, filename collisions, FileProvider SHA-256 readback, canceled-copy cleanup, private-path rejection and internal Music fallback when external storage is unavailable. |
+
+These entries describe the new test cases, not completed execution results. The 1.0.1 build, instrumentation and emulator compatibility results are pending integration verification. The 1.0.0 execution record above must not be used as evidence that the new version passed those checks.

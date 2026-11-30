@@ -2,7 +2,9 @@ package com.musicupdater.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -42,7 +44,8 @@ public final class MainActivity extends Activity {
         s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setSupportMultipleWindows(false); s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setTextZoom(100); s.setBuiltInZoomControls(false); s.setSafeBrowsingEnabled(true);
+        s.setTextZoom(Math.round(getResources().getConfiguration().fontScale * 100));
+        s.setBuiltInZoomControls(false); s.setSafeBrowsingEnabled(true);
         web.setVerticalScrollBarEnabled(false); web.addJavascriptInterface(new Bridge(), "Native");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -102,7 +105,7 @@ public final class MainActivity extends Activity {
                     .put("stats", new JSONObject().put("todayBytes", store.todayBytes()).put("dailyLimitBytes", settings.limitBytes())
                             .put("downloadedCount", store.count("downloaded") + store.count("existing")).put("duplicateCount", store.count("duplicate")))
                     .put("songs", store.songList(false, settings)).put("history", store.songList(true, settings))
-                    .put("sources", new JSONArray(store.readState("sources", "[]"))).put("version", "1.0.0");
+                    .put("sources", new JSONArray(store.readState("sources", "[]"))).put("version", "1.0.1");
         } catch (Exception ignored) { }
         return out;
     }
@@ -129,23 +132,32 @@ public final class MainActivity extends Activity {
                 Scheduler.stop(this); Scheduler.configure(this); publish(); message("ההגדרות נשמרו", false); break;
             }
             case "pickFolder": runOnUiThread(this::pickFolder); break;
+            case "useAppFolder": runOnUiThread(() -> showManagedFolderChoice(false)); break;
             case "refresh": enqueue("refresh", ""); break;
             case "sync": enqueue("sync", ""); break;
             case "download": {
                 String id = payload.optString("id");
-                if (store.song(id) == null) throw new IllegalArgumentException("השיר אינו נמצא ברשימה. יש לרענן את המקורות");
+                if (store.song(id) == null) throw new IllegalArgumentException("השיר כבר לא ברשימה. צריך לרענן את המקורות");
                 enqueue("download", id); break;
             }
             case "indexFolder": enqueue("index", ""); break;
-            case "stop": Scheduler.stop(this); message("בקשת העצירה התקבלה", false); publish(); break;
+            case "stop": Scheduler.stop(this); message("עוצר את העדכון…", false); publish(); break;
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);
-                if (uri.isEmpty() || !new Storage(this, store, AppSettings.load(this)).exists(uri)) throw new IllegalArgumentException("הקובץ אינו זמין בתיקייה. ייתכן שהועבר או נמחק");
-                String resolvedMime = getContentResolver().getType(Uri.parse(uri));
+                Storage storage = new Storage(this, store, AppSettings.load(this));
+                if (uri.isEmpty() || !storage.exists(uri)) throw new IllegalArgumentException("הקובץ לא נמצא בתיקייה. ייתכן שהוא הועבר או נמחק");
+                Uri playbackUri = storage.playbackUri(uri);
+                String resolvedMime = getContentResolver().getType(playbackUri);
                 String mime = resolvedMime != null && resolvedMime.startsWith("audio/") ? resolvedMime : song == null ? "audio/*" : song.mime;
                 runOnUiThread(() -> {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
-                    catch (ActivityNotFoundException e) { message("לא נמצאה אפליקציה לפתיחת קובץ שמע במכשיר", true); }
+                    try {
+                        Intent open = new Intent(Intent.ACTION_VIEW).setDataAndType(playbackUri, mime)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        open.setClipData(ClipData.newRawUri("Music", playbackUri));
+                        startActivity(open);
+                    }
+                    catch (ActivityNotFoundException e) { message("אין במכשיר נגן שיכול לפתוח את הקובץ", true); }
+                    catch (SecurityException e) { message("הנגן לא קיבל גישה לקובץ. נסו לפתוח אותו שוב", true); }
                 }); break;
             }
             case "openBatterySettings": runOnUiThread(() -> {
@@ -159,38 +171,64 @@ public final class MainActivity extends Activity {
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
         if (!mode.equals("refresh") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
-        if (App.running) { message("עדכון כבר פועל. ניתן לעצור אותו לפני התחלת פעולה נוספת", false); return; }
-        if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.driveEnabled) throw new IllegalArgumentException("יש להפעיל לפחות מקור מוזיקה אחד");
+        if (App.running) { message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return; }
+        if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.driveEnabled) throw new IllegalArgumentException("צריך להפעיל לפחות מקור אחד במסך המקורות");
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false)) {
             getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply();
             runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION));
         }
         Store.get(this).state("sync", new JSONObject().put("running", true).put("phase", "queued")
-                .put("message", "הפעולה בתור; ממתין לחיבור ולתנאים שנבחרו").put("progress", 0).put("done", 0).put("total", 0).toString());
+                .put("message", "ממתין לחיבור ולתנאים שבחרת בהגדרות").put("progress", 0).put("done", 0).put("total", 0).toString());
         Scheduler.enqueue(this, mode, id); publish();
     }
     private void pickFolder() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-        try { startActivityForResult(intent, PICK_FOLDER); }
-        catch (ActivityNotFoundException e) { message("בורר התיקיות של Android אינו זמין במכשיר", true); }
+        if (destroyed || isFinishing()) return;
+        if (!FolderPicker.launch(intent -> startActivityForResult(intent, PICK_FOLDER))) showManagedFolderChoice(true);
+    }
+    private void showManagedFolderChoice(boolean pickerFailed) {
+        if (destroyed || isFinishing()) return;
+        String explanation = pickerFailed
+                ? "לא הצלחנו לבחור תיקייה. אפשר לנסות שוב או לשמור בתיקיית האפליקציה."
+                : "אפשר לשמור בתיקיית Music של האפליקציה בלי לפתוח את בורר התיקיות. הקבצים יהיו זמינים דרך הספרייה באפליקציה.";
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setTitle(pickerFailed ? "בחירת תיקיית שמירה" : "תיקיית האפליקציה")
+                .setMessage(explanation + "\n\nהקבצים בתיקייה הזו יימחקו אם תסירו את האפליקציה.")
+                .setPositiveButton("תיקיית האפליקציה", (view, which) -> selectManagedFolder())
+                .setNegativeButton("ביטול", null);
+        if (pickerFailed) dialog.setNeutralButton("ניסיון נוסף", (view, which) -> pickFolder());
+        dialog.show();
+    }
+    private void selectManagedFolder() {
+        if (destroyed) return;
+        commands.execute(() -> {
+            try {
+                java.io.File directory = ManagedMusicDirectory.create(this);
+                saveDestination(Uri.fromFile(directory), "תיקיית האפליקציה · Music");
+            } catch (Exception error) { message(SyncWorker.friendly(error), true); }
+        });
+    }
+    private void saveDestination(Uri uri, String name) throws Exception {
+        Scheduler.stop(this);
+        AppSettings settings = AppSettings.load(this);
+        settings.treeUri = uri.toString(); settings.treeName = name; settings.save(this);
+        Scheduler.configure(this); publish();
+        message("התיקייה נבחרה. לפני ההורדה נבדוק אילו שירים כבר נמצאים בה", false);
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != PICK_FOLDER || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        // Back/cancel is a normal user decision: keep the previous destination and show no fallback.
+        if (requestCode != PICK_FOLDER || resultCode != RESULT_OK || destroyed) return;
+        if (data == null || data.getData() == null) { showManagedFolderChoice(true); return; }
         Uri uri = data.getData(); int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        if (!"content".equals(uri.getScheme())) { message("יש לבחור תיקייה דרך בורר התיקיות של Android", true); return; }
         commands.execute(() -> {
             try {
-                if ((flags & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION)) != (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION)) throw new java.io.IOException("יש לאשר קריאה וכתיבה בתיקייה");
-                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                DocumentFile tree = DocumentFile.fromTreeUri(this, uri);
-                if (tree == null || !tree.isDirectory() || !tree.canRead() || !tree.canWrite()) throw new java.io.IOException("יש לבחור תיקייה עם הרשאת קריאה וכתיבה");
-                Scheduler.stop(this);
-                AppSettings settings = AppSettings.load(this); settings.treeUri = uri.toString(); settings.treeName = tree.getName() == null ? "תיקיית המוזיקה" : tree.getName(); settings.save(this);
-                Scheduler.configure(this); publish(); message("תיקיית השמירה נבחרה. היא תיסרק לפני ההורדה כדי למנוע כפילויות", false);
-            } catch (Exception e) { message(SyncWorker.friendly(e), true); }
+                DocumentFile tree = FolderPicker.persistAndValidate(this, uri, flags);
+                saveDestination(uri, tree.getName() == null ? "תיקיית המוזיקה" : tree.getName());
+            } catch (Exception error) {
+                message(SyncWorker.friendly(error), true);
+                runOnUiThread(() -> showManagedFolderChoice(true));
+            }
         });
     }
 }

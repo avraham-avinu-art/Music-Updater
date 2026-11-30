@@ -16,7 +16,7 @@ public final class App extends Application {
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "עדכוני מוזיקה", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("מצב הורדות ועדכונים של Music Updater"); manager.createNotificationChannel(channel);
+            channel.setDescription("הורדות ועדכוני מוזיקה"); manager.createNotificationChannel(channel);
         }
         Store store = Store.get(this); store.recoverInterrupted();
         store.state("sync", "{\"running\":false,\"phase\":\"idle\",\"message\":\"מוכן לעדכון\",\"progress\":0,\"done\":0,\"total\":0}");

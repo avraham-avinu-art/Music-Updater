@@ -52,7 +52,7 @@
     news: "חדשות המוזיקה",
     bot: "שיר בוט",
     drive: "Google Drive",
-    local: "מהתיקייה שלך",
+    local: "מהתיקייה",
   };
   const downloadStates = new Set([
     "downloaded",
@@ -110,13 +110,13 @@
   function command(action, payload) {
     if (!nativeAvailable()) {
       if (action !== "refresh")
-        message("הפעולה זמינה מתוך אפליקציית Android.", false);
+        message("הפעולה הזו זמינה רק באפליקציה.", false);
       return;
     }
     try {
       window.Native.command(action, JSON.stringify(payload || {}));
     } catch (error) {
-      message("לא ניתן להשלים את הפעולה. נסו שוב.", true);
+      message("הפעולה לא הושלמה. נסו שוב.", true);
     }
   }
   function message(text, error) {
@@ -165,7 +165,7 @@
   }
   function syncLabel(value) {
     const d = parseDate(value);
-    if (!d) return "טרם בוצע עדכון";
+    if (!d) return "עדיין לא בוצע עדכון";
     return (
       "עדכון אחרון: " +
       dateLabel(value) +
@@ -197,7 +197,7 @@
         escape(
           song.error
             ? String(song.error).slice(0, 90)
-            : "ההורדה לא הושלמה — אפשר לנסות שוב",
+            : "ההורדה לא הסתיימה. אפשר לנסות שוב",
         ) +
         "</span>"
       );
@@ -212,19 +212,19 @@
       return (
         '<span class="song-meta">' +
         icon("clock") +
-        "ממתין למכסה היומית הבאה</span>"
+        "ממתין לחידוש המגבלה היומית</span>"
       );
     if (isDuplicate(song))
       return (
         '<span class="song-meta duplicate">' +
         icon("shield") +
-        "זוהה עותק קיים</span>"
+        "הקובץ כבר קיים</span>"
       );
     if (isSaved(song))
       return (
         '<span class="song-meta success">' +
         icon("check") +
-        "נשמר במכשיר" +
+        "נשמר" +
         (song.size ? " · " + escape(formatBytes(song.size)) : "") +
         "</span>"
       );
@@ -232,7 +232,7 @@
       return (
         '<span class="song-meta">' +
         icon("clock") +
-        (status === "downloading" ? "מורידים למכשיר…" : "ממתין להורדה") +
+        (status === "downloading" ? "ההורדה מתבצעת…" : "ממתין להורדה") +
         "</span>"
       );
     return (
@@ -360,38 +360,38 @@
     if (query)
       $("catalog-list").innerHTML = empty(
         "לא נמצאו שירים",
-        "נסו לחפש בשם אחר, או לבדוק שוב לאחר העדכון הבא.",
+        "אפשר לנסות שם אחר או לרענן את רשימת השירים.",
         "search",
       );
     else if (filter !== "all")
       $("catalog-list").innerHTML = empty(
         filter === "downloaded"
-          ? "עוד אין הורדות כאן"
+          ? "עדיין לא הורדו שירים"
           : "אין שירים חדשים להורדה",
-        "רשימת השירים תתעדכן אחרי בדיקת המקורות.",
+        "הרשימה תתעדכן אחרי בדיקת המקורות.",
         "music",
       );
     else if (loading)
       $("catalog-list").innerHTML = empty(
-        "מחפשים את העדכונים שלך",
-        "בודקים את המקורות לפי ההגדרות שבחרת.",
+        "בודק אם יש שירים חדשים",
+        "הבדיקה נעשית לפי ההגדרות שבחרתם.",
         "refresh",
       );
     else if (!state.settings.treeUri)
       $("catalog-list").innerHTML = empty(
-        "מכאן המוזיקה מתחילה",
-        "בחרו תיקייה לשמירה והפעילו עדכון. השירים הזמינים יוצגו כאן.",
+        "עדיין אין שירים ברשימה",
+        "בחרו תיקייה לשמירה ולחצו על ״עדכון עכשיו״ כדי לבדוק אילו שירים זמינים.",
         "music",
         "pickFolder",
         "בחירת תיקיית מוזיקה",
       );
     else
       $("catalog-list").innerHTML = empty(
-        "הכול מוכן לעדכון הראשון",
-        "הפעילו עדכון כדי לגלות שירים מהמקורות הפעילים, בטווח התאריכים שבחרתם.",
+        "אין שירים ברשימה",
+        "לחצו על ״עדכון עכשיו״ כדי לבדוק את המקורות. אם הרשימה נשארת ריקה, בדקו את המקורות ואת טווח התאריכים בהגדרות.",
         "spark",
         "sync",
-        "חיפוש מוזיקה חדשה",
+        "בדיקת שירים חדשים",
       );
   }
   function renderLibrary(force) {
@@ -419,10 +419,10 @@
     $("library-list").innerHTML = visible.length
       ? visible.map(songRow).join("")
       : empty(
-          query ? "אין תוצאות לחיפוש" : "המקום לשירים שלך",
+          query ? "אין תוצאות לחיפוש" : "אין שירים בספרייה",
           query
-            ? "נסו שם של שיר או של אמן אחר."
-            : "אחרי ההורדה הראשונה, השירים והפעילות יופיעו כאן. אפשר גם לסרוק תיקייה קיימת.",
+            ? "נסו שם אחר של שיר או אמן."
+            : "כאן יופיעו השירים שהורדו. אם כבר יש שירים בתיקייה, אפשר לסרוק אותה.",
           query ? "search" : "library",
           query ? "" : "indexFolder",
           "סריקת תיקיית המוזיקה",
@@ -435,24 +435,24 @@
     const running = !!sync.running,
       folderSet = !!settings.treeUri;
     document.body.classList.toggle("is-running", running);
-    $("top-status").textContent = running ? "העדכון בפעולה" : "ישירות למכשיר";
+    $("top-status").textContent = running ? "מעדכן" : "מוכן";
     $("hero-label").textContent = running
-      ? "מסנכרנים את המוזיקה שלך"
+      ? "העדכון פועל"
       : settings.autoEnabled
-        ? "העדכון האוטומטי פעיל"
-        : "מוכנים למוזיקה חדשה";
+        ? "עדכון אוטומטי פעיל"
+        : "עדכון ידני";
     $("hero-title").innerHTML = running
-      ? "מוזיקה חדשה.<br>בדרך למכשיר."
+      ? "העדכון מתבצע"
       : folderSet
-        ? "העדכונים שלך,<br>במרחק נגיעה."
-        : "העדכון הבא שלך<br>מתחיל כאן.";
+        ? "בדיקת שירים חדשים"
+        : "צריך לבחור תיקייה";
     $("hero-message").textContent = running
-      ? sync.message || "בודקים את המקורות ומכינים את ההורדות…"
+      ? sync.message || "בודק את המקורות…"
       : sync.message && sync.phase && sync.phase !== "idle"
         ? sync.message
         : folderSet
-          ? "נבדוק את המקורות, נשמור על המכסה ונוריד רק את מה שחדש עבורך."
-          : "בוחרים תיקייה, מגדירים מה להוריד — והמוזיקה מגיעה ישר למכשיר.";
+          ? "לחצו על ״עדכון עכשיו״ כדי לבדוק ולהוריד שירים חדשים."
+          : "בחרו איפה לשמור את השירים. אחר כך אפשר להתחיל להוריד.";
     $("sync-progress-wrap").hidden = !running;
     const progress = Math.max(0, Math.min(100, Number(sync.progress) || 0));
     $("sync-progress").style.width = progress + "%";
@@ -462,10 +462,10 @@
     );
     $("sync-progress-label").textContent =
       sync.phase === "downloading"
-        ? "שומרים את המוזיקה"
+        ? "שומר את הקבצים"
         : sync.phase === "indexing"
-          ? "סורקים קבצים קיימים"
-          : "בודקים עדכונים";
+          ? "סורק קבצים קיימים"
+          : "בודק עדכונים";
     $("sync-progress-value").textContent = sync.total
       ? (Number(sync.done) || 0) + " / " + sync.total
       : progress
@@ -482,7 +482,7 @@
     $("last-sync-text").innerHTML =
       icon(sync.lastSync ? "clock" : "shield") +
       escape(
-        sync.lastSync ? syncLabel(sync.lastSync) : "עם הגנה מפני הורדות כפולות",
+        sync.lastSync ? syncLabel(sync.lastSync) : "בודק אם הקובץ כבר קיים",
       );
     const b = bytes(stats.todayBytes);
     $("today-amount").textContent = b.number;
@@ -504,15 +504,14 @@
     ).toLocaleString("he-IL");
     $("duplicate-caption").textContent =
       Number(stats.duplicateCount) > 0
-        ? Number(stats.duplicateCount).toLocaleString("he-IL") +
-          " כפילויות נחסכו"
-        : "כל שיר, פעם אחת";
+        ? Number(stats.duplicateCount).toLocaleString("he-IL") + " קבצים כפולים"
+        : "0 קבצים כפולים";
     $("folder-banner-title").textContent = folderSet
       ? settings.treeName || "תיקיית המוזיקה נבחרה"
-      : "איפה לשמור את המוזיקה?";
+      : "בחירת תיקייה לשמירה";
     $("folder-banner-subtitle").textContent = folderSet
-      ? "תיקיית השמירה שלך · לחיצה לשינוי"
-      : "בחירת תיקייה במכשיר או בכרטיס הזיכרון";
+      ? "לחצו כדי לשנות את תיקיית השמירה"
+      : "במכשיר או בכרטיס הזיכרון";
     $("settings-folder").textContent = folderSet
       ? settings.treeName || "תיקייה נבחרה"
       : "עדיין לא נבחרה תיקייה";
@@ -545,11 +544,10 @@
         (status === "error" || status === "failed" || source.error)
       ) {
         card.classList.add("bad");
-        el.textContent =
-          source.message || source.error || "לא ניתן לקרוא את המקור כעת";
+        el.textContent = source.message || source.error || "המקור לא זמין כרגע";
       } else if (source && status === "partial") {
         card.classList.add("partial");
-        el.textContent = source.message || "נקרא חלק מהמקור בלבד";
+        el.textContent = source.message || "רק חלק מהרשימה נטען";
       } else if (
         source &&
         (status === "ok" || status === "success" || source.lastSuccess)
@@ -563,8 +561,8 @@
         el.textContent =
           (source && source.message) ||
           (id === "drive" && !state.settings.driveFolderUrl
-            ? "טרם הוגדרה תיקייה"
-            : "טרם בוצע עדכון");
+            ? "עדיין לא נבחרה תיקייה"
+            : "עדיין לא בוצע עדכון");
     });
   }
   function updateDateMode() {
@@ -628,10 +626,10 @@
     );
     $("settings-save-note").textContent = dirty
       ? "יש שינויים שעדיין לא נשמרו."
-      : "השינויים יחולו בעדכון הבא.";
+      : "העדכון הבא יפעל לפי ההגדרות שנשמרו.";
     $("sources-save-note").textContent = dirty
       ? "יש שינויים שעדיין לא נשמרו."
-      : "המקורות הפעילים ייכללו בעדכון הבא.";
+      : "העדכון הבא יבדוק את המקורות שבחרתם.";
     ["settings-save-note", "sources-save-note"].forEach((id) =>
       $(id).classList.toggle("dirty", dirty),
     );
@@ -662,7 +660,7 @@
         pendingSave = false;
         pendingSettings = null;
         markDirty(true);
-        message("השמירה עדיין לא אושרה. בדקו את ההגדרות ונסו שוב.", true);
+        message("לא התקבל אישור שההגדרות נשמרו. נסו לשמור שוב.", true);
       }
     }
     if (!hydrated || !dirty) hydrateSettings();
@@ -707,8 +705,8 @@
     if (invalid) {
       message(
         invalid.id === "dailyLimitMb"
-          ? "בחרו מכסה יומית של 1 עד 1,024,000 MB."
-          : "בחרו מספר ימים תקין בין 1 ל־36500.",
+          ? "הזינו מגבלה יומית בין 1 ל־1,024,000 MB."
+          : "הזינו מספר ימים בין 1 ל־36,500.",
         true,
       );
       invalid.focus();
@@ -718,7 +716,7 @@
       !/^\d{2}:\d{2}$/.test(settings.windowStart) ||
       !/^\d{2}:\d{2}$/.test(settings.windowEnd)
     ) {
-      message("יש לבחור שעת התחלה ושעת סיום.", true);
+      message("בחרו שעת התחלה ושעת סיום.", true);
       return;
     }
     if (
@@ -727,14 +725,11 @@
         !settings.dateTo ||
         settings.dateFrom > settings.dateTo)
     ) {
-      message(
-        "בחרו טווח תאריכים תקין: תאריך הסיום צריך להיות מאוחר מתאריך ההתחלה או זהה לו.",
-        true,
-      );
+      message("תאריך הסיום לא יכול להיות לפני תאריך ההתחלה.", true);
       return;
     }
     if (settings.driveEnabled && !settings.driveFolderUrl) {
-      message("כדי להפעיל את Drive יש להזין קישור לתיקייה.", true);
+      message("צריך להוסיף קישור לתיקייה לפני שמפעילים את Drive.", true);
       navigate("sources");
       $("driveFolderUrl").focus();
       return;
@@ -745,12 +740,12 @@
       !settings.sourceBot &&
       !settings.driveEnabled
     ) {
-      message("יש להפעיל לפחות מקור מוזיקה אחד.", true);
+      message("בחרו לפחות מקור אחד להורדה.", true);
       navigate("sources");
       return;
     }
     if (!nativeAvailable()) {
-      message("שמירת ההגדרות זמינה מתוך אפליקציית Android.", false);
+      message("אפשר לשמור הגדרות רק מתוך האפליקציה.", false);
       return;
     }
     pendingSettings = settings;
@@ -792,9 +787,9 @@
     if (actionName === "sync") {
       if (dirty) {
         confirm(
-          "לשמור לפני העדכון?",
-          "יש הגדרות שעוד לא נשמרו. אפשר לשמור אותן במסך ההגדרות, או להתחיל עכשיו עם ההגדרות השמורות.",
-          "עדכון בהגדרות השמורות",
+          "להתחיל בלי לשמור?",
+          "השינויים בהגדרות עוד לא נשמרו. העדכון יפעל לפי ההגדרות השמורות.",
+          "התחלת עדכון",
           () => {
             if (!state.settings.treeUri) command("pickFolder");
             else command("sync");
@@ -804,10 +799,7 @@
       }
       if (!state.settings.treeUri) {
         command("pickFolder");
-        message(
-          "בחרו תיקייה לשמירת המוזיקה. לאחר הבחירה אפשר להתחיל בעדכון.",
-          false,
-        );
+        message("בחרו איפה לשמור את השירים. אחר כך אפשר להתחיל לעדכן.", false);
         return;
       }
       command("sync");
@@ -817,15 +809,15 @@
         return;
       }
       confirm(
-        "לסרוק מוזיקה קיימת?",
-        "נסרוק את התיקייה שבחרת כדי לזהות שירים שכבר נמצאים במכשיר. הקבצים הקיימים יישארו במקומם.",
+        "לסרוק את התיקייה?",
+        "נבדוק אילו שירים כבר נמצאים בתיקייה כדי לא להוריד שוב את אותו קובץ. הסריקה לא משנה את הקבצים.",
         "סריקת התיקייה",
         () => command("indexFolder"),
       );
     } else if (actionName === "stop")
       confirm(
         "לעצור את העדכון?",
-        "הקבצים שכבר הושלמו נשמרים במכשיר. אפשר להפעיל עדכון נוסף בכל עת.",
+        "הקבצים שכבר נשמרו יישארו בתיקייה. אפשר להפעיל את העדכון שוב מאוחר יותר.",
         "עצירת העדכון",
         () => command("stop"),
       );
