@@ -1159,14 +1159,11 @@
     if (existing && !historical && item.displayPath) content += '<p class="comparison-path"><span>מיקום בבדיקה: </span><bdi>' + escape(item.displayPath) + '</bdi></p>';
     return content + '</section>';
   }
-  function logOrigin(origin) {
-    return {auto: "עדכון אוטומטי", sync: "עדכון ידני", nameSearch: "חיפוש לפי שם", dateSearch: "חיפוש לפי תאריכים"}[origin] || "הורדת מוזיקה";
-  }
   function logTimestamp(value) {
     const date = parseDate(value);
     return date ? dateLabel(value) + " · " + date.toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"}) : "מועד לא זמין";
   }
-  function activityRow(row, expanded) {
+  function activityRow(row) {
     const failure = journalKind === "failures", filtered = journalKind === "filtered", song = row.song || row;
     const existingResolution = (failure || filtered) && row.resolution === "existing";
     const done = row.resolution === "downloaded" || existingResolution, busy = !!(state.sync && state.sync.running);
@@ -1176,37 +1173,36 @@
     const historical = row.existing && row.existing.evidence === "history";
     const status = existingResolution ? "דולג לאחר בדיקת כפילות" : done ? (failure ? "הורד לאחר ניסיון נוסף" : "הורד בכל זאת")
       : failure ? "נעצר אחרי " + attempts + " ניסיונות" : filtered ? "נחסם בסינון" : historical ? "דולג לפי היסטוריית ההורדות" : "דולג ככפול";
-    const shortStatus = existingResolution ? "כבר קיים" : done ? "הורד" : failure ? "ההורדה נכשלה" : filtered ? "נחסם בסינון" : historical ? "כפילות מהיסטוריה" : "כפילות";
     const rowKey = journalKind + ":" + row.eventId;
     const context = [song.artist, providerLabel(song)].filter(Boolean).join(" · ");
     const duplicate = !failure && !filtered;
     const fileName = String(song.name || song.fileName || "");
     const songTitle = song.title || (duplicate && fileName) || "קובץ מוזיקה";
-    // The original summary is the first comparison row. Reveal only its remaining fields on expansion.
+    // Each journal entry shows its song and comparison immediately, without disclosure controls.
     const extra = duplicate ? [song.album ? 'אלבום: <bdi>' + escape(song.album) + '</bdi>' : "",
       fileName && fileName !== songTitle ? 'קובץ: <bdi>' + escape(fileName) + '</bdi>' : ""].filter(Boolean).join(" · ") : "";
-    let body = '<details class="activity-log-row' + (done ? ' resolved' : '') + '" data-log-row="' + escape(rowKey) + '"' + (expanded ? ' open' : '') + '>' +
-      '<summary class="activity-row-summary" data-log-toggle="' + escape(rowKey) + '"><span class="activity-summary-text">' +
+    let body = '<article class="activity-log-row' + (done ? ' resolved' : '') + '" data-log-row="' + escape(rowKey) + '" tabindex="-1">' +
+      '<header class="activity-row-summary"><div class="activity-summary-text">' +
       '<span class="activity-song-title" dir="auto">' + escape(songTitle) + '</span>' +
       '<span class="activity-summary-context" dir="auto">' + escape(context) + '</span>' +
       (extra ? '<span class="activity-summary-extra">' + extra + '</span>' : '') +
-      '<span class="activity-log-row-heading"><span class="activity-status' + (done ? ' resolved' : '') + '">' + escape(shortStatus) + '</span>' +
+      '<span class="activity-log-row-heading"><span class="activity-status' + (done ? ' resolved' : '') + '">' + escape(status) + '</span>' +
       '<time>' + escape(logTimestamp(row.createdAt)) + '</time></span>' +
-      '<span class="activity-details-label"><span class="activity-details-open">' + (done ? 'פרטים' : 'פרטים ופעולות') + '</span><span class="activity-details-close">סגירת הפרטים</span></span>' +
-      '</span><svg class="activity-summary-chevron" aria-hidden="true"><use href="#i-arrow"></use></svg></summary>' +
-      '<div class="activity-row-content"><p class="activity-detail-status">' + escape(status) + '</p>';
+      '</div></header>' +
+      '<div class="activity-row-content">';
     if (failure || filtered) {
       if (filtered) {
         if (song.date) body += '<p class="comparison-detail"><bdi>' + escape(songDateLabel(song)) + '</bdi></p>';
         body += '<p class="activity-filter-word">מילת הסינון: <bdi>' + escape(row.word || row.updateBlockedByWord || "לא זמינה") + '</bdi></p>';
       }
     } else body += '<div class="journal-comparison">' + comparisonCard(row.existing, true) + '</div>';
-    body += '<p class="activity-reason">' + escape(row.reason || (failure ? "לא היה אפשר להשלים את ההורדה." : filtered ? "שם השיר כולל מילה מרשימת הסינון." : historical ? "נמצאה התאמה בהיסטוריית ההורדות." : "נמצא קובץ מתאים בזמן הבדיקה.")) + '</p>' +
-      '<p class="activity-origin">' + escape(logOrigin(row.origin)) + '</p>';
+    // Keep actual technical failure information, but omit duplicate/filter explanations
+    // that repeat the matching file or blocked word. Origin remains in the stored record.
+    if (failure) body += '<p class="activity-reason">' + escape(row.reason || "לא היה אפשר להשלים את ההורדה.") + '</p>';
     if (!done) body += '<div class="activity-row-actions"><button type="button" class="secondary-button" data-log-action="' +
-      (failure ? 'failure' : filtered ? 'filtered' : 'duplicate') + '" data-log-event="' + escape(row.eventId) + '"' + (allowed ? '' : ' disabled') + '>' +
+      (failure ? 'failure' : filtered ? 'filtered' : 'duplicate') + '" data-log-event="' + escape(row.eventId) + '" data-log-key="' + escape(rowKey) + '"' + (allowed ? '' : ' disabled') + '>' +
       (failure ? 'ניסיון נוסף' : 'להוריד בכל זאת') + '</button>' + (blocked ? '<p class="field-help">' + escape(blocked) + '</p>' : '') + '</div>';
-    return body + '</div></details>';
+    return body + '</div></article>';
   }
   function journalData() {
     return journalKind === "failures"
@@ -1242,20 +1238,18 @@
     if (!force && signature === lastActivitySignature) return;
     lastActivitySignature = signature;
     const active = document.activeElement && document.activeElement.dataset || {};
-    const focused = active.logEvent, focusedToggle = active.logToggle;
-    // Native snapshots refresh the data without collapsing the row being read.
-    const expanded = new Set(Array.from(document.querySelectorAll("[data-log-row]")).filter(item => item.open).map(item => item.dataset.logRow));
-    $("activity-log-list").innerHTML = visible.length ? visible.map(row => activityRow(row, expanded.has(journalKind + ":" + row.eventId))).join("") : empty(
+    const focusedKey = active.logKey || active.logRow;
+    // Keep keyboard focus on the same record, including when retry becomes unavailable.
+    $("activity-log-list").innerHTML = visible.length ? visible.map(activityRow).join("") : empty(
       pending ? "מחפש ביומן…" : query ? "לא נמצאו רשומות" : failure ? "אין הורדות שנעצרו בגלל תקלה" : filtered ? "עדיין אין שירים שנחסמו בסינון" : "עדיין אין שירים שדולגו ככפולים",
       pending ? "החיפוש כולל גם רשומות שעוד לא נטענו למסך." : query ? "אפשר לנסות שם אחר של שיר, אמן או קובץ."
       : failure ? "אם הורדה תיכשל אחרי כמה ניסיונות, הפרטים יופיעו כאן." : filtered ? "אם שיר ייחסם בזמן עדכון, הוא יופיע כאן עם המילה שבגללה נחסם." : "דילוגים על שירים כפולים יופיעו כאן עם פרטי הקובץ או ההורדה הקודמת.", failure || filtered ? "info" : "shield");
-    if (focused || focusedToggle) {
-      const button = Array.from(document.querySelectorAll("[data-log-event]")).find(item => item.dataset.logEvent === focused);
+    if (focusedKey) {
+      const button = active.logKey && Array.from(document.querySelectorAll("[data-log-key]")).find(item => item.dataset.logKey === focusedKey);
       if (button && !button.disabled) button.focus();
       else {
-        const toggleKey = focusedToggle || journalKind + ":" + focused;
-        const summary = Array.from(document.querySelectorAll("[data-log-toggle]")).find(item => item.dataset.logToggle === toggleKey);
-        if (summary) summary.focus();
+        const record = Array.from(document.querySelectorAll("[data-log-row]")).find(item => item.dataset.logRow === focusedKey);
+        if (record) record.focus();
       }
     }
   }

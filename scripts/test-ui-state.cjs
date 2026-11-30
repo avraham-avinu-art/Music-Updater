@@ -75,7 +75,7 @@ function application(queryReply, options = {}) {
       while (this.firstChild) this.removeChild(this.firstChild);
       // Only interactive nodes emitted by the shipped row renderer are needed.
       // This remains a state/event fixture, with no claim to browser layout.
-      for (const tag of this._html.matchAll(/<(input|button|details|summary)\b([^<>]*?)>/g)) {
+      for (const tag of this._html.matchAll(/<(input|button|details|summary|article)\b([^<>]*?)>/g)) {
         if (!/data-(?:catalog-select|search-select|song-action|log-event|log-row|log-toggle)=/.test(tag[2])) continue;
         this.appendChild(new Element(tag[1], attributes(tag[2])));
       }
@@ -224,7 +224,8 @@ function application(queryReply, options = {}) {
     key(id, key, details = {}) { return document.getElementById(id).dispatch("keydown", {key, ...details}); },
     pointer(id, type = "pointerdown") { document.getElementById(id).dispatch(type); },
     focusedId: () => document.activeElement && document.activeElement.id,
-    focusedLogToggle: () => document.activeElement && document.activeElement.dataset.logToggle,
+    focusedLogRow: () => document.activeElement && document.activeElement.dataset.logRow,
+    focusedLogKey: () => document.activeElement && document.activeElement.dataset.logKey,
     back: () => window.onNativeBack(),
     resize(width, height) {
       window.innerWidth = width; window.innerHeight = height;
@@ -1363,37 +1364,32 @@ function duplicateEntry(eventId, extra = {}) {
 }
 function logInfo(total, extra = {}) { return {query: "", total, returned: total, truncated: false, limit: 500, ...extra}; }
 
-test("compact journal details keep their expansion and keyboard focus across native updates", () => {
-  const app = application(), row = duplicateEntry(17, {title: "A song with a full comparison"});
+test("journal entries are permanently visible and keep retry focus across native updates", () => {
+  const app = application(), row = duplicateEntry(17, {title: "A song with a full comparison", origin: "sync"});
   app.publish({duplicateLog: [row], duplicateLogInfo: logInfo(1)}); app.openActivityLog();
-  const list = app.element("activity-log-list");
-  const rowSelector = '[data-log-row="duplicates:17"]', toggleSelector = '[data-log-toggle="duplicates:17"]';
-  assert.equal(list.querySelector(rowSelector).tagName, "details");
-  assert.equal(list.querySelector(rowSelector).open, false, "Journal entries start compact");
-  assert.match(list.innerHTML, /פרטים ופעולות/);
+  const list = app.element("activity-log-list"), rowSelector = '[data-log-row="duplicates:17"]';
+  assert.equal(list.querySelector(rowSelector).tagName, "article");
+  assert.doesNotMatch(list.innerHTML, /<details|<summary|פרטים ופעולות|סגירת הפרטים|עדכון ידני|activity-reason|activity-origin/);
   assert.match(list.innerHTML, /Original-file\.mp3/); assert.match(list.innerHTML, /\/Music\/11-2026/);
   assert.equal(app.element("activity-log-count").textContent, "1 רשומה");
-  list.querySelector(rowSelector).open = true;
-  list.querySelector(toggleSelector).focus();
-  app.publish({duplicateLog: [{...row, reason: "Updated native comparison"}]});
-  assert.equal(list.querySelector(rowSelector).open, true);
-  assert.equal(app.focusedLogToggle(), "duplicates:17");
-  assert.match(list.innerHTML, /Updated native comparison/);
   list.querySelector('[data-log-event="17"]').focus();
+  app.publish({duplicateLog: [{...row, existing: {...row.existing, name: "Updated matching file.mp3"}, reason: "Updated native comparison"}]});
+  assert.equal(app.focusedLogKey(), "duplicates:17");
+  assert.match(list.innerHTML, /Updated matching file\.mp3/);
+  assert.doesNotMatch(list.innerHTML, /Updated native comparison/);
   app.publish({duplicateLog: [{...row, resolution: "downloaded", retryAvailable: false}]});
-  assert.equal(list.querySelector(rowSelector).open, true);
-  assert.equal(app.focusedLogToggle(), "duplicates:17", "Completing an action returns focus to its retained row");
+  assert.equal(app.focusedLogRow(), "duplicates:17", "Completing an action returns focus to its retained row");
   assert.doesNotMatch(list.innerHTML, /data-log-event="17"/);
   assert.match(list.innerHTML, /הורד בכל זאת/);
 });
 
-test("duplicate journal uses its summary as the requested song row and expands only the matching file", () => {
+test("duplicate journal displays exactly two comparison rows without expansion", () => {
   const app = application();
   const row = duplicateEntry(42, {song: {title: "Only once song", artist: "Only once artist", album: "Requested <album>", fileName: "Requested & song.mp3", source: "nigun"}});
   app.publish({duplicateLog: [row], duplicateLogInfo: logInfo(1)});
   app.openActivityLog();
   const list = app.element("activity-log-list");
-  const content = list.innerHTML, sections = content.split("</summary>");
+  const content = list.innerHTML, sections = content.split("</header>");
   assert.equal((content.match(/Only once song/g) || []).length, 1);
   assert.equal((content.match(/Only once artist/g) || []).length, 1);
   assert.equal((content.match(/class="duplicate-comparison-card existing"/g) || []).length, 1);
@@ -1402,7 +1398,7 @@ test("duplicate journal uses its summary as the requested song row and expands o
   assert.match(sections[1], /Original-file\.mp3/);
   assert.match(sections[1], /Existing album/);
   assert.doesNotMatch(sections[1], /Only once song|Only once artist|Requested &lt;album&gt;/);
-  assert.match(sections[1], /התאמה בשם השיר ובשם האמן/);
+  assert.doesNotMatch(content, /התאמה בשם השיר ובשם האמן|עדכון אוטומטי|<details|<summary|activity-origin/);
   app.logAction(42, "duplicate");
   assert.deepEqual(app.commands.at(-1), {action: "retryDuplicate", payload: {eventId: 42}});
   // A separate interactive duplicate-review dialog still compares two songs.
@@ -1410,15 +1406,16 @@ test("duplicate journal uses its summary as the requested song row and expands o
   assert.equal((app.element("duplicate-review-comparison").innerHTML.match(/class="duplicate-comparison-card/g) || []).length, 2);
 });
 
-test("expanding a journal row cannot expand a different category with the same event ID", () => {
+test("journal categories with the same event ID always display their own details", () => {
   const app = application();
   app.publish({duplicateLog: [duplicateEntry(9)], duplicateLogInfo: logInfo(1), failureLog: [
     {...selectable("failed-9"), eventId: 9, createdAt: Date.now(), attempts: 3, resolution: "failed", retryAvailable: true},
   ], failureLogInfo: logInfo(1)});
   app.openActivityLog();
-  app.element("activity-log-list").querySelector('[data-log-row="duplicates:9"]').open = true;
+  assert.match(app.element("activity-log-list").innerHTML, /Original-file\.mp3/);
   app.click("activity-failures-tab");
-  assert.equal(app.element("activity-log-list").querySelector('[data-log-row="failures:9"]').open, false);
+  assert.equal(app.element("activity-log-list").querySelector('[data-log-row="failures:9"]').tagName, "article");
+  assert.doesNotMatch(app.element("activity-log-list").innerHTML, /Original-file\.mp3|<details|<summary/);
   assert.match(app.element("activity-log-list").innerHTML, /נעצר אחרי 3 ניסיונות/);
   app.logAction(9, "failure");
   assert.deepEqual(app.commands.at(-1), {action: "retryFailure", payload: {eventId: 9}});
@@ -1566,7 +1563,7 @@ test("automatic duplicate log entries never open a review and journal retry wait
   assert.equal(app.element("screen-library").hidden, true); assert.equal(app.element("screen-journal").hidden, false);
   assert.equal(app.element("activity-log-panel").hidden, false);
   const content = app.element("activity-log-list").innerHTML;
-  assert.match(content, /דולג ככפול/); assert.match(content, /עדכון אוטומטי/);
+  assert.match(content, /דולג ככפול/); assert.doesNotMatch(content, /עדכון אוטומטי|activity-origin|activity-reason/);
   assert.match(content, /Original-file\.mp3/); assert.match(content, /Existing artist/); assert.match(content, /שיר חדש/);
   assert.equal(app.element("duplicate-review-overlay").hidden, true);
   assert.equal(batchCommands(app, "resolveDuplicate").length, 0);
