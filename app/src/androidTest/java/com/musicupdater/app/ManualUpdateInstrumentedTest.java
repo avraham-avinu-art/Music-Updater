@@ -6,8 +6,12 @@ import android.content.ContextWrapper;
 import android.content.Intent;
 import android.database.DatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.SystemClock;
+import android.util.Log;
 import android.webkit.WebView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -53,6 +57,7 @@ public final class ManualUpdateInstrumentedTest {
     private WebView web;
 
     @Before public void prepareIsolatedDatabaseAndDestination() throws Exception {
+        awaitActualInternetRoute();
         assertTrue("No previous session may overlap the test", ManualUpdateProbe.idle());
         previousSettings = AppSettings.load(context);
         previousStore = Store.get(context);
@@ -78,6 +83,31 @@ public final class ManualUpdateInstrumentedTest {
         settings.save(context);
         isolatedStore.state("lastSync", "0"); isolatedStore.state("lastAttempt", "0");
         isolatedStore.state("sync", "{\"phase\":\"idle\",\"running\":false}");
+    }
+
+    private void awaitActualInternetRoute() throws Exception {
+        ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
+        long started = SystemClock.elapsedRealtime();
+        JSONObject observation = new JSONObject();
+        while (SystemClock.elapsedRealtime() - started < 45_000) {
+            Network active = manager == null ? null : manager.getActiveNetwork();
+            NetworkCapabilities capabilities = active == null ? null : manager.getNetworkCapabilities(active);
+            boolean internet = capabilities != null && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            observation = new JSONObject().put("status", internet ? "READY" : "WAITING")
+                    .put("test", testName.getMethodName()).put("sdk", android.os.Build.VERSION.SDK_INT)
+                    .put("waitedMs", SystemClock.elapsedRealtime() - started)
+                    .put("activeNetwork", active == null ? "" : active.toString()).put("internet", internet)
+                    .put("validated", capabilities != null && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+                    .put("required", "Actual active network with INTERNET; VALIDATED is not required")
+                    .put("time", System.currentTimeMillis());
+            if (internet) {
+                evidence("network-", observation); Log.i("MusicUpdaterQA", "MU_NETWORK_READY " + observation); return;
+            }
+            SystemClock.sleep(100);
+        }
+        observation.put("status", "FAIL").put("waitedMs", SystemClock.elapsedRealtime() - started);
+        evidence("network-", observation); Log.e("MusicUpdaterQA", "MU_NETWORK_UNAVAILABLE " + observation);
+        throw new AssertionError("Emulator precondition failed: no actual active network with INTERNET within 45 seconds; " + observation);
     }
 
     private void launchRealMainActivity() throws Exception {
@@ -139,9 +169,12 @@ public final class ManualUpdateInstrumentedTest {
         throw new AssertionError(label);
     }
     private void evidence(JSONObject report) throws Exception {
+        evidence("update-", report);
+    }
+    private void evidence(String prefix, JSONObject report) throws Exception {
         File directory = new File(context.getFilesDir(), "native-qa");
         assertTrue(directory.isDirectory() || directory.mkdirs());
-        File file = new File(directory, "update-" + testName.getMethodName() + ".json");
+        File file = new File(directory, prefix + testName.getMethodName() + ".json");
         try (FileOutputStream output = new FileOutputStream(file)) {
             output.write(report.toString(2).getBytes(StandardCharsets.UTF_8)); output.getFD().sync();
         }
