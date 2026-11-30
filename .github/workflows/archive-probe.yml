@@ -1,0 +1,56 @@
+name: ShirBot archive structure check
+on:
+  push:
+    branches: [source-archive-probe-106]
+permissions:
+  contents: read
+jobs:
+  inspect-public-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read only the archive HTML and one month
+        shell: python
+        run: |
+          import hashlib,json,pathlib,urllib.parse,urllib.request
+          from html.parser import HTMLParser
+          root=pathlib.Path("archive-evidence");root.mkdir()
+          base="https://shir-bot.ze-kal.top"
+          class HttpsOnly(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname!="shir-bot.ze-kal.top": raise ValueError("Unexpected redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          opener=urllib.request.build_opener(HttpsOnly())
+          def fetch(path,name):
+              url=urllib.parse.urljoin(base,path)
+              req=urllib.request.Request(url,headers={"User-Agent":"Music-Updater-archive-verification/1.0"})
+              with opener.open(req,timeout=30) as r:
+                  body=r.read(6*1024*1024+1)
+                  if len(body)>6*1024*1024: raise ValueError("HTML limit")
+                  (root/name).write_bytes(body)
+                  return body.decode("utf-8"),{"url":url,"status":r.status,"bytes":len(body),"sha256":hashlib.sha256(body).hexdigest()}
+          class Inspect(HTMLParser):
+              def __init__(self): super().__init__();self.links=[];self.rows=[];self.scripts=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=="a" and a.get("href","").startswith("/archive/") and a["href"]!="/archive/": self.links.append(a["href"])
+                  if tag=="tr" and "data-song-serial" in a: self.rows.append({k:v for k,v in a.items() if k.startswith("data-")})
+                  if tag=="script" and a.get("src"): self.scripts.append(a["src"])
+          index,one=fetch("/archive/","index.html")
+          parsed=Inspect();parsed.feed(index)
+          links=list(dict.fromkeys(parsed.links))
+          if not links: raise ValueError("No server-rendered month links")
+          url=urllib.parse.quote(urllib.parse.unquote(links[0]),safe="/")
+          month,two=fetch(url,"month.html")
+          rows=Inspect();rows.feed(month)
+          report={"scope":"Public HTML only; no audio requested","index":one,"month":two,"monthLinks":links,"serverRenderedSongRows":len(rows.rows),"rowAttributeNames":sorted(set(k for r in rows.rows for k in r)),"scripts":rows.scripts}
+          (root/"metadata.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          if not rows.rows or any(not r.get("data-drive-id") for r in rows.rows): raise ValueError("Missing server-rendered Drive identities")
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ShirBot-Archive-Evidence
+          path: archive-evidence/
+          retention-days: 7
