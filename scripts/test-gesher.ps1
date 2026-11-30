@@ -754,9 +754,9 @@ function Check-ThemeMenu([IntPtr] $Window, [string] $Theme, [int] $Width, [strin
     $entry | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $evidence ($name + '.json')) -Encoding UTF8
     Passed "production_theme_${Theme}_${Width}px_real_options_roles_selection_bounds_and_pixels"
 }
-function Wait-ProductionElement([IntPtr] $Window, [string] $Id) {
+function Wait-ProductionElement([IntPtr] $Window, [string] $Id, [DateTime] $Deadline = [DateTime]::MinValue) {
     $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
-    $until = [DateTime]::UtcNow.AddSeconds(8)
+    $until = if ($Deadline -eq [DateTime]::MinValue) { [DateTime]::UtcNow.AddSeconds(8) } else { $Deadline }
     while ([DateTime]::UtcNow -lt $until) {
         $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
         $element = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
@@ -774,12 +774,21 @@ function Assert-ProductionHorizontalBounds([IntPtr] $Window, $Element) {
     }
 }
 function Show-ProductionControl([IntPtr] $Window, [string] $Id) {
-    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
     $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
-    $control = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
-    if ($null -eq $control) { throw "The production control $Id is absent." }
-    Focus-Select $Window $control
-    return Wait-ProductionElement $Window $Id
+    # Switching screens updates WebView2's accessibility tree asynchronously.
+    # Re-acquire the initially offscreen control before scrolling it, sharing
+    # the existing eight-second visibility budget with the final ready check.
+    $until = [DateTime]::UtcNow.AddSeconds(8)
+    while ([DateTime]::UtcNow -lt $until) {
+        $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+        $control = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+        if ($null -ne $control) {
+            Focus-Select $Window $control
+            return Wait-ProductionElement $Window $Id $until
+        }
+        Start-Sleep -Milliseconds 150
+    }
+    throw "The production control $Id did not enter the accessibility tree within its readiness budget."
 }
 function Test-ProductionAppearance([IntPtr] $Window, [int] $Width) {
     $homeLabel = -join ([char[]](0x05e8, 0x05d0, 0x05e9, 0x05d9))
@@ -1145,7 +1154,7 @@ try {
             $menuInventory = @()
             $menuRoot = [Windows.Automation.AutomationElement]::FromHandle($productionWindow)
             foreach ($node in $menuRoot.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)) {
-                if ($node.Current.ControlType -in @([Windows.Automation.ControlType]::ComboBox, [Windows.Automation.ControlType]::List, [Windows.Automation.ControlType]::ListItem, [Windows.Automation.ControlType]::Button)) {
+                if ($node.Current.ControlType -in @([Windows.Automation.ControlType]::ComboBox, [Windows.Automation.ControlType]::List, [Windows.Automation.ControlType]::ListItem, [Windows.Automation.ControlType]::Button, [Windows.Automation.ControlType]::Edit, [Windows.Automation.ControlType]::Spinner)) {
                     $menuInventory += Describe-MenuElement $node
                 }
             }

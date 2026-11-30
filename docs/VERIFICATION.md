@@ -398,9 +398,19 @@ The local release assembly and release lint gate passed. The APK is non-debuggab
 | Field | Verified value |
 | --- | --- |
 | Version | `1.0.6, code 7` |
-| APK SHA-256 | `0fb67aad6bb0c59cb181d135d4149a88610978c844f86f876489451f7f74cde8` |
-| APK bytes | `904623` |
+| APK SHA-256 | `88c09f9863174ccadd70954b6cbe3b2152da2971b884c39c0961ff76aa1097b9` |
+| APK bytes | `904621` |
 | Certificate SHA-256 | `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4` |
-| Source fingerprint | `48964505f77489027c2cd5859104caaebeac9aba23156b24a81eef36eb5bfd20` |
+| Source fingerprint | `5f285d6bbf8f4d1507a2d5c5eb2b569a06ce9cfe4dd264e8255c3afe311094e8` |
 
 All 60 UI state regressions and 12 release verification guards pass. Final copy removes the obsolete ShirBot undated opt-in wording; monthly archive records display their month, and the generic undated control explicitly applies to other providers.
+
+### Runtime verification follow-up
+
+The first 1.0.6 candidate, source commit `80533af9f78b4969af414a61b80497b87949655d`, ran in [run 46435151106](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46435151106). Build verification passed 301 JVM and 60 UI checks, and API 35 passed all 18 native update/audio cases. The actual WebView loaded both packaged fonts and showed the pending Home catalog before transfer and two saved Library files afterward.
+
+API 30 completed permission, 35 storage/calendar, 25 SQLite and 14 of 15 policy/migration checks before a stale assertion failed: it still expected two legacy undated Bot records to become eligible after enabling generic undated inclusion. The corrected policy test requires those records to remain excluded and verifies the exact catalog/queue contents before and after completing the dated item. Existing positive controls for undated entries from Nigun and Drive remain; no test was skipped or removed.
+
+Windows installed and launched the exact permanently signed candidate, and passed all three 360-pixel theme-menu checks. The new appearance helper then performed one immediate accessibility lookup after returning to Settings and failed before waiting for that screen's control tree. The test helper now re-acquires the control within its existing eight-second budget before focus/visibility checks; subsequent bounds, RTL, fonts and value assertions remain unchanged. Failure diagnostics also include edit/spinner controls. The initial run did not reach its upgrade check and is not cited as upgrade proof.
+
+Visual review of the API-35 images also found that the selected Library and Settings labels wrapped their last letter at Android font scale 1.3. Only the selected navigation label's added bold weight was removed: the labels now retain the same width as the unselected labels that fit. All six complete labels, their font size/scaling, touch targets and active color/icon indicator remain. The production APK was rebuilt and permanently signed after this one-declaration CSS change; the final artifact identity above supersedes the first candidate.

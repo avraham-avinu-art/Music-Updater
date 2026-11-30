@@ -191,13 +191,19 @@ public final class CatalogPolicyInstrumentedTest {
         assertEquals(1, oneDay.getInt("eligibleCount"));
         assertEquals(0, oneDay.getInt("includedUndatedCount"));
         settings.includeUndated = true;
-        JSONObject unknownIncluded = source(store.sourceStates(settings), "bot");
-        assertEquals(3, unknownIncluded.getInt("matchingCount"));
-        assertEquals(2, unknownIncluded.getInt("includedUndatedCount"));
+        JSONObject unknownOptIn = source(store.sourceStates(settings), "bot");
+        assertEquals("Legacy undated Bot rows never widen the selected range", 1, unknownOptIn.getInt("matchingCount"));
+        assertEquals(1, unknownOptIn.getInt("eligibleCount"));
+        assertEquals(2, unknownOptIn.getInt("undatedCount"));
+        assertEquals(0, unknownOptIn.getInt("includedUndatedCount"));
+        assertEquals(set(current.id), ids(store.songPage(false, settings, "", "all").rows));
+        assertEquals(set(current.id), candidateIds(settings));
         store.complete(current, "content://fixture/current", false);
         JSONObject afterDownload = source(store.sourceStates(settings), "bot");
-        assertEquals(3, afterDownload.getInt("matchingCount"));
-        assertEquals(2, afterDownload.getInt("eligibleCount"));
+        assertEquals(1, afterDownload.getInt("matchingCount"));
+        assertEquals(0, afterDownload.getInt("eligibleCount"));
+        assertEquals(0, afterDownload.getInt("includedUndatedCount"));
+        assertTrue(candidateIds(settings).isEmpty());
     }
 
     @Test public void eachDriveFolderRecountsCurrentDatesUnknownsAndCompletedRowsIndependently() throws Exception {

@@ -3848,7 +3848,6 @@ html[data-theme] .nav-item {
 }
 html[data-theme] .nav-item.active {
   color: var(--purple);
-  font-weight: 600;
 }
 html[data-theme] .nav-item.active > span:first-child {
   background: var(--accent-soft);
