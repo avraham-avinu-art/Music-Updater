@@ -52,7 +52,7 @@
     journalKind = "duplicates",
     dirty = false,
     hydrated = false,
-    dateMode = "range";
+    dateMode = "range", updateRangeSeeded = false;
   let catalogLimit = 40,
     libraryLimit = 40,
     journalLimit = 20,
@@ -890,12 +890,14 @@
     const value = String(raw || "").trim();
     if (/^\d+$/.test(value)) return Number(value);
     let text = value.replace(/['"׳״\s]/g,"").replace(/[\u0591-\u05c7]/g,"");
-    if (text.startsWith("ה") && value.startsWith("ה׳")) text = text.slice(1);
+    const explicitMillennium = /^([הו])[׳\x27]/.exec(value);
+    if (explicitMillennium && text.length > 1) text = text.slice(1);
+    if (text === "ו" && value.endsWith("׳")) return 6000;
     const letters = "אבגדהוזחטיכלמנסעפצקרשת";
     const values = [1,2,3,4,5,6,7,8,9,10,20,30,40,50,60,70,80,90,100,200,300,400];
     let n = 0;
     for (const letter of text) { const i = letters.indexOf(letter); if (i < 0) return NaN; n += values[i]; }
-    return n ? 5000 + n : NaN;
+    return n ? (explicitMillennium ? (explicitMillennium[1] === "ה" ? 5000 : 6000) : n >= 500 ? 5000 : 6000) + n : NaN;
   }
   function editedCalendarDate(input) {
     const id = input.dataset.calendarDate, scope = calendarScope(id), part = input.dataset.calendarPart;
@@ -1890,9 +1892,10 @@
       excludedWordsDraft = excludedWords; renderExcludedWords();
     }
     dateMode = settings.dateMode === "recent" ? "recent" : "range";
-    if (settings.dateMode === "hebrewMonth" || !settings.dateFrom || !settings.dateTo) {
+    updateRangeSeeded = settings.dateMode === "range" && !!settings.dateFrom && !!settings.dateTo;
+    if (dateMode === "range" && !updateRangeSeeded) {
       const range = currentCalendarDefaults();
-      if (range) { $("dateFrom").value = range.hebrewMonthStart; $("dateTo").value = range.today; }
+      if (range) { $("dateFrom").value = range.hebrewMonthStart; $("dateTo").value = range.today; updateRangeSeeded = true; }
     }
     updateDateMode();
     highlightQuota();
@@ -2299,9 +2302,10 @@
     }
     const dateButton = event.target.closest("[data-date-mode]");
     if (dateButton) {
-      if (dateButton.dataset.dateMode === "range" && (!$("dateFrom").value || !$("dateTo").value)) {
+      if (dateButton.dataset.dateMode === "range" && !updateRangeSeeded) {
         const range = currentCalendarDefaults();
         if (range) { $("dateFrom").value = range.hebrewMonthStart; $("dateTo").value = range.today; }
+        updateRangeSeeded = true;
       }
       dateMode = dateButton.dataset.dateMode;
       updateDateMode();

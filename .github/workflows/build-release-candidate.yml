@@ -20,7 +20,8 @@ jobs:
       - name: Validate UI syntax and billing logic
         run: |
           node --check app/src/main/assets/app.js
-          ./gradlew --no-daemon :app:testDebugUnitTest --tests com.musicupdater.app.BillingCycleTest
+          node --test scripts/test-ui-state.cjs
+          ./gradlew --no-daemon :app:testDebugUnitTest
       - name: Build unsigned non-debuggable release candidate
         run: ./gradlew --no-daemon :app:assembleUnsignedCandidate
       - name: Prepare candidate for offline release signing

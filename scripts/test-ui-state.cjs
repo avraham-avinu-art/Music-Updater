@@ -1262,9 +1262,11 @@ test("an unfinished Hebrew endpoint blocks dispatch and survives edits to the ot
   assert.deepEqual(batchCommands(app, "searchSongs")[0].payload, {mode: "dates", dateFrom: "2026-11-11", dateTo: "2026-12-01"});
 });
 
-test("update date controls save the chosen calendar and current-month preset without coupling search or changing ISO on a calendar switch", () => {
+test("the existing update range opens on the current month, with Hebrew years and no separate preset", () => {
   const app = application(null, {calendar: calendarBridgeFixture()});
-  app.navigate("settings"); app.dateMode("range"); app.click("settings-current-hebrew-month");
+  app.navigate("settings"); app.dateMode("range");
+  assert.equal(app.element("settings-current-hebrew-month"), null);
+  assert.equal(app.element("dateFrom-hebrew-year").value, "תשפ״ז");
   assert.equal(app.element("dateFrom").value, "2026-11-11");
   assert.equal(app.element("dateTo").value, "2026-11-30");
   app.click("settings-calendar-gregorian"); app.click("save-settings");
@@ -1712,7 +1714,22 @@ test("quota period controls and home totals follow the saved daily, monthly and 
       stats: {todayBytes: 1048576, monthBytes: 4 * 1048576, dailyLimitBytes: 2 * 1048576, monthlyLimitBytes: 5 * 1048576}});
     assert.equal(app.element("daily-quota-fields").hidden, mode === "monthly");
     assert.equal(app.element("monthly-quota-fields").hidden, mode === "daily");
-    assert.equal(app.element("monthly-usage-caption").hidden, mode !== "both");
+    assert.equal(app.element("monthly-usage").hidden, mode !== "both");
+    assert.equal(app.element("monthly-quota-fill").style.width, "80%");
     assert.equal(app.element("quota-fill").style.width, mode === "monthly" ? "80%" : "50%");
   }
+});
+
+ test("monthly quota input converts GB to the existing MB storage and saves a Gregorian renewal day", () => {
+  const app = application();
+  app.publish({settings: {dateMode:"recent", quotaMode:"both", dailyLimitMb:500, monthlyLimitMb:5120, quotaResetDay:15}});
+  assert.equal(app.element("monthlyLimitMb").value, "5");
+  assert.equal(app.element("quotaResetDay").value, "15");
+  assert.equal(app.element("quotaCalendar"), null);
+  app.edit("monthlyLimitMb", "12.5"); app.edit("quotaResetDay", "23"); app.click("save-settings");
+  const saved = app.savedPayload();
+  assert.equal(saved.monthlyLimitMb, 12800); assert.equal(saved.dailyLimitMb, 500); assert.equal(saved.quotaResetDay, 23);
+  app.publish({settings:saved}); assert.equal(app.element("monthlyLimitMb").value,"12.5");
+  const count=batchCommands(app,"saveSettings").length;
+  app.edit("quotaResetDay","32"); app.click("save-settings"); assert.equal(batchCommands(app,"saveSettings").length,count);
 });

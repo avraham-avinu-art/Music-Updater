@@ -70,18 +70,18 @@ public final class StoreInstrumentedTest {
         }
     }
 
-    @Test public void monthlyReservationsShareDailyHistoryAndResetAtHebrewMonthBoundary() {
+    @Test public void monthlyReservationsShareDailyHistoryAndResetAtChosenGregorianDay() {
         java.time.LocalDate day = java.time.LocalDate.of(2024, 3, 9);
         assertEquals(java.time.LocalDate.of(2024, 3, 11),
-                NativeCalendar.monthStart(day.plusDays(2), java.time.ZoneId.of("Asia/Jerusalem")));
-        Store.Reservation first = store.reserve(800, 500, 750, day);
+                AppSettings.quotaCycleStart(day.plusDays(2), 11));
+        Store.Reservation first = store.reserve(800, 500, 750, day, 11);
         assertEquals(500, first.amount);
-        assertEquals(250, store.reserve(400, 500, 750, day.plusDays(1)).amount);
-        assertEquals(0, store.reserve(50, Long.MAX_VALUE, 750, day.plusDays(1)).amount);
+        assertEquals(250, store.reserve(400, 500, 750, day.plusDays(1), 11).amount);
+        assertEquals(0, store.reserve(50, Long.MAX_VALUE, 750, day.plusDays(1), 11).amount);
         store.refund(first, 100);
-        assertEquals(100, store.reserve(400, Long.MAX_VALUE, 750, day.plusDays(1)).amount);
-        assertEquals(750, store.reserve(900, Long.MAX_VALUE, 750, day.plusDays(2)).amount);
-        assertEquals(0, store.reserve(50, 500, 750, day.plusDays(2)).amount);
+        assertEquals(100, store.reserve(400, Long.MAX_VALUE, 750, day.plusDays(1), 11).amount);
+        assertEquals(750, store.reserve(900, Long.MAX_VALUE, 750, day.plusDays(2), 11).amount);
+        assertEquals(0, store.reserve(50, 500, 750, day.plusDays(2), 11).amount);
     }
 
     @Test public void reservesStrictLimitAndRefundsOnlyUnusedBytes() {
