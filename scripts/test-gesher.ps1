@@ -151,6 +151,10 @@ public static class MusicUpdaterSmokeWindow {
     private delegate bool WindowVisitor(IntPtr window, IntPtr state);
     [DllImport("user32.dll")] private static extern bool EnumWindows(WindowVisitor visitor, IntPtr state);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr window);
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern IntPtr GetDlgItem(IntPtr dialog, int id);
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern int GetDlgCtrlID(IntPtr control);
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern IntPtr GetParent(IntPtr window);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     [DllImport("user32.dll", ExactSpelling = true)] public static extern IntPtr GetWindow(IntPtr window, uint command);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern int GetWindowTextW(IntPtr window, System.Text.StringBuilder text, int capacity);
@@ -163,6 +167,13 @@ public static class MusicUpdaterSmokeWindow {
     public static int ProcessId(IntPtr window) { uint process; GetWindowThreadProcessId(window, out process); return (int)process; }
     public static string Title(IntPtr window) { var text = new System.Text.StringBuilder(2048); GetWindowTextW(window, text, text.Capacity); return text.ToString(); }
     public static string ClassName(IntPtr window) { var text = new System.Text.StringBuilder(256); GetClassNameW(window, text, text.Capacity); return text.ToString(); }
+    public static IntPtr DialogButton(IntPtr dialog, int id) {
+        if (id != 1 && id != 2) return IntPtr.Zero;
+        IntPtr control = GetDlgItem(dialog, id);
+        return control != IntPtr.Zero && GetParent(control) == dialog && GetDlgCtrlID(control) == id
+            && ClassName(control) == "Button" ? control : IntPtr.Zero;
+    }
+    public static bool ButtonReady(IntPtr control) { return IsWindow(control) && IsWindowVisible(control) && IsWindowEnabled(control); }
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr window);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect rect);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
@@ -257,9 +268,18 @@ function Find-Dialog([IntPtr] $ExpectedOwner, [int] $Seconds = 40) {
                 $item = [Windows.Automation.AutomationElement]::FromHandle($handle)
                 $cancel = Find-Button $item 'Cancel' '2'
                 $select = Find-Button $item 'Select Folder' '1'
-                $entry.cancelFound = $null -ne $cancel
-                $entry.selectFound = $null -ne $select
-                if ($null -ne $cancel -and $null -ne $select) { return $item }
+                # The Windows common dialog's standard bottom buttons can be
+                # absent from its UIA tree. Only inspect IDs on this already
+                # authenticated dialog, with native parent/class/ID validation.
+                $cancelNative = [MusicUpdaterSmokeWindow]::DialogButton($handle, 2)
+                $selectNative = [MusicUpdaterSmokeWindow]::DialogButton($handle, 1)
+                $entry.cancelFound = $null -ne $cancel -or $cancelNative -ne [IntPtr]::Zero
+                $entry.selectFound = $null -ne $select -or $selectNative -ne [IntPtr]::Zero
+                $entry.cancelNative = $cancelNative.ToInt64()
+                $entry.selectNative = $selectNative.ToInt64()
+                if ($entry.cancelFound -and $entry.selectFound) {
+                    return [pscustomobject]@{ Element = $item; Handle = $handle; ExpectedOwner = $ExpectedOwner }
+                }
                 $entry.rejection = 'expected_dialog_controls_missing'
                 $entry.buttons = @()
                 foreach ($control in $item.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)) {
@@ -296,10 +316,48 @@ function Invoke-Button($Button) {
     $pattern = $Button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
     $pattern.Invoke()
 }
-function Select-FixtureFolder($Dialog) {
-    $window = [IntPtr]$Dialog.Current.NativeWindowHandle
+function Invoke-DialogButton($Dialog, [int] $Id) {
+    if ($Id -ne 1 -and $Id -ne 2) { throw 'Only the owned folder dialog standard buttons are allowed.' }
+    $window = [IntPtr]$Dialog.Handle
+    if (-not [MusicUpdaterSmokeWindow]::IsWindow($window) -or
+        -not [MusicUpdaterSmokeWindow]::IsWindow($Dialog.ExpectedOwner) -or
+        [MusicUpdaterSmokeWindow]::ClassName($window) -ne '#32770' -or
+        [MusicUpdaterSmokeWindow]::Title($window) -ne 'Select folder') {
+        throw 'The authenticated folder dialog is no longer available.'
+    }
+    # Recheck identity at the point of input, not only when finding the dialog.
+    $process = Get-Process -Id ([MusicUpdaterSmokeWindow]::ProcessId($window)) -ErrorAction Stop
+    $expectedProcess = [IO.Path]::GetFullPath((Join-Path $runtime 'dalvikvm.exe'))
+    $processPath = ''
+    try { $processPath = $process.Path } catch { }
+    $sameRuntime = $processPath -and [string]::Equals([IO.Path]::GetFullPath($processPath), $expectedProcess, [StringComparison]::OrdinalIgnoreCase)
+    $seen = New-Object 'System.Collections.Generic.HashSet[long]'
+    $null = $seen.Add($window.ToInt64())
+    $current = $window; $complete = $false; $owned = $false
+    for ($depth = 0; $depth -lt 8; $depth++) {
+        $current = [MusicUpdaterSmokeWindow]::GetWindow($current, 4)
+        if ($current -eq [IntPtr]::Zero) { $complete = $true; break }
+        if (-not $seen.Add($current.ToInt64())) { break }
+        if ($current -eq $Dialog.ExpectedOwner) { $owned = $true }
+    }
+    if (-not $complete -or (-not $sameRuntime -and -not $owned)) { throw 'The folder dialog ownership changed before input.' }
+    $name = if ($Id -eq 2) { 'Cancel' } else { 'Select Folder' }
+    $button = Find-Button $Dialog.Element $name ([string]$Id)
+    if ($null -ne $button) { Invoke-Button $button; return }
+    $control = [MusicUpdaterSmokeWindow]::DialogButton($window, $Id)
+    if ($control -eq [IntPtr]::Zero -or -not [MusicUpdaterSmokeWindow]::ButtonReady($control)) {
+        throw "The owned dialog button ID$Id is unavailable or disabled."
+    }
     $null = [MusicUpdaterSmokeWindow]::SetForegroundWindow($window)
-    $Dialog.SetFocus()
+    if (-not [MusicUpdaterSmokeWindow]::PostMessageW($control, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)) {
+        throw "The owned dialog button ID$Id did not accept BM_CLICK."
+    }
+    Write-Host "Invoked validated native folder-dialog button ID$Id."
+}
+function Select-FixtureFolder($Dialog) {
+    $window = [IntPtr]$Dialog.Handle
+    $null = [MusicUpdaterSmokeWindow]::SetForegroundWindow($window)
+    $Dialog.Element.SetFocus()
     Start-Sleep -Milliseconds 300
     if ([MusicUpdaterSmokeWindow]::GetForegroundWindow() -ne $window) {
         throw 'The owned folder dialog could not receive keyboard focus; refusing to type into another window.'
@@ -312,7 +370,7 @@ function Select-FixtureFolder($Dialog) {
     [Windows.Forms.SendKeys]::SendWait('{ENTER}')
     Start-Sleep -Milliseconds 900
     $null = Capture-Window $window 'windows-folder-selected'
-    Invoke-Button (Find-Button $Dialog 'Select Folder' '1')
+    Invoke-DialogButton $Dialog 1
 }
 
 try {
@@ -378,8 +436,11 @@ try {
     Invoke-Button $windowsFolderButton
     $null = Capture-Window $productionWindow 'production-picker-invoked'
     $productionDialog = Find-Dialog $productionWindow
-    $null = Capture-Window ([IntPtr]$productionDialog.Current.NativeWindowHandle) 'production-windows-folder-dialog'
-    Invoke-Button (Find-Button $productionDialog 'Cancel' '2')
+    $null = Capture-Window ([IntPtr]$productionDialog.Handle) 'production-windows-folder-dialog'
+    Invoke-DialogButton $productionDialog 2
+    $cancelDeadline = [DateTime]::UtcNow.AddSeconds(10)
+    while ([MusicUpdaterSmokeWindow]::IsWindow($productionDialog.Handle) -and [DateTime]::UtcNow -lt $cancelDeadline) { Start-Sleep -Milliseconds 100 }
+    if ([MusicUpdaterSmokeWindow]::IsWindow($productionDialog.Handle)) { throw 'The production folder dialog did not close after Cancel.' }
     Passed 'production_folder_button_opens_real_windows_dialog'
     $null = [MusicUpdaterSmokeWindow]::PostMessageW($productionWindow, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
     Invoke-Gesher @('shutdown') 'production-shutdown' 60
@@ -389,8 +450,8 @@ try {
     $null = Wait-Report 'awaiting_cancel'
     $fixtureWindow = Find-AppWindow 'com.musicupdater.app.compat'
     $dialog = Find-Dialog $fixtureWindow
-    $null = Capture-Window ([IntPtr]$dialog.Current.NativeWindowHandle) 'windows-folder-cancel'
-    Invoke-Button (Find-Button $dialog 'Cancel' '2')
+    $null = Capture-Window ([IntPtr]$dialog.Handle) 'windows-folder-cancel'
+    Invoke-DialogButton $dialog 2
     $null = Wait-Report 'awaiting_selection'
     Passed 'real_windows_folder_dialog_cancel_preserves_destination'
     $dialog = Find-Dialog $fixtureWindow

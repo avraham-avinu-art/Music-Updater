@@ -109,14 +109,22 @@ public final class StorageUiInstrumentedTest {
         assertTrue("Generated folder has visible nonempty bounds", bounds.intersect(window) && !bounds.isEmpty());
         // DocumentsUI's RecyclerView handles row touch events without exposing
         // a clickable accessibility ancestor for its title TextView.
+        // Android11 routes these gestures by pointer tool type, not just source.
+        MotionEvent.PointerProperties pointer = new MotionEvent.PointerProperties();
+        pointer.id = 0; pointer.toolType = MotionEvent.TOOL_TYPE_FINGER;
+        MotionEvent.PointerCoords point = new MotionEvent.PointerCoords();
+        point.x = bounds.centerX(); point.y = bounds.centerY(); point.pressure = 1; point.size = 1;
+        MotionEvent.PointerProperties[] pointers = {pointer};
+        MotionEvent.PointerCoords[] points = {point};
         long start = SystemClock.uptimeMillis();
-        MotionEvent down = MotionEvent.obtain(start, start, MotionEvent.ACTION_DOWN, bounds.centerX(), bounds.centerY(), 0);
-        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        MotionEvent down = MotionEvent.obtain(start, start, MotionEvent.ACTION_DOWN, 1, pointers, points,
+                0, 0, 1, 1, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        assertEquals(MotionEvent.TOOL_TYPE_FINGER, down.getToolType(0));
         try { assertTrue("Folder touch down accepted", ui.injectInputEvent(down, true)); }
         finally { down.recycle(); }
         SystemClock.sleep(70);
-        MotionEvent up = MotionEvent.obtain(start, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, bounds.centerX(), bounds.centerY(), 0);
-        up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        MotionEvent up = MotionEvent.obtain(start, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 1, pointers, points,
+                0, 0, 1, 1, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
         try { assertTrue("Folder touch up accepted", ui.injectInputEvent(up, true)); }
         finally { up.recycle(); }
     }
