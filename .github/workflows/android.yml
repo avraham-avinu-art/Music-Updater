@@ -65,6 +65,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check Windows PowerShell script syntax
+        shell: powershell
+        run: |
+          $tokens = $null
+          $syntaxErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/test-gesher.ps1'), [ref] $tokens, [ref] $syntaxErrors) | Out-Null
+          if ($syntaxErrors.Count -gt 0) {
+            $syntaxErrors | ForEach-Object { Write-Host $_.Message }
+            throw 'The Windows compatibility script has syntax errors.'
+          }
       - uses: actions/download-artifact@v4
         with:
           name: Music-Updater-APK
@@ -74,7 +84,7 @@ jobs:
           name: Gesher-Compatibility-APK
           path: qa-apks/compatibility
       - name: Verify Windows runtime and app integration
-        shell: pwsh
+        shell: powershell
         run: >-
           ./scripts/test-gesher.ps1
           -ProductionApk qa-apks/production/Music-Updater-1.0.2.apk

@@ -108,10 +108,10 @@ function Wait-DurableTreeGrant([string] $TreeUri) {
             $document.XmlResolver = $null
             $document.LoadXml((Read-Text $stateFile))
             foreach ($entry in $document.SelectNodes('/uri-grants/uri-grant')) {
-                if ($entry.GetAttribute('targetPkg') -eq 'com.musicupdater.app.compat'
-                    -and $entry.GetAttribute('uri') -ceq $TreeUri
-                    -and $entry.GetAttribute('prefix') -eq 'true'
-                    -and (([int]$entry.GetAttribute('mode') -band 3) -eq 3)) {
+                if ($entry.GetAttribute('targetPkg') -eq 'com.musicupdater.app.compat' -and
+                    $entry.GetAttribute('uri') -ceq $TreeUri -and
+                    $entry.GetAttribute('prefix') -eq 'true' -and
+                    (([int]$entry.GetAttribute('mode') -band 3) -eq 3)) {
                     Copy-Item -LiteralPath $stateFile -Destination (Join-Path $evidence 'persisted-uri-grants.xml')
                     Passed 'runtime_committed_exact_persisted_read_write_tree_grant'
                     return
@@ -181,8 +181,8 @@ function Find-Dialog([int] $Seconds = 40) {
         foreach ($item in $items) {
             try {
                 $owner = Get-Process -Id $item.Current.ProcessId -ErrorAction Stop
-                if ($owner.ProcessName -ne 'dalvikvm' -or $item.Current.ClassName -ne '#32770'
-                    -or $item.Current.Name -ne 'Select folder') { continue }
+                if ($owner.ProcessName -ne 'dalvikvm' -or $item.Current.ClassName -ne '#32770' -or
+                    $item.Current.Name -ne 'Select folder') { continue }
                 $expectedProcess = [IO.Path]::GetFullPath((Join-Path $runtime 'dalvikvm.exe'))
                 if (-not $owner.Path -or -not [string]::Equals([IO.Path]::GetFullPath($owner.Path), $expectedProcess, [StringComparison]::OrdinalIgnoreCase)) { continue }
                 $cancel = Find-Button $item 'Cancel' '2'
