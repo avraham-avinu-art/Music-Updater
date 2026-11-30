@@ -19,6 +19,7 @@ if ($PSVersionTable.PSEdition -eq 'Core') {
     exit $LASTEXITCODE
 }
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 Set-StrictMode -Version Latest
 $production = (Resolve-Path -LiteralPath $ProductionApk).Path
 $compatibility = (Resolve-Path -LiteralPath $CompatibilityApk).Path
@@ -78,7 +79,21 @@ function Invoke-Gesher([string[]] $Arguments, [string] $Name, [int] $Seconds = 1
 }
 function Read-Text([string] $Path) {
     if (-not (Test-Path -LiteralPath $Path)) { return '' }
-    try { return [IO.File]::ReadAllText($Path) } catch { return '' }
+    $stream = $null
+    $reader = $null
+    try {
+        # Gesher keeps its stdout/stderr log open for appending. A live reader
+        # must share write/delete access with that existing handle.
+        $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+        $stream = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, $share)
+        $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::UTF8, $true)
+        return $reader.ReadToEnd()
+    } catch [IO.FileNotFoundException] { return ''
+    } catch [IO.DirectoryNotFoundException] { return ''
+    } finally {
+        if ($null -ne $reader) { $reader.Dispose() }
+        elseif ($null -ne $stream) { $stream.Dispose() }
+    }
 }
 function Wait-Report([string] $Stage, [int] $Seconds = 120) {
     $until = [DateTime]::UtcNow.AddSeconds($Seconds)
