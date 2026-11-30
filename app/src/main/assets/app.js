@@ -1553,6 +1553,7 @@
         const node = document.createElement("div"), index = control.items.length;
         node.id = select.id + "-option-" + index; node.className = "select-option"; node.tabIndex = -1;
         node.setAttribute("role", "option"); node.textContent = option.textContent.trim();
+        node.setAttribute("aria-label", node.textContent);
         node.addEventListener("mousedown", event => event.preventDefault());
         node.addEventListener("click", () => chooseSelectOption(control, index));
         menu.appendChild(node); control.items.push({ value: option.value, label: node.textContent, node });

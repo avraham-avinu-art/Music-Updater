@@ -11,9 +11,15 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.webkit.WebView;
+import android.view.PixelCopy;
+import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityNodeInfo;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -46,6 +52,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import static org.junit.Assert.*;
 
@@ -619,9 +627,9 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals(probe.server.title, comparison.getJSONObject("song").getString("title"));
                 assertEquals(probe.server.artist, comparison.getJSONObject("existing").getString("artist"));
                 assertEquals(original.getName(), comparison.getJSONObject("existing").getString("name"));
-                awaitDom("The real comparison must be painted before capture",
-                        "!document.getElementById('duplicate-review-overlay').hidden && document.getElementById('duplicate-review-comparison').textContent.includes(" + JSONObject.quote(probe.server.artist) + ")");
-                screenshot("duplicate-review-populated.png");
+                awaitDom("The real comparison must be visible before capture",
+                        "!document.getElementById('duplicate-review-overlay').hidden && document.getElementById('duplicate-review-dialog').getAttribute('role') === 'dialog' && document.getElementById('duplicate-review-comparison').textContent.includes(" + JSONObject.quote(probe.server.artist) + ")");
+                screenshot("duplicate-review-populated.png", "duplicate-review-dialog", probe.server.artist);
                 assertEquals(0, probe.server.audioRequests.get()); assertEquals(before, countFiles(root));
                 assertEquals(charged + probe.server.catalog.length, isolatedStore.todayBytes());
                 assertEquals(0, isolatedStore.duplicateLogPage(settings, "").info.getInt("total"));
@@ -639,8 +647,9 @@ public final class ManualUpdateInstrumentedTest {
                 awaitDom("The closed comparison must release navigation", "document.getElementById('duplicate-review-overlay').hidden");
                 javascript("document.querySelector('[data-tab=library]').click(); document.getElementById('library-activity-tab').click(); document.getElementById('activity-duplicates-tab').click(); true;");
                 awaitDom("The real declined decision must populate its activity journal",
-                        "document.getElementById('activity-log-list').textContent.includes(" + JSONObject.quote(probe.server.title) + ")");
-                screenshot("duplicate-journal-populated.png");
+                        "!document.getElementById('screen-library').hidden && !document.getElementById('activity-log-panel').hidden && document.getElementById('activity-duplicates-tab').getAttribute('aria-pressed') === 'true' && document.getElementById('activity-log-list').textContent.includes(" + JSONObject.quote(probe.server.title) + ")");
+                javascript("document.getElementById('activity-log-list').scrollIntoView({block:'start'}); true;");
+                screenshot("duplicate-journal-populated.png", "activity-log-list", probe.server.title);
                 assertEquals(1, isolatedStore.searchReviewCandidates(settings, Collections.singletonList(probe.server.songId)).size());
                 assertTrue(isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(probe.server.songId)).isEmpty());
 
@@ -883,15 +892,87 @@ public final class ManualUpdateInstrumentedTest {
     private void awaitDom(String label, String predicate) {
         await(label, () -> { try { return "true".equals(javascript("Boolean(" + predicate + ")")); } catch (Exception error) { return false; } });
     }
-    private void screenshot(String name) throws Exception {
-        CountDownLatch painted = new CountDownLatch(1);
-        instrumentation.runOnMainSync(() -> web.postVisualStateCallback(0, new WebView.VisualStateCallback() {
-            @Override public void onComplete(long requestId) { painted.countDown(); }
-        }));
-        assertTrue("The WebView must complete the requested visual frame", painted.await(5, TimeUnit.SECONDS));
-        instrumentation.waitForIdleSync();
-        android.graphics.Bitmap bitmap = instrumentation.getUiAutomation().takeScreenshot(); assertNotNull(bitmap);
+    private JSONObject visibleDom(String id) throws Exception {
+        String encoded = javascript("JSON.stringify((function(){var e=document.getElementById(" + JSONObject.quote(id) + ");"
+                + "if(!e)return {visible:false,id:" + JSONObject.quote(id) + "};var r=e.getBoundingClientRect(),s=getComputedStyle(e),opacity=1;"
+                + "for(var n=e;n;n=n.parentElement){var a=getComputedStyle(n);opacity*=Number(a.opacity);if(a.display==='none'||a.visibility!=='visible')opacity=0;}"
+                + "return {id:e.id,role:e.getAttribute('role')||'',visible:!e.closest('[hidden]')&&opacity>=0.99&&s.display!=='none'&&s.visibility==='visible'&&r.width>0&&r.height>0&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth,"
+                + "text:e.textContent,effectiveOpacity:opacity,bounds:{x:r.x,y:r.y,width:r.width,height:r.height},viewport:{width:innerWidth,height:innerHeight},"
+                + "visibleScreens:Array.from(document.querySelectorAll('.screen')).filter(function(n){return !n.hidden;}).map(function(n){return n.id;})};})())");
+        return new JSONObject(new JSONArray("[" + encoded + "]").getString(0));
+    }
+    private void screenshot(String name, String targetId, String expectedText) throws Exception {
+        await("The capture target must be laid out and visible in the actual viewport", () -> {
+            try { JSONObject state = visibleDom(targetId); return state.optBoolean("visible") && state.optString("text").contains(expectedText); }
+            catch (Exception failure) { return false; }
+        });
+        JSONObject domBefore = visibleDom(targetId);
+        CountDownLatch committed = new CountDownLatch(1);
+        AtomicBoolean observingFrame = new AtomicBoolean(true);
+        AtomicReference<String> frameFailure = new AtomicReference<>();
+        AtomicReference<Runnable> frameCallback = new AtomicReference<>();
+        AtomicReference<ViewTreeObserver.OnDrawListener> drawListener = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            assertFalse("Capture must use a live Activity", activity.isDestroyed() || activity.isFinishing());
+            assertTrue("Capture must use the attached, focused WebView", web.isAttachedToWindow() && web.hasWindowFocus());
+            web.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                @Override public void onComplete(long requestId) {
+                    if (!observingFrame.get()) return;
+                    // WebView's callback means READY for the NEXT draw, not that it is on screen.
+                    View decor = activity.getWindow().getDecorView();
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        if (!decor.isHardwareAccelerated()) {
+                            frameFailure.set("A frame commit requires hardware rendering"); committed.countDown(); return;
+                        }
+                        Runnable callback = committed::countDown; frameCallback.set(callback);
+                        decor.getViewTreeObserver().registerFrameCommitCallback(callback);
+                    } else {
+                        ViewTreeObserver.OnDrawListener listener = new ViewTreeObserver.OnDrawListener() {
+                            private boolean observed;
+                            @Override public void onDraw() {
+                                if (observed) return;
+                                observed = true;
+                                decor.post(() -> {
+                                    if (decor.getViewTreeObserver().isAlive()) decor.getViewTreeObserver().removeOnDrawListener(this);
+                                    decor.postOnAnimation(committed::countDown);
+                                });
+                            }
+                        };
+                        drawListener.set(listener); decor.getViewTreeObserver().addOnDrawListener(listener);
+                    }
+                    web.invalidate(); decor.invalidate();
+                }
+            });
+        });
+        boolean frameReady;
+        try { frameReady = committed.await(5, TimeUnit.SECONDS); }
+        finally {
+            instrumentation.runOnMainSync(() -> {
+                observingFrame.set(false);
+                ViewTreeObserver observer = activity.getWindow().getDecorView().getViewTreeObserver();
+                if (!observer.isAlive()) return;
+                if (Build.VERSION.SDK_INT >= 29 && frameCallback.get() != null) observer.unregisterFrameCommitCallback(frameCallback.get());
+                if (drawListener.get() != null) observer.removeOnDrawListener(drawListener.get());
+            });
+        }
+        assertTrue("The actual window must submit the requested WebView frame", frameReady);
+        assertNull("The actual window must support capture synchronization", frameFailure.get());
+        AtomicReference<android.graphics.Bitmap> captured = new AtomicReference<>();
+        AtomicInteger copyStatus = new AtomicInteger(-1); CountDownLatch copied = new CountDownLatch(1);
+        instrumentation.runOnMainSync(() -> {
+            View decor = activity.getWindow().getDecorView();
+            assertTrue("The actual window must have positive bounds", decor.getWidth() > 0 && decor.getHeight() > 0);
+            android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+            captured.set(bitmap);
+            PixelCopy.request(activity.getWindow(), bitmap, result -> { copyStatus.set(result); copied.countDown(); }, new Handler(Looper.getMainLooper()));
+        });
+        android.graphics.Bitmap bitmap = captured.get(); assertNotNull(bitmap);
         try {
+            assertTrue("PixelCopy must return the committed real window", copied.await(5, TimeUnit.SECONDS));
+            assertEquals("PixelCopy must succeed", PixelCopy.SUCCESS, copyStatus.get());
+            JSONObject domAfter = visibleDom(targetId);
+            assertTrue("The real view must remain visible during capture", domAfter.getBoolean("visible"));
+            assertTrue("The real view must retain the generated comparison or journal text", domAfter.getString("text").contains(expectedText));
             File directory = new File(context.getFilesDir(), "native-qa"); assertTrue(directory.isDirectory() || directory.mkdirs());
             try (FileOutputStream out = new FileOutputStream(new File(directory, name))) {
                 assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)); out.getFD().sync();
@@ -899,7 +980,9 @@ public final class ManualUpdateInstrumentedTest {
             JSONObject frame = new JSONObject().put("status", "CAPTURED").put("file", name)
                     .put("widthPx", bitmap.getWidth()).put("heightPx", bitmap.getHeight())
                     .put("fontScale", activity.getResources().getConfiguration().fontScale)
-                    .put("sdk", android.os.Build.VERSION.SDK_INT);
+                    .put("sdk", Build.VERSION.SDK_INT).put("capture", "PixelCopy of actual Activity window")
+                    .put("frameReadiness", Build.VERSION.SDK_INT >= 29 ? "WebView visual state then hardware frame commit" : "WebView visual state then actual draw and animation frame")
+                    .put("pixelCopyStatus", copyStatus.get()).put("domBefore", domBefore).put("domAfter", domAfter);
             try (FileOutputStream out = new FileOutputStream(new File(directory, name + ".json"))) {
                 out.write(frame.toString(2).getBytes(StandardCharsets.UTF_8));
             }

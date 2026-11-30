@@ -560,9 +560,14 @@ test("the themed in-page menu commits real select values and immediately preview
   assert.equal(app.element("theme-menu").hidden, false);
   assert.equal(app.element("theme-trigger").getAttribute("aria-expanded"), "true");
   assert.equal(app.element("theme-option-0").getAttribute("aria-selected"), "true");
+  ["כהה", "ביניים", "בהירה"].forEach((label, index) => {
+    assert.equal(app.element("theme-option-" + index).getAttribute("aria-label"), label, "CSS selection checkmarks must not enter the accessible option name");
+  });
   app.click("theme-option-2");
   assert.equal(app.element("theme").value, "light");
   assert.equal(app.element("theme-value").textContent, "בהירה");
+  assert.equal(app.element("theme-option-2").getAttribute("aria-label"), "בהירה");
+  assert.equal(app.element("theme-option-2").getAttribute("aria-selected"), "true");
   assert.equal(app.element("theme-menu").hidden, true);
   assert.equal(app.focusedId(), "theme-trigger");
   assert.equal(app.commands.at(-1).action, "previewTheme");
