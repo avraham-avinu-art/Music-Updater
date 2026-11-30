@@ -1387,6 +1387,29 @@ test("compact journal details keep their expansion and keyboard focus across nat
   assert.match(list.innerHTML, /הורד בכל זאת/);
 });
 
+test("duplicate journal uses its summary as the requested song row and expands only the matching file", () => {
+  const app = application();
+  const row = duplicateEntry(42, {song: {title: "Only once song", artist: "Only once artist", album: "Requested <album>", fileName: "Requested & song.mp3", source: "nigun"}});
+  app.publish({duplicateLog: [row], duplicateLogInfo: logInfo(1)});
+  app.openActivityLog();
+  const list = app.element("activity-log-list");
+  const content = list.innerHTML, sections = content.split("</summary>");
+  assert.equal((content.match(/Only once song/g) || []).length, 1);
+  assert.equal((content.match(/Only once artist/g) || []).length, 1);
+  assert.equal((content.match(/class="duplicate-comparison-card existing"/g) || []).length, 1);
+  assert.doesNotMatch(content, /השיר שביקשתם להוריד/);
+  assert.match(sections[0], /activity-summary-extra[\s\S]*Requested &lt;album&gt;[\s\S]*Requested &amp; song\.mp3/);
+  assert.match(sections[1], /Original-file\.mp3/);
+  assert.match(sections[1], /Existing album/);
+  assert.doesNotMatch(sections[1], /Only once song|Only once artist|Requested &lt;album&gt;/);
+  assert.match(sections[1], /התאמה בשם השיר ובשם האמן/);
+  app.logAction(42, "duplicate");
+  assert.deepEqual(app.commands.at(-1), {action: "retryDuplicate", payload: {eventId: 42}});
+  // A separate interactive duplicate-review dialog still compares two songs.
+  app.publish({duplicateReview: review("still-two"), sync: {running: true}});
+  assert.equal((app.element("duplicate-review-comparison").innerHTML.match(/class="duplicate-comparison-card/g) || []).length, 2);
+});
+
 test("expanding a journal row cannot expand a different category with the same event ID", () => {
   const app = application();
   app.publish({duplicateLog: [duplicateEntry(9)], duplicateLogInfo: logInfo(1), failureLog: [

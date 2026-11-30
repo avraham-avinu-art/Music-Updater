@@ -1179,10 +1179,17 @@
     const shortStatus = existingResolution ? "כבר קיים" : done ? "הורד" : failure ? "ההורדה נכשלה" : filtered ? "נחסם בסינון" : historical ? "כפילות מהיסטוריה" : "כפילות";
     const rowKey = journalKind + ":" + row.eventId;
     const context = [song.artist, providerLabel(song)].filter(Boolean).join(" · ");
+    const duplicate = !failure && !filtered;
+    const fileName = String(song.name || song.fileName || "");
+    const songTitle = song.title || (duplicate && fileName) || "קובץ מוזיקה";
+    // The original summary is the first comparison row. Reveal only its remaining fields on expansion.
+    const extra = duplicate ? [song.album ? 'אלבום: <bdi>' + escape(song.album) + '</bdi>' : "",
+      fileName && fileName !== songTitle ? 'קובץ: <bdi>' + escape(fileName) + '</bdi>' : ""].filter(Boolean).join(" · ") : "";
     let body = '<details class="activity-log-row' + (done ? ' resolved' : '') + '" data-log-row="' + escape(rowKey) + '"' + (expanded ? ' open' : '') + '>' +
       '<summary class="activity-row-summary" data-log-toggle="' + escape(rowKey) + '"><span class="activity-summary-text">' +
-      '<span class="activity-song-title" dir="auto">' + escape(song.title || "קובץ מוזיקה") + '</span>' +
+      '<span class="activity-song-title" dir="auto">' + escape(songTitle) + '</span>' +
       '<span class="activity-summary-context" dir="auto">' + escape(context) + '</span>' +
+      (extra ? '<span class="activity-summary-extra">' + extra + '</span>' : '') +
       '<span class="activity-log-row-heading"><span class="activity-status' + (done ? ' resolved' : '') + '">' + escape(shortStatus) + '</span>' +
       '<time>' + escape(logTimestamp(row.createdAt)) + '</time></span>' +
       '<span class="activity-details-label"><span class="activity-details-open">' + (done ? 'פרטים' : 'פרטים ופעולות') + '</span><span class="activity-details-close">סגירת הפרטים</span></span>' +
@@ -1193,7 +1200,7 @@
         if (song.date) body += '<p class="comparison-detail"><bdi>' + escape(songDateLabel(song)) + '</bdi></p>';
         body += '<p class="activity-filter-word">מילת הסינון: <bdi>' + escape(row.word || row.updateBlockedByWord || "לא זמינה") + '</bdi></p>';
       }
-    } else body += '<div class="duplicate-comparison journal-comparison">' + comparisonCard(song, false, true) + comparisonCard(row.existing, true, true) + '</div>';
+    } else body += '<div class="journal-comparison">' + comparisonCard(row.existing, true) + '</div>';
     body += '<p class="activity-reason">' + escape(row.reason || (failure ? "לא היה אפשר להשלים את ההורדה." : filtered ? "שם השיר כולל מילה מרשימת הסינון." : historical ? "נמצאה התאמה בהיסטוריית ההורדות." : "נמצא קובץ מתאים בזמן הבדיקה.")) + '</p>' +
       '<p class="activity-origin">' + escape(logOrigin(row.origin)) + '</p>';
     if (!done) body += '<div class="activity-row-actions"><button type="button" class="secondary-button" data-log-action="' +

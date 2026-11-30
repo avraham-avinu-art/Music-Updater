@@ -4168,9 +4168,16 @@ html[data-theme] #library-list .song-row {
 .comparison-path { font-size: 14px; line-height: 1.6; margin: 5px 0 0; color: var(--muted); word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; }
 .comparison-path { border-top: 1px solid var(--card-border); padding-top: 7px; margin-top: 8px; }
 .comparison-path bdi { direction: ltr; unicode-bidi: isolate; }
-.journal-comparison .duplicate-comparison-card { padding: 11px 12px; }
-.journal-comparison .duplicate-comparison-card h3 { font-size: 16px; }
-.journal-comparison .comparison-label { margin-bottom: 6px; }
+.activity-summary-extra { display: none; margin-top: 3px; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.activity-log-row[open] .activity-summary-extra { display: block; }
+/* Two comparison rows: the original summary and the matching file. No repeated song card. */
+.journal-comparison { min-width: 0; }
+.journal-comparison .duplicate-comparison-card { padding: 9px 10px; border-radius: 10px; }
+.journal-comparison .duplicate-comparison-card h3 { font-size: 16px; margin-bottom: 2px; }
+.journal-comparison .comparison-label { margin-bottom: 4px; }
+.journal-comparison .comparison-artist { margin-bottom: 2px; }
+.journal-comparison .comparison-detail { margin-top: 3px; }
+.journal-comparison .comparison-path { padding-top: 5px; margin-top: 6px; }
 
 /* A native-issued review token is the sole reason this modal opens. */
 .duplicate-review-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 10, 18, 0.68); overflow: auto; }
