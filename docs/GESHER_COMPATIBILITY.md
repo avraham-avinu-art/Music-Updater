@@ -1,6 +1,6 @@
 # Gesher storage compatibility review
 
-This review covers the storage contracts used by the application. It is a source review plus application regression work; it does not claim that the APK was executed on a Windows machine running Gesher.
+This review covers the runtime contracts used by the application and the corresponding regression work. Executed Windows and Android results, including their precise limits, are recorded in [VERIFICATION.md](VERIFICATION.md).
 
 ## Pinned runtime revisions
 
@@ -10,6 +10,14 @@ This review covers the storage contracts used by the application. It is a source
 | [Main — `c22882f00e86ac2f606df6d5f5e4888a2add8e8a`](https://github.com/gesher-runtime/gesher/tree/c22882f00e86ac2f606df6d5f5e4888a2add8e8a) | The same SAF tree/grant contract, further provider refinements and optional PC Storage volumes exposed through StorageManager. |
 
 The PC Storage feature is not present in the reviewed v0.3.0 storage service. It must be detected from actual exposed volumes, not inferred from the Gesher name alone.
+
+## WebView commands and the page policy
+
+Stable Gesher implements JavaScript interfaces on HTTPS pages through synchronous POST requests to a reserved same-origin endpoint. Its bridge documentation explicitly states that the browser's content security policy applies to that transport. The application's former `connect-src 'none'` policy therefore blocked JavaScript-to-native commands, including the folder button. Native-to-JavaScript state publication could still render the Windows-specific label; that alone was not evidence that commands worked.
+
+The page now uses `connect-src 'self'`, keeping every other CSP directive unchanged. Gesher handles the reserved bridge endpoint before the application resource interceptor. The latter still serves only four named local assets through GET and rejects all other requests; there is no general POST endpoint or permission to connect to external origins. The Windows CI gate invokes the actual production folder button before testing storage in the separate compatibility fixture.
+
+Sources: [stable JsBridge transport and CSP contract](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/app/java/com/gesher/app/webview/JsBridge.java), [stable native WebView bridge interception](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/compat/webview/webview_host.cc).
 
 ## Native Windows folder picker
 
@@ -28,6 +36,16 @@ Relevant source:
 - [Native picker backend](https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/compat/devsvc/devsvc_win32.cc)
 
 The application keeps its strict SAF validation: a real tree, persisted read/write access, readable/writable directory metadata and a successful temporary write/read probe. It does not accept arbitrary `file://` results or reinterpret missing persistence as success. A failed backend may return cancellation without a URI; that is not distinguishable from normal cancellation solely from the activity result. The source review therefore does not diagnose the user's original failure without the installed runtime version and its actual result/log.
+
+## Observed Gesher 0.3.0 cross-drive limitation
+
+In [Windows run 46347083564](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46347083564), the native dialog selected the generated child folder `C:\Users\runneradmin\Music\MusicUpdaterSmoke-…` while the portable runtime and its profile were on `D:`. The screenshot shows that actual subfolder. Gesher then logged `A storage-volume root cannot be granted as a tree` and returned cancellation before delivering a URI to the application. Opening the dialog and canceling normally had already passed.
+
+A source-supported explanation is the runtime's cross-drive ancestor validation. `Zygote.fromWindowsPath()` represents this C: path as `/mnt/c/...`. `DocumentPicker.blockedAndroidDirectory()` walks all lexical parents, including bare `/mnt`, and its `sameFile()` helper treats any `IOException` from `Files.isSameFile()` as a blocked match. Native path mapping recognizes `/mnt/<drive>` but not bare `/mnt`; the latter becomes an ordinary path on the runtime's own drive. If that synthetic parent is absent, the comparison against the existing primary `Android/data` directory throws. The managed-storage fixture had created that directory. The swallowed inner exception was not logged, so this particular missing-parent cause is an inference, while the cross-drive selection and provider rejection are directly observed.
+
+Sources: [stable path conversion](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/app/java/com/gesher/server/Zygote.java), [stable tree and ancestor validation](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/app/java/com/gesher/server/DocumentPicker.java), [stable native drive mapping](https://github.com/gesher-runtime/gesher/blob/e2685dc71e01122b25283ae17f5a2828bfc3f1f1/compat/posix/src/path.cc).
+
+The application now explains that users of Gesher 0.3.0 should choose a folder on the same drive as the runtime installation. The Windows storage/restart gate uses a dedicated real Windows folder on that drive, outside the portable runtime and profile, and reports this scope explicitly. This does not establish arbitrary cross-drive SAF support. The reviewed main revision retains the same ancestor-validation logic, so an upgrade to that revision is not documented as a verified fix. Optional PC Storage and the native browser are a separate access route, with their source/execution scope stated below.
 
 ## Primary storage and all-files access
 

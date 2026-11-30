@@ -100,7 +100,7 @@ The delivered release is version `1.0.1` (version code `2`), application ID `com
 
 These checks were performed on an Android 9 / API 28 emulator. No physical-device test or complete external live-music transfer was performed for this update; the external-provider limitations described above remain unchanged.
 
-## Version 1.0.2 — native shared-directory browser
+## Version 1.0.2 — shared storage, responsive layout and Gesher
 
 This version adds a native directory browser, explicit platform storage-permission handling, selection of Android-visible shared directories and recognized emulator-share shortcuts. Shared destinations are registered by native code and checked against canonical path boundaries. Playback uses a separate read-only provider with expiring per-file tokens; the existing application-folder FileProvider is not broadened.
 
@@ -118,22 +118,46 @@ These full-build results were recorded after the Gesher mapped-volume, network a
 | `assembleCompatibility` | **Passed** | Separate application ID and test-only activity for Windows execution; excluded from the production APK. |
 | `lintRelease` / `assembleRelease` | **Passed** | Release APK built and signed using the existing application key. |
 
-### Native execution pending
+### Signed release identity
 
-The following are planned targeted runs, not completed results:
+The release package is `com.musicupdater.app`, version `1.0.2`, version code `3`, minimum API 26 and target API 35. Its application label is `מעדכן MUSIC`. `apksigner verify --verbose --print-certs` passed with the same signing certificate as version 1.0.1. The native CI jobs install the debug build of the production application source; the signed, optimized release APK is built and verified separately. The compatibility fixture is a different application and is not included in that release.
 
-| Environment | Planned scope | Execution status |
+- APK size: **699,525 bytes**.
+- APK SHA-256: `7d3484f423842fd14f6683a1fe65faa8629bfc2efbcb167c98530e86aedc20a4`.
+- Signing-certificate SHA-256: `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4`.
+
+### Responsive layout checks
+
+The four application screens were measured in a real Android API 28 WebView 66 with CDP viewport overrides. The final 16-case matrix used widths 320, 360, 800 and 1280 CSS pixels with equivalent 130% CSS font scaling; the 360 and 1280 cases used the light theme. Preliminary 320 and 360 cases also passed at normal size. This matrix did not change the device's system font scale and does not by itself certify native Android font-scaling behavior.
+
+All measured document widths matched the viewport with no horizontally overflowing visible elements. The home action remained above the navigation bar. At 800 pixels, the wide layout used two 360-pixel columns and stacked the time/date fields within each card. At 1280 pixels, settings used two 568-pixel columns. These measurements establish responsive geometry; the actual Android font-scale and native interaction checks are recorded below.
+
+### Android native execution
+
+The API 28 software-emulator checks exercised the actual legacy permission denial and approval, the missing-DocumentsUI fallback and opening the native shared-directory browser. That emulator later encountered a system-server WindowManager/InputMethodManager watchdog deadlock; a local API 30 software emulator also became unstable. Neither interrupted environment is counted as a completed instrumentation suite.
+
+The [Android native job in run 46346674102](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46346674102/job/141610994067) completed on a fresh Android 11 / API 30 emulator with KVM:
+
+| Native check | Executed result | Scope |
 | --- | --- | --- |
-| Android 9 / API 28 | 26 cases: FolderPicker 3, ManagedStorage 4, SAF StorageIntegration 3, Calendar 8 and SharedStorage 8. | **Pending** |
-| Android 11 / API 30 | 25 applicable cases from the same suites; the single legacy-only permission-denial case is intentionally excluded by its SDK annotation. | **Pending; one expected legacy-only skip** |
+| Real permission, native folder and SAF UI flow | **1 passed** | Starts without all-files access; returning from Settings without approval keeps access denied; the real Settings switch grants access; the native browser creates/selects a generated directory; activity restart preserves settings; a synthetic WAV is saved and read back; DocumentsUI grants the exact selected tree; system font scale 1.3 reaches Activity resources. |
+| Fresh-process revocation | **1 passed** | After the real Settings switch revokes all-files access and Android kills the app UID, a new process rejects raw shared-file access while the separately persisted SAF tree remains writable. |
+| `FolderPickerInstrumentedTest` | **3 passed** | Intent contract, unavailable launchers and rejection of invalid grants. |
+| `ManagedStorageInstrumentedTest` | **4 passed** | App-folder save, indexing, provider readback, cleanup and containment. |
+| `StorageIntegrationTest` | **3 passed** | Actual SAF save/readback, collision/cancellation handling and calendar directories. |
+| `CalendarInstrumentedTest` | **8 passed** | Native Hebrew-calendar/year, timezone and folder-preview rules. |
+| `SharedStorageInstrumentedTest` | **7 passed on API 30** | Selected shared-directory and read-only playback-provider behavior. One legacy-only permission case is filtered by its maximum-SDK annotation, not counted as passed. |
+| **Native total** | **27 passed, zero failures** | Two UI cases and 25 applicable existing native cases. |
 
-The eight `SharedStorageInstrumentedTest` cases exercise shared-volume save and collision handling, indexing, token-based SHA-256 readback, cancellation cleanup, native registration persistence, rejection of unregistered/private/protected paths, legacy permission denial, token persistence across provider recreation, read-only/expiry/URI validation and playback from a previously selected destination. They use generated audio fixtures and dedicated temporary directories. The suite preserves and restores the pre-existing native registry keys and uses an isolated SQLite database.
+The host re-enabled all-files access through the real Android Settings switch before the final 25-case suite. Both revocation and regrant reports show the actual before/after transition. No app-op injection or shell-granted document capability substitutes for approval. The `Android-Native-Verification` artifact contains the raw runner results, exact counts, permission-transition evidence and native screenshots. The font-scale report records `1.2999999523162842`; this is an actual Android setting, separate from the CSS-only responsive matrix above. The 720×1440 native screenshot at 360dp width was visually checked: branding, title, complete main button and navigation labels fit without horizontal clipping.
 
-Native permission dialogs, operation with DocumentsUI unavailable, signed-release installation and browser interaction require separate execution evidence. The earlier 1.0.0 and 1.0.1 records do not certify these new paths.
+The shared-storage cases cover selected-volume save and collision handling, indexing, token-based SHA-256 readback, canceled-copy cleanup, registration persistence, changed mapping rejection, private/protected path rejection, read-only and expired token rejection, and playback from a previous destination. All data is generated in dedicated temporary directories; test preferences and database state are isolated or restored.
 
 ### Environment boundaries
 
-No Windows host machine, real Windows folder mapping or physical removable SD/USB storage has been tested for this version at this point. On conventional emulators, a shared shortcut is useful only when the emulator exposes it to Android and the actual write/read probe succeeds. Gesher has a separate documented integration: its framework opens a native Windows folder dialog for the standard Android tree-picker intent and returns a persisted SAF capability. The app does not configure Gesher's PC Storage setting or override runtime/host permissions. The existing limits on live external-provider downloads and physical-device coverage remain unchanged.
+Windows execution uses the official Gesher 0.3.0 portable runtime on a Windows 2022 CI host. The production interface, real Windows dialog, same-volume selected-tree writes and complete runtime-restart persistence passed, as recorded below. Newer optional PC Storage volume behavior is source-reviewed and covered by JVM path-policy fixtures, not claimed as executed against a newer runtime. No physical removable SD/USB storage test or full external-provider music download is claimed for this update.
+
+On conventional emulators, a shared shortcut is usable only when the emulator exposes it to Android and the actual write/read probe succeeds. The app does not configure host sharing, change Gesher's PC Storage setting or override runtime/host permissions. The earlier external-provider and manufacturer-background-execution boundaries still apply.
 
 ### Gesher source review and follow-up
 
@@ -144,8 +168,33 @@ After that review, the shared-directory implementation was updated to preserve p
 - **22 `SharedPathPolicyTest` cases passed** in a focused JVM run, including 11 new mapped-volume cases. These use local path/symlink fixtures and an explicit canonicalization fixture; they do not run Gesher or Windows.
 - The updated storage helpers and provider **compiled against the Android 35 API** with the runtime-detection helper.
 - The existing eight-case Android shared-storage suite now also checks that a changed persisted canonical target invalidates access. Its case count is unchanged.
-- The complete JVM suite, debug/release lint and APK builds passed after this follow-up, as recorded above. Native and Windows execution remain pending in this record. Ordinary Android emulator results must not be represented as Gesher execution evidence.
+- The complete JVM suite, debug/release lint and APK builds passed after this follow-up, as recorded above. Android and Windows execution have separate records above and below. Ordinary Android emulator results do not establish Gesher behavior.
 
-### Windows verification harness
+### Windows verification
 
-The Windows CI job uses the official Gesher v0.3.0 portable release, verifies its pinned SHA-256, and starts a fresh isolated profile. It launches the production UI, then a separate compatibility fixture using the production storage implementation. The fixture checks real Windows folder-picker cancellation and selection, durable read/write grants, generated-audio save/readback, collision handling, indexing, cancellation cleanup and retained access after a full runtime restart. The harness waits for the actual grant store to commit before restarting and automates only the dialog owned by its own runtime process. Its execution result will be recorded here after the CI run; adding the job alone does not establish compatibility.
+The Windows CI job downloads the official Gesher v0.3.0 portable release, verifies its pinned SHA-256, and starts a fresh isolated profile. The production application renders its Hebrew UI in a real 800×600 Windows window. Settings navigation, the Gesher-specific storage label and invocation of the actual Windows folder button are verified separately from the storage fixture.
+
+The initial Windows runs uncovered a production compatibility issue: Gesher's same-origin XHR JavaScript bridge was blocked by the page's previous `connect-src 'none'` policy. With the policy narrowed to `connect-src 'self'`, run [46345920078](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46345920078) observed the real `Select folder` Windows dialog in the exact portable-runtime process, with its owner chain reaching the production application window. That diagnostic run did not complete storage verification because its UI Automation lookup omitted the dialog's native bottom buttons. The source contract and restricted local-asset behavior are detailed in [GESHER_COMPATIBILITY.md](GESHER_COMPATIBILITY.md).
+
+The separate compatibility fixture uses the production storage implementation under application ID `com.musicupdater.app.compat`; its activity is excluded from the delivered APK. The [Windows job in run 46347722475](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46347722475/job/141614334755) **passed** on code commit `1eb319b1992f992e5b9d410b6329752271f02512`. Its generated folder and the official runtime were both on D:, with the folder outside the runtime and its profile. The `Gesher-Windows-Verification` artifact records these executed checks:
+
+| Windows check | Result |
+| --- | --- |
+| Production Hebrew UI, Settings navigation and Gesher platform snapshot | **Passed**, actual 800×600 Windows window. |
+| Actual production folder button opens the native Windows dialog and cancellation closes it | **Passed**. |
+| Fixture picker cancellation preserves every setting and the existing destination | **Passed**. |
+| Native Windows folder choice returns a real `com.gesher.documents` tree with persisted read/write access | **Passed**. |
+| App-folder content-provider write/readback | **Passed**. |
+| Selected-tree WAV writes, SHA-256 readback, same-name collision handling and monthly subdirectory creation | **Passed**. |
+| Production index reads the generated audio; canceled copy leaves no pending or completed file | **Passed**. |
+| Runtime commits the exact retained read/write tree grant | **Passed**, observed before shutdown. |
+| Full runtime shutdown/restart preserves selected tree, settings, three file hashes and saved database rows | **Passed**. |
+| Generated fixture files and empty generated month directory are removed after verification | **Passed**. |
+
+The evidence ZIP has SHA-256 `5a2e3afff0c55ef1ae02a5f840deb0ebe7e12c2c020862bac8ff48f2716ff740`. Both `stage1_pass` and `stage2_pass` reports and the overall summary report `PASS`. These are synthetic local-storage operations; no external song download or arbitrary cross-drive capability is inferred.
+
+The harness validates the exact native dialog class/title and runtime image or complete owner chain, operates only on its own generated `MusicUpdaterSmoke-*` directory, and observes the grant store's committed state before restarting. It does not inject permissions or modify unrelated host files. Runtime binaries are not redistributed in the repository or evidence artifacts.
+
+#### Observed cross-drive boundary
+
+Run [46347083564](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46347083564) passed actual production-dialog opening/cancellation and fixture cancellation with destination preservation. Selecting the generated C: child folder while Gesher was installed on D: was then rejected by the runtime as a storage-volume root; no tree URI reached the application. The screenshot confirms the intended child folder was selected. The source-supported `/mnt` ancestor explanation, explicitly distinguished from the logged evidence, is recorded in [GESHER_COMPATIBILITY.md](GESHER_COMPATIBILITY.md#observed-gesher-030-cross-drive-limitation). The subsequent storage fixture is on the runtime's volume and must not be used to claim arbitrary cross-drive storage support. The app's Gesher-specific help now states the same-drive requirement for version 0.3.0.
