@@ -57,7 +57,7 @@ public final class ManualUpdateProbe implements AutoCloseable {
         previousHistory = new HashMap<>(context.getSharedPreferences("source_status", Context.MODE_PRIVATE).getAll());
         AppSettings test = new AppSettings(); test.apply(previousSettings.toJson());
         test.autoEnabled = false; test.wifiOnly = false; test.chargingOnly = false;
-        test.sourceNigun = true; test.sourceNews = false; test.sourceBot = false; test.driveEnabled = false;
+        test.sourceNigun = true; test.sourceNews = false; test.sourceBot = false; test.sourceShmil = false; test.driveEnabled = false;
         test.dateMode = "recent"; test.lookbackDays = 1; test.includeUndated = false; test.folderMode = "none";
         test.excludedTitleWords = new java.util.ArrayList<>();
         test.dailyLimitMb = 10; test.save(context);

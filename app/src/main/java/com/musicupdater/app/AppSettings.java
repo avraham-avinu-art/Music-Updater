@@ -10,13 +10,13 @@ import java.util.Arrays;
 
 public final class AppSettings {
     public boolean autoEnabled = false, wifiOnly = false, chargingOnly = false;
-    public boolean sourceNigun = true, sourceNews = true, sourceBot = true;
+    public boolean sourceNigun = true, sourceNews = true, sourceBot = true, sourceShmil = true;
     public boolean driveEnabled = false, driveRecursive = false, includeUndated = false;
     public boolean driveAlbums = true;
     public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
     public String windowStart = "01:00", windowEnd = "07:00", dateMode = "recent", folderMode = "gregorian";
     public String theme = "dark", duplicateMode = "smart";
-    public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "bot", "drive"));
+    public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "bot", "drive", "shmil"));
     public String freshUpdatesPolicy = "continue";
     public java.util.List<String> excludedTitleWords = new java.util.ArrayList<>();
     public String dateFrom = LocalDate.now().minusDays(29).toString(), dateTo = LocalDate.now().toString();
@@ -57,6 +57,13 @@ public final class AppSettings {
             }
         }
         if (recovered.has("sourceOrder")) {
+            // Upgrade the exact former four-source permutation without resetting a user's priority.
+            org.json.JSONArray previous = recovered.optJSONArray("sourceOrder");
+            java.util.Set<String> legacy = new java.util.HashSet<>(Arrays.asList("nigun", "news", "bot", "drive"));
+            if (previous != null && previous.length() == legacy.size()) {
+                for (int i = 0; i < previous.length(); i++) legacy.remove(previous.opt(i));
+                if (legacy.isEmpty()) previous.put("shmil");
+            }
             try { parseSourceOrder(recovered.optJSONArray("sourceOrder")); }
             catch (IllegalArgumentException invalid) { recovered.remove("sourceOrder"); orderRepaired = true; }
         }
@@ -101,7 +108,8 @@ public final class AppSettings {
         autoEnabled = j.optBoolean("autoEnabled", autoEnabled);
         wifiOnly = j.optBoolean("wifiOnly", wifiOnly); chargingOnly = j.optBoolean("chargingOnly", chargingOnly);
         sourceNigun = j.optBoolean("sourceNigun", sourceNigun); sourceNews = j.optBoolean("sourceNews", sourceNews);
-        sourceBot = j.optBoolean("sourceBot", sourceBot); driveEnabled = j.optBoolean("driveEnabled", driveEnabled);
+        sourceBot = j.optBoolean("sourceBot", sourceBot); sourceShmil = j.optBoolean("sourceShmil", sourceShmil);
+        driveEnabled = j.optBoolean("driveEnabled", driveEnabled);
         driveRecursive = j.optBoolean("driveRecursive", driveRecursive); includeUndated = j.optBoolean("includeUndated", includeUndated);
         driveAlbums = j.optBoolean("driveAlbums", driveAlbums);
         windowStart = j.optString("windowStart", windowStart).trim(); windowEnd = j.optString("windowEnd", windowEnd).trim();
@@ -168,7 +176,7 @@ public final class AppSettings {
         JSONObject j = new JSONObject();
         try {
             j.put("autoEnabled", autoEnabled).put("wifiOnly", wifiOnly).put("chargingOnly", chargingOnly)
-                    .put("sourceNigun", sourceNigun).put("sourceNews", sourceNews).put("sourceBot", sourceBot)
+                    .put("sourceNigun", sourceNigun).put("sourceNews", sourceNews).put("sourceBot", sourceBot).put("sourceShmil", sourceShmil)
                     .put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
                     .put("driveAlbums", driveAlbums)
                     .put("windowStart", windowStart).put("windowEnd", windowEnd).put("dateMode", dateMode)
@@ -208,9 +216,9 @@ public final class AppSettings {
     public long latestDate() { return CoreRules.endOfDay("range".equals(dateMode) ? dateTo : LocalDate.now().toString(), ZoneId.systemDefault()); }
     public long limitBytes() { return dailyLimitMb * 1024L * 1024L; }
     private static java.util.List<String> parseSourceOrder(org.json.JSONArray value) {
-        java.util.List<String> known = Arrays.asList("nigun", "news", "bot", "drive");
+        java.util.List<String> known = Arrays.asList("nigun", "news", "bot", "drive", "shmil");
         if (value == null || value.length() != known.size())
-            throw new IllegalArgumentException("צריך לסדר את ארבעת המקורות ברשימה");
+            throw new IllegalArgumentException("צריך לסדר את כל המקורות ברשימה");
         java.util.List<String> order = new java.util.ArrayList<>();
         for (int i = 0; i < value.length(); i++) {
             Object item = value.opt(i);
@@ -235,6 +243,6 @@ public final class AppSettings {
         return true;
     }
     public boolean sourceEnabled(String source) {
-        switch (source) { case "nigun": return sourceNigun; case "news": return sourceNews; case "bot": return sourceBot; case "drive": return driveEnabled; default: return false; }
+        switch (source) { case "nigun": return sourceNigun; case "news": return sourceNews; case "bot": return sourceBot; case "shmil": return sourceShmil; case "drive": return driveEnabled; default: return false; }
     }
 }

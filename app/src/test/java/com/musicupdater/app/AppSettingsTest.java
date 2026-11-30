@@ -36,14 +36,14 @@ public final class AppSettingsTest {
         AppSettings before = new AppSettings();
         JSONObject changes = new JSONObject().put("autoEnabled", true).put("wifiOnly", true)
                 .put("chargingOnly", true).put("sourceNigun", false).put("sourceNews", false)
-                .put("sourceBot", false).put("driveEnabled", true).put("driveRecursive", true)
+                .put("sourceBot", false).put("sourceShmil", false).put("driveEnabled", true).put("driveRecursive", true)
                 .put("driveAlbums", false)
                 .put("includeUndated", true).put("windowStart", "02:00").put("windowEnd", "08:00")
                 .put("dateMode", "range").put("dateFrom", "2020-01-01").put("dateTo", "2020-02-01")
                 .put("folderMode", "hebrew").put("duplicateMode", "content").put("dailyLimitMb", 400).put("lookbackDays", 45)
                 .put("treeUri", "content://fixture/new-folder").put("driveFolderUrl", "differentFolder001")
                 .put("driveApiKey", "fixture-api-key");
-        changes.put("sourceOrder", new JSONArray(Arrays.asList("drive", "bot", "news", "nigun")))
+        changes.put("sourceOrder", new JSONArray(Arrays.asList("drive", "bot", "news", "nigun", "shmil")))
                 .put("freshUpdatesPolicy", "newFirst");
         java.util.Iterator<String> keys = changes.keys();
         while (keys.hasNext()) {
@@ -66,10 +66,10 @@ public final class AppSettingsTest {
 
     @Test public void sourceOrderAndNewArrivalPreferenceRoundTripWithoutResettingOtherSettings() throws Exception {
         AppSettings settings = new AppSettings();
-        assertEquals(Arrays.asList("nigun", "news", "bot", "drive"), settings.sourceOrder);
+        assertEquals(Arrays.asList("nigun", "news", "bot", "drive", "shmil"), settings.sourceOrder);
         assertEquals("continue", settings.freshUpdatesPolicy);
         settings.wifiOnly = true; settings.dailyLimitMb = 123;
-        settings.apply(new JSONObject().put("sourceOrder", new JSONArray(Arrays.asList("drive", "news", "bot", "nigun")))
+        settings.apply(new JSONObject().put("sourceOrder", new JSONArray(Arrays.asList("drive", "news", "bot", "nigun", "shmil")))
                 .put("freshUpdatesPolicy", "newFirst"));
         settings.validate();
         AppSettings restored = copy(settings);
@@ -82,14 +82,34 @@ public final class AppSettingsTest {
     @Test public void submittedSourceOrderMustContainEachKnownSourceExactlyOnce() throws Exception {
         for (Object invalid : new Object[]{JSONObject.NULL, "nigun", new JSONArray(),
                 new JSONArray(Arrays.asList("nigun", "news", "drive")),
-                new JSONArray(Arrays.asList("nigun", "news", "bot", "bot")),
-                new JSONArray(Arrays.asList("unknown", "news", "bot", "drive")),
-                new JSONArray().put("nigun").put("news").put("bot").put(4)}) {
+                new JSONArray(Arrays.asList("nigun", "news", "bot", "bot", "shmil")),
+                new JSONArray(Arrays.asList("unknown", "news", "bot", "drive", "shmil")),
+                new JSONArray().put("nigun").put("news").put("bot").put("drive").put(4)}) {
             assertThrows(IllegalArgumentException.class,
                     () -> new AppSettings().apply(new JSONObject().put("sourceOrder", invalid)));
         }
         AppSettings invalid = new AppSettings(); invalid.freshUpdatesPolicy = "interruptFile";
         assertThrows(IllegalArgumentException.class, invalid::validate);
+    }
+
+    @Test public void upgradingTheFourSourceOrderAppendsShmilWithoutChangingSavedPriorities() throws Exception {
+        JSONObject stored = new JSONObject().put("sourceOrder", new JSONArray(Arrays.asList("drive", "bot", "nigun", "news")))
+                .put("sourceNigun", false).put("sourceNews", false).put("sourceBot", false)
+                .put("theme", "dim").put("wifiOnly", true).put("dailyLimitMb", 777);
+        AppSettings upgraded = AppSettings.fromPersistedJson(stored);
+        upgraded.validate();
+        assertEquals(Arrays.asList("drive", "bot", "nigun", "news", "shmil"), upgraded.sourceOrder);
+        assertTrue(upgraded.sourceShmil);
+        assertTrue(upgraded.sourceEnabled("shmil"));
+        assertFalse(upgraded.sourceNigun); assertFalse(upgraded.sourceNews); assertFalse(upgraded.sourceBot);
+        assertEquals("dim", upgraded.theme); assertTrue(upgraded.wifiOnly); assertEquals(777, upgraded.dailyLimitMb);
+        assertEquals("", upgraded.repairWarning);
+        assertEquals(4, stored.getJSONArray("sourceOrder").length());
+        upgraded.sourceShmil = false;
+        AppSettings savedAgain = AppSettings.fromPersistedJson(upgraded.toJson());
+        assertEquals(upgraded.sourceOrder, savedAgain.sourceOrder);
+        assertFalse(savedAgain.sourceShmil);
+        assertFalse(savedAgain.sourceEnabled("shmil"));
     }
 
     @Test public void storedBadPriorityRepairsOnlyPriorityInsteadOfResettingTheWholeConfiguration() throws Exception {
@@ -98,7 +118,7 @@ public final class AppSettingsTest {
                 .put("dailyLimitMb", 777).put("treeUri", "content://fixture/existing");
         AppSettings repaired = AppSettings.fromPersistedJson(stored);
         repaired.validate();
-        assertEquals(Arrays.asList("nigun", "news", "bot", "drive"), repaired.sourceOrder);
+        assertEquals(Arrays.asList("nigun", "news", "bot", "drive", "shmil"), repaired.sourceOrder);
         assertEquals("continue", repaired.freshUpdatesPolicy);
         assertEquals("dim", repaired.theme); assertTrue(repaired.wifiOnly);
         assertEquals(777, repaired.dailyLimitMb);

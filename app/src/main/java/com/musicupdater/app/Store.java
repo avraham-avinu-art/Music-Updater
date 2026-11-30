@@ -1002,6 +1002,7 @@ public final class Store extends SQLiteOpenHelper {
             case "nigun": return "שיר חדש";
             case "news": return "חדשות המוזיקה";
             case "bot": return "שיר בוט";
+            case "shmil": return "מיוזיק שמיל";
             case "drive": return "Google Drive";
             default: return source;
         }
@@ -1016,7 +1017,7 @@ public final class Store extends SQLiteOpenHelper {
     }
     private static List<String> enabledSources(AppSettings settings) {
         List<String> enabled = new ArrayList<>();
-        for (String source : new String[]{"nigun","news","bot","drive"}) if (settings.sourceEnabled(source)) enabled.add(source);
+        for (String source : new String[]{"nigun","news","bot","drive","shmil"}) if (settings.sourceEnabled(source)) enabled.add(source);
         return enabled;
     }
     private static String sourcePredicate(List<String> enabled) {

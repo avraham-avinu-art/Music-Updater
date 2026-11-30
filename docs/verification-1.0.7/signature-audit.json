@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "auditedOn": "2026-11-30",
+  "scope": "Technical audit of the published 1.0.6 and 1.0.7 APKs and the official public Gesher verifier. This report describes artifact verification, not a device-specific installation diagnosis.",
+  "baseline": {
+    "apkPath": "releases/1.0.6/Music-Updater-1.0.6.apk",
+    "apkSha256": "88c09f9863174ccadd70954b6cbe3b2152da2971b884c39c0961ff76aa1097b9",
+    "apkSize": 904621,
+    "packageName": "com.musicupdater.app",
+    "versionCode": 7,
+    "versionName": "1.0.6",
+    "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+    "signerCertificateSubject": "CN=Music Updater,O=Music Updater",
+    "signerKeyAlgorithm": "RSA",
+    "signerKeyBits": 3072,
+    "certificateNotBefore": "2026-11-30T00:58:06Z",
+    "certificateNotAfter": "2054-04-17T00:58:06Z",
+    "androidSdkVerification": {
+      "buildToolsVersion": "35.0.0",
+      "v2AndV3VerifiedForApiRange": [
+        26,
+        36
+      ],
+      "v1VerifiedSeparatelyAtApi": 23,
+      "allVerifiedSchemesUseSameCertificate": true
+    }
+  },
+  "officialGesherVerifier": {
+    "repository": "https://github.com/gesher-runtime/gesher",
+    "releaseTag": "v0.3.5",
+    "releaseCommit": "c22882f00e86ac2f606df6d5f5e4888a2add8e8a",
+    "currentMainCommitAtAudit": "457eece0c7b4e96cc8b513ef5f13389ec05ce124",
+    "sourcePath": "app/java/com/gesher/server/ApkSigningVerifier.java",
+    "sourceGitBlobSha1": "abc5b7ba18449962f139de411c6791e27dabdf06",
+    "sourceSha256": "44cf7590daeb2d3ac6dcd03f599204dad01a8e46422c2b78c50c3fe4965e984a",
+    "identicalSourceRefs": [
+      "v0.2.0",
+      "v0.3.0",
+      "v0.3.5",
+      "457eece0c7b4e96cc8b513ef5f13389ec05ce124"
+    ],
+    "apksigVersionInAllComparedRefs": "8.13.0",
+    "testedApksigJarSha256": "c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89",
+    "apksigUrl": "https://dl.google.com/android/maven2/com/android/tools/build/apksig/8.13.0/apksig-8.13.0.jar",
+    "baselineVerification": {
+      "verified": true,
+      "checkedPlatformVersion": 36,
+      "selectedScheme": "v3",
+      "signerCount": 1,
+      "errors": [],
+      "warnings": []
+    },
+    "certificateClockObservation": "No certificate-validity date or wall-clock check was found in the audited APK verification path. In the exact apksig 8.13.0 class scan, certificate validity methods occurred only as forwarding methods in DelegatingX509Certificate; no currentTimeMillis reference occurred in apksig classes.",
+    "sourceUrls": {
+      "verifier": "https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/app/java/com/gesher/server/ApkSigningVerifier.java",
+      "libraryPin": "https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/app/build.sh",
+      "installer": "https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/app/java/com/gesher/server/Installer.java",
+      "signingIdentityAndUpdateContinuity": "https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/app/java/com/gesher/server/ApkPackage.java",
+      "localizedErrors": "https://github.com/gesher-runtime/gesher/blob/c22882f00e86ac2f606df6d5f5e4888a2add8e8a/tools/i18n/messages.json"
+    }
+  },
+  "installerErrorBranches": {
+    "INSTALL_FAILED_BAD_SIGNATURE": "The APK contains signing material but no successfully verified signing identity.",
+    "INSTALL_FAILED_UPDATE_INCOMPATIBLE": "An installed signed package exists and the incoming package fails signing-identity continuity, including accepted rotation lineage requirements.",
+    "INSTALL_FAILED_BAD_SPLIT_SIGNATURE": "A companion split fails verification or has a different signer from the base APK.",
+    "INSTALL_FAILED_CHANGED_APK": "The staged APK or signing identity differs from the verified input before installation is published."
+  },
+  "newReleaseVerification": {
+    "apkPath": "releases/1.0.7/Music-Updater-1.0.7.apk",
+    "apkSha256": "dab531a181162d26fa23c1da1d4dcdcffb27832b4e2f106ec6f41084baecb4d4",
+    "apkSize": 906311,
+    "packageName": "com.musicupdater.app",
+    "versionCode": 8,
+    "versionName": "1.0.7",
+    "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+    "samePermanentCertificateAsBaseline": true,
+    "officialGesherVerifierResult": {
+      "verified": true,
+      "checkedPlatformVersion": 36,
+      "selectedScheme": "v3",
+      "signerCount": 1,
+      "errors": [],
+      "warnings": []
+    },
+    "scope": "Artifact verification with the exact official public verifier source and apksig library identified above."
+  },
+  "changesMadeToSigningOrSecurityPolicy": false
+}

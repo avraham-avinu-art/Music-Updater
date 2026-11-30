@@ -59,7 +59,7 @@ public final class SourceAudioOnlyTest {
     }
 
     @Test public void publicDriveHtmlAlsoExcludesVideoFilesBeforeSelection() throws Exception {
-        AppSettings settings = new AppSettings(); settings.sourceNigun = false; settings.sourceNews = false; settings.sourceBot = false;
+        AppSettings settings = new AppSettings(); settings.sourceNigun = false; settings.sourceNews = false; settings.sourceBot = false; settings.sourceShmil = false;
         settings.driveEnabled = true; settings.driveSources = Arrays.asList(new DriveSource("fixtureFolder01", "Fixture", true));
         String body = new JSONArray().put(new JSONArray()
                 .put(new JSONArray().put("videoFile001").put(JSONObject.NULL).put("Movie.mp4").put("audio/mp4"))

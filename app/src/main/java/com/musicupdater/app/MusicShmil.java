@@ -1,0 +1,164 @@
+package com.musicupdater.app;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
+
+import java.io.IOException;
+import java.net.URL;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.Locale;
+import java.util.function.BooleanSupplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** The site's public HTML embeds its complete catalog; its page buttons only slice that array. */
+final class MusicShmil {
+    static final String URL = "https://music.newsupdates.click/";
+    private static final int MAX_HTML_CHARS = 6 * 1024 * 1024;
+    private static final int MAX_RECORDS = 20_000;
+    private static final Pattern DECLARATION = Pattern.compile("(?m)^[\\t ]*(?:let|const|var)\\s+songsData\\s*=\\s*");
+    private static final Pattern ID = Pattern.compile("[0-9]{1,20}");
+    private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.ROOT)
+            .withResolverStyle(ResolverStyle.STRICT);
+
+    private MusicShmil() {}
+
+    /** Read the server's JSON literal only. Never run JavaScript or use its later demo-song fallback. */
+    static JSONArray parseCatalog(String html, BooleanSupplier cancelled) throws IOException {
+        NetClient.checkCancelled(cancelled);
+        if (html == null || html.length() > MAX_HTML_CHARS) throw schemaError(null);
+        JSONArray result = null;
+        for (Element script : Jsoup.parse(html, URL).select("script:not([src])")) {
+            String source = script.data();
+            Matcher declaration = DECLARATION.matcher(source);
+            while (declaration.find()) {
+                if (result != null) throw schemaError(null);
+                int start = declaration.end();
+                if (start >= source.length() || source.charAt(start) != '[') throw schemaError(null);
+                int end = arrayEnd(source, start, cancelled);
+                int next = end;
+                while (next < source.length() && Character.isWhitespace(source.charAt(next))) next++;
+                // Expressions such as [].concat(...) are not the advertised JSON catalog.
+                if (next >= source.length() || source.charAt(next) != ';') throw schemaError(null);
+                try { result = new JSONArray(source.substring(start, end)); }
+                catch (JSONException invalid) { throw schemaError(invalid); }
+                if (result.length() > MAX_RECORDS) throw new IOException("הרשימה של מיוזיק שמיל גדולה ממגבלת הסריקה. ננסה שוב בעדכון הבא");
+            }
+        }
+        if (result == null) throw schemaError(null);
+        for (int index = 0; index < result.length(); index++) {
+            if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
+            JSONObject item = result.optJSONObject(index);
+            if (item == null || !item.has("id") || !item.has("title")
+                    || (!item.has("download_url") && !item.has("play_url"))) throw schemaError(null);
+        }
+        NetClient.checkCancelled(cancelled);
+        return result;
+    }
+
+    private static int arrayEnd(String source, int start, BooleanSupplier cancelled) throws IOException {
+        int depth = 0;
+        boolean quoted = false, escaped = false;
+        for (int position = start; position < source.length(); position++) {
+            if ((position & 16383) == 0) NetClient.checkCancelled(cancelled);
+            char c = source.charAt(position);
+            if (quoted) {
+                if (escaped) escaped = false;
+                else if (c == '\\') escaped = true;
+                else if (c == '"') quoted = false;
+            } else if (c == '"') quoted = true;
+            else if (c == '[' || c == '{') {
+                if (++depth > 16) throw schemaError(null);
+            } else if (c == ']' || c == '}') {
+                if (--depth == 0) return position + 1;
+                if (depth < 0) throw schemaError(null);
+            }
+        }
+        throw schemaError(null);
+    }
+
+    static Song song(JSONObject value) {
+        if (value == null) return null;
+        String id = text(value, "id"), title = displayText(text(value, "title"));
+        if (!ID.matcher(id).matches() || title.isEmpty() || SourceRepository.explicitVideo(title, "")) return null;
+        String url = audioUrl(text(value, "download_url"), title);
+        if (url.isEmpty()) url = audioUrl(text(value, "play_url"), title);
+        if (url.isEmpty()) return null;
+
+        Song song = new Song();
+        song.id = "shmil:" + id; song.source = "shmil";
+        song.title = title; song.artist = displayText(text(value, "artist"));
+        // Legacy Drive entries put the Hebrew file-size label in the artist column.
+        if (song.artist.startsWith("גודל הקובץ:")) song.artist = "";
+        if (song.artist.isEmpty()) {
+            int separator = title.indexOf(" - ");
+            if (separator > 0) song.artist = title.substring(0, separator).trim();
+        }
+        song.url = url; song.driveId = SourceRepository.driveFileId(url);
+        if (!song.driveId.isEmpty()) {
+            song.resourceKey = SourceRepository.queryValue(url, "resourcekey");
+            song.url = SourceRepository.driveDownloadUrl(song.driveId, song.resourceKey);
+        }
+        song.mime = SourceRepository.guessMime(url, "audio/mpeg");
+        song.cover = publicUrl(text(value, "image_url"));
+        // The site displays created_at || update_date. Those values have no timezone;
+        // preserve the advertised calendar day instead of inventing an exact UTC instant.
+        String created = text(value, "created_at");
+        LocalDate date = uploadDay(created.isEmpty() ? text(value, "update_date") : created);
+        if (date != null) {
+            ZoneId zone = ZoneId.systemDefault();
+            song.date = date.atStartOfDay(zone).toInstant().toEpochMilli();
+            song.dateEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1;
+            song.dateKind = "source-upload";
+        }
+        // file_size is rounded display text, not an exact byte count or revision identity.
+        return song;
+    }
+
+    static String fileIdentity(Song song) {
+        return song.driveId.isEmpty() ? CoreRules.canonicalUrl(song.url) : "drive:" + song.driveId;
+    }
+
+    private static String audioUrl(String value, String title) {
+        String url = publicUrl(value);
+        if (url.isEmpty() || SourceRepository.explicitVideo(url, "")) return "";
+        // Only an advertised audio file or a Drive file is accepted. YouTube/video pages
+        // and malformed extensions never become audio through a guessed download route.
+        // The source's legacy Drive titles include their real filename extension:
+        // it has MP3, MP4, and even PDF rows in the same array.
+        if (!SourceRepository.driveFileId(url).isEmpty()) return SourceRepository.isAudio(title, "") ? url : "";
+        try {
+            return new URL(url).getHost().equalsIgnoreCase("music.newsupdates.click")
+                    && SourceRepository.isAudio(url, "") ? url : "";
+        } catch (Exception invalid) { return ""; }
+    }
+
+    private static String publicUrl(String value) {
+        if (value.isEmpty()) return "";
+        try { return NetClient.validatedUrl(new URL(new URL(URL), value).toString()).toString(); }
+        catch (Exception invalid) { return ""; }
+    }
+
+    private static LocalDate uploadDay(String value) {
+        try {
+            if (value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) return LocalDate.parse(value);
+            return LocalDateTime.parse(value, TIMESTAMP).toLocalDate();
+        } catch (DateTimeParseException invalid) { return null; }
+    }
+
+    private static String text(JSONObject value, String key) {
+        return value.isNull(key) ? "" : value.optString(key, "").trim();
+    }
+    private static String displayText(String value) { return value.replaceAll("_+", " ").replaceAll("\\s+", " ").trim(); }
+    private static IOException schemaError(Exception cause) {
+        return new IOException("הרשימה של מיוזיק שמיל השתנתה או לא נטענה במלואה. ננסה שוב בעדכון הבא", cause);
+    }
+}

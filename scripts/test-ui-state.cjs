@@ -554,12 +554,12 @@ test("duplicate prevention is a persisted setting and no home duplicate counter 
 
 test("every provider has a visible source label independent of the artist name", () => {
   const app = application();
-  const labels = {nigun: "שיר חדש", news: "חדשות המוזיקה", bot: "שיר בוט", drive: "Google Drive", local: "קיים בספרייה"};
+  const labels = {nigun: "שיר חדש", news: "חדשות המוזיקה", bot: "שיר בוט", shmil: "מיוזיק שמיל", drive: "Google Drive", local: "קיים בספרייה"};
   app.publish({searchInfo: searchInfo(), searchSongs: Object.keys(labels).map(source => ({
     id: "provider-" + source, source, title: "Track", artist: "Artist", status: "new",
   }))});
   const rows = app.element("music-search-list").innerHTML.split("</article>").filter(Boolean);
-  assert.equal(rows.length, 5);
+  assert.equal(rows.length, 6);
   Object.values(labels).forEach((label, i) => {
     assert.ok(rows[i].includes('class="song-source"'));
     assert.ok(rows[i].includes("<bdi>" + label + "</bdi>"));
@@ -941,19 +941,19 @@ function showSearch(app, songs, info = {}) {
 test("source order and fresh-update preference round-trip while an older save cannot erase newer reordering", () => {
   const app = application();
   assert.equal(app.element("source-order-up-nigun").disabled, true);
-  assert.equal(app.element("source-order-down-drive").disabled, true);
+  assert.equal(app.element("source-order-down-shmil").disabled, true);
   app.click("source-order-up-drive"); app.click("source-order-up-drive");
   app.click("freshUpdatesPolicy-trigger"); app.key("freshUpdatesPolicy-trigger", "End"); app.key("freshUpdatesPolicy-trigger", "Enter");
   app.click("save-sources");
   const first = copy(app.savedPayload());
-  assert.deepEqual(first.sourceOrder, ["nigun", "drive", "news", "bot"]);
+  assert.deepEqual(first.sourceOrder, ["nigun", "drive", "news", "bot", "shmil"]);
   assert.equal(first.freshUpdatesPolicy, "newFirst");
   app.click("source-order-up-drive");
   app.publish({settings: first});
   assert.equal(app.element("source-order-up-drive").disabled, true);
   assert.equal(app.element("save-sources").classList.contains("dirty"), true);
   app.click("save-sources");
-  assert.deepEqual(app.savedPayload().sourceOrder, ["drive", "nigun", "news", "bot"]);
+  assert.deepEqual(app.savedPayload().sourceOrder, ["drive", "nigun", "news", "bot", "shmil"]);
   app.publish({settings: copy(app.savedPayload())});
   assert.equal(app.element("save-sources").classList.contains("dirty"), false);
   const button = app.element("source-order-down-drive");
@@ -966,8 +966,30 @@ test("legacy or partial source order becomes a complete unique order without cha
   app.publish({settings: {sourceOrder: ["drive", "drive", "unknown", "news"]}});
   assert.equal(app.element("source-order-up-drive").disabled, true);
   app.click("save-sources");
-  assert.deepEqual(app.savedPayload().sourceOrder, ["drive", "news", "nigun", "bot"]);
+  assert.deepEqual(app.savedPayload().sourceOrder, ["drive", "news", "nigun", "bot", "shmil"]);
   assert.equal(app.savedPayload().freshUpdatesPolicy, "continue");
+});
+
+test("Music Shmil can be the sole enabled provider and keeps its saved switch and priority", () => {
+  const app = application();
+  assert.equal(app.element("sourceShmil").checked, true);
+  app.toggle("sourceNigun", false); app.toggle("sourceNews", false); app.toggle("sourceBot", false);
+  app.click("source-order-up-shmil"); app.click("save-sources");
+  const saved = copy(app.savedPayload());
+  assert.equal(saved.sourceShmil, true);
+  assert.deepEqual(saved.sourceOrder, ["nigun", "news", "bot", "shmil", "drive"]);
+  app.publish({settings: saved, sources: [{id: "shmil", status: "ok", matchingCount: 2, eligibleCount: 1, totalAvailable: 2}]});
+  assert.match(app.element("source-counts-shmil").textContent, /2/);
+  app.toggle("sourceNigun", true); app.toggle("sourceShmil", false); app.click("save-sources");
+  const disabled = copy(app.savedPayload());
+  assert.equal(disabled.sourceShmil, false);
+  app.publish({settings: disabled});
+  assert.equal(app.element("sourceShmil").checked, false);
+  app.publish({settings: {...disabled, sourceShmil: true}, searchInfo: searchInfo(), searchSongs: [
+    selectable("shmil-upload", {source: "shmil", dateKind: "source-upload", date: Date.UTC(2026, 10, 22)})
+  ]});
+  assert.match(app.element("music-search-list").innerHTML, /הועלה למקור:/);
+  assert.doesNotMatch(app.element("music-search-list").innerHTML, /חודש הארכיון:/);
 });
 
 test("search selections dispatch only checked IDs with the opaque request key and empty selection never starts updates", () => {

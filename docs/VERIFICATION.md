@@ -437,3 +437,23 @@ The first API-35 attempt failed while downloading the Android SDK system image (
 The final official `Music-Updater-APK` artifact was downloaded from this run. Its GitHub ZIP digest and CRC checks passed, and its APK matched both the repository release and the directly delivered file byte-for-byte. The ZIP contains only the APK and its verification report; the direct APK download requires no extraction. Later documentation-only commits preserve the verified source fingerprint and APK bytes.
 
 These are actual emulator/Windows tests using original synthetic audio. The live ShirBot archive and metadata probes validate discovery, month parsing and available fields without downloading live third-party music. Physical devices, removable hardware, arbitrary cross-drive Windows folders and every manufacturer's background scheduling remain outside this executed scope.
+
+## Version 1.0.7 — Music Shmil source and release verification
+
+The new **מיוזיק שמיל** provider reads the public server-embedded catalog from `https://music.newsupdates.click/`, preserves the displayed upload day, and imports supported audio links only. Its independent source switch, priority, Search integration, saved-range counts and ordinary queue are covered by the same native policies as the other sources. The exact former four-source priority migrates by appending the new provider; existing relative priority and other preferences are preserved.
+
+### Executed build-host checks
+
+- **313 JVM tests passed** with zero failures, errors or skips, including 11 new Music Shmil parser/source cases and a source-priority migration case.
+- **61 UI-state checks and 12 release-verification checks passed**.
+- Debug and release lint passed, and the production release, Android instrumentation and separate Gesher compatibility packages assembled successfully.
+- The production parser read the verified live HTTP response: 998 records, 909 supported audio rows and **900 unique audio files**. It excluded 82 video rows, one PDF, one blank title and five missing or unsupported audio links. The November 29, 2026 date request returned only the six corresponding uploads. All accepted rows had usable upload days; no audio body was downloaded. See [metadata observations](verification-1.0.7/live-musicshmil-metadata.json) and [production parser results](verification-1.0.7/live-musicshmil-parser.json).
+- One direct MP3 route returned HTTP 200 and `audio/mpeg` to a HEAD-only probe. One older advertised Drive route returned 404 after its official redirect; that single unavailable link is retained in the evidence and is not generalized to other files.
+
+### Release identity and official verifier
+
+The signed artifact is `releases/1.0.7/Music-Updater-1.0.7.apk`, **906,311 bytes**, SHA-256 `dab531a181162d26fa23c1da1d4dcdcffb27832b4e2f106ec6f41084baecb4d4`, version code **8**. The production-source fingerprint is `c27f7d238942464b237350afd8a09b393a2f55ef1b326b379ddd7a8e773affb5` over 77 files. Its permanent certificate remains `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4`; v1, v2 and v3 verify, and the APK is not debuggable. The verified upgrade predecessor is the final 1.0.6 release.
+
+The [signature audit](verification-1.0.7/signature-audit.json) records the published release identities, unchanged official Gesher verifier and pinned apksig library, and public installer error branches. The exact official verifier accepted the new APK with one signer and no errors or warnings. Clean-install and upgrade results are recorded separately when those runtime gates finish.
+
+The permanent signing identity and verification policy are unchanged. A successful artifact-verification result describes the tested bytes and verifier; it is not a diagnosis of an arbitrary device installation.

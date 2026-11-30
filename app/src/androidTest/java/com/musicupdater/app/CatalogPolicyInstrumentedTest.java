@@ -30,6 +30,31 @@ public final class CatalogPolicyInstrumentedTest {
     }
     @After public void cleanup() { if (fixture != null) fixture.close(); }
 
+    @Test public void shmilUploadDatesUseTheSameSavedRangeCountsAndQueueAsOtherSources() throws Exception {
+        AppSettings settings = onlySource("shmil");
+        settings.dateMode = "range"; settings.dateFrom = "2026-11-22"; settings.dateTo = "2026-11-22";
+        Song upload = song("shmil-upload", "shmil", settings.earliestDate());
+        upload.dateKind = "source-upload"; upload.dateEnd = settings.latestDate();
+        store.merge(Arrays.asList(upload, song("shmil-old", "shmil", settings.earliestDate() - 1),
+                song("other-provider", "nigun", settings.earliestDate())));
+        Store.SongPage page = store.songPage(false, settings, "", "all");
+        assertEquals(set(upload.id), ids(page.rows));
+        assertEquals(set(upload.id), candidateIds(settings));
+        assertEquals(1, page.info.getInt("matchingCount"));
+        assertEquals(1, page.info.getInt("eligibleCount"));
+        assertEquals(2, page.info.getInt("totalAvailable"));
+        assertEquals("source-upload", page.rows.getJSONObject(0).getString("dateKind"));
+        assertEquals(upload.dateEnd, page.rows.getJSONObject(0).getLong("dateEnd"));
+        store.complete(upload, "content://fixture/shmil-saved", false);
+        assertTrue(candidateIds(settings).isEmpty());
+        assertEquals(0, store.catalogSummary(settings).getInt("eligibleCount"));
+        assertEquals(1, store.catalogSummary(settings).getInt("matchingCount"));
+        settings.sourceShmil = false;
+        assertEquals(0, store.songPage(false, settings, "", "all").rows.length());
+        assertEquals(0, store.catalogSummary(settings).getInt("matchingCount"));
+        assertTrue(candidateIds(settings).isEmpty());
+    }
+
     @Test public void recentRangeNeverImportsUnknownBotHistoryEvenWithUnknownOptIn() throws Exception {
         List<Song> songs = new ArrayList<>();
         for (int i = 0; i < 2676; i++) songs.add(song("unknown-" + i, "bot", 0));
@@ -355,6 +380,7 @@ public final class CatalogPolicyInstrumentedTest {
         AppSettings settings = new AppSettings();
         settings.sourceNigun = "nigun".equals(source); settings.sourceNews = "news".equals(source);
         settings.sourceBot = "bot".equals(source); settings.driveEnabled = "drive".equals(source);
+        settings.sourceShmil = "shmil".equals(source);
         return settings;
     }
     private static Song song(String id, String source, long date) {

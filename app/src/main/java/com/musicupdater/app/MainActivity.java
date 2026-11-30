@@ -210,7 +210,7 @@ public final class MainActivity extends Activity {
                     .put("selectionCompletedIds", selectionCompletedIds(store, "selectedDownloads"))
                     .put("searchCompletedIds", selectionCompletedIds(store, "searchSelectedDownloads"))
                     .put("selectionLimit", DownloadSelection.MAX_IDS)
-                    .put("sources", store.sourceStates(settings)).put("version", "1.0.6");
+                    .put("sources", store.sourceStates(settings)).put("version", "1.0.7");
         } catch (Exception ignored) { }
         return out;
     }
@@ -361,7 +361,7 @@ public final class MainActivity extends Activity {
         AppSettings settings = AppSettings.load(this);
         if (!mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) { message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return; }
-        if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.driveEnabled) throw new IllegalArgumentException("צריך להפעיל לפחות מקור אחד במסך המקורות");
+        if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new IllegalArgumentException("צריך להפעיל לפחות מקור אחד במסך המקורות");
         requestUpdateNotifications();
         Scheduler.enqueue(this, mode, id); publish();
     }

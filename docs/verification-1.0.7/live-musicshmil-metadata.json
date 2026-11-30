@@ -1,0 +1,88 @@
+{
+  "provider": "מיוזיק שמיל",
+  "catalogUrl": "https://music.newsupdates.click/",
+  "observedDateUtc": "2026-11-30",
+  "catalogLocation": "Inline script: let songsData = JSON_ARRAY;",
+  "http": {
+    "url": "https://music.newsupdates.click/",
+    "status": 200,
+    "contentType": "text/html; charset=UTF-8",
+    "bytes": 698872,
+    "embeddedRecords": 998,
+    "sameFirstBrowserId": true,
+    "seconds": 6.51,
+    "audioRequested": false
+  },
+  "calendar": "Gregorian upload day from created_at; no timezone offset supplied",
+  "displayedDateExpression": "formatUploadDate(song.created_at || song.update_date)",
+  "pagination": "Client-side20 per page; full998 records present in one root HTML response",
+  "observedFields": [
+    "id",
+    "google_message_id",
+    "title",
+    "artist",
+    "genre",
+    "image_url",
+    "play_url",
+    "download_url",
+    "youtube_url",
+    "file_size",
+    "update_date",
+    "created_at"
+  ],
+  "records": 998,
+  "uniqueNumericIds": 998,
+  "browserAndNativeHttpCatalogsEqual": true,
+  "allCreatedAtTimestampFormat": true,
+  "updateDateTypeCounts": {
+    "ISO-like": 704,
+    "Hebrew text": 294
+  },
+  "directMp3": 699,
+  "driveUrls": 294,
+  "explicitVideoTitles": 82,
+  "legacyArtistIsFileSize": 294,
+  "missingAudioUrls": 4,
+  "malformedDirectExtension": 1,
+  "uniqueNonemptyAudioUrls": 981,
+  "audioBodiesDownloaded": 0,
+  "headProbes": [
+    {
+      "kind": "direct",
+      "songId": "1109",
+      "method": "HEAD",
+      "hops": [
+        {
+          "host": "music.newsupdates.click",
+          "status": 200,
+          "contentType": "audio/mpeg",
+          "contentLength": "12930678"
+        }
+      ],
+      "seconds": 8.65,
+      "bodyBytesRead": 0
+    },
+    {
+      "kind": "drive",
+      "songId": "292",
+      "method": "HEAD",
+      "hops": [
+        {
+          "host": "drive.google.com",
+          "status": 303,
+          "contentType": "application/binary",
+          "contentLength": "0"
+        },
+        {
+          "host": "drive.usercontent.google.com",
+          "status": 404,
+          "contentType": "text/html; charset=utf-8",
+          "contentLength": "0"
+        }
+      ],
+      "seconds": 11.46,
+      "bodyBytesRead": 0
+    }
+  ],
+  "rawHtmlSha256": "039988b3b827f7fe360cc0c92bcfe0d5932c15ab0f2e625cfa228c5249324694"
+}

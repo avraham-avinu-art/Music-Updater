@@ -170,6 +170,7 @@ public final class SourceRepository {
                 case "nigun": loadOne(result, id, "שיר חדש", settings.sourceNigun, this::loadNigun); break;
                 case "news": loadOne(result, id, "חדשות המוזיקה", settings.sourceNews, this::loadNews); break;
                 case "bot": loadOne(result, id, "שיר בוט", settings.sourceBot, this::loadBot); break;
+                case "shmil": loadOne(result, id, "מיוזיק שמיל", settings.sourceShmil, this::loadShmil); break;
                 case "drive": loadOne(result, id, "תיקיות Google Drive", settings.driveEnabled, this::loadDrive); break;
                 default: throw new IllegalArgumentException("סדר המקורות לא תקין. צריך לשמור שוב את ההגדרות");
             }
@@ -452,6 +453,24 @@ public final class SourceRepository {
         song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
         song.dateKind = song.date > 0 ? "publication" : "unknown";
         return song;
+    }
+
+    private void loadShmil(Batch batch) throws Exception {
+        JSONArray catalog = MusicShmil.parseCatalog(fetch(MusicShmil.URL, HTML_LIMIT), cancelled);
+        Set<String> files = new HashSet<>();
+        for (int index = 0; index < catalog.length(); index++) {
+            if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
+            Song song = MusicShmil.song(catalog.optJSONObject(index));
+            if (song == null) continue;
+            // The complete public list is available in one response. Filter it before
+            // the shared result cap, including ordinary updates with a saved date range.
+            if (!nameSearch() && !CoreRules.inDateRange(song, settings.earliestDate(), settings.latestDate(),
+                    searchKey.isEmpty() && settings.includeUndated)) { batch.scanned++; continue; }
+            String identity = MusicShmil.fileIdentity(song);
+            if (files.contains(identity)) { batch.scanned++; continue; }
+            if (batch.add(song)) files.add(identity);
+        }
+        batch.note = "נבדקה הרשימה הציבורית המלאה של מיוזיק שמיל. התאריכים הם ימי ההעלאה למקור; רשומות ללא קובץ שמע לא נכללות";
     }
 
     private void loadDrive(Batch batch) throws Exception {
@@ -822,7 +841,7 @@ public final class SourceRepository {
         if (song.artist.isEmpty() && separator > 0) song.artist = song.title.substring(0, separator).trim();
     }
 
-    private static boolean isAudio(String name, String mime) {
+    static boolean isAudio(String name, String mime) {
         String type = normalizedMime(mime);
         if (explicitVideo(name, type)) return false;
         return type.startsWith("audio/") || (hasAudioExtension(name)
@@ -844,7 +863,7 @@ public final class SourceRepository {
         catch (Exception malformed) { return path; }
     }
     private static boolean hasAudioExtension(String value) { return AUDIO_FILE.matcher(mediaPath(value)).find(); }
-    private static boolean explicitVideo(String name, String mime) {
+    static boolean explicitVideo(String name, String mime) {
         return normalizedMime(mime).startsWith("video/") || VIDEO_FILE.matcher(mediaPath(name)).find();
     }
     private static boolean videoLink(Element link, String url) {
@@ -857,7 +876,7 @@ public final class SourceRepository {
         return VIDEO_LABEL.matcher(label).find();
     }
 
-    private static String guessMime(String name, String fallback) {
+    static String guessMime(String name, String fallback) {
         String value = mediaPath(name).toLowerCase(Locale.ROOT);
         if (value.endsWith(".mp3")) return "audio/mpeg";
         if (value.endsWith(".m4a")) return "audio/mp4";

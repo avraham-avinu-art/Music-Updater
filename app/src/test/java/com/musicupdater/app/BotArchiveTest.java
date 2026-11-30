@@ -202,7 +202,7 @@ public final class BotArchiveTest {
                 + serial + "' data-drive-id='" + driveId + "'>Download</button></td></tr>";
     }
     private static AppSettings settings(String from, String to) {
-        AppSettings settings = new AppSettings(); settings.sourceNigun = false; settings.sourceNews = false; settings.sourceBot = true; settings.driveEnabled = false;
+        AppSettings settings = new AppSettings(); settings.sourceNigun = false; settings.sourceNews = false; settings.sourceBot = true; settings.sourceShmil = false; settings.driveEnabled = false;
         settings.dateMode = "range"; settings.dateFrom = from; settings.dateTo = to; return settings;
     }
     private static SourceRepository repository(AppSettings settings, SourceRepository.TextFetcher fetcher) { return new SourceRepository(settings, () -> false, fetcher, BOUNDS); }

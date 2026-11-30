@@ -19,7 +19,8 @@
     sourceNigun: true,
     sourceNews: true,
     sourceBot: true,
-    sourceOrder: ["nigun", "news", "bot", "drive"],
+    sourceShmil: true,
+    sourceOrder: ["nigun", "news", "bot", "drive", "shmil"],
     freshUpdatesPolicy: "continue",
     excludedTitleWords: [],
     driveEnabled: false,
@@ -81,6 +82,7 @@
     nigun: "שיר חדש",
     news: "חדשות המוזיקה",
     bot: "שיר בוט",
+    shmil: "מיוזיק שמיל",
     drive: "Google Drive",
     local: "קיים בספרייה",
   };
@@ -158,7 +160,7 @@
     })));
   }
   function sourceOrderFrom(settings) {
-    const known = ["nigun", "news", "bot", "drive"], result = [];
+    const known = ["nigun", "news", "bot", "drive", "shmil"], result = [];
     (Array.isArray(settings.sourceOrder) ? settings.sourceOrder : known).concat(known).forEach(id => {
       if (known.indexOf(id) !== -1 && result.indexOf(id) === -1) result.push(id);
     });
@@ -336,6 +338,7 @@
         (song.observedNew && song.firstSeenAt ? " · תוספת שזוהתה ב־" + dateLabel(song.firstSeenAt) : "");
     }
     if (song.source === "bot" && !song.date) return "חודש הארכיון לא זמין";
+    if (song.dateKind === "source-upload" && song.date) return "הועלה למקור: " + dateLabel(song.date);
     return dateLabel(song.date);
   }
   function syncLabel(value) {
@@ -365,7 +368,7 @@
         source => source.enabled && source.id === song.driveSourceId,
       );
     }
-    const key = {nigun: "sourceNigun", news: "sourceNews", bot: "sourceBot"}[song.source];
+    const key = {nigun: "sourceNigun", news: "sourceNews", bot: "sourceBot", shmil: "sourceShmil"}[song.source];
     return !key || settings[key] !== false;
   }
   function selectionEligible(song) {
@@ -721,7 +724,7 @@
   function catalogSavePending() {
     return pendingSave && pendingSettings && ([
       "dateMode", "dateFrom", "dateTo", "lookbackDays", "includeUndated",
-      "sourceNigun", "sourceNews", "sourceBot", "driveEnabled", "driveAlbums", "driveRecursive",
+      "sourceNigun", "sourceNews", "sourceBot", "sourceShmil", "driveEnabled", "driveAlbums", "driveRecursive",
     ].some(key => pendingSettings[key] !== state.settings[key]) ||
       driveSourcesComparable(pendingSettings) !== driveSourcesComparable(state.settings) ||
       excludedWordsComparable(pendingSettings) !== excludedWordsComparable(state.settings));
@@ -1367,7 +1370,7 @@
     ).forEach((source) => {
       if (source && source.id) lookup[source.id] = source;
     });
-    ["nigun", "news", "bot", "drive"].forEach((id) => {
+    ["nigun", "news", "bot", "drive", "shmil"].forEach((id) => {
       const card = document.querySelector('[data-source-id="' + id + '"]');
       const el = document.querySelector('[data-source-status="' + id + '"]');
       const source = lookup[id];
@@ -1917,6 +1920,7 @@
       !settings.sourceNigun &&
       !settings.sourceNews &&
       !settings.sourceBot &&
+      !settings.sourceShmil &&
       !settings.driveEnabled
     ) {
       message("בחרו לפחות מקור אחד להורדה.", true);

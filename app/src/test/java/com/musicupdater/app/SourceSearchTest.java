@@ -17,16 +17,18 @@ import static org.junit.Assert.*;
 
 public final class SourceSearchTest {
     @Test public void configuredOrderControlsRequestsAndStatuses() throws Exception {
-        AppSettings settings = new AppSettings(); settings.sourceOrder = Arrays.asList("bot", "drive", "news", "nigun");
+        AppSettings settings = new AppSettings(); settings.sourceOrder = Arrays.asList("bot", "shmil", "drive", "news", "nigun");
         List<String> calls = new ArrayList<>();
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> {
             calls.add(url);
             if (url.contains("shir-bot")) return "[]";
+            if (url.equals(MusicShmil.URL)) return "<script>let songsData = [];</script>";
             if (url.contains("newsmusic")) return "<div id='Blog1'></div>";
             return nigun("one", "Artist - Track", "28/11/2026");
         }).load();
-        assertTrue(calls.get(0).contains("shir-bot")); assertTrue(calls.get(1).contains("newsmusic")); assertTrue(calls.get(2).contains("nigun"));
-        for (int i = 0; i < 4; i++) assertEquals(settings.sourceOrder.get(i), result.statuses.getJSONObject(i).getString("id"));
+        assertTrue(calls.get(0).contains("shir-bot")); assertEquals(MusicShmil.URL, calls.get(1));
+        assertTrue(calls.get(2).contains("newsmusic")); assertTrue(calls.get(3).contains("nigun"));
+        for (int i = 0; i < 5; i++) assertEquals(settings.sourceOrder.get(i), result.statuses.getJSONObject(i).getString("id"));
     }
 
     @Test public void recentPassDoesNotChangeTheOriginalHistoricalSettings() throws Exception {
@@ -129,7 +131,7 @@ public final class SourceSearchTest {
 
     private static AppSettings only(String source) {
         AppSettings settings = new AppSettings(); settings.sourceNigun = source.equals("nigun"); settings.sourceNews = source.equals("news");
-        settings.sourceBot = source.equals("bot"); settings.driveEnabled = source.equals("drive"); return settings;
+        settings.sourceBot = source.equals("bot"); settings.sourceShmil = source.equals("shmil"); settings.driveEnabled = source.equals("drive"); return settings;
     }
     private static SourceRepository repository(AppSettings settings, SourceRepository.TextFetcher fetcher) { return new SourceRepository(settings, () -> false, fetcher); }
     private static JSONObject object(Object... fields) {

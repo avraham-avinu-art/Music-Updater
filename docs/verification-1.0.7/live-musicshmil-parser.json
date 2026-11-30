@@ -1,0 +1,71 @@
+{
+  "driveAudioRows": 211,
+  "selectedDayCount": 6,
+  "embeddedRecords": 998,
+  "htmlBytes": 698872,
+  "uniqueAudioFiles": 900,
+  "excludedBlankTitles": 1,
+  "selectedDayRows": [
+    {
+      "date": 1795903200000,
+      "artist": "שרולי ווייס & שרוליק דייטל",
+      "dateKind": "source-upload",
+      "id": "shmil:1109",
+      "dateEnd": 1795989599999,
+      "title": "חנוכה לעכטיגע קינדערלעך"
+    },
+    {
+      "date": 1795903200000,
+      "artist": "ברוך לוין & הערשי ויינברגר",
+      "dateKind": "source-upload",
+      "id": "shmil:1108",
+      "dateEnd": 1795989599999,
+      "title": "Hashem Loves Me for Learning Torah"
+    },
+    {
+      "date": 1795903200000,
+      "artist": "זושא",
+      "dateKind": "source-upload",
+      "id": "shmil:1107",
+      "dateEnd": 1795989599999,
+      "title": "Miracles"
+    },
+    {
+      "date": 1795903200000,
+      "artist": "שמחה יעקבי",
+      "dateKind": "source-upload",
+      "id": "shmil:1105",
+      "dateEnd": 1795989599999,
+      "title": "נסים"
+    },
+    {
+      "date": 1795903200000,
+      "artist": "דוד קויפמאן & שלמה יעקב וועבער",
+      "dateKind": "source-upload",
+      "id": "shmil:1106",
+      "dateEnd": 1795989599999,
+      "title": "א שטיקל דברי יואל"
+    },
+    {
+      "date": 1795903200000,
+      "artist": "Yoni Z",
+      "dateKind": "source-upload",
+      "id": "shmil:1104",
+      "dateEnd": 1795989599999,
+      "title": "Shine"
+    }
+  ],
+  "excludedMissingOrUnsupportedAudio": 5,
+  "unknownUploadDays": 0,
+  "selectedDay": "2026-11-29",
+  "excludedPdfTitles": 1,
+  "audioDownloaded": false,
+  "acceptedAudioRows": 909,
+  "excludedVideoTitles": 82,
+  "sourceUrl": "https://music.newsupdates.click/",
+  "ordinaryFullRangeCount": 900,
+  "htmlSha256": "039988b3b827f7fe360cc0c92bcfe0d5932c15ab0f2e625cfa228c5249324694",
+  "directAudioRows": 698,
+  "fileSizeUsedAsArtist": 0,
+  "status": "PASS"
+}
