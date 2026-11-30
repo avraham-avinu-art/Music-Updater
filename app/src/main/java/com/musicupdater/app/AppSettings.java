@@ -15,7 +15,7 @@ public final class AppSettings {
     public boolean driveAlbums = true;
     public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
     public String windowStart = "01:00", windowEnd = "07:00", dateMode = "recent", folderMode = "gregorian";
-    public String theme = "dark", duplicateMode = "smart";
+    public String theme = "dark", duplicateMode = "smart", dateCalendar = "hebrew";
     public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "bot", "drive", "shmil"));
     public String freshUpdatesPolicy = "continue";
     public java.util.List<String> excludedTitleWords = new java.util.ArrayList<>();
@@ -40,6 +40,9 @@ public final class AppSettings {
         boolean repaired = false;
         boolean orderRepaired = false;
         boolean wordsRepaired = false;
+        // An invalid stored presentation preference must not discard operational date ranges.
+        if (recovered.has("dateCalendar") && !Arrays.asList("hebrew", "gregorian").contains(recovered.opt("dateCalendar")))
+            recovered.put("dateCalendar", "hebrew");
         if (recovered.has("excludedTitleWords")) {
             try { TitleFilter.parse(recovered.optJSONArray("excludedTitleWords")); }
             catch (IllegalArgumentException invalid) {
@@ -115,6 +118,10 @@ public final class AppSettings {
         windowStart = j.optString("windowStart", windowStart).trim(); windowEnd = j.optString("windowEnd", windowEnd).trim();
         dateMode = j.optString("dateMode", dateMode); folderMode = j.optString("folderMode", folderMode);
         theme = j.optString("theme", theme); duplicateMode = j.optString("duplicateMode", duplicateMode);
+        if (j.has("dateCalendar")) {
+            if (!(j.opt("dateCalendar") instanceof String)) throw new IllegalArgumentException("צריך לבחור לוח שנה עברי או לועזי");
+            dateCalendar = (String) j.opt("dateCalendar");
+        }
         if (j.has("sourceOrder")) sourceOrder = parseSourceOrder(j.optJSONArray("sourceOrder"));
         freshUpdatesPolicy = j.optString("freshUpdatesPolicy", freshUpdatesPolicy);
         if (j.has("excludedTitleWords")) excludedTitleWords = TitleFilter.parse(j.optJSONArray("excludedTitleWords"));
@@ -145,6 +152,7 @@ public final class AppSettings {
         if (dailyLimitMb < 1 || dailyLimitMb > 1024000) throw new IllegalArgumentException("המכסה היומית צריכה להיות בין 1 ל־1,024,000 MB");
         if (lookbackDays < 1 || lookbackDays > 36500) throw new IllegalArgumentException("אפשר לבחור בין יום אחד ל־36,500 ימים אחורה");
         if (!Arrays.asList("recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
+        if (!Arrays.asList("hebrew", "gregorian").contains(dateCalendar)) throw new IllegalArgumentException("צריך לבחור לוח שנה עברי או לועזי");
         if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new IllegalArgumentException("צריך לבחור איך לסדר את התיקיות");
         if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, אפור כהה או בהירה");
         if (!Arrays.asList("smart", "content").contains(duplicateMode)) throw new IllegalArgumentException("צריך לבחור איך למנוע הורדות כפולות");
@@ -180,7 +188,7 @@ public final class AppSettings {
                     .put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
                     .put("driveAlbums", driveAlbums)
                     .put("windowStart", windowStart).put("windowEnd", windowEnd).put("dateMode", dateMode)
-                    .put("dateFrom", dateFrom).put("dateTo", dateTo).put("folderMode", folderMode)
+                    .put("dateFrom", dateFrom).put("dateTo", dateTo).put("dateCalendar", dateCalendar).put("folderMode", folderMode)
                     .put("theme", theme).put("duplicateMode", duplicateMode)
                     .put("sourceOrder", new org.json.JSONArray(sourceOrder)).put("freshUpdatesPolicy", freshUpdatesPolicy)
                     .put("excludedTitleWords", new org.json.JSONArray(excludedTitleWords))
@@ -205,7 +213,7 @@ public final class AppSettings {
     public boolean sameUpdateConfiguration(AppSettings other) {
         if (other == null) return false;
         JSONObject current = toJson(), previous = other.toJson();
-        for (String displayOnly : new String[]{"theme", "treeName", "repairWarning"}) {
+        for (String displayOnly : new String[]{"theme", "treeName", "dateCalendar", "repairWarning"}) {
             current.remove(displayOnly); previous.remove(displayOnly);
         }
         return current.toString().equals(previous.toString());

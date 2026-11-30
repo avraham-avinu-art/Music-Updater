@@ -68,14 +68,14 @@ jobs:
           retention-days: 14
       - name: Name the verified permanent-signed release
         run: |
-          cp qa-gesher/production.apk Music-Updater-1.0.7.apk
-          cp qa-gesher/release-verification.json Music-Updater-1.0.7-verification.json
+          cp qa-gesher/production.apk Music-Updater-1.0.8.apk
+          cp qa-gesher/release-verification.json Music-Updater-1.0.8-verification.json
       - uses: actions/upload-artifact@v4
         with:
           name: Music-Updater-APK
           path: |
-            Music-Updater-1.0.7.apk
-            Music-Updater-1.0.7-verification.json
+            Music-Updater-1.0.8.apk
+            Music-Updater-1.0.8-verification.json
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v4

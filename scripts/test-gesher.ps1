@@ -868,6 +868,146 @@ function Test-ProductionAppearance([IntPtr] $Window, [int] $Width) {
         ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $evidence "production-appearance-$Width.json") -Encoding UTF8
     Passed "production_appearance_${Width}px_packaged_fonts_quota_order_compact_width_rtl_and_home_library_split"
 }
+function Read-ProductionCalendar([string] $Scope) {
+    if ($Scope -notin @('search', 'settings')) { throw 'Unexpected calendar scope.' }
+    $scopeJson = ConvertTo-Json -InputObject $Scope -Compress
+    $expression = @'
+(function(){
+  var scope=__SCOPE__,snapshot=JSON.parse(Native.snapshot()),saved=snapshot.settings,ids=scope==='settings'?['dateFrom','dateTo']:['music-search-date-from','music-search-date-to'];
+  function endpoint(id){
+    var field=document.getElementById(id),info=JSON.parse(Native.calendarDate(field.value)),box=document.getElementById(id+'-hebrew'),r=box.getBoundingClientRect();
+    return {iso:field.value,year:Number(document.getElementById(id+'-hebrew-year').value),month:Number(document.getElementById(id+'-hebrew-month').value),day:Number(document.getElementById(id+'-hebrew-day').value),
+      converted:{ok:info.ok,iso:info.iso,year:info.year,month:info.month,day:info.day},hebrewVisible:!box.hidden,gregorianVisible:!document.getElementById(id+'-gregorian').hidden,
+      bounds:{top:r.top,bottom:r.bottom,left:r.left,right:r.right},yearDirection:getComputedStyle(document.getElementById(id+'-hebrew-year')).direction};
+  }
+  var defaults=snapshot.calendarDefaults;
+  return {scope:scope,from:endpoint(ids[0]),to:endpoint(ids[1]),
+    hebrewSelected:document.getElementById(scope+'-calendar-hebrew').getAttribute('aria-pressed')==='true',
+    gregorianSelected:document.getElementById(scope+'-calendar-gregorian').getAttribute('aria-pressed')==='true',
+    dateMode:document.querySelector('#date-mode [aria-pressed=true]').dataset.dateMode,
+    defaults:{today:defaults.today,hebrewMonthStart:defaults.hebrewMonthStart,defaultCalendar:defaults.defaultCalendar},
+    savedSettings:{dateMode:saved.dateMode,dateCalendar:saved.dateCalendar,dateFrom:saved.dateFrom,dateTo:saved.dateTo},
+    error:document.getElementById(scope+'-calendar-error').hidden?'':document.getElementById(scope+'-calendar-error').textContent};
+})()
+'@
+    return Read-ProductionDom ($expression.Replace('__SCOPE__', $scopeJson))
+}
+function Wait-ProductionCalendar([string] $Scope, [string] $From, [string] $To, [string] $Calendar, [string] $DateMode = '') {
+    $until = [DateTime]::UtcNow.AddSeconds(8)
+    $latest = $null
+    while ([DateTime]::UtcNow -lt $until) {
+        $latest = Read-ProductionCalendar $Scope
+        $hebrew = $Calendar -eq 'hebrew'
+        $correct = $latest.from.iso -ceq $From -and $latest.to.iso -ceq $To -and
+            $latest.hebrewSelected -eq $hebrew -and $latest.gregorianSelected -ne $hebrew -and $latest.error -ceq '' -and
+            ($DateMode -eq '' -or $latest.dateMode -ceq $DateMode)
+        foreach ($endpoint in @($latest.from, $latest.to)) {
+            $correct = $correct -and $endpoint.converted.ok -and $endpoint.converted.iso -ceq $endpoint.iso -and
+                $endpoint.year -eq $endpoint.converted.year -and $endpoint.month -eq $endpoint.converted.month -and
+                $endpoint.day -eq $endpoint.converted.day -and $endpoint.hebrewVisible -eq $hebrew -and
+                $endpoint.gregorianVisible -ne $hebrew -and $endpoint.yearDirection -eq 'rtl'
+        }
+        if ($correct) { return $latest }
+        Start-Sleep -Milliseconds 150
+    }
+    $latest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $evidence "calendar-$Scope-timeout.json") -Encoding UTF8
+    throw "The actual $Scope calendar did not retain $From through $To in $Calendar presentation."
+}
+function Set-ProductionHebrewDate([IntPtr] $Window, [string] $Id, [string] $Iso) {
+    if ($Id -notin @('dateFrom', 'dateTo', 'music-search-date-from', 'music-search-date-to')) { throw 'Unexpected calendar endpoint.' }
+    $isoJson = ConvertTo-Json -InputObject $Iso -Compress
+    $info = Read-ProductionDom "JSON.parse(Native.calendarDate($isoJson))"
+    if (-not $info.ok) { throw 'The production native calendar rejected the test date.' }
+    $year = Show-ProductionControl $Window ($Id + '-hebrew-year')
+    Assert-ProductionHorizontalBounds $Window $year
+    Send-SelectKeys $Window ('^a' + [string]$info.year + '{TAB}')
+    $until = [DateTime]::UtcNow.AddSeconds(8)
+    do {
+        $applied = Read-ProductionDom "({year:JSON.parse(Native.calendarDate(document.getElementById('$Id').value)).year})"
+        if ($applied.year -eq $info.year) { break }
+        Start-Sleep -Milliseconds 150
+    } while ([DateTime]::UtcNow -lt $until)
+    if ($applied.year -ne $info.year) { throw 'Typing the Hebrew year did not update the real native-backed date.' }
+    foreach ($part in @('month', 'day')) {
+        $selectId = $Id + '-hebrew-' + $part
+        $wanted = [int]$info.$part
+        $choice = Read-ProductionDom "(function(){var s=document.getElementById('$selectId');return {index:Array.from(s.options).findIndex(function(o){return o.value===String($wanted);}),count:s.options.length};})()"
+        if ($choice.index -lt 0 -or $choice.index -ge $choice.count) { throw 'The requested Hebrew calendar option is missing.' }
+        $trigger = Show-ProductionControl $Window ($selectId + '-trigger')
+        Assert-ProductionHorizontalBounds $Window $trigger
+        if ($trigger.Current.ControlType -ne [Windows.Automation.ControlType]::ComboBox -or -not $trigger.Current.IsKeyboardFocusable) {
+            throw 'The Hebrew date selector is not an accessible keyboard-focusable combobox.'
+        }
+        $expand = $trigger.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+        $expand.Expand()
+        $null = Wait-ProductionElement $Window ($selectId + '-menu')
+        $menu = Read-ProductionDom "(function(){var e=document.getElementById('$selectId-menu');return {role:e.getAttribute('role'),direction:getComputedStyle(e).direction};})()"
+        if ($menu.role -ne 'listbox' -or $menu.direction -ne 'rtl') { throw 'The real Hebrew calendar menu lost its listbox role or RTL direction.' }
+        Send-SelectKeys $Window ('{HOME}' + ('{DOWN}' * ([int]$choice.index)) + '{ENTER}')
+    }
+}
+function Test-ProductionCalendar([IntPtr] $Window, [int] $Width, [string] $Scope) {
+    if ($Scope -eq 'settings') { $null = Wait-SelectTrigger $Window }
+    $before = Read-ProductionCalendar $Scope
+    $id = if ($Scope -eq 'settings') { 'dateFrom' } else { 'music-search-date-from' }
+    $originalCalendar = if ($before.hebrewSelected) { 'hebrew' } else { 'gregorian' }
+    if ($Scope -eq 'search' -and ($originalCalendar -ne 'hebrew' -or $before.defaults.defaultCalendar -ne 'hebrew' -or
+        $before.from.iso -cne $before.defaults.hebrewMonthStart -or $before.to.iso -cne $before.defaults.today -or $before.from.day -ne 1)) {
+        throw 'A new actual date search must start at the current Hebrew month through today, independently of saved update dates.'
+    }
+    $entry = [ordered]@{ before = $before; edited = $null; gregorian = $null; roundTrip = $null; restored = $null }
+    try {
+        if ($Scope -eq 'settings') {
+            $label = (Read-ProductionDom "({label:document.querySelector('#date-mode [data-date-mode=range]').textContent.trim()})").label
+            $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+            $range = Find-Button $root $label '__no_matching_id__'
+            Focus-Select $Window $range
+            Invoke-Button $range
+            Invoke-Button (Show-ProductionControl $Window 'settings-calendar-hebrew')
+        }
+        $null = Wait-ProductionCalendar $Scope $before.from.iso $before.to.iso 'hebrew'
+        # The independent ICU tests pin 1 Adar II 5784 to 2024-03-11. Choosing
+        # day 2 also exercises a real day change from the month's default day 1.
+        $known = Read-ProductionDom 'JSON.parse(Native.resolveHebrewDate(5784,6,1))'
+        if (-not $known.ok -or $known.iso -cne '2024-03-11') { throw 'The actual native Hebrew calendar disagrees with the independent leap-month fixture.' }
+        Set-ProductionHebrewDate $Window $id '2024-03-12'
+        $entry.edited = Wait-ProductionCalendar $Scope '2024-03-12' $before.to.iso 'hebrew'
+        if ($entry.edited.from.year -ne 5784 -or $entry.edited.from.month -ne 6 -or $entry.edited.from.day -ne 2) {
+            throw 'The real Hebrew year/month/day controls did not retain the chosen leap-month date.'
+        }
+        Invoke-Button (Show-ProductionControl $Window ($Scope + '-calendar-gregorian'))
+        $entry.gregorian = Wait-ProductionCalendar $Scope '2024-03-12' $before.to.iso 'gregorian'
+        $control = Show-ProductionControl $Window $id
+        Assert-ProductionHorizontalBounds $Window $control
+        $null = Capture-Window $Window "production-calendar-$Scope-$Width-gregorian"
+        Invoke-Button (Show-ProductionControl $Window ($Scope + '-calendar-hebrew'))
+        $entry.roundTrip = Wait-ProductionCalendar $Scope '2024-03-12' $before.to.iso 'hebrew'
+        $null = Show-ProductionControl $Window ($id + '-hebrew-year')
+        $null = Capture-Window $Window "production-calendar-$Scope-$Width-hebrew"
+    } finally {
+        if ($Scope -eq 'search') {
+            Invoke-Button (Show-ProductionControl $Window 'search-current-hebrew-month')
+            $entry.restored = Wait-ProductionCalendar $Scope $before.defaults.hebrewMonthStart $before.defaults.today 'hebrew'
+        } else {
+            Invoke-Button (Show-ProductionControl $Window 'settings-calendar-hebrew')
+            Set-ProductionHebrewDate $Window $id $before.from.iso
+            Invoke-Button (Show-ProductionControl $Window ('settings-calendar-' + $originalCalendar))
+            $entry.restored = Wait-ProductionCalendar $Scope $before.from.iso $before.to.iso $originalCalendar
+            if ($before.dateMode -ne 'range') {
+                $label = (Read-ProductionDom "({label:document.querySelector('#date-mode [data-date-mode=$($before.dateMode)]').textContent.trim()})").label
+                $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+                $mode = Find-Button $root $label '__no_matching_id__'
+                Focus-Select $Window $mode
+                Invoke-Button $mode
+                $entry.restored = Wait-ProductionCalendar $Scope $before.from.iso $before.to.iso $originalCalendar $before.dateMode
+            }
+        }
+        if (($entry.restored.savedSettings | ConvertTo-Json -Compress) -cne ($before.savedSettings | ConvertTo-Json -Compress)) {
+            throw 'Calendar presentation/roundtrip inspection changed persisted update settings.'
+        }
+    }
+    return $entry
+}
 function Test-ProductionSearchForms([IntPtr] $Window, [int] $Width) {
     $searchLabel = -join ([char[]](0x05d7, 0x05d9, 0x05e4, 0x05d5, 0x05e9))
     $nameLabel = -join ([char[]](0x05dc, 0x05e4, 0x05d9, 0x20, 0x05e9, 0x05dd))
@@ -904,25 +1044,41 @@ function Test-ProductionSearchForms([IntPtr] $Window, [int] $Width) {
     $null = Capture-Window $Window "production-search-$Width-name"
     $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
     Invoke-Button (Find-Button $root $datesLabel '__no_matching_id__')
-    $from = Wait-ProductionElement $Window 'music-search-date-from'
-    $to = Wait-ProductionElement $Window 'music-search-date-to'
+    $from = Show-ProductionControl $Window 'music-search-date-from-hebrew-day-trigger'
     Assert-ProductionHorizontalBounds $Window $from
+    $to = Show-ProductionControl $Window 'music-search-date-to-hebrew-day-trigger'
     Assert-ProductionHorizontalBounds $Window $to
-    if ($Width -le 440 -and $to.Current.BoundingRectangle.Top -lt $from.Current.BoundingRectangle.Bottom - 1) {
-        throw 'The date-search fields did not stack in the narrow production window.'
+    $hebrew = Read-ProductionCalendar 'search'
+    if ($Width -le 440 -and $hebrew.to.bounds.top -lt $hebrew.from.bounds.bottom - 1) {
+        throw 'The Hebrew date-search endpoints did not stack in the narrow production window.'
     }
-    $evidenceEntry.dateMode = @{ from = Describe-MenuElement $from; to = Describe-MenuElement $to }
+    $evidenceEntry.dateMode = @{ from = Describe-MenuElement $from; to = Describe-MenuElement $to; calendar = $hebrew }
     $null = Capture-Window $Window "production-search-$Width-dates"
+    $evidenceEntry.calendarSearch = Test-ProductionCalendar $Window $Width 'search'
+    # The same canonical ISO controls remain available in the Gregorian view.
+    Invoke-Button (Show-ProductionControl $Window 'search-calendar-gregorian')
+    $from = Show-ProductionControl $Window 'music-search-date-from'
+    Assert-ProductionHorizontalBounds $Window $from
+    $to = Show-ProductionControl $Window 'music-search-date-to'
+    Assert-ProductionHorizontalBounds $Window $to
+    $gregorianBounds = Read-ProductionDom "(function(){var a=document.getElementById('music-search-date-from').getBoundingClientRect(),b=document.getElementById('music-search-date-to').getBoundingClientRect();return {fromBottom:a.bottom,toTop:b.top};})()"
+    if ($Width -le 440 -and $gregorianBounds.toTop -lt $gregorianBounds.fromBottom - 1) {
+        throw 'The Gregorian date-search fields did not stack in the narrow production window.'
+    }
+    $evidenceEntry.dateMode.gregorianBounds = $gregorianBounds
+    Invoke-Button (Show-ProductionControl $Window 'search-calendar-hebrew')
     $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
     Invoke-Button (Find-Button $root $nameLabel '__no_matching_id__')
     $null = Wait-ProductionElement $Window 'music-search-query'
     # Only switch actual forms. The smoke check does not submit a live source
     # request or invent search results in the permanently signed application.
-    $evidenceEntry | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $evidence "production-search-$Width.json") -Encoding UTF8
-    Passed "production_search_${Width}px_name_and_date_forms_six_navigation_targets_and_bounds"
     $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
     Invoke-Button (Find-Button $root $settingsLabel '__no_matching_id__')
     Start-Sleep -Milliseconds 250
+    $evidenceEntry.calendarSettings = Test-ProductionCalendar $Window $Width 'settings'
+    $evidenceEntry | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $evidence "production-search-$Width.json") -Encoding UTF8
+    Passed "production_search_${Width}px_name_and_date_forms_six_navigation_targets_and_bounds"
+    Passed "production_calendar_${Width}px_native_hebrew_iso_gregorian_roundtrip_current_month_and_saved_state"
 }
 function Test-ProductionActivityJournal([IntPtr] $Window, [int] $Width) {
     $journalLabel = -join ([char[]](0x05d9, 0x05d5, 0x05de, 0x05df))

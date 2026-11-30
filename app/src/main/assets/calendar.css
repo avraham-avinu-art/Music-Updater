@@ -1,0 +1,106 @@
+/* Both date controls edit the same canonical range; only the displayed calendar changes. */
+.calendar-range-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.calendar-mode {
+  min-width: 154px;
+  margin: 0 0 8px 12px;
+  flex: 0 1 180px;
+}
+.calendar-mode button {
+  min-height: 42px;
+  padding: 7px 14px;
+}
+.calendar-range-toolbar .calendar-preset {
+  margin: 0 0 8px;
+  min-height: 42px;
+  padding: 6px 0;
+  text-align: right;
+  font-size: 14px;
+}
+.settings-layout .date-range-fields.calendar-range-grid,
+.music-search-card .date-range-fields.calendar-range-grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-gap: 18px;
+  margin-bottom: 12px;
+}
+.calendar-endpoint { min-width: 0; }
+.hebrew-date-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hebrew-date-field legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.hebrew-date-parts {
+  display: grid;
+  grid-template-columns: minmax(58px, .75fr) minmax(92px, 1.35fr) minmax(80px, 1fr);
+  grid-gap: 8px;
+}
+.hebrew-date-parts .field { min-width: 0; margin: 0; }
+.hebrew-date-parts .field > label {
+  margin-bottom: 5px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.hebrew-date-parts .select-control { position: relative; min-width: 0; }
+.hebrew-date-parts .select-control::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: 11px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.hebrew-date-parts .select-trigger {
+  min-height: 44px;
+  padding: 9px 9px 9px 27px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: nowrap;
+  word-wrap: normal;
+}
+.hebrew-date-parts .field > input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 7px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  direction: rtl;
+  text-align: right;
+}
+.calendar-date-caption {
+  min-height: 20px;
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.calendar-gregorian.field { margin-bottom: 0; }
+.calendar-error { margin: 8px 0 12px; }
+@media (min-width: 1500px) {
+  .settings-layout .date-range-fields.calendar-range-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 350px) {
+  .hebrew-date-parts { grid-template-columns: minmax(53px, .7fr) minmax(83px, 1.2fr) minmax(72px, 1fr); grid-gap: 6px; }
+  .hebrew-date-parts .select-trigger { padding-right: 7px; padding-left: 23px; font-size: 14px; }
+  .hebrew-date-parts .select-control::after { left: 9px; }
+}

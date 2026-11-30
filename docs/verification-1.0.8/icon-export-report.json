@@ -1,0 +1,26 @@
+{
+  "originalSHA256": "ce84ca33d2463732b48a56e51d494824cafdbfbc8dfa1c8a50b71f7f2e0aa2a7",
+  "foregroundSize": [
+    512,
+    512
+  ],
+  "artworkBounds": [
+    128,
+    128,
+    384,
+    384
+  ],
+  "adaptiveLayerDp": 108,
+  "artworkDp": 54,
+  "legacySizes": [
+    48,
+    72,
+    96,
+    144,
+    192
+  ],
+  "comparison": "Analytic preview of documented Android masks, not a runtime launcher capture.",
+  "visibleAlphaRadiusDp": 32.557231,
+  "safeRadiusDp": 33,
+  "insideSafeCircle": true
+}

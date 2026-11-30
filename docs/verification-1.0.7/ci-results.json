@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-30",
+  "run": 46459386786,
+  "runUrl": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46459386786",
+  "sourceCommit": "07093cf1471284dcbbff6b8abb2913f535d301ea",
+  "status": "FAIL",
+  "build": {
+    "run_id": 46459386786,
+    "head_sha": "07093cf1471284dcbbff6b8abb2913f535d301ea",
+    "job_id": 141991119397,
+    "status": "success",
+    "jvm": {
+      "tests/testDebugUnitTest/index.html": {
+        "tests": "313",
+        "failures": "0",
+        "ignored": "0",
+        "successRate": "100%"
+      },
+      "tests/testDebugUnitTest/classes/com.musicupdater.app.MusicShmilTest.html": {
+        "tests": "11",
+        "failures": "0",
+        "ignored": "0",
+        "successRate": "100%"
+      }
+    },
+    "ui": {
+      "tests": 61,
+      "passed": 61,
+      "failed": 0
+    },
+    "release_guards": {
+      "tests": 12,
+      "status": "OK"
+    }
+  },
+  "android": {
+    "run_id": 46459386786,
+    "head_sha": "07093cf1471284dcbbff6b8abb2913f535d301ea",
+    "api30": {
+      "job_id": 141992432564,
+      "status": "failure",
+      "stages_passed": {
+        "ui": 1,
+        "fresh_process_revocation": 1,
+        "storage_calendar": 35,
+        "sqlite": 25,
+        "catalog_policy_migration": 16
+      },
+      "new_shmil_case": "PASS",
+      "failure": "Harness expected 15 policy checks after all 16 passed; acoustic/update stages not reached",
+      "evidence": "api30-job-excerpts.log"
+    },
+    "api35": {
+      "job_id": 141992432594,
+      "status": "failure",
+      "update_tests_run": 10,
+      "update_tests_passed": 6,
+      "update_tests_failed": 4,
+      "failures": [
+        "Capture must use the attached, focused WebView (3 cases)",
+        "The real app confirmation must expose הורדה בכל זאת (1 case)"
+      ],
+      "evidence": "api35-job-excerpts.log",
+      "diagnosis_owner": "gesher_signing_audit"
+    }
+  },
+  "windows": {
+    "runId": 46459386786,
+    "runNumber": 26,
+    "headSha": "07093cf1471284dcbbff6b8abb2913f535d301ea",
+    "jobId": 141992432651,
+    "jobName": "Gesher on Windows",
+    "conclusion": "success",
+    "artifactId": 15397544222,
+    "artifactZipSha256": "581d40ecc310c02456995987fcdbdaf310b689e3dd56f8756cb06629b6ce369e",
+    "artifactZipCrcValid": true,
+    "runtime": "Gesher 0.3.5 portable",
+    "runtimeSha256": "0ab17d231c5cbed946e76959893cf0f3964ef8901a971141c4bdfe58f488971e",
+    "productionVersionName": "1.0.7",
+    "productionVersionCode": 8,
+    "productionSha256": "dab531a181162d26fa23c1da1d4dcdcffb27832b4e2f106ec6f41084baecb4d4",
+    "installedProductionSha256": "dab531a181162d26fa23c1da1d4dcdcffb27832b4e2f106ec6f41084baecb4d4",
+    "productionSize": 906311,
+    "productionSignerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+    "upgrade": {
+      "previousVersion": "1.0.6",
+      "currentVersion": "1.0.7",
+      "previousSha256": "88c09f9863174ccadd70954b6cbe3b2152da2971b884c39c0961ff76aa1097b9",
+      "currentSha256": "dab531a181162d26fa23c1da1d4dcdcffb27832b4e2f106ec6f41084baecb4d4",
+      "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+      "preservedFiles": [
+        {
+          "path": "shared_prefs\\settings.xml",
+          "sha256": "0ce3a489569048198607dfc531ab31181ee28fe99d46658ecfec4e9db9e97ee4"
+        },
+        {
+          "path": "databases\\music-updater.db",
+          "sha256": "3802a937600a0b1fc083480b9d5314bee96411aaa9d302e34590e6757b566054"
+        },
+        {
+          "path": "databases\\music-updater.db-shm",
+          "sha256": "0983c021d78097d2a9149605c9d32c01bc962aaf4c19b69dc42cb0c7d0291325"
+        },
+        {
+          "path": "databases\\music-updater.db-wal",
+          "sha256": "f6ee6071826fb617db9f926f09db038d2986109709212b88fd7a2290722dffc2"
+        }
+      ],
+      "noUninstall": true
+    },
+    "checksCount": 33,
+    "checks": [
+      "downloaded_production_apk_matches_verified_hash_size_and_source_record",
+      "official_runtime_archive_hash_and_size",
+      "production_apk_local_copy_matches_verified_sha256",
+      "installed_production_apk_matches_the_exact_verified_bytes",
+      "signed_release_admitted_by_gesher_signature_verifier",
+      "production_apk_launches_and_draws_real_windows_window",
+      "production_webview_accepts_settings_navigation",
+      "production_resize_360px_owned_window_and_six_visible_navigation_targets_ready",
+      "production_theme_dark_360px_real_options_roles_selection_bounds_and_pixels",
+      "production_theme_light_360px_real_options_roles_selection_bounds_and_pixels",
+      "production_theme_dim_360px_real_options_roles_selection_bounds_and_pixels",
+      "production_theme_360px_keyboard_select_and_escape_cancellation",
+      "production_appearance_360px_packaged_fonts_quota_order_compact_width_rtl_and_home_library_split",
+      "production_search_360px_name_and_date_forms_six_navigation_targets_and_bounds",
+      "production_activity_journal_360px_distinct_duplicate_failure_and_filter_views",
+      "production_resize_800px_owned_window_and_six_visible_navigation_targets_ready",
+      "production_theme_dark_800px_real_options_roles_selection_bounds_and_pixels",
+      "production_theme_light_800px_real_options_roles_selection_bounds_and_pixels",
+      "production_theme_dim_800px_real_options_roles_selection_bounds_and_pixels",
+      "production_theme_800px_keyboard_select_and_escape_cancellation",
+      "production_appearance_800px_packaged_fonts_quota_order_compact_width_rtl_and_home_library_split",
+      "production_search_800px_name_and_date_forms_six_navigation_targets_and_bounds",
+      "production_activity_journal_800px_distinct_duplicate_failure_and_filter_views",
+      "production_webview_receives_gesher_platform_snapshot",
+      "production_folder_button_opens_real_windows_dialog",
+      "permanent_signed_release_updates_previous_release_without_uninstall_or_data_loss",
+      "updated_production_app_reads_the_previous_ui_selected_theme",
+      "real_windows_folder_dialog_cancel_preserves_destination",
+      "native_windows_tree_grant_save_collision_index_and_copy_cancel",
+      "actual_manual_scheduler_tls_progress_saved_wav_and_duplicate_prevention",
+      "runtime_committed_exact_persisted_read_write_tree_grant",
+      "persisted_tree_files_hashes_settings_and_database_after_runtime_restart",
+      "only_generated_fixture_files_removed_after_verification"
+    ],
+    "scope": "Pinned Gesher 0.3.5 verifies APK integrity and update signer continuity. Both clean installation and upgrade from the previous permanent-signed release are exercised without changing runtime verification policy.",
+    "storageScope": "Same-volume Windows folder; Gesher 0.3.0 previously rejected the cross-drive fixture before granting a tree URI.",
+    "limitation": "No standard Android instrumentation runner is supported by Gesher 0.3.5.",
+    "evidenceSummary": "windows/evidence/summary.json",
+    "decodedPassLog": "windows-pass-log.txt"
+  },
+  "distribution": {
+    "runId": 46459386786,
+    "runNumber": 26,
+    "headSha": "07093cf1471284dcbbff6b8abb2913f535d301ea",
+    "artifactId": 15398046671,
+    "artifactName": "Music-Updater-APK",
+    "artifactZipSha256": "618eb388b0abfd928897e79cb601c32b164e75f72348c8c016808f2398aa5bc9",
+    "artifactZipDigestMatchesGitHub": true,
+    "artifactZipCrcValid": true,
+    "files": [
+      "Music-Updater-1.0.7.apk",
+      "Music-Updater-1.0.7-verification.json"
+    ],
+    "apkSha256": "dab531a181162d26fa23c1da1d4dcdcffb27832b4e2f106ec6f41084baecb4d4",
+    "apkSize": 906311,
+    "matchesCommittedReleaseBytes": true,
+    "verificationReportMatchesApk": true,
+    "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+    "previousRelease": {
+      "apkSha256": "88c09f9863174ccadd70954b6cbe3b2152da2971b884c39c0961ff76aa1097b9",
+      "versionCode": 7,
+      "versionName": "1.0.6",
+      "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4"
+    }
+  },
+  "scope": "This run passed the build, release identity, actual Windows clean install and same-signer upgrade, and distribution integrity checks. It did not pass the complete Android runtime gates. The observed failures are retained; they are not converted into passing results by later code changes."
+}

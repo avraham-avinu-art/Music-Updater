@@ -13,6 +13,7 @@
     />
     <title>מעדכן music</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="calendar.css" />
     <script src="app.js" defer=""></script>
   </head>
   <body>
@@ -291,10 +292,72 @@
                   <p class="field-help">חיפוש לפי שם אינו מוגבל לטווח התאריכים של העדכון.</p>
                 </div>
                 <div id="search-date-fields" hidden="">
-                  <div class="date-range-fields">
-                    <div class="field"><label for="music-search-date-from">מתאריך</label><input type="date" id="music-search-date-from" /></div>
-                    <div class="field"><label for="music-search-date-to">עד תאריך</label><input type="date" id="music-search-date-to" /></div>
+                  <div class="calendar-range-toolbar">
+                    <div class="segmented calendar-mode" role="group" aria-label="לוח תאריכים לחיפוש">
+                      <button type="button" id="search-calendar-hebrew" class="selected" data-range-calendar="hebrew" data-calendar-scope="search" aria-pressed="true">עברי</button>
+                      <button type="button" id="search-calendar-gregorian" data-range-calendar="gregorian" data-calendar-scope="search" aria-pressed="false">לועזי</button>
+                    </div>
+                    <button type="button" id="search-current-hebrew-month" data-current-hebrew-month="search" class="text-button calendar-preset">מתחילת החודש העברי</button>
                   </div>
+                  <div class="date-range-fields calendar-range-grid">
+                    <div class="calendar-endpoint">
+                      <div class="field calendar-gregorian" id="music-search-date-from-gregorian" hidden="">
+                        <label for="music-search-date-from">מתאריך לועזי</label>
+                        <input type="date" id="music-search-date-from" />
+                      </div>
+                      <fieldset class="hebrew-date-field" id="music-search-date-from-hebrew">
+                        <legend>מתאריך עברי</legend>
+                        <div class="hebrew-date-parts">
+                          <div class="field calendar-day">
+                            <label id="music-search-date-from-hebrew-day-label" for="music-search-date-from-hebrew-day">יום</label>
+                            <div class="select-control" id="music-search-date-from-hebrew-day-control">
+                              <select id="music-search-date-from-hebrew-day" data-calendar-date="music-search-date-from" data-calendar-part="day"><option value="">יום</option></select>
+                            </div>
+                          </div>
+                          <div class="field calendar-month">
+                            <label id="music-search-date-from-hebrew-month-label" for="music-search-date-from-hebrew-month">חודש</label>
+                            <div class="select-control" id="music-search-date-from-hebrew-month-control">
+                              <select id="music-search-date-from-hebrew-month" data-calendar-date="music-search-date-from" data-calendar-part="month"><option value="">חודש</option></select>
+                            </div>
+                          </div>
+                          <div class="field calendar-year">
+                            <label for="music-search-date-from-hebrew-year">שנה</label>
+                            <input type="number" id="music-search-date-from-hebrew-year" data-calendar-date="music-search-date-from" data-calendar-part="year" min="5500" max="6200" step="1" inputmode="numeric" dir="rtl" />
+                          </div>
+                        </div>
+                      </fieldset>
+                      <p class="calendar-date-caption" id="music-search-date-from-caption" aria-live="polite"></p>
+                    </div>
+                    <div class="calendar-endpoint">
+                      <div class="field calendar-gregorian" id="music-search-date-to-gregorian" hidden="">
+                        <label for="music-search-date-to">עד תאריך לועזי</label>
+                        <input type="date" id="music-search-date-to" />
+                      </div>
+                      <fieldset class="hebrew-date-field" id="music-search-date-to-hebrew">
+                        <legend>עד תאריך עברי</legend>
+                        <div class="hebrew-date-parts">
+                          <div class="field calendar-day">
+                            <label id="music-search-date-to-hebrew-day-label" for="music-search-date-to-hebrew-day">יום</label>
+                            <div class="select-control" id="music-search-date-to-hebrew-day-control">
+                              <select id="music-search-date-to-hebrew-day" data-calendar-date="music-search-date-to" data-calendar-part="day"><option value="">יום</option></select>
+                            </div>
+                          </div>
+                          <div class="field calendar-month">
+                            <label id="music-search-date-to-hebrew-month-label" for="music-search-date-to-hebrew-month">חודש</label>
+                            <div class="select-control" id="music-search-date-to-hebrew-month-control">
+                              <select id="music-search-date-to-hebrew-month" data-calendar-date="music-search-date-to" data-calendar-part="month"><option value="">חודש</option></select>
+                            </div>
+                          </div>
+                          <div class="field calendar-year">
+                            <label for="music-search-date-to-hebrew-year">שנה</label>
+                            <input type="number" id="music-search-date-to-hebrew-year" data-calendar-date="music-search-date-to" data-calendar-part="year" min="5500" max="6200" step="1" inputmode="numeric" dir="rtl" />
+                          </div>
+                        </div>
+                      </fieldset>
+                      <p class="calendar-date-caption" id="music-search-date-to-caption" aria-live="polite"></p>
+                    </div>
+                  </div>
+                  <p class="calendar-error field-help input-error" id="search-calendar-error" role="alert" hidden=""></p>
                   <p class="field-help">הטווח הזה משמש רק לחיפוש ולא משנה את הגדרות העדכון. תאריך הסיום כלול.</p>
                   <p class="field-help">בשיר־בוט נכללים שירי חודשי הארכיון החופפים לטווח. בשאר המקורות נדרש תאריך; ב־Google Drive נבדק תאריך עדכון הקובץ.</p>
                 </div>
@@ -422,7 +485,10 @@
               <h2 id="activity-log-title">שירים שדולגו ככפולים</h2>
               <span class="counter-pill" id="activity-log-count">0 רשומות</span>
             </div>
-            <p class="field-help activity-log-intro" id="activity-log-intro">כאן מופיעים שירים שדולגו בעדכונים ובחיפוש ידני, בעקבות התאמה לקובץ שנמצא או להורדה קודמת. אפשר לבדוק את ההשוואה ולהוריד בכל זאת.</p>
+            <details class="activity-log-help">
+              <summary>על הרשומות והפעולות</summary>
+              <p class="field-help activity-log-intro" id="activity-log-intro">כאן מופיעים שירים שדולגו בעדכונים ובחיפוש ידני, בעקבות התאמה לקובץ שנמצא או להורדה קודמת. אפשר לבדוק את ההשוואה ולהוריד בכל זאת.</p>
+            </details>
             <div class="search-field">
               <svg aria-hidden="true"><use href="#i-search"></use></svg>
               <input type="search" id="activity-log-search" aria-label="חיפוש ביומן הפעילות" placeholder="חיפוש לפי שיר, אמן או קובץ" autocomplete="off" />
@@ -815,8 +881,7 @@
                 <details class="advanced-details background-updates-details">
                   <summary>מה נפתח ואיך לבדוק?<svg aria-hidden="true"><use href="#i-arrow"></use></svg></summary>
                   <p class="field-help">
-                    תיפתח רשימת ייעול הסוללה של Android. חפשו את ״מעדכן
-                    <bdi dir="ltr">music</bdi>״ ובדקו את ההגבלה שלה. אם יש מסנן,
+                    תיפתח רשימת ייעול הסוללה של Android. חפשו את ״<span class="brand-inline" dir="rtl"><span class="brand-hebrew">מעדכן</span><bdi class="brand-latin" dir="ltr">music</bdi></span>״ ובדקו את ההגבלה שלה. אם יש מסנן,
                     בחרו ״כל האפליקציות״. אם הרשימה לא זמינה, ייפתחו פרטי האפליקציה;
                     היכנסו שם לסעיף הסוללה, אם הוא קיים, ובדקו אם אפשר לאפשר פעילות
                     ברקע. שמות האפשרויות משתנים בין מכשירים, וגם אחרי שינוי
@@ -932,15 +997,75 @@
                     /><span>ימים</span>
                   </div>
                 </div>
-                <div id="date-range-fields" class="date-range-fields" hidden="">
-                  <div class="field">
-                    <label for="dateFrom">מתאריך</label
-                    ><input type="date" id="dateFrom" data-setting="dateFrom" />
+<input type="hidden" id="dateCalendar" data-setting="dateCalendar" value="hebrew" />
+                <div id="date-range-fields" class="calendar-range" hidden="">
+                  <div class="calendar-range-toolbar">
+                    <div class="segmented calendar-mode" role="group" aria-label="לוח תאריכים לעדכון">
+                      <button type="button" id="settings-calendar-hebrew" class="selected" data-range-calendar="hebrew" data-calendar-scope="settings" aria-pressed="true">עברי</button>
+                      <button type="button" id="settings-calendar-gregorian" data-range-calendar="gregorian" data-calendar-scope="settings" aria-pressed="false">לועזי</button>
+                    </div>
+                    <button type="button" id="settings-current-hebrew-month" data-current-hebrew-month="settings" class="text-button calendar-preset">מתחילת החודש העברי</button>
                   </div>
-                  <div class="field">
-                    <label for="dateTo">עד תאריך</label
-                    ><input type="date" id="dateTo" data-setting="dateTo" />
+                  <div class="date-range-fields calendar-range-grid">
+                    <div class="calendar-endpoint">
+                      <div class="field calendar-gregorian" id="dateFrom-gregorian" hidden="">
+                        <label for="dateFrom">מתאריך לועזי</label>
+                        <input type="date" id="dateFrom" data-setting="dateFrom" />
+                      </div>
+                      <fieldset class="hebrew-date-field" id="dateFrom-hebrew">
+                        <legend>מתאריך עברי</legend>
+                        <div class="hebrew-date-parts">
+                          <div class="field calendar-day">
+                            <label id="dateFrom-hebrew-day-label" for="dateFrom-hebrew-day">יום</label>
+                            <div class="select-control" id="dateFrom-hebrew-day-control">
+                              <select id="dateFrom-hebrew-day" data-calendar-date="dateFrom" data-calendar-part="day"><option value="">יום</option></select>
+                            </div>
+                          </div>
+                          <div class="field calendar-month">
+                            <label id="dateFrom-hebrew-month-label" for="dateFrom-hebrew-month">חודש</label>
+                            <div class="select-control" id="dateFrom-hebrew-month-control">
+                              <select id="dateFrom-hebrew-month" data-calendar-date="dateFrom" data-calendar-part="month"><option value="">חודש</option></select>
+                            </div>
+                          </div>
+                          <div class="field calendar-year">
+                            <label for="dateFrom-hebrew-year">שנה</label>
+                            <input type="number" id="dateFrom-hebrew-year" data-calendar-date="dateFrom" data-calendar-part="year" min="5500" max="6200" step="1" inputmode="numeric" dir="rtl" />
+                          </div>
+                        </div>
+                      </fieldset>
+                      <p class="calendar-date-caption" id="dateFrom-caption" aria-live="polite"></p>
+                    </div>
+                    <div class="calendar-endpoint">
+                      <div class="field calendar-gregorian" id="dateTo-gregorian" hidden="">
+                        <label for="dateTo">עד תאריך לועזי</label>
+                        <input type="date" id="dateTo" data-setting="dateTo" />
+                      </div>
+                      <fieldset class="hebrew-date-field" id="dateTo-hebrew">
+                        <legend>עד תאריך עברי</legend>
+                        <div class="hebrew-date-parts">
+                          <div class="field calendar-day">
+                            <label id="dateTo-hebrew-day-label" for="dateTo-hebrew-day">יום</label>
+                            <div class="select-control" id="dateTo-hebrew-day-control">
+                              <select id="dateTo-hebrew-day" data-calendar-date="dateTo" data-calendar-part="day"><option value="">יום</option></select>
+                            </div>
+                          </div>
+                          <div class="field calendar-month">
+                            <label id="dateTo-hebrew-month-label" for="dateTo-hebrew-month">חודש</label>
+                            <div class="select-control" id="dateTo-hebrew-month-control">
+                              <select id="dateTo-hebrew-month" data-calendar-date="dateTo" data-calendar-part="month"><option value="">חודש</option></select>
+                            </div>
+                          </div>
+                          <div class="field calendar-year">
+                            <label for="dateTo-hebrew-year">שנה</label>
+                            <input type="number" id="dateTo-hebrew-year" data-calendar-date="dateTo" data-calendar-part="year" min="5500" max="6200" step="1" inputmode="numeric" dir="rtl" />
+                          </div>
+                        </div>
+                      </fieldset>
+                      <p class="calendar-date-caption" id="dateTo-caption" aria-live="polite"></p>
+                    </div>
                   </div>
+                  <p class="calendar-error field-help input-error" id="settings-calendar-error" role="alert" hidden=""></p>
+                  <p class="field-help">אפשר לבחור טווח לפי הלוח העברי או הלועזי. מעבר בין הלוחות שומר על אותם תאריכים. תאריך הסיום כלול.</p>
                 </div>
                 <div class="setting-divider"></div>
                 <label class="setting-row"
@@ -1092,7 +1217,7 @@
           <footer class="app-footer">
             <img class="app-logo" src="brand-logo.png" alt="" aria-hidden="true" width="42" height="42" />
             <span class="footer-wordmark" dir="rtl"><span class="brand-hebrew">מעדכן</span><bdi class="brand-latin" dir="ltr">music</bdi></span>
-            <span class="app-version">גרסה 1.0.7</span>
+            <span class="app-version">גרסה 1.0.8</span>
           </footer>
         </section>
       </main>

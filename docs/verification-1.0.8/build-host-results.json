@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-30",
+  "sourceFingerprint": {
+    "algorithm": "sha256-path-nul-sha256-v1",
+    "sha256": "8822c7b9623212e71025d6ce70552c8389786de12fcc378c9bb5b3b12961b9fe",
+    "fileCount": 83
+  },
+  "jvm": {
+    "tests": 316,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 26
+  },
+  "ui": {
+    "passed": 70,
+    "failed": 0
+  },
+  "releaseGuards": {
+    "passed": 12,
+    "failed": 0
+  },
+  "gradleTasks": [
+    "testDebugUnitTest",
+    "lintDebug",
+    "lintRelease",
+    "assembleRelease",
+    "assembleDebugAndroidTest",
+    "assembleCompatibility"
+  ],
+  "gradleResult": "PASS",
+  "officialGesherVerifier": {
+    "verified": true,
+    "selectedScheme": "v3",
+    "signers": 1,
+    "errors": [],
+    "warnings": [],
+    "sourceAndLibraryIdentity": "../verification-1.0.7/signature-audit.json",
+    "rawOutput": "verified=true v1=false v2=false v3=true\nerrors=[]\nwarnings=[]\nsigners=1",
+    "schemeSelectionScope": "The official verifier chooses v3 on its checked platform. Independent apksigner checks verify v1, v2 and v3 in releases/1.0.8/verification.json."
+  },
+  "nativeRuntimeStatus": "Pending CI"
+}

@@ -32,6 +32,47 @@ public final class AppSettingsTest {
         assertThrows(IllegalArgumentException.class, invalid::validate);
     }
 
+    @Test public void calendarPresentationPersistsWithoutChangingTheSavedUpdateRange() throws Exception {
+        AppSettings before = new AppSettings();
+        before.dateMode = "range"; before.dateFrom = "2010-01-02"; before.dateTo = "2010-03-04";
+        before.lookbackDays = 61; before.includeUndated = true;
+        assertEquals("hebrew", before.dateCalendar);
+        for (String calendar : new String[]{"hebrew", "gregorian"}) {
+            AppSettings changed = copy(before);
+            changed.apply(new JSONObject().put("dateCalendar", calendar)); changed.validate();
+            AppSettings restored = AppSettings.fromPersistedJson(changed.toJson()); restored.validate();
+            assertEquals(calendar, restored.dateCalendar);
+            assertEquals(before.dateFrom, restored.dateFrom); assertEquals(before.dateTo, restored.dateTo);
+            assertEquals(before.earliestDate(), restored.earliestDate()); assertEquals(before.latestDate(), restored.latestDate());
+            assertEquals(61, restored.lookbackDays); assertTrue(restored.includeUndated);
+            assertTrue("Changing the displayed calendar must not restart an update", restored.sameUpdateConfiguration(before));
+        }
+    }
+
+    @Test public void oldSettingsGainHebrewPresentationWithoutReplacingTheirHistoricalDates() throws Exception {
+        JSONObject stored = new JSONObject().put("dateMode", "range").put("dateFrom", "1990-05-01").put("dateTo", "1990-05-31")
+                .put("lookbackDays", 17).put("includeUndated", true).put("dailyLimitMb", 777).put("theme", "dim");
+        AppSettings upgraded = AppSettings.fromPersistedJson(stored); upgraded.validate();
+        assertEquals("hebrew", upgraded.dateCalendar);
+        assertEquals("range", upgraded.dateMode); assertEquals("1990-05-01", upgraded.dateFrom); assertEquals("1990-05-31", upgraded.dateTo);
+        assertEquals(17, upgraded.lookbackDays); assertTrue(upgraded.includeUndated);
+        assertEquals(777, upgraded.dailyLimitMb); assertEquals("dim", upgraded.theme);
+        assertFalse(stored.has("dateCalendar"));
+    }
+
+    @Test public void invalidCalendarInputIsRejectedAndStoredRepairChangesOnlyThePresentation() throws Exception {
+        AppSettings invalid = new AppSettings(); invalid.dateCalendar = "unsupported";
+        assertThrows(IllegalArgumentException.class, invalid::validate);
+        for (Object value : new Object[]{JSONObject.NULL, true, 5787})
+            assertThrows(IllegalArgumentException.class, () -> new AppSettings().apply(new JSONObject().put("dateCalendar", value)));
+        JSONObject stored = new JSONObject().put("dateCalendar", "unsupported").put("dateMode", "range")
+                .put("dateFrom", "2015-06-01").put("dateTo", "2015-06-30").put("wifiOnly", true);
+        AppSettings repaired = AppSettings.fromPersistedJson(stored); repaired.validate();
+        assertEquals("hebrew", repaired.dateCalendar); assertEquals("2015-06-01", repaired.dateFrom);
+        assertEquals("2015-06-30", repaired.dateTo); assertTrue(repaired.wifiOnly);
+        assertEquals("unsupported", stored.getString("dateCalendar"));
+    }
+
     @Test public void everyOperationalChangeRequiresANewConfiguration() throws Exception {
         AppSettings before = new AppSettings();
         JSONObject changes = new JSONObject().put("autoEnabled", true).put("wifiOnly", true)

@@ -454,6 +454,26 @@ The new **מיוזיק שמיל** provider reads the public server-embedded cata
 
 The signed artifact is `releases/1.0.7/Music-Updater-1.0.7.apk`, **906,311 bytes**, SHA-256 `dab531a181162d26fa23c1da1d4dcdcffb27832b4e2f106ec6f41084baecb4d4`, version code **8**. The production-source fingerprint is `c27f7d238942464b237350afd8a09b393a2f55ef1b326b379ddd7a8e773affb5` over 77 files. Its permanent certificate remains `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4`; v1, v2 and v3 verify, and the APK is not debuggable. The verified upgrade predecessor is the final 1.0.6 release.
 
-The [signature audit](verification-1.0.7/signature-audit.json) records the published release identities, unchanged official Gesher verifier and pinned apksig library, and public installer error branches. The exact official verifier accepted the new APK with one signer and no errors or warnings. Clean-install and upgrade results are recorded separately when those runtime gates finish.
+The [signature audit](verification-1.0.7/signature-audit.json) records the published release identities, unchanged official Gesher verifier and pinned apksig library, and public installer error branches. The exact official verifier accepted the new APK with one signer and no errors or warnings.
+
+[Run 46459386786](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46459386786), source `07093cf1471284dcbbff6b8abb2913f535d301ea`, passed its build and Windows gates. All 33 Windows assertions passed on Gesher 0.3.5, including installation of the exact release and upgrade from the final 1.0.6 without uninstalling, preserving settings and database bytes. The downloaded distribution ZIP passed CRC and digest checks, and its APK matched the committed 906,311-byte release exactly.
+
+That run **did not pass the complete Android gates**. API 30 completed all 16 policy/migration cases, including the new Music Shmil case, then stopped because the harness still expected 15. API 35 passed six of ten update tests but failed three focused-WebView capture assertions and one native-dialog accessibility observation. The log recorded creation of that dialog. The next revision corrects the strict policy count and connects the accessibility observer before launch, with bounded focus readiness and failure diagnostics; those changes do not retroactively make this run pass. See the [recorded results](verification-1.0.7/ci-results.json).
 
 The permanent signing identity and verification policy are unchanged. A successful artifact-verification result describes the tested bytes and verifier; it is not a diagnosis of an arbitrary device installation.
+
+## Version 1.0.8 — Hebrew date ranges, branding and compact journal
+
+Hebrew calendar controls now use strict Android ICU conversion in both update settings and Search. ISO dates remain the canonical filter bounds. The default new date search runs from the current Hebrew month's first day through local today; native snapshots refresh untouched defaults and preserve edited or submitted criteria. Seven focused UI cases cover the Hebrew default, month rollover, blank-date recovery, calendar round trips, leap/common Adar, short-month adjustment, incomplete draft blocking and independent settings. Six new real-ICU instrumentation cases cover canonical dates, actual month lengths, invalid input, locale/timezone behavior, year bounds and adjacent month/year boundaries; their runtime result is recorded after CI.
+
+The Hebrew brand word now shares its color and visual treatment with the existing music word. The approved original bitmap files remain byte-identical. New Android launcher exports retain the complete tile within the adaptive safe circle; [icon geometry](verification-1.0.8/icon-export-report.json) is analytical evidence, not a runtime launcher screenshot. Journal rows start compact and expose full details/actions through their summary. State tests verify expansion preservation, category isolation and keyboard-focus restoration. The native duplicate-journal journey now captures both collapsed and expanded rows and verifies that expansion starts no download.
+
+### Executed build-host checks and artifact
+
+- **316 JVM tests**, **70 UI-state checks** and **12 release guards** passed with zero failures; debug/release lint and release, instrumentation and compatibility assembly succeeded.
+- The final APK is **1.0.8**, version code **9**, **880,299 bytes**, SHA-256 `b37339e83ab7469e98da95d27649dd1d06ac213fde2f8dcd7fea8431a22ba6f5`.
+- Its production fingerprint is `8822c7b9623212e71025d6ce70552c8389786de12fcc378c9bb5b3b12961b9fe` over 83 files. Production inputs remained unchanged during the build.
+- It is non-debuggable and retains the permanent certificate `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4`, with verified v1/v2/v3 signatures and the final 1.0.7 predecessor. The exact official Gesher verifier accepted it with one signer and no errors/warnings.
+- The native WebView asset allowlist explicitly includes the new packaged calendar stylesheet. No broader asset or network permission was added.
+
+See [build-host results](verification-1.0.8/build-host-results.json) and [release verification](../releases/1.0.8/verification.json). API 30, API 35 and exact production Windows runtime results remain pending this revision's CI. Local compilation and Node tests do not establish those runtime outcomes.

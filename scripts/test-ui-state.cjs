@@ -46,6 +46,7 @@ function application(queryReply, options = {}) {
       this.listeners = new Map(); this.children = new Map(); this.childNodes = [];
       this.type = attrs.type || ""; this.min = attrs.min || ""; this.max = attrs.max || "";
       this.value = attrs.value || ""; this.checked = Object.hasOwn(attrs, "checked"); this.disabled = Object.hasOwn(attrs, "disabled"); this.hidden = Object.hasOwn(attrs, "hidden");
+      this.open = Object.hasOwn(attrs, "open");
       this.textContent = ""; this.innerHTML = ""; this.style = {};
       this.scrollTop = 0;
       for (const [key, value] of Object.entries(attrs)) {
@@ -74,8 +75,8 @@ function application(queryReply, options = {}) {
       while (this.firstChild) this.removeChild(this.firstChild);
       // Only interactive nodes emitted by the shipped row renderer are needed.
       // This remains a state/event fixture, with no claim to browser layout.
-      for (const tag of this._html.matchAll(/<(input|button)\b([^<>]*?)>/g)) {
-        if (!/data-(?:catalog-select|search-select|song-action|log-event)=/.test(tag[2])) continue;
+      for (const tag of this._html.matchAll(/<(input|button|details|summary)\b([^<>]*?)>/g)) {
+        if (!/data-(?:catalog-select|search-select|song-action|log-event|log-row|log-toggle)=/.test(tag[2])) continue;
         this.appendChild(new Element(tag[1], attributes(tag[2])));
       }
     }
@@ -194,6 +195,11 @@ function application(queryReply, options = {}) {
       },
     },
   };
+  if (options.calendar) {
+    window.Native.calendarDate = iso => JSON.stringify(options.calendar.calendarDate(iso));
+    window.Native.resolveHebrewDate = (year, month, day) => JSON.stringify(options.calendar.resolveHebrewDate(year, month, day));
+    snapshot.calendarDefaults = copy(options.calendar.defaults);
+  }
   function FixtureRegExp(pattern, flags) {
     if (options.legacyRegex && /\\p\{/.test(pattern)) throw new SyntaxError("Unicode property classes unavailable in this fixture");
     return new RegExp(pattern, flags);
@@ -218,6 +224,7 @@ function application(queryReply, options = {}) {
     key(id, key, details = {}) { return document.getElementById(id).dispatch("keydown", {key, ...details}); },
     pointer(id, type = "pointerdown") { document.getElementById(id).dispatch(type); },
     focusedId: () => document.activeElement && document.activeElement.id,
+    focusedLogToggle: () => document.activeElement && document.activeElement.dataset.logToggle,
     back: () => window.onNativeBack(),
     resize(width, height) {
       window.innerWidth = width; window.innerHeight = height;
@@ -581,11 +588,26 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
   ]) {
     assert.equal(createHash("sha256").update(fs.readFileSync(filename)).digest("hex"), expected);
   }
-  for (const name of ["drawable/ic_launcher.xml", "drawable/launcher_foreground.xml", "mipmap-anydpi/ic_launcher.xml"]) {
+  for (const name of ["drawable/ic_launcher.xml"]) {
     const drawable = fs.readFileSync(path.join(resources, name), "utf8");
     assert.match(drawable, /<bitmap\b[^>]*android:src="@drawable\/brand_icon"/);
     assert.doesNotMatch(drawable, /<vector\b|https?:\/\/(?!schemas\.android\.com)/);
   }
+  // Raster fallbacks cover old launchers; the adaptive layer uses a padded
+  // export of the same artwork so platform masks do not crop its rounded tile.
+  const foreground = fs.readFileSync(path.join(resources, "drawable-nodpi/launcher_foreground.png"));
+  assert.equal(foreground.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  assert.deepEqual([foreground.readUInt32BE(16), foreground.readUInt32BE(20)], [512, 512]);
+  assert.equal(fs.existsSync(path.join(resources, "drawable/launcher_foreground.xml")), false);
+  assert.equal(fs.existsSync(path.join(resources, "mipmap-anydpi/ic_launcher.xml")), false);
+  for (const [density, size] of [["mdpi", 48], ["hdpi", 72], ["xhdpi", 96], ["xxhdpi", 144], ["xxxhdpi", 192]]) {
+    const png = fs.readFileSync(path.join(resources, "mipmap-" + density, "ic_launcher.png"));
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size]);
+  }
+  const adaptive = fs.readFileSync(path.join(resources, "mipmap-anydpi-v26/ic_launcher.xml"), "utf8");
+  assert.match(adaptive, /<foreground android:drawable="@drawable\/launcher_foreground"/);
+  assert.match(adaptive, /<background android:drawable="@drawable\/launcher_background"/);
   assert.match(fs.readFileSync(path.join(resources, "drawable/launcher_background.xml"), "utf8"), /android:color="#050925"/);
   assert.equal(fs.existsSync(path.join(resources, "mipmap-anydpi-v33/ic_launcher.xml")), false);
   const activity = fs.readFileSync(path.join(assets, "../java/com/musicupdater/app/MainActivity.java"), "utf8");
@@ -1117,6 +1139,143 @@ test("name search starts only on submit and displays scoped source failures with
   assert.equal(app.commands.some(command => command.action === "sync" || command.action === "downloadSelected"), false);
 });
 
+// Fixed bridge replies exercise UI coordination; actual Hebrew calendar arithmetic is tested on Android ICU.
+function calendarBridgeFixture() {
+  const names = ["תשרי", "חשוון", "כסלו", "טבת", "שבט", "אדר א", "אדר ב", "ניסן", "אייר", "סיוון", "תמוז", "אב", "אלול"];
+  const spans = [
+    [5787, 1, "2026-10-12", 30], [5787, 2, "2026-11-11", 30], [5787, 3, "2026-12-11", 29],
+    [5787, 5, "2027-02-08", 30], [5787, 6, "2027-03-10", 29], [5786, 6, "2026-02-18", 29],
+  ];
+  function months(year) {
+    return names.map((label, value) => ({value, label: year === 5786 && value === 6 ? "אדר" : label,
+      days: spans.find(row => row[0] === year && row[1] === value)?.[3] || (value % 2 ? 29 : 30)}))
+      .filter(item => year !== 5786 || item.value !== 5);
+  }
+  function resolve(year, month, day) {
+    const result = {ok: false, minYear: 5500, maxYear: 6200};
+    if (year < 5500 || year > 6200) return {...result, error: "שנה לא תקינה"};
+    Object.assign(result, {year, yearLabel: year === 5787 ? "תשפ״ז" : "תשפ״ו", months: months(year)});
+    const current = result.months.find(item => item.value === month);
+    if (!current) return {...result, error: "החודש אינו קיים בשנה הזאת"};
+    Object.assign(result, {month, monthLength: current.days});
+    if (!Number.isInteger(day) || day < 1 || day > current.days) return {...result, error: "יום לא תקין לחודש שנבחר"};
+    const span = spans.find(row => row[0] === year && row[1] === month);
+    if (!span) return {...result, error: "תאריך מחוץ לנתוני הבדיקה"};
+    const iso = new Date(Date.parse(span[2] + "T12:00:00Z") + (day - 1) * 86400000).toISOString().slice(0, 10);
+    return {...result, ok: true, iso, day, monthLabel: current.label, label: day + " " + current.label + " " + result.yearLabel};
+  }
+  function describe(iso) {
+    for (const span of spans) {
+      const day = Math.round((Date.parse(iso + "T12:00:00Z") - Date.parse(span[2] + "T12:00:00Z")) / 86400000) + 1;
+      if (day >= 1 && day <= span[3]) return resolve(span[0], span[1], day);
+    }
+    return {ok: false, error: "תאריך מחוץ לנתוני הבדיקה"};
+  }
+  return {calendarDate: describe, resolveHebrewDate: resolve,
+    defaults: {ok: true, defaultCalendar: "hebrew", today: "2026-11-30", hebrewMonthStart: "2026-11-11", todayInfo: describe("2026-11-30")}};
+}
+
+test("Hebrew is the default date-search calendar and its initial range starts at the native current Hebrew month", () => {
+  const app = application(null, {calendar: calendarBridgeFixture()});
+  app.publish({settings: {dateMode: "range", dateFrom: "2026-10-12", dateTo: "2026-10-20", treeUri: "content://fixture/music"},
+    searchInfo: searchInfo({mode: "dates", query: "", dateFrom: "2026-10-12", dateTo: "2026-10-20", requestKey: "previous-date-result"})});
+  app.navigate("search"); app.songMode("dates");
+  assert.equal(app.element("search-calendar-hebrew").getAttribute("aria-pressed"), "true");
+  assert.equal(app.element("music-search-date-from-hebrew").hidden, false);
+  assert.equal(app.element("music-search-date-from-gregorian").hidden, true);
+  assert.equal(app.element("music-search-date-from").value, "2026-11-11");
+  assert.equal(app.element("music-search-date-to").value, "2026-11-30");
+  assert.equal(app.element("music-search-date-from-hebrew-day").value, "1");
+  assert.equal(app.element("dateFrom").value, "2026-10-12", "Saved update range must be independent of the search default");
+  app.submitSearch("");
+  assert.deepEqual(batchCommands(app, "searchSongs")[0].payload, {mode: "dates", dateFrom: "2026-11-11", dateTo: "2026-11-30"});
+  assert.equal(batchCommands(app, "saveSettings").length, 0);
+});
+
+test("untouched date-search defaults follow a native day or Hebrew-month change before the first search", () => {
+  const app = application(null, {calendar: calendarBridgeFixture()});
+  app.publish({calendarDefaults: {...calendarBridgeFixture().defaults, today: "2026-12-11", hebrewMonthStart: "2026-12-11"}});
+  app.navigate("search"); app.songMode("dates");
+  assert.equal(app.element("music-search-date-from").value, "2026-12-11");
+  assert.equal(app.element("music-search-date-to").value, "2026-12-11");
+  assert.equal(app.element("music-search-date-from-hebrew-month").value, "3");
+  app.submitSearch("");
+  app.publish({calendarDefaults: {...calendarBridgeFixture().defaults, today: "2026-12-12", hebrewMonthStart: "2026-12-11"}});
+  assert.equal(app.element("music-search-date-to").value, "2026-12-11", "An explicitly submitted range must remain stable");
+});
+
+test("an empty Gregorian endpoint remains visibly empty and invalid when switching to Hebrew, and can be completed there", () => {
+  const app = application(null, {calendar: calendarBridgeFixture()}); app.navigate("search"); app.songMode("dates");
+  app.click("search-calendar-gregorian"); app.edit("music-search-date-from", ""); app.click("search-calendar-hebrew");
+  assert.equal(app.element("music-search-date-from-hebrew-year").value, "");
+  assert.equal(app.element("music-search-date-from-hebrew-day").value, "");
+  assert.equal(app.element("search-calendar-error").hidden, false);
+  app.submitSearch(""); assert.equal(batchCommands(app, "searchSongs").length, 0);
+  assert.equal(app.focusedId(), "music-search-date-from-hebrew-year");
+  app.edit("music-search-date-from-hebrew-year", "5787");
+  app.edit("music-search-date-from-hebrew-month", "2", "change");
+  app.edit("music-search-date-from-hebrew-day", "5", "change"); app.submitSearch("");
+  assert.deepEqual(batchCommands(app, "searchSongs")[0].payload, {mode: "dates", dateFrom: "2026-11-15", dateTo: "2026-11-30"});
+});
+
+test("calendar switching preserves exact bounds and Gregorian edits round-trip to Hebrew controls", () => {
+  const app = application(null, {calendar: calendarBridgeFixture()}); app.navigate("search"); app.songMode("dates");
+  app.click("search-calendar-gregorian");
+  assert.equal(app.element("music-search-date-from-gregorian").hidden, false);
+  assert.equal(app.element("music-search-date-from").value, "2026-11-11");
+  app.edit("music-search-date-from", "2026-11-15"); app.edit("music-search-date-to", "2026-11-20");
+  app.click("search-calendar-hebrew");
+  assert.equal(app.element("music-search-date-from-hebrew-day").value, "5");
+  assert.equal(app.element("music-search-date-to-hebrew-day").value, "10");
+  assert.equal(app.element("music-search-date-from-hebrew-month").value, "2");
+  app.publish({calendarDefaults: {...calendarBridgeFixture().defaults, today: "2026-12-11", hebrewMonthStart: "2026-12-11"}});
+  assert.equal(app.element("music-search-date-from").value, "2026-11-15", "A new snapshot must not overwrite an edited search");
+  app.submitSearch("");
+  assert.deepEqual(batchCommands(app, "searchSongs")[0].payload, {mode: "dates", dateFrom: "2026-11-15", dateTo: "2026-11-20"});
+});
+
+test("Hebrew month changes constrain days and an explicit common-year change maps Adar I to the actual Adar", () => {
+  const app = application(null, {calendar: calendarBridgeFixture()}); app.navigate("search"); app.songMode("dates");
+  const id = "music-search-date-from";
+  app.edit(id + "-hebrew-month", "5", "change"); app.edit(id + "-hebrew-day", "30", "change");
+  assert.equal(app.element(id).value, "2027-03-09");
+  app.edit(id + "-hebrew-month", "6", "change");
+  assert.equal(app.element(id + "-hebrew-day").value, "29");
+  assert.equal(app.element(id).value, "2027-04-07");
+  assert.equal(app.element(id + "-hebrew-day-menu").childNodes.length, 29);
+  app.edit(id + "-hebrew-month", "5", "change"); app.edit(id + "-hebrew-year", "5786");
+  assert.equal(app.element(id + "-hebrew-month").value, "6");
+  assert.equal(app.element(id).value, "2026-03-18");
+  assert.equal(app.element(id + "-hebrew-month-menu").childNodes.length, 12);
+  assert.match(app.element("toast").querySelector("span").textContent, /התאריך הותאם/);
+});
+
+test("an unfinished Hebrew endpoint blocks dispatch and survives edits to the other endpoint", () => {
+  const app = application(null, {calendar: calendarBridgeFixture()}); app.navigate("search"); app.songMode("dates");
+  app.edit("music-search-date-from-hebrew-year", "57");
+  app.edit("music-search-date-to-hebrew-day", "21", "change");
+  assert.equal(app.element("music-search-date-from-hebrew-year").value, "57");
+  app.submitSearch(""); assert.equal(batchCommands(app, "searchSongs").length, 0);
+  assert.equal(app.element("search-calendar-error").hidden, false);
+  assert.equal(app.focusedId(), "music-search-date-from-hebrew-year");
+  app.edit("music-search-date-from-hebrew-year", "5787"); app.submitSearch("");
+  assert.deepEqual(batchCommands(app, "searchSongs")[0].payload, {mode: "dates", dateFrom: "2026-11-11", dateTo: "2026-12-01"});
+});
+
+test("update date controls save the chosen calendar and current-month preset without coupling search or changing ISO on a calendar switch", () => {
+  const app = application(null, {calendar: calendarBridgeFixture()});
+  app.navigate("settings"); app.dateMode("range"); app.click("settings-current-hebrew-month");
+  assert.equal(app.element("dateFrom").value, "2026-11-11");
+  assert.equal(app.element("dateTo").value, "2026-11-30");
+  app.click("settings-calendar-gregorian"); app.click("save-settings");
+  const saved = app.savedPayload();
+  assert.equal(saved.dateCalendar, "gregorian"); assert.equal(saved.dateMode, "range");
+  assert.equal(saved.dateFrom, "2026-11-11"); assert.equal(saved.dateTo, "2026-11-30");
+  assert.equal(app.element("search-calendar-hebrew").getAttribute("aria-pressed"), "true");
+  app.publish({settings: saved}); app.click("settings-calendar-hebrew"); app.edit("dateFrom-hebrew-year", ""); app.click("save-settings");
+  assert.equal(batchCommands(app, "saveSettings").length, 1, "Invalid Hebrew draft must not save its prior canonical date silently");
+});
+
 test("date search uses independent inclusive bounds and never saves or changes automatic-update settings", () => {
   const app = application();
   app.publish({settings: {dateMode: "range", dateFrom: "2026-11-01", dateTo: "2026-11-30", treeUri: "content://fixture/music"}});
@@ -1201,6 +1360,45 @@ function duplicateEntry(eventId, extra = {}) {
     existing: {name: "Original-file.mp3", title: "Original title", artist: "Existing artist", album: "Existing album", displayPath: "/Music/11-2026/Original-file.mp3"}, ...extra};
 }
 function logInfo(total, extra = {}) { return {query: "", total, returned: total, truncated: false, limit: 500, ...extra}; }
+
+test("compact journal details keep their expansion and keyboard focus across native updates", () => {
+  const app = application(), row = duplicateEntry(17, {title: "A song with a full comparison"});
+  app.publish({duplicateLog: [row], duplicateLogInfo: logInfo(1)}); app.openActivityLog();
+  const list = app.element("activity-log-list");
+  const rowSelector = '[data-log-row="duplicates:17"]', toggleSelector = '[data-log-toggle="duplicates:17"]';
+  assert.equal(list.querySelector(rowSelector).tagName, "details");
+  assert.equal(list.querySelector(rowSelector).open, false, "Journal entries start compact");
+  assert.match(list.innerHTML, /פרטים ופעולות/);
+  assert.match(list.innerHTML, /Original-file\.mp3/); assert.match(list.innerHTML, /\/Music\/11-2026/);
+  assert.equal(app.element("activity-log-count").textContent, "1 רשומה");
+  list.querySelector(rowSelector).open = true;
+  list.querySelector(toggleSelector).focus();
+  app.publish({duplicateLog: [{...row, reason: "Updated native comparison"}]});
+  assert.equal(list.querySelector(rowSelector).open, true);
+  assert.equal(app.focusedLogToggle(), "duplicates:17");
+  assert.match(list.innerHTML, /Updated native comparison/);
+  list.querySelector('[data-log-event="17"]').focus();
+  app.publish({duplicateLog: [{...row, resolution: "downloaded", retryAvailable: false}]});
+  assert.equal(list.querySelector(rowSelector).open, true);
+  assert.equal(app.focusedLogToggle(), "duplicates:17", "Completing an action returns focus to its retained row");
+  assert.doesNotMatch(list.innerHTML, /data-log-event="17"/);
+  assert.match(list.innerHTML, /הורד בכל זאת/);
+});
+
+test("expanding a journal row cannot expand a different category with the same event ID", () => {
+  const app = application();
+  app.publish({duplicateLog: [duplicateEntry(9)], duplicateLogInfo: logInfo(1), failureLog: [
+    {...selectable("failed-9"), eventId: 9, createdAt: Date.now(), attempts: 3, resolution: "failed", retryAvailable: true},
+  ], failureLogInfo: logInfo(1)});
+  app.openActivityLog();
+  app.element("activity-log-list").querySelector('[data-log-row="duplicates:9"]').open = true;
+  app.click("activity-failures-tab");
+  assert.equal(app.element("activity-log-list").querySelector('[data-log-row="failures:9"]').open, false);
+  assert.match(app.element("activity-log-list").innerHTML, /נעצר אחרי 3 ניסיונות/);
+  app.logAction(9, "failure");
+  assert.deepEqual(app.commands.at(-1), {action: "retryFailure", payload: {eventId: 9}});
+});
+
 function review(token = "review-a", extra = {}) {
   return {token, song: selectable("requested", {title: "Requested title", artist: "Requested artist", album: "Requested album"}),
     existing: {name: "existing.mp3", title: "Existing title", artist: "Existing artist", album: "Existing album", displayPath: "/Music/existing.mp3"},

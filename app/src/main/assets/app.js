@@ -11,6 +11,7 @@
     dailyLimitMb: 500,
     lookbackDays: 30,
     dateMode: "recent",
+    dateCalendar: "hebrew",
     dateFrom: "",
     dateTo: "",
     includeUndated: false,
@@ -70,6 +71,14 @@
     search: {items: new Map(), rows: [], pending: false, timer: 0},
   };
   let songMode = "name", musicSearchRequest = null, musicSearchLimit = 40, dateSearchSeeded = false;
+  let dateSearchEdited = false, dateSearchDefaultKey = "";
+  let searchCalendar = "hebrew";
+  const calendarEndpoints = {
+    settings: ["dateFrom", "dateTo"],
+    search: ["music-search-date-from", "music-search-date-to"],
+  };
+  const calendarDrafts = {}, calendarInfoCache = new Map();
+  const hebrewDays = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ז׳", "ח׳", "ט׳", "י׳", "י״א", "י״ב", "י״ג", "י״ד", "ט״ו", "ט״ז", "י״ז", "י״ח", "י״ט", "כ׳", "כ״א", "כ״ב", "כ״ג", "כ״ד", "כ״ה", "כ״ו", "כ״ז", "כ״ח", "כ״ט", "ל׳"];
   const completionSequences = new Map(), legacyCompletions = new Set();
   let reviewToken = "", reviewPending = false, reviewStopping = false;
   let reviewReturnFocus = null, reviewBodyOverflow = "", lastReviewSignature = "", lastActivitySignature = "";
@@ -740,7 +749,7 @@
     }
     if (info.rangeStart && info.rangeEnd) {
       range.textContent =
-        "טווח העדכון השמור: " + dateLabel(info.rangeStart) + " עד " + dateLabel(info.rangeEnd) + "." +
+        "טווח העדכון השמור: " + rangeDateLabel(info.rangeStart, state.settings.dateCalendar) + " עד " + rangeDateLabel(info.rangeEnd, state.settings.dateCalendar) + "." +
         (Number(info.wordFilteredCount) > 0 ? " " + songCount(info.wordFilteredCount) +
           (Number(info.wordFilteredCount) === 1 ? " סונן" : " סוננו") + " לפי המילים שהוגדרו." : "");
     } else range.textContent = "העדכונים יפעלו לפי טווח התאריכים שנשמר בהגדרות.";
@@ -781,10 +790,167 @@
   function localDateValue(date) {
     return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
   }
+  function calendarAvailable() {
+    return window.Native && typeof window.Native.calendarDate === "function" && typeof window.Native.resolveHebrewDate === "function";
+  }
+  function calendarCall(method, values) {
+    try {
+      const reply = method === "calendarDate" ? window.Native.calendarDate(values[0])
+        : window.Native.resolveHebrewDate(values[0], values[1], values[2]);
+      const result = JSON.parse(reply);
+      return result && typeof result === "object" ? result : {ok: false};
+    } catch (_) { return {ok: false, error: "לא ניתן להמיר את התאריך כרגע. נסו שוב."}; }
+  }
+  function calendarInfo(iso) {
+    if (!iso || !calendarAvailable()) return null;
+    if (calendarInfoCache.has(iso)) return calendarInfoCache.get(iso);
+    const info = calendarCall("calendarDate", [iso]);
+    if (info.ok) {
+      if (calendarInfoCache.size >= 200) calendarInfoCache.delete(calendarInfoCache.keys().next().value);
+      calendarInfoCache.set(iso, info);
+    }
+    return info;
+  }
+  function currentCalendarDefaults() {
+    const values = state.calendarDefaults;
+    if (values && values.today && values.hebrewMonthStart) return values;
+    if (!calendarAvailable()) return null;
+    const today = localDateValue(new Date()), info = calendarInfo(today);
+    if (!info || !info.ok) return null;
+    const first = calendarCall("resolveHebrewDate", [info.year, info.month, 1]);
+    return first.ok ? {today, hebrewMonthStart: first.iso, todayInfo: info} : null;
+  }
+  function rangeCalendar(scope) {
+    return scope === "settings" ? ($("dateCalendar").value === "gregorian" ? "gregorian" : "hebrew") : searchCalendar;
+  }
+  function rangeDateLabel(value, calendar) {
+    const parsed = parseDate(value);
+    const info = calendar === "hebrew" && parsed ? calendarInfo(localDateValue(parsed)) : null;
+    return info && info.ok ? info.label : dateLabel(value);
+  }
+  function calendarScope(id) { return id === "dateFrom" || id === "dateTo" ? "settings" : "search"; }
+  function calendarError(scope, text) {
+    const node = $(scope + "-calendar-error");
+    node.textContent = text || ""; node.hidden = !text;
+  }
+  function fillCalendarSelect(id, choices, value) {
+    const select = $(id), signature = JSON.stringify(choices);
+    if (select.dataset.optionsSignature !== signature) {
+      while (select.firstChild) select.removeChild(select.firstChild);
+      choices.forEach(choice => {
+        const option = document.createElement("option");
+        option.value = String(choice.value); option.textContent = choice.label;
+        select.appendChild(option);
+      });
+      select.dataset.optionsSignature = signature;
+      if (selectControls[id]) buildSelectOptions(selectControls[id], choices);
+    }
+    select.value = String(value); refreshSelectControl(id);
+  }
+  function drawCalendarEndpoint(id, force) {
+    const iso = $(id).value, prior = calendarDrafts[id];
+    if (!force && prior && prior.iso === iso) return;
+    const info = calendarInfo(iso);
+    calendarDrafts[id] = {iso, info, error: !iso && calendarAvailable() ? "בחרו יום, חודש ושנה." : info && !info.ok ? info.error || "בחרו תאריך תקין." : ""};
+    if (!iso && calendarAvailable()) {
+      const current = currentCalendarDefaults(), months = current && current.todayInfo && current.todayInfo.months || [];
+      $(id + "-hebrew-year").value = "";
+      fillCalendarSelect(id + "-hebrew-month", [{value: "", label: "חודש"}].concat(months), "");
+      fillCalendarSelect(id + "-hebrew-day", [{value: "", label: "יום"}].concat(hebrewDays.map((label, index) => ({value: index + 1, label}))), "");
+    }
+    if (info && info.ok) {
+      ["day", "month", "year"].forEach(part => $(id + "-hebrew-" + part).removeAttribute("aria-invalid"));
+      $(id + "-hebrew-year").value = info.year;
+      fillCalendarSelect(id + "-hebrew-month", info.months, info.month);
+      fillCalendarSelect(id + "-hebrew-day", hebrewDays.slice(0, info.monthLength).map((label, index) => ({value: index + 1, label})), info.day);
+    }
+  }
+  function renderCalendarRange(scope, force) {
+    const available = calendarAvailable(), choice = rangeCalendar(scope), hebrew = available && choice === "hebrew";
+    ["hebrew", "gregorian"].forEach(value => {
+      const button = $(scope + "-calendar-" + value), selected = value === (hebrew ? "hebrew" : "gregorian");
+      button.classList.toggle("selected", selected); button.setAttribute("aria-pressed", String(selected));
+      button.disabled = value === "hebrew" && !available;
+    });
+    $(scope + "-current-hebrew-month").disabled = !available;
+    calendarEndpoints[scope].forEach(id => {
+      drawCalendarEndpoint(id, force);
+      $(id + "-hebrew").hidden = !hebrew;
+      $(id + "-gregorian").hidden = hebrew;
+      const draft = calendarDrafts[id], info = draft && draft.info;
+      $(id + "-caption").textContent = info && info.ok
+        ? (hebrew ? info.label + " · " + dateLabel(info.iso) : info.label) : "";
+    });
+    const error = hebrew && calendarEndpoints[scope].map(id => calendarDrafts[id] && calendarDrafts[id].error).find(Boolean);
+    calendarError(scope, error || (!available ? "בחירת תאריך עברי אינה זמינה כרגע. אפשר לבחור טווח לועזי." : ""));
+  }
+  function editedCalendarDate(input) {
+    const id = input.dataset.calendarDate, scope = calendarScope(id), part = input.dataset.calendarPart;
+    if (scope === "settings") markDirty(true); else { dateSearchSeeded = true; dateSearchEdited = true; }
+    const year = Number($(id + "-hebrew-year").value);
+    const rawMonth = $(id + "-hebrew-month").value, rawDay = $(id + "-hebrew-day").value;
+    let month = Number(rawMonth), day = Number(rawDay);
+    if (Number.isInteger(year) && year >= 5500 && year <= 6200 && (rawMonth === "" || rawDay === "")) {
+      const partial = calendarCall("resolveHebrewDate", [year, rawMonth === "" ? 0 : month, rawDay === "" ? 1 : day]);
+      if (Array.isArray(partial.months)) {
+        fillCalendarSelect(id + "-hebrew-month", [{value: "", label: "חודש"}].concat(partial.months), rawMonth);
+        const days = rawMonth !== "" && partial.monthLength ? partial.monthLength : 30;
+        fillCalendarSelect(id + "-hebrew-day", [{value: "", label: "יום"}].concat(hebrewDays.slice(0, days).map((label, index) => ({value: index + 1, label}))), rawDay);
+      }
+      calendarDrafts[id] = {iso: $(id).value, info: null, error: "בחרו יום, חודש ושנה.", invalidPart: rawMonth === "" ? "month" : "day"};
+      calendarError(scope, calendarDrafts[id].error); return;
+    }
+    let info = !Number.isInteger(year) || year < 5500 || year > 6200
+      ? {ok: false, error: "הזינו שנה עברית בין 5500 ל־6200."}
+      : calendarCall("resolveHebrewDate", [year, month, day]);
+    let adjusted = false;
+    if (!info.ok && part === "year" && Array.isArray(info.months) && month === 5 && !info.months.some(item => item.value === 5)) {
+      month = 6; adjusted = true;
+      info = calendarCall("resolveHebrewDate", [year, month, day]);
+    }
+    if (!info.ok && part !== "day" && Number(info.monthLength) > 0 && day > info.monthLength) {
+      day = Number(info.monthLength); adjusted = true;
+      info = calendarCall("resolveHebrewDate", [year, month, day]);
+    }
+    if (!info.ok) {
+      const text = info.error || "בחרו יום, חודש ושנה עבריים תקינים.";
+      calendarDrafts[id] = {iso: $(id).value, info: calendarDrafts[id] && calendarDrafts[id].info, error: text, invalidPart: part};
+      input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", scope + "-calendar-error");
+      calendarError(scope, text); return;
+    }
+    calendarInfoCache.set(info.iso, info); $(id).value = info.iso;
+    drawCalendarEndpoint(id, true); renderCalendarRange(scope);
+    if (adjusted) message("התאריך הותאם לחודש שנבחר: " + info.label + ".", false);
+  }
+  function useCurrentHebrewMonth(scope) {
+    const values = currentCalendarDefaults();
+    if (!values) { calendarError(scope, "לא ניתן לקרוא את החודש העברי כרגע. נסו שוב."); return; }
+    const ids = calendarEndpoints[scope];
+    $(ids[0]).value = values.hebrewMonthStart; $(ids[1]).value = values.today;
+    if (scope === "settings") {
+      $("dateCalendar").value = "hebrew"; dateMode = "range"; markDirty(true); updateDateMode();
+    } else { searchCalendar = "hebrew"; dateSearchSeeded = true; dateSearchEdited = true; }
+    renderCalendarRange(scope, true);
+  }
+  function calendarDraftValid(scope) {
+    if (rangeCalendar(scope) !== "hebrew" || !calendarAvailable()) return true;
+    const invalid = calendarEndpoints[scope].find(id => calendarDrafts[id] && calendarDrafts[id].error);
+    if (!invalid) return true;
+    calendarError(scope, calendarDrafts[invalid].error);
+    const focusId = invalid + "-hebrew-" + (calendarDrafts[invalid].invalidPart || "year");
+    ($(focusId + "-trigger") || $(focusId)).focus(); return false;
+  }
   function seedSearchDates() {
-    if (dateSearchSeeded) return;
-    const settings = state.settings || {}, info = state.catalogInfo || {};
-    if (settings.dateMode === "range" && settings.dateFrom && settings.dateTo) {
+    if (dateSearchEdited) return;
+    const values = currentCalendarDefaults(), settings = state.settings || {}, info = state.catalogInfo || {};
+    if (values) {
+      const key = values.hebrewMonthStart + ":" + values.today;
+      if (dateSearchSeeded && dateSearchDefaultKey === key) return;
+      $("music-search-date-from").value = values.hebrewMonthStart;
+      $("music-search-date-to").value = values.today;
+      dateSearchDefaultKey = key;
+    } else if (dateSearchSeeded) return;
+    else if (settings.dateMode === "range" && settings.dateFrom && settings.dateTo) {
       $("music-search-date-from").value = settings.dateFrom;
       $("music-search-date-to").value = settings.dateTo;
     } else if (info.rangeStart && info.rangeEnd) {
@@ -792,10 +958,12 @@
       $("music-search-date-to").value = localDateValue(new Date(info.rangeEnd));
     } else return;
     dateSearchSeeded = true;
+    renderCalendarRange("search", true);
   }
   function submitMusicSearch() {
     let request;
     if (songMode === "dates") {
+      if (!calendarDraftValid("search")) return;
       const from = $("music-search-date-from").value, to = $("music-search-date-to").value;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
         message("בחרו תאריך התחלה ותאריך סיום מאוחר ממנו או זהה לו.", false);
@@ -813,6 +981,7 @@
     if (musicSearchPending || state.sync && state.sync.running) {
       message("אפשר להתחיל חיפוש אחרי שהפעולה הנוכחית תסתיים.", false); return;
     }
+    if (request.mode === "dates") dateSearchEdited = true;
     if (JSON.stringify(request) !== JSON.stringify(musicSearchRequest)) {
       selections.search.items.clear();
       musicSearchLimit = 40;
@@ -841,7 +1010,7 @@
       : "החיפוש משתמש במקורות ובהגדרות החיבור והנפח שנשמרו.";
     if ($("music-search-status").textContent !== notice) $("music-search-status").textContent = notice;
     const summary = sameQuery
-      ? (info.mode === "dates" ? "תוצאות מ־" + dateLabel(info.dateFrom) + " עד " + dateLabel(info.dateTo) + "."
+      ? (info.mode === "dates" ? "תוצאות מ־" + rangeDateLabel(info.dateFrom, searchCalendar) + " עד " + rangeDateLabel(info.dateTo, searchCalendar) + "."
         : "תוצאות עבור ״" + info.query + "״.") + (info.truncated
         ? " מוצגים עד " + Number(info.returned || rows.length).toLocaleString("he-IL") + " מתוך " + songCount(info.total) +
           (info.mode === "dates" ? ". אפשר לקצר את טווח התאריכים כדי לצמצם את התוצאות." : ". אפשר לדייק את השם כדי לצמצם את התוצאות.")
@@ -878,7 +1047,7 @@
     songMode = mode === "dates" ? "dates" : "name";
     $("search-name-fields").hidden = songMode !== "name";
     $("search-date-fields").hidden = songMode !== "dates";
-    if (songMode === "dates") seedSearchDates();
+    if (songMode === "dates") { seedSearchDates(); renderCalendarRange("search"); }
     document.querySelectorAll("[data-song-mode]").forEach(button => {
       const chosen = button.dataset.songMode === songMode;
       button.classList.toggle("selected", chosen);
@@ -992,7 +1161,7 @@
     const date = parseDate(value);
     return date ? dateLabel(value) + " · " + date.toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"}) : "מועד לא זמין";
   }
-  function activityRow(row) {
+  function activityRow(row, expanded) {
     const failure = journalKind === "failures", filtered = journalKind === "filtered", song = row.song || row;
     const existingResolution = (failure || filtered) && row.resolution === "existing";
     const done = row.resolution === "downloaded" || existingResolution, busy = !!(state.sync && state.sync.running);
@@ -1002,12 +1171,19 @@
     const historical = row.existing && row.existing.evidence === "history";
     const status = existingResolution ? "דולג לאחר בדיקת כפילות" : done ? (failure ? "הורד לאחר ניסיון נוסף" : "הורד בכל זאת")
       : failure ? "נעצר אחרי " + attempts + " ניסיונות" : filtered ? "נחסם בסינון" : historical ? "דולג לפי היסטוריית ההורדות" : "דולג ככפול";
-    let body = '<article class="activity-log-row' + (done ? ' resolved' : '') + '"><header class="activity-log-row-heading"><span class="activity-status' +
-      (done ? ' resolved' : '') + '">' + escape(status) + '</span><time>' + escape(logTimestamp(row.createdAt)) + '</time></header>';
+    const shortStatus = existingResolution ? "כבר קיים" : done ? "הורד" : failure ? "ההורדה נכשלה" : filtered ? "נחסם בסינון" : historical ? "כפילות מהיסטוריה" : "כפילות";
+    const rowKey = journalKind + ":" + row.eventId;
+    const context = [song.artist, providerLabel(song)].filter(Boolean).join(" · ");
+    let body = '<details class="activity-log-row' + (done ? ' resolved' : '') + '" data-log-row="' + escape(rowKey) + '"' + (expanded ? ' open' : '') + '>' +
+      '<summary class="activity-row-summary" data-log-toggle="' + escape(rowKey) + '"><span class="activity-summary-text">' +
+      '<span class="activity-song-title" dir="auto">' + escape(song.title || "קובץ מוזיקה") + '</span>' +
+      '<span class="activity-summary-context" dir="auto">' + escape(context) + '</span>' +
+      '<span class="activity-log-row-heading"><span class="activity-status' + (done ? ' resolved' : '') + '">' + escape(shortStatus) + '</span>' +
+      '<time>' + escape(logTimestamp(row.createdAt)) + '</time></span>' +
+      '<span class="activity-details-label"><span class="activity-details-open">' + (done ? 'פרטים' : 'פרטים ופעולות') + '</span><span class="activity-details-close">סגירת הפרטים</span></span>' +
+      '</span><svg class="activity-summary-chevron" aria-hidden="true"><use href="#i-arrow"></use></svg></summary>' +
+      '<div class="activity-row-content"><p class="activity-detail-status">' + escape(status) + '</p>';
     if (failure || filtered) {
-      body += '<h3 class="activity-song-title" dir="auto">' + escape(song.title || "קובץ מוזיקה") + '</h3>' +
-        (song.artist ? '<p class="comparison-artist" dir="auto">' + escape(song.artist) + '</p>' : '') +
-        '<p class="comparison-detail">מקור: <bdi>' + escape(providerLabel(song)) + '</bdi></p>';
       if (filtered) {
         if (song.date) body += '<p class="comparison-detail"><bdi>' + escape(songDateLabel(song)) + '</bdi></p>';
         body += '<p class="activity-filter-word">מילת הסינון: <bdi>' + escape(row.word || row.updateBlockedByWord || "לא זמינה") + '</bdi></p>';
@@ -1018,7 +1194,7 @@
     if (!done) body += '<div class="activity-row-actions"><button type="button" class="secondary-button" data-log-action="' +
       (failure ? 'failure' : filtered ? 'filtered' : 'duplicate') + '" data-log-event="' + escape(row.eventId) + '"' + (allowed ? '' : ' disabled') + '>' +
       (failure ? 'ניסיון נוסף' : 'להוריד בכל זאת') + '</button>' + (blocked ? '<p class="field-help">' + escape(blocked) + '</p>' : '') + '</div>';
-    return body + '</article>';
+    return body + '</div></details>';
   }
   function journalData() {
     return journalKind === "failures"
@@ -1053,14 +1229,22 @@
     const signature = JSON.stringify([visible, query, journalKind, pending, state.sync.running]);
     if (!force && signature === lastActivitySignature) return;
     lastActivitySignature = signature;
-    const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.logEvent;
-    $("activity-log-list").innerHTML = visible.length ? visible.map(activityRow).join("") : empty(
+    const active = document.activeElement && document.activeElement.dataset || {};
+    const focused = active.logEvent, focusedToggle = active.logToggle;
+    // Native snapshots refresh the data without collapsing the row being read.
+    const expanded = new Set(Array.from(document.querySelectorAll("[data-log-row]")).filter(item => item.open).map(item => item.dataset.logRow));
+    $("activity-log-list").innerHTML = visible.length ? visible.map(row => activityRow(row, expanded.has(journalKind + ":" + row.eventId))).join("") : empty(
       pending ? "מחפש ביומן…" : query ? "לא נמצאו רשומות" : failure ? "אין הורדות שנעצרו בגלל תקלה" : filtered ? "עדיין אין שירים שנחסמו בסינון" : "עדיין אין שירים שדולגו ככפולים",
       pending ? "החיפוש כולל גם רשומות שעוד לא נטענו למסך." : query ? "אפשר לנסות שם אחר של שיר, אמן או קובץ."
       : failure ? "אם הורדה תיכשל אחרי כמה ניסיונות, הפרטים יופיעו כאן." : filtered ? "אם שיר ייחסם בזמן עדכון, הוא יופיע כאן עם המילה שבגללה נחסם." : "דילוגים על שירים כפולים יופיעו כאן עם פרטי הקובץ או ההורדה הקודמת.", failure || filtered ? "info" : "shield");
-    if (focused) {
+    if (focused || focusedToggle) {
       const button = Array.from(document.querySelectorAll("[data-log-event]")).find(item => item.dataset.logEvent === focused);
       if (button && !button.disabled) button.focus();
+      else {
+        const toggleKey = focusedToggle || journalKind + ":" + focused;
+        const summary = Array.from(document.querySelectorAll("[data-log-toggle]")).find(item => item.dataset.logToggle === toggleKey);
+        if (summary) summary.focus();
+      }
     }
   }
   function retryLog(eventId, kind) {
@@ -1434,6 +1618,7 @@
     });
     $("lookback-field").hidden = dateMode === "range";
     $("date-range-fields").hidden = dateMode !== "range";
+    if (dateMode === "range") renderCalendarRange("settings");
   }
   function renderStorageAccess() {
     const access = state.storageAccess || {};
@@ -1575,8 +1760,23 @@
       control.select.dispatchEvent(event);
     }
   }
+  function buildSelectOptions(control, choices) {
+    if (openSelect === control) closeSelectMenu(false);
+    while (control.menu.firstChild) control.menu.removeChild(control.menu.firstChild);
+    control.items = []; control.previousValue = null;
+    choices.forEach(option => {
+      if (option.disabled) return;
+      const node = document.createElement("div"), index = control.items.length;
+      node.id = control.select.id + "-option-" + index; node.className = "select-option"; node.tabIndex = -1;
+      node.setAttribute("role", "option"); node.textContent = String(option.label == null ? option.textContent : option.label).trim();
+      node.setAttribute("aria-label", node.textContent);
+      node.addEventListener("mousedown", event => event.preventDefault());
+      node.addEventListener("click", () => chooseSelectOption(control, index));
+      control.menu.appendChild(node); control.items.push({ value: String(option.value), label: node.textContent, node });
+    });
+  }
   function setupSelectControls() {
-    document.querySelectorAll("select[data-setting]").forEach(select => {
+    Array.from(document.querySelectorAll("select[data-setting]")).concat(Array.from(document.querySelectorAll("select[data-calendar-part]"))).forEach(select => {
       const wrapper = $(select.id + "-control"), label = $(select.id + "-label");
       if (!wrapper || !label) return;
       const trigger = document.createElement("button");
@@ -1590,16 +1790,7 @@
       menu.setAttribute("role", "listbox"); menu.setAttribute("aria-labelledby", label.id); menu.setAttribute("dir", "rtl");
       trigger.setAttribute("aria-controls", menu.id);
       const control = { select, trigger, value, menu, items: [], active: 0, previousValue: null, search: "", searchAt: 0 };
-      Array.from(select.options).forEach(option => {
-        if (option.disabled) return;
-        const node = document.createElement("div"), index = control.items.length;
-        node.id = select.id + "-option-" + index; node.className = "select-option"; node.tabIndex = -1;
-        node.setAttribute("role", "option"); node.textContent = option.textContent.trim();
-        node.setAttribute("aria-label", node.textContent);
-        node.addEventListener("mousedown", event => event.preventDefault());
-        node.addEventListener("click", () => chooseSelectOption(control, index));
-        menu.appendChild(node); control.items.push({ value: option.value, label: node.textContent, node });
-      });
+      buildSelectOptions(control, Array.from(select.options));
       trigger.addEventListener("click", () => openSelect === control ? closeSelectMenu(false) : openSelectMenu(control));
       trigger.addEventListener("keydown", event => {
         const key = event.key;
@@ -1763,6 +1954,7 @@
     });
     state = Object.assign({}, state, next);
     state.settings = Object.assign({}, defaults, state.settings);
+    if (state.calendarDefaults) seedSearchDates();
     consumeSearchCompletions(next);
     reconcileSelection(next.searchSongs || [], null, "search");
     if (!musicSearchRequest && state.searchInfo && state.searchInfo.requestKey) {
@@ -1809,6 +2001,7 @@
       folderExample();
       applyTheme($("theme").value, restoreThemePreview);
     }
+    renderCalendarRange("search");
     renderSummary();
     renderSources();
     renderStorageAccess();
@@ -1843,6 +2036,7 @@
     }
   }
   function saveSettings() {
+    if (dateMode === "range" && !calendarDraftValid("settings")) { navigate("settings"); return; }
     if ($("excluded-word-input").value.trim() && !addExcludedWord()) { navigate("settings"); $("excluded-word-input").focus(); return; }
     const settings = Object.assign({}, state.settings);
     delete settings.repairWarning;
@@ -2090,7 +2284,20 @@
       dateMode = dateButton.dataset.dateMode;
       updateDateMode();
       markDirty(true);
+      return;
     }
+    const calendarButton = event.target.closest("[data-range-calendar]");
+    if (calendarButton) {
+      const scope = calendarButton.dataset.calendarScope, choice = calendarButton.dataset.rangeCalendar;
+      if (choice === "hebrew" && !calendarAvailable()) return;
+      if (scope === "settings") { $("dateCalendar").value = choice; markDirty(true); }
+      else { searchCalendar = choice; seedSearchDates(); }
+      renderCalendarRange(scope, true);
+      if (scope === "search") renderMusicSearch();
+      return;
+    }
+    const monthPreset = event.target.closest("[data-current-hebrew-month]");
+    if (monthPreset) useCurrentHebrewMonth(monthPreset.dataset.currentHebrewMonth);
   });
   document.addEventListener("change", event => {
     ["search"].forEach(scope => {
@@ -2157,7 +2364,15 @@
   document.addEventListener("focusin", event => {
     if (reviewToken && !$("duplicate-review-dialog").contains(event.target)) $("duplicate-review-dialog").focus();
   });
-  ["music-search-date-from", "music-search-date-to"].forEach(id => $(id).addEventListener("input", () => { dateSearchSeeded = true; }));
+  document.querySelectorAll("[data-calendar-part]").forEach(input => {
+    input.addEventListener(input.dataset.calendarPart === "year" ? "input" : "change", () => editedCalendarDate(input));
+  });
+  Object.keys(calendarEndpoints).forEach(scope => calendarEndpoints[scope].forEach(id => {
+    $(id).addEventListener("input", () => {
+      if (scope === "search") { dateSearchSeeded = true; dateSearchEdited = true; }
+      drawCalendarEndpoint(id, true); renderCalendarRange(scope);
+    });
+  }));
   $("music-search-form").addEventListener("submit", event => { event.preventDefault(); submitMusicSearch(); });
   $("music-search-more").addEventListener("click", () => { musicSearchLimit += 40; renderMusicSearch(true); });
   $("library-more").addEventListener("click", () => {

@@ -2,6 +2,7 @@ package com.musicupdater.app;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.json.JSONObject;
+import org.json.JSONArray;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -220,5 +221,112 @@ public final class CalendarInstrumentedTest {
                 fail("Ambiguous or nonexistent archive month accepted: " + label);
             } catch (IllegalArgumentException expected) { }
         }
+    }
+
+    @Test public void datePickerKnownDatesRoundTripAcrossLocalesAndTimezones() throws Exception {
+        Object[][] fixtures = {
+                {"2026-11-30", 5787, 2, 20}, {"2026-09-12", 5787, 0, 1},
+                {"2024-02-10", 5784, 5, 1}, {"2024-03-11", 5784, 6, 1}, {"2026-02-18", 5786, 6, 1}
+        };
+        for (Locale locale : new Locale[]{Locale.US, Locale.forLanguageTag("ar-EG")}) {
+            Locale.setDefault(locale);
+            for (ZoneId zone : new ZoneId[]{UTC, ZoneId.of("Asia/Jerusalem"), ZoneOffset.ofHours(14), ZoneOffset.ofHours(-12)}) {
+                for (Object[] fixture : fixtures) {
+                    String iso = (String) fixture[0]; int year = (int) fixture[1], month = (int) fixture[2], day = (int) fixture[3];
+                    JSONObject info = NativeCalendar.calendarDate(iso, zone);
+                    assertTrue(info.toString(), info.getBoolean("ok")); assertEquals(iso, info.getString("iso"));
+                    assertEquals(year, info.getInt("year")); assertEquals(month, info.getInt("month")); assertEquals(day, info.getInt("day"));
+                    JSONObject resolved = NativeCalendar.resolveHebrewDate(year, month, day, zone);
+                    assertTrue(resolved.toString(), resolved.getBoolean("ok")); assertEquals(iso, resolved.getString("iso"));
+                }
+            }
+        }
+        JSONObject current = NativeCalendar.calendarDate("2026-11-30", UTC);
+        assertEquals("כסלו", current.getString("monthLabel")); assertEquals("תשפ״ז", current.getString("yearLabel"));
+        assertEquals("כ׳ כסלו תשפ״ז", current.getString("label"));
+    }
+
+    @Test public void datePickerMonthOptionsKeepIcuIndicesAndRejectMissingAdar() throws Exception {
+        JSONObject leap = NativeCalendar.resolveHebrewDate(5787, 5, 1, UTC);
+        assertTrue(leap.getBoolean("ok")); assertEquals(13, leap.getJSONArray("months").length());
+        assertEquals("אדר א", monthOption(leap, 5).getString("label"));
+        assertEquals("אדר ב", monthOption(leap, 6).getString("label"));
+        assertEquals(30, monthOption(leap, 5).getInt("days")); assertEquals(29, monthOption(leap, 6).getInt("days"));
+        JSONObject common = NativeCalendar.resolveHebrewDate(5786, 6, 1, UTC);
+        assertTrue(common.getBoolean("ok")); assertEquals(12, common.getJSONArray("months").length());
+        assertNull(monthOption(common, 5)); assertEquals("אדר", monthOption(common, 6).getString("label"));
+        assertEquals(7, common.getJSONArray("months").getJSONObject(6).getInt("value"));
+        JSONObject missing = NativeCalendar.resolveHebrewDate(5786, 5, 1, UTC);
+        assertFalse(missing.getBoolean("ok")); assertFalse(missing.has("iso"));
+        assertEquals(12, missing.getJSONArray("months").length()); assertNull(monthOption(missing, 5));
+    }
+
+    @Test public void datePickerVariableMonthLengthsRejectOverflowInsteadOfRollingForward() throws Exception {
+        // Hebcal's independent converter: Kislev5784 starts2023-11-14 and Tevet starts2023-12-13.
+        JSONObject shortMonth = NativeCalendar.resolveHebrewDate(5784, 2, 29, UTC);
+        assertTrue(shortMonth.getBoolean("ok")); assertEquals("2023-12-12", shortMonth.getString("iso"));
+        assertEquals(29, shortMonth.getInt("monthLength"));
+        JSONObject invalid = NativeCalendar.resolveHebrewDate(5784, 2, 30, UTC);
+        assertFalse(invalid.getBoolean("ok")); assertFalse(invalid.has("iso"));
+        assertEquals(29, invalid.getInt("monthLength")); assertFalse(invalid.getString("error").isEmpty());
+        JSONObject longMonth = NativeCalendar.resolveHebrewDate(5787, 1, 30, UTC);
+        assertTrue(longMonth.getBoolean("ok")); assertEquals("2026-11-10", longMonth.getString("iso"));
+        assertEquals(30, longMonth.getInt("monthLength"));
+        for (int day : new int[]{0, 31, Integer.MAX_VALUE})
+            assertFalse(NativeCalendar.resolveHebrewDate(5787, 1, day, UTC).getBoolean("ok"));
+    }
+
+    @Test public void datePickerRejectsInvalidIsoAndOutOfBoundsYearsWhileSupportingBothLimits() throws Exception {
+        for (String invalid : new String[]{null, "", "2026-02-30", "2026-1-01", "2026-11-30T00:00:00Z", "1600-01-01", "2500-01-01"}) {
+            JSONObject result = NativeCalendar.calendarDate(invalid, UTC);
+            assertFalse(result.toString(), result.getBoolean("ok")); assertFalse(result.has("iso"));
+        }
+        for (int year : new int[]{0, NativeCalendar.MIN_YEAR - 1, NativeCalendar.MAX_YEAR + 1, Integer.MAX_VALUE})
+            assertFalse(NativeCalendar.resolveHebrewDate(year, 0, 1, UTC).getBoolean("ok"));
+        for (int month : new int[]{-1, 13, Integer.MAX_VALUE})
+            assertFalse(NativeCalendar.resolveHebrewDate(5787, month, 1, UTC).getBoolean("ok"));
+        for (int year : new int[]{NativeCalendar.MIN_YEAR, NativeCalendar.MAX_YEAR}) {
+            JSONObject first = NativeCalendar.resolveHebrewDate(year, 0, 1, UTC);
+            JSONObject last = NativeCalendar.resolveHebrewDate(year, 12, 29, UTC);
+            assertTrue(first.toString(), first.getBoolean("ok")); assertTrue(last.toString(), last.getBoolean("ok"));
+            assertEquals(year, NativeCalendar.calendarDate(first.getString("iso"), UTC).getInt("year"));
+            assertEquals(year, NativeCalendar.calendarDate(last.getString("iso"), UTC).getInt("year"));
+        }
+    }
+
+    @Test public void newSearchDefaultsUseTheCurrentHebrewMonthAndLocalTodayAtMidnight() throws Exception {
+        long now = Instant.parse("2026-11-10T22:30:00Z").toEpochMilli();
+        JSONObject local = NativeCalendar.defaults(now, ZoneId.of("Asia/Jerusalem"));
+        assertTrue(local.toString(), local.getBoolean("ok")); assertEquals("hebrew", local.getString("defaultCalendar"));
+        assertEquals("2026-11-11", local.getString("today")); assertEquals("2026-11-11", local.getString("hebrewMonthStart"));
+        assertEquals(1, local.getJSONObject("todayInfo").getInt("day")); assertEquals(2, local.getJSONObject("todayInfo").getInt("month"));
+        JSONObject utc = NativeCalendar.defaults(now, UTC);
+        assertEquals("2026-11-10", utc.getString("today")); assertEquals("2026-10-12", utc.getString("hebrewMonthStart"));
+        assertEquals(30, utc.getJSONObject("todayInfo").getInt("day"));
+        JSONObject normal = NativeCalendar.defaults(noon("2026-11-30", UTC), UTC);
+        assertEquals("2026-11-30", normal.getString("today")); assertEquals("2026-11-11", normal.getString("hebrewMonthStart"));
+        JSONObject year = NativeCalendar.defaults(Instant.parse("2026-09-11T22:30:00Z").toEpochMilli(), ZoneId.of("Asia/Jerusalem"));
+        assertEquals("2026-09-12", year.getString("hebrewMonthStart")); assertEquals(5787, year.getJSONObject("todayInfo").getInt("year"));
+    }
+
+    @Test public void datePickerMonthAndYearRolloversKeepTheAdjacentCanonicalDates() throws Exception {
+        Object[][] adjacent = {
+                {5786, 12, 29, "2026-09-11", 5787, 0, 1, "2026-09-12"},
+                {5784, 5, 30, "2024-03-10", 5784, 6, 1, "2024-03-11"},
+                {5786, 4, 30, "2026-02-17", 5786, 6, 1, "2026-02-18"}
+        };
+        for (Object[] fixture : adjacent) {
+            JSONObject before = NativeCalendar.resolveHebrewDate((int)fixture[0], (int)fixture[1], (int)fixture[2], UTC);
+            JSONObject after = NativeCalendar.resolveHebrewDate((int)fixture[4], (int)fixture[5], (int)fixture[6], UTC);
+            assertEquals(fixture[3], before.getString("iso")); assertEquals(fixture[7], after.getString("iso"));
+            assertEquals(LocalDate.parse(before.getString("iso")).plusDays(1).toString(), after.getString("iso"));
+        }
+    }
+
+    private static JSONObject monthOption(JSONObject date, int month) throws Exception {
+        JSONArray options = date.getJSONArray("months");
+        for (int index = 0; index < options.length(); index++)
+            if (options.getJSONObject(index).getInt("value") == month) return options.getJSONObject(index);
+        return null;
     }
 }

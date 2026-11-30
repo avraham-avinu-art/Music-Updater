@@ -36,7 +36,7 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://music-updater.local";
     private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103;
     private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
-    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "app.js", "brand-logo.png",
+    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "app.js", "brand-logo.png",
             "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf"));
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
@@ -144,6 +144,10 @@ public final class MainActivity extends Activity {
     }
     private final class Bridge {
         @JavascriptInterface public String snapshot() { return buildSnapshot().toString(); }
+        @JavascriptInterface public String calendarDate(String iso) { return NativeCalendar.calendarDate(iso).toString(); }
+        @JavascriptInterface public String resolveHebrewDate(int year, int month, int day) {
+            return NativeCalendar.resolveHebrewDate(year, month, day).toString();
+        }
         @JavascriptInterface public String snapshotWithQueries(String catalogQuery, String libraryQuery, String catalogFilter) {
             return buildSnapshot(searchQuery(catalogQuery), searchQuery(libraryQuery), catalogFilter).toString();
         }
@@ -191,6 +195,7 @@ public final class MainActivity extends Activity {
             FailureLog.Page failures = store.failureLogPage(settings, logQuery);
             FilteredLog.Page filtered = store.filteredLogPage(settings, logQuery);
             out.put("settings", settings.toJson()).put("sync", sync)
+                    .put("calendarDefaults", NativeCalendar.defaults(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
                     .put("folderExamples", Storage.folderExamples(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
                     .put("platform", new JSONObject().put("gesher", RuntimePlatform.isGesher()))
                     .put("storageAccess", new JSONObject().put("granted", SharedMusicDirectory.hasAccess(this))
@@ -210,7 +215,7 @@ public final class MainActivity extends Activity {
                     .put("selectionCompletedIds", selectionCompletedIds(store, "selectedDownloads"))
                     .put("searchCompletedIds", selectionCompletedIds(store, "searchSelectedDownloads"))
                     .put("selectionLimit", DownloadSelection.MAX_IDS)
-                    .put("sources", store.sourceStates(settings)).put("version", "1.0.7");
+                    .put("sources", store.sourceStates(settings)).put("version", "1.0.8");
         } catch (Exception ignored) { }
         return out;
     }

@@ -1,6 +1,8 @@
 package com.musicupdater.app;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Instrumentation;
+import android.app.UiAutomation;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -22,6 +24,7 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.work.Data;
@@ -71,10 +74,20 @@ public final class ManualUpdateInstrumentedTest {
     private File databaseDirectory;
     private MainActivity activity;
     private WebView web;
+    private UiAutomation ui;
+    private int previousAutomationFlags = -1;
 
     @Before public void prepareIsolatedDatabaseAndDestination() throws Exception {
         awaitActualInternetRoute();
         assertTrue("No previous session may overlap the test", ManualUpdateProbe.idle());
+        // Connect before launching the Activity or opening a native dialog so
+        // the observer sees the real window transitions from their beginning.
+        ui = instrumentation.getUiAutomation();
+        AccessibilityServiceInfo automation = ui.getServiceInfo();
+        assertNotNull("The UI automation window observer must be connected", automation);
+        previousAutomationFlags = automation.flags;
+        automation.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        ui.setServiceInfo(automation);
         previousSettings = AppSettings.load(context);
         previousStore = Store.get(context);
         storeInstance = Store.class.getDeclaredField("instance"); storeInstance.setAccessible(true);
@@ -131,10 +144,21 @@ public final class ManualUpdateInstrumentedTest {
         instrumentation.waitForIdleSync();
         Field field = MainActivity.class.getDeclaredField("web"); field.setAccessible(true); web = (WebView) field.get(activity);
         assertNotNull(web);
-        await("The actual WebView bridge must be ready", () -> {
-            try { return "true".equals(javascript("Boolean(window.Native && typeof Native.command === 'function' && document.getElementById('main-sync-button'))")); }
-            catch (Exception failure) { return false; }
-        });
+        try {
+            await("The actual focused WebView bridge must be ready", () -> {
+                try { return focusedWebView() && "true".equals(javascript("Boolean(window.Native && typeof Native.command === 'function' && document.getElementById('main-sync-button'))")); }
+                catch (Exception failure) { return false; }
+            });
+        } catch (AssertionError failure) {
+            recordWindowFailure("activity-launch", null, failure); throw failure;
+        }
+    }
+    private boolean focusedWebView() {
+        AtomicBoolean ready = new AtomicBoolean();
+        instrumentation.runOnMainSync(() -> ready.set(activity != null && web != null
+                && !activity.isDestroyed() && !activity.isFinishing()
+                && web.isAttachedToWindow() && web.hasWindowFocus()));
+        return ready.get();
     }
     private String javascript(String script) throws Exception {
         AtomicReference<String> result = new AtomicReference<>(); CountDownLatch complete = new CountDownLatch(1);
@@ -676,8 +700,20 @@ public final class ManualUpdateInstrumentedTest {
                         "!document.getElementById('screen-journal').hidden && !document.getElementById('activity-log-panel').hidden && document.getElementById('activity-duplicates-tab').getAttribute('aria-pressed') === 'true' && document.getElementById('activity-log-list').textContent.includes(" + JSONObject.quote(probe.server.title) + ")");
                 javascript("if(!document.getElementById('toast').hidden) document.querySelector('#toast button').click(); true;");
                 awaitDom("The expected stale-token notice must no longer cover the journal", "document.getElementById('toast').hidden");
+                String journalRow = JSONObject.quote("#activity-log-list details[data-log-row='duplicates:" + skipped.id + "']");
+                awaitDom("The real journal row must start collapsed with its song in the summary",
+                        "(function(){var r=document.querySelector(" + journalRow + ");return !!r&&!r.open&&r.querySelector('summary').textContent.includes(" + JSONObject.quote(probe.server.title) + ");})()");
                 javascript("document.getElementById('activity-log-list').scrollIntoView({block:'start'}); true;");
                 screenshot("duplicate-journal-populated.png", "activity-log-list", probe.server.title);
+                javascript("document.querySelector(" + journalRow + ").querySelector('summary').click(); true;");
+                awaitDom("The actual journal summary must reveal the existing retry action",
+                        "(function(){var r=document.querySelector(" + journalRow + "),b=r&&r.querySelector('[data-log-action=duplicate]');return !!r&&r.open&&!!b&&!b.disabled;})()");
+                javascript("document.querySelector(" + journalRow + ").querySelector('[data-log-action=duplicate]').scrollIntoView({block:'center'}); true;");
+                awaitDom("The expanded journal retry action must be visible above navigation",
+                        "(function(){var row=document.querySelector(" + journalRow + "),b=row&&row.querySelector('[data-log-action=duplicate]');if(!b||!row.open||b.disabled)return false;var r=b.getBoundingClientRect(),n=document.querySelector('.bottom-nav').getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=n.top+1;})()");
+                screenshot("duplicate-journal-expanded-actions.png", "activity-log-list", "להוריד בכל זאת");
+                assertEquals("Expanding journal details must not start a download", 0, probe.server.audioRequests.get());
+                assertTrue("Expanding journal details must leave the update session idle", ManualUpdateProbe.idle());
                 assertEquals(1, isolatedStore.searchReviewCandidates(settings, Collections.singletonList(probe.server.songId)).size());
                 assertTrue(isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(probe.server.songId)).isEmpty());
 
@@ -912,10 +948,59 @@ public final class ManualUpdateInstrumentedTest {
         settings = AppSettings.load(context); settings.autoEnabled = false; settings.save(context);
     }
     private void awaitNativeButton(String text, boolean click) {
-        await("The real app confirmation must expose " + text, () -> {
-            AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
-            return nativeButton(root, text, click);
-        });
+        try {
+            await("The real app confirmation must expose " + text, () -> {
+                // Re-acquire the actual foreground application window on each
+                // observation. The active accessibility root alone can still
+                // refer to the previous window while a native dialog opens.
+                for (AccessibilityWindowInfo window : ui.getWindows()) {
+                    if (window.getType() != AccessibilityWindowInfo.TYPE_APPLICATION
+                            || (!window.isActive() && !window.isFocused())) continue;
+                    AccessibilityNodeInfo root = window.getRoot();
+                    if (root == null) continue;
+                    try {
+                        if (root.refresh() && nativeButton(root, text, click)) return true;
+                    } finally { root.recycle(); }
+                }
+                return false;
+            });
+        } catch (AssertionError failure) {
+            recordWindowFailure("native-confirmation", text, failure); throw failure;
+        }
+    }
+    private void recordWindowFailure(String stage, String expectedButton, AssertionError failure) {
+        try {
+            JSONObject state = new JSONObject().put("status", "FAIL").put("stage", stage)
+                    .put("sdk", Build.VERSION.SDK_INT).put("error", failure.toString());
+            boolean[] nativeState = new boolean[4];
+            instrumentation.runOnMainSync(() -> {
+                nativeState[0] = activity != null && !activity.isDestroyed() && !activity.isFinishing();
+                nativeState[1] = nativeState[0] && activity.hasWindowFocus();
+                nativeState[2] = web != null && web.isAttachedToWindow();
+                nativeState[3] = web != null && web.hasWindowFocus();
+            });
+            state.put("activityLive", nativeState[0]).put("activityFocused", nativeState[1])
+                    .put("webAttached", nativeState[2]).put("webFocused", nativeState[3]);
+            JSONArray windows = new JSONArray();
+            for (AccessibilityWindowInfo window : ui.getWindows()) {
+                JSONObject entry = new JSONObject().put("id", window.getId()).put("type", window.getType())
+                        .put("active", window.isActive()).put("focused", window.isFocused());
+                AccessibilityNodeInfo root = window.getRoot();
+                if (root != null) try {
+                    entry.put("package", String.valueOf(root.getPackageName())).put("class", String.valueOf(root.getClassName()));
+                    if (expectedButton != null) entry.put("matchingVisibleEnabledButton", nativeButton(root, expectedButton, false));
+                } finally { root.recycle(); }
+                windows.put(entry);
+            }
+            state.put("windows", windows); evidence("window-", state);
+            android.graphics.Bitmap bitmap = ui.takeScreenshot();
+            if (bitmap != null) try {
+                File file = new File(context.getFilesDir(), "native-qa/window-" + testName.getMethodName() + ".png");
+                try (FileOutputStream output = new FileOutputStream(file)) {
+                    assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)); output.getFD().sync();
+                }
+            } finally { bitmap.recycle(); }
+        } catch (Exception | AssertionError diagnosticFailure) { failure.addSuppressed(diagnosticFailure); }
     }
     private void awaitDom(String label, String predicate) {
         await(label, () -> { try { return "true".equals(javascript("Boolean(" + predicate + ")")); } catch (Exception error) { return false; } });
@@ -992,10 +1077,17 @@ public final class ManualUpdateInstrumentedTest {
         evidence("fonts-", fonts); return fonts;
     }
     private void screenshot(String name, String targetId, String expectedText) throws Exception {
-        await("The capture target must be laid out and visible in the actual viewport", () -> {
-            try { JSONObject state = visibleDom(targetId); return state.optBoolean("visible") && state.optString("text").contains(expectedText); }
-            catch (Exception failure) { return false; }
-        });
+        try {
+            await("The capture target must be focused, laid out and visible in the actual viewport", () -> {
+                try {
+                    if (!focusedWebView()) return false;
+                    JSONObject state = visibleDom(targetId);
+                    return state.optBoolean("visible") && state.optString("text").contains(expectedText);
+                } catch (Exception failure) { return false; }
+            });
+        } catch (AssertionError failure) {
+            recordWindowFailure("capture-" + name, null, failure); throw failure;
+        }
         JSONObject domBefore = visibleDom(targetId);
         CountDownLatch committed = new CountDownLatch(1);
         AtomicBoolean observingFrame = new AtomicBoolean(true);
@@ -1114,13 +1206,20 @@ public final class ManualUpdateInstrumentedTest {
             if (!ManualUpdateProbe.idle()) { Scheduler.stop(context); await("Session must release before database restoration", ManualUpdateProbe::idle); }
             if (activity != null) { instrumentation.runOnMainSync(activity::finish); instrumentation.waitForIdleSync(); }
         } finally {
-            if (previousSettings != null) previousSettings.save(context);
-            if (storeInstance != null && previousStore != null) storeInstance.set(null, previousStore);
-            if (isolatedStore != null) isolatedStore.close();
-            if (databaseDirectory != null) {
-                File[] files = databaseDirectory.listFiles();
-                if (files != null) for (File file : files) assertTrue(file.delete());
-                assertTrue(databaseDirectory.delete());
+            try {
+                if (ui != null && previousAutomationFlags >= 0) {
+                    AccessibilityServiceInfo automation = ui.getServiceInfo();
+                    if (automation != null) { automation.flags = previousAutomationFlags; ui.setServiceInfo(automation); }
+                }
+            } finally {
+                if (previousSettings != null) previousSettings.save(context);
+                if (storeInstance != null && previousStore != null) storeInstance.set(null, previousStore);
+                if (isolatedStore != null) isolatedStore.close();
+                if (databaseDirectory != null) {
+                    File[] files = databaseDirectory.listFiles();
+                    if (files != null) for (File file : files) assertTrue(file.delete());
+                    assertTrue(databaseDirectory.delete());
+                }
             }
         }
     }
