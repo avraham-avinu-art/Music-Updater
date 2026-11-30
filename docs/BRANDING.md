@@ -11,8 +11,8 @@ The application name remains accessible Hebrew/Latin text. Version 1.0.6 changes
 | `app/src/main/assets/brand-logo.png` | Original 256 × 256 RGBA artwork shared by the page header and settings footer. |
 | `app/src/main/res/drawable-nodpi/brand_icon.png` | Original 512 × 512 RGBA Android launcher artwork. |
 | `app/src/main/res/drawable/ic_launcher.xml` | Bitmap wrapper for the original launcher artwork. |
-| `app/src/main/res/mipmap-anydpi/ic_launcher.xml` | Bitmap fallback entry point for launchers. |
-| `app/src/main/res/drawable/launcher_foreground.xml` | Original bitmap foreground with a 12% inset on all sides. |
+| `app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` | Launcher PNGs at 48, 72, 96, 144 and 192 pixels. [View the 192 px icon](../app/src/main/res/mipmap-xxxhdpi/ic_launcher.png). |
+| `app/src/main/res/drawable-nodpi/launcher_foreground.png` | The adaptive icon uses a 512 × 512 transparent layer with the artwork centered in its middle 256 × 256 pixels. |
 | `app/src/main/res/drawable/launcher_background.xml` | Original `#050925` adaptive-icon background. |
 | `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` | Android adaptive icon using the original foreground and background. |
 | `app/src/main/res/drawable/ic_notification.xml` | Monochrome notification symbol, separate from the full-color app logo. |
