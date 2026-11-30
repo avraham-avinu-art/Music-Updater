@@ -1,0 +1,572 @@
+{
+  "date": "2026-11-30",
+  "run": 46437260472,
+  "runUrl": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46437260472",
+  "sourceCommit": "126d0ba288c3fc7ff131af75d6dabab342e5388e",
+  "runAttempt": 2,
+  "jobs": [
+    {
+      "id": 141916350032,
+      "name": "Android 30 update and storage",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141916350145,
+      "name": "Android 35 actual update pipeline",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141916350446,
+      "name": "verify-and-build",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141916352467,
+      "name": "Gesher on Windows",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15389410109,
+      "name": "Gesher-Windows-Verification",
+      "bytes": 1609251,
+      "sha256": "a221d12b171e4b16f75984643b46e0215978ed13befef4dde0863e029a21bf0d",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46437260472/artifacts/15389410109"
+    },
+    {
+      "id": 15389221312,
+      "name": "Android-35-Update-Verification",
+      "bytes": 2889253,
+      "sha256": "c08a4697f73d690473f4da30c0424f1defcc045eafb5eafb6caa58f229bb097a",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46437260472/artifacts/15389221312"
+    },
+    {
+      "id": 15389220010,
+      "name": "Music-Updater-APK",
+      "bytes": 869855,
+      "sha256": "de0573d91ef8de75464653627a1c884524c334997300978432e107cc905264f4",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46437260472/artifacts/15389220010"
+    },
+    {
+      "id": 15389040185,
+      "name": "Music-Updater-QA-Debug",
+      "bytes": 3209119,
+      "sha256": "e22a101a111f972be04880bfadb518f8566038e87b3f0dc83d5a6dfbaf6748b8",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46437260472/artifacts/15389040185"
+    },
+    {
+      "id": 15388915629,
+      "name": "verification-reports",
+      "bytes": 59334,
+      "sha256": "e5644668cc1e0b6d8609fb45cc97462207fbf6db9392a90d0479a89940b62797",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46437260472/artifacts/15388915629"
+    },
+    {
+      "id": 15388865636,
+      "name": "Gesher-Production-APK",
+      "bytes": 869813,
+      "sha256": "aeb5281cdd8878d29dd2e9dd9a0ebb324cf80f01351e3f60457aa7d153f4e096",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46437260472/artifacts/15388865636"
+    },
+    {
+      "id": 15387581430,
+      "name": "Android-Instrumentation-APK",
+      "bytes": 526061,
+      "sha256": "65e32499559803912942b51aaa313847ef289bc86d95fa74b96322e297cba8aa",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46437260472/artifacts/15387581430"
+    },
+    {
+      "id": 15387294441,
+      "name": "Android-Native-Verification",
+      "bytes": 3081042,
+      "sha256": "899f52ecf74dc410c61150a86497831ca9c50ea5dd884a4517754ce367a4fc71",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46437260472/artifacts/15387294441"
+    },
+    {
+      "id": 15386674971,
+      "name": "Gesher-Compatibility-APK",
+      "bytes": 3236409,
+      "sha256": "dfd308377e291b910fa0adcfdff947413f0d758f8c49d08b7b883c8870bc8767",
+      "url": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46437260472/artifacts/15386674971"
+    }
+  ],
+  "status": "PASS",
+  "executedJobs": [
+    {
+      "id": 141912460228,
+      "name": "verify-and-build",
+      "attempt": 1,
+      "conclusion": "success"
+    },
+    {
+      "id": 141913583070,
+      "name": "Gesher on Windows",
+      "attempt": 1,
+      "conclusion": "success"
+    },
+    {
+      "id": 141916350032,
+      "name": "Android 30 update and storage",
+      "attempt": 2,
+      "conclusion": "success"
+    },
+    {
+      "id": 141916350145,
+      "name": "Android 35 actual update pipeline",
+      "attempt": 2,
+      "conclusion": "success"
+    }
+  ],
+  "checks": {
+    "jvm": {
+      "tests": 301,
+      "failures": 0,
+      "ignored": 0
+    },
+    "uiState": {
+      "tests": 60,
+      "pass": 60,
+      "fail": 0
+    },
+    "releaseGuards": {
+      "tests": 12,
+      "pass": 12,
+      "fail": 0
+    },
+    "android30": {
+      "sdk": 30,
+      "uiFlowPassed": 1,
+      "freshProcessRevocationPassed": 1,
+      "storageAndCalendarPassed": 35,
+      "sqlitePassed": 25,
+      "catalogPolicyAndMigrationPassed": 15,
+      "acousticFingerprintPassed": 4,
+      "duplicateIntegrationPassed": 3,
+      "audioOnlyContainerPassed": 1,
+      "actualUpdatePipelinePassed": 10,
+      "totalPassed": 95,
+      "runnerReportedIgnored": 0,
+      "platformExcludedApi29OrEarlier": 1,
+      "note": "The legacy permission-denial case has maxSdkVersion29; all applicable cases must pass."
+    },
+    "android35": {
+      "sdk": 35,
+      "actualUpdatePipelinePassed": 10,
+      "acousticFingerprintPassed": 4,
+      "duplicateIntegrationPassed": 3,
+      "audioOnlyContainerPassed": 1,
+      "totalPassed": 18,
+      "runnerReportedIgnored": 0,
+      "notificationPermission": "Granted to this disposable test installation by the host",
+      "scope": "Real foreground/WorkManager updates, duplicate decisions/journal retries, technical/network separation, native WAV/AAC decoding and audio-only validation; original synthetic media only"
+    },
+    "nativeFonts": {
+      "30": {
+        "headerHebrew": "\"Varela Round\", Arial, sans-serif",
+        "headerLatin": "Yellowtail, cursive",
+        "footerHebrew": "\"Varela Round\", Arial, sans-serif",
+        "footerLatin": "Yellowtail, cursive",
+        "status": "PASS",
+        "fontFaceSetChecks": true,
+        "loadedFontFaces": true,
+        "sdk": 30
+      },
+      "35": {
+        "headerHebrew": "\"Varela Round\", Arial, sans-serif",
+        "headerLatin": "Yellowtail, cursive",
+        "footerHebrew": "\"Varela Round\", Arial, sans-serif",
+        "footerLatin": "Yellowtail, cursive",
+        "status": "PASS",
+        "fontFaceSetChecks": true,
+        "loadedFontFaces": true,
+        "sdk": 35
+      }
+    },
+    "nativeInsets": {
+      "30": {
+        "ready": true,
+        "safe": true,
+        "sdk": 30,
+        "basis": "Actual screen coordinates and systemBars/displayCutout insets of the Activity window",
+        "window": {
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 1440
+        },
+        "webView": {
+          "x": 0,
+          "y": 60,
+          "width": 720,
+          "height": 1284
+        },
+        "insets": {
+          "left": 0,
+          "top": 60,
+          "right": 0,
+          "bottom": 96
+        },
+        "status": "PASS"
+      },
+      "35": {
+        "ready": true,
+        "safe": true,
+        "sdk": 35,
+        "basis": "Actual screen coordinates and systemBars/displayCutout insets of the Activity window",
+        "window": {
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 1440
+        },
+        "webView": {
+          "x": 0,
+          "y": 48,
+          "width": 720,
+          "height": 1344
+        },
+        "insets": {
+          "left": 0,
+          "top": 48,
+          "right": 0,
+          "bottom": 48
+        },
+        "status": "PASS"
+      }
+    },
+    "gesher": {
+      "runtime": "Gesher 0.3.5 portable",
+      "status": "PASS",
+      "productionSha256": "88c09f9863174ccadd70954b6cbe3b2152da2971b884c39c0961ff76aa1097b9",
+      "installedProductionSha256": "88c09f9863174ccadd70954b6cbe3b2152da2971b884c39c0961ff76aa1097b9",
+      "productionSize": 904621,
+      "checks": [
+        "downloaded_production_apk_matches_verified_hash_size_and_source_record",
+        "official_runtime_archive_hash_and_size",
+        "production_apk_local_copy_matches_verified_sha256",
+        "installed_production_apk_matches_the_exact_verified_bytes",
+        "signed_release_admitted_by_gesher_signature_verifier",
+        "production_apk_launches_and_draws_real_windows_window",
+        "production_webview_accepts_settings_navigation",
+        "production_resize_360px_owned_window_and_six_visible_navigation_targets_ready",
+        "production_theme_dark_360px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_light_360px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_dim_360px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_360px_keyboard_select_and_escape_cancellation",
+        "production_appearance_360px_packaged_fonts_quota_order_compact_width_rtl_and_home_library_split",
+        "production_search_360px_name_and_date_forms_six_navigation_targets_and_bounds",
+        "production_activity_journal_360px_distinct_duplicate_failure_and_filter_views",
+        "production_resize_800px_owned_window_and_six_visible_navigation_targets_ready",
+        "production_theme_dark_800px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_light_800px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_dim_800px_real_options_roles_selection_bounds_and_pixels",
+        "production_theme_800px_keyboard_select_and_escape_cancellation",
+        "production_appearance_800px_packaged_fonts_quota_order_compact_width_rtl_and_home_library_split",
+        "production_search_800px_name_and_date_forms_six_navigation_targets_and_bounds",
+        "production_activity_journal_800px_distinct_duplicate_failure_and_filter_views",
+        "production_webview_receives_gesher_platform_snapshot",
+        "production_folder_button_opens_real_windows_dialog",
+        "permanent_signed_release_updates_previous_release_without_uninstall_or_data_loss",
+        "updated_production_app_reads_the_previous_ui_selected_theme",
+        "real_windows_folder_dialog_cancel_preserves_destination",
+        "native_windows_tree_grant_save_collision_index_and_copy_cancel",
+        "actual_manual_scheduler_tls_progress_saved_wav_and_duplicate_prevention",
+        "runtime_committed_exact_persisted_read_write_tree_grant",
+        "persisted_tree_files_hashes_settings_and_database_after_runtime_restart",
+        "only_generated_fixture_files_removed_after_verification"
+      ],
+      "upgrade": {
+        "previousVersion": "1.0.5",
+        "currentVersion": "1.0.6",
+        "previousSha256": "bae03e9756a3e99ca3a1c99bc03753631c03421214b8084b6d231993dd21edf7",
+        "currentSha256": "88c09f9863174ccadd70954b6cbe3b2152da2971b884c39c0961ff76aa1097b9",
+        "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+        "preservedFiles": [
+          {
+            "path": "shared_prefs\\settings.xml",
+            "sha256": "0ce3a489569048198607dfc531ab31181ee28fe99d46658ecfec4e9db9e97ee4"
+          },
+          {
+            "path": "databases\\music-updater.db",
+            "sha256": "3802a937600a0b1fc083480b9d5314bee96411aaa9d302e34590e6757b566054"
+          },
+          {
+            "path": "databases\\music-updater.db-shm",
+            "sha256": "7aedded2e58ea4363ce44b7aee2f8fb12ea99e48971ca44d936bca7f8826603b"
+          },
+          {
+            "path": "databases\\music-updater.db-wal",
+            "sha256": "40848c7549aaf8fa2a1eeb571cb093317b36873db03137ad8fe7f58cb05b5340"
+          }
+        ],
+        "noUninstall": true
+      },
+      "appearance": {
+        "360": {
+          "clientWidth": 360,
+          "appearance": {
+            "fonts": {
+              "varela": true,
+              "yellowtail": true,
+              "headerHebrew": "\"Varela Round\", Arial, sans-serif",
+              "headerLatin": "Yellowtail, cursive",
+              "footerHebrew": "\"Varela Round\", Arial, sans-serif",
+              "footerLatin": "Yellowtail, cursive"
+            },
+            "homeCatalog": true,
+            "libraryHasCatalog": false,
+            "filters": true,
+            "catalogCount": "0 שירים",
+            "viewportWidth": 360
+          },
+          "library": {
+            "visible": true,
+            "hasSavedList": true,
+            "hasCatalog": false
+          },
+          "quota": {
+            "text": "MB ליום",
+            "box": {
+              "left": 102,
+              "right": 310,
+              "width": 208,
+              "top": 294.3125,
+              "bottom": 345.3125
+            },
+            "input": {
+              "left": 171.765625,
+              "right": 297,
+              "width": 125.234375,
+              "top": 295.3125,
+              "bottom": 344.3125
+            },
+            "mb": {
+              "left": 141.765625,
+              "right": 162.765625,
+              "width": 21,
+              "top": 309.3125,
+              "bottom": 330.3125
+            },
+            "day": {
+              "left": 115,
+              "right": 136.765625,
+              "width": 21.765625,
+              "top": 309.3125,
+              "bottom": 330.3125
+            },
+            "inputDirection": "rtl",
+            "inputAlign": "right",
+            "value": "500",
+            "mbBeforeDayInRtl": true,
+            "unitDirection": "rtl",
+            "viewportWidth": 360
+          },
+          "excludedInput": {
+            "direction": "rtl",
+            "textAlign": "right",
+            "left": 109,
+            "right": 310,
+            "width": 201,
+            "viewportWidth": 360
+          },
+          "footer": {
+            "visible": true,
+            "text": "מעדכןmusic",
+            "quotaValue": "500"
+          },
+          "scope": "Read-only DOM/font observations of the installed signed production APK; real UI Automation navigation. No catalog rows were injected."
+        },
+        "800": {
+          "clientWidth": 800,
+          "appearance": {
+            "fonts": {
+              "varela": true,
+              "yellowtail": true,
+              "headerHebrew": "\"Varela Round\", Arial, sans-serif",
+              "headerLatin": "Yellowtail, cursive",
+              "footerHebrew": "\"Varela Round\", Arial, sans-serif",
+              "footerLatin": "Yellowtail, cursive"
+            },
+            "homeCatalog": true,
+            "libraryHasCatalog": false,
+            "filters": true,
+            "catalogCount": "0 שירים",
+            "viewportWidth": 800
+          },
+          "library": {
+            "visible": true,
+            "hasSavedList": true,
+            "hasCatalog": false
+          },
+          "quota": {
+            "text": "MB ליום",
+            "box": {
+              "left": 526,
+              "right": 734,
+              "width": 208,
+              "top": 274.03125,
+              "bottom": 325.03125
+            },
+            "input": {
+              "left": 595.765625,
+              "right": 721,
+              "width": 125.234375,
+              "top": 275.03125,
+              "bottom": 324.03125
+            },
+            "mb": {
+              "left": 565.765625,
+              "right": 586.765625,
+              "width": 21,
+              "top": 289.03125,
+              "bottom": 310.03125
+            },
+            "day": {
+              "left": 539,
+              "right": 560.765625,
+              "width": 21.765625,
+              "top": 289.03125,
+              "bottom": 310.03125
+            },
+            "inputDirection": "rtl",
+            "inputAlign": "right",
+            "value": "500",
+            "mbBeforeDayInRtl": true,
+            "unitDirection": "rtl",
+            "viewportWidth": 800
+          },
+          "excludedInput": {
+            "direction": "rtl",
+            "textAlign": "right",
+            "left": 501.5,
+            "right": 734,
+            "width": 232.5,
+            "viewportWidth": 800
+          },
+          "footer": {
+            "visible": true,
+            "text": "מעדכןmusic",
+            "quotaValue": "500"
+          },
+          "scope": "Read-only DOM/font observations of the installed signed production APK; real UI Automation navigation. No catalog rows were injected."
+        }
+      },
+      "compatibilityTransfer": {
+        "status": "PASS",
+        "dispatch": "Scheduler.enqueue from visible CompatibilityActivity",
+        "catalogRequests": 2,
+        "audioRequests": 1,
+        "audioBytesWritten": 160044,
+        "expectedAudioBytes": 160044,
+        "lastAttempt": 1796048435558,
+        "lastSync": 1796048435666,
+        "hostnameVerificationRetained": true,
+        "verifiedReadback": true,
+        "secondRunAvoidsDuplicate": true,
+        "interruptedStagingRecovered": true,
+        "unrelatedCacheFileRetained": true
+      },
+      "fullRuntimeRestart": true,
+      "storageScope": "Same-volume Windows folder; Gesher 0.3.0 previously rejected the cross-drive fixture before granting a tree URI."
+    },
+    "visualReview": {
+      "nativeFontScale": 1.3,
+      "nativeViewports": "360 dp, API 30 and API 35",
+      "homeCatalogBeforeTransfer": true,
+      "savedLibraryAfterTransfer": true,
+      "selectedLibraryAndSettingsLabelsSingleLine": true,
+      "originalRasterLogoAndPackagedBrandFonts": true,
+      "windowsQuotaAndExclusionInputs": true,
+      "newRtlScope": "Choice controls and data-entry fields only",
+      "basis": "Actual rendered screenshots from the completed Android and Windows jobs"
+    }
+  },
+  "release": {
+    "packageName": "com.musicupdater.app",
+    "versionCode": 7,
+    "versionName": "1.0.6",
+    "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+    "signerCertificateDN": "CN=Music Updater, O=Music Updater",
+    "debuggable": false,
+    "verifiedV1": true,
+    "verifiedV2": true,
+    "verifiedV3": true,
+    "mode": "signed-release",
+    "apkPath": "releases/1.0.6/Music-Updater-1.0.6.apk",
+    "apkSha256": "88c09f9863174ccadd70954b6cbe3b2152da2971b884c39c0961ff76aa1097b9",
+    "apkSize": 904621,
+    "sourceFingerprint": {
+      "algorithm": "sha256-path-nul-sha256-v1",
+      "sha256": "5f285d6bbf8f4d1507a2d5c5eb2b569a06ce9cfe4dd264e8255c3afe311094e8",
+      "fileCount": 76
+    },
+    "previousRelease": {
+      "packageName": "com.musicupdater.app",
+      "versionCode": 6,
+      "versionName": "1.0.5",
+      "signerCertificateSha256": "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4",
+      "signerCertificateDN": "CN=Music Updater, O=Music Updater",
+      "debuggable": false,
+      "verifiedV1": true,
+      "verifiedV2": true,
+      "verifiedV3": true,
+      "apkPath": "releases/1.0.5/Music-Updater-1.0.5.apk",
+      "apkSha256": "bae03e9756a3e99ca3a1c99bc03753631c03421214b8084b6d231993dd21edf7",
+      "apkSize": 798238
+    }
+  },
+  "officialDistribution": {
+    "run": 46437260472,
+    "sourceCommit": "126d0ba288c3fc7ff131af75d6dabab342e5388e",
+    "artifactId": 15389220010,
+    "zipSha256": "de0573d91ef8de75464653627a1c884524c334997300978432e107cc905264f4",
+    "zipBytes": 869855,
+    "zipIntegrity": "passed",
+    "apkSha256": "88c09f9863174ccadd70954b6cbe3b2152da2971b884c39c0961ff76aa1097b9",
+    "apkBytes": 904621,
+    "byteIdenticalToDeliveredRelease": true,
+    "members": [
+      "Music-Updater-1.0.6.apk",
+      "Music-Updater-1.0.6-verification.json"
+    ]
+  },
+  "firstAttemptFailures": [
+    {
+      "job": 141913582915,
+      "platform": "API30",
+      "failedChecks": 2,
+      "failure": "analysis budget exceeded in existing AAC fingerprint checks",
+      "relevantSourceAndLimitsUnchangedFromPriorPassingRevision": "ffc9a527320e650cfafab4413622ca34924fe298",
+      "retryJob": 141916350032,
+      "retryResult": "PASS",
+      "codeOrBudgetChangedForRetry": false,
+      "failedArtifactId": 15387662559
+    },
+    {
+      "job": 141913582921,
+      "platform": "API35",
+      "failure": "SDK system-image download: Error on ZipFile unknown archive",
+      "appTestsStarted": false,
+      "retryJob": 141916350145,
+      "retryResult": "PASS",
+      "codeOrBudgetChangedForRetry": false
+    }
+  ],
+  "scope": {
+    "android": "Actual Android instrumentation of the production debug source, real SQLite/calendar/codecs/storage and synthetic local HTTPS audio.",
+    "windowsProduction": "Exact permanent-signed distributed release installed and launched, actual UI at360/800px, native chooser and update from1.0.5 without uninstalling.",
+    "windowsTransfer": "Separate compatibility package using the production core and generated audio, same-volume Windows storage and full runtime restart.",
+    "sourceIntegration": "Public archive index/month HTML and public metadata were fetched and parsed without downloading third-party music.",
+    "notExecuted": [
+      "physical removable storage",
+      "arbitrary cross-drive Windows folders",
+      "full live third-party music transfer",
+      "all manufacturer background policies"
+    ]
+  }
+}
