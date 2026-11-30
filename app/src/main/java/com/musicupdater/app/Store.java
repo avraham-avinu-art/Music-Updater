@@ -13,6 +13,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -57,9 +59,9 @@ public final class Store extends SQLiteOpenHelper {
         if (instance == null) instance = new Store(ctx.getApplicationContext());
         return instance;
     }
-    private Store(Context ctx) { super(ctx, "music-updater.db", null, 2); setWriteAheadLoggingEnabled(true); }
+    private Store(Context ctx) { super(ctx, "music-updater.db", null, 3); setWriteAheadLoggingEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE songs(id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new', local_uri TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, downloaded_at INTEGER NOT NULL DEFAULT 0, duplicate_of TEXT NOT NULL DEFAULT '', duplicate_kind TEXT NOT NULL DEFAULT '', duplicate_reason TEXT NOT NULL DEFAULT '', catalog_active INTEGER NOT NULL DEFAULT 1, library_visible INTEGER NOT NULL DEFAULT 1, technical_failures INTEGER NOT NULL DEFAULT 0)");
+        db.execSQL("CREATE TABLE songs(id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, published_end INTEGER NOT NULL DEFAULT 0, archive_month TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', local_uri TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, downloaded_at INTEGER NOT NULL DEFAULT 0, duplicate_of TEXT NOT NULL DEFAULT '', duplicate_kind TEXT NOT NULL DEFAULT '', duplicate_reason TEXT NOT NULL DEFAULT '', catalog_active INTEGER NOT NULL DEFAULT 1, library_visible INTEGER NOT NULL DEFAULT 1, technical_failures INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE INDEX songs_status ON songs(status, published)");
         db.execSQL("CREATE TABLE identities(identity TEXT PRIMARY KEY, song_id TEXT NOT NULL, uri TEXT NOT NULL)");
         db.execSQL("CREATE TABLE files(uri TEXT PRIMARY KEY, tree_uri TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, modified INTEGER NOT NULL, full_hash TEXT NOT NULL, audio_hash TEXT NOT NULL, md5 TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}', duration_ms INTEGER NOT NULL DEFAULT 0, metadata_version INTEGER NOT NULL DEFAULT 0, acoustic_signature TEXT NOT NULL DEFAULT '', acoustic_version INTEGER NOT NULL DEFAULT 0)");
@@ -73,6 +75,7 @@ public final class Store extends SQLiteOpenHelper {
         createFailureTable(db);
         createFilteredTable(db);
         createDownloadHistoryTable(db);
+        createSourceSnapshotTables(db);
     }
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
@@ -93,19 +96,29 @@ public final class Store extends SQLiteOpenHelper {
             createFilteredTable(db);
             createDownloadHistoryTable(db);
         }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE songs ADD COLUMN published_end INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE songs ADD COLUMN archive_month TEXT NOT NULL DEFAULT ''");
+            createSourceSnapshotTables(db);
+        }
     }
 
     @Override public void onOpen(SQLiteDatabase db) {
         super.onOpen(db);
         if (db.isReadOnly()) return;
-        // Version 2 has not been released; additive initialization also preserves
-        // databases created by an earlier v2 preview without changing their rows.
+        // Preserve the additive history repair for databases created by an earlier v2 preview.
         db.beginTransaction();
         try {
             createDownloadHistoryTable(db);
             backfillDownloadedHistory(db, null);
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+    }
+
+    private static void createSourceSnapshotTables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE source_snapshots(source TEXT NOT NULL, scope TEXT NOT NULL, refreshed_at INTEGER NOT NULL, month_start INTEGER NOT NULL, month_end INTEGER NOT NULL, month_label TEXT NOT NULL, PRIMARY KEY(source,scope))");
+        db.execSQL("CREATE TABLE source_snapshot_items(source TEXT NOT NULL, scope TEXT NOT NULL, identity TEXT NOT NULL, PRIMARY KEY(source,scope,identity))");
+        db.execSQL("CREATE TABLE source_seen(source TEXT NOT NULL, identity TEXT NOT NULL, first_seen INTEGER NOT NULL, observed_new INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(source,identity))");
     }
 
     private static void createDownloadHistoryTable(SQLiteDatabase db) {
@@ -190,9 +203,12 @@ public final class Store extends SQLiteOpenHelper {
     public synchronized void merge(List<Song> songs) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
-            for (Song song : songs) {
+            deactivateBotAliases(db, songs);
+            for (Song incoming : songs) {
+                Song song = withSourceObservation(db, incoming);
                 ContentValues v = new ContentValues(); v.put("source", song.source); v.put("json", song.toJson().toString());
-                v.put("published", song.date); v.put("updated", System.currentTimeMillis()); v.put("catalog_active", 1);
+                v.put("published", song.date); v.put("published_end", song.dateEnd); v.put("archive_month", song.archiveMonthId);
+                v.put("updated", System.currentTimeMillis()); v.put("catalog_active", 1);
                 if (db.update("songs", v, "id=?", new String[]{song.id}) == 0) {
                     v.put("id", song.id); db.insertOrThrow("songs", null, v);
                 }
@@ -202,20 +218,31 @@ public final class Store extends SQLiteOpenHelper {
         songsChanged();
     }
     public synchronized void mergeCatalog(List<Song> songs, JSONArray sourceStates) {
+        mergeCatalog(songs, sourceStates, Collections.emptyList());
+    }
+    public synchronized void mergeCatalog(List<Song> songs, JSONArray sourceStates, List<BotArchive.Snapshot> snapshots) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
             for (int i = 0; i < sourceStates.length(); i++) {
                 JSONObject source = sourceStates.optJSONObject(i);
-                if (source != null && (source.optString("status").equals("ok") || source.optString("status").equals("partial")))
+                // Bot discovery is scoped to requested archive months. A refresh
+                // must not erase another month's pending or quota-deferred work.
+                if (source != null && !"bot".equals(source.optString("id"))
+                        && (source.optString("status").equals("ok") || source.optString("status").equals("partial")))
                     db.execSQL("UPDATE songs SET catalog_active=0 WHERE source=?", new Object[]{source.optString("id")});
             }
+            acceptBotSnapshots(db, snapshots);
             merge(songs); db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
     }
     /** A short fresh-items poll must never deactivate the older download backlog. */
     public synchronized void mergeIncremental(List<Song> songs) {
+        mergeIncremental(songs, Collections.emptyList());
+    }
+    public synchronized void mergeIncremental(List<Song> songs, List<BotArchive.Snapshot> snapshots) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
+            acceptBotSnapshots(db, snapshots);
             Map<String, Set<String>> driveVersions = new HashMap<>();
             for (Song song : songs) if ("drive".equals(song.source) && !song.driveId.isEmpty())
                 driveVersions.computeIfAbsent(song.driveId, ignored -> new HashSet<>()).add(song.id);
@@ -239,6 +266,143 @@ public final class Store extends SQLiteOpenHelper {
             }
             merge(songs); db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+    }
+
+    /** The first complete month is a baseline, never an invented publication date. */
+    private static void acceptBotSnapshots(SQLiteDatabase db, List<BotArchive.Snapshot> snapshots) {
+        if (snapshots == null || snapshots.isEmpty()) return;
+        Map<String, Set<String>> memberships = new LinkedHashMap<>();
+        Map<String, Long> firstObservations = new LinkedHashMap<>();
+        Set<String> observedAfterBaseline = new HashSet<>();
+        for (BotArchive.Snapshot snapshot : snapshots) {
+            if (snapshot == null || snapshot.month == null || snapshot.month.id.isEmpty()
+                    || snapshot.month.start <= 0 || snapshot.month.end < snapshot.month.start
+                    || snapshot.observedAt <= 0 || snapshot.driveIds == null
+                    || memberships.containsKey(snapshot.month.id))
+                throw new IllegalArgumentException("Invalid complete archive snapshot");
+            boolean baselineExists;
+            try (Cursor prior = db.rawQuery("SELECT 1 FROM source_snapshots WHERE source='bot' AND scope=?",
+                    new String[]{snapshot.month.id})) {
+                baselineExists = prior.moveToFirst();
+            }
+            Set<String> members = new LinkedHashSet<>();
+            for (String identity : snapshot.driveIds) {
+                if (identity == null || identity.isEmpty()) throw new IllegalArgumentException("Missing archive identity");
+                members.add(identity);
+                Long prior = firstObservations.get(identity);
+                firstObservations.put(identity, prior == null ? snapshot.observedAt : Math.min(prior, snapshot.observedAt));
+                if (baselineExists) observedAfterBaseline.add(identity);
+            }
+            memberships.put(snapshot.month.id, members);
+        }
+        for (Map.Entry<String, Long> observation : firstObservations.entrySet()) {
+            ContentValues value = new ContentValues(); value.put("source", "bot"); value.put("identity", observation.getKey());
+            value.put("first_seen", observation.getValue()); value.put("observed_new", observedAfterBaseline.contains(observation.getKey()) ? 1 : 0);
+            // Stable Drive identity survives renamed aliases, removals and reappearances.
+            db.insertWithOnConflict("source_seen", null, value, SQLiteDatabase.CONFLICT_IGNORE);
+        }
+        for (BotArchive.Snapshot snapshot : snapshots) {
+            Set<String> members = memberships.get(snapshot.month.id);
+            db.delete("source_snapshot_items", "source='bot' AND scope=?", new String[]{snapshot.month.id});
+            for (String identity : members) {
+                ContentValues value = new ContentValues(); value.put("source", "bot"); value.put("scope", snapshot.month.id); value.put("identity", identity);
+                db.insertOrThrow("source_snapshot_items", null, value);
+            }
+            ContentValues state = new ContentValues(); state.put("source", "bot"); state.put("scope", snapshot.month.id); state.put("refreshed_at", snapshot.observedAt);
+            state.put("month_start", snapshot.month.start); state.put("month_end", snapshot.month.end); state.put("month_label", snapshot.month.label);
+            db.insertWithOnConflict("source_snapshots", null, state, SQLiteDatabase.CONFLICT_REPLACE);
+        }
+        // Reconcile only after all accepted memberships are replaced. A file
+        // can appear in several source months; removal from one does not erase
+        // the remaining verified month or its pending download.
+        for (BotArchive.Snapshot snapshot : snapshots) {
+            List<String> unavailable = new ArrayList<>();
+            List<Song> restored = new ArrayList<>();
+            try (Cursor prior = db.rawQuery("SELECT id,json FROM songs WHERE source='bot' AND archive_month=? AND catalog_active=1",
+                    new String[]{snapshot.month.id})) {
+                while (prior.moveToNext()) {
+                    try {
+                        Song song = Song.fromJson(new JSONObject(prior.getString(1)));
+                        ArchiveMembership remaining = knownBotMonth(db, song.driveId, song.archiveMonthId);
+                        if (remaining == null) unavailable.add(prior.getString(0));
+                        else if (!song.archiveMonthId.equals(remaining.id)) {
+                            applyArchiveMembership(song, remaining); restored.add(song);
+                        }
+                    } catch (org.json.JSONException malformed) { /* Existing malformed rows remain isolated. */ }
+                }
+            }
+            for (String id : unavailable) db.execSQL("UPDATE songs SET catalog_active=0 WHERE id=?", new Object[]{id});
+            for (Song song : restored) {
+                ContentValues row = new ContentValues(); row.put("json", song.toJson().toString()); row.put("published", song.date);
+                row.put("published_end", song.dateEnd); row.put("archive_month", song.archiveMonthId);
+                db.update("songs", row, "id=?", new String[]{song.id});
+            }
+        }
+    }
+
+    private static final class ArchiveMembership {
+        final String id, label;
+        final long start, end;
+        ArchiveMembership(String id, String label, long start, long end) { this.id = id; this.label = label; this.start = start; this.end = end; }
+    }
+    private static ArchiveMembership knownBotMonth(SQLiteDatabase db, String driveId, String preferred) {
+        if (driveId.isEmpty()) return null;
+        try (Cursor month = db.rawQuery("SELECT s.scope,s.month_label,s.month_start,s.month_end FROM source_snapshot_items i"
+                + " JOIN source_snapshots s ON s.source=i.source AND s.scope=i.scope WHERE i.source='bot' AND i.identity=?"
+                + " ORDER BY CASE WHEN s.scope=? THEN 0 ELSE 1 END,s.month_start DESC LIMIT 1", new String[]{driveId, preferred})) {
+            return month.moveToFirst() ? new ArchiveMembership(month.getString(0), month.getString(1), month.getLong(2), month.getLong(3)) : null;
+        }
+    }
+    private static void applyArchiveMembership(Song song, ArchiveMembership month) {
+        if (song.date <= 0 || "archive-month".equals(song.dateKind)) {
+            song.date = month.start; song.dateEnd = month.end; song.dateKind = "archive-month";
+        }
+        song.archiveMonthId = month.id; song.archiveMonthLabel = month.label;
+    }
+
+    private static Song withSourceObservation(SQLiteDatabase db, Song incoming) {
+        if (!"bot".equals(incoming.source)) return incoming;
+        Song song = Song.fromJson(incoming.toJson());
+        // A manual name-search result may carry less date metadata than an
+        // already verified archive row. Completing it must retain that precision.
+        if (song.date <= 0 && song.archiveMonthId.isEmpty()) {
+            try (Cursor prior = db.rawQuery("SELECT json FROM songs WHERE id=? AND source='bot'", new String[]{song.id})) {
+                if (prior.moveToFirst()) try {
+                    Song known = Song.fromJson(new JSONObject(prior.getString(0)));
+                    if (!song.driveId.isEmpty() && song.driveId.equals(known.driveId) && !known.archiveMonthId.isEmpty()) {
+                        song.date = known.date; song.dateEnd = known.dateEnd; song.dateKind = known.dateKind;
+                        song.archiveMonthId = known.archiveMonthId; song.archiveMonthLabel = known.archiveMonthLabel;
+                    }
+                } catch (org.json.JSONException malformed) { /* Keep an invalid legacy row isolated. */ }
+            }
+            if (song.date <= 0 && song.archiveMonthId.isEmpty()) {
+                ArchiveMembership known = knownBotMonth(db, song.driveId, "");
+                if (known != null) applyArchiveMembership(song, known);
+            }
+        }
+        song.firstSeenAt = 0; song.observedNew = false;
+        try (Cursor observation = db.rawQuery("SELECT first_seen,observed_new FROM source_seen WHERE source='bot' AND identity=?",
+                new String[]{song.driveId})) {
+            if (observation.moveToFirst()) { song.firstSeenAt = observation.getLong(0); song.observedNew = observation.getInt(1) != 0; }
+        }
+        return song;
+    }
+
+    private static void deactivateBotAliases(SQLiteDatabase db, List<Song> songs) {
+        Map<String, Set<String>> current = new HashMap<>();
+        for (Song song : songs) if ("bot".equals(song.source) && !song.driveId.isEmpty())
+            current.computeIfAbsent(song.driveId, ignored -> new HashSet<>()).add(song.id);
+        if (current.isEmpty()) return;
+        List<String> aliases = new ArrayList<>();
+        try (Cursor prior = db.rawQuery("SELECT id,json FROM songs WHERE source='bot' AND catalog_active=1", null)) {
+            while (prior.moveToNext()) {
+                try {
+                    Set<String> ids = current.get(new JSONObject(prior.getString(1)).optString("driveId"));
+                    if (ids != null && !ids.contains(prior.getString(0))) aliases.add(prior.getString(0));
+                } catch (org.json.JSONException malformed) { /* Do not rewrite invalid historical rows. */ }
+            }
+        }
+        for (String id : aliases) db.execSQL("UPDATE songs SET catalog_active=0 WHERE id=?", new Object[]{id});
     }
     public synchronized void invalidateDriveCatalog() { getWritableDatabase().execSQL("UPDATE songs SET catalog_active=0 WHERE source='drive'"); songsChanged(); }
     public synchronized Song song(String id) {
@@ -369,6 +533,7 @@ public final class Store extends SQLiteOpenHelper {
         DownloadSelection.validate(Collections.singletonList(song.id));
         ContentValues values = new ContentValues(); values.put("id", song.id); values.put("source", song.source);
         values.put("json", song.toJson().toString()); values.put("published", song.date);
+        values.put("published_end", song.dateEnd); values.put("archive_month", song.archiveMonthId);
         values.put("updated", System.currentTimeMillis()); values.put("catalog_active", 0);
         if (getWritableDatabase().insertWithOnConflict("songs", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1) songsChanged();
     }
@@ -487,7 +652,7 @@ public final class Store extends SQLiteOpenHelper {
                     catch (org.json.JSONException malformed) { continue; }
                     if (!song.id.equals(rows.getString(0)) || !song.source.equals(rows.getString(1))
                             || !settings.sourceEnabled(song.source)
-                            || !CoreRules.inDateRange(song.date, earliest, latest, settings.includeUndated)) continue;
+                            || !CoreRules.inDateRange(song, earliest, latest, settings.includeUndated)) continue;
                     if ("drive".equals(song.source)) {
                         boolean enabled = false;
                         for (DriveSource folder : settings.effectiveDriveSources())
@@ -574,7 +739,7 @@ public final class Store extends SQLiteOpenHelper {
                 try {
                     Song s = Song.fromJson(new JSONObject(c.getString(0)));
                     if (settings.sourceEnabled(s.source) && (requestedId.length() > 0
-                            || (CoreRules.inDateRange(s.date, earliest, latest, settings.includeUndated)
+                            || (CoreRules.inDateRange(s, earliest, latest, settings.includeUndated)
                             && !TitleFilter.matches(s.title, settings.excludedTitleWords)))) list.add(s);
                 } catch (Exception ignored) { /* A malformed legacy row is isolated. */ }
             }
@@ -682,6 +847,7 @@ public final class Store extends SQLiteOpenHelper {
                 String json = song.toJson().toString();
                 ContentValues row = new ContentValues(); row.put("id", song.id); row.put("source", song.source);
                 row.put("json", json); row.put("published", song.date); row.put("updated", System.currentTimeMillis());
+                row.put("published_end", song.dateEnd); row.put("archive_month", song.archiveMonthId);
                 row.put("catalog_active", 0);
                 db.insertWithOnConflict("songs", null, row, SQLiteDatabase.CONFLICT_IGNORE);
                 ContentValues member = new ContentValues(); member.put("id", song.id); member.put("json", json);
@@ -845,8 +1011,8 @@ public final class Store extends SQLiteOpenHelper {
         return songPage(history, settings, "").rows;
     }
     private static String datePredicate(AppSettings settings) {
-        return "((published>0 AND published>=" + settings.earliestDate() + " AND published<=" + settings.latestDate() + ")"
-                + (settings.includeUndated ? " OR published<=0" : "") + ")";
+        return "((published>0 AND MAX(published,published_end)>=" + settings.earliestDate() + " AND published<=" + settings.latestDate() + ")"
+                + (settings.includeUndated ? " OR (published<=0 AND source<>'bot')" : "") + ")";
     }
     private static List<String> enabledSources(AppSettings settings) {
         List<String> enabled = new ArrayList<>();
@@ -880,22 +1046,24 @@ public final class Store extends SQLiteOpenHelper {
         }
         JSONObject result = new JSONObject(), sources = new JSONObject(), driveFolders = new JSONObject();
         String range = datePredicate(settings);
-        long available = 0, matching = 0, unknown = 0, eligible = 0;
+        long available = 0, matching = 0, unknown = 0, eligible = 0, includedUnknown = 0;
         try (Cursor c = getReadableDatabase().rawQuery("SELECT source,COUNT(*),SUM(CASE WHEN " + range + " THEN 1 ELSE 0 END),"
                 + "SUM(CASE WHEN published<=0 THEN 1 ELSE 0 END),SUM(CASE WHEN " + range + " AND " + statusPredicate("new")
                 + " THEN 1 ELSE 0 END) FROM songs WHERE catalog_active=1 GROUP BY source", null)) {
             while (c.moveToNext()) {
+                long sourceIncludedUnknown = settings.includeUndated && !"bot".equals(c.getString(0)) ? c.getLong(3) : 0;
                 JSONObject source = new JSONObject().put("totalAvailable", c.getLong(1)).put("matchingCount", c.getLong(2))
                         .put("undatedCount", c.getLong(3)).put("eligibleCount", c.getLong(4))
-                        .put("includedUndatedCount", settings.includeUndated ? c.getLong(3) : 0)
+                        .put("includedUndatedCount", sourceIncludedUnknown)
                         .put("outsideRangeCount", c.getLong(1) - c.getLong(2)).put("wordFilteredCount", 0);
                 sources.put(c.getString(0), source);
                 if (settings.sourceEnabled(c.getString(0))) {
                     available += c.getLong(1); matching += c.getLong(2); unknown += c.getLong(3); eligible += c.getLong(4);
+                    includedUnknown += sourceIncludedUnknown;
                 }
             }
             result.put("totalAvailable", available).put("matchingCount", matching).put("undatedCount", unknown)
-                    .put("eligibleCount", eligible).put("includedUndatedCount", settings.includeUndated ? unknown : 0)
+                    .put("eligibleCount", eligible).put("includedUndatedCount", includedUnknown)
                     .put("outsideRangeCount", available - matching).put("rangeStart", earliest).put("rangeEnd", latest)
                     .put("includeUndated", settings.includeUndated).put("bySource", sources).put("wordFilteredCount", 0);
         } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
@@ -930,16 +1098,17 @@ public final class Store extends SQLiteOpenHelper {
             while (rows.moveToNext()) {
                 try {
                     JSONObject song = new JSONObject(rows.getString(1)); String sourceId = rows.getString(0);
+                    Song dated = Song.fromJson(song); dated.source = sourceId; dated.date = rows.getLong(2);
                     boolean blocked = TitleFilter.matches(song.optString("title", ""), settings.excludedTitleWords);
                     JSONObject source = sources.optJSONObject(sourceId);
                     if (source == null) { source = summaryCount(); sources.put(sourceId, source); }
-                    addSummaryCount(source, rows.getLong(2), rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
-                    if (settings.sourceEnabled(sourceId)) addSummaryCount(total, rows.getLong(2), rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
+                    addSummaryCount(source, dated, rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
+                    if (settings.sourceEnabled(sourceId)) addSummaryCount(total, dated, rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
                     String folderId = song.optString("driveSourceId", "");
                     if ("drive".equals(sourceId) && !folderId.isEmpty()) {
                         JSONObject folder = folders.optJSONObject(folderId);
                         if (folder == null) { folder = summaryCount(); folders.put(folderId, folder); }
-                        addSummaryCount(folder, rows.getLong(2), rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
+                        addSummaryCount(folder, dated, rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
                     }
                 } catch (org.json.JSONException malformed) { /* Match the queue's exclusion of malformed legacy rows. */ }
             }
@@ -955,16 +1124,16 @@ public final class Store extends SQLiteOpenHelper {
             return count;
         } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
     }
-    private static void addSummaryCount(JSONObject count, long date, String status, int technicalFailures,
+    private static void addSummaryCount(JSONObject count, Song song, String status, int technicalFailures,
                                         boolean blocked, AppSettings settings, long earliest, long latest) throws org.json.JSONException {
         count.put("totalAvailable", count.optLong("totalAvailable") + 1);
-        if (date <= 0) count.put("undatedCount", count.optLong("undatedCount") + 1);
-        if (!CoreRules.inDateRange(date, earliest, latest, settings.includeUndated)) {
+        if (song.date <= 0) count.put("undatedCount", count.optLong("undatedCount") + 1);
+        if (!CoreRules.inDateRange(song, earliest, latest, settings.includeUndated)) {
             count.put("outsideRangeCount", count.optLong("outsideRangeCount") + 1); return;
         }
         if (blocked) { count.put("wordFilteredCount", count.optLong("wordFilteredCount") + 1); return; }
         count.put("matchingCount", count.optLong("matchingCount") + 1);
-        if (date <= 0) count.put("includedUndatedCount", count.optLong("includedUndatedCount") + 1);
+        if (song.date <= 0) count.put("includedUndatedCount", count.optLong("includedUndatedCount") + 1);
         if (newStatus(status) && technicalFailures < FailureLog.MAX_ATTEMPTS) count.put("eligibleCount", count.optLong("eligibleCount") + 1);
     }
     public synchronized JSONArray sourceStates(AppSettings settings) {
@@ -1382,6 +1551,7 @@ public final class Store extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         boolean resolvedFailure = false, resolvedDuplicate = false, resolvedFilter = false;
         try {
+            song = withSourceObservation(db, song);
             boolean preserveSaved = false;
             if (duplicate) try (Cursor prior = db.rawQuery("SELECT status,local_uri FROM songs WHERE id=?", new String[]{song.id})) {
                 preserveSaved = prior.moveToFirst() && savedStatus(prior.getString(0)) && uri.equals(prior.getString(1));
@@ -1391,6 +1561,9 @@ public final class Store extends SQLiteOpenHelper {
             v.put("library_visible", 1);
             v.put("duplicate_of", duplicate ? uri : ""); v.put("duplicate_kind", duplicate ? kind : ""); v.put("duplicate_reason", duplicate ? reason : "");
             v.put("json", song.toJson().toString());
+            if ("bot".equals(song.source)) {
+                v.put("published", song.date); v.put("published_end", song.dateEnd); v.put("archive_month", song.archiveMonthId);
+            }
             if (!duplicate) v.put("technical_failures", 0);
             if (!preserveSaved) db.update("songs", v, "id=?", new String[]{song.id});
             // Only a completed app save creates successful-delivery history. Local

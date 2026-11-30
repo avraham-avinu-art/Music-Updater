@@ -4,6 +4,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
@@ -18,13 +19,62 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import static org.junit.Assert.*;
 
-/** Upgrades a real version-1 database; every file and preference belongs to this test fixture. */
+/** Upgrades pinned version-1/version-2 databases without changing files, settings or completed work. */
 @RunWith(AndroidJUnit4.class)
 public final class StoreMigrationInstrumentedTest {
     private StoreTestFixture fixture;
 
     @Before public void setup() throws Exception { fixture = new StoreTestFixture("store-migration"); }
     @After public void cleanup() { if (fixture != null) fixture.close(); }
+
+    @Test public void versionTwoUpgradePreservesExistingRowsAndStartsArchiveTrackingWithoutInventedHistory() throws Exception {
+        File audio = new File(fixture.directory, "version-two-saved.mp3");
+        byte[] bytes = new byte[]{11, 22, 33, 44}; Files.write(audio.toPath(), bytes);
+        String uri = audio.toURI().toString();
+        long published = CoreRules.startOfDay("2026-11-15", java.time.ZoneId.systemDefault());
+        Song saved = song("v2-saved", published); saved.source = "bot"; saved.driveId = "versionTwoSavedDriveId";
+        Song waiting = song("v2-waiting", published); waiting.source = "bot";
+        Song unknown = song("v2-unknown", 0); unknown.source = "bot";
+        String settingsJson = new JSONObject().put("theme", "light").put("includeUndated", true).toString();
+        assertTrue(fixture.context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putString("json", settingsJson).commit());
+        Map<String, String> original = new LinkedHashMap<>();
+        try (SQLiteDatabase old = SQLiteDatabase.openOrCreateDatabase(fixture.context.getDatabasePath("music-updater.db"), null)) {
+            createVersionTwo(old);
+            insertLegacySong(old, saved, "downloaded", uri, "", published + 500, "", 1);
+            insertLegacySong(old, waiting, "deferred_quota", "", "quota retained", 0, "", 1);
+            insertLegacySong(old, unknown, "new", "", "", 0, "", 1);
+            old.execSQL("UPDATE songs SET technical_failures=2 WHERE id=?", new Object[]{waiting.id});
+            insertIdentity(old, "id:" + saved.id, saved.id, uri);
+            insertIdentity(old, "drive:" + saved.driveId, saved.id, uri);
+            old.execSQL("INSERT INTO usage(day,bytes) VALUES(?,?)", new Object[]{LocalDate.now().toString(), 765432L});
+            for (String query : LEGACY_READS) original.put(query, rows(old, query));
+            String v2Fields = "SELECT id,duplicate_kind,duplicate_reason,library_visible,technical_failures FROM songs ORDER BY id";
+            original.put(v2Fields, rows(old, v2Fields));
+            assertEquals(2, old.getVersion());
+        }
+        Store upgraded = fixture.open();
+        assertEquals(3, upgraded.getReadableDatabase().getVersion());
+        for (Map.Entry<String, String> prior : original.entrySet()) assertEquals(prior.getKey(), prior.getValue(), rows(upgraded.getReadableDatabase(), prior.getKey()));
+        assertArrayEquals(bytes, Files.readAllBytes(audio.toPath()));
+        assertEquals(settingsJson, fixture.context.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("json", ""));
+        assertEquals(uri, upgraded.knownUri(saved)); assertEquals(765432L, upgraded.todayBytes());
+        for (String table : new String[]{"source_snapshots", "source_snapshot_items", "source_seen"}) {
+            try (Cursor count = upgraded.getReadableDatabase().rawQuery("SELECT COUNT(*) FROM " + table, null)) {
+                assertTrue(count.moveToFirst()); assertEquals(0, count.getInt(0));
+            }
+        }
+        assertEquals(0, upgraded.song(unknown.id).date); assertEquals(0, upgraded.song(unknown.id).firstSeenAt);
+        assertFalse(upgraded.song(unknown.id).observedNew);
+        AppSettings selected = new AppSettings(); selected.sourceNigun = false; selected.sourceNews = false; selected.sourceBot = true;
+        selected.dateMode = "range"; selected.dateFrom = "2026-11-01"; selected.dateTo = "2026-11-30"; selected.includeUndated = true;
+        assertEquals(1, upgraded.candidates(selected, "").size());
+        assertEquals(waiting.id, upgraded.candidates(selected, "").get(0).id);
+        assertEquals("deferred_quota", upgraded.statusForSong(waiting.id));
+        assertEquals(2, upgraded.technicalFailures(waiting.id));
+        Store reopened = fixture.open();
+        assertEquals(3, reopened.getReadableDatabase().getVersion());
+        assertEquals(uri, reopened.knownUri(saved)); assertEquals(765432L, reopened.todayBytes());
+    }
 
     @Test public void versionOneUpgradePreservesFilesIdentitiesQuotaSettingsAndPendingWork() throws Exception {
         byte[] originalBytes = mpegFrames();
@@ -79,7 +129,7 @@ public final class StoreMigrationInstrumentedTest {
         }
 
         Store upgraded = fixture.open();
-        assertEquals(2, upgraded.getReadableDatabase().getVersion());
+        assertEquals(3, upgraded.getReadableDatabase().getVersion());
         for (Map.Entry<String, String> table : originalTables.entrySet()) {
             assertEquals("Migration changed legacy data: " + table.getKey(), table.getValue(), rows(upgraded.getReadableDatabase(), table.getKey()));
         }
@@ -126,7 +176,7 @@ public final class StoreMigrationInstrumentedTest {
 
         // Opening the migrated database again must not reset either retained identities or quota.
         Store reopened = fixture.open();
-        assertEquals(2, reopened.getReadableDatabase().getVersion());
+        assertEquals(3, reopened.getReadableDatabase().getVersion());
         assertEquals(todayBytes, reopened.todayBytes());
         assertEquals(uri, reopened.knownUri(duplicate));
         assertEquals(uri, reopened.duplicateUri(hashes));
@@ -260,5 +310,19 @@ public final class StoreMigrationInstrumentedTest {
         db.execSQL("CREATE TABLE state(key TEXT PRIMARY KEY,value TEXT NOT NULL)");
         db.execSQL("CREATE TABLE pending(uri TEXT PRIMARY KEY,song_id TEXT NOT NULL,tree_uri TEXT NOT NULL,expected_size INTEGER NOT NULL)");
         db.setVersion(1);
+    }
+
+    private static void createVersionTwo(SQLiteDatabase db) throws Exception {
+        // This fixture is the exact CREATE schema extracted from the signed
+        // 1.0.5 source commit, not today's schema relabelled as version two.
+        String sql;
+        try (java.io.InputStream input = InstrumentationRegistry.getInstrumentation().getContext().getAssets().open("store-v2-schema.sql");
+             java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096]; int count;
+            while ((count = input.read(buffer)) >= 0) if (count > 0) bytes.write(buffer, 0, count);
+            sql = new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        for (String statement : sql.replaceAll("(?m)^--.*$", "").split(";"))
+            if (!statement.trim().isEmpty()) db.execSQL(statement.trim());
     }
 }

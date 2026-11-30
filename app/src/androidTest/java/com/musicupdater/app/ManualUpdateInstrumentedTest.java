@@ -220,7 +220,8 @@ public final class ManualUpdateInstrumentedTest {
     @Test public void manualUpdateStartsProgressesSavesAndDoesNotDownloadTwice() throws Exception {
         manual(probe -> {
             JSONObject insets = captureHomeWithSafeNativeInsets();
-            return probe.successfulUpdateThenNoDuplicate().put("homeNativeInsets", insets);
+            JSONObject fonts = capturePackagedBrandFonts();
+            return probe.successfulUpdateThenNoDuplicate().put("homeNativeInsets", insets).put("packagedBrandFonts", fonts);
         });
     }
     @Test public void allSourceErrorsEndTheSessionWithoutFalseSuccessTime() throws Exception {
@@ -362,6 +363,14 @@ public final class ManualUpdateInstrumentedTest {
                 int filesBefore = countFiles(music); long bytesBefore = isolatedStore.todayBytes();
                 String attemptBefore = isolatedStore.readState("lastAttempt", "0");
                 String syncBefore = isolatedStore.readState("lastSync", "0");
+                javascript("document.querySelector('[data-tab=home]').click(); document.getElementById('catalog-filter-new').click(); true;");
+                awaitDom("The real fixture backlog must appear on Home, separate from the saved-file Library",
+                        "!document.getElementById('screen-home').hidden && !!document.querySelector('#screen-home #catalog-list') && !document.querySelector('#screen-library #catalog-list')"
+                        + " && document.getElementById('catalog-list').textContent.includes(" + JSONObject.quote(first.title) + ")"
+                        + " && document.getElementById('catalog-list').textContent.includes(" + JSONObject.quote(second.title) + ")"
+                        + " && document.getElementById('catalog-list').textContent.includes(" + JSONObject.quote(unselected.title) + ")");
+                javascript("document.getElementById('catalog-list').scrollIntoView({block:'start'}); true;");
+                screenshot("home-pending-fixture-before-transfer.png", "catalog-list", first.title);
 
                 // The real bridge must reject the entire malformed selection,
                 // including a valid prefix, before admitting any update request.
@@ -390,6 +399,10 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals("", isolatedStore.uriForSong(unselected.id));
                 assertEquals(1, isolatedStore.candidates(settings, "").size());
                 assertEquals(unselected.id, isolatedStore.candidates(settings, "").get(0).id);
+                awaitDom("The Home pending filter must remove both completed transfers while retaining the untouched fixture song",
+                        "document.getElementById('catalog-list').textContent.includes(" + JSONObject.quote(unselected.title) + ")"
+                        + " && !document.getElementById('catalog-list').textContent.includes(" + JSONObject.quote(first.title) + ")"
+                        + " && !document.getElementById('catalog-list').textContent.includes(" + JSONObject.quote(second.title) + ")");
                 assertEquals(0, probe.server.catalogRequests.get());
                 assertEquals(2, probe.server.audioRequests.get()); assertEquals(1, probe.server.alternateAudioRequests.get());
                 assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
@@ -406,10 +419,17 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals(expectedBytes, probe.server.audioBytesWritten.get());
                 assertEquals(filesBefore + 2, countFiles(music)); assertEquals(0, isolatedStore.pendingFiles().length());
                 assertTrue(Long.parseLong(isolatedStore.readState("lastSync", "0")) > Long.parseLong(syncBefore));
+                javascript("document.querySelector('[data-tab=library]').click(); true;");
+                awaitDom("The two saved fixture files must appear in the actual Library",
+                        "!document.getElementById('screen-library').hidden && document.getElementById('library-list').textContent.includes(" + JSONObject.quote(first.title) + ")"
+                        + " && document.getElementById('library-list').textContent.includes(" + JSONObject.quote(second.title) + ")");
+                javascript("if(!document.getElementById('toast').hidden) document.querySelector('#toast button').click(); document.getElementById('library-list').scrollIntoView({block:'start'}); true;");
+                screenshot("library-saved-fixture-after-transfer.png", "library-list", first.title);
                 return new JSONObject().put("status", "PASS").put("scenario", "selected-two-of-three")
                         .put("dispatch", "MainActivity Native.command downloadSelected / ManualUpdateService")
                         .put("freshUpdatesPolicy", "newFirst").put("selectedCount", 2).put("savedCount", 2)
                         .put("invalidSelectionsRejectedBeforeStart", 4).put("unselectedStatus", "new")
+                        .put("homePendingAndSavedLibraryVerified", true)
                         .put("catalogRequests", 0).put("audioRequests", 2).put("chargedBytes", expectedBytes)
                         .put("firstSha256", probe.server.sha256).put("secondSha256", probe.server.alternateSha256)
                         .put("terminal", terminal);
@@ -651,9 +671,9 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals(original.toURI().getPath(), Uri.parse(skipped.existingUri).getPath());
                 long handled = isolatedStore.searchCompletionEvents().getJSONObject(0).getLong("sequence");
                 awaitDom("The closed comparison must release navigation", "document.getElementById('duplicate-review-overlay').hidden");
-                javascript("document.querySelector('[data-tab=library]').click(); document.getElementById('library-activity-tab').click(); document.getElementById('activity-duplicates-tab').click(); true;");
+                javascript("document.querySelector('[data-tab=journal]').click(); document.getElementById('activity-duplicates-tab').click(); true;");
                 awaitDom("The real declined decision must populate its activity journal",
-                        "!document.getElementById('screen-library').hidden && !document.getElementById('activity-log-panel').hidden && document.getElementById('activity-duplicates-tab').getAttribute('aria-pressed') === 'true' && document.getElementById('activity-log-list').textContent.includes(" + JSONObject.quote(probe.server.title) + ")");
+                        "!document.getElementById('screen-journal').hidden && !document.getElementById('activity-log-panel').hidden && document.getElementById('activity-duplicates-tab').getAttribute('aria-pressed') === 'true' && document.getElementById('activity-log-list').textContent.includes(" + JSONObject.quote(probe.server.title) + ")");
                 javascript("if(!document.getElementById('toast').hidden) document.querySelector('#toast button').click(); true;");
                 awaitDom("The expected stale-token notice must no longer cover the journal", "document.getElementById('toast').hidden");
                 javascript("document.getElementById('activity-log-list').scrollIntoView({block:'start'}); true;");
@@ -951,6 +971,25 @@ public final class ManualUpdateInstrumentedTest {
         JSONObject after = nativeInsetBounds();
         assertTrue("Native safe bounds must remain valid throughout the Home capture", after.getBoolean("safe"));
         after.put("status", "PASS"); evidence("insets-", after); return after;
+    }
+    private JSONObject capturePackagedBrandFonts() throws Exception {
+        awaitDom("Both packaged brand fonts must actually load in the Android WebView",
+                "document.fonts.status === 'loaded' && document.fonts.check('16px \"Varela Round\"','מעדכן')"
+                + " && document.fonts.check('31px \"Yellowtail\"','music')"
+                + " && ['Varela Round','Yellowtail'].every(function(name){return Array.from(document.fonts).some(function(f){return f.family.replace(/[\"']/g,'')===name&&f.status==='loaded';});})");
+        String encoded = javascript("JSON.stringify((function(){var out={};"
+                + "[['headerHebrew','.brand-word .brand-hebrew'],['headerLatin','.brand-word .brand-latin'],['footerHebrew','.footer-wordmark .brand-hebrew'],['footerLatin','.footer-wordmark .brand-latin']]"
+                + ".forEach(function(pair){out[pair[0]]=getComputedStyle(document.querySelector(pair[1])).fontFamily;});return out;})())");
+        JSONObject fonts = new JSONObject(new JSONArray("[" + encoded + "]").getString(0));
+        assertTrue(fonts.getString("headerHebrew").contains("Varela Round")); assertTrue(fonts.getString("footerHebrew").contains("Varela Round"));
+        assertTrue(fonts.getString("headerLatin").contains("Yellowtail")); assertTrue(fonts.getString("footerLatin").contains("Yellowtail"));
+        javascript("document.querySelector('[data-tab=settings]').click(); document.querySelector('.footer-wordmark').scrollIntoView({block:'center'}); true;");
+        awaitDom("The real footer must be visible while capturing its loaded brand fonts",
+                "(function(){var r=document.querySelector('.footer-wordmark').getBoundingClientRect(),n=document.querySelector('.bottom-nav').getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=n.top+1;})()");
+        screenshot("settings-packaged-brand-fonts.png", "save-settings", "שמירת ההגדרות");
+        javascript("document.querySelector('[data-tab=home]').click(); true;");
+        fonts.put("status", "PASS").put("fontFaceSetChecks", true).put("loadedFontFaces", true).put("sdk", Build.VERSION.SDK_INT);
+        evidence("fonts-", fonts); return fonts;
     }
     private void screenshot(String name, String targetId, String expectedText) throws Exception {
         await("The capture target must be laid out and visible in the actual viewport", () -> {

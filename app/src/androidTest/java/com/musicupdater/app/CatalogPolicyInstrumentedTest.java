@@ -30,7 +30,7 @@ public final class CatalogPolicyInstrumentedTest {
     }
     @After public void cleanup() { if (fixture != null) fixture.close(); }
 
-    @Test public void recentRangeAndUnknownOptInChangeWithoutMergingTheCatalogAgain() throws Exception {
+    @Test public void recentRangeNeverImportsUnknownBotHistoryEvenWithUnknownOptIn() throws Exception {
         List<Song> songs = new ArrayList<>();
         for (int i = 0; i < 2676; i++) songs.add(song("unknown-" + i, "bot", 0));
         songs.add(song("today", "bot", day(0)));
@@ -66,19 +66,23 @@ public final class CatalogPolicyInstrumentedTest {
 
         settings.includeUndated = true;
         Store.SongPage includingUnknown = store.songPage(false, settings, "", "all");
-        assertEquals(2677, includingUnknown.info.getInt("total"));
-        assertEquals(2677, includingUnknown.info.getInt("matchingCount"));
-        assertEquals(2676, includingUnknown.info.getInt("includedUndatedCount"));
+        assertEquals(1, includingUnknown.info.getInt("total"));
+        assertEquals(1, includingUnknown.info.getInt("matchingCount"));
+        assertEquals(0, includingUnknown.info.getInt("includedUndatedCount"));
+        assertEquals(2676, includingUnknown.info.getInt("undatedCount"));
         assertTrue(includingUnknown.info.getBoolean("includeUndated"));
-        assertEquals(1500, includingUnknown.rows.length());
-        assertTrue(includingUnknown.info.getBoolean("truncated"));
+        assertEquals(1, includingUnknown.rows.length());
+        assertFalse(includingUnknown.info.getBoolean("truncated"));
         Set<String> queue = candidateIds(settings);
-        assertEquals(2677, queue.size());
+        assertEquals(1, queue.size());
         assertTrue(queue.contains("today"));
-        assertTrue(queue.contains("unknown-0"));
-        assertTrue(queue.contains("unknown-2675"));
+        assertFalse(queue.contains("unknown-0"));
+        assertFalse(queue.contains("unknown-2675"));
         assertFalse(queue.contains("week"));
         assertFalse(queue.contains("future"));
+        List<Song> manuallySelected = store.selectedCandidates(settings, java.util.Collections.singletonList("unknown-0"));
+        assertEquals("An explicit manual choice still works", 1, manuallySelected.size());
+        assertEquals("unknown-0", manuallySelected.get(0).id);
 
         settings.includeUndated = false;
         assertEquals(set("today"), ids(store.songPage(false, settings, "", "all").rows));

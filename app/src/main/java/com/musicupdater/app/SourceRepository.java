@@ -49,6 +49,7 @@ public final class SourceRepository {
     private static final int HTML_LIMIT = 6 * 1024 * 1024;
     private static final int JSON_LIMIT = 12 * 1024 * 1024;
     private static final int MAX_HISTORY_PAGES = 16;
+    private static final int MAX_BOT_MONTHS = 36;
     private static final int MAX_SOURCE_ITEMS = 5000;
     private static final int MAX_DRIVE_REQUESTS = 64;
     private static final int MAX_DRIVE_FOLDERS = 100;
@@ -63,6 +64,7 @@ public final class SourceRepository {
     private final SharedPreferences history;
     private final TextFetcher textFetcher;
     private final String searchKey;
+    private final BotArchive.MonthBounds botMonthBounds;
 
     /** Package-private transport seam for deterministic catalog fixtures; production always uses NetClient. */
     interface TextFetcher {
@@ -72,6 +74,7 @@ public final class SourceRepository {
     public static final class Result {
         public final List<Song> songs = new ArrayList<>();
         public final JSONArray statuses = new JSONArray();
+        public final List<BotArchive.Snapshot> botArchiveSnapshots = new ArrayList<>();
     }
 
     private static final class Batch {
@@ -85,11 +88,12 @@ public final class SourceRepository {
         final SongSearch.Query query;
         final long earliest, latest;
         final JSONArray folders = new JSONArray();
+        final List<BotArchive.Snapshot> botArchiveSnapshots = new ArrayList<>();
         Batch(SongSearch.Query query, long earliest, long latest) {
             this.query = query; this.earliest = earliest; this.latest = latest;
         }
         boolean matches(Song song) {
-            return (earliest < 0 || (song.date > 0 && song.date >= earliest && song.date <= latest))
+            return (earliest < 0 || CoreRules.inDateRange(song, earliest, latest, false))
                     && (query == null || query.matches(song.title, song.artist));
         }
         boolean add(Song song) {
@@ -109,12 +113,18 @@ public final class SourceRepository {
         history = context.getApplicationContext().getSharedPreferences("source_status", Context.MODE_PRIVATE);
         textFetcher = NetClient::getText;
         searchKey = "";
+        botMonthBounds = (year, month) -> BotArchive.monthBounds(year, month, ZoneId.systemDefault());
     }
 
     SourceRepository(AppSettings settings, BooleanSupplier cancelled, TextFetcher textFetcher) {
+        this(settings, cancelled, textFetcher, (year, month) -> BotArchive.monthBounds(year, month, ZoneId.systemDefault()));
+    }
+
+    SourceRepository(AppSettings settings, BooleanSupplier cancelled, TextFetcher textFetcher, BotArchive.MonthBounds botMonthBounds) {
         this.settings = settings;
         this.cancelled = cancelled;
         this.textFetcher = textFetcher;
+        this.botMonthBounds = botMonthBounds;
         history = null;
         searchKey = "";
     }
@@ -122,6 +132,7 @@ public final class SourceRepository {
     private SourceRepository(SourceRepository original, AppSettings settings, String searchKey) {
         this.settings = settings; this.searchKey = searchKey;
         cancelled = original.cancelled; history = original.history; textFetcher = original.textFetcher;
+        botMonthBounds = original.botMonthBounds;
     }
 
     /** A short discovery pass uses a private settings snapshot; historical selection remains untouched. */
@@ -195,6 +206,7 @@ public final class SourceRepository {
                     : "הגענו ל־5,000 תוצאות במקור הזה. אפשר לצמצם את החיפוש";
         }
         result.songs.addAll(batch.songs.values());
+        result.botArchiveSnapshots.addAll(batch.botArchiveSnapshots);
         JSONObject state = new JSONObject();
         state.put("id", id).put("label", label).put("status", status).put("message", message)
                 .put("count", batch.songs.size()).put("lastSuccess", lastSuccess);
@@ -354,7 +366,7 @@ public final class SourceRepository {
     }
 
     private void loadBot(Batch batch) throws Exception {
-        if (!searchKey.isEmpty()) {
+        if (nameSearch()) {
             // Filter every available record before the result cap. Old or undated matches must not
             // disappear behind thousands of unrelated recent records.
             JSONArray catalog = new JSONArray(fetch(BOT + "all_songs.json", JSON_LIMIT));
@@ -367,22 +379,53 @@ public final class SourceRepository {
                 if (batch.add(song)) matchedFiles.add(song.driveId);
             }
             if (catalog.length() > 0 && valid == 0) throw new IOException("הרשימה של שיר בוט השתנתה, ואי אפשר לקרוא אותה כרגע");
-            batch.note = nameSearch() ? "נבדקה כל הרשימה הציבורית שהמקור החזיר, כולל שירים בלי תאריך"
-                    : "נבדקה כל הרשימה הציבורית. רק שירים עם תאריך בטווח החיפוש נכללו בתוצאות";
+            batch.note = "נבדק המאגר הציבורי לפי שם. חיפוש זה אינו מוגבל לחודשי העדכון";
             return;
         }
-        JSONArray recent = new JSONArray(fetch(BOT + "new_songs.json", JSON_LIMIT));
-        List<Song> fresh = parseBot(recent);
-        for (int index = fresh.size() - 1; index >= 0; index--) batch.add(fresh.get(index));
-        if (settings.includeUndated && batch.songs.size() < MAX_SOURCE_ITEMS) {
-            JSONArray catalog = new JSONArray(fetch(BOT + "all_songs.json", JSON_LIMIT));
-            List<Song> all = parseBot(catalog);
-            for (int index = all.size() - 1; index >= 0; index--) batch.add(all.get(index));
+        // The source's public archive assigns real Hebrew months. Fetch only months
+        // that overlap the requested range; an unknown/failed archive never expands
+        // an ordinary update into the entire undated search catalog.
+        batch.recordSuccess = false;
+        List<BotArchive.Month> archive = BotArchive.parseIndex(fetch(BotArchive.INDEX_URL, HTML_LIMIT), botMonthBounds);
+        List<BotArchive.Month> wanted = new ArrayList<>();
+        for (BotArchive.Month month : archive)
+            if (month.overlaps(settings.earliestDate(), settings.latestDate())) wanted.add(month);
+        if (wanted.isEmpty()) {
+            batch.recordSuccess = true;
+            batch.note = "בארכיון הציבורי של שיר בוט אין חודשים שחופפים לטווח שנבחר. המאגר המלא זמין בחיפוש לפי שם";
+            return;
         }
-        if (recent.length() > 0 && fresh.isEmpty()) throw new IOException("הרשימה של שיר בוט השתנתה, ואי אפשר לקרוא אותה כרגע");
-        batch.note = settings.includeUndated
-                ? "לרוב השירים במקור הזה אין תאריך. הם ייכללו בעדכון כי בחרת להוריד גם שירים בלי תאריך"
-                : "שירים בלי תאריך לא יירדו. אפשר לאפשר אותם בהגדרות";
+        Set<String> files = new HashSet<>();
+        int attempted = 0;
+        boolean capped = false;
+        for (BotArchive.Month month : wanted) {
+            if (attempted >= MAX_BOT_MONTHS || batch.songs.size() >= MAX_SOURCE_ITEMS) { capped = true; break; }
+            NetClient.checkCancelled(cancelled); attempted++;
+            try {
+                List<Song> songs = BotArchive.parseSongs(fetch(month.url, HTML_LIMIT), month);
+                NetClient.checkCancelled(cancelled);
+                List<String> members = new ArrayList<>();
+                boolean complete = true;
+                for (Song song : songs) {
+                    members.add(song.driveId);
+                    if (files.contains(song.driveId)) continue;
+                    if (batch.songs.size() >= MAX_SOURCE_ITEMS) { complete = false; capped = true; continue; }
+                    if (batch.add(song)) files.add(song.driveId);
+                }
+                if (complete && searchKey.isEmpty())
+                    batch.botArchiveSnapshots.add(new BotArchive.Snapshot(month, members, System.currentTimeMillis()));
+                batch.successfulPages++; batch.recordSuccess = true;
+            } catch (InterruptedIOException interrupted) {
+                NetClient.checkCancelled(cancelled); batch.failures++;
+            } catch (Exception invalidMonth) {
+                batch.failures++;
+            }
+        }
+        if (batch.successfulPages == 0 && batch.failures > 0)
+            throw new IOException("לא הצלחנו לקרוא את חודשי הארכיון של שיר בוט. ננסה שוב בעדכון הבא");
+        batch.note = "נבדקו " + batch.successfulPages + " חודשי ארכיון. המקור מציין חודש בלבד, ולכן נכללים שירים מהחודשים שחופפים לטווח שנבחר";
+        if (batch.failures > 0) batch.warn(batch.note + ". " + batch.failures + " חודשים לא נטענו במלואם; הסריקות הקודמות שלהם נשמרו");
+        if (capped) batch.warn(batch.note + ". חלק מהארכיון לא נסרק בגלל מגבלת הרשימה; אפשר לבחור טווח קצר יותר");
     }
 
     public static List<Song> parseBot(JSONArray array) {
@@ -394,7 +437,7 @@ public final class SourceRepository {
         return new ArrayList<>(output.values());
     }
 
-    private static Song botSong(JSONObject value) {
+    static Song botSong(JSONObject value) {
         if (value == null) return null;
         String driveId = value.optString("driveId", "");
         if (!DRIVE_ID.matcher(driveId).matches()) return null;

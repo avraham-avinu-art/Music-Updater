@@ -3,42 +3,122 @@
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowBackground">#0D111A</item>
-        <item name="android:colorAccent">#B8A6FF</item>
-        <item name="android:statusBarColor">#0D111A</item>
-        <item name="android:navigationBarColor">#0D111A</item>
+        <item name="android:windowBackground">#0B1017</item>
+        <item name="android:colorBackground">#0B1017</item>
+        <item name="android:colorBackgroundFloating">#151C26</item>
+        <item name="android:textColorPrimary">#F4F5FA</item>
+        <item name="android:textColorSecondary">#B3BDCC</item>
+        <item name="android:colorAccent">#B6A1FF</item>
+        <item name="android:colorControlNormal">#B3BDCC</item>
+        <item name="android:colorControlActivated">#B6A1FF</item>
+        <item name="android:statusBarColor">#0B1017</item>
+        <item name="android:navigationBarColor">#0B1017</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:alertDialogTheme">@style/AppDialogTheme</item>
+        <item name="android:datePickerDialogTheme">@style/AppPickerDialogTheme</item>
+        <item name="android:timePickerDialogTheme">@style/AppPickerDialogTheme</item>
     </style>
     <style name="AppThemeDim" parent="AppTheme">
-        <item name="android:windowBackground">#405269</item>
-        <item name="android:colorBackground">#405269</item>
-        <item name="android:colorBackgroundFloating">#4B6079</item>
-        <item name="android:textColorPrimary">#FCFDFF</item>
-        <item name="android:textColorSecondary">#E4ECF7</item>
-        <item name="android:colorAccent">#EEE3FF</item>
-        <item name="android:colorControlNormal">#E4ECF7</item>
-        <item name="android:colorControlActivated">#EEE3FF</item>
-        <item name="android:statusBarColor">#405269</item>
-        <item name="android:navigationBarColor">#405269</item>
+        <item name="android:windowBackground">#242D3D</item>
+        <item name="android:colorBackground">#242D3D</item>
+        <item name="android:colorBackgroundFloating">#2E394B</item>
+        <item name="android:textColorPrimary">#F4F7FC</item>
+        <item name="android:textColorSecondary">#C2CDDD</item>
+        <item name="android:colorAccent">#C4B2FF</item>
+        <item name="android:colorControlNormal">#C2CDDD</item>
+        <item name="android:colorControlActivated">#C4B2FF</item>
+        <item name="android:statusBarColor">#242D3D</item>
+        <item name="android:navigationBarColor">#242D3D</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialogThemeDim</item>
+        <item name="android:datePickerDialogTheme">@style/AppPickerDialogThemeDim</item>
+        <item name="android:timePickerDialogTheme">@style/AppPickerDialogThemeDim</item>
     </style>
-    <style name="AppDialogThemeDim" parent="android:style/Theme.Material.Dialog.Alert">
-        <item name="android:colorBackground">#405269</item>
-        <item name="android:colorBackgroundFloating">#4B6079</item>
-        <item name="android:textColorPrimary">#FCFDFF</item>
-        <item name="android:textColorSecondary">#E4ECF7</item>
-        <item name="android:colorAccent">#EEE3FF</item>
-        <item name="android:colorControlNormal">#E4ECF7</item>
-        <item name="android:colorControlActivated">#EEE3FF</item>
+    <style name="AppDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">#0B1017</item>
+        <item name="android:colorBackgroundFloating">#151C26</item>
+        <item name="android:textColorPrimary">#F4F5FA</item>
+        <item name="android:textColorSecondary">#B3BDCC</item>
+        <item name="android:colorAccent">#B6A1FF</item>
+        <item name="android:colorControlNormal">#B3BDCC</item>
+        <item name="android:colorControlActivated">#B6A1FF</item>
+    </style>
+    <style name="AppDialogThemeDim" parent="AppDialogTheme">
+        <item name="android:colorBackground">#242D3D</item>
+        <item name="android:colorBackgroundFloating">#2E394B</item>
+        <item name="android:textColorPrimary">#F4F7FC</item>
+        <item name="android:textColorSecondary">#C2CDDD</item>
+        <item name="android:colorAccent">#C4B2FF</item>
+        <item name="android:colorControlNormal">#C2CDDD</item>
+        <item name="android:colorControlActivated">#C4B2FF</item>
     </style>
     <style name="AppThemeLight" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowBackground">#F5F6FA</item>
-        <item name="android:colorAccent">#6540B4</item>
+        <item name="android:colorBackground">#F5F6FA</item>
+        <item name="android:colorBackgroundFloating">#FFFFFF</item>
+        <item name="android:textColorPrimary">#1B2434</item>
+        <item name="android:textColorSecondary">#46546A</item>
+        <item name="android:colorAccent">#6844B3</item>
+        <item name="android:colorControlNormal">#46546A</item>
+        <item name="android:colorControlActivated">#6844B3</item>
         <item name="android:statusBarColor">#F5F6FA</item>
         <item name="android:navigationBarColor">#F5F6FA</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:alertDialogTheme">@style/AppDialogThemeLight</item>
+        <item name="android:datePickerDialogTheme">@style/AppPickerDialogThemeLight</item>
+        <item name="android:timePickerDialogTheme">@style/AppPickerDialogThemeLight</item>
+    </style>
+    <style name="AppDialogThemeLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorBackground">#F5F6FA</item>
+        <item name="android:colorBackgroundFloating">#FFFFFF</item>
+        <item name="android:textColorPrimary">#1B2434</item>
+        <item name="android:textColorSecondary">#46546A</item>
+        <item name="android:colorAccent">#6844B3</item>
+        <item name="android:colorControlNormal">#46546A</item>
+        <item name="android:colorControlActivated">#6844B3</item>
+    </style>
+
+    <!-- Scope RTL to opened date/time controls; ordinary message dialogs keep their layout. -->
+    <style name="AppPickerDialogTheme" parent="AppDialogTheme">
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:datePickerStyle">@style/AppDatePicker</item>
+        <item name="android:timePickerStyle">@style/AppTimePicker</item>
+    </style>
+    <style name="AppPickerDialogThemeDim" parent="AppDialogThemeDim">
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:datePickerStyle">@style/AppDatePickerDim</item>
+        <item name="android:timePickerStyle">@style/AppTimePickerDim</item>
+    </style>
+    <style name="AppPickerDialogThemeLight" parent="AppDialogThemeLight">
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:datePickerStyle">@style/AppDatePickerLight</item>
+        <item name="android:timePickerStyle">@style/AppTimePickerLight</item>
+    </style>
+    <style name="AppDatePicker" parent="android:style/Widget.Material.DatePicker">
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:headerBackground">#1B2330</item>
+    </style>
+    <style name="AppDatePickerDim" parent="AppDatePicker">
+        <item name="android:headerBackground">#374459</item>
+    </style>
+    <style name="AppDatePickerLight" parent="android:style/Widget.Material.Light.DatePicker">
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:headerBackground">#6844B3</item>
+    </style>
+    <style name="AppTimePicker" parent="android:style/Widget.Material.TimePicker">
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:headerBackground">#1B2330</item>
+        <item name="android:numbersBackgroundColor">#1B2330</item>
+    </style>
+    <style name="AppTimePickerDim" parent="AppTimePicker">
+        <item name="android:headerBackground">#374459</item>
+        <item name="android:numbersBackgroundColor">#374459</item>
+    </style>
+    <style name="AppTimePickerLight" parent="android:style/Widget.Material.Light.TimePicker">
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:headerBackground">#6844B3</item>
+        <item name="android:numbersBackgroundColor">#EDF0F6</item>
     </style>
 </resources>

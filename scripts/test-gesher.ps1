@@ -42,6 +42,8 @@ $fixture = Join-Path $scratch ("MusicUpdaterSmoke-" + $runId)
 $null = New-Item -ItemType Directory -Force -Path $fixture
 $runtime = $null
 $gesherProfile = $null
+$originalWebViewArgs = $env:GESHER_WEBVIEW_ARGS
+$script:inspectionPort = 0
 $script:cliCounter = 0
 $script:checks = New-Object 'System.Collections.Generic.List[string]'
 $summary = [ordered]@{
@@ -107,6 +109,51 @@ function Read-Text([string] $Path) {
         if ($null -ne $reader) { $reader.Dispose() }
         elseif ($null -ne $stream) { $stream.Dispose() }
     }
+}
+function Read-ProductionDom([string] $Expression) {
+    # The official runtime passes GESHER_WEBVIEW_ARGS to WebView2. This
+    # temporary loopback endpoint reads the real shipped page; UI Automation
+    # still performs every navigation, focus and keyboard interaction.
+    if ($script:inspectionPort -le 0) { throw 'The owned WebView inspection endpoint is not configured.' }
+    # Windows PowerShell emits a JSON array as one pipeline object. Assign it
+    # directly so the following variable pipeline enumerates its page entries.
+    $targets = Invoke-RestMethod -UseBasicParsing -Uri "http://127.0.0.1:$($script:inspectionPort)/json/list" -TimeoutSec 5
+    $owned = @($targets | Where-Object { $_.type -eq 'page' -and $_.url -eq 'https://music-updater.local/index.html' })
+    if ($owned.Count -ne 1) { throw 'Expected exactly one owned production WebView for DOM inspection.' }
+    $address = [Uri]$owned[0].webSocketDebuggerUrl
+    if ($address.Scheme -ne 'ws' -or $address.Host -ne '127.0.0.1' -or $address.Port -ne $script:inspectionPort) {
+        throw 'The production inspection connection did not stay on its owned loopback port.'
+    }
+    $cancel = [Threading.CancellationTokenSource]::new()
+    $cancel.CancelAfter(12000)
+    $socket = [Net.WebSockets.ClientWebSocket]::new()
+    try {
+        $null = $socket.ConnectAsync($address, $cancel.Token).GetAwaiter().GetResult()
+        $request = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $Expression; returnByValue = $true; awaitPromise = $true } } |
+            ConvertTo-Json -Compress -Depth 8
+        $bytes = [Text.Encoding]::UTF8.GetBytes($request)
+        $null = $socket.SendAsync([ArraySegment[byte]]::new($bytes), [Net.WebSockets.WebSocketMessageType]::Text, $true, $cancel.Token).GetAwaiter().GetResult()
+        $buffer = New-Object byte[] 16384
+        while (-not $cancel.IsCancellationRequested) {
+            $message = [IO.MemoryStream]::new()
+            try {
+                do {
+                    $received = $socket.ReceiveAsync([ArraySegment[byte]]::new($buffer), $cancel.Token).GetAwaiter().GetResult()
+                    if ($received.MessageType -eq [Net.WebSockets.WebSocketMessageType]::Close) { throw 'The production inspection socket closed before its response.' }
+                    $message.Write($buffer, 0, $received.Count)
+                    if ($message.Length -gt 1048576) { throw 'The bounded production DOM response was unexpectedly large.' }
+                } while (-not $received.EndOfMessage)
+                $reply = [Text.Encoding]::UTF8.GetString($message.ToArray()) | ConvertFrom-Json
+            } finally { $message.Dispose() }
+            if (-not $reply.PSObject.Properties['id'] -or $reply.id -ne 1) { continue }
+            if ($reply.PSObject.Properties['error'] -or $reply.result.PSObject.Properties['exceptionDetails']) {
+                throw 'The actual production WebView rejected its read-only appearance inspection.'
+            }
+            if (-not $reply.result.result.PSObject.Properties['value']) { throw 'The production DOM inspection returned no value.' }
+            return $reply.result.result.value
+        }
+        throw 'The production DOM inspection timed out.'
+    } finally { $socket.Dispose(); $cancel.Dispose() }
 }
 function Wait-Report([string] $Stage, [int] $Seconds = 120) {
     $until = [DateTime]::UtcNow.AddSeconds($Seconds)
@@ -366,6 +413,7 @@ function Wait-ProductionNavigation([IntPtr] $Window, [int] $ExpectedProcess, [in
         (-join ([char[]](0x05e8, 0x05d0, 0x05e9, 0x05d9))),
         (-join ([char[]](0x05d7, 0x05d9, 0x05e4, 0x05d5, 0x05e9))),
         (-join ([char[]](0x05e1, 0x05e4, 0x05e8, 0x05d9, 0x05d9, 0x05d4))),
+        (-join ([char[]](0x05d9, 0x05d5, 0x05de, 0x05df))),
         (-join ([char[]](0x05de, 0x05e7, 0x05d5, 0x05e8, 0x05d5, 0x05ea))),
         (-join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea)))
     )
@@ -391,7 +439,7 @@ function Wait-ProductionNavigation([IntPtr] $Window, [int] $ExpectedProcess, [in
             foreach ($label in $labels) {
                 $button = Find-Button $root $label '__no_matching_id__'
                 if ($null -eq $button -or $button.Current.IsOffscreen) {
-                    throw 'One of the five real navigation controls is not visible yet.'
+                    throw 'One of the six real navigation controls is not visible yet.'
                 }
                 $bounds = $button.Current.BoundingRectangle
                 if ($bounds.Width -lt 43 -or $bounds.Height -lt 43 -or
@@ -406,7 +454,7 @@ function Wait-ProductionNavigation([IntPtr] $Window, [int] $ExpectedProcess, [in
             if ($stable -ge 2) {
                 [ordered]@{ window = $Window.ToInt64(); process = $ExpectedProcess; clientWidth = $Width; clientHeight = $Height; navigation = $navigation } |
                     ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $evidence "production-resize-$Width.json") -Encoding UTF8
-                Passed "production_resize_${Width}px_owned_window_and_five_visible_navigation_targets_ready"
+                Passed "production_resize_${Width}px_owned_window_and_six_visible_navigation_targets_ready"
                 return
             }
         } catch {
@@ -654,6 +702,11 @@ function Check-ThemeMenu([IntPtr] $Window, [string] $Theme, [int] $Width, [strin
     $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem)
     $options = $menu.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)
     if ($options.Count -ne 3) { throw "The theme menu must expose exactly three accessible options, found $($options.Count)." }
+    $direction = Read-ProductionDom "(function(){var e=document.getElementById('theme-menu'),o=Array.from(e.querySelectorAll('[role=option]'));return {menu:getComputedStyle(e).direction,options:o.map(function(n){return getComputedStyle(n).direction;})};})()"
+    if ($direction.menu -ne 'rtl' -or @($direction.options).Count -ne 3 -or @($direction.options | Where-Object { $_ -ne 'rtl' }).Count -ne 0) {
+        throw 'The actual theme selection menu and its choices must retain RTL direction.'
+    }
+    $entry.direction = $direction
     $client = [MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
     $entry.client = @{ left = $client.Left; top = $client.Top; width = $client.Right - $client.Left; height = $client.Bottom - $client.Top }
     $elements = @($menu)
@@ -679,7 +732,7 @@ function Check-ThemeMenu([IntPtr] $Window, [string] $Theme, [int] $Width, [strin
     $null = Capture-Window $Window $name
     $bitmap = [Drawing.Bitmap]::FromFile((Join-Path $evidence ($name + '.png')))
     try {
-        $expected = switch ($Theme) { 'light' { @(255, 255, 255) } 'dim' { @(75, 96, 121) } default { @(21, 28, 38) } }
+        $expected = switch ($Theme) { 'light' { @(255, 255, 255) } 'dim' { @(46, 57, 75) } default { @(21, 28, 38) } }
         $bounds = $menu.Current.BoundingRectangle
         $left = [Math]::Max(0, [int][Math]::Ceiling($bounds.Left - $client.Left + 4))
         $top = [Math]::Max(0, [int][Math]::Ceiling($bounds.Top - $client.Top + 4))
@@ -720,6 +773,92 @@ function Assert-ProductionHorizontalBounds([IntPtr] $Window, $Element) {
         throw 'A real search control is hidden or extends outside the production window horizontally.'
     }
 }
+function Show-ProductionControl([IntPtr] $Window, [string] $Id) {
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
+    $control = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+    if ($null -eq $control) { throw "The production control $Id is absent." }
+    Focus-Select $Window $control
+    return Wait-ProductionElement $Window $Id
+}
+function Test-ProductionAppearance([IntPtr] $Window, [int] $Width) {
+    $homeLabel = -join ([char[]](0x05e8, 0x05d0, 0x05e9, 0x05d9))
+    $libraryLabel = -join ([char[]](0x05e1, 0x05e4, 0x05e8, 0x05d9, 0x05d9, 0x05d4))
+    $settingsLabel = -join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea))
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $homeLabel '__no_matching_id__')
+    Start-Sleep -Milliseconds 200
+    $appearance = Read-ProductionDom @'
+(async function(){
+  await document.fonts.ready;
+  await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
+  function family(selector){var e=document.querySelector(selector);return e?getComputedStyle(e).fontFamily:'';}
+  function loaded(name){return Array.from(document.fonts).some(function(f){return f.family.replace(/["']/g,'')===name&&f.status==='loaded';});}
+  var list=document.getElementById('catalog-list');
+  return {fonts:{varela:document.fonts.check('16px "Varela Round"','\u05de\u05e2\u05d3\u05db\u05df')&&loaded('Varela Round'),
+    yellowtail:document.fonts.check('31px "Yellowtail"','music')&&loaded('Yellowtail'),
+    headerHebrew:family('.brand-word .brand-hebrew'),headerLatin:family('.brand-word .brand-latin'),
+    footerHebrew:family('.footer-wordmark .brand-hebrew'),footerLatin:family('.footer-wordmark .brand-latin')},
+    homeCatalog:!!list&&!!list.closest('#screen-home')&&!document.getElementById('screen-home').hidden,
+    libraryHasCatalog:!!document.querySelector('#screen-library #catalog-list'),
+    filters:['catalog-filter-all','catalog-filter-new','catalog-filter-downloaded'].every(function(id){return !!document.getElementById(id);}),
+    catalogCount:document.getElementById('catalog-count').textContent,viewportWidth:innerWidth};
+})()
+'@
+    if (-not $appearance.fonts.varela -or -not $appearance.fonts.yellowtail -or
+        $appearance.fonts.headerHebrew -notmatch 'Varela Round' -or $appearance.fonts.footerHebrew -notmatch 'Varela Round' -or
+        $appearance.fonts.headerLatin -notmatch 'Yellowtail' -or $appearance.fonts.footerLatin -notmatch 'Yellowtail') {
+        throw 'The actual production header/footer did not load and apply both packaged brand fonts.'
+    }
+    if (-not $appearance.homeCatalog -or $appearance.libraryHasCatalog -or -not $appearance.filters) {
+        throw 'The actual Home catalog/status chips and saved-file Library do not match the requested split.'
+    }
+    $null = Capture-Window $Window "production-home-layout-$Width"
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $libraryLabel '__no_matching_id__')
+    Start-Sleep -Milliseconds 200
+    $library = Read-ProductionDom "({visible:!document.getElementById('screen-library').hidden,hasSavedList:!!document.querySelector('#screen-library #library-list'),hasCatalog:!!document.querySelector('#screen-library #catalog-list')})"
+    if (-not $library.visible -or -not $library.hasSavedList -or $library.hasCatalog) { throw 'The real Library must retain its saved-file list without the Home catalog.' }
+    $null = Capture-Window $Window "production-library-$Width"
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    Invoke-Button (Find-Button $root $settingsLabel '__no_matching_id__')
+    $null = Show-ProductionControl $Window 'dailyLimitMb'
+    $quota = Read-ProductionDom @'
+(function(){
+  function bounds(e){var r=e.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,top:r.top,bottom:r.bottom};}
+  var box=document.querySelector('.quota-unit-input'),unit=box.querySelector('.quota-unit'),parts=unit.querySelectorAll('bdi'),input=document.getElementById('dailyLimitMb');
+  var mb=bounds(parts[0]),day=bounds(parts[1]);
+  return {text:unit.textContent.trim().replace(/\s+/g,' '),box:bounds(box),input:bounds(input),mb:mb,day:day,
+    inputDirection:getComputedStyle(input).direction,inputAlign:getComputedStyle(input).textAlign,value:input.value,
+    mbBeforeDayInRtl:mb.left>=day.right-1,unitDirection:getComputedStyle(unit).direction,viewportWidth:innerWidth};
+})()
+'@
+    $unit = 'MB ' + (-join ([char[]](0x05dc, 0x05d9, 0x05d5, 0x05dd)))
+    if ($quota.text -cne $unit -or -not $quota.mbBeforeDayInRtl -or $quota.unitDirection -ne 'rtl' -or
+        $quota.inputDirection -ne 'rtl' -or $quota.inputAlign -notin @('right','start') -or $quota.value -notmatch '^\d+$' -or
+        $quota.box.width -gt 210 -or $quota.box.width -lt 160 -or $quota.input.width -lt 40 -or
+        $quota.box.left -lt -1 -or $quota.box.right -gt $quota.viewportWidth + 1) {
+        throw 'The real quota input is not compact, in bounds, or ordered MB then per-day in RTL.'
+    }
+    $null = Capture-Window $Window "production-quota-$Width"
+    $null = Show-ProductionControl $Window 'excluded-word-input'
+    $excluded = Read-ProductionDom "(function(){var e=document.getElementById('excluded-word-input'),s=getComputedStyle(e),r=e.getBoundingClientRect();return {direction:s.direction,textAlign:s.textAlign,left:r.left,right:r.right,width:r.width,viewportWidth:innerWidth};})()"
+    if ($excluded.direction -ne 'rtl' -or $excluded.textAlign -notin @('right','start') -or
+        $excluded.width -le 0 -or $excluded.left -lt -1 -or $excluded.right -gt $excluded.viewportWidth + 1) {
+        throw 'The actual word-exclusion input did not retain RTL alignment and horizontal bounds.'
+    }
+    $null = Capture-Window $Window "production-excluded-words-$Width"
+    $null = Show-ProductionControl $Window 'save-settings'
+    Send-SelectKeys $Window '^{END}'
+    $footer = Read-ProductionDom "(function(){var r=document.querySelector('.footer-wordmark').getBoundingClientRect(),n=document.querySelector('.bottom-nav').getBoundingClientRect();return {visible:r.top>=0&&r.bottom<=n.top+1&&r.width>0,text:document.querySelector('.footer-wordmark').textContent,quotaValue:document.getElementById('dailyLimitMb').value};})()"
+    if (-not $footer.visible) { throw 'The actual footer wordmark was not visible for its font capture.' }
+    if ($footer.quotaValue -cne $quota.value) { throw 'Appearance inspection changed the actual quota input digits.' }
+    $null = Capture-Window $Window "production-brand-footer-$Width"
+    [ordered]@{ clientWidth = $Width; appearance = $appearance; library = $library; quota = $quota; excludedInput = $excluded; footer = $footer;
+        scope = 'Read-only DOM/font observations of the installed signed production APK; real UI Automation navigation. No catalog rows were injected.' } |
+        ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $evidence "production-appearance-$Width.json") -Encoding UTF8
+    Passed "production_appearance_${Width}px_packaged_fonts_quota_order_compact_width_rtl_and_home_library_split"
+}
 function Test-ProductionSearchForms([IntPtr] $Window, [int] $Width) {
     $searchLabel = -join ([char[]](0x05d7, 0x05d9, 0x05e4, 0x05d5, 0x05e9))
     $nameLabel = -join ([char[]](0x05dc, 0x05e4, 0x05d9, 0x20, 0x05e9, 0x05dd))
@@ -728,6 +867,7 @@ function Test-ProductionSearchForms([IntPtr] $Window, [int] $Width) {
     $navLabels = @(
         (-join ([char[]](0x05e8, 0x05d0, 0x05e9, 0x05d9))), $searchLabel,
         (-join ([char[]](0x05e1, 0x05e4, 0x05e8, 0x05d9, 0x05d9, 0x05d4))),
+        (-join ([char[]](0x05d9, 0x05d5, 0x05de, 0x05df))),
         (-join ([char[]](0x05de, 0x05e7, 0x05d5, 0x05e8, 0x05d5, 0x05ea))), $settingsLabel
     )
     $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
@@ -737,7 +877,7 @@ function Test-ProductionSearchForms([IntPtr] $Window, [int] $Width) {
     $evidenceEntry = [ordered]@{ clientWidth = $Width; navigation = @(); nameMode = $null; dateMode = $null }
     foreach ($label in $navLabels) {
         $button = Find-Button $root $label '__no_matching_id__'
-        if ($null -eq $button) { throw 'One of the five real production navigation buttons is absent.' }
+        if ($null -eq $button) { throw 'One of the six real production navigation buttons is absent.' }
         Assert-ProductionHorizontalBounds $Window $button
         $bounds = $button.Current.BoundingRectangle
         $client = [MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
@@ -770,23 +910,19 @@ function Test-ProductionSearchForms([IntPtr] $Window, [int] $Width) {
     # Only switch actual forms. The smoke check does not submit a live source
     # request or invent search results in the permanently signed application.
     $evidenceEntry | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $evidence "production-search-$Width.json") -Encoding UTF8
-    Passed "production_search_${Width}px_name_and_date_forms_five_navigation_targets_and_bounds"
+    Passed "production_search_${Width}px_name_and_date_forms_six_navigation_targets_and_bounds"
     $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
     Invoke-Button (Find-Button $root $settingsLabel '__no_matching_id__')
     Start-Sleep -Milliseconds 250
 }
 function Test-ProductionActivityJournal([IntPtr] $Window, [int] $Width) {
-    $libraryLabel = -join ([char[]](0x05e1, 0x05e4, 0x05e8, 0x05d9, 0x05d9, 0x05d4))
-    $activityLabel = -join ([char[]](0x05d9, 0x05d5, 0x05de, 0x05df, 0x20, 0x05e4, 0x05e2, 0x05d9, 0x05dc, 0x05d5, 0x05ea))
+    $journalLabel = -join ([char[]](0x05d9, 0x05d5, 0x05de, 0x05df))
     $duplicatesLabel = -join ([char[]](0x05db, 0x05e4, 0x05d9, 0x05dc, 0x05d5, 0x05d9, 0x05d5, 0x05ea))
     $failuresLabel = -join ([char[]](0x05d4, 0x05d5, 0x05e8, 0x05d3, 0x05d5, 0x05ea, 0x20, 0x05e9, 0x05e0, 0x05db, 0x05e9, 0x05dc, 0x05d5))
     $filteredLabel = -join ([char[]](0x05e0, 0x05d7, 0x05e1, 0x05de, 0x05d5, 0x20, 0x05d1, 0x05e1, 0x05d9, 0x05e0, 0x05d5, 0x05df))
     $settingsLabel = -join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea))
     $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
-    Invoke-Button (Find-Button $root $libraryLabel '__no_matching_id__')
-    Start-Sleep -Milliseconds 200
-    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
-    Invoke-Button (Find-Button $root $activityLabel 'library-activity-tab')
+    Invoke-Button (Find-Button $root $journalLabel 'nav-journal')
     Start-Sleep -Milliseconds 200
     $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
     Invoke-Button (Find-Button $root $duplicatesLabel 'activity-duplicates-tab')
@@ -812,7 +948,7 @@ function Test-ProductionActivityJournal([IntPtr] $Window, [int] $Width) {
 }
 function Test-ProductionSelectMenus([IntPtr] $Window) {
     $dark = -join ([char[]](0x05db, 0x05d4, 0x05d4))
-    $dim = -join ([char[]](0x05d1, 0x05d9, 0x05e0, 0x05d9, 0x05d9, 0x05dd))
+    $dim = -join ([char[]](0x05d0, 0x05e4, 0x05d5, 0x05e8, 0x20, 0x05db, 0x05d4, 0x05d4))
     $light = -join ([char[]](0x05d1, 0x05d4, 0x05d9, 0x05e8, 0x05d4))
     $labels = @($dark, $dim, $light)
     $homeLabel = -join ([char[]](0x05e8, 0x05d0, 0x05e9, 0x05d9))
@@ -852,6 +988,7 @@ function Test-ProductionSelectMenus([IntPtr] $Window) {
         $null = Open-SelectMenu $Window
         Send-SelectKeys $Window '{HOME}{ENTER}'
         Assert-SelectClosed $Window $dark
+        Test-ProductionAppearance $Window $width
         Test-ProductionSearchForms $Window $width
         Test-ProductionActivityJournal $Window $width
     }
@@ -958,6 +1095,9 @@ try {
     $env:GESHER_SHORTCUTS = '0'
     $env:GESHER_LOCALES = 'en-US'
     $env:GESHER_DISPLAY = '800x600'
+    $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    try { $listener.Start(); $script:inspectionPort = $listener.LocalEndpoint.Port } finally { $listener.Stop() }
+    $env:GESHER_WEBVIEW_ARGS = "$originalWebViewArgs --remote-debugging-address=127.0.0.1 --remote-debugging-port=$($script:inspectionPort)".Trim()
     # APKs and runtime share a drive because ART classpaths use a colon separator.
     $productionLocal = Join-Path $scratch 'production.apk'
     $compatibilityLocal = Join-Path $scratch 'compatibility.apk'
@@ -1101,6 +1241,7 @@ try {
     if ($runtime -and (Test-Path -LiteralPath (Join-Path $runtime 'gesher-app.ps1'))) {
         try { Invoke-Gesher @('shutdown') 'cleanup-shutdown' 60 } catch { Write-Warning $_ }
     }
+    $env:GESHER_WEBVIEW_ARGS = $originalWebViewArgs
     if ($gesherProfile -and (Test-Path -LiteralPath (Join-Path $gesherProfile 'logs'))) {
         Copy-Item -LiteralPath (Join-Path $gesherProfile 'logs') -Destination (Join-Path $evidence 'runtime-logs') -Recurse -Force
     }

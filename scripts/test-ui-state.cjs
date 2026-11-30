@@ -156,7 +156,7 @@ function application(queryReply, options = {}) {
   let snapshot = {
     settings: {theme: "dark", dailyLimitMb: 500, dateMode: "recent", dateFrom: "2026-11-01", dateTo: "2026-11-30", treeUri: "content://fixture/music", treeName: "Music"},
     stats: {}, sync: {}, songs: [], history: [], sources: [], folderExamples: {},
-    catalogInfo: {query: "", total: 0, returned: 0, truncated: false},
+    catalogInfo: {query: "", filter: "all", total: 0, returned: 0, truncated: false},
     historyInfo: {query: "", total: 0, returned: 0, truncated: false},
     searchCompletionEvents: [], duplicateReview: null,
     duplicateLog: [], duplicateLogInfo: {query: "", total: 0, returned: 0, truncated: false},
@@ -240,7 +240,7 @@ function application(queryReply, options = {}) {
       const button = elements.find(element => element.dataset.logEvent === String(eventId) && element.dataset.logAction === kind);
       assert.ok(button, "The rendered log must expose the expected explicit retry action"); button.dispatch("click");
     },
-    openActivityLog() { document.querySelector("[data-open-activity-log]").dispatch("click"); },
+    openActivityLog() { document.querySelector('[data-tab="journal"]').dispatch("click"); },
     submitSearch(query) {
       document.getElementById("music-search-query").value = query;
       document.getElementById("music-search-form").dispatch("submit");
@@ -347,50 +347,199 @@ function catalogInfo(total, extra = {}) {
 }
 
 test("saving30 days to1 day updates the range count and an older publication cannot revert it", () => {
-  const app = application();
+  const app = application(); app.click("catalog-filter-new");
   const earlier = {
     snapshotSequence: 10,
     settings: {lookbackDays: 30, treeUri: "content://fixture/music"},
     songs: [{id: "older", title: "Earlier", status: "new"}, {id: "today", title: "Today", status: "new"}],
-    catalogInfo: catalogInfo(2),
+    catalogInfo: catalogInfo(2, {filter: "new"}),
   };
   app.publish(earlier);
   assert.equal(app.element("catalog-count").textContent, "2 שירים");
+  assert.match(app.element("catalog-list").innerHTML, /Earlier/);
   app.edit("lookbackDays", "1"); app.click("save-settings");
+  app.publish({stats: {todayBytes: 512}});
+  assert.doesNotMatch(app.element("catalog-list").innerHTML, /Earlier|Today/,
+    "Rows for the previous saved range must disappear while the new settings are awaiting acknowledgement");
   app.publish({
     snapshotSequence: 11, settings: app.savedPayload(),
     songs: [{id: "today", title: "Today", status: "new"}],
-    catalogInfo: catalogInfo(1, {rangeStart: Date.UTC(2026, 10, 30), totalAvailable: 2, outsideRangeCount: 1}),
+    catalogInfo: catalogInfo(1, {filter: "all", rangeStart: Date.UTC(2026, 10, 30), totalAvailable: 2, outsideRangeCount: 1}),
+  });
+  assert.equal(app.element("catalog-count").textContent, "מעדכן את הנתונים…");
+  assert.doesNotMatch(app.element("catalog-list").innerHTML, /Earlier|Today/,
+    "A save acknowledgement with the default all-status page must wait for the correct pending page without reviving the old range");
+  assert.match(app.element("catalog-list").innerHTML, /מעדכן את רשימת השירים/);
+  assert.equal(app.pendingSearches(), 1);
+  app.publish({
+    snapshotSequence: 12, settings: app.savedPayload(),
+    songs: [{id: "today", title: "Today", status: "new"}],
+    catalogInfo: catalogInfo(1, {filter: "new", rangeStart: Date.UTC(2026, 10, 30), totalAvailable: 2, outsideRangeCount: 1}),
   });
   assert.equal(app.element("catalog-count").textContent, "1 שיר");
+  assert.match(app.element("catalog-list").innerHTML, /Today/);
+  assert.doesNotMatch(app.element("catalog-list").innerHTML, /Earlier/);
   const currentRange = app.element("catalog-range-note").textContent;
   app.deliver(earlier);
   assert.equal(app.element("lookbackDays").value, "1");
   assert.equal(app.element("catalog-count").textContent, "1 שיר");
   assert.equal(app.element("catalog-range-note").textContent, currentRange);
+  assert.match(app.element("catalog-list").innerHTML, /Today/);
+  assert.doesNotMatch(app.element("catalog-list").innerHTML, /Earlier/);
+});
+
+test("Home displays the paginated pending status view while Library retains saved files and Search retains selection", () => {
+  const app = application(); app.click("catalog-filter-new");
+  const rows = Array.from({length: 85}, (_, index) => selectable("update-" + index));
+  rows[0] = selectable("escaped", {title: "<Update title>", artist: "Artist & name"});
+  rows[1].status = "queued";
+  rows[2].status = "deferred_quota"; rows[3].status = "downloading";
+  rows[4].status = "error"; rows[4].error = "Source unavailable";
+  const saved = selectable("saved-library", {title: "Saved library item", status: "downloaded", localUri: "content://fixture/saved"});
+  app.publish({songs: rows, catalogInfo: catalogInfo(120, {filter: "new", returned: rows.length, truncated: true,
+    matchingCount: 300, byStatus: {all: 300, new: 120, downloaded: 180}}), history: [saved],
+    historyInfo: {query: "", total: 1, returned: 1, truncated: false}});
+  const renderedCount = () => (app.element("catalog-list").innerHTML.match(/<article class="song-row catalog-row/g) || []).length;
+  assert.equal(app.element("catalog-count").textContent, "120 שירים");
+  assert.equal(renderedCount(), 40); assert.equal(app.element("catalog-more").hidden, false);
+  let content = app.element("catalog-list").innerHTML;
+  assert.match(content, /&lt;Update title&gt;/); assert.match(content, /Artist &amp; name/);
+  assert.match(content, /ממתין להורדה/); assert.match(content, /ממתין לחידוש המגבלה היומית/);
+  assert.match(content, /ההורדה מתבצעת/); assert.match(content, /Source unavailable/);
+  assert.doesNotMatch(content, /Saved library item|<input|<button|data-song-action|data-search-select|data-catalog-select/);
+  assert.match(app.element("catalog-list-note").textContent, /85 מתוך 120/);
+  assert.equal(app.element("catalog-list-note").hidden, false);
+  app.click("catalog-more"); assert.equal(renderedCount(), 80);
+  app.click("catalog-more"); assert.equal(renderedCount(), 85); assert.equal(app.element("catalog-more").hidden, true);
+  app.navigate("library");
+  assert.match(app.element("library-list").innerHTML, /Saved library item/);
+  app.rowAction("saved-library", "openFile");
+  assert.deepEqual(app.commands.at(-1), {action: "openFile", payload: {id: "saved-library"}});
+  showSearch(app, [selectable("manual-only")]); app.chooseSong("manual-only");
+  app.navigate("home"); content = app.element("catalog-list").innerHTML;
+  assert.equal(renderedCount(), 85); assert.match(content, /&lt;Update title&gt;/);
+  assert.doesNotMatch(content, /manual-only|<input|<button|data-song-action/);
+  assert.equal(app.element("search-selection-count").textContent, "נבחר שיר אחד");
+  assert.equal(batchCommands(app).length, 0);
+  app.publish({songs: [], catalogInfo: catalogInfo(0, {filter: "new"})});
+  assert.match(app.element("catalog-list").innerHTML, /אין כרגע שירים שממתינים להורדה/);
+  assert.equal(app.element("catalog-more").hidden, true);
+  assert.equal(app.element("catalog-list-note").hidden, true);
+});
+
+test("Home status chips request native filtering before the cap, retain their selection and reject wrong-filter publications", () => {
+  const saved = selectable("saved-before-cap", {title: "Saved before cap", status: "downloaded", localUri: "content://fixture/saved"});
+  const blocked = selectable("blocked-before-cap", {title: "Blocked before cap", status: "error", technicalFailures: 3, autoBlocked: true});
+  let waiting = [selectable("waiting-after-cap", {title: "Waiting after cap"}),
+    selectable("quota-after-cap", {title: "Quota after cap", status: "deferred_quota"})];
+  let total = 1003;
+  const app = application((_query, libraryQuery, filter) => ({
+    songs: filter === "new" ? waiting : filter === "downloaded" ? [saved] : [saved, blocked],
+    catalogInfo: catalogInfo(filter === "new" ? total : filter === "downloaded" ? 1996 : 3000, {filter, returned: filter === "new" ? waiting.length : filter === "downloaded" ? 1 : 2, truncated: true,
+      matchingCount: 3000, byStatus: {all: 3000, new: total, downloaded: 1996}}),
+    history: [saved], historyInfo: {query: libraryQuery, total: 1, returned: 1, truncated: false},
+  }));
+  assert.deepEqual(app.queries.at(-1), ["", "", "all"]);
+  assert.equal(app.element("catalog-count").textContent, "3,000 שירים");
+  assert.match(app.element("catalog-list").innerHTML, /Saved before cap.*Blocked before cap/);
+  assert.equal(app.element("catalog-filter-all").getAttribute("aria-pressed"), "true");
+  app.click("catalog-filter-new");
+  assert.deepEqual(app.queries.at(-1), ["", "", "new"]);
+  assert.equal(app.element("catalog-count").textContent, "1,003 שירים");
+  assert.match(app.element("catalog-list").innerHTML, /Waiting after cap.*Quota after cap/);
+  assert.doesNotMatch(app.element("catalog-list").innerHTML, /Saved before cap|Blocked before cap/);
+  assert.equal(app.element("catalog-filter-new").getAttribute("aria-pressed"), "true");
+  assert.equal(app.element("catalog-filter-all").getAttribute("aria-pressed"), "false");
+
+  const pendingContent = app.element("catalog-list").innerHTML;
+  app.deliver({songs: [saved, blocked], catalogInfo: catalogInfo(3000, {filter: "all"}),
+    sync: {running: true, phase: "downloading"}});
+  assert.equal(app.element("catalog-list").innerHTML, pendingContent,
+    "A default background publication cannot replace the active pending list with a capped all-status page");
+  assert.equal(app.element("catalog-count").textContent, "1,003 שירים");
+  assert.equal(app.element("top-status").textContent, "מעדכן", "Unrelated background progress must still update");
+  assert.equal(app.pendingSearches(), 1);
+
+  waiting = waiting.slice(1); total--;
+  app.flushSearch();
+  assert.deepEqual(app.queries.at(-1), ["", "", "new"]);
+  assert.equal(app.element("catalog-count").textContent, "1,002 שירים");
+  assert.match(app.element("catalog-list").innerHTML, /Quota after cap/);
+  assert.doesNotMatch(app.element("catalog-list").innerHTML, /Waiting after cap|Saved before cap|Blocked before cap/);
+  app.click("catalog-filter-downloaded");
+  assert.deepEqual(app.queries.at(-1), ["", "", "downloaded"]);
+  assert.equal(app.element("catalog-count").textContent, "1,996 שירים");
+  assert.equal(app.element("catalog-filter-downloaded").getAttribute("aria-pressed"), "true");
+  assert.match(app.element("catalog-list").innerHTML, /Saved before cap/);
+  assert.doesNotMatch(app.element("catalog-list").innerHTML, /Quota after cap|Blocked before cap|<input|<button|data-song-action/);
+  app.deliver({songs: waiting, catalogInfo: catalogInfo(total, {filter: "new"})});
+  assert.equal(app.element("catalog-count").textContent, "1,996 שירים");
+  assert.match(app.element("catalog-list").innerHTML, /Saved before cap/);
+  app.click("catalog-filter-new"); app.navigate("library");
+  assert.deepEqual(app.queries.at(-1), ["", "", "all"]);
+  app.edit("library-search", "saved"); app.flushSearch();
+  assert.deepEqual(app.queries.at(-1), ["", "saved", "all"]);
+  assert.match(app.element("library-list").innerHTML, /Saved before cap/);
+  app.navigate("home");
+  assert.deepEqual(app.queries.at(-1), ["", "", "new"]);
+  assert.equal(app.element("catalog-filter-new").getAttribute("aria-pressed"), "true");
+  assert.match(app.element("catalog-list").innerHTML, /Quota after cap/,
+    "Saved-file lookup must not become a filter on the Home catalog");
+  assert.equal(app.element("catalog-count").textContent, "1,002 שירים");
+  app.click("catalog-filter-all");
+  assert.deepEqual(app.queries.at(-1), ["", "", "all"]);
+  assert.equal(app.element("catalog-count").textContent, "3,000 שירים");
+  assert.match(app.element("catalog-list").innerHTML, /Saved before cap.*Blocked before cap/);
 });
 
 test("unknown dates are excluded from range/source counts until explicitly included", () => {
   const app = application();
   app.publish({
     catalogInfo: catalogInfo(3, {totalAvailable: 2676, undatedCount: 2673}),
-    sources: [{id: "bot", status: "ok", message: "2676 שירים במקור", count: 2676,
+    sources: [{id: "news", status: "ok", message: "2676 שירים במקור", count: 2676,
       totalAvailable: 2676, matchingCount: 3, eligibleCount: 3, undatedCount: 2673}],
   });
   assert.equal(app.element("catalog-count").textContent, "3 שירים");
   assert.match(app.element("catalog-undated-note").textContent, /2,673.*לא נכללים/);
-  assert.match(app.element("source-counts-bot").textContent, /^3 שירים בטווח שנבחר/);
-  assert.doesNotMatch(app.element("source-counts-bot").textContent, /2,676|2676/);
+  assert.match(app.element("source-counts-news").textContent, /^3 שירים בטווח שנבחר/);
+  assert.doesNotMatch(app.element("source-counts-news").textContent, /2,676|2676/);
   app.publish({
     settings: {includeUndated: true},
     catalogInfo: catalogInfo(2676, {totalAvailable: 2676, undatedCount: 2673, includedUndatedCount: 2673, includeUndated: true}),
-    sources: [{id: "bot", status: "ok", totalAvailable: 2676, matchingCount: 2676, eligibleCount: 2676, undatedCount: 2673}],
+    sources: [{id: "news", status: "ok", totalAvailable: 2676, matchingCount: 2676, eligibleCount: 2676, undatedCount: 2673}],
   });
   assert.equal(app.element("catalog-count").textContent, "2,676 שירים");
   assert.match(app.element("catalog-undated-note").textContent, /2,673.*ללא תאריך.*אי אפשר לדעת/);
-  assert.match(app.element("source-counts-bot").textContent, /כולל 2,673 שירים ללא תאריך/);
+  assert.match(app.element("source-counts-news").textContent, /כולל 2,673 שירים ללא תאריך/);
 });
 
+
+test("ShirBot archive month is visible without inventing a publication day", () => {
+  const app = application();
+  const song = selectable("archive-song", {source: "bot", title: "Monthly source track", date: 1794261600000,
+    dateEnd: 1796853599999, dateKind: "archive-month", archiveMonthId: "5787-2", archiveMonthLabel: "כסלו תשפ״ז"});
+  app.publish({songs: [song], catalogInfo: catalogInfo(1), searchSongs: [song], searchInfo: searchInfo()});
+  assert.match(app.element("catalog-list").innerHTML, /חודש הארכיון: כסלו תשפ״ז/);
+  assert.match(app.element("music-search-list").innerHTML, /חודש הארכיון: כסלו תשפ״ז/);
+  assert.doesNotMatch(app.element("catalog-list").innerHTML, /תוספת שזוהתה/);
+  const newlyObserved = {...song, observedNew: true, firstSeenAt: 1796036400000};
+  app.publish({songs: [newlyObserved], catalogInfo: catalogInfo(1)});
+  assert.match(app.element("catalog-list").innerHTML, /חודש הארכיון: כסלו תשפ״ז.*תוספת שזוהתה/);
+});
+
+test("undated toggle does not claim legacy ShirBot catalog is included", () => {
+  const app = application();
+  app.publish({settings: {includeUndated: true},
+    catalogInfo: catalogInfo(2, {totalAvailable: 2675, undatedCount: 2673, includedUndatedCount: 0, includeUndated: true}),
+    sources: [{id: "bot", status: "ok", totalAvailable: 2675, matchingCount: 2, eligibleCount: 2,
+      undatedCount: 2673, includedUndatedCount: 0}]});
+  assert.equal(app.element("catalog-count").textContent, "2 שירים");
+  assert.match(app.element("source-counts-bot").textContent, /מחודשי הארכיון שבטווח/);
+  assert.match(app.element("source-counts-bot").textContent, /רשומות ישנות שטרם שויכו לחודש/);
+  assert.doesNotMatch(app.element("source-counts-bot").textContent, /ללא תאריך/);
+  assert.doesNotMatch(app.element("source-counts-bot").textContent, /כולל 2,673/);
+  assert.equal(app.element("catalog-undated-note").hidden, true);
+});
 
 test("duplicate prevention is a persisted setting and no home duplicate counter exists", () => {
   const app = application();
@@ -570,7 +719,7 @@ test("the themed in-page menu commits real select values and immediately preview
   assert.equal(app.element("theme-menu").hidden, false);
   assert.equal(app.element("theme-trigger").getAttribute("aria-expanded"), "true");
   assert.equal(app.element("theme-option-0").getAttribute("aria-selected"), "true");
-  ["כהה", "ביניים", "בהירה"].forEach((label, index) => {
+  ["כהה", "אפור כהה", "בהירה"].forEach((label, index) => {
     assert.equal(app.element("theme-option-" + index).getAttribute("aria-label"), label, "CSS selection checkmarks must not enter the accessible option name");
   });
   app.click("theme-option-2");
@@ -593,7 +742,7 @@ test("the intermediate theme restores from native state and preserves a newer un
   const app = application();
   app.publish({settings: {theme: "dim"}});
   assert.equal(app.theme(), "dim");
-  assert.equal(app.element("theme-value").textContent, "ביניים");
+  assert.equal(app.element("theme-value").textContent, "אפור כהה");
   assert.equal(app.commands.at(-1).payload.theme, "dim");
   app.click("theme-trigger"); app.key("theme-trigger", "Home"); app.key("theme-trigger", "Enter");
   app.click("save-settings");
@@ -602,7 +751,7 @@ test("the intermediate theme restores from native state and preserves a newer un
   assert.equal(app.element("theme").value, "dim");
   app.publish({settings: saved});
   assert.equal(app.theme(), "dim");
-  assert.equal(app.element("theme-value").textContent, "ביניים");
+  assert.equal(app.element("theme-value").textContent, "אפור כהה");
   assert.equal(app.element("save-settings").classList.contains("dirty"), true);
   app.click("save-settings"); app.publish({settings: app.savedPayload()});
   assert.equal(app.element("save-settings").classList.contains("dirty"), false);
@@ -904,10 +1053,15 @@ test("the exact Search screen contains the only selection list, resets navigatio
   const app = application();
   assert.equal(app.element("screen-home").hidden, false); assert.equal(app.element("screen-search").hidden, true);
   assert.match(html, /<h1 id="search-title">חיפוש<\/h1>/);
-  assert.equal(app.element("catalog-list"), null); assert.equal(app.element("catalog-search"), null);
+  assert.ok(app.element("catalog-list")); assert.equal(app.element("catalog-search"), null);
   const home = html.slice(html.indexOf('id="screen-home"'), html.indexOf('id="screen-search"'));
-  assert.doesNotMatch(home, /song-list|selection-tools|data-search-select/);
-  assert.match(home, /data-tab="search"/);
+  assert.doesNotMatch(home, /selection-tools|data-search-select|data-song-mode|type="(?:search|date)"|data-tab="search"|data-open-activity-log/);
+  assert.equal(app.element("screen-library").contains(app.element("catalog-list")), false);
+  assert.equal(app.element("screen-home").contains(app.element("catalog-list")), true);
+  assert.match(home, /class="home-catalog"[\s\S]*רשימת השירים[\s\S]*data-filter="all"[\s\S]*הכול[\s\S]*data-filter="new"[\s\S]*להורדה[\s\S]*data-filter="downloaded"[\s\S]*כבר הורדו[\s\S]*id="catalog-list"/);
+  const library = html.slice(html.indexOf('id="screen-library"'), html.indexOf('id="screen-journal"'));
+  assert.doesNotMatch(library, /catalog-list|data-filter=|library-pending|data-song-mode|music-search-form/);
+  assert.match(library, /id="library-total"[\s\S]*id="library-search"[\s\S]*הורדות אחרונות[\s\S]*id="library-index"[\s\S]*id="library-reset"[\s\S]*id="library-list"/);
   app.scroll(400); app.navigate("search");
   assert.equal(app.element("screen-search").hidden, false); assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
   app.scroll(300); app.songMode("dates");
@@ -986,14 +1140,14 @@ test("a different submitted search clears choices and a delayed result cannot re
   app.click("search-download-selected"); assert.deepEqual(batchCommands(app)[0].payload, {ids: ["second"], requestKey: "second-token"});
 });
 
-test("date criteria seed from the native local range only once and all five screen navigations reset scroll", () => {
+test("date criteria seed from the native local range only once and all six screen navigations reset scroll", () => {
   const app = application(); app.publish({catalogInfo: catalogInfo(2, {rangeStart: new Date(2026, 10, 1).getTime(), rangeEnd: new Date(2026, 11, 1).getTime() - 1})});
   app.navigate("search"); app.songMode("dates");
   assert.equal(app.element("music-search-date-from").value, "2026-11-01"); assert.equal(app.element("music-search-date-to").value, "2026-11-30");
   app.edit("music-search-date-from", "2024-06-01"); app.edit("music-search-date-to", "2024-06-30");
   app.songMode("name"); app.songMode("dates");
   assert.equal(app.element("music-search-date-from").value, "2024-06-01");
-  for (const tab of ["home", "search", "library", "sources", "settings"]) {
+  for (const tab of ["home", "search", "library", "journal", "sources", "settings"]) {
     app.scroll(250); app.navigate(tab);
     assert.equal(app.element("screen-" + tab).hidden, false); assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
   }
@@ -1030,6 +1184,42 @@ function review(token = "review-a", extra = {}) {
     existing: {name: "existing.mp3", title: "Existing title", artist: "Existing artist", album: "Existing album", displayPath: "/Music/existing.mp3"},
     kind: "acoustic", reason: "נמצאה התאמה בתוכן השמע", ...extra};
 }
+
+test("the sixth Journal screen owns its log and keeps its filters and native query separate from Library", () => {
+  const failure = {...selectable("retry-song", {title: "Retry song"}), eventId: 8, createdAt: Date.now(),
+    attempts: 3, reason: "Server unavailable", origin: "sync", resolution: "failed", retryAvailable: true};
+  const app = application((_catalog, library, _filter, journal) => ({
+    history: library === "Saved" ? [selectable("saved", {title: "Saved track", status: "existing", localUri: "content://fixture/saved"})] : [],
+    historyInfo: {query: library, total: library === "Saved" ? 1 : 0, returned: library === "Saved" ? 1 : 0, truncated: false},
+    failureLog: journal === "Retry" ? [failure] : [],
+    failureLogInfo: logInfo(journal === "Retry" ? 1 : 0, {query: journal}),
+  }));
+  const bottomNav = html.slice(html.indexOf('<nav class="bottom-nav"'));
+  assert.deepEqual([...bottomNav.matchAll(/data-tab="([^"]+)"/g)].map(match => match[1]),
+    ["home", "search", "library", "journal", "sources", "settings"]);
+  assert.equal(app.element("nav-journal").getAttribute("aria-label"), "יומן");
+  assert.equal(app.element("screen-journal").contains(app.element("activity-log-panel")), true);
+  assert.equal(app.element("screen-library").contains(app.element("activity-log-panel")), false);
+  assert.doesNotMatch(html, /data-open-activity-log|data-library-mode|id="library-activity-tab"|id="library-files-tab"/);
+  app.navigate("library"); app.edit("library-search", "Saved"); app.flushSearch();
+  assert.deepEqual(app.queries.at(-1), ["", "Saved", "all"]); assert.equal(app.journalQueries.at(-1), "");
+  app.click("nav-journal");
+  assert.equal(app.element("screen-journal").hidden, false); assert.equal(app.element("screen-library").hidden, true);
+  assert.equal(app.element("nav-journal").getAttribute("aria-current"), "page");
+  assert.deepEqual(app.queries.at(-1), ["", "", "all"]);
+  app.click("activity-failures-tab"); app.edit("activity-log-search", "Retry"); app.flushSearch();
+  assert.equal(app.journalQueries.at(-1), "Retry"); assert.match(app.element("activity-log-list").innerHTML, /Retry song/);
+  app.navigate("library");
+  assert.equal(app.element("library-search").value, "Saved"); assert.deepEqual(app.queries.at(-1), ["", "Saved", "all"]);
+  assert.equal(app.journalQueries.at(-1), ""); assert.match(app.element("library-list").innerHTML, /Saved track/);
+  app.navigate("journal");
+  assert.equal(app.element("activity-log-search").value, "Retry"); assert.equal(app.journalQueries.at(-1), "Retry");
+  assert.equal(app.element("activity-failures-tab").getAttribute("aria-pressed"), "true");
+  assert.match(app.element("activity-log-list").innerHTML, /Retry song/);
+  app.logAction(8, "failure"); assert.deepEqual(app.commands.at(-1), {action: "retryFailure", payload: {eventId: 8}});
+  assert.equal(app.back(), true); assert.equal(app.element("screen-home").hidden, false);
+  assert.equal(app.element("screen-journal").hidden, true); assert.equal(app.element("nav-journal").getAttribute("aria-current"), null);
+});
 
 test("authoritative completion sequences are consumed once so saved and duplicate search rows can be intentionally reselected", () => {
   const app = application();
@@ -1128,7 +1318,8 @@ test("download-history comparisons show their original date without asserting a 
 test("automatic duplicate log entries never open a review and journal retry waits for native confirmation", () => {
   const app = application(); const row = duplicateEntry(17);
   app.publish({duplicateLog: [row], duplicateLogInfo: logInfo(1), duplicateReview: null}); app.openActivityLog();
-  assert.equal(app.element("library-files-panel").hidden, true); assert.equal(app.element("activity-log-panel").hidden, false);
+  assert.equal(app.element("screen-library").hidden, true); assert.equal(app.element("screen-journal").hidden, false);
+  assert.equal(app.element("activity-log-panel").hidden, false);
   const content = app.element("activity-log-list").innerHTML;
   assert.match(content, /דולג ככפול/); assert.match(content, /עדכון אוטומטי/);
   assert.match(content, /Original-file\.mp3/); assert.match(content, /Existing artist/); assert.match(content, /שיר חדש/);
@@ -1176,7 +1367,7 @@ test("activity search runs before the native cap and wrong-query publications ca
   assert.match(app.element("activity-log-list").innerHTML, /matching\.mp3/, "Native matches on additional indexed fields must remain visible");
   app.deliver({duplicateLog: [], duplicateLogInfo: logInfo(0), stats: {downloadedCount: 8}});
   assert.match(app.element("activity-log-list").innerHTML, /matching\.mp3/); assert.equal(app.pendingSearches(), 1);
-  app.click("library-files-tab"); assert.equal(app.journalQueries.at(-1), "");
+  app.navigate("library"); assert.equal(app.journalQueries.at(-1), "");
   assert.equal(app.element("library-files-panel").hidden, false);
 });
 

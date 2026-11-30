@@ -43,12 +43,13 @@
     platform: {},
   };
   let activeTab = "home",
-    libraryMode = "files",
+    catalogFilter = "all",
     journalKind = "duplicates",
     dirty = false,
     hydrated = false,
     dateMode = "recent";
-  let libraryLimit = 40,
+  let catalogLimit = 40,
+    libraryLimit = 40,
     journalLimit = 20,
     toastTimer = 0,
     pendingSave = false,
@@ -74,6 +75,7 @@
   let musicSearchPending = false, musicSearchTimer = 0, lastMusicSearchSignature = "";
   let openSelect = null;
   let confirmCallback = null,
+    lastCatalogSignature = "",
     lastLibrarySignature = "";
   const sourceLabels = {
     nigun: "שיר חדש",
@@ -328,6 +330,14 @@
       return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear();
     }
   }
+  function songDateLabel(song) {
+    if (song.dateKind === "archive-month" && song.archiveMonthLabel) {
+      return "חודש הארכיון: " + song.archiveMonthLabel +
+        (song.observedNew && song.firstSeenAt ? " · תוספת שזוהתה ב־" + dateLabel(song.firstSeenAt) : "");
+    }
+    if (song.source === "bot" && !song.date) return "חודש הארכיון לא זמין";
+    return dateLabel(song.date);
+  }
   function syncLabel(value) {
     const d = parseDate(value);
     if (!d) return "עדיין לא בוצע עדכון";
@@ -539,7 +549,7 @@
         icon("date") +
         (song.date
           ? "מחוץ לטווח · אפשר להוריד ידנית"
-          : "ללא תאריך · אפשר להוריד ידנית") +
+          : song.source === "bot" ? "חודש הארכיון לא זמין · אפשר להוריד ידנית" : "ללא תאריך · אפשר להוריד ידנית") +
         "</span>"
       );
     if (status === "deferred_quota")
@@ -571,7 +581,7 @@
       );
     return (
       '<span class="song-meta">' +
-      escape(dateLabel(song.date)) +
+      escape(songDateLabel(song)) +
       (song.size
         ? " · <bdi>" + escape(formatBytes(song.size)) + "</bdi>"
         : "") +
@@ -612,7 +622,7 @@
         '><span class="selection-box" aria-hidden="true">' + icon("check") + "</span></label>"
       : '<span class="song-art tone-' + (index % 5) + '">' + icon("music") + '</span>';
     return (
-      '<article class="song-row' + (selecting ? " search-row" : " library-row") +
+      '<article class="song-row' + (selecting ? " search-row" : scope === "catalog" ? " catalog-row" : " library-row") +
       (selecting && selected ? " song-selected" : "") + '">' + artwork +
       '<div class="song-copy"><h3 class="song-title" title="' +
       escape(song.title) +
@@ -626,7 +636,7 @@
       statusMarkup(song) +
       (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
         escape("מסונן מעדכונים: " + song.updateBlockedByWord) + '</span>' : "") +
-      '</div></div><button class="song-action ' +
+      '</div></div>' + (scope === "catalog" ? "" : '<button class="song-action ' +
       (saved
         ? "open"
         : busy
@@ -650,7 +660,7 @@
       ) +
       '">' +
       icon(actionIcon) +
-      "</button></article>"
+      "</button>") + "</article>"
     );
   }
   function empty(title, detail, symbol, action, actionLabel) {
@@ -731,17 +741,19 @@
         (Number(info.wordFilteredCount) > 0 ? " " + songCount(info.wordFilteredCount) +
           (Number(info.wordFilteredCount) === 1 ? " סונן" : " סוננו") + " לפי המילים שהוגדרו." : "");
     } else range.textContent = "העדכונים יפעלו לפי טווח התאריכים שנשמר בהגדרות.";
-    const unknown = Number(info.undatedCount) || 0;
+    const bot = (state.sources || []).find(source => source.id === "bot");
+    const legacyBot = state.settings.sourceBot && bot ? Number(bot.undatedCount) || 0 : 0;
+    const unknown = Math.max(0, (Number(info.undatedCount) || 0) - legacyBot);
     const included = Number(info.includedUndatedCount) || 0;
-    if (info.includeUndated === true) {
-      undated.textContent = included > 0
-        ? songCount(included) + " ללא תאריך " + (included === 1 ? "נכלל" : "נכללים") +
-          " ברשימה. אי אפשר לדעת אם התאריך מתאים לתקופה שבחרתם."
-        : "האפשרות לשירים ללא תאריך פעילה. הם ייכללו גם כשאי אפשר לשייך אותם לתקופה שבחרתם.";
+    if (info.includeUndated === true && included > 0) {
+      undated.textContent = songCount(included) + " ללא תאריך ממקורות אחרים " + (included === 1 ? "נכלל" : "נכללים") +
+          " ברשימה. אי אפשר לדעת אם התאריך מתאים לתקופה שבחרתם.";
+      if (unknown > included) undated.textContent += " " + songCount(unknown - included) +
+        " ללא תאריך לא נכללים כי אין להם שיוך לטווח העדכון.";
       undated.hidden = false;
     } else if (unknown > 0) {
       undated.textContent = songCount(unknown) + " ללא תאריך " +
-        (unknown === 1 ? "לא נכלל" : "לא נכללים") + " ברשימה. אפשר לכלול אותם בהגדרות.";
+        (unknown === 1 ? "לא נכלל" : "לא נכללים") + " ברשימה. האפשרות לפריטים ללא תאריך ממקורות אחרים נמצאת בהגדרות.";
       undated.hidden = false;
     } else {
       undated.textContent = "";
@@ -876,6 +888,33 @@
       document.querySelector(".app-shell").scrollTop = 0; $("screen-search").scrollTop = 0;
     }
   }
+  function renderCatalog(force) {
+    // Home keeps the original status views. Native applies the chosen status
+    // before its response cap; manual search and selection stay on Search.
+    const info = state.catalogInfo || {};
+    const pending = catalogSavePending() || !!nativeSearchAvailable() && (info.query !== "" || info.filter !== catalogFilter);
+    const rows = pending ? [] : state.songs || [], visible = rows.slice(0, catalogLimit);
+    const loading = !!(state.sync && state.sync.running && state.sync.phase !== "searching");
+    $("catalog-count").textContent = pending ? "מעדכן את הנתונים…" : songCount(info.total == null ? rows.length : info.total);
+    $("catalog-more").hidden = pending || rows.length <= catalogLimit;
+    const note = !pending && info.truncated
+      ? "נטענו " + Number(info.returned || rows.length).toLocaleString("he-IL") + " מתוך " +
+        songCount(info.total) + " בתצוגה הזו. העדכון עצמו בודק את כל הרשימה המתאימה להגדרות."
+      : "";
+    $("catalog-list-note").textContent = note; $("catalog-list-note").hidden = !note;
+    const signature = JSON.stringify([visible, catalogFilter, pending, loading]);
+    if (!force && signature === lastCatalogSignature) return;
+    lastCatalogSignature = signature;
+    $("catalog-list").classList.toggle("screen-loading", pending || loading && !visible.length);
+    $("catalog-list").innerHTML = visible.length
+      ? visible.map((song, index) => songRow(song, index, "catalog")).join("")
+      : empty(pending ? "מעדכן את רשימת השירים…" : loading ? "בודק שירים חדשים…"
+        : catalogFilter === "new" ? "אין כרגע שירים שממתינים להורדה"
+        : catalogFilter === "downloaded" ? "אין שירים שכבר הורדו בטווח הזה" : "אין שירים בטווח העדכון",
+        pending ? "הרשימה תתעדכן לפי ההגדרות שנשמרו."
+        : loading ? "השירים יופיעו כאן כשהבדיקה תסתיים."
+        : "הרשימה מציגה שירים לפי טווח העדכון שנשמר בהגדרות ולפי המצב שנבחר.", "music");
+  }
   function renderLibrary(force) {
     const query = normalize(searchValue("library"));
     let history = state.history || [];
@@ -967,7 +1006,7 @@
         (song.artist ? '<p class="comparison-artist" dir="auto">' + escape(song.artist) + '</p>' : '') +
         '<p class="comparison-detail">מקור: <bdi>' + escape(providerLabel(song)) + '</bdi></p>';
       if (filtered) {
-        if (song.date) body += '<p class="comparison-detail">תאריך: <bdi>' + escape(dateLabel(song.date)) + '</bdi></p>';
+        if (song.date) body += '<p class="comparison-detail"><bdi>' + escape(songDateLabel(song)) + '</bdi></p>';
         body += '<p class="activity-filter-word">מילת הסינון: <bdi>' + escape(row.word || row.updateBlockedByWord || "לא זמינה") + '</bdi></p>';
       }
     } else body += '<div class="duplicate-comparison journal-comparison">' + comparisonCard(song, false, true) + comparisonCard(row.existing, true, true) + '</div>';
@@ -1020,17 +1059,6 @@
       const button = Array.from(document.querySelectorAll("[data-log-event]")).find(item => item.dataset.logEvent === focused);
       if (button && !button.disabled) button.focus();
     }
-  }
-  function setLibraryMode(mode, resetScroll) {
-    libraryMode = mode === "activity" ? "activity" : "files";
-    $("library-files-panel").hidden = libraryMode !== "files";
-    $("activity-log-panel").hidden = libraryMode !== "activity";
-    document.querySelectorAll("[data-library-mode]").forEach(button => {
-      const chosen = button.dataset.libraryMode === libraryMode;
-      button.classList.toggle("selected", chosen); button.setAttribute("aria-pressed", String(chosen));
-    });
-    if (libraryMode === "activity") renderActivityLog(); else renderLibrary();
-    if (resetScroll) { resetScreenScroll("library"); poll(); }
   }
   function retryLog(eventId, kind) {
     if (!["duplicate", "failure", "filtered"].includes(kind)) return;
@@ -1102,7 +1130,10 @@
     const running = !!sync.running,
       folderSet = !!settings.treeUri;
     const rangePending = catalogSavePending(), catalog = state.catalogInfo || {};
-    $("catalog-count").textContent = rangePending ? "מעדכן את הנתונים…" : songCount(catalog.matchingCount == null ? catalog.total : catalog.matchingCount);
+    const catalogCount = catalog.filter === catalogFilter && catalog.total != null ? catalog.total
+      : catalog.byStatus && catalog.byStatus[catalogFilter] != null ? catalog.byStatus[catalogFilter]
+      : catalogFilter === "new" ? catalog.eligibleCount : catalogFilter === "all" ? catalog.matchingCount : 0;
+    $("catalog-count").textContent = rangePending ? "מעדכן את הנתונים…" : songCount(catalogCount);
     renderCatalogRange(rangePending);
     $("library-reset").disabled = running;
     $("library-action-note").hidden = !running;
@@ -1203,9 +1234,17 @@
     let text = songCount(matching) + " בטווח שנבחר" +
       " · " + eligible.toLocaleString("he-IL") +
       (eligible === 1 ? " שעדיין לא נשמר." : " שעדיין לא נשמרו.");
-    if (undated > 0) text += state.settings.includeUndated
-      ? " כולל " + songCount(undated) + " ללא תאריך."
-      : " " + songCount(undated) + " ללא תאריך " + (undated === 1 ? "לא נכלל." : "לא נכללים.");
+    if (source.id === "bot") {
+      text = songCount(matching) + " מחודשי הארכיון שבטווח · " + eligible.toLocaleString("he-IL") +
+        (eligible === 1 ? " שעדיין לא נשמר." : " שעדיין לא נשמרו.");
+      if (undated > 0) text += " רשומות ישנות שטרם שויכו לחודש אינן נכללות בעדכון.";
+    }
+    const included = source.id === "bot" ? 0 : Number.isFinite(Number(source.includedUndatedCount))
+      ? Number(source.includedUndatedCount)
+      : state.settings.includeUndated && source.id !== "bot" ? undated : 0;
+    if (included > 0) text += " כולל " + songCount(included) + " ללא תאריך.";
+    if (source.id !== "bot" && undated > included) text += " " + songCount(undated - included) + " ללא תאריך " +
+      (undated - included === 1 ? "לא נכלל." : "לא נכללים.");
     if (Number(source.wordFilteredCount) > 0) text += " " + songCount(source.wordFilteredCount) +
       (Number(source.wordFilteredCount) === 1 ? " סונן" : " סוננו") + " לפי המילים שהוגדרו.";
     return text;
@@ -1248,7 +1287,7 @@
         label.setAttribute("for", inputId);
         const input = group.appendChild(driveNode("input"));
         input.id = inputId; input.type = field === "url" ? "url" : "text";
-        input.value = row[field]; input.setAttribute("dir", field === "url" ? "ltr" : "auto");
+        input.value = row[field]; input.setAttribute("dir", "rtl");
         input.setAttribute("autocomplete", "off");
         input.setAttribute("placeholder", field === "url" ? "https://drive.google.com/drive/folders/…" : "למשל: אלבומים חדשים");
         if (field === "url") { input.setAttribute("inputmode", "url"); input.setAttribute("spellcheck", "false"); }
@@ -1608,7 +1647,7 @@
     document.documentElement.setAttribute("data-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
-      meta.setAttribute("content", theme === "light" ? "#f5f6fa" : theme === "dim" ? "#405269" : "#0b1017");
+      meta.setAttribute("content", theme === "light" ? "#f5f6fa" : theme === "dim" ? "#242D3D" : "#0b1017");
     if ((previous !== theme || forceNative) && nativeAvailable())
       command("previewTheme", { theme: theme });
   }
@@ -1683,8 +1722,16 @@
     if (nativeSearchAvailable()) {
       next = Object.assign({}, next);
       let staleQuery = false;
+      if (activeTab === "home" && next.catalogInfo && (next.catalogInfo.query !== "" || next.catalogInfo.filter !== catalogFilter)) {
+        // Saving a different range can acknowledge settings with the default
+        // all-status page. Keep its fresh summary, but wait for the pending
+        // status page instead of briefly reviving rows from the previous range.
+        if (catalogSavePending()) next.songs = [];
+        else { delete next.songs; delete next.catalogInfo; }
+        staleQuery = true;
+      }
       if (
-        activeTab === "library" && libraryMode === "files" &&
+        activeTab === "library" &&
         next.historyInfo &&
         next.historyInfo.query !== searchValue("library")
       ) {
@@ -1692,7 +1739,7 @@
         delete next.historyInfo;
         staleQuery = true;
       }
-      if (activeTab === "library" && libraryMode === "activity") {
+      if (activeTab === "journal") {
         ["duplicate", "failure", "filtered"].forEach(kind => {
           const infoKey = kind + "LogInfo", rowsKey = kind + "Log";
           if (next[infoKey] && next[infoKey].query !== searchValue("activity-log")) {
@@ -1766,9 +1813,9 @@
     $("settings-repair-notice").hidden = !repair;
     if ($("settings-repair-message").textContent !== repair) $("settings-repair-message").textContent = repair;
     renderMusicSearch();
-    if (activeTab === "library") {
-      if (libraryMode === "activity") renderActivityLog(); else renderLibrary();
-    }
+    if (activeTab === "home") renderCatalog();
+    if (activeTab === "library") renderLibrary();
+    if (activeTab === "journal") renderActivityLog();
     renderDuplicateReview();
   }
   window.onNativeState = receive;
@@ -1782,11 +1829,12 @@
     clearTimeout(searchTimer);
     searchTimer = 0;
     try {
-      const libraryQuery = activeTab === "library" && libraryMode === "files" ? searchValue("library") : "";
-      const journalQuery = activeTab === "library" && libraryMode === "activity" ? searchValue("activity-log") : "";
+      const libraryQuery = activeTab === "library" ? searchValue("library") : "";
+      const journalQuery = activeTab === "journal" ? searchValue("activity-log") : "";
+      const requestedCatalogFilter = activeTab === "home" ? catalogFilter : "all";
       receive(typeof window.Native.snapshotWithAllQueries === "function"
-        ? window.Native.snapshotWithAllQueries("", libraryQuery, "all", journalQuery)
-        : nativeSearchAvailable() ? window.Native.snapshotWithQueries("", libraryQuery, "all") : window.Native.snapshot());
+        ? window.Native.snapshotWithAllQueries("", libraryQuery, requestedCatalogFilter, journalQuery)
+        : nativeSearchAvailable() ? window.Native.snapshotWithQueries("", libraryQuery, requestedCatalogFilter) : window.Native.snapshot());
     } catch (_) {
       /* A subsequent native snapshot can recover. */
     }
@@ -1887,7 +1935,7 @@
   }
   function navigate(tab) {
     closeSelectMenu(false);
-    if (!["home", "search", "library", "sources", "settings"].includes(tab)) tab = "home";
+    if (!["home", "search", "library", "journal", "sources", "settings"].includes(tab)) tab = "home";
     activeTab = tab;
     document.querySelectorAll(".screen").forEach((screen) => {
       const active = screen.id === "screen-" + tab;
@@ -1901,7 +1949,9 @@
       else button.removeAttribute("aria-current");
     });
     if (tab === "search") { setSongMode(songMode, false); renderMusicSearch(); }
-    if (tab === "library") setLibraryMode(libraryMode, false);
+    if (tab === "home") renderCatalog();
+    if (tab === "library") renderLibrary();
+    if (tab === "journal") renderActivityLog();
     resetScreenScroll(tab);
     poll();
   }
@@ -1979,8 +2029,6 @@
     if (reviewToken && !$("duplicate-review-dialog").contains(event.target)) {
       event.preventDefault(); $("duplicate-review-dialog").focus(); return;
     }
-    const logLink = event.target.closest("[data-open-activity-log]");
-    if (logLink) { libraryMode = "activity"; navigate("library"); return; }
     const nav = event.target.closest("[data-tab]");
     if (nav) {
       navigate(nav.dataset.tab);
@@ -1988,8 +2036,15 @@
     }
     const mode = event.target.closest("[data-song-mode]");
     if (mode) { setSongMode(mode.dataset.songMode, true); return; }
-    const libraryTab = event.target.closest("[data-library-mode]");
-    if (libraryTab) { setLibraryMode(libraryTab.dataset.libraryMode, true); return; }
+    const chip = event.target.closest("[data-filter]");
+    if (chip && ["all", "new", "downloaded"].includes(chip.dataset.filter)) {
+      catalogFilter = chip.dataset.filter; catalogLimit = 40;
+      document.querySelectorAll("[data-filter]").forEach(button => {
+        const selected = button.dataset.filter === catalogFilter;
+        button.classList.toggle("selected", selected); button.setAttribute("aria-pressed", String(selected));
+      });
+      renderCatalog(true); poll(); return;
+    }
     const logTab = event.target.closest("[data-log-kind]");
     if (logTab) {
       journalKind = ["failures", "filtered"].includes(logTab.dataset.logKind) ? logTab.dataset.logKind : "duplicates";
@@ -1998,7 +2053,7 @@
         const chosen = button.dataset.logKind === journalKind;
         button.classList.toggle("selected", chosen); button.setAttribute("aria-pressed", String(chosen));
       });
-      renderActivityLog(true); resetScreenScroll("library"); poll(); return;
+      renderActivityLog(true); resetScreenScroll("journal"); poll(); return;
     }
     const retry = event.target.closest("[data-log-event]");
     if (retry) { retryLog(retry.dataset.logEvent, retry.dataset.logAction); return; }
@@ -2065,6 +2120,7 @@
     markDirty(true); renderDriveEditor();
     $("drive-source-url-" + (driveSourcesDraft.length - 1)).focus();
   });
+  $("catalog-more").addEventListener("click", () => { catalogLimit += 40; renderCatalog(true); });
   $("library-search").addEventListener("input", () => {
     libraryLimit = 40;
     renderLibrary();

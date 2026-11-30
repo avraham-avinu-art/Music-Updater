@@ -36,7 +36,8 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://music-updater.local";
     private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103;
     private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
-    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "app.js", "brand-logo.png"));
+    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "app.js", "brand-logo.png",
+            "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf"));
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
     private FrameLayout content;
@@ -64,8 +65,8 @@ public final class MainActivity extends Activity {
                     String name = path.startsWith("/") ? path.substring(1) : path;
                     if (ASSETS.contains(name)) {
                         try {
-                            String mime = name.endsWith(".png") ? "image/png" : name.endsWith(".css") ? "text/css" : name.endsWith(".js") ? "application/javascript" : "text/html";
-                            WebResourceResponse response = new WebResourceResponse(mime, name.endsWith(".png") ? null : "UTF-8", getAssets().open(name));
+                            String mime = name.endsWith(".png") ? "image/png" : name.endsWith(".ttf") ? "font/ttf" : name.endsWith(".css") ? "text/css" : name.endsWith(".js") ? "application/javascript" : "text/html";
+                            WebResourceResponse response = new WebResourceResponse(mime, name.endsWith(".png") || name.endsWith(".ttf") ? null : "UTF-8", getAssets().open(name));
                             response.setResponseHeaders(Collections.singletonMap("Cache-Control", "no-store")); return response;
                         } catch (Exception ignored) { }
                     }
@@ -102,7 +103,7 @@ public final class MainActivity extends Activity {
     private void applyNativeTheme(String theme) {
         boolean light = "light".equals(theme);
         setTheme(themeResource(theme));
-        int background = Color.parseColor(light ? "#F5F6FA" : "dim".equals(theme) ? "#405269" : "#0B1017");
+        int background = Color.parseColor(light ? "#F5F6FA" : "dim".equals(theme) ? "#242D3D" : "#0B1017");
         getWindow().setStatusBarColor(background); getWindow().setNavigationBarColor(background);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));
         if (content != null) content.setBackgroundColor(background);
@@ -209,7 +210,7 @@ public final class MainActivity extends Activity {
                     .put("selectionCompletedIds", selectionCompletedIds(store, "selectedDownloads"))
                     .put("searchCompletedIds", selectionCompletedIds(store, "searchSelectedDownloads"))
                     .put("selectionLimit", DownloadSelection.MAX_IDS)
-                    .put("sources", store.sourceStates(settings)).put("version", "1.0.5");
+                    .put("sources", store.sourceStates(settings)).put("version", "1.0.6");
         } catch (Exception ignored) { }
         return out;
     }
@@ -271,7 +272,7 @@ public final class MainActivity extends Activity {
             case "requestStorageAccess": runOnUiThread(() -> requestStorageAccess(0)); break;
             case "previewTheme": {
                 String theme = payload.optString("theme");
-                if (!theme.equals("dark") && !theme.equals("dim") && !theme.equals("light")) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, ביניים או בהירה");
+                if (!theme.equals("dark") && !theme.equals("dim") && !theme.equals("light")) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, אפור כהה או בהירה");
                 runOnUiThread(() -> applyNativeTheme(theme)); break;
             }
             case "useAppFolder": runOnUiThread(this::showManagedFolderChoice); break;
@@ -453,13 +454,18 @@ public final class MainActivity extends Activity {
     }
     private void showPickerAlternatives() {
         if (destroyed || isFinishing()) return;
-        new AlertDialog.Builder(this).setTitle("אפשר לבחור תיקייה בדרך אחרת")
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("אפשר לבחור תיקייה בדרך אחרת")
                 .setItems(new String[]{"בחירת תיקייה מתוך האפליקציה", RuntimePlatform.isGesher() ? "תיקיות המחשב ב־Gesher" : "תיקייה משותפת עם Windows", "שמירה בתיקיית האפליקציה", RuntimePlatform.isGesher() ? "ניסיון נוסף עם בורר Windows" : "ניסיון נוסף עם בורר Android"}, (view, which) -> {
                     if (which == 0) browseFolders(false);
                     else if (which == 1) browseFolders(true);
                     else if (which == 2) showManagedFolderChoice();
                     else pickFolder();
                 }).setNegativeButton("ביטול", null).show();
+        if (dialog.getListView() != null) {
+            dialog.getListView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            dialog.getListView().setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+            dialog.getListView().setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        }
     }
     private void showManagedFolderChoice() {
         if (destroyed || isFinishing()) return;

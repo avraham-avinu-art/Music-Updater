@@ -8,9 +8,13 @@ public final class Song {
     public String id = "", source = "", title = "", artist = "", album = "";
     public String url = "", mime = "audio/mpeg", driveId = "", resourceKey = "", md5 = "";
     public String revision = "", cover = "", dateKind = "unknown";
+    /** Source-provided month precision is distinct from an exact publication day. */
+    public String archiveMonthId = "", archiveMonthLabel = "";
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
-    public long date, size, durationMs;
+    public long date, dateEnd, firstSeenAt, size, durationMs;
+    /** True only for a new stable identity observed after its month's initial baseline. */
+    public boolean observedNew;
 
     public JSONObject toJson() {
         JSONObject value = new JSONObject();
@@ -18,7 +22,9 @@ public final class Song {
             value.put("id", id).put("source", source).put("title", title).put("artist", artist)
                     .put("album", album).put("url", url).put("mime", mime).put("driveId", driveId)
                     .put("resourceKey", resourceKey).put("md5", md5).put("revision", revision)
-                    .put("cover", cover).put("dateKind", dateKind).put("date", date).put("size", size).put("durationMs", durationMs)
+                    .put("cover", cover).put("dateKind", dateKind).put("date", date).put("dateEnd", dateEnd)
+                    .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
+                    .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("durationMs", durationMs)
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
@@ -36,6 +42,11 @@ public final class Song {
         song.md5 = text(value, "md5"); song.revision = text(value, "revision");
         song.cover = text(value, "cover"); song.dateKind = value.optString("dateKind", "unknown");
         song.date = Math.max(0, value.optLong("date", 0));
+        song.dateEnd = song.date > 0 ? Math.max(0, value.optLong("dateEnd", 0)) : 0;
+        if (song.dateEnd < song.date) song.dateEnd = 0;
+        song.archiveMonthId = text(value, "archiveMonthId"); song.archiveMonthLabel = text(value, "archiveMonthLabel");
+        song.firstSeenAt = Math.max(0, value.optLong("firstSeenAt", 0));
+        song.observedNew = song.firstSeenAt > 0 && value.optBoolean("observedNew", false);
         song.size = Math.max(0, value.optLong("size", 0));
         song.durationMs = Math.max(0, value.optLong("durationMs", 0));
         song.driveSourceId = text(value, "driveSourceId"); song.driveSourceName = text(value, "driveSourceName");

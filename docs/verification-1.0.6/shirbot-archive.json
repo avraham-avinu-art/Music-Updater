@@ -1,0 +1,80 @@
+{
+  "observedDate": "2026-11-30",
+  "httpVerificationRun": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46427780396",
+  "http": {
+    "scope": "Public HTML only; no audio requested",
+    "index": {
+      "url": "https://shir-bot.ze-kal.top/archive/",
+      "status": 200,
+      "bytes": 17898,
+      "sha256": "2a91df7c833db65edb2f4cf9f1ee3fb720dbdbed44c5da1fb213ac27f3b8b5b4"
+    },
+    "month": {
+      "url": "https://shir-bot.ze-kal.top/archive/%D7%9B%D7%A1%D7%9C%D7%95-%D7%AA%D7%A9%D7%A4%D7%96/",
+      "status": 200,
+      "bytes": 86544,
+      "sha256": "2d28e7d0ec16c3d8b46106c5a282026c3564aafc1a3ef38482755149833f96d2"
+    },
+    "monthLinks": [
+      "/archive/כסלו-תשפז/",
+      "/archive/חשון-תשפז/",
+      "/archive/תשרי-תשפז/",
+      "/archive/אלול-תשפו/",
+      "/archive/אב-תשפו/",
+      "/archive/תמוז-תשפו/",
+      "/archive/סיון-תשפו/",
+      "/archive/אייר-תשפו/",
+      "/archive/ניסן-תשפו/",
+      "/archive/אדר-תשפו/",
+      "/archive/שבט-תשפו/",
+      "/archive/טבת-תשפו/",
+      "/archive/כסלו-תשפו/",
+      "/archive/חשון-תשפו/",
+      "/archive/תשרי-תשפו/",
+      "/archive/אלול-תשפה/",
+      "/archive/אב-תשפה/",
+      "/archive/תמוז-תשפה/",
+      "/archive/סיון-תשפה/",
+      "/archive/אייר-תשפה/",
+      "/archive/ניסן-תשפה/",
+      "/archive/אדר-תשפה/",
+      "/archive/שבט-תשפה/"
+    ],
+    "serverRenderedSongRows": 54,
+    "rowAttributeNames": [
+      "data-drive-id",
+      "data-song-serial"
+    ],
+    "scripts": [
+      "/assets/js/core.js",
+      "/assets/js/ads.js",
+      "/assets/js/search.js",
+      "/assets/js/shared-redirect-handler.js",
+      "https://static.cloudflareinsights.com/beacon.min.js"
+    ]
+  },
+  "productionParser": {
+    "stableDriveIds": 54,
+    "dateEndUtc": "2026-12-10T23:59:59.999Z",
+    "dateSearchSnapshots": 0,
+    "archiveMonthCount": 23,
+    "calendarSeam": "Independent Node Intl UTC month bounds; Android ICU checked separately by instrumentation",
+    "dateSearchSongs": 54,
+    "currentMonthLabel": "כסלו תשפז",
+    "parsedMonthlySongs": 54,
+    "requested": [
+      "https://shir-bot.ze-kal.top/archive/",
+      "https://shir-bot.ze-kal.top/archive/%D7%9B%D7%A1%D7%9C%D7%95-%D7%AA%D7%A9%D7%A4%D7%96/",
+      "https://shir-bot.ze-kal.top/archive/",
+      "https://shir-bot.ze-kal.top/archive/%D7%9B%D7%A1%D7%9C%D7%95-%D7%AA%D7%A9%D7%A4%D7%96/",
+      "https://shir-bot.ze-kal.top/archive/",
+      "https://shir-bot.ze-kal.top/archive/%D7%9B%D7%A1%D7%9C%D7%95-%D7%AA%D7%A9%D7%A4%D7%96/"
+    ],
+    "currentMonthId": "5787-03",
+    "scope": "Production Jsoup/parser/provider against captured public HTML; no network or audio requests",
+    "completeSnapshots": 1,
+    "dateStartUtc": "2026-11-11T00:00:00Z",
+    "repeatedOrdinarySongs": 54,
+    "ordinarySongs": 54
+  }
+}

@@ -156,6 +156,9 @@ final class LocalFolderPicker {
                 ArrayAdapter<String> adapter = new ArrayAdapter<String>(activity, android.R.layout.simple_list_item_1, names) {
                     @Override public View getView(int position, View convertView, ViewGroup parent) {
                         TextView row = (TextView) super.getView(position, convertView, parent);
+                        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                        row.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+                        row.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
                         row.setTextSize(16); row.setSingleLine(false); row.setMaxLines(3);
                         row.setMinHeight(dp(52)); row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
                         row.setPadding(dp(8), dp(9), dp(8), dp(9));
@@ -223,6 +226,10 @@ final class LocalFolderPicker {
     private void newDirectory() {
         if (closed || busy || current == null) return;
         EditText name = new EditText(activity); name.setSingleLine(true); name.setTextSize(16); name.setHint("שם התיקייה");
+        name.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        name.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        name.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         LinearLayout box = new LinearLayout(activity); box.setPadding(dp(20), dp(4), dp(20), 0);
         box.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         AlertDialog create = new AlertDialog.Builder(activity).setTitle("תיקייה חדשה").setView(box)

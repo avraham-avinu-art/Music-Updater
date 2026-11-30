@@ -70,6 +70,35 @@ public class CoreRulesTest {
         assertFalse(CoreRules.inDateRange(999, 1000, 2000, true));
     }
 
+    @Test public void archiveMonthUsesInclusiveOverlapWithoutInventingAnExactDay() {
+        Song month = new Song(); month.source = "bot"; month.dateKind = "archive-month";
+        month.date = 1000; month.dateEnd = 3000; month.archiveMonthId = "5787-03"; month.archiveMonthLabel = "כסלו תשפז";
+        assertTrue(CoreRules.inDateRange(month, 2000, 2100, false));
+        assertTrue(CoreRules.inDateRange(month, 3000, 4000, false));
+        assertTrue(CoreRules.inDateRange(month, 500, 1000, false));
+        assertFalse(CoreRules.inDateRange(month, 3001, 4000, true));
+        assertFalse(CoreRules.inDateRange(month, 1, 999, true));
+        month.firstSeenAt = 9000; month.observedNew = true;
+        Song persisted = Song.fromJson(month.toJson());
+        assertEquals(1000, persisted.date); assertEquals(3000, persisted.dateEnd);
+        assertEquals("archive-month", persisted.dateKind); assertEquals("כסלו תשפז", persisted.archiveMonthLabel);
+        assertEquals(9000, persisted.firstSeenAt); assertTrue(persisted.observedNew);
+        assertFalse("An observation date is never substituted for publication/month bounds",
+                CoreRules.inDateRange(persisted, 8999, 9001, false));
+    }
+
+    @Test public void unknownBotRowsCannotExpandAutomaticDatesButOtherOptInIsPreserved() {
+        Song unknown = new Song(); unknown.source = "bot";
+        assertFalse(CoreRules.inDateRange(unknown, 1000, 2000, true));
+        unknown.firstSeenAt = 1500; unknown.observedNew = true;
+        assertFalse(CoreRules.inDateRange(unknown, 1000, 2000, true));
+        unknown.source = "nigun";
+        assertTrue(CoreRules.inDateRange(unknown, 1000, 2000, true));
+        assertFalse(CoreRules.inDateRange(unknown, 1000, 2000, false));
+        unknown.date = 1500;
+        assertTrue(CoreRules.inDateRange(unknown, 1000, 2000, false));
+    }
+
     @Test public void namesNormalizeHebrewPointsUnicodeAccentsAndPunctuation() {
         assertEquals(CoreRules.normalizedName("שִׁיר חָדָשׁ"), CoreRules.normalizedName("שיר-חדש"));
         assertEquals(CoreRules.normalizedName("Caf\u00e9"), CoreRules.normalizedName("CAFE\u0301"));

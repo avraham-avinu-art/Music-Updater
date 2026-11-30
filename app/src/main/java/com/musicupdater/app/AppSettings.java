@@ -138,7 +138,7 @@ public final class AppSettings {
         if (lookbackDays < 1 || lookbackDays > 36500) throw new IllegalArgumentException("אפשר לבחור בין יום אחד ל־36,500 ימים אחורה");
         if (!Arrays.asList("recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
         if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new IllegalArgumentException("צריך לבחור איך לסדר את התיקיות");
-        if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, ביניים או בהירה");
+        if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, אפור כהה או בהירה");
         if (!Arrays.asList("smart", "content").contains(duplicateMode)) throw new IllegalArgumentException("צריך לבחור איך למנוע הורדות כפולות");
         parseSourceOrder(new org.json.JSONArray(sourceOrder));
         if (!Arrays.asList("continue", "newFirst").contains(freshUpdatesPolicy))

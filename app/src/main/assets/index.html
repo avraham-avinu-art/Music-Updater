@@ -30,8 +30,12 @@
           <path d="M4 4v16M9 4v16m5-15 5-1 3 15-5 1Z"></path>
         </symbol>
         <symbol id="i-source" viewBox="0 0 24 24">
-          <path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9"></path>
-          <circle cx="4.5" cy="19.5" r="1.5" fill="currentColor" stroke="none"></circle>
+          <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
+          <path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"></path>
+        </symbol>
+        <symbol id="i-journal" viewBox="0 0 24 24">
+          <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+          <path d="M8 7h8M8 12h8M8 17h5"></path>
         </symbol>
         <symbol id="i-settings" viewBox="0 0 24 24">
           <path
@@ -207,8 +211,6 @@
                   <svg><use href="#i-clock"></use></svg>עדיין לא בוצע עדכון
                 </p>
               </article>
-            </div>
-            <div class="home-summary">
               <div class="stat-grid">
                 <article class="stat-card quota-stat">
                   <div class="stat-heading">
@@ -246,18 +248,22 @@
                   ></span
                 ><svg class="end-icon"><use href="#i-arrow"></use></svg>
               </button>
-              <article class="selection-entry-card settings-card">
-                <span class="setting-symbol lavender" aria-hidden="true"><svg><use href="#i-music"></use></svg></span>
-                <h2>שירים בטווח העדכון</h2>
-                <p class="counter-pill" id="catalog-count">0 שירים</p>
-                <p class="catalog-range-note" id="catalog-range-note"></p>
-                <p class="catalog-undated-note" id="catalog-undated-note" hidden=""></p>
-                <p>לבחירה ידנית אפשר לחפש לפי שם או לפי תאריכים, בלי לשנות את הגדרות העדכון.</p>
-                <button type="button" class="secondary-button wide" data-tab="search">
-                  <span>חיפוש שירים</span><svg aria-hidden="true"><use href="#i-arrow"></use></svg>
-                </button>
-                <button type="button" class="text-button activity-log-link" data-open-activity-log="">יומן פעילות</button>
-              </article>
+            </div>
+            <div class="home-catalog">
+              <div class="section-heading">
+                <h2>רשימת השירים</h2>
+                <span id="catalog-count" class="counter-pill">0 שירים</span>
+              </div>
+              <p class="catalog-range-note" id="catalog-range-note"></p>
+              <p class="catalog-undated-note" id="catalog-undated-note" hidden=""></p>
+              <div class="filter-row" id="catalog-filters" role="group" aria-label="סינון שירים לפי מצב">
+                <button type="button" id="catalog-filter-all" class="filter-chip selected" data-filter="all" aria-pressed="true">הכול</button>
+                <button type="button" id="catalog-filter-new" class="filter-chip" data-filter="new" aria-pressed="false">להורדה</button>
+                <button type="button" id="catalog-filter-downloaded" class="filter-chip" data-filter="downloaded" aria-pressed="false">כבר הורדו</button>
+              </div>
+              <p class="field-help" id="catalog-list-note" role="status" hidden=""></p>
+              <div id="catalog-list" class="song-list" aria-live="polite"></div>
+              <button type="button" class="load-more secondary-button" id="catalog-more" hidden="">עוד שירים</button>
             </div>
           </div>
         </section>
@@ -280,7 +286,7 @@
                   <label for="music-search-query">שם שיר או אמן</label>
                   <div class="search-field">
                   <svg aria-hidden="true"><use href="#i-search"></use></svg>
-                    <input type="search" id="music-search-query" maxlength="256" placeholder="הקלידו שם שיר או אמן" autocomplete="off" dir="auto" />
+                    <input type="search" id="music-search-query" maxlength="256" placeholder="הקלידו שם שיר או אמן" autocomplete="off" dir="rtl" />
                   </div>
                   <p class="field-help">חיפוש לפי שם אינו מוגבל לטווח התאריכים של העדכון.</p>
                 </div>
@@ -290,7 +296,7 @@
                     <div class="field"><label for="music-search-date-to">עד תאריך</label><input type="date" id="music-search-date-to" /></div>
                   </div>
                   <p class="field-help">הטווח הזה משמש רק לחיפוש ולא משנה את הגדרות העדכון. תאריך הסיום כלול.</p>
-                  <p class="field-help">שירים ללא תאריך לא ייכללו. ב־Google Drive נבדק תאריך עדכון הקובץ.</p>
+                  <p class="field-help">בשיר־בוט נכללים שירי חודשי הארכיון החופפים לטווח. בשאר המקורות נדרש תאריך; ב־Google Drive נבדק תאריך עדכון הקובץ.</p>
                 </div>
                 <button type="submit" id="music-search-submit" class="primary-button wide">
                   <svg aria-hidden="true"><use href="#i-search"></use></svg><span>חיפוש במקורות</span>
@@ -299,7 +305,6 @@
               <p class="field-help search-scope-note">החיפוש בודק את המקורות הפעילים. היקף התוצאות תלוי במה שזמין בכל מקור.</p>
               <p class="search-destination-note"><svg aria-hidden="true"><use href="#i-folder"></use></svg><span id="search-destination-text">תוצאות חיפוש לפי שם יישמרו בתיקיית ״שירים מחיפוש״, בתוך תיקיית השמירה.</span></p>
               <p class="field-help" id="music-search-status" role="status" aria-live="polite"></p>
-              <button type="button" class="text-button activity-log-link" data-open-activity-log="">יומן פעילות</button>
               <button type="button" id="music-search-stop" class="text-button" data-action="stop" hidden="">עצירת החיפוש</button>
               <details class="search-source-details" id="music-search-source-details" hidden="">
                 <summary>תוצאות הבדיקה לפי מקור</summary>
@@ -343,10 +348,6 @@
             <span class="heading-icon"
               ><svg><use href="#i-library"></use></svg
             ></span>
-          </div>
-          <div class="segmented library-modes" role="group" aria-label="תצוגת הספרייה">
-            <button type="button" id="library-files-tab" data-library-mode="files" class="selected" aria-pressed="true">קבצים</button>
-            <button type="button" id="library-activity-tab" data-library-mode="activity" aria-pressed="false">יומן פעילות</button>
           </div>
           <div id="library-files-panel">
           <div class="library-overview">
@@ -402,7 +403,16 @@
             </p>
           </div>
           </div>
-          <div id="activity-log-panel" hidden="">
+        </section>
+        <section id="screen-journal" class="screen" aria-labelledby="journal-title" hidden="">
+          <div class="page-heading">
+            <div>
+              <h1 id="journal-title">יומן</h1>
+              <p class="subheading">כפילויות, הורדות שנכשלו ושירים שנחסמו בסינון.</p>
+            </div>
+            <span class="heading-icon" aria-hidden="true"><svg><use href="#i-journal"></use></svg></span>
+          </div>
+          <div id="activity-log-panel">
             <div class="filter-row activity-log-filters" role="group" aria-label="סוג הרשומות ביומן">
               <button type="button" id="activity-duplicates-tab" class="filter-chip selected" data-log-kind="duplicates" aria-pressed="true">כפילויות</button>
               <button type="button" id="activity-failures-tab" class="filter-chip" data-log-kind="failures" aria-pressed="false">הורדות שנכשלו</button>
@@ -518,7 +528,7 @@
                   ></span>
                   <div class="source-title">
                     <h2>שיר בוט</h2>
-                    <p>שירים ממאגר המוזיקה</p>
+                    <p>ארכיון מוזיקה לפי חודשים ושנים</p>
                   </div>
                   <label class="switch"
                     ><input
@@ -533,8 +543,9 @@
                   ><span data-source-status="bot">עדיין לא בוצע עדכון</span>
                 </div>
                 <p class="source-footnote">
-                  לחלק מהשירים כאן אין תאריך פרסום. כדי להוריד גם אותם, הפעילו
-                  בהגדרות את האפשרות לשירים ללא תאריך.
+                  נכללים רק חודשי הארכיון החופפים לטווח שבחרתם. כשיום הפרסום
+                  אינו ידוע, מוצג חודש הארכיון. בכל בדיקה נשמרת הרשימה לזיהוי
+                  שירים שנוספו בבדיקות הבאות.
                 </p>
               </div>
             </div>
@@ -609,7 +620,7 @@
                       id="driveApiKey"
                       data-setting="driveApiKey"
                       type="password"
-                      dir="ltr"
+                      dir="rtl"
                       placeholder="API key"
                       autocomplete="off"
                       spellcheck="false"
@@ -667,7 +678,7 @@
                   <div class="select-wrap" id="theme-control">
                     <select id="theme" data-setting="theme">
                       <option value="dark">כהה</option>
-                      <option value="dim">ביניים</option>
+                      <option value="dim">אפור כהה</option>
                       <option value="light">בהירה</option>
                     </select>
                     <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
@@ -815,7 +826,6 @@
                 <div class="field">
                   <label for="dailyLimitMb">או הזינו כמות אחרת</label>
                   <div class="unit-input quota-unit-input">
-                    <span class="quota-unit" dir="ltr"><bdi dir="ltr">MB</bdi> <bdi dir="rtl">ליום</bdi></span>
                     <input
                       type="number"
                       id="dailyLimitMb"
@@ -824,8 +834,9 @@
                       max="1024000"
                       step="1"
                       inputmode="numeric"
-                      dir="ltr"
+                      dir="rtl"
                     />
+                    <span class="quota-unit" dir="rtl"><bdi dir="ltr">MB</bdi> <bdi dir="rtl">ליום</bdi></span>
                   </div>
                   <p class="field-help">
                     הספירה מתחילה מחדש בכל יום בחצות. היא כוללת את רשימות השירים
@@ -840,7 +851,7 @@
                 <div class="field">
                   <label for="excluded-word-input">מילה או ביטוי</label>
                   <div class="excluded-word-entry">
-                    <input type="text" id="excluded-word-input" maxlength="64" placeholder="למשל: לייב" autocomplete="off" dir="auto" />
+                    <input type="text" id="excluded-word-input" maxlength="64" placeholder="למשל: לייב" autocomplete="off" dir="rtl" />
                     <button type="button" class="secondary-button" id="excluded-word-add">הוספה</button>
                   </div>
                   <p class="field-help">הסינון מזהה מילים וביטויים שלמים. ניקוד ואותיות גדולות או קטנות באנגלית לא משנים את ההתאמה.</p>
@@ -895,7 +906,7 @@
                       max="36500"
                       step="1"
                       inputmode="numeric"
-                      dir="ltr"
+                      dir="rtl"
                     /><span>ימים</span>
                   </div>
                 </div>
@@ -912,8 +923,8 @@
                 <div class="setting-divider"></div>
                 <label class="setting-row"
                   ><span class="setting-text"
-                    ><strong>כולל שירים ללא תאריך</strong
-                    ><small>ייתכן שהם לא שייכים לתאריכים שבחרתם</small></span
+                    ><strong>פריטים ללא תאריך ממקורות אחרים</strong
+                    ><small>ייתכן שהם לא שייכים לטווח שבחרתם. שירי שיר־בוט נכללים לפי חודש הארכיון, ללא צורך בהפעלת אפשרות זו.</small></span
                   ><span class="switch"
                     ><input
                       type="checkbox"
@@ -923,6 +934,7 @@
                 <p class="field-help">
                   לא בכל מקור יש ארכיון מלא, ולכן לא תמיד יופיעו כל השירים
                   מהתקופה שבחרתם. ב־Drive הסינון נעשה לפי תאריך השינוי של הקובץ.
+                  בשיר־בוט, כשאין יום פרסום מדויק, נכללים השירים מחודשי הארכיון החופפים לטווח.
                 </p>
               </div>
               <p class="section-kicker">שמירה וסידור</p>
@@ -1017,7 +1029,7 @@
                   </p>
                   <p class="field-help">
                     כשחלוקה לתיקיות פעילה, התיקייה נקבעת לפי התאריך שבמקור.
-                    שירים בלי תאריך נשמרים בתיקיית ״ללא תאריך״.
+                    פריטים שאין להם תאריך או חודש ארכיון מזוהה נשמרים בתיקיית ״ללא תאריך״.
                   </p>
                 </div>
               </div>
@@ -1056,8 +1068,8 @@
           </p>
           <footer class="app-footer">
             <img class="app-logo" src="brand-logo.png" alt="" aria-hidden="true" width="42" height="42" />
-            <span class="footer-wordmark" dir="rtl">מעדכן <bdi dir="ltr">music</bdi></span>
-            <span class="app-version">גרסה 1.0.5</span>
+            <span class="footer-wordmark" dir="rtl"><span class="brand-hebrew">מעדכן</span><bdi class="brand-latin" dir="ltr">music</bdi></span>
+            <span class="app-version">גרסה 1.0.6</span>
           </footer>
         </section>
       </main>
@@ -1072,6 +1084,8 @@
           <span
             ><svg><use href="#i-library"></use></svg></span
           ><span>ספרייה</span></button
+        ><button id="nav-journal" data-tab="journal" class="nav-item" aria-label="יומן">
+          <span><svg><use href="#i-journal"></use></svg></span><span>יומן</span></button
         ><button data-tab="sources" class="nav-item">
           <span
             ><svg><use href="#i-source"></use></svg></span

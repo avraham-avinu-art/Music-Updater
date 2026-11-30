@@ -29,6 +29,13 @@ public final class CoreRules {
         return date <= 0 ? includeUnknown : date >= earliest && date <= latest;
     }
 
+    /** A monthly archive overlaps the requested range; unknown Bot rows never widen it. */
+    public static boolean inDateRange(Song song, long earliest, long latest, boolean includeUnknown) {
+        if (song == null || earliest > latest) return false;
+        if (song.date <= 0) return includeUnknown && !"bot".equals(song.source);
+        return song.date <= latest && Math.max(song.date, song.dateEnd) >= earliest;
+    }
+
     public static long startOfDay(String date, ZoneId zone) {
         return LocalDate.parse(date).atStartOfDay(zone).toInstant().toEpochMilli();
     }

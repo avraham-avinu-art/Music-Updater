@@ -45,8 +45,30 @@ public final class UpdateQueueTest {
         Song older = song("older", "nigun", 50), first = song("first", "news", 60);
         UpdateQueue queue = new UpdateQueue(Collections.singletonList(older), new AppSettings());
         queue.refresh(Arrays.asList(older, first));
-        queue.refresh(Arrays.asList(older, first, song("second", "drive", 100), song("third", "bot", 70)));
+        Song botArrival = song("third", "bot", 70); botArrival.observedNew = true; botArrival.firstSeenAt = 200;
+        queue.refresh(Arrays.asList(older, first, song("second", "drive", 100), botArrival));
         assertEquals(Arrays.asList("first", "third", "second", "older"), drain(queue));
+    }
+
+    @Test public void initialBotMonthBacklogIsNotPromotedAsANewPublication() {
+        Song waiting = song("waiting", "nigun", 100);
+        UpdateQueue queue = new UpdateQueue(Collections.singletonList(waiting), new AppSettings());
+        Song baseline = song("baseline", "bot", 50); baseline.firstSeenAt = 500;
+        Song first = song("first-observed", "bot", 50); first.firstSeenAt = 600; first.observedNew = true;
+        Song later = song("later-observed", "bot", 50); later.firstSeenAt = 700; later.observedNew = true;
+        queue.refresh(Arrays.asList(waiting, baseline, first, later));
+        assertEquals(Arrays.asList("later-observed", "first-observed", "waiting", "baseline"), drain(queue));
+    }
+
+    @Test public void renamedBotIdentityDoesNotBecomeANewArrivalOrSecondAttempt() {
+        Song original = song("original", "bot", 50); original.driveId = "stableDriveFile";
+        original.firstSeenAt = 100; original.observedNew = true;
+        UpdateQueue queue = new UpdateQueue(Collections.singletonList(original), new AppSettings());
+        assertSame(original, queue.take());
+        Song renamed = song("renamed", "bot", 50); renamed.driveId = original.driveId;
+        renamed.firstSeenAt = original.firstSeenAt; renamed.observedNew = true;
+        queue.refresh(Arrays.asList(original, renamed));
+        assertNull(queue.take());
     }
 
     @Test public void duplicatesDoNotCreateExtraDownloadsAndInputSettingsAreNotMutated() {

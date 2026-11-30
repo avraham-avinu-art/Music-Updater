@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 import static org.junit.Assert.*;
@@ -108,5 +109,116 @@ public final class CalendarInstrumentedTest {
             assertEquals("ללא תאריך", examples.getString("gregorian"));
         }
         assertEquals("", Storage.monthFolder("none", noon("2026-11-30", UTC), UTC));
+    }
+
+    private static void assertArchiveBounds(int year, int month, ZoneId zone,
+                                            String firstDate, String followingMonthDate) {
+        long[] actual = BotArchive.monthBounds(year, month, zone);
+        assertArrayEquals(new long[]{
+                LocalDate.parse(firstDate).atStartOfDay(zone).toInstant().toEpochMilli(),
+                LocalDate.parse(followingMonthDate).atStartOfDay(zone).toInstant().toEpochMilli() - 1
+        }, actual);
+    }
+
+    private static BotArchive.Month archiveMonth(String label, ZoneId zone) {
+        return BotArchive.parseMonth(label, BotArchive.INDEX_URL + "fixture/",
+                (year, month) -> BotArchive.monthBounds(year, month, zone));
+    }
+
+    @Test public void shirBot5787MonthsUseVerifiedCivilDateIntervals() {
+        // Independently verified at hebcal.com/converter, not derived from this resolver.
+        assertArchiveBounds(5787, android.icu.util.HebrewCalendar.HESHVAN, UTC, "2026-10-12", "2026-11-11");
+        assertArchiveBounds(5787, android.icu.util.HebrewCalendar.KISLEV, UTC, "2026-11-11", "2026-12-11");
+        BotArchive.Month kislev = archiveMonth("כסלו תשפז", UTC);
+        assertEquals(5787, kislev.hebrewYear);
+        assertEquals(android.icu.util.HebrewCalendar.KISLEV, kislev.month);
+        assertEquals("5787-03", kislev.id);
+        assertEquals("כסלו תשפז", kislev.label);
+        assertEquals(30L * 24 * 60 * 60 * 1000, kislev.end - kislev.start + 1);
+    }
+
+    @Test public void shirBotLeapAndCommonAdarIntervalsUseRealIcuMonthArithmetic() {
+        assertArchiveBounds(5784, android.icu.util.HebrewCalendar.ADAR_1, UTC, "2024-02-10", "2024-03-11");
+        assertArchiveBounds(5784, android.icu.util.HebrewCalendar.ADAR, UTC, "2024-03-11", "2024-04-09");
+        assertArchiveBounds(5786, android.icu.util.HebrewCalendar.SHEVAT, UTC, "2026-01-19", "2026-02-18");
+        assertArchiveBounds(5786, android.icu.util.HebrewCalendar.ADAR, UTC, "2026-02-18", "2026-03-19");
+        assertArchiveBounds(5787, android.icu.util.HebrewCalendar.ADAR_1, UTC, "2027-02-08", "2027-03-10");
+        assertArchiveBounds(5787, android.icu.util.HebrewCalendar.ADAR, UTC, "2027-03-10", "2027-04-08");
+        BotArchive.Month firstAdar = archiveMonth("אדר א׳ תשפ״ז", UTC);
+        BotArchive.Month secondAdar = archiveMonth("אדר ב׳ תשפ״ז", UTC);
+        assertEquals(firstAdar.end + 1, secondAdar.start);
+        assertNotEquals(firstAdar.id, secondAdar.id);
+        assertEquals(android.icu.util.HebrewCalendar.ADAR, archiveMonth("אדר תשפו", UTC).month);
+    }
+
+    @Test public void shirBotYearAndMonthBoundariesIncludeOnlyTheirOwnEndpoints() {
+        assertArchiveBounds(5786, android.icu.util.HebrewCalendar.ELUL, UTC, "2026-08-14", "2026-09-12");
+        assertArchiveBounds(5787, android.icu.util.HebrewCalendar.TISHRI, UTC, "2026-09-12", "2026-10-12");
+        BotArchive.Month elul = archiveMonth("אלול תשפו", UTC);
+        BotArchive.Month tishri = archiveMonth("תשרי תשפז", UTC);
+        assertEquals(elul.end + 1, tishri.start);
+        assertTrue(elul.overlaps(elul.start, elul.start));
+        assertTrue(elul.overlaps(elul.end, elul.end));
+        assertFalse(elul.overlaps(elul.start - 1, elul.start - 1));
+        assertFalse(elul.overlaps(tishri.start, tishri.start));
+        assertFalse(tishri.overlaps(elul.end, elul.end));
+        assertTrue(tishri.overlaps(tishri.start, tishri.start));
+        assertTrue(elul.overlaps(elul.end, tishri.start));
+        assertTrue(tishri.overlaps(elul.end, tishri.start));
+    }
+
+    @Test public void shirBotBoundsHonorLocalMidnightDstAndFixedOffsets() {
+        ZoneId jerusalem = ZoneId.of("Asia/Jerusalem");
+        long[] heshvan = BotArchive.monthBounds(5787, android.icu.util.HebrewCalendar.HESHVAN, jerusalem);
+        assertEquals(Instant.parse("2026-10-11T21:00:00Z").toEpochMilli(), heshvan[0]);
+        assertEquals(Instant.parse("2026-11-10T22:00:00Z").toEpochMilli() - 1, heshvan[1]);
+        assertEquals((30L * 24 + 1) * 60 * 60 * 1000, heshvan[1] - heshvan[0] + 1);
+        assertArchiveBounds(5787, android.icu.util.HebrewCalendar.KISLEV, ZoneOffset.ofHours(3), "2026-11-11", "2026-12-11");
+        assertArchiveBounds(5787, android.icu.util.HebrewCalendar.KISLEV, ZoneOffset.ofHours(-7), "2026-11-11", "2026-12-11");
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Jerusalem"));
+        BotArchive.Month nativeDefault = BotArchive.parseMonth("חשון תשפז", BotArchive.INDEX_URL + "fixture/");
+        assertEquals(heshvan[0], nativeDefault.start);
+        assertEquals(heshvan[1], nativeDefault.end);
+    }
+
+    @Test public void shirBotParsedSongsPreserveMonthPrecisionWithoutAnInventedReleaseDay() throws Exception {
+        BotArchive.Month month = archiveMonth("כסלו תשפז", UTC);
+        String html = "<h1>שירי כסלו תשפז להורדה חינם</h1><table><tbody class='songs-list'>"
+                + "<tr data-song-serial='72713' data-drive-id='fixtureDriveMonthA'>"
+                + "<td>אמן - שיר בדיקה</td><td><button data-album-name='כסלו תשפז'>כסלו תשפז</button></td>"
+                + "<td><button data-singer-name='אמן'>אמן</button></td><td></td></tr></tbody></table>";
+        List<Song> rows = BotArchive.parseSongs(html, month);
+        assertEquals(1, rows.size());
+        Song song = rows.get(0);
+        assertEquals("s:72713", song.id);
+        assertEquals("fixtureDriveMonthA", song.driveId);
+        assertEquals("archive-month", song.dateKind);
+        assertEquals(month.start, song.date);
+        assertEquals(month.end, song.dateEnd);
+        assertEquals("5787-03", song.archiveMonthId);
+        assertEquals("כסלו תשפז", song.archiveMonthLabel);
+        assertEquals(0, song.firstSeenAt);
+        assertFalse(song.observedNew);
+        assertTrue(CoreRules.inDateRange(song, noon("2026-11-25", UTC), noon("2026-11-25", UTC), false));
+        assertFalse(CoreRules.inDateRange(song, month.end + 1, month.end + 1, false));
+        Song restored = Song.fromJson(song.toJson());
+        assertEquals("archive-month", restored.dateKind);
+        assertEquals(song.date, restored.date);
+        assertEquals(song.dateEnd, restored.dateEnd);
+        assertEquals(song.archiveMonthId, restored.archiveMonthId);
+        assertEquals(song.archiveMonthLabel, restored.archiveMonthLabel);
+    }
+
+    @Test public void shirBotInvalidLeapMonthCannotSilentlyBecomeAnotherMonth() {
+        try {
+            BotArchive.monthBounds(5786, android.icu.util.HebrewCalendar.ADAR_1, UTC);
+            fail("Android ICU must reject Adar I in a common year");
+        } catch (IllegalArgumentException expected) { }
+        for (String label : new String[]{"אדר א תשפו", "אדר ב תשפו", "אדר תשפז"}) {
+            try {
+                archiveMonth(label, UTC);
+                fail("Ambiguous or nonexistent archive month accepted: " + label);
+            } catch (IllegalArgumentException expected) { }
+        }
     }
 }

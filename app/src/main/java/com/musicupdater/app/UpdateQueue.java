@@ -16,7 +16,7 @@ final class UpdateQueue {
 
     UpdateQueue(List<Song> initial, AppSettings settings) {
         sourceOrder = new ArrayList<>(settings.sourceOrder);
-        for (Song song : initial) seen.add(song.id);
+        for (Song song : initial) seen.add(identity(song));
         replace(initial, false);
     }
 
@@ -25,15 +25,18 @@ final class UpdateQueue {
 
     private void replace(List<Song> current, boolean promote) {
         LinkedHashMap<String, Song> unique = new LinkedHashMap<>();
+        Set<String> identities = new HashSet<>();
         for (Song song : current) {
-            if (promote && seen.add(song.id)) fresh.add(song.id);
-            if (!attempted.contains(song.id)) unique.putIfAbsent(song.id, song);
+            String identity = identity(song);
+            if (promote && seen.add(identity) && (!"bot".equals(song.source) || song.observedNew)) fresh.add(song.id);
+            if (!attempted.contains(identity) && identities.add(identity)) unique.putIfAbsent(song.id, song);
         }
         fresh.retainAll(unique.keySet());
         List<Song> ordered = new ArrayList<>(unique.values());
         ordered.sort(Comparator.<Song>comparingInt(song -> fresh.contains(song.id) ? 0 : 1)
                 .thenComparingInt(song -> rank(song.source))
-                .thenComparing(Comparator.comparingLong((Song song) -> song.date).reversed())
+                .thenComparing(Comparator.comparingLong((Song song) ->
+                        fresh.contains(song.id) && song.observedNew ? song.firstSeenAt : song.date).reversed())
                 .thenComparing(song -> song.id));
         pending.clear(); pending.addAll(ordered);
     }
@@ -43,11 +46,15 @@ final class UpdateQueue {
         return rank < 0 ? sourceOrder.size() : rank;
     }
 
+    private static String identity(Song song) {
+        return "bot".equals(song.source) && !song.driveId.isEmpty() ? "bot:drive:" + song.driveId : song.id;
+    }
+
     int size() { return pending.size(); }
     Song take() {
         if (pending.isEmpty()) return null;
         Song next = pending.removeFirst();
-        attempted.add(next.id); fresh.remove(next.id);
+        attempted.add(identity(next)); fresh.remove(next.id);
         return next;
     }
 }

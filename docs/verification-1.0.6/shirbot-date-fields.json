@@ -1,0 +1,113 @@
+{
+  "scope": "Public metadata/HTML/JS only; no audio request; resource Last-Modified is not a song date",
+  "results": [
+    {
+      "name": "recent",
+      "url": "https://shir-bot.ze-kal.top/assets/data/new_songs.json",
+      "status": 200,
+      "bytes": 511137,
+      "sha256": "c2cc176f4ebdecc60618803e62c1f16d7656a071ef04e6fb6d4fcf3274ec0377",
+      "contentType": "application/json",
+      "resourceLastModified": "",
+      "records": 2712,
+      "allFieldNames": [
+        "album",
+        "driveId",
+        "name",
+        "serial",
+        "singer"
+      ],
+      "dateFieldNames": [],
+      "dateFieldExamples": [
+        {},
+        {},
+        {}
+      ]
+    },
+    {
+      "name": "all",
+      "url": "https://shir-bot.ze-kal.top/assets/data/all_songs.json",
+      "status": 200,
+      "bytes": 1258185,
+      "sha256": "7ae6fce99e47a213f3124bc4326939e5a17efdabc20b1c4b1ffaf0b60fe3f5ae",
+      "contentType": "application/json",
+      "resourceLastModified": "",
+      "records": 7512,
+      "allFieldNames": [
+        "album",
+        "driveId",
+        "name",
+        "serial",
+        "singer"
+      ],
+      "dateFieldNames": [],
+      "dateFieldExamples": [
+        {},
+        {},
+        {}
+      ]
+    },
+    {
+      "name": "viewer",
+      "url": "https://drive.google.com/file/d/1X2mjaxadJC81Y5ivFh1pw6js3yduP7Nx/view",
+      "status": 200,
+      "bytes": 84750,
+      "sha256": "91140844eac8ebdbeab4bef750560ed09012317674ab999fb2e2daee5e2c70f7",
+      "contentType": "text/html; charset=utf-8",
+      "resourceLastModified": "",
+      "namedDateFieldMentions": {
+        "createdTime": 0,
+        "modifiedTime": 0,
+        "publishedAt": 0,
+        "uploadDate": 0,
+        "datePublished": 0,
+        "dateModified": 0,
+        "timeCreated": 0,
+        "uploadedAt": 0,
+        "addedAt": 0
+      }
+    },
+    {
+      "name": "core",
+      "url": "https://shir-bot.ze-kal.top/assets/js/core.js",
+      "status": 200,
+      "bytes": 5636,
+      "sha256": "f5402aa4fb64c4b84f505e1da7dab7e86a8eab380ad113cf83ae3fcb0b48864d",
+      "contentType": "application/javascript",
+      "resourceLastModified": "",
+      "namedDateFieldMentions": {
+        "createdTime": 0,
+        "modifiedTime": 0,
+        "publishedAt": 0,
+        "uploadDate": 0,
+        "datePublished": 0,
+        "dateModified": 0,
+        "timeCreated": 0,
+        "uploadedAt": 0,
+        "addedAt": 0
+      }
+    },
+    {
+      "name": "search",
+      "url": "https://shir-bot.ze-kal.top/assets/js/search.js",
+      "status": 200,
+      "bytes": 36633,
+      "sha256": "5eafa8cd749e3bbb4111c50b8f527a0f32cfe5d9e1eafb0e371c48109f3b9007",
+      "contentType": "application/javascript",
+      "resourceLastModified": "",
+      "namedDateFieldMentions": {
+        "createdTime": 0,
+        "modifiedTime": 0,
+        "publishedAt": 0,
+        "uploadDate": 0,
+        "datePublished": 0,
+        "dateModified": 0,
+        "timeCreated": 0,
+        "uploadedAt": 0,
+        "addedAt": 0
+      }
+    }
+  ],
+  "verificationRun": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46432580161",
+  "observedDate": "2026-11-30"
+}

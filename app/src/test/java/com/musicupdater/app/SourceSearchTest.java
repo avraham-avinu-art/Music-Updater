@@ -58,15 +58,22 @@ public final class SourceSearchTest {
         assertEquals(1, result.songs.size()); assertEquals("s:old", result.songs.get(0).id);
     }
 
-    @Test public void dateSearchFiltersAllBotRecordsBeforeTheResultCapAndPreservesSettings() throws Exception {
+    @Test public void dateSearchReadsOnlyOverlappingBotArchiveMonthsAndPreservesSettings() throws Exception {
         AppSettings settings = only("bot"); settings.includeUndated = true; String before = settings.toJson().toString();
-        JSONArray all = new JSONArray().put(bot("first", "Historical first", "Artist", "2010-01-01T12:00:00Z"))
-                .put(bot("last", "Historical last", "Artist", "2010-01-31T12:00:00Z"))
-                .put(bot("unknown", "Unknown date", "Artist", ""));
-        for (int i = 0; i < 5500; i++) all.put(bot("later" + i, "Later", "Artist", "2026-11-01T12:00:00Z"));
-        String key = SongSearch.parseRequest(object("mode", "dates", "dateFrom", "2010-01-01", "dateTo", "2010-01-31"));
-        SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> all.toString()).search(key);
-        assertEquals(2, result.songs.size()); assertEquals("s:last", result.songs.get(0).id); assertEquals("s:first", result.songs.get(1).id);
+        String key = SongSearch.parseRequest(object("mode", "dates", "dateFrom", "2026-11-30", "dateTo", "2026-11-30"));
+        AtomicInteger calls = new AtomicInteger();
+        SourceRepository.Result result = new SourceRepository(settings, () -> false, (url, headers, limit, cancel) -> {
+            calls.incrementAndGet();
+            if (url.equals(BotArchive.INDEX_URL)) return BotArchiveTest.index(BotArchiveTest.HESHVAN, BotArchiveTest.KISLEV);
+            assertTrue(java.net.URLDecoder.decode(url, java.nio.charset.StandardCharsets.UTF_8).endsWith("/כסלו-תשפז/"));
+            return BotArchiveTest.page(BotArchiveTest.KISLEV,
+                    BotArchiveTest.row(2, "fixtureDriveId002", "Monthly first", BotArchiveTest.KISLEV)
+                            + BotArchiveTest.row(1, "fixtureDriveId001", "Monthly last", BotArchiveTest.KISLEV));
+        }, BotArchiveTest.BOUNDS).search(key);
+        assertEquals(2, calls.get()); assertEquals(2, result.songs.size());
+        assertEquals("s:2", result.songs.get(0).id); assertEquals("s:1", result.songs.get(1).id);
+        assertEquals("archive-month", result.songs.get(0).dateKind);
+        assertTrue(result.botArchiveSnapshots.isEmpty());
         assertEquals(before, settings.toJson().toString());
     }
 

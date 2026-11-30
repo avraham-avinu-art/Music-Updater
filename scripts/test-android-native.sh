@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Bump this gate when adding an album/provider case to the storage class list below.
-export MUSIC_UPDATER_STORAGE_EXPECTED=29
+export MUSIC_UPDATER_STORAGE_EXPECTED=35
 
 mkdir -p evidence/android
 collect_evidence() {
@@ -149,16 +149,16 @@ PY
 
 # Policy and migration assertions run against their own real SQLite databases.
 adb shell am instrument -w -r -e class \
-  com.musicupdater.app.CatalogPolicyInstrumentedTest,com.musicupdater.app.StoreMigrationInstrumentedTest \
+  com.musicupdater.app.CatalogPolicyInstrumentedTest,com.musicupdater.app.StoreMigrationInstrumentedTest,com.musicupdater.app.BotSnapshotInstrumentedTest \
   com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/policy-migration-tests.txt
 python3 - <<'PY'
 from pathlib import Path
 import re
 text = Path('evidence/android/policy-migration-tests.txt').read_text()
 passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
-assert passed == 9, f'Expected 9 real catalogue-policy/migration checks, observed {passed}'
+assert passed == 15, f'Expected 15 real catalogue-policy/migration/monthly-snapshot checks, observed {passed}'
 assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
-assert re.search(r'OK \(9 tests\)', text), 'No successful policy/migration runner result'
+assert re.search(r'OK \(15 tests\)', text), 'No successful policy/migration runner result'
 PY
 
 # Android encodes original synthetic WAV as AAC64/AAC192; real decoders,
@@ -196,7 +196,7 @@ def counts(filename, expected):
     return passed, ignored
 storage, storage_ignored = counts('storage-tests.txt', int(os.environ['MUSIC_UPDATER_STORAGE_EXPECTED']))
 database, database_ignored = counts('database-tests.txt', 25)
-policy, policy_ignored = counts('policy-migration-tests.txt', 9)
+policy, policy_ignored = counts('policy-migration-tests.txt', 15)
 acoustic, acoustic_ignored = counts('acoustic-duplicate-tests.txt', 8)
 updates, updates_ignored = counts('update-tests.txt', 10)
 Path('evidence/android/counts.json').write_text(json.dumps({

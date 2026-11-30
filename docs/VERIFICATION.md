@@ -338,3 +338,69 @@ The separate Windows compatibility application uses the same production core and
 The official `Music-Updater-APK` artifact was downloaded again from this final run. Its ZIP digest was checked against GitHub's recorded digest, and the extracted APK was byte-for-byte identical to the delivered file. Its verification report confirmed v2 signature validity, the permanent certificate, non-debuggable configuration, package/version and current production-source fingerprint. Later documentation-only commits preserve those bytes.
 
 These tests use original synthetic audio over real local HTTPS. Physical removable cards, arbitrary cross-drive Windows trees, every manufacturer background policy and full live third-party music transfers remain outside this executed scope. Historical audio evidence that was never recorded before an old file was deleted cannot be reconstructed. Uninstalling or clearing app data removes the private download-history database; clearing only the Library display preserves it.
+
+## Version 1.0.5 — original logo and permanent-signature upgrade verification
+
+The original bitmap artwork is restored in the launcher, app header and settings footer. Both source PNGs were copied byte-for-byte from commit `3a8a9ab8c34e0e5dec0cb217545b7e72cf749c26`; no replacement artwork was generated. The Android 13 monochrome override was removed so it cannot replace the requested full-color image. The existing local WebView image route is restored.
+
+### Signed release identity
+
+| Field | Verified result |
+| --- | --- |
+| Package | `com.musicupdater.app` |
+| Version | `1.0.5`, code `6` |
+| APK size | `798238` bytes |
+| APK SHA-256 | `bae03e9756a3e99ca3a1c99bc03753631c03421214b8084b6d231993dd21edf7` |
+| Signer certificate SHA-256 | `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4` |
+| Signer subject | `CN=Music Updater, O=Music Updater` |
+| Debuggable | `false` |
+| Signature schemes | Verified v1, v2 and v3 |
+
+The original private release key was reused. No signing-key rotation occurred. The certificate matches the verified 1.0.4 predecessor. API 26–36 verification covers v2/v3; an additional API 23 verifier pass validates the JAR/v1 signature and confirms its signer matches. This extra verification does not change the application's minimum supported Android API 26.
+
+The inspected 1.0.4 production APK already had a valid permanent v2 signature. The user's local installation error was not reproduced or attributed to a confirmed cause. Adding v1/v3 support and testing an actual same-signer upgrade strengthens compatibility and evidence; it does not establish what caused the original local failure.
+
+### Executed local checks
+
+- Release assembly and its release lint gate completed successfully.
+- All 55 existing UI contract tests passed, including exact original bitmap hashes and asset routing.
+- All 12 new release-publication guard tests passed: missing/stale manifest, debug identity, wrong signer, altered predecessor and invalid version progression are rejected before publication.
+- An actual `preReleaseBuild` invocation without signing credentials failed with the required permanent-key error.
+- The delivered APK passed ZIP integrity checks; its packaged `assets/brand-logo.png` exactly matches the restored source PNG, and its UI version is 1.0.5.
+- `verify-release.py --require-release` verified the current APK, matching source fingerprint, and actual 1.0.4 predecessor. The report is committed beside the release.
+
+The CI distribution path now requires a permanent-signed release and cannot use a development fallback. Development APKs remain explicitly marked as QA artifacts for the existing Android instrumentation gates.
+
+### Completed CI for 1.0.5
+
+[Run 46424754272](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46424754272) passed build, Android API 30, Android API 35 and Gesher 0.3.5 on Windows. The first API-30 attempt hit the unchanged AAC analysis time budget in two tests; rerunning only that failed job passed all eight audio tests without changing code or relaxing assertions.
+
+The Windows gate installed the exact permanent-signed `bae03e97…21edf7` APK, then used a separate disposable profile to install 1.0.4, save an actual light-theme preference, and update to 1.0.5 without uninstalling. Settings and database hashes were preserved; the updated application launched and restored the selected theme. This is observed runtime evidence for 1.0.5, not a substitute for the 1.0.6 gates below.
+
+## Version 1.0.6 — requested catalog, appearance and ShirBot corrections
+
+The Home/Library split is restored to the actual 1.0.3 source after the user corrected the intermediate location clarification: Home contains the catalog with all/new/downloaded chips, and Library retains saved files. Home contains no remote song-search input or date-search fields. Journal is a separate bottom tab; existing Search, saved-file actions and journal decisions remain. The dim setting keeps its stored value while its label becomes **אפור כהה**. The quota unit and filter input receive explicit directionality. The original bitmap logo stays unchanged; licensed local Varela Round/Yellowtail fonts implement the requested wordmark.
+
+ShirBot updates and date searches use advertised overlapping Hebrew-month archive pages. Unknown legacy Bot rows cannot enter an automatic queue through undated inclusion. Monthly membership and stable first-observed identities are accepted atomically with the catalog; baseline observation, later additions, pending backlog and successful-download history remain distinct.
+
+### Public archive evidence
+
+[The isolated read-only HTTP check](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46427780396) returned HTTP 200 for the archive index and an advertised month. It confirmed 23 server-rendered month links and 54 server-rendered rows with stable Drive IDs in the current month. The actual production Jsoup parser/provider read those captured responses successfully, including repeated ordinary scans and an independent date search with no snapshots. No live audio was requested. Full metadata and precise scope are in [shirbot-archive.json](verification-1.0.6/shirbot-archive.json).
+
+### Local verification before release
+
+Targeted source/parser tests passed (58 JVM cases). Date/queue regressions passed (24 JVM cases), and all instrumentation sources compiled, including real SQLite schema migration/snapshot cases and six new production-ICU calendar tests. The full local JVM suite passed all 301 tests with no failures or skips; `lintDebug` and all Android instrumentation sources compiled. The signed artifact and runtime results are recorded after release verification.
+
+### Signed 1.0.6 artifact
+
+The local release assembly and release lint gate passed. The APK is non-debuggable, retains the permanent certificate, and verifies with v1/v2/v3. Its bytes, package/version, exact source fingerprint, predecessor certificate/version and packaged original PNG plus both fonts were checked.
+
+| Field | Verified value |
+| --- | --- |
+| Version | `1.0.6, code 7` |
+| APK SHA-256 | `0fb67aad6bb0c59cb181d135d4149a88610978c844f86f876489451f7f74cde8` |
+| APK bytes | `904623` |
+| Certificate SHA-256 | `bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4` |
+| Source fingerprint | `48964505f77489027c2cd5859104caaebeac9aba23156b24a81eef36eb5bfd20` |
+
+All 60 UI state regressions and 12 release verification guards pass. Final copy removes the obsolete ShirBot undated opt-in wording; monthly archive records display their month, and the generic undated control explicitly applies to other providers.
