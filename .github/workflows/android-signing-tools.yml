@@ -11,21 +11,23 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Export official Android SDK signer
+      - name: Export official preinstalled Android SDK signer
+        shell: bash
         run: |
-          sdkmanager 'build-tools;35.0.0'
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SIGNER="$SDK_ROOT/build-tools/35.0.0/lib/apksigner.jar"
+          if [ ! -s "$SIGNER" ]; then
+            SIGNER="$(find "$SDK_ROOT/build-tools" -path '*/lib/apksigner.jar' -type f | sort -V | tail -n 1)"
+          fi
+          test -s "$SIGNER"
           mkdir -p signer
-          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" signer/
+          cp "$SIGNER" signer/
           sha256sum signer/apksigner.jar > signer/SHA256SUMS
           java -jar signer/apksigner.jar version
       - uses: actions/upload-artifact@v4
         with:
-          name: official-android-apksigner-35
+          name: official-android-apksigner
           path: signer/
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: error
