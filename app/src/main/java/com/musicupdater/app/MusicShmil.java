@@ -94,6 +94,7 @@ final class MusicShmil {
         if (url.isEmpty()) return null;
 
         Song song = new Song();
+        song.size = Math.max(0, value.optLong("size", value.optLong("sizeBytes", 0)));
         song.id = "shmil:" + id; song.source = "shmil";
         song.title = title; song.artist = displayText(text(value, "artist"));
         // Legacy Drive entries put the Hebrew file-size label in the artist column.

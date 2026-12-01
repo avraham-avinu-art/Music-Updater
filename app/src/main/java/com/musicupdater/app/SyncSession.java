@@ -208,6 +208,7 @@ public final class SyncSession {
                     if (settings.newOnly()) store.mergeIncremental(catalog.songs, catalog.botArchiveSnapshots, settings.newSince);
                     else store.mergeCatalog(catalog.songs, catalog.statuses, catalog.botArchiveSnapshots);
                     store.state("sources", catalog.statuses.toString());
+                    SourceRepository.commitCheckpoints(ctx, catalog);
                 }
                 int usable = 0, enabled = 0;
                 for (int i = 0; i < catalog.statuses.length(); i++) {
@@ -225,6 +226,7 @@ public final class SyncSession {
                 store.state("lastRefresh", Long.toString(System.currentTimeMillis()));
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + FRESH_CHECK_INTERVAL_MS;
                 if ("refresh".equals(mode)) {
+                    if (!settings.treeUri.isEmpty()) precheckDuplicates(storage);
                     int matching = store.catalogSummary(settings).optInt("matchingCount");
                     state(sourceErrors > 0 ? "partial" : "done", "הרשימה עודכנה: " + matching + " שירים לפי ההגדרות שבחרת"
                             + (sourceErrors > 0 ? ". חלק מהמקורות לא נבדקו במלואם. פרטים במסך המקורות" : ""), 100, false);
@@ -238,9 +240,10 @@ public final class SyncSession {
             if (index.incomplete) throw new java.io.IOException("יש יותר מדי קבצים בתיקייה לסריקה אחת. כדאי לבחור תיקייה קטנה יותר");
             if (index.failed > 0) store.state("indexWarning", "לא היה אפשר לבדוק " + index.failed + " קבצים קיימים");
             else store.state("indexWarning", "");
-            if (("auto".equals(mode) || "sync".equals(mode)) && !settings.excludedTitleWords.isEmpty()) {
+            if (("auto".equals(mode) || "sync".equals(mode)) && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0)) {
                 check(); store.recordFilteredSkips(settings, origin); check();
             }
+            if (selectedIds.isEmpty() && journalSong == null) precheckDuplicates(storage);
             List<Song> queue = journalSong != null ? Collections.singletonList(journalSong)
                     : selectedIds.isEmpty() ? store.candidates(settings, songId)
                     : acceptedSelection.isEmpty() ? Collections.emptyList() : selectionCandidates(acceptedSelection);
@@ -263,7 +266,8 @@ public final class SyncSession {
                         check();
                         store.mergeIncremental(recent.songs, recent.botArchiveSnapshots, settings.newOnly() ? settings.newSince : 0);
                         store.state("sources", recent.statuses.toString());
-                        if (!settings.excludedTitleWords.isEmpty()) store.recordFilteredSkips(settings, origin);
+                        SourceRepository.commitCheckpoints(ctx, recent);
+                        if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                         updates.refresh(store.candidates(settings, ""));
                     }
                     for (int i = 0; i < recent.statuses.length(); i++) {
@@ -299,6 +303,11 @@ public final class SyncSession {
                             if (result.saved) store.markFilteredRetryDownloaded(filteredRetryId, result.uri);
                             else store.markFilteredRetryExisting(filteredRetryId, result.uri);
                         }
+                        done++; break;
+                    } catch (DownloadEngine.SizeBlockedException blockedSize) {
+                        if (blockedSize.exact) song.size = blockedSize.size; else song.sizeLowerBound = Math.max(song.sizeLowerBound, blockedSize.size);
+                        unfinished(song, previousStatus, "new", "");
+                        store.recordSizeFiltered(song, settings, origin);
                         done++; break;
                     } catch (DownloadEngine.ConditionsException e) {
                         unfinished(song, previousStatus, "new", ""); throw e;
@@ -422,8 +431,33 @@ public final class SyncSession {
         final boolean saved; final String uri;
         TransferResult(boolean saved, String uri) { this.saved = saved; this.uri = uri; }
     }
+    // Cheap local metadata/history preflight. Acoustic matching still follows download.
+    private void precheckDuplicates(Storage storage) throws Exception {
+        DuplicateDetector detector = new DuplicateDetector(store, storage, settings, this::cancelled);
+        for (Song item : store.candidates(settings, "")) {
+            check();
+            String uri = store.historicalUri(item);
+            String kind = "exact", reason = "השיר הזה כבר הורד בעבר דרך האפליקציה";
+            if (uri.isEmpty()) {
+                uri = store.knownUri(item);
+                if (!uri.isEmpty() && !uri.startsWith("history:") && !storage.unchanged(store.audioFile(uri))) uri = "";
+                reason = "השיר הזה כבר נמצא בתיקיית המוזיקה";
+            }
+            if (uri.isEmpty()) {
+                uri = store.md5DuplicateUri(item.md5);
+                if (!uri.isEmpty() && !storage.unchanged(store.audioFile(uri))) uri = "";
+                reason = "פרטי הקובץ תואמים לקובץ שכבר קיים";
+            }
+            if (uri.isEmpty()) {
+                DuplicateDetector.Match match = detector.beforeDownload(item);
+                if (match.found()) { uri = match.uri; kind = match.kind; reason = match.reason; }
+            }
+            if (!uri.isEmpty()) { store.complete(item, uri, true, kind, reason); store.recordDuplicate(item, uri, kind, reason, origin); }
+        }
+    }
     private TransferResult transfer(Song song, Storage storage, DuplicateDetector detector, boolean[] approved) throws Exception {
         check();
+        if (filteredRetryId <= 0 && settings.sizeBlocked(song)) throw new DownloadEngine.SizeBlockedException(Math.max(song.size, song.sizeLowerBound), song.size > 0);
         String known = approved[0] ? "" : store.knownUri(song);
         if (!known.isEmpty() && !known.startsWith("history:") && !storage.unchanged(store.audioFile(known))) {
             // A current location is not durable evidence of the original bytes. Successful
@@ -455,7 +489,7 @@ public final class SyncSession {
             store.status(song.id, "downloading", "");
             state("downloading", "מוריד: " + song.title, 0, true);
             file = engine.download(song, (received, length) -> state("downloading", "מוריד: " + song.title,
-                    length > 0 ? (int)Math.min(99, received * 100 / length) : 0, true));
+                    length > 0 ? (int)Math.min(99, received * 100 / length) : 0, true), filteredRetryId <= 0);
             check(); state("checking", "בודק את תוכן הקובץ לפני השמירה", 100, true);
             AudioContent.validate(file);
             AudioHasher.Hashes hashes = AudioHasher.hash(file, this::cancelled);

@@ -68,7 +68,7 @@ public final class DuplicateDetector {
         return metadataMatch(song, AudioMetadata.empty().fallback(song));
     }
     public Match metadataMatch(Song song, AudioMetadata.Value metadata) throws InterruptedException {
-        check(); if (!"smart".equals(settings.duplicateMode)) return NONE;
+        check(); // Both conservative metadata and audio comparison are always active.
         AudioMetadata.Value details = metadata.fallback(song);
         MusicIdentity.Profile incoming = MusicIdentity.profile(details.title, details.artist, details.album, song.title);
         if (!canMatchMetadata(incoming)) return NONE;

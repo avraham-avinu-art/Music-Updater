@@ -75,6 +75,7 @@ public final class SourceRepository {
         public final List<Song> songs = new ArrayList<>();
         public final JSONArray statuses = new JSONArray();
         public final List<BotArchive.Snapshot> botArchiveSnapshots = new ArrayList<>();
+        final Map<String,Long> checkpoints = new java.util.LinkedHashMap<>();
     }
 
     private static final class Batch {
@@ -198,7 +199,7 @@ public final class SourceRepository {
                 if (batch.recordSuccess) lastSuccess = recordSuccess(id);
                 status = batch.statusOverride.isEmpty() ? batch.partial ? "partial" : "ok" : batch.statusOverride;
                 if (!batch.note.isEmpty()) message = batch.note;
-                if (incremental && "ok".equals(status) && history != null) history.edit().putLong(checkpoint, System.currentTimeMillis()).apply();
+                if (incremental && "ok".equals(status) && history != null && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS) result.checkpoints.put(checkpoint, System.currentTimeMillis());
             } catch (InterruptedIOException interrupted) {
                 NetClient.checkCancelled(cancelled);
                 status = batch.songs.isEmpty() ? "error" : "partial";
@@ -222,6 +223,13 @@ public final class SourceRepository {
         if (!searchKey.isEmpty()) state.put("scanned", batch.scanned);
         if ("drive".equals(id)) state.put("folders", batch.folders);
         result.statuses.put(state);
+    }
+
+    static void commitCheckpoints(Context ctx, Result result) {
+        if (result.checkpoints.isEmpty()) return;
+        SharedPreferences.Editor edit = ctx.getSharedPreferences("source_status", Context.MODE_PRIVATE).edit();
+        for (Map.Entry<String,Long> entry : result.checkpoints.entrySet()) edit.putLong(entry.getKey(), entry.getValue());
+        edit.apply();
     }
 
     private long lastSuccess(String id) { return history == null ? 0 : history.getLong(id, 0); }
@@ -463,6 +471,7 @@ public final class SourceRepository {
         song.resourceKey = value.optString("resourceKey", ""); song.url = driveDownloadUrl(driveId, song.resourceKey);
         song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
         song.dateKind = song.date > 0 ? "publication" : "unknown";
+        song.size = Math.max(0L, value.optLong("size", value.optLong("sizeBytes", 0)));
         return song;
     }
 

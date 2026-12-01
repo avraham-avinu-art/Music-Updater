@@ -168,7 +168,7 @@ public final class AppSettings {
         driveAlbums = j.optBoolean("driveAlbums", driveAlbums);
         windowStart = j.optString("windowStart", windowStart).trim(); windowEnd = j.optString("windowEnd", windowEnd).trim();
         dateMode = j.optString("dateMode", dateMode); folderMode = j.optString("folderMode", folderMode);
-        theme = j.optString("theme", theme); duplicateMode = j.optString("duplicateMode", duplicateMode);
+        theme = j.optString("theme", theme); duplicateMode = "smart";
         if (j.has("dateCalendar")) {
             if (!(j.opt("dateCalendar") instanceof String)) throw new IllegalArgumentException("צריך לבחור לוח שנה עברי או לועזי");
             dateCalendar = (String) j.opt("dateCalendar");

@@ -101,7 +101,12 @@ public final class Store extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE songs ADD COLUMN archive_month TEXT NOT NULL DEFAULT ''");
             createSourceSnapshotTables(db);
         }
-        if (oldVersion < 4) db.execSQL("ALTER TABLE usage ADD COLUMN download_bytes INTEGER NOT NULL DEFAULT 0");
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE usage ADD COLUMN download_bytes INTEGER NOT NULL DEFAULT 0");
+            if (oldVersion >= 2) db.execSQL("ALTER TABLE filtered_events ADD COLUMN filter_kind TEXT NOT NULL DEFAULT 'word'");
+            db.execSQL("DROP INDEX IF EXISTS filtered_events_unresolved");
+            db.execSQL("CREATE UNIQUE INDEX filtered_events_unresolved ON filtered_events(song_id,filter_kind,normalized_word) WHERE resolution='blocked'");
+        }
     }
 
     @Override public void onOpen(SQLiteDatabase db) {
@@ -197,8 +202,8 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     private static void createFilteredTable(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE filtered_events(event_id INTEGER PRIMARY KEY AUTOINCREMENT, song_json TEXT NOT NULL, song_id TEXT NOT NULL, created_at INTEGER NOT NULL, word TEXT NOT NULL, normalized_word TEXT NOT NULL, reason TEXT NOT NULL, origin TEXT NOT NULL, resolution TEXT NOT NULL DEFAULT 'blocked', retry_uri TEXT NOT NULL DEFAULT '', search_text TEXT NOT NULL)");
-        db.execSQL("CREATE UNIQUE INDEX filtered_events_unresolved ON filtered_events(song_id,normalized_word) WHERE resolution='blocked'");
+        db.execSQL("CREATE TABLE filtered_events(event_id INTEGER PRIMARY KEY AUTOINCREMENT, song_json TEXT NOT NULL, song_id TEXT NOT NULL, created_at INTEGER NOT NULL, word TEXT NOT NULL, normalized_word TEXT NOT NULL, filter_kind TEXT NOT NULL DEFAULT 'word', reason TEXT NOT NULL, origin TEXT NOT NULL, resolution TEXT NOT NULL DEFAULT 'blocked', retry_uri TEXT NOT NULL DEFAULT '', search_text TEXT NOT NULL)");
+        db.execSQL("CREATE UNIQUE INDEX filtered_events_unresolved ON filtered_events(song_id,filter_kind,normalized_word) WHERE resolution='blocked'");
     }
 
     public synchronized void merge(List<Song> songs) {
@@ -207,6 +212,12 @@ public final class Store extends SQLiteOpenHelper {
             deactivateBotAliases(db, songs);
             for (Song incoming : songs) {
                 Song song = withSourceObservation(db, incoming);
+                if (song.size == 0) {
+                    Song old = song(song.id);
+                    if (old != null && old.url.equals(song.url) && old.revision.equals(song.revision)) {
+                        song.size = old.size; song.sizeLowerBound = old.sizeLowerBound;
+                    }
+                }
                 ContentValues v = new ContentValues(); v.put("source", song.source); v.put("json", song.toJson().toString());
                 v.put("published", song.date); v.put("published_end", song.dateEnd); v.put("archive_month", song.archiveMonthId);
                 v.put("updated", System.currentTimeMillis()); v.put("catalog_active", 1);
@@ -648,7 +659,7 @@ public final class Store extends SQLiteOpenHelper {
     /** Only a real ordinary update calls this: discovery/search does not create skipped-download events. */
     public synchronized int recordFilteredSkips(AppSettings settings, String origin) {
         if (!"auto".equals(origin) && !"sync".equals(origin)) throw new IllegalArgumentException("מקור הדילוג לפי מילים לא תקין");
-        if (settings.excludedTitleWords.isEmpty()) return 0;
+        if (settings.excludedTitleWords.isEmpty() && settings.maxFileMb == 0) return 0;
         long earliest = settings.earliestDate(), latest = settings.latestDate();
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction(); int recorded = 0, matching = 0;
         try {
@@ -669,13 +680,14 @@ public final class Store extends SQLiteOpenHelper {
                             if (folder.enabled && (song.driveSourceId.isEmpty() || folder.id.equals(song.driveSourceId))) { enabled = true; break; }
                         if (!enabled) continue;
                     }
-                    String word = TitleFilter.matchedWord(song.title, settings.excludedTitleWords);
+                    boolean size = settings.sizeBlocked(song);
+                    String word = size ? settings.maxFileMb + " MB" : TitleFilter.matchedWord(song.title, settings.excludedTitleWords);
                     if (word.isEmpty()) continue;
                     matching++; // Count prior unresolved matches too, so large repeated updates do not churn the journal.
-                    String reason = "דילגנו על השיר כי השם שלו מכיל את הביטוי שסיננת: " + word;
+                    String reason = size ? "גודל הקובץ חורג מהמגבלה: " + word : "דילגנו על השיר כי השם שלו מכיל את הביטוי שסיננת: " + word;
                     ContentValues event = new ContentValues(); event.put("song_json", song.toJson().toString()); event.put("song_id", song.id);
-                    event.put("created_at", System.currentTimeMillis()); event.put("word", word); event.put("normalized_word", TitleFilter.normalize(word));
-                    event.put("reason", reason); event.put("origin", origin); event.put("resolution", "blocked"); event.put("retry_uri", "");
+                    event.put("created_at", System.currentTimeMillis()); event.put("word", word); event.put("normalized_word", size ? word : TitleFilter.normalize(word));
+                    event.put("filter_kind", size ? "size" : "word"); event.put("reason", reason); event.put("origin", origin); event.put("resolution", "blocked"); event.put("retry_uri", "");
                     event.put("search_text", SongSearch.normalize(song.title + " " + song.artist + " " + song.album + " " + word));
                     if (db.insertWithOnConflict("filtered_events", null, event, SQLiteDatabase.CONFLICT_IGNORE) != -1) recorded++;
                 }
@@ -686,9 +698,24 @@ public final class Store extends SQLiteOpenHelper {
         if (recorded > 0) filteredChanged(); return recorded;
     }
 
+    public synchronized void recordSizeFiltered(Song song, AppSettings settings, String origin) {
+        String limit = settings.maxFileMb + " MB";
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues event = new ContentValues(); event.put("song_json", song.toJson().toString()); event.put("song_id", song.id);
+        event.put("created_at", System.currentTimeMillis()); event.put("word", limit); event.put("normalized_word", limit);
+        event.put("filter_kind", "size"); event.put("reason", "גודל הקובץ חורג מהמגבלה: " + limit);
+        event.put("origin", origin); event.put("resolution", "blocked"); event.put("retry_uri", "");
+        event.put("search_text", SongSearch.normalize(song.title + " " + song.artist + " " + song.album + " " + limit + " גודל נפח"));
+        db.insertWithOnConflict("filtered_events", null, event, SQLiteDatabase.CONFLICT_IGNORE);
+        db.execSQL("DELETE FROM filtered_events WHERE event_id IN (SELECT event_id FROM filtered_events ORDER BY event_id DESC LIMIT -1 OFFSET " + FilteredLog.MAX_EVENTS + ")");
+        ContentValues observed = new ContentValues(); observed.put("json", song.toJson().toString());
+        db.update("songs", observed, "id=?", new String[]{song.id});
+        filteredChanged(); songsChanged();
+    }
+
     public synchronized FilteredLog filteredEvent(long eventId) {
         if (eventId <= 0) return null;
-        try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,created_at,word,reason,origin,resolution,retry_uri FROM filtered_events WHERE event_id=?", new String[]{Long.toString(eventId)})) {
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,created_at,word,reason,origin,resolution,retry_uri,filter_kind FROM filtered_events WHERE event_id=?", new String[]{Long.toString(eventId)})) {
             return rows.moveToFirst() ? filteredEvent(rows) : null;
         }
     }
@@ -697,7 +724,7 @@ public final class Store extends SQLiteOpenHelper {
             Song song = Song.fromJson(new JSONObject(row.getString(1)));
             if (!row.getString(2).equals(song.id)) return null;
             return new FilteredLog(row.getLong(0), song, row.getLong(3), row.getString(4), row.getString(5),
-                    row.getString(6), row.getString(7), row.getString(8));
+                    row.getString(6), row.getString(7), row.getString(8), row.getString(9));
         } catch (org.json.JSONException malformed) { return null; }
     }
     public synchronized void markFilteredRetryDownloaded(long eventId, String savedUri) { resolveFiltered(eventId, savedUri, "downloaded"); }
@@ -730,7 +757,7 @@ public final class Store extends SQLiteOpenHelper {
             if (count.moveToFirst()) total = count.getInt(0);
         }
         JSONArray events = new JSONArray();
-        try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,created_at,word,reason,origin,resolution,retry_uri"
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,created_at,word,reason,origin,resolution,retry_uri,filter_kind"
                 + " FROM filtered_events WHERE " + where + " ORDER BY event_id DESC LIMIT " + FilteredLog.PAGE_LIMIT, args)) {
             while (rows.moveToNext()) { FilteredLog event = filteredEvent(rows); if (event != null) events.put(event.toJson(settings)); }
         }
@@ -1049,58 +1076,11 @@ public final class Store extends SQLiteOpenHelper {
     /** Counts use exactly the same date/source policy as the automatic queue. No network refresh is needed after a settings change. */
     public synchronized JSONObject catalogSummary(AppSettings settings) {
         long earliest = settings.earliestDate(), latest = settings.latestDate();
-        List<String> enabled = enabledSources(settings);
-        String key = enabled + "|" + earliest + "|" + latest + "|" + settings.includeUndated + "|" + settings.dateMode + "|" + settings.newSince + "|" + settings.maxFileMb + "|" + new JSONArray(settings.excludedTitleWords);
+        String key = enabledSources(settings) + "|" + earliest + "|" + latest + "|" + settings.includeUndated
+                + "|" + settings.dateMode + "|" + settings.newSince + "|" + settings.maxFileMb + "|" + new JSONArray(settings.excludedTitleWords);
         if (cachedSummary != null && summaryRevision == songRevision && key.equals(summaryKey)) return cachedSummary;
-        if (!settings.excludedTitleWords.isEmpty() || settings.newOnly() || settings.maxFileMb > 0) {
-            JSONObject filtered = wordFilteredSummary(settings, earliest, latest);
-            cachedSummary = filtered; summaryKey = key; summaryRevision = songRevision; return filtered;
-        }
-        JSONObject result = new JSONObject(), sources = new JSONObject(), driveFolders = new JSONObject();
-        String range = datePredicate(settings);
-        long available = 0, matching = 0, unknown = 0, eligible = 0, includedUnknown = 0;
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT source,COUNT(*),SUM(CASE WHEN " + range + " THEN 1 ELSE 0 END),"
-                + "SUM(CASE WHEN published<=0 THEN 1 ELSE 0 END),SUM(CASE WHEN " + range + " AND " + statusPredicate("new")
-                + " THEN 1 ELSE 0 END) FROM songs WHERE catalog_active=1 GROUP BY source", null)) {
-            while (c.moveToNext()) {
-                long sourceIncludedUnknown = settings.includeUndated && !"bot".equals(c.getString(0)) ? c.getLong(3) : 0;
-                JSONObject source = new JSONObject().put("totalAvailable", c.getLong(1)).put("matchingCount", c.getLong(2))
-                        .put("undatedCount", c.getLong(3)).put("eligibleCount", c.getLong(4))
-                        .put("includedUndatedCount", sourceIncludedUnknown)
-                        .put("outsideRangeCount", c.getLong(1) - c.getLong(2)).put("wordFilteredCount", 0);
-                sources.put(c.getString(0), source);
-                if (settings.sourceEnabled(c.getString(0))) {
-                    available += c.getLong(1); matching += c.getLong(2); unknown += c.getLong(3); eligible += c.getLong(4);
-                    includedUnknown += sourceIncludedUnknown;
-                }
-            }
-            result.put("totalAvailable", available).put("matchingCount", matching).put("undatedCount", unknown)
-                    .put("eligibleCount", eligible).put("includedUndatedCount", includedUnknown)
-                    .put("outsideRangeCount", available - matching).put("rangeStart", earliest).put("rangeEnd", latest)
-                    .put("includeUndated", settings.includeUndated).put("bySource", sources).put("wordFilteredCount", 0);
-        } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
-        // Folder attribution lives in the source JSON to keep the migration lossless on API26 SQLite.
-        try (Cursor rows = getReadableDatabase().rawQuery("SELECT json,published,status,technical_failures FROM songs WHERE catalog_active=1 AND source='drive'", null)) {
-            while (rows.moveToNext()) {
-                try {
-                    String id = new JSONObject(rows.getString(0)).optString("driveSourceId");
-                    if (id.isEmpty()) continue;
-                    JSONObject count = driveFolders.optJSONObject(id);
-                    if (count == null) { count = summaryCount(); driveFolders.put(id, count); }
-                    count.put("totalAvailable", count.optLong("totalAvailable") + 1);
-                    boolean undated = rows.getLong(1) <= 0;
-                    boolean matches = CoreRules.inDateRange(rows.getLong(1), earliest, latest, settings.includeUndated);
-                    if (undated) count.put("undatedCount", count.optLong("undatedCount") + 1);
-                    if (undated && settings.includeUndated) count.put("includedUndatedCount", count.optLong("includedUndatedCount") + 1);
-                    if (matches) count.put("matchingCount", count.optLong("matchingCount") + 1);
-                    else count.put("outsideRangeCount", count.optLong("outsideRangeCount") + 1);
-                    if (matches && newStatus(rows.getString(2)) && rows.getInt(3) < FailureLog.MAX_ATTEMPTS) count.put("eligibleCount", count.optLong("eligibleCount") + 1);
-                } catch (org.json.JSONException malformed) { /* Isolate malformed legacy rows. */ }
-            }
-        }
-        try { result.put("byDriveSource", driveFolders); }
-        catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
-        cachedSummary = result; summaryKey = key; summaryRevision = songRevision; return result;
+        JSONObject filtered = wordFilteredSummary(settings, earliest, latest);
+        cachedSummary = filtered; summaryKey = key; summaryRevision = songRevision; return filtered;
     }
 
     /** Keyword filtering needs the full title; use one cached JSON pass before all counts/caps. */
@@ -1132,7 +1112,7 @@ public final class Store extends SQLiteOpenHelper {
     private static JSONObject summaryCount() {
         JSONObject count = new JSONObject();
         try {
-            for (String field : new String[]{"totalAvailable", "matchingCount", "undatedCount", "eligibleCount", "includedUndatedCount", "outsideRangeCount", "wordFilteredCount"}) count.put(field, 0);
+            for (String field : new String[]{"totalAvailable", "matchingCount", "undatedCount", "eligibleCount", "includedUndatedCount", "outsideRangeCount", "wordFilteredCount", "eligibleBytes", "unknownSizeCount"}) count.put(field, 0);
             return count;
         } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
     }
@@ -1146,7 +1126,11 @@ public final class Store extends SQLiteOpenHelper {
         if (blocked) { count.put("wordFilteredCount", count.optLong("wordFilteredCount") + 1); return; }
         count.put("matchingCount", count.optLong("matchingCount") + 1);
         if (song.date <= 0) count.put("includedUndatedCount", count.optLong("includedUndatedCount") + 1);
-        if (newStatus(status) && technicalFailures < FailureLog.MAX_ATTEMPTS) count.put("eligibleCount", count.optLong("eligibleCount") + 1);
+        if (newStatus(status) && technicalFailures < FailureLog.MAX_ATTEMPTS) {
+            count.put("eligibleCount", count.optLong("eligibleCount") + 1);
+            if (song.size > 0) count.put("eligibleBytes", count.optLong("eligibleBytes") + song.size);
+            else count.put("unknownSizeCount", count.optLong("unknownSizeCount") + 1);
+        }
     }
     public synchronized JSONArray sourceStates(AppSettings settings) {
         JSONObject summary = catalogSummary(settings), counts = summary.optJSONObject("bySource");
@@ -1241,7 +1225,7 @@ public final class Store extends SQLiteOpenHelper {
             page.info.put("filter", filter).put("byStatus", new JSONObject().put("all", all).put("new", fresh).put("downloaded", downloaded));
             if (!history) {
                 JSONObject summary = catalogSummary(settings);
-                for (String field : new String[]{"totalAvailable","matchingCount","undatedCount","eligibleCount","includedUndatedCount","outsideRangeCount","wordFilteredCount","rangeStart","rangeEnd","includeUndated"})
+                for (String field : new String[]{"totalAvailable","matchingCount","undatedCount","eligibleCount","includedUndatedCount","outsideRangeCount","wordFilteredCount","eligibleBytes","unknownSizeCount","rangeStart","rangeEnd","includeUndated"})
                     page.info.put(field, summary.get(field));
             }
         } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
