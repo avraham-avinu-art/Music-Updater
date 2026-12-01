@@ -75,6 +75,10 @@ def exercise(browser, width, height):
     assert page.locator(".brand-word").first.evaluate("e => e.children[0].offsetLeft >= e.children[1].offsetLeft")
     capture(page, "home", width)
     if wide:
+        right = page.locator(".home-overview").bounding_box()
+        left = page.locator(".home-catalog").bounding_box()
+        for key in ("height", "width", "y"):
+            assert abs(right[key]-left[key]) <= 1, (key,right,left)
         assert page.locator("#catalog-filters").evaluate("""e => {
             const r=e.getBoundingClientRect();
             return Array.from(e.querySelectorAll('button')).every(b => {
@@ -101,7 +105,10 @@ def exercise(browser, width, height):
         assert page.locator("#music-search-list article").count() == 80
     assert page.locator("#music-search-list input[type=checkbox]").first.is_checked()
     page.locator(".bottom-nav [data-tab=settings]").click()
+    assert page.locator("[data-settings-open]").count() == 4
     page.locator("[data-settings-open=quotas]").click()
+    assert page.locator("#settings-title").text_content() == "מכסות וסינון"
+    assert not page.locator(".topbar").is_visible()
     quota_page = page.locator("[data-settings-page=quotas]")
     assert quota_page.is_visible() and page.locator("#settings-back").is_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height)

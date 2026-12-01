@@ -1215,8 +1215,8 @@ test("an empty Gregorian endpoint remains visibly empty and invalid when switchi
   assert.equal(app.element("music-search-date-from-hebrew-day").value, "");
   assert.equal(app.element("search-calendar-error").hidden, false);
   app.submitSearch(""); assert.equal(batchCommands(app, "searchSongs").length, 0);
-  assert.equal(app.focusedId(), "music-search-date-from-hebrew-year");
-  app.edit("music-search-date-from-hebrew-year", "5787");
+  assert.equal(app.focusedId(), "music-search-date-from-hebrew-year-trigger");
+  app.edit("music-search-date-from-hebrew-year", "5787", "change");
   app.edit("music-search-date-from-hebrew-month", "2", "change");
   app.edit("music-search-date-from-hebrew-day", "5", "change"); app.submitSearch("");
   assert.deepEqual(batchCommands(app, "searchSongs")[0].payload, {mode: "dates", dateFrom: "2026-11-15", dateTo: "2026-11-30"});
@@ -1247,22 +1247,22 @@ test("Hebrew month changes constrain days and an explicit common-year change map
   assert.equal(app.element(id + "-hebrew-day").value, "29");
   assert.equal(app.element(id).value, "2027-04-07");
   assert.equal(app.element(id + "-hebrew-day-menu").childNodes.length, 29);
-  app.edit(id + "-hebrew-month", "5", "change"); app.edit(id + "-hebrew-year", "5786");
+  app.edit(id + "-hebrew-month", "5", "change"); app.edit(id + "-hebrew-year", "5786", "change");
   assert.equal(app.element(id + "-hebrew-month").value, "6");
   assert.equal(app.element(id).value, "2026-03-18");
   assert.equal(app.element(id + "-hebrew-month-menu").childNodes.length, 12);
-  assert.match(app.element("toast").querySelector("span").textContent, /התאריך הותאם/);
+  assert.equal(app.element("toast").hidden, true);
 });
 
 test("an unfinished Hebrew endpoint blocks dispatch and survives edits to the other endpoint", () => {
   const app = application(null, {calendar: calendarBridgeFixture()}); app.navigate("search"); app.songMode("dates");
-  app.edit("music-search-date-from-hebrew-year", "57");
+  app.edit("music-search-date-from-hebrew-year", "", "change");
   app.edit("music-search-date-to-hebrew-day", "21", "change");
-  assert.equal(app.element("music-search-date-from-hebrew-year").value, "57");
+  assert.equal(app.element("music-search-date-from-hebrew-year").value, "");
   app.submitSearch(""); assert.equal(batchCommands(app, "searchSongs").length, 0);
   assert.equal(app.element("search-calendar-error").hidden, false);
-  assert.equal(app.focusedId(), "music-search-date-from-hebrew-year");
-  app.edit("music-search-date-from-hebrew-year", "5787"); app.submitSearch("");
+  assert.equal(app.focusedId(), "music-search-date-from-hebrew-year-trigger");
+  app.edit("music-search-date-from-hebrew-year", "5787", "change"); app.submitSearch("");
   assert.deepEqual(batchCommands(app, "searchSongs")[0].payload, {mode: "dates", dateFrom: "2026-11-11", dateTo: "2026-12-01"});
 });
 
@@ -1270,7 +1270,7 @@ test("the existing update range opens on the current month, with Hebrew years an
   const app = application(null, {calendar: calendarBridgeFixture()});
   app.navigate("settings"); app.dateMode("range");
   assert.equal(app.element("settings-current-hebrew-month"), null);
-  assert.equal(app.element("dateFrom-hebrew-year").value, "תשפ״ז");
+  assert.equal(app.element("dateFrom-hebrew-year").value, "5787");
   assert.equal(app.element("dateFrom").value, "2026-11-11");
   assert.equal(app.element("dateTo").value, "2026-11-30");
   app.click("settings-calendar-gregorian"); app.click("save-settings");
@@ -1278,7 +1278,7 @@ test("the existing update range opens on the current month, with Hebrew years an
   assert.equal(saved.dateCalendar, "gregorian"); assert.equal(saved.dateMode, "range");
   assert.equal(saved.dateFrom, "2026-11-11"); assert.equal(saved.dateTo, "2026-11-30");
   assert.equal(app.element("search-calendar-hebrew").getAttribute("aria-pressed"), "true");
-  app.publish({settings: saved}); app.click("settings-calendar-hebrew"); app.edit("dateFrom-hebrew-year", ""); app.click("save-settings");
+  app.publish({settings: saved}); app.click("settings-calendar-hebrew"); app.edit("dateFrom-hebrew-year", "", "change"); app.click("save-settings");
   assert.equal(batchCommands(app, "saveSettings").length, 1, "Invalid Hebrew draft must not save its prior canonical date silently");
 });
 
@@ -1630,7 +1630,7 @@ test("title-filter journal retries only the chosen song without removing exclusi
   assert.match(content, /מילת הסינון: <bdi>&lt;Live&gt;<\/bdi>/); assert.match(content, /נחסם בסינון/);
   assert.match(content, /דולג לאחר בדיקת כפילות/); assert.match(content, /הורד בכל זאת/);
   assert.doesNotMatch(content, /data-log-action="duplicate"|data-log-event="[23]"|Original-file\.mp3/);
-  assert.match(app.element("activity-log-intro").textContent, /המילה נשארת בהגדרות, ובדיקת הכפילויות עדיין חלה/);
+  assert.match(app.element("activity-log-intro").textContent, /מילת סינון או מגבלת גודל קובץ.*בדיקת הכפילויות עדיין חלה/);
   const before = app.commands.length; app.logAction(1, "filtered");
   assert.deepEqual(app.commands.slice(before), [{action: "retryFiltered", payload: {eventId: 1}}]);
   assert.equal(app.element("activity-log-list").innerHTML, content, "Only a native outcome can resolve the historical row");
@@ -1792,4 +1792,14 @@ test("Home keeps delivery summaries short while exposing actionable quota and fa
     app.publish({sync: {running: false, phase, message}});
     assert.equal(app.element("hero-message").textContent, expected);
   }
+});
+
+
+test("continuous update UI shows future wording, explicit folder and measured pending size without a library size", () => {
+ const app=application();
+ app.publish({settings:{continuousUpdates:true,dateMode:"new",treeUri:"content://fixture/music",treeName:"Music"},catalogInfo:{matchingCount:1,eligibleCount:1,eligibleBytes:3145728,unknownSizeCount:0,rangeStart:1700000000000,rangeEnd:1800000000000}});
+ assert.match(app.element("catalog-range-note").textContent,/עדכונים עתידיים בלבד/);
+ assert.doesNotMatch(app.element("catalog-range-note").textContent,/טווח העדכון השמור/);
+ assert.match(app.element("folder-banner-title").textContent,/תיקיית שמירה: Music/);
+ assert.match(app.element("catalog-pending-size").textContent,/3 MB/);
 });

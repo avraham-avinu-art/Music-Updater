@@ -320,6 +320,7 @@
       pendingSettings = null;
       markDirty(true, false);
     }
+    if (!error && String(text || "") === "ההגדרות נשמרו") return;
     message(text, error);
   };
   function parseDate(value) {
@@ -456,9 +457,7 @@
     const shownIds = new Set(group.rows.map(song => String(song.id)));
     let outside = 0;
     selected.forEach((song, id) => { if (!shownIds.has(id)) outside++; });
-    const destination = resultSearchMode() === "dates"
-      ? "יירדו רק השירים שנבחרו, לפי סידור התיקיות שנשמר לעדכונים."
-      : "יירדו רק השירים שנבחרו לתיקיית ״שירים מחיפוש״.";
+    const destination = "";
     $("search-download-label").textContent = resultSearchMode() === "dates"
       ? "הורדת השירים שנבחרו" : "הורדה לתיקיית שירים מחיפוש";
     $("search-destination-text").textContent = searchDestinationText();
@@ -587,7 +586,6 @@
         '<span class="song-meta success">' +
         icon("check") +
         "נשמר" +
-        (song.size ? " · " + escape(formatBytes(song.size)) : "") +
         "</span>"
       );
     if (busyStates.has(status))
@@ -600,9 +598,6 @@
     return (
       '<span class="song-meta">' +
       escape(songDateLabel(song)) +
-      (song.size
-        ? " · <bdi>" + escape(formatBytes(song.size)) + "</bdi>"
-        : "") +
       "</span>"
     );
   }
@@ -652,7 +647,7 @@
       (song.source === "local" ? "" : "מקור: ") +
       "<bdi>" + escape(provider) + "</bdi></span>" +
       statusMarkup(song) +
-      (selecting ? '<span class="song-meta song-size">' + escape(Number(song.size)>0 ? formatBytes(Number(song.size)) : "נפח לא ידוע") + "</span>" : "") +
+      (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : "גודל לא זמין מהשרת") + "</bdi></span>" : "") +
       (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
         escape("מסונן מעדכונים: " + song.updateBlockedByWord) + '</span>' : "") +
       '</div></div>' + (selecting && !saved && !blocked ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+'" aria-label="השמעה מקדימה">'+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +
@@ -745,6 +740,7 @@
       driveSourcesComparable(pendingSettings) !== driveSourcesComparable(state.settings) ||
       excludedWordsComparable(pendingSettings) !== excludedWordsComparable(state.settings));
   }
+  function formatMb(value) { return (Math.max(0, Number(value) || 0) / 1048576).toLocaleString("he-IL", {maximumFractionDigits: 2}) + " MB"; }
   function renderCatalogRange(pending) {
     const info = state.catalogInfo || {};
     const range = $("catalog-range-note");
@@ -752,6 +748,16 @@
     if (pending) {
       range.textContent = "מעדכן את הנתונים לפי ההגדרות שנשמרו…";
       undated.hidden = true;
+      return;
+    }
+    if (state.settings.continuousUpdates) {
+      const settings = state.settings;
+      let wording = settings.dateMode === "new" ? "עדכונים עתידיים בלבד, כולל השלמת ימים שלא עודכנו."
+        : settings.dateMode === "recent" ? "עדכונים עתידיים והשלמת " + settings.lookbackDays + " ימים קודמים."
+        : "עדכונים עתידיים וגם שירים מ־" + rangeDateLabel(settings.dateFrom, settings.dateCalendar) + " עד " + rangeDateLabel(settings.dateTo, settings.dateCalendar) + ".";
+      if (Number(info.wordFilteredCount) > 0) wording += " " + songCount(info.wordFilteredCount) + " סוננו לפי מילים או גודל קובץ.";
+      range.textContent = wording;
+      undated.textContent = ""; undated.hidden = true;
       return;
     }
     if (info.rangeStart && info.rangeEnd) {
@@ -854,20 +860,62 @@
     }
     select.value = String(value); refreshSelectControl(id);
   }
+  function hebrewYearLabel(year) {
+    let n = year % 1000, out = "";
+    if (!n) return (year === 6000 ? "ו׳" : "ה׳");
+    const vals = [400,300,200,100,90,80,70,60,50,40,30,20,10,9,8,7,6,5,4,3,2,1], letters = "תשרקצפעסנמלכיטחזוהדגבא";
+    for (let i=0;i<vals.length;i++) {
+      if (n === 15 || n === 16) { out += n === 15 ? "טו" : "טז"; n=0; break; }
+      while (n >= vals[i]) { out += letters[i]; n -= vals[i]; }
+    }
+    return out.length > 1 ? out.slice(0,-1) + "״" + out.slice(-1) : out + "׳";
+  }
+  function calendarYears(current, selected, hebrew) {
+    const min = hebrew ? 5500 : 1739, max = hebrew ? 6200 : 2441;
+    const lower = Math.max(min, Math.min(current - 120, selected || current));
+    const upper = Math.min(max, Math.max(current + 10, selected || current));
+    return [{value:"",label:"שנה"}].concat(Array.from({length:upper-lower+1}, (_,i) => {
+      const value=upper-i; return {value,label:hebrew ? hebrewYearLabel(value) : String(value)};
+    }));
+  }
+  function drawGregorianEndpoint(id, iso) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    const year = match ? Number(match[1]) : 0, month = match ? Number(match[2]) : 0, day = match ? Number(match[3]) : 0;
+    const count = year && month ? new Date(year, month, 0).getDate() : 31;
+    fillCalendarSelect(id+"-gregorian-year", calendarYears(new Date().getFullYear(),year,false),year || "");
+    fillCalendarSelect(id+"-gregorian-month", [{value:"",label:"חודש"}].concat(Array.from({length:12},(_,i)=>({value:i+1,label:String(i+1)}))),month || "");
+    fillCalendarSelect(id+"-gregorian-day", [{value:"",label:"יום"}].concat(Array.from({length:count},(_,i)=>({value:i+1,label:String(i+1)}))),day || "");
+  }
+  function editedGregorianDate(input) {
+    const id=input.dataset.calendarDate, scope=calendarScope(id);
+    if (scope==="settings") markDirty(true); else {dateSearchSeeded=true;dateSearchEdited=true;}
+    const year=Number($(id+"-gregorian-year").value),month=Number($(id+"-gregorian-month").value);
+    let day=Number($(id+"-gregorian-day").value);
+    const maxDay=year && month>=1 && month<=12 ? new Date(year,month,0).getDate() : 31;
+    if (day>maxDay) day=maxDay;
+    fillCalendarSelect(id+"-gregorian-day",[{value:"",label:"יום"}].concat(Array.from({length:maxDay},(_,i)=>({value:i+1,label:String(i+1)}))),day||"");
+    if (!year||!month||!day) {
+      calendarDrafts[id]={iso:$(id).value,info:null,error:"בחרו יום, חודש ושנה.",invalidPart:!year?"year":!month?"month":"day"};
+      calendarError(scope,calendarDrafts[id].error);return;
+    }
+    $(id).value=String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+    drawCalendarEndpoint(id,true);renderCalendarRange(scope);
+  }
   function drawCalendarEndpoint(id, force) {
     const iso = $(id).value, prior = calendarDrafts[id];
     if (!force && prior && prior.iso === iso) return;
     const info = calendarInfo(iso);
+    drawGregorianEndpoint(id, iso);
+    const current = currentCalendarDefaults(), currentYear = current && current.todayInfo && current.todayInfo.year || new Date().getFullYear()+3760;
+    fillCalendarSelect(id+"-hebrew-year",calendarYears(currentYear,info&&info.ok?info.year:0,true),info&&info.ok?info.year:"");
     calendarDrafts[id] = {iso, info, error: !iso && calendarAvailable() ? "בחרו יום, חודש ושנה." : info && !info.ok ? info.error || "בחרו תאריך תקין." : ""};
     if (!iso && calendarAvailable()) {
       const current = currentCalendarDefaults(), months = current && current.todayInfo && current.todayInfo.months || [];
-      $(id + "-hebrew-year").value = "";
       fillCalendarSelect(id + "-hebrew-month", [{value: "", label: "חודש"}].concat(months), "");
       fillCalendarSelect(id + "-hebrew-day", [{value: "", label: "יום"}].concat(hebrewDays.map((label, index) => ({value: index + 1, label}))), "");
     }
     if (info && info.ok) {
       ["day", "month", "year"].forEach(part => $(id + "-hebrew-" + part).removeAttribute("aria-invalid"));
-      $(id + "-hebrew-year").value = info.yearLabel || String(info.year);
       fillCalendarSelect(id + "-hebrew-month", info.months, info.month);
       fillCalendarSelect(id + "-hebrew-day", hebrewDays.slice(0, info.monthLength).map((label, index) => ({value: index + 1, label})), info.day);
     }
@@ -884,10 +932,9 @@
       $(id + "-hebrew").hidden = !hebrew;
       $(id + "-gregorian").hidden = hebrew;
       const draft = calendarDrafts[id], info = draft && draft.info;
-      $(id + "-caption").textContent = info && info.ok
-        ? (hebrew ? info.label + " · " + dateLabel(info.iso) : info.label) : "";
+      $(id + "-caption").textContent = info && info.ok ? (hebrew ? dateLabel(info.iso) : info.label) : "";
     });
-    const error = hebrew && calendarEndpoints[scope].map(id => calendarDrafts[id] && calendarDrafts[id].error).find(Boolean);
+    const error = calendarEndpoints[scope].map(id => calendarDrafts[id] && calendarDrafts[id].error).find(Boolean);
     calendarError(scope, error || (!available ? "בחירת תאריך עברי אינה זמינה כרגע. אפשר לבחור טווח לועזי." : ""));
   }
   function parseHebrewYear(raw) {
@@ -906,6 +953,7 @@
   function editedCalendarDate(input) {
     const id = input.dataset.calendarDate, scope = calendarScope(id), part = input.dataset.calendarPart;
     if (scope === "settings") markDirty(true); else { dateSearchSeeded = true; dateSearchEdited = true; }
+    if (input.dataset.calendarSystem === "gregorian") { editedGregorianDate(input); return; }
     const year = parseHebrewYear($(id + "-hebrew-year").value);
     const rawMonth = $(id + "-hebrew-month").value, rawDay = $(id + "-hebrew-day").value;
     let month = Number(rawMonth), day = Number(rawDay);
@@ -920,7 +968,7 @@
       calendarError(scope, calendarDrafts[id].error); return;
     }
     let info = !Number.isInteger(year) || year < 5500 || year > 6200
-      ? {ok: false, error: "הזינו שנה עברית באותיות, למשל תשפ״ז."}
+      ? {ok: false, error: "בחרו שנה עברית מהרשימה."}
       : calendarCall("resolveHebrewDate", [year, month, day]);
     let adjusted = false;
     if (!info.ok && part === "year" && Array.isArray(info.months) && month === 5 && !info.months.some(item => item.value === 5)) {
@@ -939,14 +987,14 @@
     }
     calendarInfoCache.set(info.iso, info); $(id).value = info.iso;
     drawCalendarEndpoint(id, true); renderCalendarRange(scope);
-    if (adjusted) message("התאריך הותאם לחודש שנבחר: " + info.label + ".", false);
+
   }
   function calendarDraftValid(scope) {
-    if (rangeCalendar(scope) !== "hebrew" || !calendarAvailable()) return true;
+    const system = calendarAvailable() && rangeCalendar(scope) === "hebrew" ? "hebrew" : "gregorian";
     const invalid = calendarEndpoints[scope].find(id => calendarDrafts[id] && calendarDrafts[id].error);
     if (!invalid) return true;
     calendarError(scope, calendarDrafts[invalid].error);
-    const focusId = invalid + "-hebrew-" + (calendarDrafts[invalid].invalidPart || "year");
+    const focusId = invalid + "-" + system + "-" + (calendarDrafts[invalid].invalidPart || "year");
     ($(focusId + "-trigger") || $(focusId)).focus(); return false;
   }
   function seedSearchDates() {
@@ -1016,8 +1064,9 @@
     const notice = searching ? (sameQuery && info.message || "מחפש במקורות הפעילים…")
       : sameQuery && info.message ? info.message
       : state.sync && state.sync.running ? "אפשר להתחיל חיפוש אחרי שהפעולה הנוכחית תסתיים."
-      : "החיפוש משתמש במקורות ובהגדרות החיבור והנפח שנשמרו.";
+      : "";
     if ($("music-search-status").textContent !== notice) $("music-search-status").textContent = notice;
+    $("music-search-status").hidden = !notice;
     const summary = sameQuery
       ? (info.mode === "dates" ? "תוצאות מ־" + rangeDateLabel(info.dateFrom, searchCalendar) + " עד " + rangeDateLabel(info.dateTo, searchCalendar) + "."
         : "תוצאות עבור ״" + info.query + "״.") + (info.truncated
@@ -1230,7 +1279,7 @@
     $("activity-log-title").textContent = failure ? "הורדות שלא הושלמו" : filtered ? "שירים שנחסמו בסינון" : "שירים שדולגו ככפולים";
     $("activity-log-intro").textContent = failure
       ? "כאן מופיעות הורדות שנעצרו אחרי 3 ניסיונות בגלל תקלה. העדכון ממשיך לשיר הבא, ואפשר לנסות שוב ידנית. ניתוק רשת או עצירה שלכם לא נחשבים לכישלון כזה."
-      : filtered ? "כאן מופיעים שירים שנחסמו בעדכון בגלל מילים ברשימת הסינון. אפשר להוריד שיר בכל זאת: המילה נשארת בהגדרות, ובדיקת הכפילויות עדיין חלה."
+      : filtered ? "כאן מופיעים שירים שנחסמו לפי מילת סינון או מגבלת גודל קובץ. הורדה ידנית אינה מבטלת את הסינון הקבוע, ובדיקת הכפילויות עדיין חלה."
       : "כאן מופיעים שירים שדולגו בעדכונים ובחיפוש ידני, בעקבות התאמה לקובץ שנמצא או להורדה קודמת. אפשר לבדוק את ההשוואה ולהוריד בכל זאת.";
     const total = matches ? Number(data.info.total) || 0 : rows.length;
     $("activity-log-count").textContent = pending ? "מחפש…" : total.toLocaleString("he-IL") + (total === 1 ? " רשומה" : " רשומות");
@@ -1248,7 +1297,7 @@
     $("activity-log-list").innerHTML = visible.length ? visible.map(activityRow).join("") : empty(
       pending ? "מחפש ביומן…" : query ? "לא נמצאו רשומות" : failure ? "אין הורדות שנעצרו בגלל תקלה" : filtered ? "עדיין אין שירים שנחסמו בסינון" : "עדיין אין שירים שדולגו ככפולים",
       pending ? "החיפוש כולל גם רשומות שעוד לא נטענו למסך." : query ? "אפשר לנסות שם אחר של שיר, אמן או קובץ."
-      : failure ? "אם הורדה תיכשל אחרי כמה ניסיונות, הפרטים יופיעו כאן." : filtered ? "אם שיר ייחסם בזמן עדכון, הוא יופיע כאן עם המילה שבגללה נחסם." : "דילוגים על שירים כפולים יופיעו כאן עם פרטי הקובץ או ההורדה הקודמת.", failure || filtered ? "info" : "shield");
+      : failure ? "אם הורדה תיכשל אחרי כמה ניסיונות, הפרטים יופיעו כאן." : filtered ? "שירים שייחסמו לפי מילים או גודל יופיעו כאן לצד סיבת החסימה." : "דילוגים על שירים כפולים יופיעו כאן עם פרטי הקובץ או ההורדה הקודמת.", failure || filtered ? "info" : "shield");
     if (focusedKey) {
       const button = active.logKey && Array.from(document.querySelectorAll("[data-log-key]")).find(item => item.dataset.logKey === focusedKey);
       if (button && !button.disabled) button.focus();
@@ -1345,7 +1394,10 @@
       : catalog.byStatus && catalog.byStatus[catalogFilter] != null ? catalog.byStatus[catalogFilter]
       : catalogFilter === "new" ? catalog.eligibleCount : catalogFilter === "all" ? catalog.matchingCount : 0;
     $("catalog-count").textContent = rangePending ? "מעדכן את הנתונים…" : songCount(catalogCount);
-    $("catalog-pending-size").textContent = rangePending ? "" : "להורדה: " + formatBytes(Number(catalog.eligibleBytes) || 0) + (Number(catalog.unknownSizeCount)>0 ? " + " + Number(catalog.unknownSizeCount) + " ללא נפח ידוע" : "");
+    const unknownSizes = Number(catalog.unknownSizeCount) || 0, knownBytes = Number(catalog.eligibleBytes) || 0;
+    $("catalog-pending-size").textContent = rangePending ? "" : unknownSizes > 0
+      ? (knownBytes > 0 ? "נפח שנבדק: " + formatMb(knownBytes) + " · " : "") + unknownSizes.toLocaleString("he-IL") + " קבצים ללא נתון מהשרת"
+      : "נפח להורדה: " + formatMb(knownBytes);
     $("general-usage-caption").textContent = "שימוש החודש: " + formatBytes(Number(stats.generalMonthBytes)||0);
     renderCatalogRange(rangePending);
     $("library-reset").disabled = running;
@@ -1427,7 +1479,7 @@
     $("downloaded-count").textContent = (Number(stats.downloadedCount) || 0).toLocaleString("he-IL");
     $("downloaded-month-count").textContent = (Number(stats.downloadedThisMonth) || 0).toLocaleString("he-IL");
     $("folder-banner-title").textContent = folderSet
-      ? settings.treeName || "תיקיית המוזיקה נבחרה"
+      ? "תיקיית שמירה: " + (settings.treeName || "התיקייה שנבחרה")
       : gesher
         ? "בחירת תיקייה ב־Windows"
         : "בחירת תיקייה לשמירה";
@@ -1444,6 +1496,11 @@
     const matching = Number(source.matchingCount) || 0;
     const eligible = Number(source.eligibleCount) || 0;
     const undated = Number(source.undatedCount) || 0;
+    if (state.settings.continuousUpdates) {
+      return songCount(matching) + (state.settings.dateMode === "new" ? " מאז תחילת העדכון" : " לפי הגדרת העדכון")
+        + " · " + songCount(eligible) + " להורדה."
+        + (Number(source.wordFilteredCount) > 0 ? " " + songCount(source.wordFilteredCount) + " סוננו לפי מילים או גודל." : "");
+    }
     let text = songCount(matching) + " בטווח שנבחר" +
       " · " + eligible.toLocaleString("he-IL") +
       (eligible === 1 ? " שעדיין לא נשמר." : " שעדיין לא נשמרו.");
@@ -1939,19 +1996,11 @@
     dirty = value;
     if (value) { editRevision++; if (schedule) scheduleAutoSave(); }
     else clearTimeout(autoSaveTimer);
-    document.querySelector(".unsaved-dot").hidden = !dirty;
+    document.querySelector(".unsaved-dot").hidden = true;
     ["save-settings", "save-sources"].forEach((id) =>
       $(id).classList.toggle("dirty", dirty),
     );
-    $("settings-save-note").textContent = dirty
-      ? "ממתין לסיום העריכה ולשמירה אוטומטית."
-      : "העדכון הבא יפעל לפי ההגדרות שנשמרו.";
-    $("sources-save-note").textContent = dirty
-      ? "ממתין לסיום העריכה ולשמירה אוטומטית."
-      : "העדכון הבא יבדוק את המקורות שבחרתם.";
-    ["settings-save-note", "sources-save-note"].forEach((id) =>
-      $(id).classList.toggle("dirty", dirty),
-    );
+    ["settings-save-note", "sources-save-note"].forEach(id => { $(id).textContent = ""; $(id).hidden = true; });
   }
   function receive(next) {
     if (typeof next === "string") {
@@ -2132,6 +2181,7 @@
       } else settings[input.dataset.setting] = input.value.trim();
     });
     settings.dateMode = dateMode;
+    if (settings.continuousUpdates) settings.includeUndated = false;
     settings.updateDays = updateDaysDraft;
     settings.duplicateMode = "smart";
     settings.sourceOrder = sourceOrderDraft.slice();
@@ -2139,7 +2189,7 @@
     settings.driveSources = driveSourcesFrom({ driveSources: driveSourcesDraft });
     settings.driveFolderUrl = settings.driveSources.length ? settings.driveSources[0].url : "";
     if (invalid) {
-      if (automatic) { $("settings-save-note").textContent = "יש להשלים ערך תקין כדי לשמור."; return; }
+      if (automatic) { $("settings-save-note").textContent = "יש להשלים ערך תקין כדי לשמור."; $("settings-save-note").hidden = false; return; }
       message(
         invalid.id === "quotaResetDay" ? "הזינו יום חידוש בין 1 ל־31." : invalid.id === "monthlyLimitMb" ? "הזינו מכסה חודשית תקינה ב־GB, עד 1000." : invalid.id !== "lookbackDays" ? "הזינו מכסה יומית תקינה ב־MB." : "הזינו מספר ימים בין 1 ל־36,500.",
         true,
@@ -2209,7 +2259,11 @@
     });
   }
   function showSettingsPage(page) {
-    settingsPage = page || "";
+    const aliases = {dates: "schedule", filter: "quotas", duplicates: "quotas"};
+    settingsPage = aliases[page] || page || "";
+    const titles = {schedule: "עדכונים ותזמון", quotas: "מכסות וסינון", storage: "אחסון ושמירה", appearance: "תצוגה"};
+    $("settings-title").textContent = titles[settingsPage] || "הגדרות";
+    document.body.classList.toggle("settings-detail", !!settingsPage);
     $("settings-menu").hidden = !!settingsPage;
     $("settings-back").hidden = !settingsPage;
     document.querySelectorAll("[data-settings-page]").forEach(s => { s.hidden = s.dataset.settingsPage !== settingsPage; });
@@ -2221,6 +2275,7 @@
     if (!["home", "search", "library", "journal", "sources", "settings"].includes(tab)) tab = "home";
     if (tab === "settings" && activeTab !== tab) showSettingsPage("");
     activeTab = tab;
+    document.body.classList.toggle("settings-active", tab === "settings");
     document.querySelectorAll(".screen").forEach((screen) => {
       const active = screen.id === "screen-" + tab;
       screen.hidden = !active;
@@ -2474,7 +2529,7 @@
     if (reviewToken && !$("duplicate-review-dialog").contains(event.target)) $("duplicate-review-dialog").focus();
   });
   document.querySelectorAll("[data-calendar-part]").forEach(input => {
-    input.addEventListener(input.dataset.calendarPart === "year" ? "input" : "change", () => editedCalendarDate(input));
+    input.addEventListener("change", () => editedCalendarDate(input));
   });
   Object.keys(calendarEndpoints).forEach(scope => calendarEndpoints[scope].forEach(id => {
     $(id).addEventListener("input", () => {

@@ -4357,3 +4357,33 @@ html[data-theme] #catalog-list .song-row { padding: 7px 10px; gap: 8px; min-heig
   .music-search-results { margin-top:18px; }
   .brand-word .brand-hebrew,.brand-word .brand-latin { font-size:clamp(24px,7.4vw,34px); }
 }
+
+/* 1.0.16: aligned wide columns, compact settings navigation, consistent controls. */
+@media (min-width:760px) {
+ .home-layout { align-items:stretch; }
+ .home-catalog { max-height:none; min-height:0; contain:size; align-self:stretch; }
+ .home-overview { align-self:stretch; }
+ .catalog-scroll { flex:1 1 0; min-height:0; overflow-y:auto; }
+ #screen-settings .settings-subpage .field-help,#screen-settings .settings-subpage small,#screen-settings .settings-subpage .setting-text small,#screen-sources .field-help { font-size:16px; line-height:1.65; }
+ #screen-settings .field > label,#screen-settings .setting-text strong,#screen-settings .select-trigger,#screen-settings input:not([type=checkbox]),#screen-sources .select-trigger { font-size:18px; }
+ #screen-settings .settings-card h2,#screen-settings .setting-card-heading h2 { font-size:21px; }
+ #screen-settings .settings-menu-item strong {font-size:19px;}
+ #screen-settings .settings-menu-item small {font-size:15px;}
+ #screen-settings .secondary-button,#screen-settings .primary-button,#screen-settings .date-mode-options button {font-size:17px;}
+}
+.settings-active.settings-detail .topbar,.settings-active.settings-detail #screen-settings .app-footer { display:none; }
+#screen-settings .settings-heading { display:flex; justify-content:flex-start; align-items:center; gap:10px; margin:8px 0 15px; min-height:44px; }
+#screen-settings .settings-heading h1 { margin:0; font-size:clamp(23px,3vw,32px); }
+#screen-settings #settings-back { width:44px; min-width:44px; height:44px; min-height:44px; margin:0; padding:10px; justify-content:center; border-radius:var(--radius-control); }
+.settings-subpage > .section-kicker { font-weight:700; }
+#date-mode.date-mode-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0 8px;border:0;background:none;padding:0;}
+#date-mode.date-mode-options button {width:100%;min-height:52px;padding:8px 6px;border:1px solid var(--card-border);border-radius:var(--radius-control);background:var(--surface-raised);color:var(--text);font-weight:600;font-size:14px;line-height:1.35;white-space:normal;}
+#date-mode.date-mode-options button.selected {color:var(--purple);background:var(--accent-soft);border-color:var(--purple);}
+#screen-settings .field input:not([type=checkbox]):not([type=hidden]),#screen-settings .field .select-trigger,#screen-sources .field input:not([type=checkbox]),#screen-sources .field .select-trigger { min-height:48px;border-radius:var(--radius-control); }
+#screen-settings .time-range > div {flex:1; min-width:0;}
+#screen-settings .time-range input {width:100%;}
+#screen-settings .excluded-word-entry > button {min-height:48px;}
+#screen-search .search-field {min-height:48px;}
+#screen-search .field-help:empty {display:none;}
+#screen-settings .save-note[hidden],#screen-sources .save-note[hidden],input[hidden] {display:none!important;}
+@media (max-width:390px) { #date-mode.date-mode-options {grid-template-columns:1fr;} #date-mode.date-mode-options button {min-height:44px;} }

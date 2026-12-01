@@ -270,7 +270,7 @@
           <div class="page-heading">
             <div>
               <h1 id="search-title">חיפוש</h1>
-              <p class="subheading">חיפוש ובחירת שירים להורדה.</p>
+              
             </div>
             <span class="heading-icon" aria-hidden="true"><svg><use href="#i-search"></use></svg></span>
           </div>
@@ -287,7 +287,7 @@
                   <svg aria-hidden="true"><use href="#i-search"></use></svg>
                     <input type="search" id="music-search-query" maxlength="256" placeholder="הקלידו שם שיר או אמן" autocomplete="off" dir="rtl" />
                   </div>
-                  <p class="field-help">חיפוש לפי שם אינו מוגבל לטווח התאריכים של העדכון.</p>
+                  
                 </div>
                 <div id="search-date-fields" hidden="">
                   <div class="calendar-range-toolbar">
@@ -298,12 +298,9 @@
                   </div>
                   <div class="date-range-fields calendar-range-grid">
                     <div class="calendar-endpoint">
-                      <div class="field calendar-gregorian" id="music-search-date-from-gregorian" hidden="">
-                        <label for="music-search-date-from">מתאריך לועזי</label>
-                        <input type="date" id="music-search-date-from" />
-                      </div>
+                      <input type="date" id="music-search-date-from" hidden aria-hidden="true" tabindex="-1" /><fieldset class="hebrew-date-field" id="music-search-date-from-gregorian" hidden><legend>מתאריך</legend><div class="hebrew-date-parts"><div class="field calendar-day"><label id="music-search-date-from-gregorian-day-label" for="music-search-date-from-gregorian-day">יום</label><div class="select-control" id="music-search-date-from-gregorian-day-control"><select id="music-search-date-from-gregorian-day" data-calendar-date="music-search-date-from" data-calendar-part="day" data-calendar-system="gregorian"><option value="">יום</option></select></div></div><div class="field calendar-month"><label id="music-search-date-from-gregorian-month-label" for="music-search-date-from-gregorian-month">חודש</label><div class="select-control" id="music-search-date-from-gregorian-month-control"><select id="music-search-date-from-gregorian-month" data-calendar-date="music-search-date-from" data-calendar-part="month" data-calendar-system="gregorian"><option value="">חודש</option></select></div></div><div class="field calendar-year"><label id="music-search-date-from-gregorian-year-label" for="music-search-date-from-gregorian-year">שנה</label><div class="select-control" id="music-search-date-from-gregorian-year-control"><select id="music-search-date-from-gregorian-year" data-calendar-date="music-search-date-from" data-calendar-part="year" data-calendar-system="gregorian"><option value="">שנה</option></select></div></div></div></fieldset>
                       <fieldset class="hebrew-date-field" id="music-search-date-from-hebrew">
-                        <legend>מתאריך עברי</legend>
+                        <legend>מתאריך</legend>
                         <div class="hebrew-date-parts">
                           <div class="field calendar-day">
                             <label id="music-search-date-from-hebrew-day-label" for="music-search-date-from-hebrew-day">יום</label>
@@ -317,21 +314,15 @@
                               <select id="music-search-date-from-hebrew-month" data-calendar-date="music-search-date-from" data-calendar-part="month"><option value="">חודש</option></select>
                             </div>
                           </div>
-                          <div class="field calendar-year">
-                            <label for="music-search-date-from-hebrew-year">שנה</label>
-                            <input type="text" id="music-search-date-from-hebrew-year" data-calendar-date="music-search-date-from" data-calendar-part="year" maxlength="12" lang="he" dir="rtl" autocomplete="off" spellcheck="false" />
-                          </div>
+                          <div class="field calendar-year"><label id="music-search-date-from-hebrew-year-label" for="music-search-date-from-hebrew-year">שנה</label><div class="select-control" id="music-search-date-from-hebrew-year-control"><select id="music-search-date-from-hebrew-year" data-calendar-date="music-search-date-from" data-calendar-part="year" data-calendar-system="hebrew"><option value="">שנה</option></select></div></div>
                         </div>
                       </fieldset>
                       <p class="calendar-date-caption" id="music-search-date-from-caption" aria-live="polite"></p>
                     </div>
                     <div class="calendar-endpoint">
-                      <div class="field calendar-gregorian" id="music-search-date-to-gregorian" hidden="">
-                        <label for="music-search-date-to">עד תאריך לועזי</label>
-                        <input type="date" id="music-search-date-to" />
-                      </div>
+                      <input type="date" id="music-search-date-to" hidden aria-hidden="true" tabindex="-1" /><fieldset class="hebrew-date-field" id="music-search-date-to-gregorian" hidden><legend>עד תאריך</legend><div class="hebrew-date-parts"><div class="field calendar-day"><label id="music-search-date-to-gregorian-day-label" for="music-search-date-to-gregorian-day">יום</label><div class="select-control" id="music-search-date-to-gregorian-day-control"><select id="music-search-date-to-gregorian-day" data-calendar-date="music-search-date-to" data-calendar-part="day" data-calendar-system="gregorian"><option value="">יום</option></select></div></div><div class="field calendar-month"><label id="music-search-date-to-gregorian-month-label" for="music-search-date-to-gregorian-month">חודש</label><div class="select-control" id="music-search-date-to-gregorian-month-control"><select id="music-search-date-to-gregorian-month" data-calendar-date="music-search-date-to" data-calendar-part="month" data-calendar-system="gregorian"><option value="">חודש</option></select></div></div><div class="field calendar-year"><label id="music-search-date-to-gregorian-year-label" for="music-search-date-to-gregorian-year">שנה</label><div class="select-control" id="music-search-date-to-gregorian-year-control"><select id="music-search-date-to-gregorian-year" data-calendar-date="music-search-date-to" data-calendar-part="year" data-calendar-system="gregorian"><option value="">שנה</option></select></div></div></div></fieldset>
                       <fieldset class="hebrew-date-field" id="music-search-date-to-hebrew">
-                        <legend>עד תאריך עברי</legend>
+                        <legend>עד תאריך</legend>
                         <div class="hebrew-date-parts">
                           <div class="field calendar-day">
                             <label id="music-search-date-to-hebrew-day-label" for="music-search-date-to-hebrew-day">יום</label>
@@ -345,24 +336,21 @@
                               <select id="music-search-date-to-hebrew-month" data-calendar-date="music-search-date-to" data-calendar-part="month"><option value="">חודש</option></select>
                             </div>
                           </div>
-                          <div class="field calendar-year">
-                            <label for="music-search-date-to-hebrew-year">שנה</label>
-                            <input type="text" id="music-search-date-to-hebrew-year" data-calendar-date="music-search-date-to" data-calendar-part="year" maxlength="12" lang="he" dir="rtl" autocomplete="off" spellcheck="false" />
-                          </div>
+                          <div class="field calendar-year"><label id="music-search-date-to-hebrew-year-label" for="music-search-date-to-hebrew-year">שנה</label><div class="select-control" id="music-search-date-to-hebrew-year-control"><select id="music-search-date-to-hebrew-year" data-calendar-date="music-search-date-to" data-calendar-part="year" data-calendar-system="hebrew"><option value="">שנה</option></select></div></div>
                         </div>
                       </fieldset>
                       <p class="calendar-date-caption" id="music-search-date-to-caption" aria-live="polite"></p>
                     </div>
                   </div>
                   <p class="calendar-error field-help input-error" id="search-calendar-error" role="alert" hidden=""></p>
-                  <p class="field-help">הטווח הזה משמש רק לחיפוש ולא משנה את הגדרות העדכון. תאריך הסיום כלול.</p>
-                  <p class="field-help">בשיר־בוט ייתכן שתידרש בחירה אם לכלול חודש חלקי ללא מידע מספיק. בשאר המקורות נדרש תאריך; ב־Google Drive נבדק תאריך עדכון הקובץ.</p>
+                  
+                  <p class="field-help">בשיר־בוט ייתכן שתידרש בחירה לגבי חודש ארכיון חלקי.</p>
                 </div>
                 <button type="submit" id="music-search-submit" class="primary-button wide">
                   <svg aria-hidden="true"><use href="#i-search"></use></svg><span>חיפוש במקורות</span>
                 </button>
               </form>
-              <p class="field-help search-scope-note">החיפוש בודק את המקורות הפעילים. היקף התוצאות תלוי במה שזמין בכל מקור.</p>
+              
               <p class="search-destination-note"><svg aria-hidden="true"><use href="#i-folder"></use></svg><span id="search-destination-text">תוצאות חיפוש לפי שם יישמרו בתיקיית ״שירים מחיפוש״, בתוך תיקיית השמירה.</span></p>
               <p class="field-help" id="music-search-status" role="status" aria-live="polite"></p>
               <button type="button" id="music-search-stop" class="text-button" data-action="stop" hidden="">עצירת החיפוש</button>
@@ -728,9 +716,7 @@
           <button hidden class="primary-button save-button" id="save-sources">
             <svg><use href="#i-check"></use></svg><span>שמירת המקורות</span>
           </button>
-          <p class="save-note" id="sources-save-note">
-            העדכון הבא יבדוק את המקורות שבחרתם.
-          </p>
+          <p class="save-note" id="sources-save-note" hidden role="alert"></p>
           <div class="note-panel">
             <svg><use href="#i-info"></use></svg>
             <p>
@@ -745,17 +731,12 @@
           aria-labelledby="settings-title"
           hidden=""
         >
-          <div class="page-heading">
-            <div>
-              <h1 id="settings-title">הגדרות</h1>
-              <p class="subheading">תצוגה, הורדות ושמירת קבצים.</p>
-            </div>
-            <span class="heading-icon"
-              ><svg><use href="#i-settings"></use></svg
-            ></span>
+          <div class="page-heading settings-heading">
+            <button id="settings-back" type="button" class="icon-button settings-back-button" hidden aria-label="חזרה להגדרות"><svg aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+            <h1 id="settings-title">הגדרות</h1>
           </div>
-
-<div id="settings-menu" class="settings-menu"><button type="button" class="settings-menu-item" data-settings-open="schedule"><span class="setting-symbol"><svg><use href="#i-refresh"></use></svg></span><span><strong>עדכון אוטומטי</strong><small>ימים, שעות ותנאי רשת</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="dates"><span class="setting-symbol"><svg><use href="#i-date"></use></svg></span><span><strong>טווח העדכון</strong><small>חדשים בלבד או תאריכים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="quotas"><span class="setting-symbol"><svg><use href="#i-down"></use></svg></span><span><strong>מכסות שימוש</strong><small>כללית והורדות בנפרד</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="filter"><span class="setting-symbol"><svg><use href="#i-search"></use></svg></span><span><strong>סינון שירים</strong><small>מילים וגודל קובץ</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="storage"><span class="setting-symbol"><svg><use href="#i-folder"></use></svg></span><span><strong>אחסון</strong><small>תיקייה וסידור קבצים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="duplicates"><span class="setting-symbol"><svg><use href="#i-check"></use></svg></span><span><strong>כפילויות</strong><small>זיהוי אוטומטי</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="appearance"><span class="setting-symbol"><svg><use href="#i-settings"></use></svg></span><span><strong>תצוגה</strong><small>ערכת צבעים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button></div><button id="settings-back" type="button" class="secondary-button settings-back-button" hidden><svg aria-hidden="true"><use href="#i-arrow"></use></svg><span>חזרה לתפריט ההגדרות</span></button><section data-settings-page="schedule" class="settings-subpage" hidden><p class="section-kicker">עדכון אוטומטי וחיבור לרשת</p>
+          <div id="settings-menu" class="settings-menu"><button type="button" class="settings-menu-item" data-settings-open="schedule"><span class="setting-symbol"><svg><use href="#i-refresh"></use></svg></span><span><strong>עדכונים ותזמון</strong><small>מועדים, תאריכים ותנאי חיבור</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="quotas"><span class="setting-symbol"><svg><use href="#i-down"></use></svg></span><span><strong>מכסות וסינון</strong><small>נפח שימוש, גודל ומילים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="storage"><span class="setting-symbol"><svg><use href="#i-folder"></use></svg></span><span><strong>אחסון ושמירה</strong><small>תיקייה וסידור קבצים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="appearance"><span class="setting-symbol"><svg><use href="#i-settings"></use></svg></span><span><strong>תצוגה</strong><small>ערכת צבעים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button></div>
+<section data-settings-page="schedule" class="settings-subpage" hidden><p class="section-kicker">עדכון אוטומטי וחיבור לרשת</p>
               <div class="settings-card">
                 <label class="setting-row"
                   ><span class="setting-symbol lavender"
@@ -864,8 +845,7 @@
                   </p>
                 </details>
               </aside>
-              </section>
-<section data-settings-page="dates" class="settings-subpage" hidden><p class="section-kicker">טווח תאריכים</p>
+              <h2 class="section-kicker">טווח העדכון</h2>
               <div class="settings-card">
                 <div class="setting-card-heading">
                   <span class="setting-symbol lavender"
@@ -876,28 +856,13 @@
                     <p>לפי התאריך שמופיע באתר או בתיקייה</p>
                   </div>
                 </div>
-                <div
-                  class="segmented"
-                  id="date-mode"
-                  role="group"
-                  aria-label="מצב טווח תאריכים"
-                >
-                  <button type="button" data-date-mode="new" aria-pressed="true" class="selected">חדש מהיום</button><button
-                    type="button"
-                    data-date-mode="recent"
-                    aria-pressed="false"
-                  >
-                    ימים אחרונים</button
-                  ><button
-                    type="button"
-                    data-date-mode="range"
-                    class="selected" aria-pressed="true"
-                  >
-                    בחירת תאריכים
-                  </button>
+                <div class="date-mode-options" id="date-mode" role="group" aria-label="בחירת טווח העדכון">
+                  <button type="button" data-date-mode="new" aria-pressed="true" class="selected">מהיום והלאה</button>
+                  <button type="button" data-date-mode="recent" aria-pressed="false">ימים קודמים והלאה</button>
+                  <button type="button" data-date-mode="range" aria-pressed="false">טווח עבר והלאה</button>
                 </div>
-                <p class="field-help" id="new-updates-help">החל מהפעלת האפשרות, שירים חדשים יתווספו בהדרגה. שיר־בוט נסרק תחילה ליצירת תמונת מצב ולאחר מכן לאיתור תוספות.</p><div id="lookback-field" class="field" hidden="">
-                  <label for="lookbackDays">כמה ימים אחורה?</label>
+                <p class="field-help" id="new-updates-help">העדכון כולל את כל השירים מיום הפעלת האפשרות ואילך, גם אם האפליקציה לא פעלה במשך כמה ימים.</p><div id="lookback-field" class="field" hidden="">
+                  <label for="lookbackDays">כמה ימים לכלול גם לפני תחילת העדכון?</label>
                   <div class="unit-input">
                     <input
                       type="number"
@@ -921,12 +886,9 @@
                   </div>
                   <div class="date-range-fields calendar-range-grid">
                     <div class="calendar-endpoint">
-                      <div class="field calendar-gregorian" id="dateFrom-gregorian" hidden="">
-                        <label for="dateFrom">מתאריך לועזי</label>
-                        <input type="date" id="dateFrom" data-setting="dateFrom" />
-                      </div>
+                      <input type="date" id="dateFrom" data-setting="dateFrom" hidden aria-hidden="true" tabindex="-1" /><fieldset class="hebrew-date-field" id="dateFrom-gregorian" hidden><legend>מתאריך</legend><div class="hebrew-date-parts"><div class="field calendar-day"><label id="dateFrom-gregorian-day-label" for="dateFrom-gregorian-day">יום</label><div class="select-control" id="dateFrom-gregorian-day-control"><select id="dateFrom-gregorian-day" data-calendar-date="dateFrom" data-calendar-part="day" data-calendar-system="gregorian"><option value="">יום</option></select></div></div><div class="field calendar-month"><label id="dateFrom-gregorian-month-label" for="dateFrom-gregorian-month">חודש</label><div class="select-control" id="dateFrom-gregorian-month-control"><select id="dateFrom-gregorian-month" data-calendar-date="dateFrom" data-calendar-part="month" data-calendar-system="gregorian"><option value="">חודש</option></select></div></div><div class="field calendar-year"><label id="dateFrom-gregorian-year-label" for="dateFrom-gregorian-year">שנה</label><div class="select-control" id="dateFrom-gregorian-year-control"><select id="dateFrom-gregorian-year" data-calendar-date="dateFrom" data-calendar-part="year" data-calendar-system="gregorian"><option value="">שנה</option></select></div></div></div></fieldset>
                       <fieldset class="hebrew-date-field" id="dateFrom-hebrew">
-                        <legend>מתאריך עברי</legend>
+                        <legend>מתאריך</legend>
                         <div class="hebrew-date-parts">
                           <div class="field calendar-day">
                             <label id="dateFrom-hebrew-day-label" for="dateFrom-hebrew-day">יום</label>
@@ -940,21 +902,15 @@
                               <select id="dateFrom-hebrew-month" data-calendar-date="dateFrom" data-calendar-part="month"><option value="">חודש</option></select>
                             </div>
                           </div>
-                          <div class="field calendar-year">
-                            <label for="dateFrom-hebrew-year">שנה</label>
-                            <input type="text" id="dateFrom-hebrew-year" data-calendar-date="dateFrom" data-calendar-part="year" maxlength="12" lang="he" dir="rtl" autocomplete="off" spellcheck="false" />
-                          </div>
+                          <div class="field calendar-year"><label id="dateFrom-hebrew-year-label" for="dateFrom-hebrew-year">שנה</label><div class="select-control" id="dateFrom-hebrew-year-control"><select id="dateFrom-hebrew-year" data-calendar-date="dateFrom" data-calendar-part="year" data-calendar-system="hebrew"><option value="">שנה</option></select></div></div>
                         </div>
                       </fieldset>
                       <p class="calendar-date-caption" id="dateFrom-caption" aria-live="polite"></p>
                     </div>
                     <div class="calendar-endpoint">
-                      <div class="field calendar-gregorian" id="dateTo-gregorian" hidden="">
-                        <label for="dateTo">עד תאריך לועזי</label>
-                        <input type="date" id="dateTo" data-setting="dateTo" />
-                      </div>
+                      <input type="date" id="dateTo" data-setting="dateTo" hidden aria-hidden="true" tabindex="-1" /><fieldset class="hebrew-date-field" id="dateTo-gregorian" hidden><legend>עד תאריך</legend><div class="hebrew-date-parts"><div class="field calendar-day"><label id="dateTo-gregorian-day-label" for="dateTo-gregorian-day">יום</label><div class="select-control" id="dateTo-gregorian-day-control"><select id="dateTo-gregorian-day" data-calendar-date="dateTo" data-calendar-part="day" data-calendar-system="gregorian"><option value="">יום</option></select></div></div><div class="field calendar-month"><label id="dateTo-gregorian-month-label" for="dateTo-gregorian-month">חודש</label><div class="select-control" id="dateTo-gregorian-month-control"><select id="dateTo-gregorian-month" data-calendar-date="dateTo" data-calendar-part="month" data-calendar-system="gregorian"><option value="">חודש</option></select></div></div><div class="field calendar-year"><label id="dateTo-gregorian-year-label" for="dateTo-gregorian-year">שנה</label><div class="select-control" id="dateTo-gregorian-year-control"><select id="dateTo-gregorian-year" data-calendar-date="dateTo" data-calendar-part="year" data-calendar-system="gregorian"><option value="">שנה</option></select></div></div></div></fieldset>
                       <fieldset class="hebrew-date-field" id="dateTo-hebrew">
-                        <legend>עד תאריך עברי</legend>
+                        <legend>עד תאריך</legend>
                         <div class="hebrew-date-parts">
                           <div class="field calendar-day">
                             <label id="dateTo-hebrew-day-label" for="dateTo-hebrew-day">יום</label>
@@ -968,38 +924,20 @@
                               <select id="dateTo-hebrew-month" data-calendar-date="dateTo" data-calendar-part="month"><option value="">חודש</option></select>
                             </div>
                           </div>
-                          <div class="field calendar-year">
-                            <label for="dateTo-hebrew-year">שנה</label>
-                            <input type="text" id="dateTo-hebrew-year" data-calendar-date="dateTo" data-calendar-part="year" maxlength="12" lang="he" dir="rtl" autocomplete="off" spellcheck="false" />
-                          </div>
+                          <div class="field calendar-year"><label id="dateTo-hebrew-year-label" for="dateTo-hebrew-year">שנה</label><div class="select-control" id="dateTo-hebrew-year-control"><select id="dateTo-hebrew-year" data-calendar-date="dateTo" data-calendar-part="year" data-calendar-system="hebrew"><option value="">שנה</option></select></div></div>
                         </div>
                       </fieldset>
                       <p class="calendar-date-caption" id="dateTo-caption" aria-live="polite"></p>
                     </div>
                   </div>
                   <p class="calendar-error field-help input-error" id="settings-calendar-error" role="alert" hidden=""></p>
-                  <p class="field-help">אפשר לבחור טווח לפי הלוח העברי או הלועזי. מעבר בין הלוחות שומר על אותם תאריכים. תאריך הסיום כלול.</p>
+                  <p class="field-help">הטווח שבחרתם מתווסף לעדכונים מיום הפעלת ההגדרה והלאה. העדכון העתידי אינו מוגבל בתאריך סיום.</p>
                 </div>
-                <div class="setting-divider"></div>
-                <label class="setting-row"
-                  ><span class="setting-text"
-                    ><strong>פריטים ללא תאריך ממקורות אחרים</strong
-                    ><small>ייתכן שהם לא שייכים לטווח שבחרתם. שירי שיר־בוט נכללים לפי חודש הארכיון, ללא צורך בהפעלת אפשרות זו.</small></span
-                  ><span class="switch"
-                    ><input
-                      type="checkbox"
-                      id="includeUndated"
-                      data-setting="includeUndated" /><span></span></span
-                ></label>
-                <p class="field-help">
-                  לא בכל מקור יש ארכיון מלא, ולכן לא תמיד יופיעו כל השירים
-                  מהתקופה שבחרתם. ב־Drive הסינון נעשה לפי תאריך השינוי של הקובץ.
-                  במיוזיק שמיל הסינון נעשה לפי תאריך ההעלאה שמציג האתר.
-                  בשיר־בוט נבקש אישור רק כשנבחר טווח חלקי ללא מידע מקומי מספק.
-                </p>
+                <input type="checkbox" id="includeUndated" data-setting="includeUndated" hidden aria-hidden="true" />
+                <p class="field-help">שיר־בוט משתמש בחודשי הארכיון ובזיהוי שירים חדשים. בעת בחירת טווח עבר חלקי ייתכן שתידרש בחירה לגבי החודש החלקי.</p>
               </div>
               </section>
-<section data-settings-page="quotas" class="settings-subpage" hidden><p class="section-kicker">מכסות עדכון</p>
+<section data-settings-page="quotas" class="settings-subpage" hidden>
               <div class="settings-card">
                 <div class="setting-card-heading">
                   <span class="setting-symbol teal"
@@ -1071,8 +1009,7 @@
               <div class="settings-card general-quota-card"><h2>מכסת שימוש כללית</h2><p class="field-help">כוללת סריקה, חיפוש, השמעה והורדות. פועלת בנפרד ממכסת ההורדות.</p>
               <div class="field"><label for="generalQuotaMode" id="generalQuotaMode-label">הגבלת שימוש חודשית</label><div class="select-wrap" id="generalQuotaMode-control"><select id="generalQuotaMode" data-setting="generalQuotaMode"><option value="none">ללא הגבלה</option><option value="monthly">מכסה חודשית</option></select><svg><use href="#i-arrow"></use></svg></div></div>
               <div id="general-monthly-fields"><div class="field"><label for="generalMonthlyLimitMb">מכסה חודשית מותאמת אישית (GB)</label><div class="unit-input"><input id="generalMonthlyLimitMb" data-setting="generalMonthlyLimitMb" type="number" min="0.0009765625" max="1000" step="any" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">GB</span></div></div><p class="field-help">הקלידו את נפח הגלישה הכולל הרצוי בחודש.</p><div class="field"><label for="generalQuotaResetDay">יום חידוש בחודש הלועזי</label><input id="generalQuotaResetDay" data-setting="generalQuotaResetDay" type="number" min="1" max="31" step="1" inputmode="numeric" dir="ltr"></div><p class="field-help">המכסה מתחדשת בחצות ביום שנבחר, או ביום האחרון בחודש קצר.</p></div><p class="field-help" id="general-usage-caption"></p></div>
-              </section>
-<section data-settings-page="filter" class="settings-subpage" hidden><p class="section-kicker">מילים לסינון</p>
+              <h2 class="section-kicker">סינון שירים</h2>
               <div class="settings-card"><h2>סינון לפי נפח קובץ</h2><div class="field"><label for="maxFileMb">גודל מרבי להורדה</label><div class="unit-input"><input id="maxFileMb" data-setting="maxFileMb" type="number" min="0" max="1024" step="1" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">MB</span></div></div><p class="field-help">0 = ללא מגבלת גודל. חל על כל ההורדות, כולל בחירה ידנית. קבצים שדולגו מופיעים ביומן הסינון.</p></div><section class="settings-card excluded-words-card" aria-labelledby="excluded-words-title">
                 <h2 id="excluded-words-title">אילו מילים לא לכלול בעדכון?</h2>
                 <p class="field-help">שירים עם המילים האלה בשמם לא ייכללו בעדכון אוטומטי או ב״עדכון עכשיו״. בחיפוש אפשר לבחור בהם ידנית.</p>
@@ -1089,7 +1026,7 @@
                 <p class="field-help" id="excluded-words-empty">לא הוגדרו מילים לסינון.</p>
                 <p class="field-help" id="excluded-word-count">עד 100 מילים או ביטויים.</p>
               </section></section>
-<section data-settings-page="storage" class="settings-subpage" hidden><p class="section-kicker">שמירה וסידור</p>
+<section data-settings-page="storage" class="settings-subpage" hidden>
               <div class="settings-card">
                 <button
                   class="setting-row clickable-row"
@@ -1186,21 +1123,8 @@
                 </div>
               </div>
               </section>
-<section data-settings-page="duplicates" class="settings-subpage" hidden><p class="section-kicker">מניעת הורדות כפולות</p>
-              <div class="settings-card duplicate-settings">
-                <div class="field"><h2>בדיקת כפילויות אוטומטית</h2><p class="field-help">האפליקציה משלבת התאמת שם ואמן, היסטוריית הורדות ובדיקת תוכן שמע. התאמות לא ודאיות אינן נחסמות רק לפי השם.</p>
-                  <p class="field-help">
-                    כשאין התאמה ברורה, ייתכן שצריך להוריד את הקובץ לצורך הבדיקה.
-                    אם נמצאה כפילות, לא נשמר עותק נוסף.
-                  </p>
-                  <p class="field-help">
-                    הבדיקה כוללת גם שירים שהורדו בהצלחה בעבר, גם אם הקובץ נמחק,
-                    הועבר או הוחלף. איפוס הרשימה בספרייה לא מוחק את היסטוריית ההורדות.
-                  </p>
-                </div>
-              </div></section>
 <section data-settings-page="appearance" class="settings-subpage" hidden>          <section class="appearance-section" aria-labelledby="appearance-title">
-            <h2 class="section-kicker" id="appearance-title">מראה האפליקציה</h2>
+            <h2 class="section-kicker" id="appearance-title">ערכת צבעים</h2>
             <div class="settings-card theme-card">
                 <div class="field">
                   <label for="theme" id="theme-label">תצוגה</label>
@@ -1212,9 +1136,7 @@
                     </select>
                     <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
                   </div>
-                  <p class="field-help">
-                    התצוגה משתנה ונשמרת אוטומטית.
-                  </p>
+                  
                 </div>
             </div>
           </section>
@@ -1223,13 +1145,11 @@
           <button hidden class="primary-button save-button" id="save-settings">
             <svg><use href="#i-check"></use></svg><span>שמירת ההגדרות</span>
           </button>
-          <p class="save-note" id="settings-save-note">
-            העדכון הבא יפעל לפי ההגדרות שנשמרו.
-          </p>
+          <p class="save-note" id="settings-save-note" hidden role="alert"></p>
           <footer class="app-footer">
             <img class="app-logo" src="brand-logo.png" alt="" aria-hidden="true" width="42" height="42" />
             <span class="footer-wordmark" dir="rtl"><span class="brand-hebrew">מעדכן</span><bdi class="brand-latin" dir="ltr">music</bdi></span>
-            <span class="app-version">גרסה 1.0.15</span>
+            <span class="app-version">גרסה 1.0.16</span>
           </footer>
         </section>
       </main>
