@@ -584,10 +584,10 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
   assert.match(html, /class="brand-latin" dir="ltr">music<\/bdi>/);
   const resources = path.join(assets, "../res");
   const { createHash } = require("node:crypto");
-  // File digests include the release metadata. verify-brand-assets.py also checks approved pixels.
+  // File digests pin the exact original PNGs. verify-brand-assets.py checks all eight source files and packaged pixels.
   for (const [filename, expected] of [
-    [path.join(assets, "brand-logo.png"), "be19d583dea8b54ce90c4db8f4bae31f540134e9f3af7508b478860ea7ac6a03"],
-    [path.join(resources, "drawable-nodpi/brand_icon.png"), "d01ba466a1f22e92c9625876cfe799893516dbf493dcbeaa908ab6c6bfe629bf"]
+    [path.join(assets, "brand-logo.png"), "3befa213c1540f7c046b43c21de5224cb1d0dbe8e6ff3d824951ceaeba5db75a"],
+    [path.join(resources, "drawable-nodpi/brand_icon.png"), "ce84ca33d2463732b48a56e51d494824cafdbfbc8dfa1c8a50b71f7f2e0aa2a7"]
   ]) {
     assert.equal(createHash("sha256").update(fs.readFileSync(filename)).digest("hex"), expected);
   }
