@@ -219,26 +219,17 @@
                 </p>
               </article>
               <div class="stat-grid">
-                <article class="stat-card quota-stat">
-                  <div class="stat-heading">
-                    <span id="quota-period-label">נפח העדכון היום</span
-                    ><svg><use href="#i-down"></use></svg>
-                  </div>
-                  <div class="stat-value" dir="ltr">
-                    <span id="today-amount">0</span
-                    ><span id="today-unit">MB</span>
-                  </div>
-                  <div class="quota-track"><div id="quota-fill"></div></div>
-                  <p id="quota-caption">מתוך 500 MB ביום</p>
-                  <div id="monthly-usage" class="monthly-usage" hidden=""><div class="monthly-usage-heading"><strong>מכסה חודשית</strong><span id="monthly-usage-caption"></span></div><div class="quota-track"><div id="monthly-quota-fill"></div></div></div>
+                <article class="stat-card quota-stat usage-card">
+                  <div class="stat-heading"><span>נפח הורדות</span><svg><use href="#i-down"></use></svg></div>
+                  <div class="stat-metric"><span>היום</span><div class="stat-value" dir="ltr"><span id="today-amount">0</span><span id="today-unit">MB</span></div></div>
+                  <div id="daily-quota-warning" class="quota-warning" hidden><div class="quota-track"><div id="quota-fill"></div></div><p id="quota-caption"></p></div>
+                  <div class="stat-metric"><span>החודש</span><div class="stat-value" dir="ltr"><span id="month-amount">0</span><span id="month-unit">MB</span></div></div>
+                  <div id="monthly-usage" class="quota-warning" hidden><div class="quota-track"><div id="monthly-quota-fill"></div></div><p id="monthly-usage-caption"></p></div>
                 </article>
-                <article class="stat-card library-stat">
-                  <div class="stat-heading">
-                    <span>בספרייה</span><svg><use href="#i-music"></use></svg>
-                  </div>
-                  <div class="stat-value">
-                    <span id="downloaded-count">0</span><span>שירים</span>
-                  </div>
+                <article class="stat-card library-stat usage-card">
+                  <div class="stat-heading"><span>שירים</span><svg><use href="#i-music"></use></svg></div>
+                  <div class="stat-metric"><span>בספרייה</span><div class="stat-value"><span id="downloaded-count">0</span><span>שירים</span></div></div>
+                  <div class="stat-metric"><span>הורדו החודש</span><div class="stat-value"><span id="downloaded-month-count">0</span><span>שירים</span></div></div>
                 </article>
               </div>
               <button
@@ -270,8 +261,8 @@
                 <button type="button" id="catalog-filter-downloaded" class="filter-chip" data-filter="downloaded" aria-pressed="false">כבר הורדו</button>
               </div>
               <p class="field-help" id="catalog-list-note" role="status" hidden=""></p>
-              <div id="catalog-list" class="song-list" aria-live="polite"></div>
-              <button type="button" class="load-more secondary-button" id="catalog-more" hidden="">עוד שירים</button>
+              <div class="catalog-scroll list-scroll"><div id="catalog-list" class="song-list" aria-live="polite"></div>
+              <button type="button" class="load-more secondary-button" id="catalog-more" hidden="">עוד שירים</button></div>
             </div>
           </div>
         </section>
@@ -380,7 +371,7 @@
                 <div id="music-search-sources"></div>
               </details>
             </div>
-            <div class="music-search-results">
+            <div class="music-search-results settings-card">
               <div class="section-heading"><h2>תוצאות החיפוש</h2><span class="counter-pill" id="music-search-count">0 שירים</span></div>
               <p class="field-help" id="music-search-summary"></p>
               <div class="catalog-selection-tools" id="search-selection-tools" hidden="">
@@ -398,8 +389,8 @@
                   <p class="field-help" id="search-selection-help"></p>
                 </div>
               </div>
-              <div id="music-search-list" class="song-list" aria-live="polite"></div>
-              <button type="button" class="load-more secondary-button" id="music-search-more" hidden="">עוד תוצאות</button>
+              <div class="search-results-scroll list-scroll"><div id="music-search-list" class="song-list" aria-live="polite"></div>
+              <button type="button" class="load-more secondary-button" id="music-search-more" hidden="">עוד תוצאות</button></div>
             </div>
           </div>
         </section>
@@ -543,6 +534,15 @@
                   התאריכים ולמגבלת הנפח. בבחירה ידנית יורדים רק השירים שסומנו.
                 </p>
               </div>
+              <section class="source-download-preferences">
+                <h2>בחירת גרסה של אותו שיר</h2>
+                <label class="setting-row"><span class="setting-text"><strong>להעדיף קובץ קטן יותר</strong><small>כשנמצאות כמה גרסאות של אותו שיר ונפחן ידוע, תועדף הגרסה הקטנה. אין זו מגבלת גודל להורדה.</small></span><span class="switch"><input type="checkbox" id="preferSmaller" data-setting="preferSmaller"><span></span></span></label>
+                <div class="field" id="duplicate-priority-field"><label for="duplicatePriority" id="duplicatePriority-label">אם הגרסה הקטנה אינה זו ששמה בעברית</label><div class="select-wrap" id="duplicatePriority-control"><select id="duplicatePriority" data-setting="duplicatePriority"><option value="hebrew">להעדיף שם בעברית</option><option value="size">להעדיף קובץ קטן יותר</option></select><svg><use href="#i-arrow"></use></svg></div></div>
+              </section>
+              <section class="source-download-preferences">
+                <h2>סדר ההורדות לפי נפח</h2>
+                <div class="field"><label for="deferFileMb">לדחות לסוף התור קבצים הגדולים מ־</label><div class="unit-input"><input id="deferFileMb" data-setting="deferFileMb" type="number" min="0" max="1024" step="1" inputmode="numeric" dir="ltr"><span class="quota-unit" dir="ltr">MB</span></div></div><p class="field-help">קבצים גדולים מהנפח שנבחר יחכו לסוף התור, ולא ייחסמו. הזינו 0 כדי לבטל את הדחייה. קבצים שנפחם אינו ידוע לא יידחו מראש.</p>
+              </section>
             </div>
           </details>
 
@@ -724,7 +724,7 @@
               </div>
             </div>
           </div>
-          <div class="settings-card"><h2>העדפת גרסה ותור ההורדות</h2><label class="setting-row"><span class="setting-text"><strong>העדפת קבצים קטנים</strong><small>כאשר זוהו כמה גרסאות של אותו שיר</small></span><span class="switch"><input type="checkbox" id="preferSmaller" data-setting="preferSmaller"><span></span></span></label><div class="field"><label for="duplicatePriority" id="duplicatePriority-label">כאשר ההעדפות מתנגשות</label><div class="select-wrap" id="duplicatePriority-control"><select id="duplicatePriority" data-setting="duplicatePriority"><option value="hebrew">קודם שם בעברית</option><option value="size">קודם הקובץ הקטן</option></select><svg><use href="#i-arrow"></use></svg></div></div><div class="field"><label for="deferFileMb">העברת קבצים גדולים לסוף התור</label><div class="unit-input"><input id="deferFileMb" data-setting="deferFileMb" type="number" min="0" max="1024" step="1" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">MB</span></div></div><p class="field-help">0 = ללא דחייה. שיר מעל הסף יעבור לסוף התור ולא ייחסם.</p></div><button hidden class="primary-button save-button" id="save-sources">
+          <button hidden class="primary-button save-button" id="save-sources">
             <svg><use href="#i-check"></use></svg><span>שמירת המקורות</span>
           </button>
           <p class="save-note" id="sources-save-note">
@@ -754,7 +754,7 @@
             ></span>
           </div>
 
-<div id="settings-menu" class="settings-menu"><button type="button" class="settings-menu-item" data-settings-open="schedule"><span class="setting-symbol"><svg><use href="#i-refresh"></use></svg></span><span><strong>עדכון אוטומטי</strong><small>ימים, שעות ותנאי רשת</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="dates"><span class="setting-symbol"><svg><use href="#i-date"></use></svg></span><span><strong>טווח העדכון</strong><small>חדשים בלבד או תאריכים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="quotas"><span class="setting-symbol"><svg><use href="#i-down"></use></svg></span><span><strong>מכסות שימוש</strong><small>כללית והורדות בנפרד</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="filter"><span class="setting-symbol"><svg><use href="#i-search"></use></svg></span><span><strong>סינון שירים</strong><small>מילים וגודל קובץ</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="storage"><span class="setting-symbol"><svg><use href="#i-folder"></use></svg></span><span><strong>אחסון</strong><small>תיקייה וסידור קבצים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="duplicates"><span class="setting-symbol"><svg><use href="#i-check"></use></svg></span><span><strong>כפילויות</strong><small>זיהוי אוטומטי</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="appearance"><span class="setting-symbol"><svg><use href="#i-settings"></use></svg></span><span><strong>תצוגה</strong><small>ערכת צבעים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button></div><button id="settings-back" type="button" class="text-button" hidden>חזרה להגדרות</button><section data-settings-page="schedule" class="settings-subpage" hidden><p class="section-kicker">עדכון אוטומטי וחיבור לרשת</p>
+<div id="settings-menu" class="settings-menu"><button type="button" class="settings-menu-item" data-settings-open="schedule"><span class="setting-symbol"><svg><use href="#i-refresh"></use></svg></span><span><strong>עדכון אוטומטי</strong><small>ימים, שעות ותנאי רשת</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="dates"><span class="setting-symbol"><svg><use href="#i-date"></use></svg></span><span><strong>טווח העדכון</strong><small>חדשים בלבד או תאריכים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="quotas"><span class="setting-symbol"><svg><use href="#i-down"></use></svg></span><span><strong>מכסות שימוש</strong><small>כללית והורדות בנפרד</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="filter"><span class="setting-symbol"><svg><use href="#i-search"></use></svg></span><span><strong>סינון שירים</strong><small>מילים וגודל קובץ</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="storage"><span class="setting-symbol"><svg><use href="#i-folder"></use></svg></span><span><strong>אחסון</strong><small>תיקייה וסידור קבצים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="duplicates"><span class="setting-symbol"><svg><use href="#i-check"></use></svg></span><span><strong>כפילויות</strong><small>זיהוי אוטומטי</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="appearance"><span class="setting-symbol"><svg><use href="#i-settings"></use></svg></span><span><strong>תצוגה</strong><small>ערכת צבעים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button></div><button id="settings-back" type="button" class="secondary-button settings-back-button" hidden><svg aria-hidden="true"><use href="#i-arrow"></use></svg><span>חזרה לתפריט ההגדרות</span></button><section data-settings-page="schedule" class="settings-subpage" hidden><p class="section-kicker">עדכון אוטומטי וחיבור לרשת</p>
               <div class="settings-card">
                 <label class="setting-row"
                   ><span class="setting-symbol lavender"
@@ -1020,7 +1020,7 @@
                     <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
                   </div>
                 </div>
-                <div class="quota-limits" id="quota-limits"><section id="daily-quota-fields" class="quota-limit-panel" aria-labelledby="daily-quota-title"><h3 id="daily-quota-title">מכסה יומית</h3><p class="field-help">הנפח המרבי בכל יום.</p>
+                <div class="quota-limits" id="quota-limits"><section id="daily-quota-fields" class="quota-limit-panel" aria-labelledby="daily-quota-title"><h3 id="daily-quota-title">מכסה יומית</h3><p class="field-help">בחרו אחת מהמכסות המוכנות, או הקלידו מכסה אחרת בשדה שמתחת לכפתורים.</p>
                 <div
                   class="quota-options"
                   role="group"
@@ -1028,11 +1028,11 @@
                 >
                   <button type="button" data-quota="100">100 MB</button
                   ><button type="button" data-quota="500">500 MB</button
-                  ><button type="button" data-quota="1024">1024 MB</button
-                  ><button type="button" data-quota="2048">2048 MB</button>
+                  ><button type="button" data-quota="1024">1 GB</button
+                  ><button type="button" data-quota="2048">2 GB</button>
                 </div>
                 <div class="field">
-                  <label for="dailyLimitMb">נפח ליום</label>
+                  <label for="dailyLimitMb">מכסה יומית מותאמת אישית (MB)</label>
                   <div class="unit-input quota-unit-input">
                     <input
                       type="number"
@@ -1050,8 +1050,8 @@
                 </section>
                   <section class="quota-limit-panel" id="monthly-quota-fields" hidden="" aria-labelledby="monthly-quota-title">
                     <h3 id="monthly-quota-title">מכסה חודשית</h3>
-                    <p class="field-help">הנפח המרבי בכל מחזור של חבילת הגלישה.</p>
-                    <div class="field"><label for="monthlyLimitMb">נפח לחודש</label>
+                    <p class="field-help">הקלידו את נפח ההורדות הרצוי בכל מחזור חודשי.</p>
+                    <div class="field"><label for="monthlyLimitMb">מכסה חודשית מותאמת אישית (GB)</label>
                       <div class="unit-input quota-unit-input">
                         <input type="number" id="monthlyLimitMb" data-setting="monthlyLimitMb" min="0.0009765625" max="1000" step="any" inputmode="decimal" dir="ltr" />
                         <span class="quota-unit" dir="rtl"><bdi dir="ltr">GB</bdi> <bdi dir="rtl">לחודש</bdi></span>
@@ -1067,7 +1067,9 @@
                 <p id="quota-combined-help" class="field-help quota-combined-help" hidden="">שתי המכסות פועלות במקביל: העדכון ייעצר ברגע שאחת מהן תתמלא.</p>
                 <p class="field-help">הספירה כוללת את הנתונים שהתקבלו בהורדות, גם חלקיות או כפולות שנבדקו. אינה כוללת סריקה או השמעה.</p>
               </div>
-              <div class="settings-card"><h2>מכסת שימוש כללית</h2><p class="field-help">כל התעבורה של האפליקציה: סריקה, חיפוש, השמעה והורדות. הורדה חייבת לעמוד בשתי המכסות הפעילות.</p><div class="field"><label for="generalQuotaMode" id="generalQuotaMode-label">תקופת המכסה</label><div class="select-wrap" id="generalQuotaMode-control"><select id="generalQuotaMode" data-setting="generalQuotaMode"><option value="none">ללא הגבלה</option><option value="daily">יומית</option><option value="monthly">חודשית</option><option value="both">יומית וחודשית</option></select><svg><use href="#i-arrow"></use></svg></div></div><div id="general-daily-fields"><div class="field"><label for="generalDailyLimitMb">נפח ליום</label><div class="unit-input"><input id="generalDailyLimitMb" data-setting="generalDailyLimitMb" type="number" min="1" max="1024000" step="1" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">MB</span></div></div></div><div id="general-monthly-fields"><div class="field"><label for="generalMonthlyLimitMb">נפח לחודש</label><div class="unit-input"><input id="generalMonthlyLimitMb" data-setting="generalMonthlyLimitMb" type="number" min="0.0009765625" max="1000" step="any" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">GB</span></div></div><div class="field"><label for="generalQuotaResetDay">יום חידוש בחודש הלועזי</label><div class="unit-input"><input id="generalQuotaResetDay" data-setting="generalQuotaResetDay" type="number" min="1" max="31" step="1" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr"></span></div></div></div><p class="field-help" id="general-usage-caption"></p></div>
+              <div class="settings-card general-quota-card"><h2>מכסת שימוש כללית</h2><p class="field-help">כוללת סריקה, חיפוש, השמעה והורדות. פועלת בנפרד ממכסת ההורדות.</p>
+              <div class="field"><label for="generalQuotaMode" id="generalQuotaMode-label">הגבלת שימוש חודשית</label><div class="select-wrap" id="generalQuotaMode-control"><select id="generalQuotaMode" data-setting="generalQuotaMode"><option value="none">ללא הגבלה</option><option value="monthly">מכסה חודשית</option></select><svg><use href="#i-arrow"></use></svg></div></div>
+              <div id="general-monthly-fields"><div class="field"><label for="generalMonthlyLimitMb">מכסה חודשית מותאמת אישית (GB)</label><div class="unit-input"><input id="generalMonthlyLimitMb" data-setting="generalMonthlyLimitMb" type="number" min="0.0009765625" max="1000" step="any" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">GB</span></div></div><p class="field-help">הקלידו את נפח הגלישה הכולל הרצוי בחודש.</p><div class="field"><label for="generalQuotaResetDay">יום חידוש בחודש הלועזי</label><input id="generalQuotaResetDay" data-setting="generalQuotaResetDay" type="number" min="1" max="31" step="1" inputmode="numeric" dir="ltr"></div><p class="field-help">המכסה מתחדשת בחצות ביום שנבחר, או ביום האחרון בחודש קצר.</p></div><p class="field-help" id="general-usage-caption"></p></div>
               </section>
 <section data-settings-page="filter" class="settings-subpage" hidden><p class="section-kicker">מילים לסינון</p>
               <div class="settings-card"><h2>סינון לפי נפח קובץ</h2><div class="field"><label for="maxFileMb">גודל מרבי להורדה</label><div class="unit-input"><input id="maxFileMb" data-setting="maxFileMb" type="number" min="0" max="1024" step="1" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">MB</span></div></div><p class="field-help">0 = ללא מגבלת גודל. חל על כל ההורדות, כולל בחירה ידנית. קבצים שדולגו מופיעים ביומן הסינון.</p></div><section class="settings-card excluded-words-card" aria-labelledby="excluded-words-title">
@@ -1226,7 +1228,7 @@
           <footer class="app-footer">
             <img class="app-logo" src="brand-logo.png" alt="" aria-hidden="true" width="42" height="42" />
             <span class="footer-wordmark" dir="rtl"><span class="brand-hebrew">מעדכן</span><bdi class="brand-latin" dir="ltr">music</bdi></span>
-            <span class="app-version">גרסה 1.0.14</span>
+            <span class="app-version">גרסה 1.0.15</span>
           </footer>
         </section>
       </main>
