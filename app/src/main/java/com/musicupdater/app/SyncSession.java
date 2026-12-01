@@ -183,6 +183,7 @@ public final class SyncSession {
                     if ("ok".equals(status) || "partial".equals(status)) usable++;
                     if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                 }
+                resolveSizes(search.songs, false, "searching");
                 synchronized (store) { check(); store.mergeSearchResults(songId, search.songs, search.statuses); }
                 if (store.remainingGeneralBytes(settings) <= 0) {
                     state("quota", "מכסת השימוש הכללית נוצלה בזמן החיפוש. התוצאות שכבר נמצאו נשמרו, ואפשר להמשיך כשהמכסה תתחדש או להגדיל אותה בהגדרות", 0, false);
@@ -228,6 +229,7 @@ public final class SyncSession {
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + FRESH_CHECK_INTERVAL_MS;
                 if ("refresh".equals(mode)) {
                     if (!settings.treeUri.isEmpty()) precheckDuplicates(storage);
+                    resolveSizes(store.candidates(settings, ""), true, "catalog");
                     int matching = store.catalogSummary(settings).optInt("matchingCount");
                     state(sourceErrors > 0 ? "partial" : "done", "הרשימה עודכנה: " + matching + " שירים לפי ההגדרות שבחרת"
                             + (sourceErrors > 0 ? ". חלק מהמקורות לא נבדקו במלואם. פרטים במסך המקורות" : ""), 100, false);
@@ -241,10 +243,13 @@ public final class SyncSession {
             if (index.incomplete) throw new java.io.IOException("יש יותר מדי קבצים בתיקייה לסריקה אחת. כדאי לבחור תיקייה קטנה יותר");
             if (index.failed > 0) store.state("indexWarning", "לא היה אפשר לבדוק " + index.failed + " קבצים קיימים");
             else store.state("indexWarning", "");
+            if (selectedIds.isEmpty() && journalSong == null) {
+                precheckDuplicates(storage);
+                resolveSizes(store.candidates(settings, ""), true, "catalog");
+            }
             if (("auto".equals(mode) || "sync".equals(mode)) && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0)) {
                 check(); store.recordFilteredSkips(settings, origin); check();
             }
-            if (selectedIds.isEmpty() && journalSong == null) precheckDuplicates(storage);
             List<Song> queue = journalSong != null ? Collections.singletonList(journalSong)
                     : selectedIds.isEmpty() ? store.candidates(settings, songId)
                     : acceptedSelection.isEmpty() ? Collections.emptyList() : selectionCandidates(acceptedSelection);
@@ -269,6 +274,11 @@ public final class SyncSession {
                         store.mergeIncremental(recent.songs, recent.botArchiveSnapshots, (settings.newOnly() || settings.continuousUpdates) ? settings.newSince : 0);
                         store.state("sources", recent.statuses.toString());
                         SourceRepository.commitCheckpoints(ctx, recent);
+                    }
+                    precheckDuplicates(storage);
+                    resolveSizes(store.candidates(settings, ""), true, "catalog");
+                    synchronized (store) {
+                        check();
                         if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                         updates.refresh(store.candidates(settings, ""));
                     }
@@ -353,7 +363,7 @@ public final class SyncSession {
                     ? "לא נמצאו שירים חדשים לפי ההגדרות שבחרת. אפשר לבדוק את הטווח או את המקורות"
                     : "לא נשארו שירים זמינים להורדה מתוך הבחירה שלך";
             if (("auto".equals(mode) || "sync".equals(mode)) && store.catalogSummary(settings).optInt("wordFilteredCount") > 0)
-                summary += ". שירים עם מילים מהרשימה שלך סוננו מהעדכון. הפרטים ביומן הפעילות";
+                summary += ". שירים סוננו לפי המילים או מגבלת הגודל שהוגדרו. הפרטים ביומן הפעילות";
             if (sourceErrors > 0) summary += ". חלק מהמקורות לא נבדקו במלואם. פרטים במסך המקורות";
             state(quota ? "quota" : errors > 0 || sourceErrors > 0 ? "partial" : "done", summary, 100, false);
             completed = true; return Outcome.SUCCESS;
@@ -435,6 +445,31 @@ public final class SyncSession {
     private static final class TransferResult {
         final boolean saved; final String uri;
         TransferResult(boolean saved, String uri) { this.saved = saved; this.uri = uri; }
+    }
+    /** Sizes from provider metadata are preferred, then the cached exact
+     * identity, then a header-only network probe. No audio bytes are consumed.
+     * Unavailable lengths remain unknown, not zero-byte estimates.
+     */
+    private void resolveSizes(List<Song> songs, boolean catalog, String phase) throws Exception {
+        int total = 0, checked = 0;
+        for (Song song : songs) if (song.size <= 0 && !song.url.isEmpty()) total++;
+        if (total == 0) return;
+        for (Song song : songs) {
+            if (song.size > 0 || song.url.isEmpty()) continue;
+            check();
+            if (store.remainingGeneralBytes(settings) <= 0) break;
+            Song cached = store.song(song.id);
+            if (cached != null && cached.size > 0 && cached.url.equals(song.url) && cached.revision.equals(song.revision))
+                song.size = cached.size;
+            else {
+                if (checked == 0 || checked % 10 == 0)
+                    state(phase, "בודק נפחי קבצים: " + checked + " / " + total, checked * 100 / total, true);
+                try { song.size = NetClient.probeAudioSize(song.url, this::cancelled); }
+                catch (java.io.IOException unavailable) { check(); }
+            }
+            check(); checked++;
+            if (song.size > 0) store.recordProbedSize(song);
+        }
     }
     // Cheap local metadata/history preflight. Acoustic matching still follows download.
     private void precheckDuplicates(Storage storage) throws Exception {

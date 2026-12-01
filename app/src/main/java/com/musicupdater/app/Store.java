@@ -470,6 +470,19 @@ public final class Store extends SQLiteOpenHelper {
             return c.moveToFirst() ? Song.fromJson(new JSONObject(c.getString(0))) : null;
         } catch (Exception e) { return null; }
     }
+    /** Apply a header-derived length only to the exact unchanged catalog identity.
+     * Do not reactivate rows or touch completed history, local files or status.
+     */
+    public synchronized void recordProbedSize(Song probed) {
+        if (probed == null || probed.size <= 0) return;
+        Song current = song(probed.id);
+        if (current == null || current.size > 0 || !current.url.equals(probed.url)
+                || !current.revision.equals(probed.revision)) return;
+        current.size = probed.size;
+        ContentValues values = new ContentValues(); values.put("json", current.toJson().toString());
+        if (getWritableDatabase().update("songs", values, "id=?", new String[]{current.id}) > 0) songsChanged();
+    }
+
     public synchronized String uriForSong(String id) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT local_uri FROM songs WHERE id=?", new String[]{id})) { return c.moveToFirst() ? c.getString(0) : ""; }
     }
@@ -727,7 +740,7 @@ public final class Store extends SQLiteOpenHelper {
                     ContentValues event = new ContentValues(); event.put("song_json", song.toJson().toString()); event.put("song_id", song.id);
                     event.put("created_at", System.currentTimeMillis()); event.put("word", word); event.put("normalized_word", size ? word : TitleFilter.normalize(word));
                     event.put("filter_kind", size ? "size" : "word"); event.put("reason", reason); event.put("origin", origin); event.put("resolution", "blocked"); event.put("retry_uri", "");
-                    event.put("search_text", SongSearch.normalize(song.title + " " + song.artist + " " + song.album + " " + word));
+                    event.put("search_text", SongSearch.normalize(song.title + " " + song.artist + " " + song.album + " " + word + (size ? " גודל נפח" : "")));
                     if (db.insertWithOnConflict("filtered_events", null, event, SQLiteDatabase.CONFLICT_IGNORE) != -1) recorded++;
                 }
             }
