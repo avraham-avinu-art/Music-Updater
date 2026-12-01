@@ -221,7 +221,7 @@ public final class MainActivity extends Activity {
                     .put("selectionCompletedIds", selectionCompletedIds(store, "selectedDownloads"))
                     .put("searchCompletedIds", selectionCompletedIds(store, "searchSelectedDownloads"))
                     .put("selectionLimit", DownloadSelection.MAX_IDS)
-                    .put("sources", store.sourceStates(settings)).put("version", "1.0.14");
+                    .put("sources", store.sourceStates(settings)).put("version", "1.0.15");
         } catch (Exception ignored) { }
         return out;
     }

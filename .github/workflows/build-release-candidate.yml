@@ -34,7 +34,7 @@ jobs:
           sha256sum candidate/Music-Updater-unsigned.apk > candidate/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: Music-Updater-1.0.14-unsigned-candidate
+          name: Music-Updater-1.0.15-unsigned-candidate
           path: candidate/
           retention-days: 3
           if-no-files-found: error

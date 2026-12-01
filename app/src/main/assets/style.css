@@ -4275,3 +4275,78 @@ html[data-theme="light"] .brand-latin { color: var(--wordmark-violet); }
 .settings-subpage{max-width:700px;margin-inline:auto;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)} .settings-subpage .settings-card{margin:0;width:100%;box-sizing:border-box}
 .weekday-picker{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:7px 0}.weekday-picker button{min-height:42px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font-weight:700}.weekday-picker button.selected{background:#5b44b8;color:white;border-color:#5b44b8}
 .pending-volume{display:block;white-space:normal}.song-size{white-space:nowrap}.preview-action{flex-shrink:0;margin-inline:2px!important}.search-row .song-action{width:36px;min-width:36px;height:36px}
+
+/* 1.0.15 — Hebrew handwriting and matching wide panels. */
+@font-face {
+  font-family: "Gveret Levin";
+  src: url("fonts/GveretLevin-Regular.ttf") format("truetype");
+  font-style: normal; font-weight: 400; font-display: swap;
+}
+.brand-word .brand-hebrew,.footer-wordmark .brand-hebrew,.brand-inline .brand-hebrew {
+  font-family: "Gveret Levin","Varela Round",Arial,sans-serif;
+  font-weight: 400; font-style: normal; letter-spacing: -.03em; transform: none; line-height: 1.08;
+}
+.brand-word .brand-hebrew { font-size: clamp(25px,7.2vw,37px); }
+.footer-wordmark .brand-hebrew { font-size: 32px; }
+.brand-inline .brand-hebrew { font-size: 1.45em; }
+.brand-word .brand-latin { font-size: clamp(25px,7.2vw,37px); }
+.stat-grid { align-items: stretch; }
+.usage-card { display: flex; flex-direction: column; min-width: 0; padding: 12px; gap: 0; }
+.usage-card .stat-heading { min-height: 24px; margin-bottom: 8px; }
+.usage-card .stat-metric { min-height: 57px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 5px 0; }
+.usage-card .stat-metric + .stat-metric, .usage-card .quota-warning + .stat-metric { border-top: 1px solid var(--card-border); }
+.usage-card .stat-metric > span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.usage-card .stat-value { margin: 0; min-height: 29px; font-size: clamp(19px,5vw,27px); line-height: 1.2; justify-content: flex-start; gap: 3px; }
+.usage-card .stat-value[dir="ltr"] { justify-content: flex-end; }
+.usage-card .stat-value > span + span { font-size: 12px; }
+.usage-card .quota-warning { padding: 3px 0 7px; min-width: 0; }
+.usage-card .quota-warning p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.usage-card .quota-track { height: 4px; margin: 0; }
+html[data-theme] #catalog-list .song-row { padding: 7px 10px; gap: 8px; min-height: 56px; border-radius: 11px; }
+#catalog-list .song-art { width: 30px; height: 30px; border-radius: 8px; }
+#catalog-list .song-art svg { width: 17px; height: 17px; }
+#catalog-list .song-title { font-size: 15px; line-height: 1.35; }
+#catalog-list .song-subtitle { margin-top: 1px; font-size: 13px; line-height: 1.35; }
+#catalog-list .song-detail-row { display:flex; align-items:center; gap:4px 8px; flex-wrap:wrap; }
+#catalog-list .song-source,#catalog-list .song-meta { padding:0; margin:1px 0 0; background:transparent; border:0; font-size:12px; line-height:1.4; }
+#catalog-list .song-meta svg { width:12px; height:12px; }
+#catalog-list { gap:5px; }
+.list-scroll { min-width: 0; }
+.list-scroll > .load-more { width:100%; margin-top:10px; }
+.music-search-results { display:flex; flex-direction:column; min-width:0; }
+.settings-menu-item { border-color:var(--card-border); background:var(--surface); }
+.settings-back-button { display:flex; gap:10px; align-items:center; justify-content:flex-start; color:var(--purple); background:var(--accent-soft); border:1px solid var(--card-border); width:fit-content; min-height:48px; margin-bottom:18px; padding:10px 18px; font-weight:700; }
+.settings-back-button svg { transform:rotate(180deg); width:20px; height:20px; }
+.settings-subpage { max-width:none; width:100%; margin:0; }
+.settings-subpage > .section-kicker { grid-column:1/-1; margin:0 0 4px; }
+.source-download-preferences { border-top:1px solid var(--card-border); padding-top:16px; min-width:0; margin-top:14px; }
+.source-download-preferences .field { margin-top:15px; }
+.activity-log-list { align-items:stretch; grid-auto-rows:1fr; }
+.activity-log-row { display:flex; flex-direction:column; height:100%; min-width:0; }
+.activity-row-content { display:flex; flex-direction:column; flex:1; }
+.activity-row-actions { margin-top:auto; padding-top:8px; }
+.activity-song-title,.activity-summary-context,.activity-summary-extra,
+.journal-comparison .duplicate-comparison-card h3,.journal-comparison .comparison-artist,
+.journal-comparison .comparison-detail,.journal-comparison .comparison-path { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; max-width:100%; }
+.activity-summary-text { width:100%; }
+.activity-row-content .journal-comparison { min-width:0; }
+.activity-reason { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+@media(min-width:760px) {
+  .app-shell { max-width:1600px; }
+  .home-layout { align-items:start; }
+  .home-catalog { display:flex; flex-direction:column; min-width:0; max-height:max(270px,calc(100vh - 184px - var(--nav-height))); }
+  .catalog-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 0 2px 5px; }
+  .selection-search-layout { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; height:max(350px,calc(100vh - 188px - var(--nav-height))); }
+  .selection-search-layout > .settings-card { margin:0; min-height:0; height:100%; box-sizing:border-box; }
+  .music-search-card { overflow-y:auto; scrollbar-width:thin; }
+  .music-search-results { overflow:hidden; }
+  .search-results-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 0 2px 5px; }
+  .settings-subpage { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start; }
+  .settings-subpage > .settings-card:only-of-type { grid-column:1/-1; }
+  .settings-subpage > .settings-card { min-width:0; }
+  .source-download-preferences { margin-top:0; }
+}
+@media(max-width:759px) {
+  .music-search-results { margin-top:18px; }
+  .brand-word .brand-hebrew,.brand-word .brand-latin { font-size:clamp(24px,7.4vw,34px); }
+}
