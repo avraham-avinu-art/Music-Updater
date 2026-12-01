@@ -170,7 +170,7 @@ public final class StoreMigrationInstrumentedTest {
         }
         assertEquals("smart", settings.duplicateMode);
         assertEquals(legacySettings, fixture.context.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("json", ""));
-        assertEquals("A version-one upgrade must not hide the old library", 3,
+        assertEquals("An upgrade keeps saved and local files visible", 2,
                 upgraded.songPage(true, settings, "").info.getInt("total"));
         assertEquals(2L, upgraded.visibleLibrarySavedCount());
 

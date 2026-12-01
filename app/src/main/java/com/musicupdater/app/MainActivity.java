@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
     private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103;
     private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
     private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "app.js", "brand-logo.png",
-            "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf"));
+            "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf", "fonts/GveretLevin-Regular.ttf"));
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
     private FrameLayout content;
@@ -209,7 +209,7 @@ public final class MainActivity extends Activity {
                     .put("stats", new JSONObject().put("todayBytes", store.downloadTodayBytes()).put("dailyLimitBytes", settings.limitBytes())
                             .put("generalTodayBytes", store.todayBytes()).put("generalMonthBytes", store.generalMonthBytes(settings))
                             .put("monthBytes", store.downloadMonthBytes(settings)).put("monthlyLimitBytes", settings.monthlyLimitBytes())
-                            .put("downloadedCount", store.visibleLibrarySavedCount()).put("downloadedThisMonth", store.downloadedThisMonth(settings)).put("duplicateCount", store.count("duplicate")))
+                            .put("downloadedCount", store.visibleLibrarySavedCount()).put("downloadedThisMonth", store.downloadedThisMonth(System.currentTimeMillis(), java.time.ZoneId.systemDefault())).put("duplicateCount", store.count("duplicate")))
                     .put("songs", catalog.rows).put("history", history.rows)
                     .put("catalogInfo", catalog.info).put("historyInfo", history.info)
                     .put("searchSongs", search.rows).put("searchInfo", search.info).put("searchSources", store.searchSourceStates())

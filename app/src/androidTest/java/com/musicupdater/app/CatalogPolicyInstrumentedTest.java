@@ -151,7 +151,9 @@ public final class CatalogPolicyInstrumentedTest {
         store.complete(duplicate, "content://fixture/saved", true);
         Store.SongPage all = store.songPage(false, settings, "", "all");
         assertEquals(1500, all.rows.length());
-        assertEquals(1507, all.info.getInt("total"));
+        assertEquals(1506, all.info.getInt("total"));
+        assertEquals(1506, all.info.getInt("matchingCount"));
+        assertEquals(1506, all.info.getJSONObject("byStatus").getInt("all"));
         assertFalse(ids(all.rows).contains(saved.id));
         assertEquals(1505, all.info.getJSONObject("byStatus").getInt("new"));
         assertEquals(1, all.info.getJSONObject("byStatus").getInt("downloaded"));
@@ -263,42 +265,42 @@ public final class CatalogPolicyInstrumentedTest {
 
         settings.lookbackDays = 30;
         JSONObject month = source(store.sourceStates(settings), "drive");
-        assertCounts(source(month.getJSONArray("folders"), first.id), 6, 4, 2, 1, 0);
-        assertCounts(source(month.getJSONArray("folders"), second.id), 7, 4, 3, 2, 0);
+        assertCounts(source(month.getJSONArray("folders"), first.id), 5, 3, 2, 1, 0);
+        assertCounts(source(month.getJSONArray("folders"), second.id), 6, 3, 3, 2, 0);
         assertEquals(600, source(month.getJSONArray("folders"), first.id).getInt("count"));
         assertEquals(700, source(month.getJSONArray("folders"), second.id).getInt("count"));
         assertEquals(1300, month.getInt("count"));
-        assertCounts(month, 13, 8, 5, 3, 0);
+        assertCounts(month, 11, 6, 5, 3, 0);
         JSONObject initialSummary = store.catalogSummary(settings).getJSONObject("byDriveSource");
         assertEquals(2, initialSummary.length());
-        assertEquals(6, initialSummary.getJSONObject(first.id).getInt("totalAvailable"));
-        assertEquals(7, initialSummary.getJSONObject(second.id).getInt("totalAvailable"));
+        assertEquals(5, initialSummary.getJSONObject(first.id).getInt("totalAvailable"));
+        assertEquals(6, initialSummary.getJSONObject(second.id).getInt("totalAvailable"));
 
         settings.lookbackDays = 1;
         JSONObject oneDay = source(store.sourceStates(settings), "drive");
-        assertCounts(source(oneDay.getJSONArray("folders"), first.id), 6, 2, 1, 1, 0);
-        assertCounts(source(oneDay.getJSONArray("folders"), second.id), 7, 2, 1, 2, 0);
-        assertCounts(oneDay, 13, 4, 2, 3, 0);
+        assertCounts(source(oneDay.getJSONArray("folders"), first.id), 5, 2, 1, 1, 0);
+        assertCounts(source(oneDay.getJSONArray("folders"), second.id), 6, 1, 1, 2, 0);
+        assertCounts(oneDay, 11, 3, 2, 3, 0);
 
         settings.includeUndated = true;
         JSONObject withUnknown = source(store.sourceStates(settings), "drive");
-        assertCounts(source(withUnknown.getJSONArray("folders"), first.id), 6, 3, 2, 1, 1);
-        assertCounts(source(withUnknown.getJSONArray("folders"), second.id), 7, 4, 2, 2, 2);
-        assertCounts(withUnknown, 13, 7, 4, 3, 3);
+        assertCounts(source(withUnknown.getJSONArray("folders"), first.id), 5, 3, 2, 1, 1);
+        assertCounts(source(withUnknown.getJSONArray("folders"), second.id), 6, 3, 2, 2, 2);
+        assertCounts(withUnknown, 11, 6, 4, 3, 3);
         assertEquals(set("first-today", "first-unknown", "second-today", "second-unknown"), candidateIds(settings));
 
         store.complete(firstToday, "content://fixture/first-saved", true);
         JSONObject completed = source(store.sourceStates(settings), "drive");
-        assertCounts(source(completed.getJSONArray("folders"), first.id), 6, 3, 1, 1, 1);
-        assertCounts(source(completed.getJSONArray("folders"), second.id), 7, 4, 2, 2, 2);
-        assertCounts(completed, 13, 7, 3, 3, 3);
+        assertCounts(source(completed.getJSONArray("folders"), first.id), 4, 2, 1, 1, 1);
+        assertCounts(source(completed.getJSONArray("folders"), second.id), 6, 3, 2, 2, 2);
+        assertCounts(completed, 10, 5, 3, 3, 3);
         assertEquals(set("first-unknown", "second-today", "second-unknown"), candidateIds(settings));
 
         settings.lookbackDays = 30; settings.includeUndated = false;
         JSONObject restoredMonth = source(store.sourceStates(settings), "drive");
-        assertCounts(source(restoredMonth.getJSONArray("folders"), first.id), 6, 4, 1, 1, 0);
-        assertCounts(source(restoredMonth.getJSONArray("folders"), second.id), 7, 4, 3, 2, 0);
-        assertCounts(restoredMonth, 13, 8, 4, 3, 0);
+        assertCounts(source(restoredMonth.getJSONArray("folders"), first.id), 4, 2, 1, 1, 0);
+        assertCounts(source(restoredMonth.getJSONArray("folders"), second.id), 6, 3, 3, 2, 0);
+        assertCounts(restoredMonth, 10, 5, 4, 3, 0);
     }
 
     @Test public void incrementalPollPreservesBacklogRetiresRevisedDriveFilesAndKeepsTheOriginalDatePolicy() throws Exception {

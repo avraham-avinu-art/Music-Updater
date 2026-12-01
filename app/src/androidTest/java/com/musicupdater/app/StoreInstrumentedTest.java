@@ -447,7 +447,7 @@ public final class StoreInstrumentedTest {
         store.reserve(4096, 10000);
         store.state("lastSync", "1234567");
         store.pending("content://test/listing-pending", fresh.id, "content://test/tree", 100);
-        assertEquals(setOf(localId, saved.id, other.id, duplicate.id, failed.id), jsonIds(store.songList(true, settings)));
+        assertEquals(setOf(localId, saved.id, other.id), jsonIds(store.songList(true, settings)));
         assertEquals(3L, store.visibleLibrarySavedCount());
         String catalogBefore = store.songPage(false, settings, "").rows.toString();
         String catalogInfoBefore = store.songPage(false, settings, "").info.toString();
@@ -485,7 +485,7 @@ public final class StoreInstrumentedTest {
         assertEquals(0, store.songList(true, settings).length());
 
         store.status(failed.id, "error", "A new result after clearing");
-        assertEquals(Collections.singleton(failed.id), jsonIds(store.songList(true, settings)));
+        assertTrue(jsonIds(store.songList(true, settings)).isEmpty());
         assertEquals(0L, store.visibleLibrarySavedCount());
         store.clearLibraryListing();
         store.status(failed.id, "downloading", "");

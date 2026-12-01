@@ -7,7 +7,9 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -134,6 +136,7 @@ public final class Store extends SQLiteOpenHelper {
                 + "full_hash TEXT NOT NULL DEFAULT '',audio_hash TEXT NOT NULL DEFAULT '',md5 TEXT NOT NULL DEFAULT '',"
                 + "acoustic_signature TEXT NOT NULL DEFAULT '',acoustic_version INTEGER NOT NULL DEFAULT 0,duration_ms INTEGER NOT NULL DEFAULT 0,"
                 + "legacy INTEGER NOT NULL DEFAULT 0,UNIQUE(song_id,original_uri,downloaded_at))");
+        db.execSQL("CREATE INDEX IF NOT EXISTS download_history_time ON download_history(downloaded_at)");
         db.execSQL("CREATE INDEX IF NOT EXISTS download_history_song ON download_history(song_id)");
         db.execSQL("CREATE INDEX IF NOT EXISTS download_history_remote ON download_history(remote_identity)");
         db.execSQL("CREATE INDEX IF NOT EXISTS download_history_full ON download_history(full_hash)");
@@ -1094,6 +1097,8 @@ public final class Store extends SQLiteOpenHelper {
         return enabled.isEmpty() ? "0" : "catalog_active=1 AND source IN ("
                 + String.join(",", java.util.Collections.nCopies(enabled.size(), "?")) + ")";
     }
+    private static final String CATALOG_VISIBLE = "status NOT IN ('duplicate','existing')";
+
     private static String statusPredicate(String filter) {
         if ("new".equals(filter)) return "status NOT IN ('downloaded','duplicate','existing') AND technical_failures<" + FailureLog.MAX_ATTEMPTS;
         if ("downloaded".equals(filter)) return "status IN ('downloaded','existing')";
@@ -1118,7 +1123,7 @@ public final class Store extends SQLiteOpenHelper {
     /** Keyword filtering needs the full title; use one cached JSON pass before all counts/caps. */
     private JSONObject wordFilteredSummary(AppSettings settings, long earliest, long latest) {
         JSONObject total = summaryCount(), sources = new JSONObject(), folders = new JSONObject();
-        try (Cursor rows = getReadableDatabase().rawQuery("SELECT source,json,published,status,technical_failures FROM songs WHERE catalog_active=1", null)) {
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT source,json,published,status,technical_failures FROM songs WHERE catalog_active=1 AND " + CATALOG_VISIBLE, null)) {
             while (rows.moveToNext()) {
                 try {
                     JSONObject song = new JSONObject(rows.getString(1)); String sourceId = rows.getString(0);
@@ -1204,7 +1209,7 @@ public final class Store extends SQLiteOpenHelper {
         PageCache cached = history ? historyPage : catalogPage;
         if (cached != null && cached.revision == songRevision && cached.key.equals(key)) return cached.page;
         String baseWhere = history ? "library_visible=1 AND status IN ('downloaded','existing')"
-                : sourcePredicate(enabled) + " AND " + datePredicate(settings) + " AND status NOT IN ('duplicate','existing')";
+                : sourcePredicate(enabled) + " AND " + datePredicate(settings) + " AND " + CATALOG_VISIBLE;
         String[] args = history || enabled.isEmpty() ? null : enabled.toArray(new String[0]);
         String order = history ? "downloaded_at DESC, updated DESC, id ASC"
                 : "CASE WHEN " + statusPredicate("new") + " THEN 0 WHEN status IN ('downloaded','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
@@ -1322,13 +1327,11 @@ public final class Store extends SQLiteOpenHelper {
         }
     }
 
-    public synchronized long downloadedThisMonth(AppSettings settings) {
-        LocalDate today = LocalDate.now();
-        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-        long from = AppSettings.quotaCycleStart(today, settings.quotaResetDay).atStartOfDay(zone).toInstant().toEpochMilli();
-        long until = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM download_history WHERE downloaded_at>=? AND downloaded_at<?",
-                new String[]{Long.toString(from), Long.toString(until)})) {
+    public synchronized long downloadedThisMonth(long now, ZoneId zone) {
+        LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+        long start = NativeCalendar.monthStart(today, zone).atStartOfDay(zone).toInstant().toEpochMilli();
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM download_history WHERE downloaded_at BETWEEN ? AND ?",
+                new String[]{Long.toString(start), Long.toString(now)})) {
             c.moveToFirst(); return c.getLong(0);
         }
     }
@@ -1571,7 +1574,7 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM songs WHERE local_uri=? AND status IN ('downloaded','existing') LIMIT 1", new String[]{uri})) { return c.moveToFirst(); }
     }
     public synchronized void recordExisting(String uri, String name, AudioHasher.Hashes hashes) {
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM songs WHERE local_uri=? AND status IN ('downloaded','existing') LIMIT 1", new String[]{uri})) { if (c.moveToFirst()) return; }
+        if (hasSavedFile(uri)) return;
         Song song = new Song(); song.id = "local:" + hashes.fullSha256; song.source = "local";
         song.title = name; song.mime = hashes.mime.isEmpty() ? "audio/*" : hashes.mime; song.size = hashes.size;
         merge(java.util.Collections.singletonList(song));

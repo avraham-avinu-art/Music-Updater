@@ -413,7 +413,7 @@ test("Home displays the paginated pending status view while Library retains save
   assert.equal(renderedCount(), 40); assert.equal(app.element("catalog-more").hidden, false);
   let content = app.element("catalog-list").innerHTML;
   assert.match(content, /&lt;Update title&gt;/); assert.match(content, /Artist &amp; name/);
-  assert.match(content, /ממתין להורדה/); assert.match(content, /ממתין לחידוש המגבלה היומית/);
+  assert.match(content, /ממתין להורדה/); assert.match(content, /ממתין לחידוש המכסה/);
   assert.match(content, /ההורדה מתבצעת/); assert.match(content, /Source unavailable/);
   assert.doesNotMatch(content, /Saved library item|<input|<button|data-song-action|data-search-select|data-catalog-select/);
   assert.match(app.element("catalog-list-note").textContent, /85 מתוך 120/);
@@ -584,10 +584,10 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
   assert.match(html, /class="brand-latin" dir="ltr">music<\/bdi>/);
   const resources = path.join(assets, "../res");
   const { createHash } = require("node:crypto");
-  // These hashes identify the exact approved PNGs from the pre-vector release.
+  // File digests include the release metadata. verify-brand-assets.py also checks approved pixels.
   for (const [filename, expected] of [
-    [path.join(assets, "brand-logo.png"), "3befa213c1540f7c046b43c21de5224cb1d0dbe8e6ff3d824951ceaeba5db75a"],
-    [path.join(resources, "drawable-nodpi/brand_icon.png"), "ce84ca33d2463732b48a56e51d494824cafdbfbc8dfa1c8a50b71f7f2e0aa2a7"]
+    [path.join(assets, "brand-logo.png"), "be19d583dea8b54ce90c4db8f4bae31f540134e9f3af7508b478860ea7ac6a03"],
+    [path.join(resources, "drawable-nodpi/brand_icon.png"), "d01ba466a1f22e92c9625876cfe799893516dbf493dcbeaa908ab6c6bfe629bf"]
   ]) {
     assert.equal(createHash("sha256").update(fs.readFileSync(filename)).digest("hex"), expected);
   }
@@ -614,6 +614,7 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
   assert.match(fs.readFileSync(path.join(resources, "drawable/launcher_background.xml"), "utf8"), /android:color="#050925"/);
   assert.equal(fs.existsSync(path.join(resources, "mipmap-anydpi-v33/ic_launcher.xml")), false);
   const activity = fs.readFileSync(path.join(assets, "../java/com/musicupdater/app/MainActivity.java"), "utf8");
+  assert.ok(activity.includes('"fonts/GveretLevin-Regular.ttf"'));
   assert.match(activity, /ASSETS\s*=.*"brand-logo\.png"/);
   assert.match(activity, /name\.endsWith\("\.png"\)\s*\?\s*"image\/png"/);
 });

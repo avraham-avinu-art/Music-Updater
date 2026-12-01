@@ -67,12 +67,26 @@ final class UpdateQueue {
             if (!item.md5.isEmpty()) exact.put("md5:" + item.md5, group);
         }
         Comparator<Song> language = Comparator.comparingInt(item -> item.title.matches("(?s).*[\\u05D0-\\u05EA].*") ? 0 : 1);
-        Comparator<Song> size = Comparator.comparingLong(item -> item.size > 0 ? item.size : Long.MAX_VALUE);
-        Comparator<Song> preference = !settings.preferSmaller ? language : "size".equals(settings.duplicatePriority)
-                ? size.thenComparing(language) : language.thenComparing(size);
-        for (List<Song> group : groups) group.sort(preference);
-        groups.sort(Comparator.comparingInt(group -> Math.max(group.get(0).size, group.get(0).sizeLowerBound) > settings.deferFileBytes() ? 1 : 0));
-        pending.clear(); for (List<Song> group : groups) pending.addAll(group);
+        List<Song> deferred = new ArrayList<>();
+        long threshold = settings.deferFileBytes();
+        pending.clear();
+        for (List<Song> group : groups) {
+            group.sort(language);
+            if (settings.preferSmaller) {
+                // An unknown size cannot win or lose a size comparison. Keep its fallback position.
+                List<Song> sized = new ArrayList<>();
+                for (Song item : group) if (item.size > 0) sized.add(item);
+                Comparator<Song> bySize = Comparator.comparingLong(item -> item.size);
+                sized.sort("size".equals(settings.duplicatePriority) ? bySize : language.thenComparing(bySize));
+                int index = 0;
+                for (int i = 0; i < group.size(); i++) if (group.get(i).size > 0) group.set(i, sized.get(index++));
+            }
+            for (Song item : group) {
+                if (Math.max(item.size, item.sizeLowerBound) > threshold) deferred.add(item);
+                else pending.addLast(item);
+            }
+        }
+        pending.addAll(deferred);
     }
 
     private int rank(String source) {
