@@ -254,10 +254,13 @@ public final class ManualUpdateService extends Service {
                 .putExtra(EXTRA_TOKEN, request.token);
         PendingIntent cancel = PendingIntent.getService(this, 0, stop,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return progressNotification(this, message, progress, cancel);
+        return progressNotification(this, message, progress, cancel, NOTIFICATION_ID);
     }
 
     static Notification progressNotification(Context context, String message, int progress, PendingIntent cancel) {
+        return progressNotification(context, message, progress, cancel, 43);
+    }
+    static Notification progressNotification(Context context, String message, int progress, PendingIntent cancel, int id) {
         PendingIntent open = PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder builder = new Notification.Builder(context, App.CHANNEL)
@@ -265,6 +268,7 @@ public final class ManualUpdateService extends Service {
                 .setContentText(message).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_PROGRESS)
                 .setProgress(100, Math.max(0, Math.min(100, progress)), progress <= 0);
+        UpdatePause.decorate(context, builder, message, progress, cancel, id);
         if (cancel != null) builder.addAction(new Notification.Action.Builder(R.drawable.ic_notification, "עצירה", cancel).build());
         if (Build.VERSION.SDK_INT >= 31)
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);

@@ -113,6 +113,7 @@ public final class SyncSession {
             if (!App.SYNC_LOCK.tryLock()) return Outcome.RETRY;
             ownsLock = true;
             App.running = true;
+            UpdatePause.begin(mode);
         }
         boolean quota = false, failed = false, completed = false;
         int added = 0, duplicates = 0, errors = 0, sourceErrors = 0;
@@ -256,6 +257,7 @@ public final class SyncSession {
             engine = new DownloadEngine(ctx, store, settings, this::cancelled, scheduled);
             DuplicateDetector detector = new DuplicateDetector(store, storage, settings, this::cancelled);
             while (true) {
+                UpdatePause.await(this::cancelled);
                 check();
                 if (scheduled && !settings.automaticAllowed(java.time.LocalDateTime.now())) throw new DownloadEngine.WindowException();
                 if (checkFresh && android.os.SystemClock.elapsedRealtime() >= nextFreshCheck) {
@@ -304,6 +306,9 @@ public final class SyncSession {
                             else store.markFilteredRetryExisting(filteredRetryId, result.uri);
                         }
                         done++; break;
+                    } catch (DownloadEngine.PausedTransferException suspended) {
+                        unfinished(song, previousStatus, "new", "");
+                        UpdatePause.await(this::cancelled); check(); continue;
                     } catch (DownloadEngine.SizeBlockedException blockedSize) {
                         if (blockedSize.exact) song.size = blockedSize.size; else song.sizeLowerBound = Math.max(song.sizeLowerBound, blockedSize.size);
                         unfinished(song, previousStatus, "new", "");
@@ -379,7 +384,7 @@ public final class SyncSession {
                 if (!completed && !failed && externalCancelled.getAsBoolean()) state("stopped", "העדכון נעצר. אפשר להפעיל אותו שוב", 0, false);
             } finally {
                 synchronized (lifecycle) {
-                    App.running = false; ownsLock = false; App.SYNC_LOCK.unlock();
+                    UpdatePause.finish(); App.running = false; ownsLock = false; App.SYNC_LOCK.unlock();
                 }
             }
         }

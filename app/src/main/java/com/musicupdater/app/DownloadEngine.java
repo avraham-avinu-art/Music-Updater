@@ -18,6 +18,9 @@ public final class DownloadEngine {
     public static final class QuotaException extends DownloadFailurePolicy.ControlException { public QuotaException(String message) { super(message); } }
     public static final class WindowException extends DownloadFailurePolicy.ControlException { public WindowException() { super("שעות העדכון הסתיימו. ההורדה תמשיך בזמן העדכון הבא"); } }
     private final Context ctx; private final Store store; private final AppSettings settings;
+    static final class PausedTransferException extends DownloadFailurePolicy.ControlException {
+        PausedTransferException() { super("ההורדה הושהתה"); }
+    }
     static final class SizeBlockedException extends DownloadFailurePolicy.ControlException {
         final long size; final boolean exact;
         SizeBlockedException(long size, boolean exact) { super("גודל הקובץ חורג ממגבלת הסינון"); this.size = size; this.exact = exact; }
@@ -41,6 +44,7 @@ public final class DownloadEngine {
         }
     }
     private void check(boolean forceEnvironment) throws Exception {
+        UpdatePause.await(cancelled);
         if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException("ההורדה נעצרה");
         if (scheduled && !settings.automaticAllowed(java.time.LocalDateTime.now())) throw new WindowException();
         long now = SystemClock.elapsedRealtime();
@@ -56,6 +60,7 @@ public final class DownloadEngine {
         if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.size, song.sizeLowerBound), song.size > 0); File dir = new File(ctx.getCacheDir(), "staging");
         if (!dir.exists() && !dir.mkdirs()) throw new IOException("אי אפשר ליצור קובץ זמני במכשיר");
         File file = File.createTempFile("download-", ".part", dir); boolean completed = false;
+        long pauseSerial = UpdatePause.serial();
         try {
             HttpURLConnection connection = NetClient.open(song.url, Collections.emptyMap(), cancelled); active = connection;
             int code = NetClient.responseCode(connection);
@@ -114,6 +119,10 @@ public final class DownloadEngine {
             if (song.size > 0 && song.source.equals("drive") && song.size != received)
                 throw new DownloadFailurePolicy.TechnicalException("changed_source", "הקובץ ב־Drive השתנה בזמן ההורדה. צריך לרענן את הרשימה ולנסות שוב");
             progress.update(received, expected); completed = true; return file;
+        } catch (java.io.IOException interruptedTransfer) {
+            if (!(interruptedTransfer instanceof DownloadFailurePolicy.ControlException) && pauseSerial != UpdatePause.serial() && !cancelled.getAsBoolean())
+                throw new PausedTransferException();
+            throw interruptedTransfer;
         } finally { HttpURLConnection connection = active; active = null; if (connection != null) connection.disconnect(); if (!completed) file.delete(); }
     }
 }

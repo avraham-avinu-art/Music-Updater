@@ -42,6 +42,7 @@ public final class MainActivity extends Activity {
     private WebView web; private volatile boolean destroyed;
     private FrameLayout content;
     private LocalFolderPicker localPicker;
+    private InlinePlayer inlinePlayer;
     private boolean duplicateRetryDialogOpen;
     private int pendingBrowse;
     @Override protected void onCreate(Bundle state) {
@@ -129,6 +130,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         destroyed = true; commands.shutdown();
+        if (inlinePlayer != null) inlinePlayer.close();
         if (localPicker != null) localPicker.close();
         if (web != null) {
             web.removeJavascriptInterface("Native");
@@ -185,6 +187,7 @@ public final class MainActivity extends Activity {
             out.put("snapshotSequence", sequence);
             AppSettings settings = AppSettings.load(this); Store store = Store.get(this);
             JSONObject sync = new JSONObject(store.readState("sync", "{}"));
+            if (UpdatePause.isPaused()) sync.put("phase", "paused").put("message", "העדכון מושהה").put("paused", true);
             sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
                     .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
             out.put("schedulerError", store.readState("schedulerError", ""));
@@ -338,22 +341,17 @@ public final class MainActivity extends Activity {
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);
                 Storage storage = new Storage(this, store, AppSettings.load(this));
-                if (uri.isEmpty() || !storage.exists(uri)) throw new IllegalArgumentException("הקובץ לא נמצא בתיקייה. ייתכן שהוא הועבר או נמחק");
-                Uri playbackUri = storage.playbackUri(uri);
-                String resolvedMime = getContentResolver().getType(playbackUri);
-                String mime = resolvedMime != null && resolvedMime.startsWith("audio/") ? resolvedMime : song == null ? "audio/*" : song.mime;
-                runOnUiThread(() -> {
-                    try {
-                        Intent open = new Intent(Intent.ACTION_VIEW).setDataAndType(playbackUri, mime)
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        open.setClipData(ClipData.newRawUri("Music", playbackUri));
-                        startActivity(open);
-                    }
-                    catch (ActivityNotFoundException e) {
-                        message(RuntimePlatform.isGesher() ? "גשר לא מצא נגן תואם לפתיחת קובץ השמע ב־Windows" : "אין במכשיר נגן שיכול לפתוח את הקובץ", true);
-                    }
-                    catch (SecurityException e) { message("הנגן לא קיבל גישה לקובץ. נסו לפתוח אותו שוב", true); }
-                }); break;
+                if (uri.isEmpty() || !storage.exists(uri)) throw new IllegalArgumentException("הקובץ לא נמצא בתיקייה");
+                Uri local = storage.playbackUri(uri);
+                runOnUiThread(() -> playInline(song == null ? "השמעת שיר" : song.title, local, null)); break;
+            }
+            case "previewSong": {
+                String key = SongSearch.validateRequestKey(payload.optString("requestKey"));
+                Song song = store.previewSong(payload.optString("id"), key);
+                if (song == null || !AppSettings.load(this).sourceEnabled(song.source) || song.url.isEmpty())
+                    throw new IllegalArgumentException("השיר כבר אינו זמין בתוצאות החיפוש");
+                NetClient.validatedUrl(song.url);
+                runOnUiThread(() -> playInline(song.title, null, song.url)); break;
             }
             case "openBatterySettings": runOnUiThread(() -> {
                 try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
@@ -383,6 +381,11 @@ public final class MainActivity extends Activity {
                     } catch (Exception error) { message(SyncWorker.friendly(error), true); }
                     finally { App.SYNC_LOCK.unlock(); }
                 })).show();
+    }
+    private void playInline(String title, Uri local, String url) {
+        if (destroyed) return;
+        if (inlinePlayer != null) inlinePlayer.close();
+        inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url);
     }
     private interface CheckedAction { void run() throws Exception; }
     private void askBotRange(AppSettings requested, CheckedAction next) {

@@ -23,7 +23,7 @@ public final class SyncWorker extends Worker {
         if (!settings.autoEnabled || !settings.automaticAllowed(java.time.LocalDateTime.now()))
             return Result.success();
         if (App.running || ManualUpdateService.isRequested()) return Result.retry();
-        Notification notification = ManualUpdateService.progressNotification(context, "מתחיל עדכון אוטומטי", 0, null);
+        Notification notification = ManualUpdateService.progressNotification(context, "מתחיל עדכון אוטומטי", 0, null, NOTIFICATION_ID);
         ForegroundInfo foreground = Build.VERSION.SDK_INT >= 29
                 ? new ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
                 : new ForegroundInfo(NOTIFICATION_ID, notification);
@@ -41,7 +41,7 @@ public final class SyncWorker extends Worker {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         SyncSession active = new SyncSession(context, "auto", "", this::isStopped, (message, progress) -> {
             if (manager != null && !isStopped())
-                manager.notify(NOTIFICATION_ID, ManualUpdateService.progressNotification(context, message, progress, null));
+                manager.notify(NOTIFICATION_ID, ManualUpdateService.progressNotification(context, message, progress, null, NOTIFICATION_ID));
         });
         session = active;
         try {

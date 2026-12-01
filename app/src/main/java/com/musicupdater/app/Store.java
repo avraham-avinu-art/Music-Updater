@@ -451,6 +451,12 @@ public final class Store extends SQLiteOpenHelper {
         for (String id : aliases) db.execSQL("UPDATE songs SET catalog_active=0 WHERE id=?", new Object[]{id});
     }
     public synchronized void invalidateDriveCatalog() { getWritableDatabase().execSQL("UPDATE songs SET catalog_active=0 WHERE source='drive'"); songsChanged(); }
+    public synchronized Song previewSong(String id, String requestKey) {
+        if (!requestKey.equals(searchQuery())) return null;
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT json FROM search_results WHERE id=? AND query=?", new String[]{id,requestKey})) {
+            return rows.moveToFirst() ? Song.fromJson(new JSONObject(rows.getString(0))) : null;
+        } catch (Exception invalid) { return null; }
+    }
     public synchronized Song song(String id) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT json FROM songs WHERE id=?", new String[]{id})) {
             return c.moveToFirst() ? Song.fromJson(new JSONObject(c.getString(0))) : null;
