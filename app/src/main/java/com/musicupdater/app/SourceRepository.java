@@ -65,6 +65,7 @@ public final class SourceRepository {
     private final TextFetcher textFetcher;
     private final String searchKey;
     private final BotArchive.MonthBounds botMonthBounds;
+    private final Store observationStore;
 
     /** Package-private transport seam for deterministic catalog fixtures; production always uses NetClient. */
     interface TextFetcher {
@@ -112,6 +113,7 @@ public final class SourceRepository {
         this.settings = settings;
         this.cancelled = cancelled;
         history = context.getApplicationContext().getSharedPreferences("source_status", Context.MODE_PRIVATE);
+        observationStore = Store.get(context);
         textFetcher = NetClient::getText;
         searchKey = "";
         botMonthBounds = (year, month) -> BotArchive.monthBounds(year, month, ZoneId.systemDefault());
@@ -126,14 +128,14 @@ public final class SourceRepository {
         this.cancelled = cancelled;
         this.textFetcher = textFetcher;
         this.botMonthBounds = botMonthBounds;
-        history = null;
+        history = null; observationStore = null;
         searchKey = "";
     }
 
     private SourceRepository(SourceRepository original, AppSettings settings, String searchKey) {
         this.settings = settings; this.searchKey = searchKey;
         cancelled = original.cancelled; history = original.history; textFetcher = original.textFetcher;
-        botMonthBounds = original.botMonthBounds;
+        botMonthBounds = original.botMonthBounds; observationStore = original.observationStore;
     }
 
     /** A short discovery pass uses a private settings snapshot; historical selection remains untouched. */
@@ -418,7 +420,10 @@ public final class SourceRepository {
         Set<String> files = new HashSet<>();
         int attempted = 0;
         boolean capped = false;
+        int uncertainExcluded = 0;
         for (BotArchive.Month month : wanted) {
+            int precision = settings.newOnly() || observationStore == null ? BotRangePolicy.FULL : BotRangePolicy.classification(observationStore, month.start, month.end, settings.earliestDate(), settings.latestDate());
+            if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore, settings))) { uncertainExcluded++; continue; }
             if (attempted >= MAX_BOT_MONTHS || batch.songs.size() >= MAX_SOURCE_ITEMS) { capped = true; break; }
             NetClient.checkCancelled(cancelled); attempted++;
             try {
@@ -426,8 +431,10 @@ public final class SourceRepository {
                 NetClient.checkCancelled(cancelled);
                 List<String> members = new ArrayList<>();
                 boolean complete = true;
-                for (Song song : songs) {
+                for (Song raw : songs) {
+                    Song song = observationStore == null ? raw : observationStore.observedBotSong(raw);
                     members.add(song.driveId);
+                    if (precision == BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song, settings.earliestDate(), settings.latestDate())) continue;
                     if (files.contains(song.driveId)) continue;
                     if (batch.songs.size() >= MAX_SOURCE_ITEMS) { complete = false; capped = true; continue; }
                     if (batch.add(song)) files.add(song.driveId);
@@ -443,7 +450,8 @@ public final class SourceRepository {
         }
         if (batch.successfulPages == 0 && batch.failures > 0)
             throw new IOException("לא הצלחנו לקרוא את חודשי הארכיון של שיר בוט. ננסה שוב בעדכון הבא");
-        batch.note = "נבדקו " + batch.successfulPages + " חודשי ארכיון. המקור מציין חודש בלבד, ולכן נכללים שירים מהחודשים שחופפים לטווח שנבחר";
+        batch.note = "נבדקו " + batch.successfulPages + " חודשי ארכיון. התאריכים במקור הם ברמת חודש בלבד";
+        if (uncertainExcluded > 0) batch.note += ". " + uncertainExcluded + " חודשים חלקיים לא נכללו ללא אישור המשתמש";
         if (batch.failures > 0) batch.warn(batch.note + ". " + batch.failures + " חודשים לא נטענו במלואם; הסריקות הקודמות שלהם נשמרו");
         if (capped) batch.warn(batch.note + ". חלק מהארכיון לא נסרק בגלל מגבלת הרשימה; אפשר לבחור טווח קצר יותר");
     }

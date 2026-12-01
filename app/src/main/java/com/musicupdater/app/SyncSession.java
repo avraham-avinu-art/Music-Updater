@@ -100,7 +100,7 @@ public final class SyncSession {
             if (aborted || externalCancelled.getAsBoolean() || Thread.currentThread().isInterrupted()
                     || generation != App.CANCEL_GENERATION.get()) return Outcome.SUCCESS;
             settings = AppSettings.load(ctx);
-            if (!settings.newOnly() && !"range".equals(settings.dateMode)) {
+            if (!settings.newOnly() && !"range".equals(settings.dateMode) && !"recent".equals(settings.dateMode)) {
                 // Keep this session's inclusive range stable even if a fresh-items poll crosses midnight.
                 java.time.LocalDate today = java.time.LocalDate.now();
                 settings.dateFrom = settings.rangeStart(today, java.time.ZoneId.systemDefault()).toString();

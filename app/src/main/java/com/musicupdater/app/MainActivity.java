@@ -254,6 +254,11 @@ public final class MainActivity extends Activity {
                     settings = AppSettings.load(this); settings.apply(payload);
                     if (settings.newOnly() && !previous.newOnly()) settings.newSince = System.currentTimeMillis();
                     settings.validate();
+                    if (BotRangePolicy.requiresChoice(store, settings)) {
+                        AppSettings requested = settings;
+                        askBotRange(requested, () -> execute("saveSettings", payload));
+                        return;
+                    }
                     updateChanged = !settings.sameUpdateConfiguration(previous);
                     interrupted = updateChanged && (App.running || ManualUpdateService.isRequested() || App.SYNC_LOCK.isLocked());
                     // Cancel the previous generation before invalidating its catalog.
@@ -295,7 +300,17 @@ public final class MainActivity extends Activity {
                 enqueue("download", id); break;
             }
             case "downloadSelected": enqueueSelected(DownloadSelection.parse(payload)); break;
-            case "searchSongs": enqueue("search", SongSearch.parseRequest(payload)); break;
+            case "searchSongs": {
+                String query = SongSearch.parseRequest(payload);
+                if (SongSearch.isDateRequest(query)) {
+                    AppSettings requested = AppSettings.load(this);
+                    requested.dateMode = "range"; requested.dateFrom = SongSearch.dateFrom(query); requested.dateTo = SongSearch.dateTo(query);
+                    if (BotRangePolicy.requiresChoice(store, requested)) {
+                        askBotRange(requested, () -> enqueue("search", query)); break;
+                    }
+                }
+                enqueue("search", query); break;
+            }
             case "downloadSearchSelected": {
                 String query = payload.has("requestKey") ? SongSearch.validateRequestKey(payload.optString("requestKey", ""))
                         : SongSearch.parseRequest(payload);
@@ -369,10 +384,32 @@ public final class MainActivity extends Activity {
                     finally { App.SYNC_LOCK.unlock(); }
                 })).show();
     }
+    private interface CheckedAction { void run() throws Exception; }
+    private void askBotRange(AppSettings requested, CheckedAction next) {
+        runOnUiThread(() -> {
+            if (destroyed) return;
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("לכלול את שיר בוט?")
+                    .setMessage("בשיר בוט תאריכי פרסום רבים ידועים לפי חודש בלבד. בטווח שבחרתם עדיין אין מספיק תצפיות באפליקציה כדי לזהות את ימי הפרסום. הכללה עלולה להציג גם שירים מימים אחרים באותו חודש.")
+                    .setPositiveButton("לכלול", (dialog, which) -> saveBotChoice(requested, BotRangePolicy.INCLUDE, next))
+                    .setNegativeButton("לא לכלול", (dialog, which) -> saveBotChoice(requested, BotRangePolicy.EXCLUDE, next))
+                    .setNeutralButton("ביטול", (dialog, which) -> message("הפעולה לא בוצעה", true))
+                    .setOnCancelListener(dialog -> message("הפעולה לא בוצעה", true)).show();
+        });
+    }
+    private void saveBotChoice(AppSettings requested, String choice, CheckedAction next) {
+        commands.execute(() -> {
+            try { Store.get(this).state(BotRangePolicy.key(requested), choice); next.run(); }
+            catch (Exception error) { message(SyncWorker.friendly(error), true); }
+        });
+    }
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
         if (!mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) { message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return; }
+        if (("sync".equals(mode) || "refresh".equals(mode)) && BotRangePolicy.requiresChoice(Store.get(this), settings)) {
+            askBotRange(settings, () -> enqueue(mode, id)); return;
+        }
         if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new IllegalArgumentException("צריך להפעיל לפחות מקור אחד במסך המקורות");
         requestUpdateNotifications();
         Scheduler.enqueue(this, mode, id); publish();

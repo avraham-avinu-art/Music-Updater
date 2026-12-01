@@ -30,6 +30,8 @@ public final class AppSettings {
     public boolean preferSmaller = false;
     public long newSince = 0;
     transient long fetchSince = 0;
+    transient String botChoice = BotRangePolicy.ASK;
+    transient final java.util.Map<String,Integer> botMonthPolicy = new java.util.HashMap<>();
     public boolean automaticAllowed(java.time.LocalDateTime now) {
         return (updateDays & (1 << (now.getDayOfWeek().getValue() % 7))) != 0
                 && CoreRules.inWindow(now.toLocalTime(), windowStart, windowEnd);
