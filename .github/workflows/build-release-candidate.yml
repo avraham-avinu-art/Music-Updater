@@ -19,6 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Validate UI syntax and billing logic
         run: |
+          python3 scripts/verify-brand-assets.py
           node --check app/src/main/assets/app.js
           node --test scripts/test-ui-state.cjs
           ./gradlew --no-daemon :app:testDebugUnitTest
@@ -28,6 +29,7 @@ jobs:
         run: |
           mkdir -p candidate
           cp app/build/outputs/apk/unsignedCandidate/*-unsigned.apk candidate/Music-Updater-unsigned.apk
+          python3 scripts/verify-brand-assets.py candidate/Music-Updater-unsigned.apk
           python3 scripts/verify-release.py fingerprint > candidate/source-fingerprint.json
           sha256sum candidate/Music-Updater-unsigned.apk > candidate/SHA256SUMS
       - uses: actions/upload-artifact@v4

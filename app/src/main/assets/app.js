@@ -318,7 +318,7 @@
     if (error && pendingSave) {
       pendingSave = false;
       pendingSettings = null;
-      markDirty(true);
+      markDirty(true, false);
     }
     message(text, error);
   };

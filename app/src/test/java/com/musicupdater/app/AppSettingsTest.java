@@ -10,7 +10,7 @@ import static org.junit.Assert.*;
 public final class AppSettingsTest {
     @Test public void defaultsAndUpgradeUseTheRequestedMonthFoldersPriorityAndQuotas() throws Exception {
         AppSettings fresh = AppSettings.fromPersistedJson(new JSONObject());
-        assertEquals("hebrewMonth", fresh.dateMode); assertEquals("hebrew", fresh.dateCalendar);
+        assertEquals("new", fresh.dateMode); assertEquals("hebrew", fresh.dateCalendar);
         assertEquals("hebrew", fresh.folderMode); assertEquals("newFirst", fresh.freshUpdatesPolicy);
         assertEquals("daily", fresh.quotaMode); assertEquals(Long.MAX_VALUE, fresh.activeMonthlyLimit());
         JSONObject old = fresh.toJson().put("folderMode", "gregorian").put("dateMode", "recent").put("freshUpdatesPolicy", "continue");
@@ -101,7 +101,7 @@ public final class AppSettingsTest {
                 .put("driveAlbums", false)
                 .put("includeUndated", true).put("windowStart", "02:00").put("windowEnd", "08:00")
                 .put("dateMode", "range").put("dateFrom", "2020-01-01").put("dateTo", "2020-02-01")
-                .put("folderMode", "gregorian").put("duplicateMode", "content").put("dailyLimitMb", 400).put("lookbackDays", 45)
+                .put("folderMode", "gregorian").put("duplicatePriority", "size").put("dailyLimitMb", 400).put("lookbackDays", 45)
                 .put("treeUri", "content://fixture/new-folder").put("driveFolderUrl", "differentFolder001")
                 .put("driveApiKey", "fixture-api-key");
         changes.put("sourceOrder", new JSONArray(Arrays.asList("drive", "bot", "news", "nigun", "shmil")))
@@ -353,7 +353,7 @@ public final class AppSettingsTest {
         assertFalse(recovered.effectiveDriveSources().get(1).enabled);
         assertTrue(recovered.driveEnabled);
         assertFalse(recovered.driveAlbums); assertTrue(recovered.driveRecursive);
-        assertEquals("content", recovered.duplicateMode);
+        assertEquals("smart", recovered.duplicateMode);
         assertFalse(recovered.repairWarning.isEmpty());
         recovered.validate();
     }
@@ -408,6 +408,14 @@ public final class AppSettingsTest {
         assertThrows(IllegalArgumentException.class, submitted::validate);
     }
 
+    @Test public void weekdaysAreCheckedAfterMidnightAndLimitsAreIndependent() {
+        AppSettings s = new AppSettings(); s.updateDays = 1 << 1;
+        s.windowStart = "22:00"; s.windowEnd = "06:00";
+        assertTrue(s.automaticAllowed(java.time.LocalDateTime.of(2026,11,30,23,0)));
+        assertFalse(s.automaticAllowed(java.time.LocalDateTime.of(2026,12,1,1,0)));
+        s.quotaMode = "none"; s.generalQuotaMode = "daily"; s.generalDailyLimitMb = 17;
+        assertEquals(Long.MAX_VALUE,s.activeDailyLimit()); assertEquals(17L * 1048576,s.generalDailyLimit());
+    }
     private static AppSettings copy(AppSettings settings) throws Exception {
         AppSettings restored = new AppSettings(); restored.apply(new JSONObject(settings.toJson().toString())); return restored;
     }

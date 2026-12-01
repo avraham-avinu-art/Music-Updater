@@ -259,6 +259,7 @@ function application(queryReply, options = {}) {
     flushSearch() {
       for (const [id, timer] of [...timers]) if (timer.delay === 250) { timers.delete(id); timer.fn(); }
     },
+    flushAutoSave() { for (const [id,timer] of [...timers]) if (timer.delay === 650) { timers.delete(id); timer.fn(); } },
     pendingSearches: () => [...timers.values()].filter(timer => timer.delay === 250).length,
     savedPayload: () => commands.filter(command => command.action === "saveSettings").at(-1).payload,
   };
@@ -549,14 +550,15 @@ test("undated toggle does not claim legacy ShirBot catalog is included", () => {
   assert.equal(app.element("catalog-undated-note").hidden, true);
 });
 
-test("duplicate prevention is a persisted setting and no home duplicate counter exists", () => {
+test("duplicate prevention combines methods and exposes a preference rather than a method switch", () => {
   const app = application();
   assert.equal(app.element("duplicate-caption"), null);
-  assert.equal(app.element("duplicateMode").value, "smart");
-  app.edit("duplicateMode", "content", "change"); app.click("save-settings");
-  assert.equal(app.savedPayload().duplicateMode, "content");
+  assert.equal(app.element("duplicateMode"), null);
+  app.edit("duplicatePriority", "size", "change"); app.click("save-settings");
+  assert.equal(app.savedPayload().duplicateMode, "smart");
+  assert.equal(app.savedPayload().duplicatePriority, "size");
   app.publish({settings: app.savedPayload()});
-  assert.equal(app.element("duplicateMode").value, "content");
+  assert.equal(app.element("duplicatePriority").value, "size");
   assert.equal(app.element("save-settings").classList.contains("dirty"), false);
 });
 
@@ -842,10 +844,10 @@ test("menu keyboard navigation commits on Enter and cancels on Escape, Tab, outs
   app.click("folderMode-trigger");
   assert.equal(app.back(), true);
   assert.equal(app.element("folderMode-menu").hidden, true);
-  app.click("duplicateMode-trigger"); app.key("duplicateMode-trigger", "End"); app.key("duplicateMode-trigger", "Enter");
+  app.click("duplicatePriority-trigger"); app.key("duplicatePriority-trigger", "End"); app.key("duplicatePriority-trigger", "Enter");
   app.click("save-settings");
   assert.equal(app.savedPayload().folderMode, "hebrew");
-  assert.equal(app.savedPayload().duplicateMode, "content");
+  assert.equal(app.savedPayload().duplicatePriority, "size");
 });
 
 test("an unchanged native poll preserves the highlighted menu option and only one menu can remain open", () => {
@@ -856,11 +858,11 @@ test("an unchanged native poll preserves the highlighted menu option and only on
   app.publish({stats: {todayBytes: 512}});
   assert.equal(app.element("theme-trigger").getAttribute("aria-activedescendant"), before);
   assert.equal(app.element("theme").value, "dark");
-  app.click("duplicateMode-trigger");
+  app.click("duplicatePriority-trigger");
   assert.equal(app.element("theme-menu").hidden, true);
-  assert.equal(app.element("duplicateMode-menu").hidden, false);
+  assert.equal(app.element("duplicatePriority-menu").hidden, false);
   app.navigate("sources");
-  assert.equal(app.element("duplicateMode-menu").hidden, true);
+  assert.equal(app.element("duplicatePriority-menu").hidden, true);
 });
 
 test("menu positioning stays inside narrow and wide viewports and moves upward near the bottom", () => {
@@ -1752,4 +1754,11 @@ test("quota period controls and home totals follow the saved daily, monthly and 
   app.publish({settings:saved}); assert.equal(app.element("monthlyLimitMb").value,"12.5");
   const count=batchCommands(app,"saveSettings").length;
   app.edit("quotaResetDay","32"); app.click("save-settings"); assert.equal(batchCommands(app,"saveSettings").length,count);
+});
+
+ test("completed edits save automatically and general and download quotas stay independent", () => {
+  const app = application(); app.edit("generalDailyLimitMb", "777", "change");
+  app.flushAutoSave(); assert.equal(app.savedPayload().generalDailyLimitMb,777); assert.equal(app.savedPayload().dailyLimitMb,500);
+  app.publish({settings:app.savedPayload()}); app.edit("maxFileMb","30","change"); app.flushAutoSave();
+  assert.equal(app.savedPayload().maxFileMb,30);
 });
