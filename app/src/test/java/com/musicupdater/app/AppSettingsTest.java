@@ -413,8 +413,10 @@ public final class AppSettingsTest {
         s.windowStart = "22:00"; s.windowEnd = "06:00";
         assertTrue(s.automaticAllowed(java.time.LocalDateTime.of(2026,11,30,23,0)));
         assertFalse(s.automaticAllowed(java.time.LocalDateTime.of(2026,12,1,1,0)));
-        s.quotaMode = "none"; s.generalQuotaMode = "daily"; s.generalDailyLimitMb = 17;
-        assertEquals(Long.MAX_VALUE,s.activeDailyLimit()); assertEquals(17L * 1048576,s.generalDailyLimit());
+        s.quotaMode = "none"; s.generalQuotaMode = "monthly"; s.generalMonthlyLimitMb = 17;
+        assertEquals(Long.MAX_VALUE,s.activeDailyLimit()); assertEquals(Long.MAX_VALUE,s.generalDailyLimit());
+        assertEquals(17L * 1048576,s.generalMonthlyLimit());
+        s.generalQuotaMode = "none"; assertEquals(Long.MAX_VALUE,s.generalMonthlyLimit());
     }
     private static AppSettings copy(AppSettings settings) throws Exception {
         AppSettings restored = new AppSettings(); restored.apply(new JSONObject(settings.toJson().toString())); return restored;

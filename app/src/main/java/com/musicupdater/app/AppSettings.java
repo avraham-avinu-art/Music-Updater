@@ -24,7 +24,7 @@ public final class AppSettings {
     /** Transient read-repair notice; never accepted from UI input or persisted as a setting. */
     public String repairWarning = "";
     public int dailyLimitMb = 500, monthlyLimitMb = 5120, lookbackDays = 30, quotaResetDay = 1;
-    public String generalQuotaMode = "daily", duplicatePriority = "hebrew";
+    public String generalQuotaMode = "monthly", duplicatePriority = "hebrew";
     public int generalDailyLimitMb = 500, generalMonthlyLimitMb = 5120, generalQuotaResetDay = 1;
     public int maxFileMb = 0, deferFileMb = 0, updateDays = 127;
     public boolean preferSmaller = false;
@@ -89,6 +89,9 @@ public final class AppSettings {
             recovered.put("generalMonthlyLimitMb", recovered.optInt("monthlyLimitMb", 5120));
             recovered.put("generalQuotaResetDay", recovered.optInt("quotaResetDay", 1));
         }
+        // Keep a previous monthly amount and renewal day when retiring daily general quotas.
+        if ("daily".equals(recovered.optString("generalQuotaMode")) || "both".equals(recovered.optString("generalQuotaMode")))
+            recovered.put("generalQuotaMode", "monthly");
         if (recovered.has("quotaResetDay")) recovered.put("quotaResetDay", Math.max(1, Math.min(31, recovered.optInt("quotaResetDay", 1))));
         boolean repaired = false;
         boolean orderRepaired = false;
@@ -216,8 +219,8 @@ public final class AppSettings {
         catch (Exception e) { throw new IllegalArgumentException("צריך להזין שעה תקינה, למשל 08:30"); }
         if (dailyLimitMb < 1 || dailyLimitMb > 1024000) throw new IllegalArgumentException("המכסה היומית צריכה להיות בין 1 ל־1,024,000 MB");
         if (!Arrays.asList("none", "daily", "monthly", "both").contains(quotaMode)) throw new IllegalArgumentException("צריך לבחור תקופה למכסה");
-        if (!Arrays.asList("none", "daily", "monthly", "both").contains(generalQuotaMode)
-                || generalDailyLimitMb < 1 || generalDailyLimitMb > 1024000 || generalMonthlyLimitMb < 1 || generalMonthlyLimitMb > 1024000
+        if (!Arrays.asList("none", "monthly").contains(generalQuotaMode)
+                || generalMonthlyLimitMb < 1 || generalMonthlyLimitMb > 1024000
                 || generalQuotaResetDay < 1 || generalQuotaResetDay > 31)
             throw new IllegalArgumentException("צריך לבחור מכסת שימוש כללית תקינה");
         if (maxFileMb < 0 || maxFileMb > 1024 || deferFileMb < 0 || deferFileMb > 1024)
@@ -322,8 +325,8 @@ public final class AppSettings {
     }
     long activeDailyLimit() { return ("daily".equals(quotaMode) || "both".equals(quotaMode)) ? limitBytes() : Long.MAX_VALUE; }
     long activeMonthlyLimit() { return ("monthly".equals(quotaMode) || "both".equals(quotaMode)) ? monthlyLimitBytes() : Long.MAX_VALUE; }
-    long generalDailyLimit() { return ("daily".equals(generalQuotaMode) || "both".equals(generalQuotaMode)) ? generalDailyLimitMb * 1048576L : Long.MAX_VALUE; }
-    long generalMonthlyLimit() { return ("monthly".equals(generalQuotaMode) || "both".equals(generalQuotaMode)) ? generalMonthlyLimitMb * 1048576L : Long.MAX_VALUE; }
+    long generalDailyLimit() { return Long.MAX_VALUE; }
+    long generalMonthlyLimit() { return "monthly".equals(generalQuotaMode) ? generalMonthlyLimitMb * 1048576L : Long.MAX_VALUE; }
     public long monthlyLimitBytes() { return monthlyLimitMb * 1024L * 1024L; }
     public long latestDate() { return CoreRules.endOfDay("range".equals(dateMode) ? dateTo : LocalDate.now().toString(), ZoneId.systemDefault()); }
     public long limitBytes() { return dailyLimitMb * 1024L * 1024L; }

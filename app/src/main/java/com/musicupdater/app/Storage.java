@@ -101,7 +101,7 @@ public final class Storage {
                 result.checked++;
                 if (!file.canRead()) { result.failed++; continue; }
                 String uri = file.getUri().toString();
-                boolean unchanged = store.indexedUnchanged(uri, file.length(), file.lastModified());
+                boolean unchanged = store.indexedUnchanged(uri, file.length(), file.lastModified()) && store.hasSavedFile(uri);
                 if (unchanged && store.metadataCurrent(uri)) {
                     if (revealLibrary) store.revealLibraryFile(uri);
                     continue;

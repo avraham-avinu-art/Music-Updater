@@ -209,7 +209,7 @@ public final class MainActivity extends Activity {
                     .put("stats", new JSONObject().put("todayBytes", store.downloadTodayBytes()).put("dailyLimitBytes", settings.limitBytes())
                             .put("generalTodayBytes", store.todayBytes()).put("generalMonthBytes", store.generalMonthBytes(settings))
                             .put("monthBytes", store.downloadMonthBytes(settings)).put("monthlyLimitBytes", settings.monthlyLimitBytes())
-                            .put("downloadedCount", store.visibleLibrarySavedCount()).put("duplicateCount", store.count("duplicate")))
+                            .put("downloadedCount", store.visibleLibrarySavedCount()).put("downloadedThisMonth", store.downloadedThisMonth(settings)).put("duplicateCount", store.count("duplicate")))
                     .put("songs", catalog.rows).put("history", history.rows)
                     .put("catalogInfo", catalog.info).put("historyInfo", history.info)
                     .put("searchSongs", search.rows).put("searchInfo", search.info).put("searchSources", store.searchSourceStates())

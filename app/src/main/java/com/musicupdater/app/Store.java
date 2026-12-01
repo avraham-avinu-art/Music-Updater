@@ -1203,8 +1203,8 @@ public final class Store extends SQLiteOpenHelper {
                 + "|" + settings.dateMode + "|" + settings.newSince + "|" + settings.maxFileMb + "|" + BotRangePolicy.choice(this, settings) + "|" + new JSONArray(settings.excludedTitleWords);
         PageCache cached = history ? historyPage : catalogPage;
         if (cached != null && cached.revision == songRevision && cached.key.equals(key)) return cached.page;
-        String baseWhere = history ? "library_visible=1 AND status IN ('downloaded','duplicate','existing','error')"
-                : sourcePredicate(enabled) + " AND " + datePredicate(settings);
+        String baseWhere = history ? "library_visible=1 AND status IN ('downloaded','existing')"
+                : sourcePredicate(enabled) + " AND " + datePredicate(settings) + " AND status NOT IN ('duplicate','existing')";
         String[] args = history || enabled.isEmpty() ? null : enabled.toArray(new String[0]);
         String order = history ? "downloaded_at DESC, updated DESC, id ASC"
                 : "CASE WHEN " + statusPredicate("new") + " THEN 0 WHEN status IN ('downloaded','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
@@ -1318,6 +1318,17 @@ public final class Store extends SQLiteOpenHelper {
     }
     public synchronized long visibleLibrarySavedCount() {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM songs WHERE library_visible=1 AND status IN ('downloaded','existing')", null)) {
+            c.moveToFirst(); return c.getLong(0);
+        }
+    }
+
+    public synchronized long downloadedThisMonth(AppSettings settings) {
+        LocalDate today = LocalDate.now();
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        long from = AppSettings.quotaCycleStart(today, settings.quotaResetDay).atStartOfDay(zone).toInstant().toEpochMilli();
+        long until = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM download_history WHERE downloaded_at>=? AND downloaded_at<?",
+                new String[]{Long.toString(from), Long.toString(until)})) {
             c.moveToFirst(); return c.getLong(0);
         }
     }
@@ -1556,13 +1567,17 @@ public final class Store extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
         if (changedSongs) songsChanged();
     }
+    public synchronized boolean hasSavedFile(String uri) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM songs WHERE local_uri=? AND status IN ('downloaded','existing') LIMIT 1", new String[]{uri})) { return c.moveToFirst(); }
+    }
     public synchronized void recordExisting(String uri, String name, AudioHasher.Hashes hashes) {
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM songs WHERE local_uri=? LIMIT 1", new String[]{uri})) { if (c.moveToFirst()) return; }
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM songs WHERE local_uri=? AND status IN ('downloaded','existing') LIMIT 1", new String[]{uri})) { if (c.moveToFirst()) return; }
         Song song = new Song(); song.id = "local:" + hashes.fullSha256; song.source = "local";
         song.title = name; song.mime = hashes.mime.isEmpty() ? "audio/*" : hashes.mime; song.size = hashes.size;
         merge(java.util.Collections.singletonList(song));
         ContentValues v = new ContentValues(); v.put("status", "existing"); v.put("local_uri", uri); v.put("downloaded_at", System.currentTimeMillis());
         getWritableDatabase().update("songs", v, "id=?", new String[]{song.id});
+        songsChanged();
     }
     public synchronized void updateExistingMetadata(String uri, AudioMetadata.Value metadata) {
         Song song = savedMetadata(uri);
