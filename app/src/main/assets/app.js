@@ -12,7 +12,7 @@
     monthlyLimitMb: 5120,
     quotaResetDay: 1,
     quotaMode: "daily",
-    generalQuotaMode: "daily", generalDailyLimitMb: 500, generalMonthlyLimitMb: 5120, generalQuotaResetDay: 1,
+    generalQuotaMode: "monthly", generalMonthlyLimitMb: 5120, generalQuotaResetDay: 1,
     maxFileMb: 0, deferFileMb: 0, updateDays: 127, preferSmaller: false, duplicatePriority: "hebrew",
     lookbackDays: 30,
     dateMode: "new",
@@ -370,7 +370,7 @@
     return String(song.status || "").toLowerCase();
   }
   function isSaved(song) {
-    return !!song.localUri || downloadStates.has(statusOf(song));
+    return !isDuplicate(song) && downloadStates.has(statusOf(song));
   }
   function isDuplicate(song) {
     return duplicateStates.has(statusOf(song));
@@ -574,13 +574,13 @@
       return (
         '<span class="song-meta">' +
         icon("clock") +
-        "ממתין לחידוש המגבלה היומית</span>"
+        "ממתין לחידוש המכסה</span>"
       );
     if (isDuplicate(song))
       return (
         '<span class="song-meta duplicate">' +
         icon("shield") +
-        "הקובץ כבר קיים</span>"
+        "דולג ככפול · פרטים ביומן</span>"
       );
     if (isSaved(song))
       return (
@@ -1074,7 +1074,7 @@
     // before its response cap; manual search and selection stay on Search.
     const info = state.catalogInfo || {};
     const pending = catalogSavePending() || !!nativeSearchAvailable() && (info.query !== "" || info.filter !== catalogFilter);
-    const rows = pending ? [] : state.songs || [], visible = rows.slice(0, catalogLimit);
+    const rows = pending ? [] : (state.songs || []).filter(song => !isDuplicate(song) && statusOf(song) !== "existing"), visible = rows.slice(0, catalogLimit);
     const loading = !!(state.sync && state.sync.running && state.sync.phase !== "searching");
     $("catalog-count").textContent = pending ? "מעדכן את הנתונים…" : songCount(info.total == null ? rows.length : info.total);
     $("catalog-more").hidden = pending || rows.length <= catalogLimit;
@@ -1101,8 +1101,9 @@
     let history = state.history || [];
     if (!history.length && !state.historyInfo)
       history = (state.songs || []).filter(
-        (song) => isSaved(song) || isDuplicate(song) || song.error,
+        (song) => isSaved(song),
       );
+    history = history.filter(isSaved);
     const search = renderSearchInfo("library", state.historyInfo, history.length);
     const list = history.filter(
       (song) =>
@@ -1319,6 +1320,15 @@
     reviewPending = true; reviewStopping = true; renderDuplicateReview();
     if (!command("stop")) { reviewPending = false; reviewStopping = false; renderDuplicateReview(); }
   }
+  function homeSyncMessage(sync) {
+    const msg = String(sync.message || "");
+    if (!sync.running && ["done","partial","quota"].includes(sync.phase)) {
+      const first = msg.split(". ")[0];
+      if (sync.phase === "quota" && first.startsWith("נשמרו")) return first + ". המכסה נוצלה.";
+      return first;
+    }
+    return msg;
+  }
   function renderSummary() {
     const sync = state.sync || {},
       settings = state.settings || defaults,
@@ -1332,7 +1342,7 @@
       : catalogFilter === "new" ? catalog.eligibleCount : catalogFilter === "all" ? catalog.matchingCount : 0;
     $("catalog-count").textContent = rangePending ? "מעדכן את הנתונים…" : songCount(catalogCount);
     $("catalog-pending-size").textContent = rangePending ? "" : "להורדה: " + formatBytes(Number(catalog.eligibleBytes) || 0) + (Number(catalog.unknownSizeCount)>0 ? " + " + Number(catalog.unknownSizeCount) + " ללא נפח ידוע" : "");
-    $("general-usage-caption").textContent = "שימוש היום: "+formatBytes(Number(stats.generalTodayBytes)||0)+" · החודש: "+formatBytes(Number(stats.generalMonthBytes)||0);
+    $("general-usage-caption").textContent = "שימוש החודש: " + formatBytes(Number(stats.generalMonthBytes)||0);
     renderCatalogRange(rangePending);
     $("library-reset").disabled = running;
     $("library-action-note").hidden = !running;
@@ -1359,7 +1369,7 @@
       : settings.autoEnabled && state.schedulerError
         ? state.schedulerError
         : sync.message && sync.phase && sync.phase !== "idle"
-          ? sync.message
+          ? homeSyncMessage(sync)
           : folderSet
           ? "לחצו על ״עדכון עכשיו״ כדי לבדוק ולהוריד שירים חדשים."
           : "בחרו איפה לשמור את השירים. אחר כך אפשר להתחיל להוריד.";
@@ -1394,26 +1404,24 @@
       escape(
         sync.lastSync ? syncLabel(sync.lastSync) : "עדיין לא בוצע עדכון",
       );
-    const monthlyOnly = settings.quotaMode === "monthly";
-    const monthlyLimit = Number(stats.monthlyLimitBytes) || (settings.monthlyLimitMb || defaults.monthlyLimitMb) * 1048576;
-    const used = Number(monthlyOnly ? stats.monthBytes : stats.todayBytes) || 0;
-    const limit = monthlyOnly ? monthlyLimit : Number(stats.dailyLimitBytes) || settings.dailyLimitMb * 1048576;
-    const b = bytes(used), ratio = limit > 0 ? Math.min(100, 100 * used / limit) : 0;
-    $("quota-period-label").textContent = monthlyOnly ? "מכסה חודשית" : "מכסה יומית";
-    $("today-amount").textContent = b.number;
-    $("today-unit").textContent = b.unit;
-    $("quota-fill").style.width = ratio + "%";
-    $("quota-fill").classList.toggle("full", ratio >= 100);
-    $("quota-caption").textContent = settings.quotaMode === "none" ? "ללא מגבלת הורדות" : "מתוך " + formatBytes(limit) + (monthlyOnly ? " החודש" : " ביום");
-    $("monthly-usage").hidden = settings.quotaMode !== "both";
-    const monthUsed = Number(stats.monthBytes) || 0;
-    $("monthly-usage-caption").textContent = formatBytes(monthUsed) + " מתוך " + formatBytes(monthlyLimit);
-    const monthRatio = monthlyLimit > 0 ? Math.min(100, 100 * monthUsed / monthlyLimit) : 0;
-    $("monthly-quota-fill").style.width = monthRatio + "%";
+    const dailyUsed = Number(stats.todayBytes) || 0, monthUsed = Number(stats.monthBytes) || 0;
+    const dailyLimit = Number(stats.dailyLimitBytes) || settings.dailyLimitMb * 1048576;
+    const monthlyLimit = Number(stats.monthlyLimitBytes) || settings.monthlyLimitMb * 1048576;
+    const daily = bytes(dailyUsed), month = bytes(monthUsed);
+    $("today-amount").textContent = daily.number; $("today-unit").textContent = daily.unit;
+    $("month-amount").textContent = month.number; $("month-unit").textContent = month.unit;
+    const dailyRatio = dailyLimit > 0 ? 100 * dailyUsed / dailyLimit : 0;
+    const monthRatio = monthlyLimit > 0 ? 100 * monthUsed / monthlyLimit : 0;
+    $("daily-quota-warning").hidden = !["daily","both"].includes(settings.quotaMode) || dailyRatio <= 75;
+    $("monthly-usage").hidden = !["monthly","both"].includes(settings.quotaMode) || monthRatio <= 75;
+    $("quota-fill").style.width = Math.min(100, dailyRatio) + "%";
+    $("quota-fill").classList.toggle("full", dailyRatio >= 100);
+    $("quota-caption").textContent = Math.floor(dailyRatio) + "% מתוך " + formatBytes(dailyLimit);
+    $("monthly-quota-fill").style.width = Math.min(100, monthRatio) + "%";
     $("monthly-quota-fill").classList.toggle("full", monthRatio >= 100);
-    $("downloaded-count").textContent = (
-      Number(stats.downloadedCount) || 0
-    ).toLocaleString("he-IL");
+    $("monthly-usage-caption").textContent = Math.floor(monthRatio) + "% מתוך " + formatBytes(monthlyLimit);
+    $("downloaded-count").textContent = (Number(stats.downloadedCount) || 0).toLocaleString("he-IL");
+    $("downloaded-month-count").textContent = (Number(stats.downloadedThisMonth) || 0).toLocaleString("he-IL");
     $("folder-banner-title").textContent = folderSet
       ? settings.treeName || "תיקיית המוזיקה נבחרה"
       : gesher
@@ -1868,8 +1876,8 @@
     $("daily-quota-fields").hidden = !["daily","both"].includes(mode);
     $("monthly-quota-fields").hidden = !["monthly","both"].includes(mode);
     const general = $("generalQuotaMode").value;
-    $("general-daily-fields").hidden = !["daily","both"].includes(general);
-    $("general-monthly-fields").hidden = !["monthly","both"].includes(general);
+    $("general-monthly-fields").hidden = general !== "monthly";
+    $("duplicate-priority-field").hidden = !$("preferSmaller").checked;
     $("quota-combined-help").hidden = mode !== "both";
     $("quota-limits").classList.toggle("combined-quotas", mode === "both");
     const value = Number($("dailyLimitMb").value);
@@ -1882,7 +1890,7 @@
   function hydrateSettings() {
     const settings = Object.assign({}, defaults, state.settings);
     document.querySelectorAll("[data-setting]").forEach((input) => {
-      const value = settings[input.dataset.setting];
+      const value = input.id === "generalQuotaMode" ? (settings.generalQuotaMode === "none" ? "none" : "monthly") : settings[input.dataset.setting];
       if (input.type === "checkbox") input.checked = !!value;
       else if (/monthlyLimitMb/i.test(input.id)) input.value = Number(value || defaults[input.id]) / 1024;
       else input.value = value == null ? "" : value;
@@ -2110,8 +2118,7 @@
           if ((input.id === "lookbackDays" && dateMode !== "recent") ||
               (input.id === "dailyLimitMb" && !["daily","both"].includes($("quotaMode").value)) ||
               (["monthlyLimitMb", "quotaResetDay"].includes(input.id) && !["monthly","both"].includes($("quotaMode").value)) ||
-              (input.id === "generalDailyLimitMb" && !["daily","both"].includes($("generalQuotaMode").value)) ||
-              (["generalMonthlyLimitMb","generalQuotaResetDay"].includes(input.id) && !["monthly","both"].includes($("generalQuotaMode").value))) {
+              (["generalMonthlyLimitMb","generalQuotaResetDay"].includes(input.id) && $("generalQuotaMode").value !== "monthly")) {
             settings[input.id] = state.settings[input.id] || defaults[input.id];
             return;
           }
@@ -2399,14 +2406,14 @@
     input.addEventListener("input", () => {
       markDirty(true, input.type === "checkbox" || input.tagName === "SELECT");
       refreshSelectControl(input.id);
-      if (input.id === "dailyLimitMb" || ["quotaMode","generalQuotaMode"].includes(input.id)) highlightQuota();
+      if (["dailyLimitMb","quotaMode","generalQuotaMode","preferSmaller"].includes(input.id)) highlightQuota();
       if (input.id === "folderMode") folderExample();
     });
     input.addEventListener("change", () => {
       markDirty(true);
       refreshSelectControl(input.id);
       if (input.id === "folderMode") folderExample();
-      if (["quotaMode","generalQuotaMode"].includes(input.id)) highlightQuota();
+      if (["quotaMode","generalQuotaMode","preferSmaller"].includes(input.id)) highlightQuota();
       if (input.id === "theme") applyTheme(input.value);
       if (input.id === "driveEnabled") renderDriveSourceHealth();
     });

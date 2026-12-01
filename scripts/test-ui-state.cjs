@@ -1729,17 +1729,21 @@ test("word-filtered totals remain separate from the update count and are explain
   assert.match(app.element("source-counts-nigun").textContent, /^2 שירים בטווח שנבחר.*3 שירים סוננו לפי המילים/);
 });
 
-test("quota period controls and home totals follow the saved daily, monthly and combined settings", () => {
+test("home shows both download volumes and only warns above 75 percent for active limits", () => {
   const app = application();
-  for (const mode of ["daily", "monthly", "both"]) {
-    app.publish({settings: {quotaMode: mode, dailyLimitMb: 2, monthlyLimitMb: 5},
-      stats: {todayBytes: 1048576, monthBytes: 4 * 1048576, dailyLimitBytes: 2 * 1048576, monthlyLimitBytes: 5 * 1048576}});
-    assert.equal(app.element("daily-quota-fields").hidden, mode === "monthly");
-    assert.equal(app.element("monthly-quota-fields").hidden, mode === "daily");
-    assert.equal(app.element("monthly-usage").hidden, mode !== "both");
+  for (const mode of ["daily", "monthly", "both", "none"]) {
+    app.publish({settings: {quotaMode: mode, dailyLimitMb: 4, monthlyLimitMb: 5},
+      stats: {todayBytes: 3 * 1048576, monthBytes: 4 * 1048576, dailyLimitBytes: 4 * 1048576, monthlyLimitBytes: 5 * 1048576, downloadedThisMonth: 17}});
+    assert.equal(app.element("daily-quota-fields").hidden, !["daily","both"].includes(mode));
+    assert.equal(app.element("monthly-quota-fields").hidden, !["monthly","both"].includes(mode));
+    assert.equal(app.element("daily-quota-warning").hidden, true);
+    assert.equal(app.element("monthly-usage").hidden, !["monthly","both"].includes(mode));
     assert.equal(app.element("monthly-quota-fill").style.width, "80%");
-    assert.equal(app.element("quota-fill").style.width, mode === "monthly" ? "80%" : "50%");
+    assert.equal(app.element("quota-fill").style.width, "75%");
+    assert.equal(app.element("downloaded-month-count").textContent, "17");
   }
+  app.publish({settings:{quotaMode:"daily",dailyLimitMb:4},stats:{todayBytes:4*1048576,dailyLimitBytes:4*1048576}});
+  assert.equal(app.element("daily-quota-warning").hidden, false);
 });
 
  test("monthly quota input converts GB to the existing MB storage and saves a Gregorian renewal day", () => {
@@ -1757,8 +1761,19 @@ test("quota period controls and home totals follow the saved daily, monthly and 
 });
 
  test("completed edits save automatically and general and download quotas stay independent", () => {
-  const app = application(); app.edit("generalDailyLimitMb", "777", "change");
-  app.flushAutoSave(); assert.equal(app.savedPayload().generalDailyLimitMb,777); assert.equal(app.savedPayload().dailyLimitMb,500);
+  const app = application(); app.edit("generalMonthlyLimitMb", "7.5", "change");
+  app.flushAutoSave(); assert.equal(app.savedPayload().generalMonthlyLimitMb,7680); assert.equal(app.savedPayload().dailyLimitMb,500);
   app.publish({settings:app.savedPayload()}); app.edit("maxFileMb","30","change"); app.flushAutoSave();
   assert.equal(app.savedPayload().maxFileMb,30);
+});
+
+ test("skipped duplicate candidates are never library or home results", () => {
+  const app = application();
+  const skipped = selectable("skipped-music", {title:"Skipped recording", status:"duplicate", localUri:"content://fixture/other"});
+  const saved = selectable("saved-music", {title:"Saved recording",status:"downloaded",localUri:"content://fixture/saved"});
+  app.publish({songs:[skipped,saved],history:[skipped,saved]});
+  assert.doesNotMatch(app.element("catalog-list").innerHTML,/Skipped recording/);
+  app.navigate("library");
+  assert.doesNotMatch(app.element("library-list").innerHTML,/Skipped recording/);
+  assert.match(app.element("library-list").innerHTML,/Saved recording/);
 });
