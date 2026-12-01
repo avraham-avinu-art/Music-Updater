@@ -175,7 +175,7 @@ public final class MainActivity extends Activity {
         return query.length() > 256 ? query.substring(0, 256) : query;
     }
     private JSONObject buildSnapshot() {
-        return buildSnapshot("", "", "all");
+        return buildSnapshot("", "", "new");
     }
     private JSONObject buildSnapshot(String catalogQuery, String libraryQuery, String catalogFilter) {
         return buildSnapshot(catalogQuery, libraryQuery, catalogFilter, "");
@@ -280,6 +280,7 @@ public final class MainActivity extends Activity {
                     synchronized (store) {
                         settings.save(this);
                         if (!settings.sameDriveConfiguration(previous)) store.invalidateDriveCatalog();
+                        if (updateChanged) store.state("preparedCatalogAt", "0");
                         if (!previous.duplicateMode.equals(settings.duplicateMode) && "content".equals(settings.duplicateMode))
                             store.reconsiderMetadataDuplicates();
                         // A previous refresh summary belongs to its previous range/source settings.

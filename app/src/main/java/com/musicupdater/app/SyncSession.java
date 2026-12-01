@@ -202,9 +202,17 @@ public final class SyncSession {
                 state(sourceErrors > 0 ? "partial" : "done", summary, 100, false);
                 completed = true; return Outcome.SUCCESS;
             }
-            // An explicit selection has known catalog identities and URLs. It never
-            // refreshes providers or admits arrivals outside its frozen requested ids.
-            if (selectedIds.isEmpty() && journalSong == null) {
+            // A completed explicit scan already prepared the current catalog.
+            // Reuse it for an immediate manual update instead of requesting every
+            // source twice. A policy change or a stale/failed scan invalidates it.
+            boolean reusePrepared = "sync".equals(mode) && preparedCatalogIsFresh(store, settings, System.currentTimeMillis());
+            if (reusePrepared) {
+                long age = System.currentTimeMillis() - Long.parseLong(store.readState("preparedCatalogAt", "0"));
+                nextFreshCheck = android.os.SystemClock.elapsedRealtime() + Math.max(0, FRESH_CHECK_INTERVAL_MS - age);
+            }
+            // Explicit selections never refresh providers.
+            if (selectedIds.isEmpty() && journalSong == null && !reusePrepared) {
+                store.state("preparedCatalogAt", "0");
                 state("catalog", "בודק מה חדש במקורות שבחרת", 0, true);
                 SourceRepository.Result catalog = new SourceRepository(ctx, settings, this::cancelled).load();
                 synchronized (store) {
@@ -232,9 +240,25 @@ public final class SyncSession {
                 store.state("lastRefresh", Long.toString(System.currentTimeMillis()));
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + FRESH_CHECK_INTERVAL_MS;
                 if ("refresh".equals(mode)) {
-                    if (!settings.treeUri.isEmpty()) precheckDuplicates(storage);
+                    // Refresh must inspect the current storage, not just the
+                    // index left by a previous session. This permits all known
+                    // identity/metadata/checksum duplicates to be rejected now.
+                    boolean prepared = sourceErrors == 0 && !settings.treeUri.isEmpty();
+                    if (!settings.treeUri.isEmpty()) {
+                        state("indexing", "בודק את התיקייה כדי למנוע הורדות כפולות", 0, true);
+                        Storage.IndexResult local = storage.index(this::cancelled, message -> state("indexing", message, 0, true));
+                        check();
+                        prepared &= !local.incomplete && local.failed == 0;
+                        precheckDuplicates(storage);
+                    }
                     resolveSizes(store.candidates(settings, ""), "catalog");
-                    int matching = store.catalogSummary(settings).optInt("matchingCount");
+                    if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
+                    check();
+                    if (prepared && store.remainingGeneralBytes(settings) > 0) {
+                        store.state("preparedCatalogKey", settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(store, settings));
+                        store.state("preparedCatalogAt", Long.toString(System.currentTimeMillis()));
+                    }
+                    int matching = store.catalogSummary(settings).optInt("eligibleCount");
                     state(sourceErrors > 0 ? "partial" : "done", "הרשימה עודכנה: " + matching + " שירים לפי ההגדרות שבחרת"
                             + (sourceErrors > 0 ? ". חלק מהמקורות לא נבדקו במלואם. פרטים במסך המקורות" : ""), 100, false);
                     completed = true; return Outcome.SUCCESS;
@@ -249,7 +273,7 @@ public final class SyncSession {
             else store.state("indexWarning", "");
             if (selectedIds.isEmpty() && journalSong == null) {
                 precheckDuplicates(storage);
-                resolveSizes(store.candidates(settings, ""), "catalog");
+                if (!reusePrepared) resolveSizes(store.candidates(settings, ""), "catalog");
             }
             if (("auto".equals(mode) || "sync".equals(mode)) && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0)) {
                 check(); store.recordFilteredSkips(settings, origin); check();
@@ -464,6 +488,13 @@ public final class SyncSession {
      * identity, then a header-only network probe. No audio bytes are consumed.
      * Unavailable lengths remain unknown, not zero-byte estimates.
      */
+    static boolean preparedCatalogIsFresh(Store store, AppSettings settings, long now) {
+        long scanned;
+        try { scanned = Long.parseLong(store.readState("preparedCatalogAt", "0")); }
+        catch (NumberFormatException invalid) { return false; }
+        return scanned > 0 && now >= scanned && now - scanned < FRESH_CHECK_INTERVAL_MS
+                && (settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(store, settings)).equals(store.readState("preparedCatalogKey", ""));
+    }
     private void resolveSizes(List<Song> songs, String phase) throws Exception {
         int total = 0, checked = 0;
         for (Song song : songs) if (song.size <= 0 && !song.url.isEmpty()) total++;

@@ -16,7 +16,7 @@ public final class AppSettings {
     public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
     public String windowStart = "01:00", windowEnd = "07:00", dateMode = "new", folderMode = "hebrew";
     public String theme = "dark", duplicateMode = "smart", dateCalendar = "hebrew";
-    public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "bot", "drive", "shmil"));
+    public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "shmil", "bot", "drive"));
     public String freshUpdatesPolicy = "newFirst", quotaMode = "daily";
     public java.util.List<String> excludedTitleWords = new java.util.ArrayList<>();
     public String dateFrom = LocalDate.now().minusDays(29).toString(), dateTo = LocalDate.now().toString();
@@ -208,6 +208,9 @@ public final class AppSettings {
                 for (int i = 0; i < previous.length(); i++) legacy.remove(previous.opt(i));
                 if (legacy.isEmpty()) previous.put("shmil");
             }
+            // Upgrade only the unchanged previous default; preserve customized orders.
+            if (previous != null && previous.toString().equals(new org.json.JSONArray(Arrays.asList("nigun", "news", "bot", "drive", "shmil")).toString()))
+                recovered.put("sourceOrder", new org.json.JSONArray(Arrays.asList("nigun", "news", "shmil", "bot", "drive")));
             try { parseSourceOrder(recovered.optJSONArray("sourceOrder")); }
             catch (IllegalArgumentException invalid) { recovered.remove("sourceOrder"); orderRepaired = true; }
         }
@@ -379,6 +382,20 @@ public final class AppSettings {
                 .putString("json", j.toString()).putString("driveKey", Secrets.encrypt(driveApiKey)).commit()) {
             throw new java.io.IOException("ההגדרות לא נשמרו. אפשר לנסות שוב");
         }
+    }
+    /** A prepared catalog is reusable only for the identical update policy and day.
+     * The digest avoids putting a Drive API key in the database.
+     */
+    String catalogPreparationKey() {
+        JSONObject value = toJson();
+        for (String displayOnly : new String[]{"theme", "treeName", "dateCalendar", "repairWarning"}) value.remove(displayOnly);
+        String input = value.toString() + "|" + earliestDate() + "|" + latestDate();
+        try {
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder key = new StringBuilder();
+            for (byte b : hash) key.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
+            return key.toString();
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
     /** Appearance and a destination's display name do not change an active update. */
     public boolean sameUpdateConfiguration(AppSettings other) {

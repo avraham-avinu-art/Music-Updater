@@ -174,7 +174,7 @@ public final class AppSettingsTest {
 
     @Test public void sourceOrderAndNewArrivalPreferenceRoundTripWithoutResettingOtherSettings() throws Exception {
         AppSettings settings = new AppSettings();
-        assertEquals(Arrays.asList("nigun", "news", "bot", "drive", "shmil"), settings.sourceOrder);
+        assertEquals(Arrays.asList("nigun", "news", "shmil", "bot", "drive"), settings.sourceOrder);
         assertEquals("newFirst", settings.freshUpdatesPolicy);
         settings.wifiOnly = true; settings.dailyLimitMb = 123;
         settings.apply(new JSONObject().put("sourceOrder", new JSONArray(Arrays.asList("drive", "news", "bot", "nigun", "shmil")))
@@ -226,7 +226,7 @@ public final class AppSettingsTest {
                 .put("dailyLimitMb", 777).put("treeUri", "content://fixture/existing");
         AppSettings repaired = AppSettings.fromPersistedJson(stored);
         repaired.validate();
-        assertEquals(Arrays.asList("nigun", "news", "bot", "drive", "shmil"), repaired.sourceOrder);
+        assertEquals(Arrays.asList("nigun", "news", "shmil", "bot", "drive"), repaired.sourceOrder);
         assertEquals("newFirst", repaired.freshUpdatesPolicy);
         assertEquals("dim", repaired.theme); assertTrue(repaired.wifiOnly);
         assertEquals(777, repaired.dailyLimitMb);
