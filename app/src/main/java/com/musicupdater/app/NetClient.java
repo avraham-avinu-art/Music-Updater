@@ -96,7 +96,7 @@ public final class NetClient {
             if (length > 0) return length;
             // Avoid retrying rate limits, missing files and known non-audio pages.
             if (code == 404 || code == 410 || code == 429 || code >= 500 && code != 501) return 0;
-            if (code >= 200 && code < 300 && !possibleAudio(response.getContentType())) return 0;
+            if (code >= 200 && code < 300 && response.getContentType() != null && !response.getContentType().trim().isEmpty() && !possibleAudio(response.getContentType())) return 0;
         } catch (IOException failure) {
             checkCancelled(cancelled);
         } finally {

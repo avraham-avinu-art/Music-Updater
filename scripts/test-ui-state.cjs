@@ -1797,7 +1797,7 @@ test("Home keeps delivery summaries short while exposing actionable quota and fa
 
 test("continuous update UI shows future wording, explicit folder and measured pending size without a library size", () => {
  const app=application();
- app.publish({settings:{continuousUpdates:true,dateMode:"new",treeUri:"content://fixture/music",treeName:"Music"},catalogInfo:{matchingCount:1,eligibleCount:1,eligibleBytes:3145728,unknownSizeCount:0,rangeStart:1700000000000,rangeEnd:1800000000000}});
+ app.publish({settings:{continuousUpdates:true,dateMode:"new",treeUri:"content://fixture/music",treeName:"Music"},catalogInfo:catalogInfo(1,{matchingCount:1,eligibleCount:1,eligibleBytes:3145728,unknownSizeCount:0,rangeStart:1700000000000,rangeEnd:1800000000000})});
  assert.match(app.element("catalog-range-note").textContent,/עדכונים עתידיים בלבד/);
  assert.doesNotMatch(app.element("catalog-range-note").textContent,/טווח העדכון השמור/);
  assert.match(app.element("folder-banner-title").textContent,/תיקיית שמירה: Music/);

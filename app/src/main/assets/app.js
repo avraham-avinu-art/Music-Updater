@@ -1280,7 +1280,7 @@
     $("activity-log-intro").textContent = failure
       ? "כאן מופיעות הורדות שנעצרו אחרי 3 ניסיונות בגלל תקלה. העדכון ממשיך לשיר הבא, ואפשר לנסות שוב ידנית. ניתוק רשת או עצירה שלכם לא נחשבים לכישלון כזה."
       : filtered ? "כאן מופיעים שירים שנחסמו לפי מילת סינון או מגבלת גודל קובץ. הורדה ידנית אינה מבטלת את הסינון הקבוע, ובדיקת הכפילויות עדיין חלה."
-      : "כאן מופיעים שירים שדולגו בעדכונים ובחיפוש ידני, בעקבות התאמה לקובץ שנמצא או להורדה קודמת. אפשר לבדוק את ההשוואה ולהוריד בכל זאת.";
+      : "כאן מופיעים שירים שדולגו ככפולים. הבדיקה כוללת גם שירים שהורדו בהצלחה בעבר, גם אם הקובץ אינו קיים עוד.";
     const total = matches ? Number(data.info.total) || 0 : rows.length;
     $("activity-log-count").textContent = pending ? "מחפש…" : total.toLocaleString("he-IL") + (total === 1 ? " רשומה" : " רשומות");
     const note = pending ? "מחפש בכל הרשומות שבקטגוריה הזו…"
@@ -1699,7 +1699,8 @@
       button.classList.toggle("selected", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
-    $("new-updates-help").hidden = dateMode !== "new";
+    $("new-updates-help").hidden = false;
+    $("new-updates-help").textContent = dateMode === "new" ? "כל השירים מיום הפעלת האפשרות ואילך, גם לאחר ימים שבהם לא בוצע עדכון." : dateMode === "recent" ? "כולל ימים קודמים כפי שנבחרו, בנוסף לכל העדכונים העתידיים." : "כולל את טווח העבר שנבחר, בנוסף לכל העדכונים העתידיים.";
     $("lookback-field").hidden = dateMode !== "recent";
     $("date-range-fields").hidden = dateMode !== "range";
     if (dateMode === "range") renderCalendarRange("settings");

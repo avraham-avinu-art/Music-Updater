@@ -509,6 +509,8 @@ public final class ManualUpdateInstrumentedTest {
                 Song historical = isolatedStore.song(probe.server.songId);
                 assertNotNull(historical); assertTrue(historical.date > 0 && historical.date < settings.earliestDate());
                 assertEquals(1, probe.server.catalogRequests.get()); assertEquals(0, probe.server.audioRequests.get());
+                assertTrue("Determine file lengths without downloading audio", probe.server.audioMetadataRequests.get() > 0);
+                for (int i = 0; i < results.rows.length(); i++) assertTrue("Search results include known file length", results.rows.getJSONObject(i).optLong("size") > 0);
                 assertEquals(1, isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(historical.id)).size());
                 assertTrue("A search-only result cannot enter ordinary selected downloads",
                         isolatedStore.selectedCandidates(settings, Collections.singletonList(historical.id)).isEmpty());
