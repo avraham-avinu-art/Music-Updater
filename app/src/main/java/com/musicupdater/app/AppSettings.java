@@ -48,7 +48,9 @@ public final class AppSettings {
             if (song == null || song.date <= 0) return false;
             if ("bot".equals(song.source) && "archive-month".equals(song.dateKind))
                 return matchesFutureBot(song) || matchesHistory(song);
-            return CoreRules.inDateRange(song, futureStart(), latestDate(), false) || matchesHistory(song);
+            // A selected start date is an open interval, with no gap between
+            // historical completion and the future update anchor.
+            return CoreRules.inDateRange(song, earliestDate(), latestDate(), false);
         }
         if (!newOnly()) return CoreRules.inDateRange(song, earliestDate(), latestDate(), includeUndated);
         if ("bot".equals(song.source) && "archive-month".equals(song.dateKind))
@@ -75,7 +77,7 @@ public final class AppSettings {
     long historyEnd() {
         ZoneId zone = ZoneId.systemDefault();
         LocalDate today = LocalDate.now(zone);
-        LocalDate last = "range".equals(dateMode) ? LocalDate.parse(dateTo) : anchorDate(today, zone);
+        LocalDate last = "range".equals(dateMode) && !continuousUpdates ? LocalDate.parse(dateTo) : anchorDate(today, zone);
         if (last.isAfter(today)) last = today;
         return CoreRules.endOfDay(last.toString(), zone);
     }
@@ -144,7 +146,11 @@ public final class AppSettings {
                 p.edit().putLong("newModeInitialAnchor", s.newSince).commit();
             }
         }
-        if (s.continuousUpdates) s.includeUndated = false;
+        if (s.continuousUpdates) {
+            s.includeUndated = false;
+            // Preserve the legacy end field for serialized compatibility only.
+            if ("range".equals(s.dateMode)) s.dateTo = s.anchorDate(LocalDate.now(), ZoneId.systemDefault()).toString();
+        }
         try { s.driveApiKey = Secrets.decrypt(p.getString("driveKey", "")); } catch (Exception ignored) { s.driveApiKey = ""; }
         return s;
     }
@@ -321,7 +327,7 @@ public final class AppSettings {
         TitleFilter.parse(new org.json.JSONArray(excludedTitleWords));
         if ("range".equals(dateMode)) {
             try {
-                if (LocalDate.parse(dateFrom).isAfter(LocalDate.parse(dateTo))) throw new IllegalArgumentException();
+                if (LocalDate.parse(dateFrom).isAfter(continuousUpdates ? LocalDate.now() : LocalDate.parse(dateTo))) throw new IllegalArgumentException();
             } catch (Exception e) { throw new IllegalArgumentException("צריך לבחור תאריכים תקינים. תאריך הסיום לא יכול להיות לפני תאריך ההתחלה"); }
         }
         if (!driveFolderUrl.isEmpty() && !driveFolderUrl.matches("[A-Za-z0-9_-]{10,}")) {

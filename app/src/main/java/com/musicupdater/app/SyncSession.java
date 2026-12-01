@@ -23,7 +23,11 @@ public final class SyncSession {
     private final long generation;
     private final Object lifecycle = new Object();
     private long nextConditionsCheck, nextFreshCheck;
-    private static final long FRESH_CHECK_INTERVAL_MS = TimeUnit.MINUTES.toMillis(2);
+    private static final long FRESH_CHECK_INTERVAL_MS = TimeUnit.MINUTES.toMillis(10);
+    private static final long NOTIFICATION_INTERVAL_MS = TimeUnit.SECONDS.toMillis(5);
+    private long lastNotificationAt = -1;
+    private String lastNotificationMessage = "";
+    private int lastNotificationProgress = -1;
     private volatile DownloadEngine engine;
     private volatile boolean ownsLock, aborted;
     private volatile String conditionReason = "";
@@ -275,8 +279,11 @@ public final class SyncSession {
                         store.state("sources", recent.statuses.toString());
                         SourceRepository.commitCheckpoints(ctx, recent);
                     }
-                    precheckDuplicates(storage);
-                    resolveSizes(store.candidates(settings, ""), "catalog");
+                    // Only inspect newly scanned arrivals here; the existing
+                    // queue was already checked. Do not repeatedly probe old
+                    // unavailable sizes or recheck every pending song.
+                    resolveSizes(recent.songs, "catalog");
+                    precheckDuplicates(storage, recent.songs);
                     synchronized (store) {
                         check();
                         if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
@@ -406,7 +413,10 @@ public final class SyncSession {
             store.finishSearch(songId, status, message);
         }
         writeState(ctx, phase, message, progress, running, done, total);
-        if (running && observer != null) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (running && observer != null && (lastNotificationAt < 0 || now - lastNotificationAt >= NOTIFICATION_INTERVAL_MS)
+                && (!message.equals(lastNotificationMessage) || progress != lastNotificationProgress)) {
+            lastNotificationAt = now; lastNotificationMessage = message; lastNotificationProgress = progress;
             try { observer.update(message, progress); }
             catch (RuntimeException notificationUnavailable) {
                 android.util.Log.w("MusicUpdater", "Progress notification unavailable", notificationUnavailable);
@@ -473,8 +483,11 @@ public final class SyncSession {
     }
     // Cheap local metadata/history preflight. Acoustic matching still follows download.
     private void precheckDuplicates(Storage storage) throws Exception {
+        precheckDuplicates(storage, store.candidates(settings, ""));
+    }
+    private void precheckDuplicates(Storage storage, List<Song> candidates) throws Exception {
         DuplicateDetector detector = new DuplicateDetector(store, storage, settings, this::cancelled);
-        for (Song item : store.candidates(settings, "")) {
+        for (Song item : candidates) {
             check();
             String uri = store.historicalUri(item);
             String kind = "exact", reason = "השיר הזה כבר הורד בעבר דרך האפליקציה";
@@ -568,7 +581,10 @@ public final class SyncSession {
                 check(); metadata = metadata.duration(acoustic.durationMs);
                 if (metadata.durationMs > 0) song.durationMs = metadata.durationMs;
             }
-            check(); state("saving", "שומר את הקובץ בתיקייה שבחרת", 100, true);
+            check();
+            if (hashes.size > store.remainingDownloadBytes(settings, java.time.LocalDate.now()))
+                throw new DownloadEngine.QuotaException("לא נשאר מספיק נפח במכסת ההורדות לשמירת הקובץ");
+            state("saving", "שומר את הקובץ בתיקייה שבחרת", 100, true);
             String savedUri = storage.save(file, song, hashes, this::cancelled, metadata, acoustic);
             detector.saved(song, savedUri, acoustic);
             return new TransferResult(true, savedUri);

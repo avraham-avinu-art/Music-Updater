@@ -27,7 +27,7 @@ public final class AppSettingsTest {
         continuous.dateTo = today.minusDays(14).toString();
         assertTrue(continuous.matchesUpdate(oldSong)); assertTrue(continuous.matchesUpdate(missed));
         Song gap = new Song(); gap.source = "news"; gap.date = CoreRules.startOfDay(today.minusDays(10).toString(), zone);
-        assertFalse("The optional past range is not the future interval", continuous.matchesUpdate(gap));
+        assertTrue("A continuous start date never leaves a gap before future updates", continuous.matchesUpdate(gap));
         continuous.dateMode = "recent"; continuous.lookbackDays = 3;
         assertEquals(today.minusDays(8), continuous.rangeStart(today, zone));
         assertTrue(continuous.matchesUpdate(missed));

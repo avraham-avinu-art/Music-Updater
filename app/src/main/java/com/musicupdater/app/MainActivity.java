@@ -249,7 +249,7 @@ public final class MainActivity extends Activity {
         switch (action) {
             case "saveSettings": {
                 // Destinations are accepted only by the native folder selection flows, never by text fields.
-                payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince"); payload.remove("continuousUpdates");
+                payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince"); payload.remove("continuousUpdates"); payload.remove("dateTo");
                 AppSettings settings;
                 boolean updateChanged, interrupted;
                 synchronized (App.SETTINGS_LOCK) {
@@ -261,10 +261,11 @@ public final class MainActivity extends Activity {
                     // unrelated automatic saves must never move the anchor.
                     boolean datePolicyChanged = !settings.dateMode.equals(previous.dateMode)
                             || ("recent".equals(settings.dateMode) && settings.lookbackDays != previous.lookbackDays)
-                            || ("range".equals(settings.dateMode) && (!settings.dateFrom.equals(previous.dateFrom)
-                            || !settings.dateTo.equals(previous.dateTo)));
+                            || ("range".equals(settings.dateMode) && !settings.dateFrom.equals(previous.dateFrom));
                     if (datePolicyChanged || settings.newSince <= 0)
                         settings.newSince = CoreRules.startOfDay(java.time.LocalDate.now().toString(), java.time.ZoneId.systemDefault());
+                    if ("range".equals(settings.dateMode))
+                        settings.dateTo = settings.anchorDate(java.time.LocalDate.now(), java.time.ZoneId.systemDefault()).toString();
                     settings.validate();
                     if (BotRangePolicy.requiresChoice(store, settings)) {
                         AppSettings requested = settings;

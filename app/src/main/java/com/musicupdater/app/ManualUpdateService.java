@@ -266,6 +266,7 @@ public final class ManualUpdateService extends Service {
         Notification.Builder builder = new Notification.Builder(context, App.CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification).setContentTitle(context.getString(R.string.app_name))
                 .setContentText(message).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
+                .setWhen(0).setShowWhen(false)
                 .setCategory(Notification.CATEGORY_PROGRESS)
                 .setProgress(100, Math.max(0, Math.min(100, progress)), progress <= 0);
         UpdatePause.decorate(context, builder, message, progress, cancel, id);

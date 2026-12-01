@@ -82,6 +82,7 @@ public final class DownloadEngine {
             if (expected > maximum) throw new DownloadFailurePolicy.TechnicalException("file_size", "הקובץ גדול מ־1 GB. אפשר להוריד קובצי שמע קטנים יותר");
             long free = dir.getUsableSpace();
             if (free < (expected > 0 ? expected : 16 * 1024 * 1024L) + 32 * 1024 * 1024L) throw new IOException("אין מספיק מקום פנוי להורדה. צריך לפנות מקום במכשיר");
+            final long saveLimit = store.remainingDownloadBytes(settings, java.time.LocalDate.now());
             long received = 0, lastProgress = 0;
             check(true); // Headers may have taken time: recheck before the first body byte.
             NetClient.Budget transferBudget = new NetClient.Budget() {
@@ -91,20 +92,22 @@ public final class DownloadEngine {
             };
             try (InputStream in = NetClient.responseBody(connection);
                  TransferReader reader = new TransferReader(in, transferBudget, length,
-                         "מכסת העדכון נוצלה. אפשר להגדיל אותה בהגדרות או להמתין לחידושה");
+                         "מכסת השימוש הכללית נוצלה. אפשר להמתין לחידושה", 262144);
                  FileOutputStream out = new FileOutputStream(file)) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 while (true) {
                     check(false);
                     int request = (int)Math.min(buffer.length, maximum - received + 1);
                     if (enforceSize && settings.maxFileMb > 0) request = (int)Math.min(request, settings.maxFileBytes() - received + 1);
+                    if (saveLimit != Long.MAX_VALUE) request = (int)Math.min(request, saveLimit - received + 1);
                     int n = reader.read(buffer, request);
                     if (n < 0) break;
                     received += n;
+                    if (received > saveLimit) throw new QuotaException("לא נשאר מספיק נפח במכסת ההורדות לשמירת הקובץ");
                     if (enforceSize && received > settings.maxFileBytes()) throw new SizeBlockedException(received, length > 0);
                     if (received > maximum) throw new DownloadFailurePolicy.TechnicalException("file_size", "הקובץ גדול מדי להורדה");
                     out.write(buffer, 0, n);
-                    if (SystemClock.elapsedRealtime() - lastProgress > 650) {
+                    if (SystemClock.elapsedRealtime() - lastProgress > 1000) {
                         progress.update(received, expected); lastProgress = SystemClock.elapsedRealtime();
                         if (dir.getUsableSpace() < 16 * 1024 * 1024L) throw new IOException("המקום הפנוי במכשיר עומד להיגמר");
                     }

@@ -1699,8 +1699,25 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(bytes),0) FROM usage WHERE day BETWEEN ? AND ?",
                 new String[]{start, day.toString()})) { c.moveToFirst(); return c.getLong(0); }
     }
-    public synchronized long downloadTodayBytes() { return usageColumn(LocalDate.now().toString(), true); }
-    public synchronized long downloadMonthBytes(AppSettings settings) { return monthColumn(LocalDate.now(), settings.quotaResetDay, true); }
+    // Successful delivery history is the sole download quota ledger. Transfer
+    // attempts, temporary bytes, duplicate checks and existing-file scans only
+    // affect general network usage (where applicable). Clearing the library
+    // or deleting a delivered file does not erase its completed usage.
+    synchronized long savedBytes(LocalDate from, LocalDate through, java.time.ZoneId zone) {
+        long start = from.atStartOfDay(zone).toInstant().toEpochMilli();
+        long end = through.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT COALESCE(SUM(MAX(size,0)),0) FROM download_history WHERE downloaded_at>=? AND downloaded_at<?",
+                new String[]{Long.toString(start), Long.toString(end)})) {
+            c.moveToFirst(); return c.getLong(0);
+        }
+    }
+    public synchronized long downloadTodayBytes() {
+        LocalDate day = LocalDate.now(); return savedBytes(day, day, java.time.ZoneId.systemDefault());
+    }
+    public synchronized long downloadMonthBytes(AppSettings settings) {
+        LocalDate day = LocalDate.now(); return savedBytes(AppSettings.quotaCycleStart(day, settings.quotaResetDay), day, java.time.ZoneId.systemDefault());
+    }
     public synchronized long generalMonthBytes(AppSettings settings) { return monthColumn(LocalDate.now(), settings.generalQuotaResetDay, false); }
     public synchronized long remainingGeneralBytes(AppSettings settings) {
         return remainingBytes(LocalDate.now(), settings.generalDailyLimit(), settings.generalMonthlyLimit(), settings.generalQuotaResetDay);
@@ -1708,9 +1725,10 @@ public final class Store extends SQLiteOpenHelper {
     public synchronized long remainingBytes(AppSettings settings) {
         return Math.min(remainingGeneralBytes(settings), remainingDownloadBytes(settings, LocalDate.now()));
     }
-    private long remainingDownloadBytes(AppSettings settings, LocalDate day) {
-        return Math.min(settings.activeDailyLimit() == Long.MAX_VALUE ? Long.MAX_VALUE : CoreRules.remaining(settings.activeDailyLimit(), usageColumn(day.toString(), true)),
-                settings.activeMonthlyLimit() == Long.MAX_VALUE ? Long.MAX_VALUE : CoreRules.remaining(settings.activeMonthlyLimit(), monthColumn(day, settings.quotaResetDay, true)));
+    synchronized long remainingDownloadBytes(AppSettings settings, LocalDate day) {
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        return Math.min(settings.activeDailyLimit() == Long.MAX_VALUE ? Long.MAX_VALUE : CoreRules.remaining(settings.activeDailyLimit(), savedBytes(day, day, zone)),
+                settings.activeMonthlyLimit() == Long.MAX_VALUE ? Long.MAX_VALUE : CoreRules.remaining(settings.activeMonthlyLimit(), savedBytes(AppSettings.quotaCycleStart(day, settings.quotaResetDay), day, zone)));
     }
     private long usageColumn(String day, boolean download) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT " + (download ? "download_bytes" : "bytes") + " FROM usage WHERE day=?", new String[]{day})) {
@@ -1742,14 +1760,9 @@ public final class Store extends SQLiteOpenHelper {
         return reserve(requested, settings.generalDailyLimit(), settings.generalMonthlyLimit(), LocalDate.now(), settings.generalQuotaResetDay);
     }
     public synchronized Reservation reserveDownload(int requested, AppSettings settings) {
-        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
-        try {
-            LocalDate date = LocalDate.now(); String day = date.toString();
-            int n = (int)Math.min(requested, Math.min(remainingGeneralBytes(settings), remainingDownloadBytes(settings, date)));
-            db.execSQL("INSERT OR IGNORE INTO usage(day,bytes,download_bytes) VALUES(?,0,0)", new Object[]{day});
-            if (n > 0) db.execSQL("UPDATE usage SET bytes=bytes+?,download_bytes=download_bytes+? WHERE day=?", new Object[]{n,n,day});
-            db.setTransactionSuccessful(); return new Reservation(day, n, true);
-        } finally { db.endTransaction(); }
+        // Only general usage is charged during a transfer; successful bytes
+        // are counted atomically by Store.complete after verified storage.
+        return reserve(requested, settings);
     }
     public synchronized Reservation reserve(int requested, long dailyLimit) {
         return reserve(requested, dailyLimit, Long.MAX_VALUE, LocalDate.now());
