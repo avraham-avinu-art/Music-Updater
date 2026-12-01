@@ -66,16 +66,21 @@ jobs:
           path: music-updater-qa-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Verify original artwork in the signed production APK
+        run: |
+          python3 -m venv "$RUNNER_TEMP/artwork-check"
+          "$RUNNER_TEMP/artwork-check/bin/pip" install Pillow==11.3.0
+          "$RUNNER_TEMP/artwork-check/bin/python" scripts/verify-brand-assets.py qa-gesher/production.apk --aapt2 "$ANDROID_HOME/build-tools/35.0.0/aapt2"
       - name: Name the verified permanent-signed release
         run: |
-          cp qa-gesher/production.apk Music-Updater-1.0.9.apk
-          cp qa-gesher/release-verification.json Music-Updater-1.0.9-verification.json
+          version=$(python3 -c 'import json; print(json.load(open("releases/manifest.json"))["versionName"])')
+          mkdir -p signed-release
+          cp qa-gesher/production.apk "signed-release/Music-Updater-$version.apk"
+          cp qa-gesher/release-verification.json "signed-release/Music-Updater-$version-verification.json"
       - uses: actions/upload-artifact@v4
         with:
           name: Music-Updater-APK
-          path: |
-            Music-Updater-1.0.9.apk
-            Music-Updater-1.0.9-verification.json
+          path: signed-release/
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v4

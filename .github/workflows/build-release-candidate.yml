@@ -27,8 +27,15 @@ jobs:
           python3 scripts/verify-brand-assets.py
           node --check app/src/main/assets/app.js
           node --test scripts/test-ui-state.cjs
-          python3 scripts/test-ui-layout.py
+          LAYOUT_EVIDENCE_DIR=layout-evidence python3 scripts/test-ui-layout.py
           ./gradlew --no-daemon :app:testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Music-Updater-1.0.15-interface-checks
+          path: layout-evidence/
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Build unsigned non-debuggable release candidate
         run: ./gradlew --no-daemon :app:assembleUnsignedCandidate
       - name: Prepare candidate for offline release signing

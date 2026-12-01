@@ -560,6 +560,23 @@ function Assert-SelectClosed([IntPtr] $Window, [string] $Label) {
     }
     throw 'Keyboard selection or Escape did not retain the expected value and close the theme menu.'
 }
+function Open-SettingsSubpage([IntPtr] $Window, [string] $Page) {
+    if ($Page -notin @('appearance','quotas','filter','dates','storage')) { throw "Unknown settings page $Page" }
+    $until = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        $state = Read-ProductionDom "(()=>{const p=document.querySelector('[data-settings-page=$Page]'),b=document.querySelector('[data-settings-open=$Page]');return {visible:!!p&&p.getClientRects().length>0,menu:b&&b.getClientRects().length>0,back:document.getElementById('settings-back').getClientRects().length>0,label:b.querySelector('strong').textContent};})()"
+        if ($state.visible) { return }
+        $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+        if ($state.menu) {
+            $button = Find-ButtonByNamePrefix $root $state.label
+            if ($null -ne $button) { Invoke-Button $button }
+        } elseif ($state.back) {
+            Invoke-Button (Show-ProductionControl $Window 'settings-back')
+        }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $until)
+    throw "The installed app did not open its $Page settings."
+}
 function Open-ProductionSettings([IntPtr] $Window) {
     $label = -join ([char[]](0x05d4, 0x05d2, 0x05d3, 0x05e8, 0x05d5, 0x05ea))
     $until = [DateTime]::UtcNow.AddSeconds(45)
@@ -568,6 +585,7 @@ function Open-ProductionSettings([IntPtr] $Window) {
         $button = Find-Button $root $label '__no_matching_id__'
         if ($null -ne $button) {
             Invoke-Button $button
+            Open-SettingsSubpage $Window appearance
             $null = Wait-SelectTrigger $Window
             return
         }
@@ -618,13 +636,8 @@ function Test-ProductionUpgrade($Verified, [string] $CurrentApk) {
         $null = Open-SelectMenu $window
         Send-SelectKeys $window '{END}{ENTER}'
         Assert-SelectClosed $window $light
-        # Theme selection is only a preview until the user saves the settings.
-        $root = [Windows.Automation.AutomationElement]::FromHandle($window)
-        $save = Find-Button $root '__no_matching_name__' 'save-settings'
-        if ($null -eq $save) { throw 'The previous app did not expose its Save Settings button.' }
-        $scroll = $null
-        if ($save.TryGetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern, [ref] $scroll)) { $scroll.ScrollIntoView() }
-        Invoke-Button $save
+        # 1.0.14 commits the selected theme automatically. Wait for the actual
+        # persisted preference before shutting down the previous release.
         # Observe the real app's durable settings. Do not create a fixture file
         # inside its private storage or grant any new runtime capability.
         $settingsFile = $null
@@ -804,7 +817,7 @@ function Test-ProductionAppearance([IntPtr] $Window, [int] $Width) {
   function family(selector){var e=document.querySelector(selector);return e?getComputedStyle(e).fontFamily:'';}
   function loaded(name){return Array.from(document.fonts).some(function(f){return f.family.replace(/["']/g,'')===name&&f.status==='loaded';});}
   var list=document.getElementById('catalog-list');
-  return {fonts:{varela:document.fonts.check('16px "Varela Round"','\u05de\u05e2\u05d3\u05db\u05df')&&loaded('Varela Round'),
+  return {fonts:{hebrew:document.fonts.check('16px "Gveret Levin"','\u05de\u05e2\u05d3\u05db\u05df')&&loaded('Gveret Levin'),
     yellowtail:document.fonts.check('31px "Yellowtail"','music')&&loaded('Yellowtail'),
     headerHebrew:family('.brand-word .brand-hebrew'),headerLatin:family('.brand-word .brand-latin'),
     footerHebrew:family('.footer-wordmark .brand-hebrew'),footerLatin:family('.footer-wordmark .brand-latin')},
@@ -814,8 +827,8 @@ function Test-ProductionAppearance([IntPtr] $Window, [int] $Width) {
     catalogCount:document.getElementById('catalog-count').textContent,viewportWidth:innerWidth};
 })()
 '@
-    if (-not $appearance.fonts.varela -or -not $appearance.fonts.yellowtail -or
-        $appearance.fonts.headerHebrew -notmatch 'Varela Round' -or $appearance.fonts.footerHebrew -notmatch 'Varela Round' -or
+    if (-not $appearance.fonts.hebrew -or -not $appearance.fonts.yellowtail -or
+        $appearance.fonts.headerHebrew -notmatch 'Gveret Levin' -or $appearance.fonts.footerHebrew -notmatch 'Gveret Levin' -or
         $appearance.fonts.headerLatin -notmatch 'Yellowtail' -or $appearance.fonts.footerLatin -notmatch 'Yellowtail') {
         throw 'The actual production header/footer did not load and apply both packaged brand fonts.'
     }
@@ -831,6 +844,7 @@ function Test-ProductionAppearance([IntPtr] $Window, [int] $Width) {
     $null = Capture-Window $Window "production-library-$Width"
     $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
     Invoke-Button (Find-Button $root $settingsLabel '__no_matching_id__')
+    Open-SettingsSubpage $Window quotas
     $null = Show-ProductionControl $Window 'dailyLimitMb'
     $quota = Read-ProductionDom @'
 (function(){
@@ -850,6 +864,7 @@ function Test-ProductionAppearance([IntPtr] $Window, [int] $Width) {
         throw 'The real quota input is not compact, in bounds, or ordered MB then per-day in RTL.'
     }
     $null = Capture-Window $Window "production-quota-$Width"
+    Open-SettingsSubpage $Window filter
     $null = Show-ProductionControl $Window 'excluded-word-input'
     $excluded = Read-ProductionDom "(function(){var e=document.getElementById('excluded-word-input'),s=getComputedStyle(e),r=e.getBoundingClientRect();return {direction:s.direction,textAlign:s.textAlign,left:r.left,right:r.right,width:r.width,viewportWidth:innerWidth};})()"
     if ($excluded.direction -ne 'rtl' -or $excluded.textAlign -notin @('right','start') -or
@@ -857,7 +872,7 @@ function Test-ProductionAppearance([IntPtr] $Window, [int] $Width) {
         throw 'The actual word-exclusion input did not retain RTL alignment and horizontal bounds.'
     }
     $null = Capture-Window $Window "production-excluded-words-$Width"
-    $null = Show-ProductionControl $Window 'save-settings'
+    $null = Show-ProductionControl $Window 'settings-back'
     Send-SelectKeys $Window '^{END}'
     $footer = Read-ProductionDom "(function(){var r=document.querySelector('.footer-wordmark').getBoundingClientRect(),n=document.querySelector('.bottom-nav').getBoundingClientRect();return {visible:r.top>=0&&r.bottom<=n.top+1&&r.width>0,text:document.querySelector('.footer-wordmark').textContent,quotaValue:document.getElementById('dailyLimitMb').value};})()"
     if (-not $footer.visible) { throw 'The actual footer wordmark was not visible for its font capture.' }
@@ -876,8 +891,8 @@ function Read-ProductionCalendar([string] $Scope) {
   var scope=__SCOPE__,snapshot=JSON.parse(Native.snapshot()),saved=snapshot.settings,ids=scope==='settings'?['dateFrom','dateTo']:['music-search-date-from','music-search-date-to'];
   function endpoint(id){
     var field=document.getElementById(id),info=JSON.parse(Native.calendarDate(field.value)),box=document.getElementById(id+'-hebrew'),r=box.getBoundingClientRect();
-    return {iso:field.value,year:Number(document.getElementById(id+'-hebrew-year').value),month:Number(document.getElementById(id+'-hebrew-month').value),day:Number(document.getElementById(id+'-hebrew-day').value),
-      converted:{ok:info.ok,iso:info.iso,year:info.year,month:info.month,day:info.day},hebrewVisible:!box.hidden,gregorianVisible:!document.getElementById(id+'-gregorian').hidden,
+    return {iso:field.value,yearLabel:document.getElementById(id+'-hebrew-year').value,month:Number(document.getElementById(id+'-hebrew-month').value),day:Number(document.getElementById(id+'-hebrew-day').value),
+      converted:{ok:info.ok,iso:info.iso,year:info.year,yearLabel:info.yearLabel,month:info.month,day:info.day},hebrewVisible:!box.hidden,gregorianVisible:!document.getElementById(id+'-gregorian').hidden,
       bounds:{top:r.top,bottom:r.bottom,left:r.left,right:r.right},yearDirection:getComputedStyle(document.getElementById(id+'-hebrew-year')).direction};
   }
   var defaults=snapshot.calendarDefaults;
@@ -903,7 +918,7 @@ function Wait-ProductionCalendar([string] $Scope, [string] $From, [string] $To, 
             ($DateMode -eq '' -or $latest.dateMode -ceq $DateMode)
         foreach ($endpoint in @($latest.from, $latest.to)) {
             $correct = $correct -and $endpoint.converted.ok -and $endpoint.converted.iso -ceq $endpoint.iso -and
-                $endpoint.year -eq $endpoint.converted.year -and $endpoint.month -eq $endpoint.converted.month -and
+                $endpoint.yearLabel -ceq $endpoint.converted.yearLabel -and $endpoint.month -eq $endpoint.converted.month -and
                 $endpoint.day -eq $endpoint.converted.day -and $endpoint.hebrewVisible -eq $hebrew -and
                 $endpoint.gregorianVisible -ne $hebrew -and $endpoint.yearDirection -eq 'rtl'
         }
@@ -947,7 +962,7 @@ function Set-ProductionHebrewDate([IntPtr] $Window, [string] $Id, [string] $Iso)
     }
 }
 function Test-ProductionCalendar([IntPtr] $Window, [int] $Width, [string] $Scope) {
-    if ($Scope -eq 'settings') { $null = Wait-SelectTrigger $Window }
+    if ($Scope -eq 'settings') { Open-SettingsSubpage $Window dates }
     $before = Read-ProductionCalendar $Scope
     $id = if ($Scope -eq 'settings') { 'dateFrom' } else { 'music-search-date-from' }
     $originalCalendar = if ($before.hebrewSelected) { 'hebrew' } else { 'gregorian' }
@@ -976,7 +991,7 @@ function Test-ProductionCalendar([IntPtr] $Window, [int] $Width, [string] $Scope
         if (-not $known.ok -or $known.iso -cne '2024-03-11') { throw 'The actual native Hebrew calendar disagrees with the independent leap-month fixture.' }
         Set-ProductionHebrewDate $Window $id '2024-03-12'
         $entry.edited = Wait-ProductionCalendar $Scope '2024-03-12' $before.to.iso 'hebrew'
-        if ($entry.edited.from.year -ne 5784 -or $entry.edited.from.month -ne 6 -or $entry.edited.from.day -ne 2) {
+        if ($entry.edited.from.converted.year -ne 5784 -or $entry.edited.from.month -ne 6 -or $entry.edited.from.day -ne 2) {
             throw 'The real Hebrew year/month/day controls did not retain the chosen leap-month date.'
         }
         Invoke-Button (Show-ProductionControl $Window ($Scope + '-calendar-gregorian'))
@@ -1006,8 +1021,21 @@ function Test-ProductionCalendar([IntPtr] $Window, [int] $Width, [string] $Scope
                 $entry.restored = Wait-ProductionCalendar $Scope $before.from.iso $before.to.iso $originalCalendar $before.dateMode
             }
         }
-        if (($entry.restored.savedSettings | ConvertTo-Json -Compress) -cne ($before.savedSettings | ConvertTo-Json -Compress)) {
-            throw 'Calendar presentation/roundtrip inspection changed persisted update settings.'
+        if ($Scope -eq 'search') {
+            if (($entry.restored.savedSettings | ConvertTo-Json -Compress) -cne ($before.savedSettings | ConvertTo-Json -Compress)) {
+                throw 'Changing a manual search range altered the automatic update range.'
+            }
+        } else {
+            $until = [DateTime]::UtcNow.AddSeconds(8)
+            do {
+                $saved = (Read-ProductionCalendar $Scope).savedSettings
+                $restored = $saved.dateMode -ceq $before.dateMode -and $saved.dateCalendar -ceq $originalCalendar
+                if ($before.dateMode -eq 'range') {
+                    $restored = $restored -and $saved.dateFrom -ceq $before.from.iso -and $saved.dateTo -ceq $before.to.iso
+                }
+                if (-not $restored) { Start-Sleep -Milliseconds 200 }
+            } while (-not $restored -and [DateTime]::UtcNow -lt $until)
+            if (-not $restored) { throw 'The restored update settings were not saved automatically.' }
         }
     }
     return $entry
@@ -1138,6 +1166,7 @@ function Test-ProductionSelectMenus([IntPtr] $Window) {
         }
         $appRoot = [Windows.Automation.AutomationElement]::FromHandle($Window)
         Invoke-Button (Find-Button $appRoot $settingsLabel '__no_matching_id__')
+        Open-SettingsSubpage $Window appearance
         $null = Wait-SelectTrigger $Window
         if ($width -eq 360) { $null = Capture-Window $Window 'production-settings-360' }
         $null = Open-SelectMenu $Window
