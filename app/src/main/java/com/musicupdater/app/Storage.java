@@ -92,7 +92,7 @@ public final class Storage {
                     catch (IOException outsideRoot) { result.failed++; continue; }
                 }
                 if (file.isDirectory()) {
-                    if (!WindowsPlayback.FOLDER.equals(file.getName()) ||
+                    if (!"MusicUpdater-Player".equals(file.getName()) ||
                             (file.findFile("player-session.txt") == null && file.findFile("Played") == null)) todo.add(file);
                     continue;
                 }
