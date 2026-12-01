@@ -2,7 +2,7 @@ name: Build Music Updater release candidate
 on:
   push:
     branches: [release/music-updates]
-    paths: ['app/**', '.github/workflows/build-release-candidate.yml']
+    paths: ['app/**', 'scripts/test-ui*', 'scripts/verify-brand-assets.py', '.github/workflows/build-release-candidate.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,11 +17,17 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Install release verification dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/release-qa"
+          "$RUNNER_TEMP/release-qa/bin/pip" install Pillow==11.3.0 playwright==1.56.0
+          echo "$RUNNER_TEMP/release-qa/bin" >> "$GITHUB_PATH"
       - name: Validate UI syntax and billing logic
         run: |
           python3 scripts/verify-brand-assets.py
           node --check app/src/main/assets/app.js
           node --test scripts/test-ui-state.cjs
+          python3 scripts/test-ui-layout.py
           ./gradlew --no-daemon :app:testDebugUnitTest
       - name: Build unsigned non-debuggable release candidate
         run: ./gradlew --no-daemon :app:assembleUnsignedCandidate
@@ -29,7 +35,7 @@ jobs:
         run: |
           mkdir -p candidate
           cp app/build/outputs/apk/unsignedCandidate/*-unsigned.apk candidate/Music-Updater-unsigned.apk
-          python3 scripts/verify-brand-assets.py candidate/Music-Updater-unsigned.apk
+          python3 scripts/verify-brand-assets.py candidate/Music-Updater-unsigned.apk --aapt2 "$ANDROID_HOME/build-tools/35.0.0/aapt2"
           python3 scripts/verify-release.py fingerprint > candidate/source-fingerprint.json
           sha256sum candidate/Music-Updater-unsigned.apk > candidate/SHA256SUMS
       - uses: actions/upload-artifact@v4

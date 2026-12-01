@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Exercise the packaged UI with real layout and local, deterministic catalog rows."""
+import mimetypes
+import shutil
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.sync_api import sync_playwright
+
+ASSETS = Path(__file__).resolve().parents[1] / "app/src/main/assets"
+ORIGIN = "https://music-updater.local"
+SONGS = [dict(id=f"layout-{n}", title=f"שיר לבדיקה {n}", artist="אמן לבדיקה", source="nigun",
+              status="new", selectionEligible=True) for n in range(95)]
+
+
+def serve(route):
+    name = urlparse(route.request.url).path.lstrip("/") or "index.html"
+    path = (ASSETS / name).resolve()
+    if not path.is_relative_to(ASSETS) or not path.is_file():
+        route.fulfill(status=404)
+        return
+    route.fulfill(body=path.read_bytes(), content_type=mimetypes.guess_type(name)[0] or "application/octet-stream")
+
+
+def check_scroll(page, selector, button):
+    box = page.locator(selector)
+    assert box.evaluate("e => e.scrollHeight > e.clientHeight && getComputedStyle(e).overflowY === 'auto'"), selector
+    before = page.evaluate("window.scrollY")
+    box.evaluate("e => e.scrollTop = e.scrollHeight")
+    assert box.evaluate("e => e.scrollTop > 0")
+    assert page.evaluate("window.scrollY") == before
+    assert page.locator(button).evaluate("""b => {
+        const r=b.getBoundingClientRect(), p=b.parentElement.getBoundingClientRect();
+        return r.top>=p.top-1 && r.bottom<=p.bottom+1;
+    }"""), button
+    page.locator(button).click()
+
+
+def panels(page):
+    return [page.locator(s).bounding_box() for s in
+            (".music-search-card", ".music-search-results")]
+
+
+def check_panels(page):
+    form, results = panels(page)
+    assert form["x"] > results["x"], (form, results)
+    for key in ("height", "width", "y"):
+        assert abs(form[key] - results[key]) <= 1, (key, form, results)
+
+
+def exercise(browser, width, height):
+    page = browser.new_page(viewport={"width": width, "height": height}, locale="he-IL")
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.route(ORIGIN + "/**", serve)
+    page.goto(ORIGIN + "/index.html")
+    page.evaluate("document.fonts.ready")
+    page.evaluate("window.onNativeState", {"songs": SONGS, "catalogInfo": {
+        "query": "", "filter": "all", "total": 95, "returned": 95, "matchingCount": 95, "eligibleCount": 95}})
+    wide = width >= 760
+    assert page.locator("#catalog-list article").count() == 40
+    assert page.evaluate("""() => ['Gveret Levin','Yellowtail'].every(name => Array.from(document.fonts)
+        .some(f => f.family.replace(/["']/g,'') === name && f.status === 'loaded'))""")
+    assert page.locator(".brand-word").first.evaluate("e => e.children[0].offsetLeft >= e.children[1].offsetLeft")
+    if wide:
+        check_scroll(page, ".catalog-scroll", "#catalog-more")
+        assert page.locator("#catalog-list article").count() == 80
+    cards = page.locator(".stat-grid > *")
+    assert cards.count() == 2
+    assert abs(cards.nth(0).bounding_box()["height"] - cards.nth(1).bounding_box()["height"]) <= 1
+    page.locator(".bottom-nav [data-tab=search]").click()
+    if wide:
+        check_panels(page)
+    page.evaluate("window.onNativeState", {"searchSongs": SONGS, "searchInfo": {
+        "mode": "name", "query": "אמן", "requestKey": "layout-search", "status": "complete",
+        "total": len(SONGS), "returned": len(SONGS), "truncated": False}})
+    assert page.locator("#music-search-list article").count() == 40
+    page.locator("#music-search-list input[type=checkbox]").first.check()
+    if wide:
+        check_panels(page)
+        check_scroll(page, ".search-results-scroll", "#music-search-more")
+        assert page.locator("#music-search-list article").count() == 80
+    assert page.locator("#music-search-list input[type=checkbox]").first.is_checked()
+    page.locator(".bottom-nav [data-tab=settings]").click()
+    page.locator("[data-settings-open=quotas]").click()
+    quota_page = page.locator("[data-settings-page=quotas]")
+    assert quota_page.is_visible() and page.locator("#settings-back").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height)
+    assert not errors, errors
+    print(f"Verified Home, Search, settings and fonts at {width} x {height}")
+    page.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        chrome = shutil.which("google-chrome") or shutil.which("chromium")
+        browser = playwright.chromium.launch(executable_path=chrome)
+        for viewport in ((360, 640), (760, 540), (1024, 600), (1280, 800)):
+            exercise(browser, *viewport)
+        browser.close()
