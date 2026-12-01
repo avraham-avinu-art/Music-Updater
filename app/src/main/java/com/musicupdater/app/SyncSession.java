@@ -65,7 +65,7 @@ public final class SyncSession {
         long now = android.os.SystemClock.elapsedRealtime();
         if (settings != null && now >= nextConditionsCheck) {
             nextConditionsCheck = now + 750;
-            conditionReason = "auto".equals(mode) && !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd)
+            conditionReason = "auto".equals(mode) && !settings.automaticAllowed(java.time.LocalDateTime.now())
                     ? "שעות העדכון הסתיימו. ההורדה תמשיך בחלון העדכון הבא"
                     : UpdateConditions.blockedReason(ctx, settings, "index".equals(mode));
         }
@@ -84,6 +84,14 @@ public final class SyncSession {
             if (active != null) active.abort();
         }
     }
+    static String initialMessage(String mode) {
+        if ("search".equals(mode)) return "מתחיל חיפוש מוזיקה";
+        if ("refresh".equals(mode)) return "סורק את מקורות המוזיקה";
+        if ("index".equals(mode)) return "בודק את ספריית המוזיקה";
+        if (java.util.Arrays.asList("download", "selected", "searchSelected", "duplicateRetry", "failureRetry", "filteredRetry").contains(mode))
+            return "מתחיל הורדת מוזיקה";
+        return "מתחיל את העדכון";
+    }
     public Outcome run() {
         boolean scheduled = "auto".equals(mode);
         synchronized (App.SETTINGS_LOCK) {
@@ -92,13 +100,13 @@ public final class SyncSession {
             if (aborted || externalCancelled.getAsBoolean() || Thread.currentThread().isInterrupted()
                     || generation != App.CANCEL_GENERATION.get()) return Outcome.SUCCESS;
             settings = AppSettings.load(ctx);
-            if (!"range".equals(settings.dateMode)) {
+            if (!settings.newOnly() && !"range".equals(settings.dateMode)) {
                 // Keep this session's inclusive range stable even if a fresh-items poll crosses midnight.
                 java.time.LocalDate today = java.time.LocalDate.now();
                 settings.dateFrom = settings.rangeStart(today, java.time.ZoneId.systemDefault()).toString();
                 settings.dateTo = today.toString(); settings.dateMode = "range";
             }
-            if (scheduled && (!settings.autoEnabled || !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd))) return Outcome.SUCCESS;
+            if (scheduled && (!settings.autoEnabled || !settings.automaticAllowed(java.time.LocalDateTime.now()))) return Outcome.SUCCESS;
             // A reserved manual request has priority until its service acquires
             // the session lock; it must not silently lose a dispatch race.
             if (scheduled && ManualUpdateService.isRequested()) return Outcome.RETRY;
@@ -111,7 +119,7 @@ public final class SyncSession {
         try {
             if ("search".equals(mode)) store.beginSearch(songId);
             store.state("lastAttempt", Long.toString(System.currentTimeMillis()));
-            state("starting", "מתחיל את העדכון", 0, true);
+            state("starting", initialMessage(mode), 0, true);
             check();
             origin = "auto".equals(mode) ? "auto" : "searchSelected".equals(mode)
                     ? SongSearch.isDateRequest(songId) ? "dateSearch" : "nameSearch" : "sync";
@@ -155,8 +163,8 @@ public final class SyncSession {
                 state("done", "הסריקה הסתיימה. נמצאו " + result.checked + " קובצי שמע" + (result.failed > 0 ? ". " + result.failed + " קבצים לא נפתחו לבדיקה" : "") + (result.incomplete ? ". יש עוד תיקיות שלא נסרקו. אפשר לבחור תיקייה קטנה יותר" : ""), 100, false);
                 completed = true; return Outcome.SUCCESS;
             }
-            if (store.remainingBytes(settings) <= 0) {
-                state("quota", "מכסת העדכון נוצלה. אפשר להגדיל אותה בהגדרות או להמתין לחידושה", 0, false);
+            if (store.remainingGeneralBytes(settings) <= 0) {
+                state("quota", "מכסת השימוש הכללית נוצלה. אפשר להגדיל אותה בהגדרות או להמתין לחידושה", 0, false);
                 completed = true; return Outcome.SUCCESS;
             }
             NetClient.setBudget(new NetClient.Budget() {
@@ -175,8 +183,8 @@ public final class SyncSession {
                     if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                 }
                 synchronized (store) { check(); store.mergeSearchResults(songId, search.songs, search.statuses); }
-                if (store.remainingBytes(settings) <= 0) {
-                    state("quota", "מכסת העדכון נוצלה בזמן החיפוש. התוצאות שכבר נמצאו נשמרו, ואפשר להמשיך כשהמכסה תתחדש או להגדיל אותה בהגדרות", 0, false);
+                if (store.remainingGeneralBytes(settings) <= 0) {
+                    state("quota", "מכסת השימוש הכללית נוצלה בזמן החיפוש. התוצאות שכבר נמצאו נשמרו, ואפשר להמשיך כשהמכסה תתחדש או להגדיל אותה בהגדרות", 0, false);
                     completed = true; return Outcome.SUCCESS;
                 }
                 if (enabled == 0) throw new java.io.IOException("צריך לבחור לפחות מקור אחד במסך המקורות");
@@ -197,7 +205,8 @@ public final class SyncSession {
                     // A previous folder's response must not reactivate its rows
                     // after settings changed and invalidated that catalog.
                     check();
-                    store.mergeCatalog(catalog.songs, catalog.statuses, catalog.botArchiveSnapshots);
+                    if (settings.newOnly()) store.mergeIncremental(catalog.songs, catalog.botArchiveSnapshots, settings.newSince);
+                    else store.mergeCatalog(catalog.songs, catalog.statuses, catalog.botArchiveSnapshots);
                     store.state("sources", catalog.statuses.toString());
                 }
                 int usable = 0, enabled = 0;
@@ -207,8 +216,8 @@ public final class SyncSession {
                     if ("ok".equals(status) || "partial".equals(status)) usable++;
                     if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                 }
-                if (store.remainingBytes(settings) <= 0) {
-                    state("quota", "מכסת העדכון נוצלה בזמן בדיקת המקורות. השירים שכבר נמצאו נשמרו ברשימה", 0, false);
+                if (store.remainingGeneralBytes(settings) <= 0) {
+                    state("quota", "מכסת השימוש הכללית נוצלה בזמן בדיקת המקורות. השירים שכבר נמצאו נשמרו ברשימה", 0, false);
                     completed = true; return Outcome.SUCCESS;
                 }
                 if (enabled == 0) throw new java.io.IOException("צריך לבחור לפחות מקור אחד במסך המקורות");
@@ -245,14 +254,14 @@ public final class SyncSession {
             DuplicateDetector detector = new DuplicateDetector(store, storage, settings, this::cancelled);
             while (true) {
                 check();
-                if (scheduled && !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd)) throw new DownloadEngine.WindowException();
+                if (scheduled && !settings.automaticAllowed(java.time.LocalDateTime.now())) throw new DownloadEngine.WindowException();
                 if (checkFresh && android.os.SystemClock.elapsedRealtime() >= nextFreshCheck) {
                     if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                     state("catalog", "בודק אם נוספו שירים חדשים לפני המשך ההורדה", 0, true);
                     SourceRepository.Result recent = new SourceRepository(ctx, settings, this::cancelled).loadRecent();
                     synchronized (store) {
                         check();
-                        store.mergeIncremental(recent.songs, recent.botArchiveSnapshots);
+                        store.mergeIncremental(recent.songs, recent.botArchiveSnapshots, settings.newOnly() ? settings.newSince : 0);
                         store.state("sources", recent.statuses.toString());
                         if (!settings.excludedTitleWords.isEmpty()) store.recordFilteredSkips(settings, origin);
                         updates.refresh(store.candidates(settings, ""));
@@ -273,7 +282,7 @@ public final class SyncSession {
                     if (current.isEmpty()) { done++; continue; }
                     song = current.get(0);
                 } else song = queued;
-                if (scheduled && !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd)) throw new DownloadEngine.WindowException();
+                if (scheduled && !settings.automaticAllowed(java.time.LocalDateTime.now())) throw new DownloadEngine.WindowException();
                 String previousStatus = store.statusForSong(song.id);
                 boolean[] approved = {duplicateRetryId > 0};
                 while (true) {

@@ -203,8 +203,9 @@ public final class MainActivity extends Activity {
                             .put("supported", true).put("permissionKind", Build.VERSION.SDK_INT >= 30 ? "allFiles" : "legacy")
                             .put("pcVolumesAvailable", !SharedMusicDirectory.pcRoots(this).isEmpty())
                             .put("sharedFoldersAvailable", !SharedMusicDirectory.sharedRoots(this).isEmpty()))
-                    .put("stats", new JSONObject().put("todayBytes", store.todayBytes()).put("dailyLimitBytes", settings.limitBytes())
-                            .put("monthBytes", "daily".equals(settings.quotaMode) ? 0L : store.monthBytes(settings)).put("monthlyLimitBytes", settings.monthlyLimitBytes())
+                    .put("stats", new JSONObject().put("todayBytes", store.downloadTodayBytes()).put("dailyLimitBytes", settings.limitBytes())
+                            .put("generalTodayBytes", store.todayBytes()).put("generalMonthBytes", store.generalMonthBytes(settings))
+                            .put("monthBytes", store.downloadMonthBytes(settings)).put("monthlyLimitBytes", settings.monthlyLimitBytes())
                             .put("downloadedCount", store.visibleLibrarySavedCount()).put("duplicateCount", store.count("duplicate")))
                     .put("songs", catalog.rows).put("history", history.rows)
                     .put("catalogInfo", catalog.info).put("historyInfo", history.info)
@@ -245,12 +246,14 @@ public final class MainActivity extends Activity {
         switch (action) {
             case "saveSettings": {
                 // Destinations are accepted only by the native folder selection flows, never by text fields.
-                payload.remove("treeUri"); payload.remove("treeName");
+                payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince");
                 AppSettings settings;
                 boolean updateChanged, interrupted;
                 synchronized (App.SETTINGS_LOCK) {
                     AppSettings previous = AppSettings.load(this);
-                    settings = AppSettings.load(this); settings.apply(payload); settings.validate();
+                    settings = AppSettings.load(this); settings.apply(payload);
+                    if (settings.newOnly() && !previous.newOnly()) settings.newSince = System.currentTimeMillis();
+                    settings.validate();
                     updateChanged = !settings.sameUpdateConfiguration(previous);
                     interrupted = updateChanged && (App.running || ManualUpdateService.isRequested() || App.SYNC_LOCK.isLocked());
                     // Cancel the previous generation before invalidating its catalog.

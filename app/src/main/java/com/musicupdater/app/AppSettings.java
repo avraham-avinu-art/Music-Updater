@@ -14,7 +14,7 @@ public final class AppSettings {
     public boolean driveEnabled = false, driveRecursive = false, includeUndated = false;
     public boolean driveAlbums = true;
     public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
-    public String windowStart = "01:00", windowEnd = "07:00", dateMode = "hebrewMonth", folderMode = "hebrew";
+    public String windowStart = "01:00", windowEnd = "07:00", dateMode = "new", folderMode = "hebrew";
     public String theme = "dark", duplicateMode = "smart", dateCalendar = "hebrew";
     public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "bot", "drive", "shmil"));
     public String freshUpdatesPolicy = "newFirst", quotaMode = "daily";
@@ -24,6 +24,26 @@ public final class AppSettings {
     /** Transient read-repair notice; never accepted from UI input or persisted as a setting. */
     public String repairWarning = "";
     public int dailyLimitMb = 500, monthlyLimitMb = 5120, lookbackDays = 30, quotaResetDay = 1;
+    public String generalQuotaMode = "daily", duplicatePriority = "hebrew";
+    public int generalDailyLimitMb = 500, generalMonthlyLimitMb = 5120, generalQuotaResetDay = 1;
+    public int maxFileMb = 0, deferFileMb = 0, updateDays = 127;
+    public boolean preferSmaller = false;
+    public long newSince = 0;
+    transient long fetchSince = 0;
+    public boolean automaticAllowed(java.time.LocalDateTime now) {
+        return (updateDays & (1 << (now.getDayOfWeek().getValue() % 7))) != 0
+                && CoreRules.inWindow(now.toLocalTime(), windowStart, windowEnd);
+    }
+    public long maxFileBytes() { return maxFileMb == 0 ? Long.MAX_VALUE : maxFileMb * 1048576L; }
+    public long deferFileBytes() { return deferFileMb == 0 ? Long.MAX_VALUE : deferFileMb * 1048576L; }
+    public boolean sizeBlocked(Song song) { return Math.max(song.size, song.sizeLowerBound) > maxFileBytes(); }
+    public boolean newOnly() { return "new".equals(dateMode); }
+    public boolean matchesUpdate(Song song) {
+        if (!newOnly()) return CoreRules.inDateRange(song, earliestDate(), latestDate(), includeUndated);
+        if ("bot".equals(song.source) && "archive-month".equals(song.dateKind))
+            return song.observedNew && song.firstSeenAt >= newSince && song.firstSeenAt > 0;
+        return CoreRules.inDateRange(song, earliestDate(), latestDate(), false);
+    }
 
     public static AppSettings load(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE);
@@ -36,6 +56,13 @@ public final class AppSettings {
             s.dateFrom = s.rangeStart(today, zone).toString(); s.dateTo = today.toString();
             // Legacy rolling-month setting becomes the editable range.
             s.dateMode = "range";
+        }
+        if (s.newOnly() && s.newSince <= 0) {
+            s.newSince = p.getLong("newModeInitialAnchor", 0);
+            if (s.newSince <= 0) {
+                s.newSince = System.currentTimeMillis();
+                p.edit().putLong("newModeInitialAnchor", s.newSince).commit();
+            }
         }
         try { s.driveApiKey = Secrets.decrypt(p.getString("driveKey", "")); } catch (Exception ignored) { s.driveApiKey = ""; }
         return s;
@@ -52,6 +79,13 @@ public final class AppSettings {
                 recovered.put("dateMode", "hebrewMonth");
             if ("gregorian".equals(recovered.optString("folderMode"))) recovered.put("folderMode", "hebrew");
             if ("continue".equals(recovered.optString("freshUpdatesPolicy"))) recovered.put("freshUpdatesPolicy", "newFirst");
+        }
+        // Old versions accounted for all network responses in a single ledger.
+        if (recovered.has("quotaMode") && !recovered.has("generalQuotaMode")) {
+            recovered.put("generalQuotaMode", recovered.optString("quotaMode", "daily"));
+            recovered.put("generalDailyLimitMb", recovered.optInt("dailyLimitMb", 500));
+            recovered.put("generalMonthlyLimitMb", recovered.optInt("monthlyLimitMb", 5120));
+            recovered.put("generalQuotaResetDay", recovered.optInt("quotaResetDay", 1));
         }
         if (recovered.has("quotaResetDay")) recovered.put("quotaResetDay", Math.max(1, Math.min(31, recovered.optInt("quotaResetDay", 1))));
         boolean repaired = false;
@@ -144,6 +178,15 @@ public final class AppSettings {
         if (j.has("excludedTitleWords")) excludedTitleWords = TitleFilter.parse(j.optJSONArray("excludedTitleWords"));
         dateFrom = j.optString("dateFrom", dateFrom); dateTo = j.optString("dateTo", dateTo);
         quotaMode = j.optString("quotaMode", quotaMode);
+        generalQuotaMode = j.optString("generalQuotaMode", generalQuotaMode);
+        generalDailyLimitMb = j.optInt("generalDailyLimitMb", generalDailyLimitMb);
+        generalMonthlyLimitMb = j.optInt("generalMonthlyLimitMb", generalMonthlyLimitMb);
+        generalQuotaResetDay = j.optInt("generalQuotaResetDay", generalQuotaResetDay);
+        maxFileMb = j.optInt("maxFileMb", maxFileMb); deferFileMb = j.optInt("deferFileMb", deferFileMb);
+        updateDays = j.optInt("updateDays", updateDays);
+        preferSmaller = j.optBoolean("preferSmaller", preferSmaller);
+        duplicatePriority = j.optString("duplicatePriority", duplicatePriority);
+        newSince = Math.max(0L, j.optLong("newSince", newSince));
         monthlyLimitMb = j.optInt("monthlyLimitMb", monthlyLimitMb);
         quotaResetDay = j.optInt("quotaResetDay", quotaResetDay);
         dailyLimitMb = j.optInt("dailyLimitMb", dailyLimitMb); lookbackDays = j.optInt("lookbackDays", lookbackDays);
@@ -170,11 +213,19 @@ public final class AppSettings {
         try { LocalTime.parse(windowStart); LocalTime.parse(windowEnd); }
         catch (Exception e) { throw new IllegalArgumentException("צריך להזין שעה תקינה, למשל 08:30"); }
         if (dailyLimitMb < 1 || dailyLimitMb > 1024000) throw new IllegalArgumentException("המכסה היומית צריכה להיות בין 1 ל־1,024,000 MB");
-        if (!Arrays.asList("daily", "monthly", "both").contains(quotaMode)) throw new IllegalArgumentException("צריך לבחור תקופה למכסה");
+        if (!Arrays.asList("none", "daily", "monthly", "both").contains(quotaMode)) throw new IllegalArgumentException("צריך לבחור תקופה למכסה");
+        if (!Arrays.asList("none", "daily", "monthly", "both").contains(generalQuotaMode)
+                || generalDailyLimitMb < 1 || generalDailyLimitMb > 1024000 || generalMonthlyLimitMb < 1 || generalMonthlyLimitMb > 1024000
+                || generalQuotaResetDay < 1 || generalQuotaResetDay > 31)
+            throw new IllegalArgumentException("צריך לבחור מכסת שימוש כללית תקינה");
+        if (maxFileMb < 0 || maxFileMb > 1024 || deferFileMb < 0 || deferFileMb > 1024)
+            throw new IllegalArgumentException("מגבלת גודל קובץ צריכה להיות בין 0 ל־1024 MB");
+        if (updateDays < 0 || updateDays > 127) throw new IllegalArgumentException("ימי העדכון אינם תקינים");
+        if (!Arrays.asList("hebrew", "size").contains(duplicatePriority)) throw new IllegalArgumentException("צריך לבחור סדר עדיפויות לכפילויות");
         if (quotaResetDay < 1 || quotaResetDay > 31) throw new IllegalArgumentException("צריך לבחור יום חידוש בחודש הלועזי בין 1 ל־31");
         if (monthlyLimitMb < 1 || monthlyLimitMb > 1024000) throw new IllegalArgumentException("המכסה החודשית צריכה להיות בין 1 ל־1,024,000 MB");
         if (lookbackDays < 1 || lookbackDays > 36500) throw new IllegalArgumentException("אפשר לבחור בין יום אחד ל־36,500 ימים אחורה");
-        if (!Arrays.asList("hebrewMonth", "recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
+        if (!Arrays.asList("new", "hebrewMonth", "recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
         if (!Arrays.asList("hebrew", "gregorian").contains(dateCalendar)) throw new IllegalArgumentException("צריך לבחור לוח שנה עברי או לועזי");
         if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new IllegalArgumentException("צריך לבחור איך לסדר את התיקיות");
         if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, אפור כהה או בהירה");
@@ -216,6 +267,10 @@ public final class AppSettings {
                     .put("sourceOrder", new org.json.JSONArray(sourceOrder)).put("freshUpdatesPolicy", freshUpdatesPolicy)
                     .put("excludedTitleWords", new org.json.JSONArray(excludedTitleWords))
                     .put("quotaMode", quotaMode).put("monthlyLimitMb", monthlyLimitMb).put("quotaResetDay", quotaResetDay)
+                    .put("generalQuotaMode", generalQuotaMode).put("generalDailyLimitMb", generalDailyLimitMb)
+                    .put("generalMonthlyLimitMb", generalMonthlyLimitMb).put("generalQuotaResetDay", generalQuotaResetDay)
+                    .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
+                    .put("preferSmaller", preferSmaller).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey)
                     .put("repairWarning", repairWarning);
@@ -246,6 +301,10 @@ public final class AppSettings {
         return CoreRules.startOfDay(rangeStart(LocalDate.now(), ZoneId.systemDefault()).toString(), ZoneId.systemDefault());
     }
     LocalDate rangeStart(LocalDate today, ZoneId zone) {
+        if (newOnly()) {
+            long start = Math.max(newSince, fetchSince);
+            return start > 0 ? java.time.Instant.ofEpochMilli(start).atZone(zone).toLocalDate() : today;
+        }
         if ("range".equals(dateMode)) return LocalDate.parse(dateFrom);
         if ("hebrewMonth".equals(dateMode)) return NativeCalendar.monthStart(today, zone);
         return today.minusDays(lookbackDays - 1L);
@@ -259,8 +318,10 @@ public final class AppSettings {
         }
         return start;
     }
-    long activeDailyLimit() { return "monthly".equals(quotaMode) ? Long.MAX_VALUE : limitBytes(); }
-    long activeMonthlyLimit() { return "daily".equals(quotaMode) ? Long.MAX_VALUE : monthlyLimitBytes(); }
+    long activeDailyLimit() { return ("daily".equals(quotaMode) || "both".equals(quotaMode)) ? limitBytes() : Long.MAX_VALUE; }
+    long activeMonthlyLimit() { return ("monthly".equals(quotaMode) || "both".equals(quotaMode)) ? monthlyLimitBytes() : Long.MAX_VALUE; }
+    long generalDailyLimit() { return ("daily".equals(generalQuotaMode) || "both".equals(generalQuotaMode)) ? generalDailyLimitMb * 1048576L : Long.MAX_VALUE; }
+    long generalMonthlyLimit() { return ("monthly".equals(generalQuotaMode) || "both".equals(generalQuotaMode)) ? generalMonthlyLimitMb * 1048576L : Long.MAX_VALUE; }
     public long monthlyLimitBytes() { return monthlyLimitMb * 1024L * 1024L; }
     public long latestDate() { return CoreRules.endOfDay("range".equals(dateMode) ? dateTo : LocalDate.now().toString(), ZoneId.systemDefault()); }
     public long limitBytes() { return dailyLimitMb * 1024L * 1024L; }

@@ -38,7 +38,7 @@ public final class DownloadEngine {
     }
     private void check(boolean forceEnvironment) throws Exception {
         if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException("ההורדה נעצרה");
-        if (scheduled && !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd)) throw new WindowException();
+        if (scheduled && !settings.automaticAllowed(java.time.LocalDateTime.now())) throw new WindowException();
         long now = SystemClock.elapsedRealtime();
         if (forceEnvironment || lastEnvironmentCheck < 0 || now - lastEnvironmentCheck >= 750) {
             String blocked = UpdateConditions.blockedReason(ctx, settings, false);
@@ -74,7 +74,7 @@ public final class DownloadEngine {
             check(true); // Headers may have taken time: recheck before the first body byte.
             NetClient.Budget transferBudget = new NetClient.Budget() {
                 private Store.Reservation reservation;
-                @Override public int reserve(int requested) { reservation = store.reserve(requested, settings); return reservation.amount; }
+                @Override public int reserve(int requested) { reservation = store.reserveDownload(requested, settings); return reservation.amount; }
                 @Override public void refund(int unused) { store.refund(reservation, unused); }
             };
             try (InputStream in = NetClient.responseBody(connection);

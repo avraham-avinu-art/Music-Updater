@@ -201,7 +201,7 @@ public final class ManualUpdateService extends Service {
             owned = request;
         }
         try {
-            Notification notification = notification(request, "מתחיל את העדכון", 0);
+            Notification notification = notification(request, SyncSession.initialMessage(request.mode), 0);
             // Promotion happens on the service main thread, before any disk/network work.
             if (Build.VERSION.SDK_INT >= 29)
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);

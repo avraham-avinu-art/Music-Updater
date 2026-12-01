@@ -20,7 +20,7 @@ public final class SyncWorker extends Worker {
     @NonNull @Override public Result doWork() {
         Context context = getApplicationContext();
         AppSettings settings = AppSettings.load(context);
-        if (!settings.autoEnabled || !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd))
+        if (!settings.autoEnabled || !settings.automaticAllowed(java.time.LocalDateTime.now()))
             return Result.success();
         if (App.running || ManualUpdateService.isRequested()) return Result.retry();
         Notification notification = ManualUpdateService.progressNotification(context, "מתחיל עדכון אוטומטי", 0, null);

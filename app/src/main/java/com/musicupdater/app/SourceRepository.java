@@ -137,7 +137,8 @@ public final class SourceRepository {
 
     /** A short discovery pass uses a private settings snapshot; historical selection remains untouched. */
     public Result loadRecent() throws Exception {
-        AppSettings recent = copySettings(); recent.dateMode = "recent"; recent.lookbackDays = 2;
+        AppSettings recent = copySettings();
+        if (!recent.newOnly()) { recent.dateMode = "recent"; recent.lookbackDays = 2; }
         return new SourceRepository(this, recent, "").load();
     }
 
@@ -185,12 +186,19 @@ public final class SourceRepository {
         String message = enabled ? "המקור זמין" : "המקור כבוי";
         long lastSuccess = lastSuccess(id);
         if (enabled) {
+            String checkpoint = "new-scan:" + settings.newSince + ":" + id;
+            boolean incremental = settings.newOnly() && searchKey.isEmpty();
+            if (incremental) {
+                long last = history == null ? 0 : history.getLong(checkpoint, 0);
+                settings.fetchSince = last > 0 ? Math.max(settings.newSince, last - 86400000L) : settings.newSince;
+            }
             try {
                 loader.load(batch);
                 NetClient.checkCancelled(cancelled);
                 if (batch.recordSuccess) lastSuccess = recordSuccess(id);
                 status = batch.statusOverride.isEmpty() ? batch.partial ? "partial" : "ok" : batch.statusOverride;
                 if (!batch.note.isEmpty()) message = batch.note;
+                if (incremental && "ok".equals(status) && history != null) history.edit().putLong(checkpoint, System.currentTimeMillis()).apply();
             } catch (InterruptedIOException interrupted) {
                 NetClient.checkCancelled(cancelled);
                 status = batch.songs.isEmpty() ? "error" : "partial";
@@ -198,7 +206,7 @@ public final class SourceRepository {
             } catch (Exception error) {
                 status = batch.songs.isEmpty() ? "error" : "partial";
                 message = friendlyError(error);
-            }
+            } finally { settings.fetchSince = 0; }
         }
         if (batch.songs.size() >= MAX_SOURCE_ITEMS) {
             status = "partial";
@@ -389,8 +397,11 @@ public final class SourceRepository {
         batch.recordSuccess = false;
         List<BotArchive.Month> archive = BotArchive.parseIndex(fetch(BotArchive.INDEX_URL, HTML_LIMIT), botMonthBounds);
         List<BotArchive.Month> wanted = new ArrayList<>();
+        long from = settings.earliestDate();
+        if (settings.newOnly() && settings.fetchSince <= settings.newSince)
+            from = CoreRules.startOfDay(NativeCalendar.monthStart(java.time.LocalDate.now(), ZoneId.systemDefault()).toString(), ZoneId.systemDefault());
         for (BotArchive.Month month : archive)
-            if (month.overlaps(settings.earliestDate(), settings.latestDate())) wanted.add(month);
+            if (month.overlaps(from, settings.latestDate())) wanted.add(month);
         if (wanted.isEmpty()) {
             batch.recordSuccess = true;
             batch.note = "בארכיון הציבורי של שיר בוט אין חודשים שחופפים לטווח שנבחר. המאגר המלא זמין בחיפוש לפי שם";
