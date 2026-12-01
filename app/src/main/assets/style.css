@@ -4262,3 +4262,16 @@ html[data-theme="light"] .brand-latin { color: var(--wordmark-violet); }
  .source-priority-layout > .field {margin-top:0;}
 }
 @media (min-width:1100px) { .responsive-columns,.home-layout,.library-overview,.selection-search-layout {grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px;} }
+
+/* Compact, joined RTL branding and independent settings pages. */
+.brand-word,.footer-wordmark,.brand-inline{display:inline-flex!important;align-items:baseline!important;flex-flow:row nowrap!important;gap:0!important;white-space:nowrap!important;direction:rtl;}
+.brand-word .brand-hebrew,.footer-wordmark .brand-hebrew,.brand-inline .brand-hebrew{font-family:Varela Round,Arial,sans-serif;font-weight:700;letter-spacing:-.055em;font-style:italic;transform:skewX(-5deg);}
+.brand-word .brand-hebrew{font-size:clamp(18px,5.1vw,26px)} .brand-word .brand-latin{font-size:clamp(25px,6.5vw,35px);margin:0!important;letter-spacing:-.04em}
+.brand-word .brand-hebrew,.footer-wordmark>*{margin:0!important}
+#save-settings,#save-sources,.settings-subpage[hidden],#settings-menu[hidden],#settings-back[hidden]{display:none!important}
+.settings-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:12px 0 18px}
+.settings-menu-item{display:flex;align-items:center;gap:12px;text-align:right;min-height:78px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--text);padding:14px;width:100%;box-sizing:border-box}
+.settings-menu-item>span:nth-child(2){flex:1;min-width:0}.settings-menu-item strong,.settings-menu-item small{display:block}.settings-menu-item small{font-size:12px;opacity:.7;margin-top:4px}.settings-menu-item .end-icon{width:18px;height:18px}
+.settings-subpage{max-width:700px;margin-inline:auto;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)} .settings-subpage .settings-card{margin:0;width:100%;box-sizing:border-box}
+.weekday-picker{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:7px 0}.weekday-picker button{min-height:42px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font-weight:700}.weekday-picker button.selected{background:#5b44b8;color:white;border-color:#5b44b8}
+.pending-volume{display:block;white-space:normal}.song-size{white-space:nowrap}.preview-action{flex-shrink:0;margin-inline:2px!important}.search-row .song-action{width:36px;min-width:36px;height:36px}
