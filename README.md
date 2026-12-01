@@ -4,12 +4,18 @@
 
 **נדרשים Android 8.0 ומעלה וחיבור לאינטרנט.**
 
-מזהה האפליקציה: `com.musicupdater.app`. הגרסה הנוכחית: `1.0.16` (versionCode 17).
+מזהה האפליקציה: `com.musicupdater.app`. הגרסה הנוכחית: `1.0.17` (versionCode 18).
 
-**[הורדת APK חתום — 1.0.16][current-apk]**
+**[הורדת APK חתום — 1.0.17][current-apk]**
 
-[current-apk]: releases/1.0.16/Music-Updater-1.0.16.apk?raw=true
+[current-apk]: releases/1.0.17/Music-Updater-1.0.17.apk?raw=true
 [desktop-player]: releases/1.0.9/Music-Updater-Player.exe?raw=true
+
+### מה חדש ב־1.0.17
+
+- כל שמונת קובצי ה-PNG הוחזרו לבתים המקוריים מלפני השינוי התיאורי ב־1.0.15; הלוגו, הגדלים, המסגרות והפיקסלים לא שונו.
+- בדיקות הבנייה מחייבות התאמה גם לבתים המקוריים וגם לפיקסלים, ובודקות את כל תמונות ה-PNG ואת שיוכי המשאבים ב־APK.
+- נבדקו 77 בדיקות ממשק, ארבעה גדלי מסך, בדיקות היחידה, בנייה וחתימה במפתח הקבוע. [הרצת הבנייה](https://github.com/avraham-avinu-art/Music-Updater/actions/runs/46733607374).
 
 ### מה חדש ב־1.0.16
 
