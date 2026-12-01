@@ -17,6 +17,20 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Export the official Android signing utility for offline signing
+        run: |
+          mkdir -p official-signing-tools
+          sdkmanager 'build-tools;35.0.0'
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" official-signing-tools/
+          cp "$ANDROID_HOME/build-tools/35.0.0/source.properties" official-signing-tools/
+          java -jar official-signing-tools/apksigner.jar version > official-signing-tools/apksigner-version.txt
+          (cd official-signing-tools && sha256sum apksigner.jar > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-android-apksigner
+          path: official-signing-tools/
+          retention-days: 3
+          if-no-files-found: error
       - name: Install release verification dependencies
         run: |
           python3 -m venv "$RUNNER_TEMP/release-qa"
