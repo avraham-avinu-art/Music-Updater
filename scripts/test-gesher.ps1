@@ -1305,6 +1305,7 @@ try {
         throw 'The production APK changed during the same-volume copy.'
     }
     Passed 'production_apk_local_copy_matches_verified_sha256'
+    Test-ProductionUpgrade $verified $productionLocal
     Invoke-Gesher @('install', $productionLocal) 'production-install'
     $installedRoot = Join-Path $gesherProfile 'data\app'
     $installedPackages = @(Get-ChildItem -LiteralPath $installedRoot -Directory | Where-Object { $_.Name -cmatch '^com\.musicupdater\.app-[0-9]+$' })
@@ -1351,6 +1352,7 @@ try {
         } catch { }
         throw $menuFailure
     }
+    Open-SettingsSubpage $productionWindow storage
     $windowsFolderName = -join ([char[]](0x5d1, 0x5d7, 0x5d9, 0x5e8, 0x5ea, 0x20, 0x5ea, 0x5d9, 0x5e7, 0x5d9, 0x5d9, 0x5d4, 0x20, 0x5d1, 0x5be, 0x57, 0x69, 0x6e, 0x64, 0x6f, 0x77, 0x73))
     $windowsFolderButton = $null
     $platformDeadline = [DateTime]::UtcNow.AddSeconds(30)
@@ -1379,8 +1381,6 @@ try {
     Passed 'production_folder_button_opens_real_windows_dialog'
     $null = [MusicUpdaterSmokeWindow]::PostMessageW($productionWindow, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
     Invoke-Gesher @('shutdown') 'production-shutdown' 60
-
-    Test-ProductionUpgrade $verified $productionLocal
 
     Invoke-Gesher @('install', $compatibilityLocal) 'fixture-install'
     $firstLaunch = Start-Gesher @('launch', 'com.musicupdater.app.compat', '--activity', 'com.musicupdater.app.CompatibilityActivity', '--window', '--detach') 'fixture-stage1-launch'
