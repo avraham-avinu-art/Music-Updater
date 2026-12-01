@@ -80,7 +80,7 @@
   let dateSearchEdited = false, dateSearchDefaultKey = "";
   let searchCalendar = "hebrew";
   const calendarEndpoints = {
-    settings: ["dateFrom", "dateTo"],
+    settings: ["dateFrom"],
     search: ["music-search-date-from", "music-search-date-to"],
   };
   const calendarDrafts = {}, calendarInfoCache = new Map();
@@ -754,7 +754,7 @@
       const settings = state.settings;
       let wording = settings.dateMode === "new" ? "עדכונים עתידיים בלבד, כולל השלמת ימים שלא עודכנו."
         : settings.dateMode === "recent" ? "עדכונים עתידיים והשלמת " + settings.lookbackDays + " ימים קודמים."
-        : "עדכונים עתידיים וגם שירים מ־" + rangeDateLabel(settings.dateFrom, settings.dateCalendar) + " עד " + rangeDateLabel(settings.dateTo, settings.dateCalendar) + ".";
+        : "שירים מ־" + rangeDateLabel(settings.dateFrom, settings.dateCalendar) + " ואילך.";
       if (Number(info.wordFilteredCount) > 0) wording += " " + songCount(info.wordFilteredCount) + " סוננו לפי מילים או גודל קובץ.";
       range.textContent = wording;
       undated.textContent = ""; undated.hidden = true;
@@ -2205,13 +2205,8 @@
       message("בחרו שעת התחלה ושעת סיום.", true);
       return;
     }
-    if (
-      dateMode === "range" &&
-      (!settings.dateFrom ||
-        !settings.dateTo ||
-        settings.dateFrom > settings.dateTo)
-    ) {
-      message("תאריך הסיום לא יכול להיות לפני תאריך ההתחלה.", true);
+    if (dateMode === "range" && (!settings.dateFrom || settings.dateFrom > localDateValue(new Date()))) {
+      message("בחרו תאריך התחלה שאינו בעתיד.", true);
       return;
     }
     if (settings.driveSources.length > 20) {
@@ -2277,6 +2272,7 @@
     if (tab === "settings" && activeTab !== tab) showSettingsPage("");
     activeTab = tab;
     document.body.classList.toggle("settings-active", tab === "settings");
+    document.body.classList.toggle("non-home", tab !== "home");
     document.querySelectorAll(".screen").forEach((screen) => {
       const active = screen.id === "screen-" + tab;
       screen.hidden = !active;
@@ -2495,6 +2491,15 @@
     driveSourcesDraft.push({ id: "", url: "", name: "", enabled: true });
     markDirty(true); renderDriveEditor();
     $("drive-source-url-" + (driveSourcesDraft.length - 1)).focus();
+  });
+  ["music-search-query", "library-search", "activity-log-search"].forEach(id => {
+    const input = $(id), clear = $(id + "-clear");
+    clear.addEventListener("click", () => {
+      input.value = "";
+      if (id === "library-search") { libraryLimit = 40; renderLibrary(); scheduleSearch(); }
+      else if (id === "activity-log-search") { journalLimit = 20; renderActivityLog(); scheduleSearch(); }
+      input.focus();
+    });
   });
   $("catalog-more").addEventListener("click", () => { catalogLimit += 40; renderCatalog(true); });
   $("library-search").addEventListener("input", () => {

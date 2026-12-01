@@ -282,8 +282,12 @@ public final class SyncSession {
                     // Only inspect newly scanned arrivals here; the existing
                     // queue was already checked. Do not repeatedly probe old
                     // unavailable sizes or recheck every pending song.
-                    resolveSizes(recent.songs, "catalog");
-                    precheckDuplicates(storage, recent.songs);
+                    java.util.Set<String> recentIds = new java.util.HashSet<>();
+                    for (Song item : recent.songs) recentIds.add(item.id);
+                    List<Song> arrivals = new ArrayList<>();
+                    for (Song item : store.candidates(settings, "")) if (recentIds.contains(item.id)) arrivals.add(item);
+                    precheckDuplicates(storage, arrivals);
+                    resolveSizes(arrivals, "catalog");
                     synchronized (store) {
                         check();
                         if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);

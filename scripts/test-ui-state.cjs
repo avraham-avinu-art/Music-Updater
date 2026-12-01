@@ -969,7 +969,7 @@ test("source order and fresh-update preference round-trip while an older save ca
   assert.equal(app.element("source-order-up-nigun").disabled, true);
   assert.equal(app.element("source-order-down-shmil").disabled, true);
   app.click("source-order-up-drive"); app.click("source-order-up-drive");
-  app.click("freshUpdatesPolicy-trigger"); app.key("freshUpdatesPolicy-trigger", "End"); app.key("freshUpdatesPolicy-trigger", "Enter");
+  app.navigate("settings"); app.click("freshUpdatesPolicy-trigger"); app.key("freshUpdatesPolicy-trigger", "End"); app.key("freshUpdatesPolicy-trigger", "Enter");
   app.click("save-sources");
   const first = copy(app.savedPayload());
   assert.deepEqual(first.sourceOrder, ["nigun", "drive", "news", "bot", "shmil"]);
@@ -1802,4 +1802,13 @@ test("continuous update UI shows future wording, explicit folder and measured pe
  assert.doesNotMatch(app.element("catalog-range-note").textContent,/טווח העדכון השמור/);
  assert.match(app.element("folder-banner-title").textContent,/תיקיית שמירה: Music/);
  assert.match(app.element("catalog-pending-size").textContent,/3 MB/);
+});
+
+
+test("all search boxes can be cleared with one click", () => {
+  const app = application();
+  for (const [tab,id] of [["search","music-search-query"],["library","library-search"],["journal","activity-log-search"]]) {
+    app.navigate(tab); app.edit(id, "Example");
+    app.click(id + "-clear"); assert.equal(app.element(id).value, "");
+  }
 });

@@ -285,7 +285,7 @@
                   <label for="music-search-query">שם שיר או אמן</label>
                   <div class="search-field">
                   <svg aria-hidden="true"><use href="#i-search"></use></svg>
-                    <input type="search" id="music-search-query" maxlength="256" placeholder="הקלידו שם שיר או אמן" autocomplete="off" dir="rtl" />
+                    <input type="search" id="music-search-query" maxlength="256" placeholder="הקלידו שם שיר או אמן" autocomplete="off" dir="rtl" /><button type="button" class="search-clear-button" id="music-search-query-clear" aria-label="ניקוי החיפוש"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
                   </div>
                   
                 </div>
@@ -417,7 +417,7 @@
                 aria-label="חיפוש בספרייה"
                 placeholder="חיפוש בספרייה"
                 autocomplete="off"
-              />
+              /><button type="button" class="search-clear-button" id="library-search-clear" aria-label="ניקוי החיפוש"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
             </div>
           </div>
 
@@ -477,7 +477,7 @@
             </details>
             <div class="search-field">
               <svg aria-hidden="true"><use href="#i-search"></use></svg>
-              <input type="search" id="activity-log-search" aria-label="חיפוש ביומן הפעילות" placeholder="חיפוש לפי שיר, אמן או קובץ" autocomplete="off" />
+              <input type="search" id="activity-log-search" aria-label="חיפוש ביומן הפעילות" placeholder="חיפוש לפי שיר, אמן או קובץ" autocomplete="off" /><button type="button" class="search-clear-button" id="activity-log-search-clear" aria-label="ניקוי החיפוש"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
             </div>
             <p class="field-help" id="activity-log-search-note" role="status"></p>
             <div id="activity-log-list" class="activity-log-list" aria-live="polite"></div>
@@ -501,36 +501,12 @@
           </div>
 
           <details class="settings-card advanced-details source-priority-card">
-            <summary class="source-priority-trigger"><span>סדר המקורות ואופן העדכון</span><svg class="source-priority-chevron" aria-hidden="true"><use href="#i-arrow"></use></svg></summary>
+            <summary class="source-priority-trigger"><span>סדר המקורות</span><svg class="source-priority-chevron" aria-hidden="true"><use href="#i-arrow"></use></svg></summary>
             <div class="source-priority-layout">
               <section aria-labelledby="source-order-title">
                 <h2 id="source-order-title">סדר המקורות</h2>
                 <p class="field-help">בעדכונים רגילים ואוטומטיים, המקורות ייבדקו והשירים יורדו לפי הסדר הזה.</p>
                 <ol class="source-order-list" id="source-order-list"></ol>
-              </section>
-              <div class="field">
-                <label for="freshUpdatesPolicy" id="freshUpdatesPolicy-label">כשמגיעים שירים חדשים במהלך ההורדה</label>
-                <div class="select-wrap" id="freshUpdatesPolicy-control">
-                  <select id="freshUpdatesPolicy" data-setting="freshUpdatesPolicy">
-                    <option value="continue">המשך התור הנוכחי</option>
-                    <option value="newFirst" selected>העדפת שירים חדשים</option>
-                  </select>
-                  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
-                </div>
-                <p class="field-help">
-                  בהעדפת שירים חדשים, האפליקציה בודקת עדכונים מדי פעם בין קבצים.
-                  היא מסיימת את הקובץ הנוכחי ואז מקדימה שירים חדשים שמתאימים לטווח
-                  התאריכים ולמגבלת הנפח. בבחירה ידנית יורדים רק השירים שסומנו.
-                </p>
-              </div>
-              <section class="source-download-preferences">
-                <h2>בחירת גרסה של אותו שיר</h2>
-                <label class="setting-row"><span class="setting-text"><strong>להעדיף קובץ קטן יותר</strong><small>כשנמצאות כמה גרסאות של אותו שיר ונפחן ידוע, תועדף הגרסה הקטנה. אין זו מגבלת גודל להורדה.</small></span><span class="switch"><input type="checkbox" id="preferSmaller" data-setting="preferSmaller"><span></span></span></label>
-                <div class="field" id="duplicate-priority-field"><label for="duplicatePriority" id="duplicatePriority-label">אם הגרסה הקטנה אינה זו ששמה בעברית</label><div class="select-wrap" id="duplicatePriority-control"><select id="duplicatePriority" data-setting="duplicatePriority"><option value="hebrew">להעדיף שם בעברית</option><option value="size">להעדיף קובץ קטן יותר</option></select><svg><use href="#i-arrow"></use></svg></div></div>
-              </section>
-              <section class="source-download-preferences">
-                <h2>סדר ההורדות לפי נפח</h2>
-                <div class="field"><label for="deferFileMb">לדחות לסוף התור קבצים הגדולים מ־</label><div class="unit-input"><input id="deferFileMb" data-setting="deferFileMb" type="number" min="0" max="1024" step="1" inputmode="numeric" dir="ltr"><span class="quota-unit" dir="ltr">MB</span></div></div><p class="field-help">קבצים גדולים מהנפח שנבחר יחכו לסוף התור, ולא ייחסמו. הזינו 0 כדי לבטל את הדחייה. קבצים שנפחם אינו ידוע לא יידחו מראש.</p>
               </section>
             </div>
           </details>
@@ -655,33 +631,6 @@
                   </button>
                   <span id="drive-source-limit" class="field-help">עד 20 תיקיות</span>
                 </div>
-                <label class="setting-row slim"
-                  ><span
-                    ><strong>אלבומים בתיקיות נפרדות</strong
-                    ><small
-                      >בדיקת תיקיות האלבומים שנמצאות ישירות בתוך כל תיקייה
-                      שהוספתם. האלבומים נשמרים לפי שם האמן והאלבום, למשל
-                      ״שם האמן - שם האלבום״.</small
-                    ></span
-                  ><span class="switch"
-                    ><input
-                      type="checkbox"
-                      id="driveAlbums"
-                      data-setting="driveAlbums" /><span></span></span
-                ></label>
-                <label class="setting-row slim"
-                  ><span
-                    ><strong>בדיקה גם בעומק תיקיות המשנה</strong
-                    ><small
-                      >מעבר לרמה הראשונה, כולל תיקיות שנמצאות בתוך תיקיות
-                      אחרות. הבדיקה יכולה להימשך יותר זמן.</small
-                    ></span
-                  ><span class="switch"
-                    ><input
-                      type="checkbox"
-                      id="driveRecursive"
-                      data-setting="driveRecursive" /><span></span></span
-                ></label>
                 <details class="advanced-details">
                   <summary>
                     אפשרויות חיבור נוספות<svg><use href="#i-arrow"></use></svg>
@@ -736,8 +685,8 @@
             <h1 id="settings-title">הגדרות</h1>
           </div>
           <div id="settings-menu" class="settings-menu"><button type="button" class="settings-menu-item" data-settings-open="schedule"><span class="setting-symbol"><svg><use href="#i-refresh"></use></svg></span><span><strong>עדכונים ותזמון</strong><small>מועדים, תאריכים ותנאי חיבור</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="quotas"><span class="setting-symbol"><svg><use href="#i-down"></use></svg></span><span><strong>מכסות וסינון</strong><small>נפח שימוש, גודל ומילים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="storage"><span class="setting-symbol"><svg><use href="#i-folder"></use></svg></span><span><strong>אחסון ושמירה</strong><small>תיקייה וסידור קבצים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="appearance"><span class="setting-symbol"><svg><use href="#i-settings"></use></svg></span><span><strong>תצוגה</strong><small>ערכת צבעים</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button></div>
-<section data-settings-page="schedule" class="settings-subpage" hidden><p class="section-kicker">עדכון אוטומטי וחיבור לרשת</p>
-              <div class="settings-card">
+<section data-settings-page="schedule" class="settings-subpage" hidden>
+              <div class="settings-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-clock"></use></svg></span><div><h2>עדכון אוטומטי וחיבור לרשת</h2></div></div>
                 <label class="setting-row"
                   ><span class="setting-symbol lavender"
                     ><svg><use href="#i-refresh"></use></svg></span
@@ -845,7 +794,6 @@
                   </p>
                 </details>
               </aside>
-              <h2 class="section-kicker">טווח העדכון</h2>
               <div class="settings-card">
                 <div class="setting-card-heading">
                   <span class="setting-symbol lavender"
@@ -859,7 +807,7 @@
                 <div class="date-mode-options" id="date-mode" role="group" aria-label="בחירת טווח העדכון">
                   <button type="button" data-date-mode="new" aria-pressed="true" class="selected">מהיום והלאה</button>
                   <button type="button" data-date-mode="recent" aria-pressed="false">ימים קודמים והלאה</button>
-                  <button type="button" data-date-mode="range" aria-pressed="false">טווח עבר והלאה</button>
+                  <button type="button" data-date-mode="range" aria-pressed="false">מתאריך והלאה</button>
                 </div>
                 <p class="field-help" id="new-updates-help">העדכון כולל את כל השירים מיום הפעלת האפשרות ואילך, גם אם האפליקציה לא פעלה במשך כמה ימים.</p><div id="lookback-field" class="field" hidden="">
                   <label for="lookbackDays">כמה ימים לכלול גם לפני תחילת העדכון?</label>
@@ -907,35 +855,39 @@
                       </fieldset>
                       <p class="calendar-date-caption" id="dateFrom-caption" aria-live="polite"></p>
                     </div>
-                    <div class="calendar-endpoint">
-                      <input type="date" id="dateTo" data-setting="dateTo" hidden aria-hidden="true" tabindex="-1" /><fieldset class="hebrew-date-field" id="dateTo-gregorian" hidden><legend>עד תאריך</legend><div class="hebrew-date-parts"><div class="field calendar-day"><label id="dateTo-gregorian-day-label" for="dateTo-gregorian-day">יום</label><div class="select-control" id="dateTo-gregorian-day-control"><select id="dateTo-gregorian-day" data-calendar-date="dateTo" data-calendar-part="day" data-calendar-system="gregorian"><option value="">יום</option></select></div></div><div class="field calendar-month"><label id="dateTo-gregorian-month-label" for="dateTo-gregorian-month">חודש</label><div class="select-control" id="dateTo-gregorian-month-control"><select id="dateTo-gregorian-month" data-calendar-date="dateTo" data-calendar-part="month" data-calendar-system="gregorian"><option value="">חודש</option></select></div></div><div class="field calendar-year"><label id="dateTo-gregorian-year-label" for="dateTo-gregorian-year">שנה</label><div class="select-control" id="dateTo-gregorian-year-control"><select id="dateTo-gregorian-year" data-calendar-date="dateTo" data-calendar-part="year" data-calendar-system="gregorian"><option value="">שנה</option></select></div></div></div></fieldset>
-                      <fieldset class="hebrew-date-field" id="dateTo-hebrew">
-                        <legend>עד תאריך</legend>
-                        <div class="hebrew-date-parts">
-                          <div class="field calendar-day">
-                            <label id="dateTo-hebrew-day-label" for="dateTo-hebrew-day">יום</label>
-                            <div class="select-control" id="dateTo-hebrew-day-control">
-                              <select id="dateTo-hebrew-day" data-calendar-date="dateTo" data-calendar-part="day"><option value="">יום</option></select>
-                            </div>
-                          </div>
-                          <div class="field calendar-month">
-                            <label id="dateTo-hebrew-month-label" for="dateTo-hebrew-month">חודש</label>
-                            <div class="select-control" id="dateTo-hebrew-month-control">
-                              <select id="dateTo-hebrew-month" data-calendar-date="dateTo" data-calendar-part="month"><option value="">חודש</option></select>
-                            </div>
-                          </div>
-                          <div class="field calendar-year"><label id="dateTo-hebrew-year-label" for="dateTo-hebrew-year">שנה</label><div class="select-control" id="dateTo-hebrew-year-control"><select id="dateTo-hebrew-year" data-calendar-date="dateTo" data-calendar-part="year" data-calendar-system="hebrew"><option value="">שנה</option></select></div></div>
-                        </div>
-                      </fieldset>
-                      <p class="calendar-date-caption" id="dateTo-caption" aria-live="polite"></p>
-                    </div>
+                    <input type="date" id="dateTo" data-setting="dateTo" hidden aria-hidden="true" tabindex="-1" />
                   </div>
                   <p class="calendar-error field-help input-error" id="settings-calendar-error" role="alert" hidden=""></p>
-                  <p class="field-help">הטווח שבחרתם מתווסף לעדכונים מיום הפעלת ההגדרה והלאה. העדכון העתידי אינו מוגבל בתאריך סיום.</p>
+                  <p class="field-help">כל השירים מהתאריך שנבחר ואילך, כולל השלמה של ימים שלא בוצע בהם עדכון.</p>
                 </div>
                 <input type="checkbox" id="includeUndated" data-setting="includeUndated" hidden aria-hidden="true" />
                 <p class="field-help">שיר־בוט משתמש בחודשי הארכיון ובזיהוי שירים חדשים. בעת בחירת טווח עבר חלקי ייתכן שתידרש בחירה לגבי החודש החלקי.</p>
               </div>
+              <div class="settings-card download-preferences-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-down"></use></svg></span><div><h2>העדפות הורדה</h2></div></div>              <div class="field">
+                <label for="freshUpdatesPolicy" id="freshUpdatesPolicy-label">כשמגיעים שירים חדשים במהלך ההורדה</label>
+                <div class="select-wrap" id="freshUpdatesPolicy-control">
+                  <select id="freshUpdatesPolicy" data-setting="freshUpdatesPolicy">
+                    <option value="continue">המשך התור הנוכחי</option>
+                    <option value="newFirst" selected>העדפת שירים חדשים</option>
+                  </select>
+                  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+                </div>
+                <p class="field-help">
+                  בהעדפת שירים חדשים, האפליקציה בודקת אם נוספו שירים לכל היותר פעם בעשר דקות, בין קבצים.
+                  היא מסיימת את הקובץ הנוכחי ואז מקדימה שירים חדשים שמתאימים לטווח
+                  התאריכים ולמגבלת הנפח. בבחירה ידנית יורדים רק השירים שסומנו.
+                </p>
+              </div>
+              <section class="download-preference-group">
+                <h3>בחירת גרסת השיר</h3>
+                <label class="setting-row"><span class="setting-text"><strong>להעדיף קובץ קטן יותר</strong><small>כשנמצאות כמה גרסאות של אותו שיר ונפחן ידוע, תועדף הגרסה הקטנה. אין זו מגבלת גודל להורדה.</small></span><span class="switch"><input type="checkbox" id="preferSmaller" data-setting="preferSmaller"><span></span></span></label>
+                <div class="field" id="duplicate-priority-field"><label for="duplicatePriority" id="duplicatePriority-label">אם הגרסה הקטנה אינה זו ששמה בעברית</label><div class="select-wrap" id="duplicatePriority-control"><select id="duplicatePriority" data-setting="duplicatePriority"><option value="hebrew">להעדיף שם בעברית</option><option value="size">להעדיף קובץ קטן יותר</option></select><svg><use href="#i-arrow"></use></svg></div></div>
+              </section>
+              <section class="download-preference-group">
+                <h3>סדר ההורדות לפי נפח</h3>
+                <div class="field"><label for="deferFileMb">לדחות לסוף התור קבצים הגדולים מ־</label><div class="unit-input"><input id="deferFileMb" data-setting="deferFileMb" type="number" min="0" max="1024" step="1" inputmode="numeric" dir="ltr"><span class="quota-unit" dir="ltr">MB</span></div></div><p class="field-help">קבצים גדולים מהנפח שנבחר יחכו לסוף התור, ולא ייחסמו. הזינו 0 כדי לבטל את הדחייה. קבצים שנפחם אינו ידוע לא יידחו מראש.</p>
+              </section>
+</div>
               </section>
 <section data-settings-page="quotas" class="settings-subpage" hidden>
               <div class="settings-card">
@@ -945,7 +897,7 @@
                   ></span>
                   <div>
                     <h2>מכסת הורדות בלבד</h2>
-                    <p>העדכון ייעצר כשהמכסה שנבחרה תנוצל.</p>
+                    <p>נפח קבצים שנשמרו בהצלחה בלבד.</p>
                   </div>
                 </div>
                 <div class="field">
@@ -1004,14 +956,13 @@
                   </section>
                 </div>
                 <p id="quota-combined-help" class="field-help quota-combined-help" hidden="">שתי המכסות פועלות במקביל: העדכון ייעצר ברגע שאחת מהן תתמלא.</p>
-                <p class="field-help">הספירה כוללת את הנתונים שהתקבלו בהורדות, גם חלקיות או כפולות שנבדקו. אינה כוללת סריקה או השמעה.</p>
+                <p class="field-help">נספרים רק קובצי שמע שהורדו בהצלחה ונשמרו בתיקיית השמירה בפועל. ניסיונות, כפילויות, בדיקות והורדות חלקיות אינם נכללים.</p>
               </div>
-              <div class="settings-card general-quota-card"><h2>מכסת שימוש כללית</h2><p class="field-help">כוללת סריקה, חיפוש, השמעה והורדות. פועלת בנפרד ממכסת ההורדות.</p>
+              <div class="settings-card general-quota-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-wifi"></use></svg></span><div><h2>מכסת שימוש כללית</h2></div></div><p class="field-help">כוללת סריקה, חיפוש, השמעה והורדות. פועלת בנפרד ממכסת ההורדות.</p>
               <div class="field"><label for="generalQuotaMode" id="generalQuotaMode-label">הגבלת שימוש חודשית</label><div class="select-wrap" id="generalQuotaMode-control"><select id="generalQuotaMode" data-setting="generalQuotaMode"><option value="none">ללא הגבלה</option><option value="monthly">מכסה חודשית</option></select><svg><use href="#i-arrow"></use></svg></div></div>
               <div id="general-monthly-fields"><div class="field"><label for="generalMonthlyLimitMb">מכסה חודשית מותאמת אישית (GB)</label><div class="unit-input"><input id="generalMonthlyLimitMb" data-setting="generalMonthlyLimitMb" type="number" min="0.0009765625" max="1000" step="any" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">GB</span></div></div><p class="field-help">הקלידו את נפח הגלישה הכולל הרצוי בחודש.</p><div class="field"><label for="generalQuotaResetDay">יום חידוש בחודש הלועזי</label><input id="generalQuotaResetDay" data-setting="generalQuotaResetDay" type="number" min="1" max="31" step="1" inputmode="numeric" dir="ltr"></div><p class="field-help">המכסה מתחדשת בחצות ביום שנבחר, או ביום האחרון בחודש קצר.</p></div><p class="field-help" id="general-usage-caption"></p></div>
-              <h2 class="section-kicker">סינון שירים</h2>
-              <div class="settings-card"><h2>סינון לפי נפח קובץ</h2><div class="field"><label for="maxFileMb">גודל מרבי להורדה</label><div class="unit-input"><input id="maxFileMb" data-setting="maxFileMb" type="number" min="0" max="1024" step="1" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">MB</span></div></div><p class="field-help">0 = ללא מגבלת גודל. חל על כל ההורדות, כולל בחירה ידנית. קבצים שדולגו מופיעים ביומן הסינון.</p></div><section class="settings-card excluded-words-card" aria-labelledby="excluded-words-title">
-                <h2 id="excluded-words-title">אילו מילים לא לכלול בעדכון?</h2>
+              <div class="settings-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-file"></use></svg></span><div><h2>סינון לפי נפח קובץ</h2></div></div><div class="field"><label for="maxFileMb">גודל מרבי להורדה</label><div class="unit-input"><input id="maxFileMb" data-setting="maxFileMb" type="number" min="0" max="1024" step="1" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">MB</span></div></div><p class="field-help">0 = ללא מגבלת גודל. חל על כל ההורדות, כולל בחירה ידנית. קבצים שדולגו מופיעים ביומן הסינון.</p></div><section class="settings-card excluded-words-card" aria-labelledby="excluded-words-title">
+                <div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-shield"></use></svg></span><div><h2 id="excluded-words-title">סינון לפי מילים</h2></div></div>
                 <p class="field-help">שירים עם המילים האלה בשמם לא ייכללו בעדכון אוטומטי או ב״עדכון עכשיו״. בחיפוש אפשר לבחור בהם ידנית.</p>
                 <div class="field">
                   <label for="excluded-word-input">מילה או ביטוי</label>
@@ -1027,7 +978,7 @@
                 <p class="field-help" id="excluded-word-count">עד 100 מילים או ביטויים.</p>
               </section></section>
 <section data-settings-page="storage" class="settings-subpage" hidden>
-              <div class="settings-card">
+              <div class="settings-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-folder"></use></svg></span><div><h2>תיקיית שמירה וסידור קבצים</h2></div></div>
                 <button
                   class="setting-row clickable-row"
                   data-action="pickFolder"
@@ -1122,10 +1073,37 @@
                   </p>
                 </div>
               </div>
+              <div class="settings-card drive-storage-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-drive"></use></svg></span><div><h2>תיקיות ואלבומים מ־Drive</h2></div></div>                <label class="setting-row slim"
+                  ><span
+                    ><strong>אלבומים בתיקיות נפרדות</strong
+                    ><small
+                      >בדיקת תיקיות האלבומים שנמצאות ישירות בתוך כל תיקייה
+                      שהוספתם. האלבומים נשמרים לפי שם האמן והאלבום, למשל
+                      ״שם האמן - שם האלבום״.</small
+                    ></span
+                  ><span class="switch"
+                    ><input
+                      type="checkbox"
+                      id="driveAlbums"
+                      data-setting="driveAlbums" /><span></span></span
+                ></label>
+                <label class="setting-row slim"
+                  ><span
+                    ><strong>בדיקה גם בעומק תיקיות המשנה</strong
+                    ><small
+                      >מעבר לרמה הראשונה, כולל תיקיות שנמצאות בתוך תיקיות
+                      אחרות. הבדיקה יכולה להימשך יותר זמן.</small
+                    ></span
+                  ><span class="switch"
+                    ><input
+                      type="checkbox"
+                      id="driveRecursive"
+                      data-setting="driveRecursive" /><span></span></span
+                ></label>
+</div>
               </section>
 <section data-settings-page="appearance" class="settings-subpage" hidden>          <section class="appearance-section" aria-labelledby="appearance-title">
-            <h2 class="section-kicker" id="appearance-title">ערכת צבעים</h2>
-            <div class="settings-card theme-card">
+            <div class="settings-card theme-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-settings"></use></svg></span><div><h2 id="appearance-title">ערכת צבעים</h2></div></div>
                 <div class="field">
                   <label for="theme" id="theme-label">תצוגה</label>
                   <div class="select-wrap" id="theme-control">
@@ -1149,7 +1127,7 @@
           <footer class="app-footer">
             <img class="app-logo" src="brand-logo.png" alt="" aria-hidden="true" width="42" height="42" />
             <span class="footer-wordmark" dir="rtl"><span class="brand-hebrew">מעדכן</span><bdi class="brand-latin" dir="ltr">music</bdi></span>
-            <span class="app-version">גרסה 1.0.17</span>
+            <span class="app-version">גרסה 1.0.18</span>
           </footer>
         </section>
       </main>
