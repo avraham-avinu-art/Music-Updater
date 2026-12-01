@@ -67,7 +67,7 @@ def exercise(browser, width, height):
     page.goto(ORIGIN + "/index.html")
     page.evaluate("document.fonts.ready")
     page.evaluate("window.onNativeState", {"songs": SONGS, "catalogInfo": {
-        "query": "", "filter": "all", "total": 95, "returned": 95, "matchingCount": 95, "eligibleCount": 95}})
+        "query": "", "filter": "new", "total": 95, "returned": 95, "matchingCount": 95, "eligibleCount": 95}})
     wide = width >= 760
     assert page.locator("#catalog-list article").count() == 40
     assert page.evaluate("""() => ['Gveret Levin','Yellowtail'].every(name => Array.from(document.fonts)
@@ -79,12 +79,7 @@ def exercise(browser, width, height):
         left = page.locator(".home-catalog").bounding_box()
         for key in ("height", "width", "y"):
             assert abs(right[key]-left[key]) <= 1, (key,right,left)
-        assert page.locator("#catalog-filters").evaluate("""e => {
-            const r=e.getBoundingClientRect();
-            return Array.from(e.querySelectorAll('button')).every(b => {
-                const c=b.getBoundingClientRect(); return c.height>=32 && c.top>=r.top-1 && c.bottom<=r.bottom+1;
-            });
-        }"""), "Catalog filter buttons must remain fully visible above the scrollable list"
+        assert page.locator("#catalog-filter-downloaded").count() == 0
         check_scroll(page, ".catalog-scroll", "#catalog-more")
         assert page.locator("#catalog-list article").count() == 80
     cards = page.locator(".stat-grid > *")

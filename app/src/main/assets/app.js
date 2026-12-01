@@ -26,7 +26,7 @@
     sourceNews: true,
     sourceBot: true,
     sourceShmil: true,
-    sourceOrder: ["nigun", "news", "bot", "drive", "shmil"],
+    sourceOrder: ["nigun", "news", "shmil", "bot", "drive"],
     freshUpdatesPolicy: "newFirst",
     excludedTitleWords: [],
     driveEnabled: false,
@@ -50,7 +50,7 @@
     platform: {},
   };
   let activeTab = "home",
-    catalogFilter = "all",
+    catalogFilter = "new",
     journalKind = "duplicates",
     dirty = false,
     hydrated = false,
@@ -175,7 +175,7 @@
     })));
   }
   function sourceOrderFrom(settings) {
-    const known = ["nigun", "news", "bot", "drive", "shmil"], result = [];
+    const known = ["nigun", "news", "shmil", "bot", "drive"], result = [];
     (Array.isArray(settings.sourceOrder) ? settings.sourceOrder : known).concat(known).forEach(id => {
       if (known.indexOf(id) !== -1 && result.indexOf(id) === -1) result.push(id);
     });
@@ -1123,7 +1123,7 @@
     // before its response cap; manual search and selection stay on Search.
     const info = state.catalogInfo || {};
     const pending = catalogSavePending() || !!nativeSearchAvailable() && (info.query !== "" || info.filter !== catalogFilter);
-    const rows = pending ? [] : (state.songs || []).filter(song => !isDuplicate(song) && statusOf(song) !== "existing"), visible = rows.slice(0, catalogLimit);
+    const rows = pending ? [] : (state.songs || []).filter(song => !isDuplicate(song) && !["existing", "downloaded"].includes(statusOf(song)) && !song.autoBlocked && Number(song.technicalFailures || 0) < 3), visible = rows.slice(0, catalogLimit);
     const loading = !!(state.sync && state.sync.running && state.sync.phase !== "searching");
     $("catalog-count").textContent = pending ? "מעדכן את הנתונים…" : songCount(info.total == null ? rows.length : info.total);
     $("catalog-more").hidden = pending || rows.length <= catalogLimit;
@@ -1390,9 +1390,9 @@
     const running = !!sync.running,
       folderSet = !!settings.treeUri;
     const rangePending = catalogSavePending(), catalog = state.catalogInfo || {};
-    const catalogCount = catalog.filter === catalogFilter && catalog.total != null ? catalog.total
-      : catalog.byStatus && catalog.byStatus[catalogFilter] != null ? catalog.byStatus[catalogFilter]
-      : catalogFilter === "new" ? catalog.eligibleCount : catalogFilter === "all" ? catalog.matchingCount : 0;
+    const catalogCount = catalog.eligibleCount != null ? catalog.eligibleCount
+      : catalog.byStatus && catalog.byStatus.new != null ? catalog.byStatus.new
+      : catalog.filter === "new" ? catalog.total : 0;
     $("catalog-count").textContent = rangePending ? "מעדכן את הנתונים…" : songCount(catalogCount);
     const unknownSizes = Number(catalog.unknownSizeCount) || 0, knownBytes = Number(catalog.eligibleBytes) || 0;
     $("catalog-pending-size").textContent = rangePending ? "" : unknownSizes > 0
@@ -1637,7 +1637,7 @@
     ).forEach((source) => {
       if (source && source.id) lookup[source.id] = source;
     });
-    ["nigun", "news", "bot", "drive", "shmil"].forEach((id) => {
+    ["nigun", "news", "shmil", "bot", "drive"].forEach((id) => {
       const card = document.querySelector('[data-source-id="' + id + '"]');
       const el = document.querySelector('[data-source-status="' + id + '"]');
       const source = lookup[id];
@@ -2139,7 +2139,7 @@
     try {
       const libraryQuery = activeTab === "library" ? searchValue("library") : "";
       const journalQuery = activeTab === "journal" ? searchValue("activity-log") : "";
-      const requestedCatalogFilter = activeTab === "home" ? catalogFilter : "all";
+      const requestedCatalogFilter = "new";
       receive(typeof window.Native.snapshotWithAllQueries === "function"
         ? window.Native.snapshotWithAllQueries("", libraryQuery, requestedCatalogFilter, journalQuery)
         : nativeSearchAvailable() ? window.Native.snapshotWithQueries("", libraryQuery, requestedCatalogFilter) : window.Native.snapshot());
@@ -2390,15 +2390,6 @@
     }
     const mode = event.target.closest("[data-song-mode]");
     if (mode) { setSongMode(mode.dataset.songMode, true); return; }
-    const chip = event.target.closest("[data-filter]");
-    if (chip && ["all", "new", "downloaded"].includes(chip.dataset.filter)) {
-      catalogFilter = chip.dataset.filter; catalogLimit = 40;
-      document.querySelectorAll("[data-filter]").forEach(button => {
-        const selected = button.dataset.filter === catalogFilter;
-        button.classList.toggle("selected", selected); button.setAttribute("aria-pressed", String(selected));
-      });
-      renderCatalog(true); poll(); return;
-    }
     const logTab = event.target.closest("[data-log-kind]");
     if (logTab) {
       journalKind = ["failures", "filtered"].includes(logTab.dataset.logKind) ? logTab.dataset.logKind : "duplicates";
