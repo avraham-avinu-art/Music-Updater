@@ -655,7 +655,7 @@
       (selecting ? '<span class="song-meta song-size">' + escape(Number(song.size)>0 ? formatBytes(Number(song.size)) : "נפח לא ידוע") + "</span>" : "") +
       (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
         escape("מסונן מעדכונים: " + song.updateBlockedByWord) + '</span>' : "") +
-      '</div></div>' + (selecting && !saved ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+'" aria-label="השמעה מקדימה">'+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +
+      '</div></div>' + (selecting && !saved && !blocked ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+'" aria-label="השמעה מקדימה">'+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +
       (saved
         ? "open"
         : busy
