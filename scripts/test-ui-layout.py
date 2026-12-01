@@ -29,10 +29,12 @@ def check_scroll(page, selector, button):
     box.evaluate("e => e.scrollTop = e.scrollHeight")
     assert box.evaluate("e => e.scrollTop > 0")
     assert page.evaluate("window.scrollY") == before
-    assert page.locator(button).evaluate("""b => {
+    bounds = page.locator(button).evaluate("""b => {
         const r=b.getBoundingClientRect(), p=b.parentElement.getBoundingClientRect();
-        return r.top>=p.top-1 && r.bottom<=p.bottom+1;
-    }"""), button
+        return [r.top, r.bottom, p.top, p.bottom];
+    }""")
+    top, bottom, panel_top, panel_bottom = bounds
+    assert top >= panel_top - 1 and bottom <= panel_bottom + 1, (button, bounds)
     page.locator(button).click()
 
 
