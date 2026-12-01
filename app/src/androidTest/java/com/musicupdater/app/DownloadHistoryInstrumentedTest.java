@@ -152,8 +152,9 @@ public final class DownloadHistoryInstrumentedTest {
             File local = wave(fixture.directory, "legacy-local.wav", 2000); AudioHasher.Hashes localHash = AudioHasher.hash(local, () -> false);
             store.recordExisting(Uri.fromFile(local).toString(), local.getName(), localHash);
 
-            // Reproduce an earlier v2 database with no history table and a files
-            // row that has already been re-indexed after an external replacement.
+            // Reproduce the missing additive history table from an older preview,
+            // with a files row already re-indexed after an external replacement.
+            // The fixture retains the current schema version and exercises onOpen repair.
             File replacement = wave(fixture.directory, "replacement.wav", 900);
             AudioHasher.Hashes replacementHash = AudioHasher.hash(replacement, () -> false);
             assertNotEquals(originalHash.fullSha256, replacementHash.fullSha256);
@@ -164,7 +165,7 @@ public final class DownloadHistoryInstrumentedTest {
                             new AudioMetadata.Value("Replacement title", "Replacement artist", "", 16000).toJson().toString(), originalUri});
             preview.execSQL("DROP TABLE download_history");
 
-            store = fixture.open(); assertEquals(3, store.getReadableDatabase().getVersion());
+            store = fixture.open(); assertEquals(4, store.getReadableDatabase().getVersion());
             assertEquals("Only the two proven successful app saves are backfilled", 2, store.downloadedAudioHistory().size());
             String oldRef = store.historicalUri(old), verifiedRef = store.historicalUri(verified);
             DownloadHistory migrated = store.historyRecord(oldRef); assertTrue(migrated.legacy);

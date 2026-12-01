@@ -532,6 +532,10 @@ public final class StoreInstrumentedTest {
         AppSettings settings = new AppSettings();
         settings.sourceNigun = source.equals("nigun"); settings.sourceNews = source.equals("news");
         settings.sourceBot = source.equals("bot"); settings.driveEnabled = source.equals("drive");
+        settings.sourceShmil = source.equals("shmil");
+        // These source/catalog fixtures intentionally include old and undated songs.
+        // Keep the production new-only default intact; date-policy tests override this mode.
+        settings.dateMode = "recent"; settings.lookbackDays = 30;
         settings.includeUndated = true;
         return settings;
     }

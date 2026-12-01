@@ -106,6 +106,9 @@ jobs:
 
   gesher-windows:
     name: Gesher on Windows
+    # Temporary opt-in while the upstream Gesher repository is suspended.
+    # Restore the runtime gate by setting the repository variable RUN_GESHER_TESTS=true.
+    if: ${{ vars.RUN_GESHER_TESTS == 'true' }}
     needs: verify-and-build
     runs-on: windows-2022
     timeout-minutes: 25

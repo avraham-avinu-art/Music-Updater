@@ -700,20 +700,25 @@ public final class ManualUpdateInstrumentedTest {
                         "!document.getElementById('screen-journal').hidden && !document.getElementById('activity-log-panel').hidden && document.getElementById('activity-duplicates-tab').getAttribute('aria-pressed') === 'true' && document.getElementById('activity-log-list').textContent.includes(" + JSONObject.quote(probe.server.title) + ")");
                 javascript("if(!document.getElementById('toast').hidden) document.querySelector('#toast button').click(); true;");
                 awaitDom("The expected stale-token notice must no longer cover the journal", "document.getElementById('toast').hidden");
-                String journalRow = JSONObject.quote("#activity-log-list details[data-log-row='duplicates:" + skipped.id + "']");
-                awaitDom("The real journal row must start collapsed with its song in the summary",
-                        "(function(){var r=document.querySelector(" + journalRow + ");return !!r&&!r.open&&r.querySelector('summary').textContent.includes(" + JSONObject.quote(probe.server.title) + ");})()");
+                String journalRow = JSONObject.quote("#activity-log-list article[data-log-row='duplicates:" + skipped.id + "']");
+                awaitDom("The real journal row must show the song and comparison without a disclosure control",
+                        "(function(){var r=document.querySelector(" + journalRow + "),t=r&&r.querySelector('[data-journal-details]'),c=r&&r.querySelector('.journal-comparison');return !!r&&!!t&&!!c&&!r.querySelector('summary')&&t.textContent.includes(" + JSONObject.quote(probe.server.title) + ")&&c.getBoundingClientRect().height>0;})()");
                 javascript("document.getElementById('activity-log-list').scrollIntoView({block:'start'}); true;");
                 screenshot("duplicate-journal-populated.png", "activity-log-list", probe.server.title);
-                javascript("document.querySelector(" + journalRow + ").querySelector('summary').click(); true;");
-                awaitDom("The actual journal summary must reveal the existing retry action",
-                        "(function(){var r=document.querySelector(" + journalRow + "),b=r&&r.querySelector('[data-log-action=duplicate]');return !!r&&r.open&&!!b&&!b.disabled;})()");
+                awaitDom("The existing retry action must be available immediately in the journal",
+                        "(function(){var r=document.querySelector(" + journalRow + "),b=r&&r.querySelector('[data-log-action=duplicate]');return !!b&&!b.disabled&&b.getBoundingClientRect().height>0;})()");
                 javascript("document.querySelector(" + journalRow + ").querySelector('[data-log-action=duplicate]').scrollIntoView({block:'center'}); true;");
-                awaitDom("The expanded journal retry action must be visible above navigation",
-                        "(function(){var row=document.querySelector(" + journalRow + "),b=row&&row.querySelector('[data-log-action=duplicate]');if(!b||!row.open||b.disabled)return false;var r=b.getBoundingClientRect(),n=document.querySelector('.bottom-nav').getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=n.top+1;})()");
-                screenshot("duplicate-journal-expanded-actions.png", "activity-log-list", "להוריד בכל זאת");
-                assertEquals("Expanding journal details must not start a download", 0, probe.server.audioRequests.get());
-                assertTrue("Expanding journal details must leave the update session idle", ManualUpdateProbe.idle());
+                awaitDom("The journal retry action must be visible above navigation",
+                        "(function(){var row=document.querySelector(" + journalRow + "),b=row&&row.querySelector('[data-log-action=duplicate]');if(!b||b.disabled)return false;var r=b.getBoundingClientRect(),n=document.querySelector('.bottom-nav').getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=n.top+1;})()");
+                screenshot("duplicate-journal-visible-actions.png", "activity-log-list", "להוריד בכל זאת");
+                javascript("document.querySelector(" + journalRow + ").querySelector('[data-journal-details]').click(); true;");
+                awaitDom("The title must open the complete journal details",
+                        "document.getElementById('journal-detail-dialog').open && document.getElementById('journal-detail-title').textContent.includes(" + JSONObject.quote(probe.server.title) + ") && document.getElementById('journal-detail-text').textContent.includes(" + JSONObject.quote(probe.server.artist) + ")");
+                screenshot("duplicate-journal-details.png", "journal-detail-dialog", probe.server.title);
+                javascript("document.querySelector('#journal-detail-dialog button').click(); true;");
+                awaitDom("Closing details must return to the journal", "!document.getElementById('journal-detail-dialog').open");
+                assertEquals("Opening and closing journal details must not start a download", 0, probe.server.audioRequests.get());
+                assertTrue("Opening journal details must leave the update session idle", ManualUpdateProbe.idle());
                 assertEquals(1, isolatedStore.searchReviewCandidates(settings, Collections.singletonList(probe.server.songId)).size());
                 assertTrue(isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(probe.server.songId)).isEmpty());
 
@@ -1006,7 +1011,7 @@ public final class ManualUpdateInstrumentedTest {
         await(label, () -> { try { return "true".equals(javascript("Boolean(" + predicate + ")")); } catch (Exception error) { return false; } });
     }
     private JSONObject visibleDom(String id) throws Exception {
-        String encoded = javascript("JSON.stringify((function(){var e=document.getElementById(" + JSONObject.quote(id) + ");"
+        String encoded = javascript("JSON.stringify((function(){var target=" + JSONObject.quote(id) + ";var e=target.startsWith('.')?document.querySelector(target):document.getElementById(target);"
                 + "if(!e)return {visible:false,id:" + JSONObject.quote(id) + "};var r=e.getBoundingClientRect(),s=getComputedStyle(e),opacity=1;"
                 + "for(var n=e;n;n=n.parentElement){var a=getComputedStyle(n);opacity*=Number(a.opacity);if(a.display==='none'||a.visibility!=='visible')opacity=0;}"
                 + "return {id:e.id,role:e.getAttribute('role')||'',visible:!e.closest('[hidden]')&&opacity>=0.99&&s.display!=='none'&&s.visibility==='visible'&&r.width>0&&r.height>0&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth,"
@@ -1059,19 +1064,19 @@ public final class ManualUpdateInstrumentedTest {
     }
     private JSONObject capturePackagedBrandFonts() throws Exception {
         awaitDom("Both packaged brand fonts must actually load in the Android WebView",
-                "document.fonts.status === 'loaded' && document.fonts.check('16px \"Varela Round\"','מעדכן')"
+                "document.fonts.status === 'loaded' && document.fonts.check('16px \"Gveret Levin\"','מעדכן')"
                 + " && document.fonts.check('31px \"Yellowtail\"','music')"
-                + " && ['Varela Round','Yellowtail'].every(function(name){return Array.from(document.fonts).some(function(f){return f.family.replace(/[\"']/g,'')===name&&f.status==='loaded';});})");
+                + " && ['Gveret Levin','Yellowtail'].every(function(name){return Array.from(document.fonts).some(function(f){return f.family.replace(/[\"']/g,'')===name&&f.status==='loaded';});})");
         String encoded = javascript("JSON.stringify((function(){var out={};"
                 + "[['headerHebrew','.brand-word .brand-hebrew'],['headerLatin','.brand-word .brand-latin'],['footerHebrew','.footer-wordmark .brand-hebrew'],['footerLatin','.footer-wordmark .brand-latin']]"
                 + ".forEach(function(pair){out[pair[0]]=getComputedStyle(document.querySelector(pair[1])).fontFamily;});return out;})())");
         JSONObject fonts = new JSONObject(new JSONArray("[" + encoded + "]").getString(0));
-        assertTrue(fonts.getString("headerHebrew").contains("Varela Round")); assertTrue(fonts.getString("footerHebrew").contains("Varela Round"));
+        assertTrue(fonts.getString("headerHebrew").contains("Gveret Levin")); assertTrue(fonts.getString("footerHebrew").contains("Gveret Levin"));
         assertTrue(fonts.getString("headerLatin").contains("Yellowtail")); assertTrue(fonts.getString("footerLatin").contains("Yellowtail"));
         javascript("document.querySelector('[data-tab=settings]').click(); document.querySelector('.footer-wordmark').scrollIntoView({block:'center'}); true;");
         awaitDom("The real footer must be visible while capturing its loaded brand fonts",
                 "(function(){var r=document.querySelector('.footer-wordmark').getBoundingClientRect(),n=document.querySelector('.bottom-nav').getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=n.top+1;})()");
-        screenshot("settings-packaged-brand-fonts.png", "save-settings", "שמירת ההגדרות");
+        screenshot("settings-packaged-brand-fonts.png", ".footer-wordmark", "מעדכן");
         javascript("document.querySelector('[data-tab=home]').click(); true;");
         fonts.put("status", "PASS").put("fontFaceSetChecks", true).put("loadedFontFaces", true).put("sdk", Build.VERSION.SDK_INT);
         evidence("fonts-", fonts); return fonts;
