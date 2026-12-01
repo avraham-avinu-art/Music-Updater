@@ -383,6 +383,9 @@ public final class CatalogPolicyInstrumentedTest {
         settings.sourceNigun = "nigun".equals(source); settings.sourceNews = "news".equals(source);
         settings.sourceBot = "bot".equals(source); settings.driveEnabled = "drive".equals(source);
         settings.sourceShmil = "shmil".equals(source);
+        // The range/count fixtures exercise explicit rolling-date selection, not the
+        // current production default (new arrivals only). Explicit range tests override this.
+        settings.dateMode = "recent"; settings.lookbackDays = 30;
         return settings;
     }
     private static Song song(String id, String source, long date) {

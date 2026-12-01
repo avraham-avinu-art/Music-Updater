@@ -51,7 +51,7 @@ public final class DuplicateDetectorInstrumentedTest {
         }
     }
 
-    @Test public void realIndexEnablesMetadataPreflightButRejectsArtistDurationAndContentOnly() throws Exception {
+    @Test public void realIndexEnablesMetadataPreflightRejectsArtistDurationConflictsAndKeepsLegacyModeSafe() throws Exception {
         try (StoreTestFixture fixture = new StoreTestFixture("duplicate-metadata")) {
             Store store = fixture.open(); Context context = storageContext(fixture); AppSettings settings = settings(context);
             Storage storage = new Storage(context, store, settings); String token = UUID.randomUUID().toString();
@@ -106,12 +106,21 @@ public final class DuplicateDetectorInstrumentedTest {
             assertEquals(before + 1, changed.length());
             assertEquals(saved, detector.beforeDownload(incoming).uri);
 
+            // Old content-only preference is retired; loading it must not disable
+            // conservative metadata preflight or admit an already saved recording.
+            AppSettings migrated = AppSettings.fromPersistedJson(new JSONObject().put("duplicateMode", "content"));
+            assertEquals("smart", migrated.duplicateMode);
             settings.duplicateMode = "content";
-            assertFalse(new DuplicateDetector(store, storage, settings, () -> false).beforeDownload(incoming).found());
+            DuplicateDetector legacyMode = new DuplicateDetector(store, storage, settings, () -> false);
+            DuplicateDetector.Match legacyMatch = legacyMode.beforeDownload(incoming);
+            assertTrue(legacyMatch.reason, legacyMatch.found());
+            assertEquals("metadata", legacyMatch.kind); assertEquals(saved, legacyMatch.uri);
+            assertFalse(legacyMode.beforeDownload(differentArtist).found());
+            assertFalse(legacyMode.beforeDownload(differentDuration).found());
             assertEquals(2, musicFiles(context, settings));
             assertEquals(hash.fullSha256, AudioHasher.hash(new File(Uri.parse(saved).getPath()), () -> false).fullSha256);
             report("metadata-index", new JSONObject().put("nativeIndex", true).put("metadataPreflight", true)
-                    .put("artistConflictRejected", true).put("durationConflictRejected", true).put("contentOnlyBypassesMetadata", true)
+                    .put("artistConflictRejected", true).put("durationConflictRejected", true).put("legacyContentModeKeepsMetadataProtection", true)
                     .put("laterCommitIndexed", true).put("changedCandidateRemoved", true).put("staleIndexNotResurrected", true)
                     .put("successfulHistoryRetained", true).put("originalPreserved", true).put("duplicateCopyCreated", false));
         }

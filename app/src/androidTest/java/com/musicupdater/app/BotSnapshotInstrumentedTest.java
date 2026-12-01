@@ -122,6 +122,17 @@ public final class BotSnapshotInstrumentedTest {
         Song unknown = new Song(); unknown.id = "s:legacy-unknown"; unknown.source = "bot";
         unknown.title = "Blocked old unknown"; unknown.url = "https://example.org/unknown.mp3";
         store.merge(Collections.singletonList(unknown));
+        // A partial month without a complete observation record needs explicit consent.
+        // Verify the real queue and cached catalogue/count views before and after a decision.
+        assertTrue(BotRangePolicy.requiresChoice(store, day));
+        assertTrue(candidateIds(day).isEmpty());
+        assertEquals(0, store.songPage(false, day, "").info.getInt("total"));
+        assertEquals(0, store.catalogSummary(day).getInt("matchingCount"));
+        store.state(BotRangePolicy.key(day), BotRangePolicy.EXCLUDE);
+        assertTrue(candidateIds(day).isEmpty());
+        assertEquals(0, store.songPage(false, day, "").info.getInt("total"));
+        store.state(BotRangePolicy.key(day), BotRangePolicy.INCLUDE);
+        assertFalse(BotRangePolicy.requiresChoice(store, day));
         assertEquals(ids(pending, arrival), candidateIds(day));
         assertEquals(2, store.songPage(false, day, "").info.getInt("total"));
         assertEquals(2, store.catalogSummary(day).getInt("matchingCount"));
@@ -203,7 +214,7 @@ public final class BotSnapshotInstrumentedTest {
     }
     private static AppSettings settings(long first, long last) {
         AppSettings settings = new AppSettings(); settings.sourceNigun = false; settings.sourceNews = false;
-        settings.sourceBot = true; settings.driveEnabled = false; settings.dateMode = "range";
+        settings.sourceBot = true; settings.sourceShmil = false; settings.driveEnabled = false; settings.dateMode = "range";
         settings.dateFrom = Instant.ofEpochMilli(first).atZone(ZoneId.systemDefault()).toLocalDate().toString();
         settings.dateTo = Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()).toLocalDate().toString();
         return settings;
