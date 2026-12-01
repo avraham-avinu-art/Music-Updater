@@ -75,7 +75,7 @@ def exercise(browser, width, height):
         "mode": "name", "query": "אמן", "requestKey": "layout-search", "status": "complete",
         "total": len(SONGS), "returned": len(SONGS), "truncated": False}})
     assert page.locator("#music-search-list article").count() == 40
-    page.locator("#music-search-list input[type=checkbox]").first.check()
+    page.locator("#music-search-list .song-select").first.click()
     if wide:
         check_panels(page)
         check_scroll(page, ".search-results-scroll", "#music-search-more")

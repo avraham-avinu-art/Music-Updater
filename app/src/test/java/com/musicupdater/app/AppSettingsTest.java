@@ -28,6 +28,28 @@ public final class AppSettingsTest {
         monthly.quotaMode = "both"; assertEquals(500L * 1048576, monthly.activeDailyLimit());
     }
 
+    @Test public void retiringGeneralDailyQuotaPreservesBothIndependentLimitsAndRenewalDays() throws Exception {
+        for (String legacy : Arrays.asList("daily", "both")) {
+            JSONObject old = new AppSettings().toJson().put("generalQuotaMode", legacy)
+                    .put("generalMonthlyLimitMb", 3072).put("generalQuotaResetDay", 19)
+                    .put("quotaMode", "both").put("dailyLimitMb", 100).put("monthlyLimitMb", 2048).put("quotaResetDay", 12);
+            AppSettings settings = AppSettings.fromPersistedJson(old);
+            settings.validate();
+            assertEquals("monthly", settings.generalQuotaMode);
+            assertEquals(3072L * 1048576, settings.generalMonthlyLimit());
+            assertEquals(Long.MAX_VALUE, settings.generalDailyLimit());
+            assertEquals(19, settings.generalQuotaResetDay);
+            assertEquals(12, settings.quotaResetDay);
+            assertEquals(100L * 1048576, settings.activeDailyLimit());
+            assertEquals(2048L * 1048576, settings.activeMonthlyLimit());
+            settings.quotaMode = "none";
+            assertEquals(Long.MAX_VALUE, settings.activeMonthlyLimit());
+            assertEquals(3072L * 1048576, settings.generalMonthlyLimit());
+            settings.generalQuotaMode = "none";
+            assertEquals(Long.MAX_VALUE, copy(settings).generalMonthlyLimit());
+        }
+    }
+
     @Test public void appearanceAndDisplayNamePreserveAnActiveUpdate() {
         AppSettings before = new AppSettings(), after = new AppSettings();
         after.apply(before.toJson());

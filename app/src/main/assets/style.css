@@ -4329,6 +4329,10 @@ html[data-theme] #catalog-list .song-row { padding: 7px 10px; gap: 8px; min-heig
 .journal-comparison .duplicate-comparison-card h3,.journal-comparison .comparison-artist,
 .journal-comparison .comparison-detail,.journal-comparison .comparison-path { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; max-width:100%; }
 .activity-summary-text { width:100%; }
+.journal-song-details { border:0; padding:0; background:transparent; color:inherit; font:inherit; font-weight:700; text-align:start; cursor:pointer; }
+#journal-detail-dialog { max-height:80vh; overflow:auto; overflow-wrap:anywhere; }
+#journal-detail-text { white-space:pre-line; }
+#journal-detail-dialog form { margin-top:16px; }
 .activity-row-content .journal-comparison { min-width:0; }
 .activity-reason { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 @media(min-width:760px) {
@@ -4342,7 +4346,8 @@ html[data-theme] #catalog-list .song-row { padding: 7px 10px; gap: 8px; min-heig
   .music-search-results { overflow:hidden; }
   .search-results-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 0 2px 5px; }
   .settings-subpage { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start; }
-  .settings-subpage > .settings-card:only-of-type { grid-column:1/-1; }
+  .settings-subpage > .settings-card:only-of-type,
+  .settings-subpage > .appearance-section:only-child { grid-column:1/-1; }
   .settings-subpage > .settings-card { min-width:0; }
   .source-download-preferences { margin-top:0; }
 }

@@ -1778,3 +1778,18 @@ test("home shows both download volumes and only warns above 75 percent for activ
   assert.doesNotMatch(app.element("library-list").innerHTML,/Skipped recording/);
   assert.match(app.element("library-list").innerHTML,/Saved recording/);
 });
+
+
+test("Home keeps delivery summaries short while exposing actionable quota and failure states", () => {
+  const app = application();
+  const saved = "נשמרו 3 שירים חדשים", skipped = ". דילגנו על 4 שירים שכבר קיימים";
+  for (const [phase, message, expected] of [
+    ["done", saved + skipped, saved],
+    ["partial", saved + skipped + ". 2 הורדות לא הצליחו. אפשר לנסות שוב", saved + ". פרטי הכשל ביומן הפעילות."],
+    ["quota", saved + skipped, saved + ". אין מספיק נפח במכסה להמשך ההורדה."],
+    ["error", "אין גישה לתיקייה. בחרו אותה מחדש", "אין גישה לתיקייה. בחרו אותה מחדש"]
+  ]) {
+    app.publish({sync: {running: false, phase, message}});
+    assert.equal(app.element("hero-message").textContent, expected);
+  }
+});

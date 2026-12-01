@@ -142,9 +142,9 @@ from pathlib import Path
 import re
 text = Path('evidence/android/database-tests.txt').read_text()
 passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
-assert passed == 26, f'Expected 21 quota/state/visibility, 2 selected-only, 1 journal and 2 durable-history SQLite checks, observed {passed}; see database-tests.txt'
+assert passed == 27, f'Expected 27 SQLite checks including Hebrew-month download history, observed {passed}; see database-tests.txt'
 assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
-assert re.search(r'OK \(25 tests\)', text), 'No successful SQLite runner result'
+assert re.search(r'OK \(27 tests\)', text), 'No successful SQLite runner result'
 PY
 
 # Policy and migration assertions run against their own real SQLite databases.
@@ -195,7 +195,7 @@ def counts(filename, expected):
     assert re.search(r'OK \(\d+ tests?\)', text), f'No successful runner result in {filename}'
     return passed, ignored
 storage, storage_ignored = counts('storage-tests.txt', int(os.environ['MUSIC_UPDATER_STORAGE_EXPECTED']))
-database, database_ignored = counts('database-tests.txt', 26)
+database, database_ignored = counts('database-tests.txt', 27)
 policy, policy_ignored = counts('policy-migration-tests.txt', 16)
 acoustic, acoustic_ignored = counts('acoustic-duplicate-tests.txt', 8)
 updates, updates_ignored = counts('update-tests.txt', 10)

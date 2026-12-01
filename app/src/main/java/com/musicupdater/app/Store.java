@@ -1447,12 +1447,24 @@ public final class Store extends SQLiteOpenHelper {
         String full = hashUri("full_hash", hashes.fullSha256);
         return !full.isEmpty() ? full : hashUri("audio_hash", hashes.audioSha256);
     }
+    synchronized java.util.Set<String> indexedUris(String tree) {
+        java.util.Set<String> uris = new java.util.HashSet<>();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT uri FROM files WHERE tree_uri=?", new String[]{tree})) {
+            while (rows.moveToNext()) uris.add(rows.getString(0));
+        }
+        return uris;
+    }
+
     public synchronized void forgetUnavailableFile(String uri) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction(); boolean changed = false;
         try {
             backfillDownloadedHistory(db, uri);
             db.delete("files", "uri=?", new String[]{uri});
             changed = db.delete("songs", "source='local' AND local_uri=?", new String[]{uri}) > 0;
+            ContentValues hidden = new ContentValues();
+            hidden.put("library_visible", 0);
+            changed |= db.update("songs", hidden, "status='downloaded' AND library_visible=1 AND local_uri=?",
+                    new String[]{uri}) > 0;
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         if (changed) songsChanged();

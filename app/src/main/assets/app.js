@@ -1188,7 +1188,7 @@
       fileName && fileName !== songTitle ? 'קובץ: <bdi>' + escape(fileName) + '</bdi>' : ""].filter(Boolean).join(" · ") : "";
     let body = '<article class="activity-log-row' + (done ? ' resolved' : '') + '" data-log-row="' + escape(rowKey) + '" tabindex="-1">' +
       '<header class="activity-row-summary"><div class="activity-summary-text">' +
-      '<span class="activity-song-title" dir="auto">' + escape(songTitle) + '</span>' +
+      '<button type="button" class="activity-song-title journal-song-details" dir="auto" data-journal-details>' + escape(songTitle) + '</button>' +
       '<span class="activity-summary-context" dir="auto">' + escape(context) + '</span>' +
       (extra ? '<span class="activity-summary-extra">' + extra + '</span>' : '') +
       '<span class="activity-log-row-heading"><span class="activity-status' + (done ? ' resolved' : '') + '">' + escape(status) + '</span>' +
@@ -1284,7 +1284,8 @@
       reviewReturnFocus = document.activeElement;
       reviewBodyOverflow = document.body.style.overflow || "";
       closeSelectMenu(false);
-      if ($("confirm-dialog").open) { $("confirm-dialog").close(); confirmCallback = null; }
+      if ($("journal-detail-dialog").open) { $("journal-detail-dialog").close(); return true; }
+    if ($("confirm-dialog").open) { $("confirm-dialog").close(); confirmCallback = null; }
     }
     if (changed) { reviewToken = token; reviewPending = false; reviewStopping = false; }
     $("duplicate-review-overlay").hidden = false;
@@ -1321,13 +1322,16 @@
     if (!command("stop")) { reviewPending = false; reviewStopping = false; renderDuplicateReview(); }
   }
   function homeSyncMessage(sync) {
-    const msg = String(sync.message || "");
-    if (!sync.running && ["done","partial","quota"].includes(sync.phase)) {
-      const first = msg.split(". ")[0];
-      if (sync.phase === "quota" && first.startsWith("נשמרו")) return first + ". המכסה נוצלה.";
-      return first;
-    }
-    return msg;
+    const message = String(sync.message || "");
+    if (sync.running || !["done", "partial", "quota"].includes(sync.phase)) return message;
+    const first = message.split(/\.\s+/u, 1)[0];
+    if (sync.phase === "quota" && /^נשמרו |^לא נמצאו שירים/.test(first))
+      return first + ". אין מספיק נפח במכסה להמשך ההורדה.";
+    if (sync.phase === "partial" && /הורדות לא הצליחו/.test(message))
+      return first + ". פרטי הכשל ביומן הפעילות.";
+    if (sync.phase === "partial" && /חלק מהמקורות לא נבדקו/.test(message))
+      return first + ". חלק מהמקורות לא נבדקו.";
+    return first;
   }
   function renderSummary() {
     const sync = state.sync || {},
@@ -2310,6 +2314,18 @@
     if (reviewToken && !$("duplicate-review-dialog").contains(event.target)) {
       event.preventDefault(); $("duplicate-review-dialog").focus(); return;
     }
+    const details = event.target.closest("[data-journal-details]");
+    if (details) {
+      const row = details.closest("[data-log-row]");
+      const lines = Array.from(row.querySelectorAll(".activity-summary-context, .activity-summary-extra, .activity-status, time, .journal-comparison h3, .journal-comparison p, .activity-reason, .activity-filter-word, .field-help"))
+        .map(field => field.textContent.trim()).filter(Boolean);
+      $("journal-detail-title").textContent = details.textContent;
+      $("journal-detail-text").textContent = lines.join("\n");
+      const dialog = $("journal-detail-dialog");
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else window.alert([details.textContent].concat(lines).join("\n"));
+      return;
+    }
     const settingPage = event.target.closest("[data-settings-open]");
     if (settingPage) { showSettingsPage(settingPage.dataset.settingsOpen); return; }
     if (event.target.closest("#settings-back")) { showSettingsPage(""); return; }
@@ -2512,6 +2528,7 @@
   window.goBack = function () {
     if (reviewToken) { stopDuplicateReview(); return true; }
     if (closeSelectMenu(true)) return true;
+    if ($("journal-detail-dialog").open) { $("journal-detail-dialog").close(); return true; }
     if ($("confirm-dialog").open) {
       $("confirm-dialog").close();
       return true;
