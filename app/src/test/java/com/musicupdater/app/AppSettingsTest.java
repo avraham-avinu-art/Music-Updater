@@ -9,6 +9,31 @@ import static org.junit.Assert.*;
 
 public final class AppSettingsTest {
     @Test public void defaultsAndUpgradeUseTheRequestedMonthFoldersPriorityAndQuotas() throws Exception {
+        // Continuous policy tests are independent of the actual current date.
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.LocalDate today = java.time.LocalDate.now(zone);
+        AppSettings continuous = new AppSettings();
+        continuous.continuousUpdates = true;
+        continuous.newSince = CoreRules.startOfDay(today.minusDays(6).toString(), zone);
+        Song missed = new Song(); missed.source = "news";
+        missed.date = CoreRules.startOfDay(today.minusDays(4).toString(), zone);
+        Song oldSong = new Song(); oldSong.source = "news";
+        oldSong.date = CoreRules.startOfDay(today.minusDays(15).toString(), zone);
+        continuous.fetchSince = CoreRules.startOfDay(today.minusDays(1).toString(), zone);
+        assertTrue(continuous.matchesUpdate(missed));
+        assertFalse(continuous.matchesUpdate(oldSong));
+        assertTrue(continuous.scanEarliestDate() > continuous.earliestDate());
+        continuous.dateMode = "range"; continuous.dateFrom = today.minusDays(16).toString();
+        continuous.dateTo = today.minusDays(14).toString();
+        assertTrue(continuous.matchesUpdate(oldSong)); assertTrue(continuous.matchesUpdate(missed));
+        Song gap = new Song(); gap.source = "news"; gap.date = CoreRules.startOfDay(today.minusDays(10).toString(), zone);
+        assertFalse("The optional past range is not the future interval", continuous.matchesUpdate(gap));
+        continuous.dateMode = "recent"; continuous.lookbackDays = 3;
+        assertEquals(today.minusDays(8), continuous.rangeStart(today, zone));
+        assertTrue(continuous.matchesUpdate(missed));
+        assertTrue(AppSettings.fromPersistedJson(continuous.toJson()).continuousUpdates);
+        Song unknown = new Song(); unknown.source = "drive"; continuous.includeUndated = true;
+        assertFalse("Unverified dates never silently join continuous updates", continuous.matchesUpdate(unknown));
         AppSettings fresh = AppSettings.fromPersistedJson(new JSONObject());
         assertEquals("new", fresh.dateMode); assertEquals("hebrew", fresh.dateCalendar);
         assertEquals("hebrew", fresh.folderMode); assertEquals("newFirst", fresh.freshUpdatesPolicy);

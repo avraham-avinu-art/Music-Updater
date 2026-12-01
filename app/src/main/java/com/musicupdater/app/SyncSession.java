@@ -206,7 +206,7 @@ public final class SyncSession {
                     // A previous folder's response must not reactivate its rows
                     // after settings changed and invalidated that catalog.
                     check();
-                    if (settings.newOnly()) store.mergeIncremental(catalog.songs, catalog.botArchiveSnapshots, settings.newSince);
+                    if (settings.newOnly() || settings.continuousUpdates) store.mergeIncremental(catalog.songs, catalog.botArchiveSnapshots, settings.newSince);
                     else store.mergeCatalog(catalog.songs, catalog.statuses, catalog.botArchiveSnapshots);
                     store.state("sources", catalog.statuses.toString());
                     SourceRepository.commitCheckpoints(ctx, catalog);
@@ -266,7 +266,7 @@ public final class SyncSession {
                     SourceRepository.Result recent = new SourceRepository(ctx, settings, this::cancelled).loadRecent();
                     synchronized (store) {
                         check();
-                        store.mergeIncremental(recent.songs, recent.botArchiveSnapshots, settings.newOnly() ? settings.newSince : 0);
+                        store.mergeIncremental(recent.songs, recent.botArchiveSnapshots, (settings.newOnly() || settings.continuousUpdates) ? settings.newSince : 0);
                         store.state("sources", recent.statuses.toString());
                         SourceRepository.commitCheckpoints(ctx, recent);
                         if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);

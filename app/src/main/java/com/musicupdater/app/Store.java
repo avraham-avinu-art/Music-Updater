@@ -380,12 +380,17 @@ public final class Store extends SQLiteOpenHelper {
     synchronized Song observedBotSong(Song song) { return withSourceObservation(getReadableDatabase(), song); }
     private boolean matchesSettingsDate(AppSettings settings, Song song) {
         if (!settings.matchesUpdate(song)) return false;
-        if (settings.newOnly() || !"bot".equals(song.source) || !"archive-month".equals(song.dateKind)) return true;
+        if (!"bot".equals(song.source) || !"archive-month".equals(song.dateKind)) return true;
+        if (settings.continuousUpdates && settings.matchesFutureBot(song)) return true;
+        if (settings.newOnly()) return !settings.continuousUpdates;
+        if (settings.continuousUpdates && !settings.matchesHistory(song)) return false;
         if (song.date <= 0 || song.dateEnd < song.date) return false;
-        int kind = settings.botMonthPolicy.computeIfAbsent(song.archiveMonthId + ":" + song.date, ignored ->
-                BotRangePolicy.classification(this, song.date, song.dateEnd, settings.earliestDate(), settings.latestDate()));
+        long from = settings.continuousUpdates ? settings.historyStart() : settings.earliestDate();
+        long to = settings.continuousUpdates ? settings.historyEnd() : settings.latestDate();
+        int kind = settings.botMonthPolicy.computeIfAbsent(song.archiveMonthId + ":" + song.date + ":" + from + ":" + to, ignored ->
+                BotRangePolicy.classification(this, song.date, song.dateEnd, from, to));
         if (kind == BotRangePolicy.FULL) return true;
-        if (kind == BotRangePolicy.OBSERVED) return BotRangePolicy.observedWithin(song, settings.earliestDate(), settings.latestDate());
+        if (kind == BotRangePolicy.OBSERVED) return BotRangePolicy.observedWithin(song, from, to);
         return BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(this, settings));
     }
 
@@ -1114,7 +1119,7 @@ public final class Store extends SQLiteOpenHelper {
     public synchronized JSONObject catalogSummary(AppSettings settings) {
         long earliest = settings.earliestDate(), latest = settings.latestDate();
         String key = enabledSources(settings) + "|" + earliest + "|" + latest + "|" + settings.includeUndated
-                + "|" + settings.dateMode + "|" + settings.newSince + "|" + settings.maxFileMb + "|" + BotRangePolicy.choice(this, settings) + "|" + new JSONArray(settings.excludedTitleWords);
+                + "|" + settings.dateMode + "|" + settings.continuousUpdates + "|" + settings.newSince + "|" + settings.dateFrom + "|" + settings.dateTo + "|" + settings.lookbackDays + "|" + settings.maxFileMb + "|" + BotRangePolicy.choice(this, settings) + "|" + new JSONArray(settings.excludedTitleWords);
         if (cachedSummary != null && summaryRevision == songRevision && key.equals(summaryKey)) return cachedSummary;
         JSONObject filtered = wordFilteredSummary(settings, earliest, latest);
         cachedSummary = filtered; summaryKey = key; summaryRevision = songRevision; return filtered;
@@ -1205,7 +1210,7 @@ public final class Store extends SQLiteOpenHelper {
         String search = normalizeSearch(originalQuery), filter = history ? "all" : catalogFilter(requestedFilter);
         List<String> enabled = enabledSources(settings);
         String key = originalQuery + "\u0000" + filter + "|" + enabled + "|" + settings.earliestDate() + "|" + settings.latestDate() + "|" + settings.includeUndated
-                + "|" + settings.dateMode + "|" + settings.newSince + "|" + settings.maxFileMb + "|" + BotRangePolicy.choice(this, settings) + "|" + new JSONArray(settings.excludedTitleWords);
+                + "|" + settings.dateMode + "|" + settings.continuousUpdates + "|" + settings.newSince + "|" + settings.dateFrom + "|" + settings.dateTo + "|" + settings.lookbackDays + "|" + settings.maxFileMb + "|" + BotRangePolicy.choice(this, settings) + "|" + new JSONArray(settings.excludedTitleWords);
         PageCache cached = history ? historyPage : catalogPage;
         if (cached != null && cached.revision == songRevision && cached.key.equals(key)) return cached.page;
         String baseWhere = history ? "library_visible=1 AND status IN ('downloaded','existing')"
@@ -1213,7 +1218,7 @@ public final class Store extends SQLiteOpenHelper {
         String[] args = history || enabled.isEmpty() ? null : enabled.toArray(new String[0]);
         String order = history ? "downloaded_at DESC, updated DESC, id ASC"
                 : "CASE WHEN " + statusPredicate("new") + " THEN 0 WHEN status IN ('downloaded','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
-        boolean inspectTitles = !history && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0 || settings.newOnly() || settings.sourceBot);
+        boolean inspectTitles = !history && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0 || settings.newOnly() || settings.continuousUpdates || settings.sourceBot);
         boolean inspectRows = inspectTitles || !search.isEmpty();
         int total = 0, all = 0, fresh = 0, downloaded = 0;
         if (!inspectRows) {

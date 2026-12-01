@@ -141,7 +141,7 @@ public final class SourceRepository {
     /** A short discovery pass uses a private settings snapshot; historical selection remains untouched. */
     public Result loadRecent() throws Exception {
         AppSettings recent = copySettings();
-        if (!recent.newOnly()) { recent.dateMode = "recent"; recent.lookbackDays = 2; }
+        if (!recent.newOnly() && !recent.continuousUpdates) { recent.dateMode = "recent"; recent.lookbackDays = 2; }
         return new SourceRepository(this, recent, "").load();
     }
 
@@ -149,6 +149,7 @@ public final class SourceRepository {
     public Result search(String requestKey) throws Exception {
         String key = SongSearch.validateRequestKey(requestKey);
         AppSettings searched = copySettings();
+        searched.continuousUpdates = false;
         if (SongSearch.isDateRequest(key)) {
             searched.dateMode = "range"; searched.dateFrom = SongSearch.dateFrom(key); searched.dateTo = SongSearch.dateTo(key);
             searched.includeUndated = false;
@@ -189,11 +190,12 @@ public final class SourceRepository {
         String message = enabled ? "המקור זמין" : "המקור כבוי";
         long lastSuccess = lastSuccess(id);
         if (enabled) {
-            String checkpoint = "new-scan:" + settings.newSince + ":" + id;
-            boolean incremental = settings.newOnly() && searchKey.isEmpty();
+            String checkpoint = "continuous-scan:" + settings.newSince + ":" + settings.dateMode + ":"
+                    + settings.dateFrom + ":" + settings.dateTo + ":" + settings.lookbackDays + ":" + id;
+            boolean incremental = (settings.newOnly() || settings.continuousUpdates) && searchKey.isEmpty() && !"drive".equals(id);
             if (incremental) {
                 long last = history == null ? 0 : history.getLong(checkpoint, 0);
-                settings.fetchSince = last > 0 ? Math.max(settings.newSince, last - 86400000L) : settings.newSince;
+                settings.fetchSince = last > 0 ? Math.max(settings.earliestDate(), last - 86400000L) : 0;
             }
             try {
                 loader.load(batch);
@@ -263,11 +265,11 @@ public final class SourceRepository {
             }
             // Follow only pagination actually advertised by the source; do not guess private APIs.
             next = nextPage(page, "a[rel=next], a.next[href], .pagination a[aria-label*=Next]", "nigun.pages.dev");
-            if (!nameSearch() && earliestSeen <= settings.earliestDate()) break;
+            if (!nameSearch() && earliestSeen <= settings.scanEarliestDate()) break;
         }
         if (nameSearch()) {
             batch.warn("החיפוש נעשה ברשימה ובעמודים שהאתר מציג. האתר לא מספק כאן ארכיון מלא של כל השירים");
-        } else if (earliestSeen > settings.earliestDate() && settings.earliestDate() < System.currentTimeMillis() - 86_400_000L) {
+        } else if (earliestSeen > settings.scanEarliestDate() && settings.scanEarliestDate() < System.currentTimeMillis() - 86_400_000L) {
             batch.warn("האתר מציג רק את השירים האחרונים. ייתכן ששירים ישנים יותר בטווח שבחרת חסרים ברשימה");
         }
         if (!next.isEmpty() && pages.size() >= MAX_HISTORY_PAGES) batch.warn("חלק מהעמודים הישנים לא נסרקו. אפשר לבחור טווח תאריכים קצר יותר");
@@ -333,7 +335,7 @@ public final class SourceRepository {
                 long date = postDate(post);
                 if (date > 0) earliest = Math.min(earliest, date);
             }
-            if (!nameSearch() && earliest <= settings.earliestDate()) { reachedStart = true; break; }
+            if (!nameSearch() && earliest <= settings.scanEarliestDate()) { reachedStart = true; break; }
             next = nextPage(page, "a.blog-pager-older-link[href], a[rel=next]", "newsmusic.blogspot.com");
             if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
         }
@@ -407,9 +409,7 @@ public final class SourceRepository {
         batch.recordSuccess = false;
         List<BotArchive.Month> archive = BotArchive.parseIndex(fetch(BotArchive.INDEX_URL, HTML_LIMIT), botMonthBounds);
         List<BotArchive.Month> wanted = new ArrayList<>();
-        long from = settings.earliestDate();
-        if (settings.newOnly() && settings.fetchSince <= settings.newSince)
-            from = CoreRules.startOfDay(NativeCalendar.monthStart(java.time.LocalDate.now(), ZoneId.systemDefault()).toString(), ZoneId.systemDefault());
+        long from = settings.scanEarliestDate();
         for (BotArchive.Month month : archive)
             if (month.overlaps(from, settings.latestDate())) wanted.add(month);
         if (wanted.isEmpty()) {
@@ -422,7 +422,7 @@ public final class SourceRepository {
         boolean capped = false;
         int uncertainExcluded = 0;
         for (BotArchive.Month month : wanted) {
-            int precision = settings.newOnly() || observationStore == null ? BotRangePolicy.FULL : BotRangePolicy.classification(observationStore, month.start, month.end, settings.earliestDate(), settings.latestDate());
+            int precision = settings.newOnly() || settings.continuousUpdates || observationStore == null ? BotRangePolicy.FULL : BotRangePolicy.classification(observationStore, month.start, month.end, settings.earliestDate(), settings.latestDate());
             if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore, settings))) { uncertainExcluded++; continue; }
             if (attempted >= MAX_BOT_MONTHS || batch.songs.size() >= MAX_SOURCE_ITEMS) { capped = true; break; }
             NetClient.checkCancelled(cancelled); attempted++;
@@ -492,8 +492,8 @@ public final class SourceRepository {
             if (song == null) continue;
             // The complete public list is available in one response. Filter it before
             // the shared result cap, including ordinary updates with a saved date range.
-            if (!nameSearch() && !CoreRules.inDateRange(song, settings.earliestDate(), settings.latestDate(),
-                    searchKey.isEmpty() && settings.includeUndated)) { batch.scanned++; continue; }
+            if (!nameSearch() && !CoreRules.inDateRange(song, settings.scanEarliestDate(), settings.latestDate(),
+                    searchKey.isEmpty() && settings.includeUndated && !settings.continuousUpdates)) { batch.scanned++; continue; }
             String identity = MusicShmil.fileIdentity(song);
             if (files.contains(identity)) { batch.scanned++; continue; }
             if (batch.add(song)) files.add(identity);

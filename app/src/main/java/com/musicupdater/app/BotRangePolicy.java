@@ -9,6 +9,8 @@ final class BotRangePolicy {
     static final int FULL = 0, OBSERVED = 1, UNCERTAIN = 2;
     private BotRangePolicy() {}
     static String key(AppSettings settings) {
+        if (settings.continuousUpdates && settings.hasHistoryRange())
+            return "bot-history:" + settings.historyStart() + ":" + settings.historyEnd();
         return "bot-range:" + ("recent".equals(settings.dateMode) ? "recent:" + settings.lookbackDays
                 : settings.rangeStart(LocalDate.now(), ZoneId.systemDefault()) + ":" + (settings.dateTo == null ? "" : settings.dateTo));
     }
@@ -29,7 +31,8 @@ final class BotRangePolicy {
     static boolean requiresChoice(Store store, AppSettings settings) {
         if (!settings.sourceBot || settings.newOnly() || !ASK.equals(choice(store, settings))) return false;
         ZoneId zone = ZoneId.systemDefault();
-        long earliest = settings.earliestDate(), latest = settings.latestDate();
+        long earliest = settings.continuousUpdates ? settings.historyStart() : settings.earliestDate();
+        long latest = settings.continuousUpdates ? settings.historyEnd() : settings.latestDate();
         LocalDate from = day(earliest, zone), end = day(latest, zone), month = NativeCalendar.monthStart(from, zone);
         if (end.isAfter(LocalDate.now(zone))) end = LocalDate.now(zone);
         while (!month.isAfter(end)) {

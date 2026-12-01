@@ -249,13 +249,22 @@ public final class MainActivity extends Activity {
         switch (action) {
             case "saveSettings": {
                 // Destinations are accepted only by the native folder selection flows, never by text fields.
-                payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince");
+                payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince"); payload.remove("continuousUpdates");
                 AppSettings settings;
                 boolean updateChanged, interrupted;
                 synchronized (App.SETTINGS_LOCK) {
                     AppSettings previous = AppSettings.load(this);
                     settings = AppSettings.load(this); settings.apply(payload);
-                    if (settings.newOnly() && !previous.newOnly()) settings.newSince = System.currentTimeMillis();
+                    settings.continuousUpdates = true;
+                    settings.includeUndated = false;
+                    // A deliberate policy change creates a new activation day;
+                    // unrelated automatic saves must never move the anchor.
+                    boolean datePolicyChanged = !settings.dateMode.equals(previous.dateMode)
+                            || ("recent".equals(settings.dateMode) && settings.lookbackDays != previous.lookbackDays)
+                            || ("range".equals(settings.dateMode) && (!settings.dateFrom.equals(previous.dateFrom)
+                            || !settings.dateTo.equals(previous.dateTo)));
+                    if (datePolicyChanged || settings.newSince <= 0)
+                        settings.newSince = CoreRules.startOfDay(java.time.LocalDate.now().toString(), java.time.ZoneId.systemDefault());
                     settings.validate();
                     if (BotRangePolicy.requiresChoice(store, settings)) {
                         AppSettings requested = settings;
@@ -279,9 +288,11 @@ public final class MainActivity extends Activity {
                 }
                 runOnUiThread(() -> applyNativeTheme(settings.theme));
                 if (updateChanged) Scheduler.configure(this);
-                publish(); message(interrupted
-                        ? "ההגדרות נשמרו והעדכון הפעיל נעצר. אפשר להתחיל שוב עם ההגדרות החדשות"
-                        : "ההגדרות נשמרו", false); break;
+                publish();
+                // Automatic persistence is silent. Only an interrupted
+                // running update warrants a user-visible operational notice.
+                if (interrupted) message("העדכון הפעיל נעצר עקב שינוי הגדרות. אפשר להתחיל אותו שוב", false);
+                break;
             }
             case "pickFolder": runOnUiThread(this::pickFolder); break;
             case "pickWindowsFolder": runOnUiThread(this::pickFolder); break;
@@ -307,6 +318,7 @@ public final class MainActivity extends Activity {
                 String query = SongSearch.parseRequest(payload);
                 if (SongSearch.isDateRequest(query)) {
                     AppSettings requested = AppSettings.load(this);
+                    requested.continuousUpdates = false;
                     requested.dateMode = "range"; requested.dateFrom = SongSearch.dateFrom(query); requested.dateTo = SongSearch.dateTo(query);
                     if (BotRangePolicy.requiresChoice(store, requested)) {
                         askBotRange(requested, () -> enqueue("search", query)); break;

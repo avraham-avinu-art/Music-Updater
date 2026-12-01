@@ -28,6 +28,9 @@ public final class AppSettings {
     public int generalDailyLimitMb = 500, generalMonthlyLimitMb = 5120, generalQuotaResetDay = 1;
     public int maxFileMb = 0, deferFileMb = 0, updateDays = 127;
     public boolean preferSmaller = false;
+    // Stored automatic-update policies are continuous. A bounded policy is
+    // still used by the independent manual date search and legacy fixtures.
+    public boolean continuousUpdates = false;
     public long newSince = 0;
     transient long fetchSince = 0;
     transient String botChoice = BotRangePolicy.ASK;
@@ -41,16 +44,68 @@ public final class AppSettings {
     public boolean sizeBlocked(Song song) { return Math.max(song.size, song.sizeLowerBound) > maxFileBytes(); }
     public boolean newOnly() { return "new".equals(dateMode); }
     public boolean matchesUpdate(Song song) {
+        if (continuousUpdates) {
+            if (song == null || song.date <= 0) return false;
+            if ("bot".equals(song.source) && "archive-month".equals(song.dateKind))
+                return matchesFutureBot(song) || matchesHistory(song);
+            return CoreRules.inDateRange(song, futureStart(), latestDate(), false) || matchesHistory(song);
+        }
         if (!newOnly()) return CoreRules.inDateRange(song, earliestDate(), latestDate(), includeUndated);
         if ("bot".equals(song.source) && "archive-month".equals(song.dateKind))
             return song.observedNew && song.firstSeenAt >= newSince && song.firstSeenAt > 0;
         return CoreRules.inDateRange(song, earliestDate(), latestDate(), false);
     }
+    boolean hasHistoryRange() { return !newOnly(); }
+    long futureStart() {
+        ZoneId zone = ZoneId.systemDefault();
+        return CoreRules.startOfDay(anchorDate(LocalDate.now(zone), zone).toString(), zone);
+    }
+    LocalDate anchorDate(LocalDate today, ZoneId zone) {
+        return newSince > 0 ? java.time.Instant.ofEpochMilli(newSince).atZone(zone).toLocalDate() : today;
+    }
+    long historyStart() {
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(zone);
+        LocalDate anchor = anchorDate(today, zone);
+        LocalDate first = "range".equals(dateMode) ? LocalDate.parse(dateFrom)
+                : "hebrewMonth".equals(dateMode) ? NativeCalendar.monthStart(anchor, zone)
+                : anchor.minusDays(lookbackDays - 1L);
+        return CoreRules.startOfDay(first.toString(), zone);
+    }
+    long historyEnd() {
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(zone);
+        LocalDate last = "range".equals(dateMode) ? LocalDate.parse(dateTo) : anchorDate(today, zone);
+        if (last.isAfter(today)) last = today;
+        return CoreRules.endOfDay(last.toString(), zone);
+    }
+    boolean matchesHistory(Song song) {
+        return hasHistoryRange() && CoreRules.inDateRange(song, historyStart(), historyEnd(), false);
+    }
+    boolean matchesFutureBot(Song song) {
+        // Entire archive months starting on/after the activation date are
+        // eligible even if the device was offline for their first scan.
+        // For an initial partial month, don't invent a publication day.
+        return song.date > 0 && song.date <= latestDate() && (song.date >= futureStart()
+                || (Math.max(song.date, song.dateEnd) >= futureStart()
+                && song.observedNew && song.firstSeenAt >= futureStart() && song.firstSeenAt <= latestDate()));
+    }
+    long scanEarliestDate() {
+        if (fetchSince <= 0) return earliestDate();
+        ZoneId zone = ZoneId.systemDefault();
+        return Math.max(earliestDate(), CoreRules.startOfDay(
+                java.time.Instant.ofEpochMilli(fetchSince).atZone(zone).toLocalDate().toString(), zone));
+    }
 
     public static AppSettings load(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE);
         AppSettings s = new AppSettings();
-        try { s = fromPersistedJson(new JSONObject(p.getString("json", "{}"))); }
+        boolean migratePolicy = false;
+        try {
+            JSONObject persisted = new JSONObject(p.getString("json", "{}"));
+            s = fromPersistedJson(persisted);
+            migratePolicy = !persisted.has("continuousUpdates");
+        }
         catch (Exception ignored) { s.repairWarning = "לא הצלחנו לקרוא את ההגדרות השמורות. צריך לבדוק אותן לפני העדכון הבא"; }
         if ("hebrewMonth".equals(s.dateMode)) {
             ZoneId zone = ZoneId.systemDefault();
@@ -59,13 +114,37 @@ public final class AppSettings {
             // Legacy rolling-month setting becomes the editable range.
             s.dateMode = "range";
         }
-        if (s.newOnly() && s.newSince <= 0) {
+        if (migratePolicy) {
+            // Existing installations have no activation timestamp for a
+            // bounded range. Continue from its saved end rather than leave
+            // a gap between that range and the upgrade date.
+            s.continuousUpdates = true;
+            s.includeUndated = false;
+            if (!s.newOnly()) {
+                long anchor = p.getLong("continuousPolicyAnchor", 0);
+                if (anchor <= 0) {
+                    LocalDate today = LocalDate.now();
+                    LocalDate from = today;
+                    if ("range".equals(s.dateMode)) {
+                        try {
+                            LocalDate end = LocalDate.parse(s.dateTo).plusDays(1);
+                            if (end.isBefore(today)) from = end;
+                        } catch (RuntimeException ignored) { }
+                    }
+                    anchor = CoreRules.startOfDay(from.toString(), ZoneId.systemDefault());
+                    p.edit().putLong("continuousPolicyAnchor", anchor).commit();
+                }
+                s.newSince = anchor;
+            }
+        }
+        if ((s.newOnly() || s.continuousUpdates) && s.newSince <= 0) {
             s.newSince = p.getLong("newModeInitialAnchor", 0);
             if (s.newSince <= 0) {
                 s.newSince = System.currentTimeMillis();
                 p.edit().putLong("newModeInitialAnchor", s.newSince).commit();
             }
         }
+        if (s.continuousUpdates) s.includeUndated = false;
         try { s.driveApiKey = Secrets.decrypt(p.getString("driveKey", "")); } catch (Exception ignored) { s.driveApiKey = ""; }
         return s;
     }
@@ -191,6 +270,7 @@ public final class AppSettings {
         updateDays = j.optInt("updateDays", updateDays);
         preferSmaller = j.optBoolean("preferSmaller", preferSmaller);
         duplicatePriority = j.optString("duplicatePriority", duplicatePriority);
+        continuousUpdates = j.optBoolean("continuousUpdates", continuousUpdates);
         newSince = Math.max(0L, j.optLong("newSince", newSince));
         monthlyLimitMb = j.optInt("monthlyLimitMb", monthlyLimitMb);
         quotaResetDay = j.optInt("quotaResetDay", quotaResetDay);
@@ -276,6 +356,7 @@ public final class AppSettings {
                     .put("generalMonthlyLimitMb", generalMonthlyLimitMb).put("generalQuotaResetDay", generalQuotaResetDay)
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
                     .put("preferSmaller", preferSmaller).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
+                    .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey)
                     .put("repairWarning", repairWarning);
@@ -306,10 +387,15 @@ public final class AppSettings {
         return CoreRules.startOfDay(rangeStart(LocalDate.now(), ZoneId.systemDefault()).toString(), ZoneId.systemDefault());
     }
     LocalDate rangeStart(LocalDate today, ZoneId zone) {
-        if (newOnly()) {
-            long start = Math.max(newSince, fetchSince);
-            return start > 0 ? java.time.Instant.ofEpochMilli(start).atZone(zone).toLocalDate() : today;
+        if (continuousUpdates) {
+            LocalDate anchor = anchorDate(today, zone);
+            if (newOnly()) return anchor;
+            LocalDate historical = "range".equals(dateMode) ? LocalDate.parse(dateFrom)
+                    : "hebrewMonth".equals(dateMode) ? NativeCalendar.monthStart(anchor, zone)
+                    : anchor.minusDays(lookbackDays - 1L);
+            return historical.isBefore(anchor) ? historical : anchor;
         }
+        if (newOnly()) return anchorDate(today, zone);
         if ("range".equals(dateMode)) return LocalDate.parse(dateFrom);
         if ("hebrewMonth".equals(dateMode)) return NativeCalendar.monthStart(today, zone);
         return today.minusDays(lookbackDays - 1L);
@@ -328,7 +414,7 @@ public final class AppSettings {
     long generalDailyLimit() { return Long.MAX_VALUE; }
     long generalMonthlyLimit() { return "monthly".equals(generalQuotaMode) ? generalMonthlyLimitMb * 1048576L : Long.MAX_VALUE; }
     public long monthlyLimitBytes() { return monthlyLimitMb * 1024L * 1024L; }
-    public long latestDate() { return CoreRules.endOfDay("range".equals(dateMode) ? dateTo : LocalDate.now().toString(), ZoneId.systemDefault()); }
+    public long latestDate() { return CoreRules.endOfDay(!continuousUpdates && "range".equals(dateMode) ? dateTo : LocalDate.now().toString(), ZoneId.systemDefault()); }
     public long limitBytes() { return dailyLimitMb * 1024L * 1024L; }
     private static java.util.List<String> parseSourceOrder(org.json.JSONArray value) {
         java.util.List<String> known = Arrays.asList("nigun", "news", "bot", "drive", "shmil");
