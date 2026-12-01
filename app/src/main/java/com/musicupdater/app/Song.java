@@ -12,7 +12,7 @@ public final class Song {
     public String archiveMonthId = "", archiveMonthLabel = "";
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
-    public long date, dateEnd, firstSeenAt, size, durationMs;
+    public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
     /** True only for a new stable identity observed after its month's initial baseline. */
     public boolean observedNew;
 
@@ -24,7 +24,7 @@ public final class Song {
                     .put("resourceKey", resourceKey).put("md5", md5).put("revision", revision)
                     .put("cover", cover).put("dateKind", dateKind).put("date", date).put("dateEnd", dateEnd)
                     .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
-                    .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("durationMs", durationMs)
+                    .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("sizeLowerBound", sizeLowerBound).put("durationMs", durationMs)
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
@@ -48,6 +48,7 @@ public final class Song {
         song.firstSeenAt = Math.max(0, value.optLong("firstSeenAt", 0));
         song.observedNew = song.firstSeenAt > 0 && value.optBoolean("observedNew", false);
         song.size = Math.max(0, value.optLong("size", 0));
+        song.sizeLowerBound = Math.max(0, value.optLong("sizeLowerBound", 0));
         song.durationMs = Math.max(0, value.optLong("durationMs", 0));
         song.driveSourceId = text(value, "driveSourceId"); song.driveSourceName = text(value, "driveSourceName");
         song.parentFolderId = text(value, "parentFolderId"); song.parentFolderName = text(value, "parentFolderName");

@@ -37,6 +37,31 @@ public final class DownloadHistoryInstrumentedTest {
                 t -> AcousticFingerprintInstrumentedTest.sound(t, seed));
     }
 
+    @Test public void monthlyCountUsesLocalHebrewMidnightAndOnlySuccessfulSaves() throws Exception {
+        try (StoreTestFixture fixture = new StoreTestFixture("hebrew-month-count")) {
+            Store store = fixture.open();
+            java.time.ZoneId zone = java.time.ZoneId.of("Asia/Jerusalem");
+            // 1 Adar II 5784 begins on the local calendar date 2024-03-11.
+            long first = java.time.LocalDate.of(2024, 3, 11).atStartOfDay(zone).toInstant().toEpochMilli();
+            long now = first + 86400000L;
+            Song before = song("Previous month"), atStart = song("At midnight"), today = song("Today");
+            Song skipped = song("Duplicate"), failed = song("Failed"), future = song("Future");
+            store.merge(Arrays.asList(before, atStart, today, skipped, failed, future));
+            Song[] saved = {before, atStart, today, future};
+            long[] timestamps = {first - 1, first, now, now + 1};
+            for (int i = 0; i < saved.length; i++) {
+                store.complete(saved[i], "content://test/" + i, false);
+                store.getWritableDatabase().execSQL("UPDATE download_history SET downloaded_at=? WHERE song_id=?",
+                        new Object[]{timestamps[i], saved[i].id});
+            }
+            store.complete(skipped, "content://test/1", true);
+            store.status(failed.id, "error", "Failed");
+            store.clearLibraryListing();
+            assertEquals(2, store.downloadedThisMonth(now, zone));
+            assertEquals(1, store.downloadedThisMonth(first, zone));
+        }
+    }
+
     @Test public void successfulDeliverySurvivesMoveDeletionLibraryResetAndReopenButLocalFilesAndSkipsNeverCreateIt() throws Exception {
         try (StoreTestFixture fixture = new StoreTestFixture("download-history")) {
             Store store = fixture.open(); Context context = storageContext(fixture);
@@ -71,8 +96,10 @@ public final class DownloadHistoryInstrumentedTest {
             assertEquals(snapshot, store.historyRecord(ref).snapshotSong().toJson().toString());
             File saved = ManagedMusicDirectory.requireFile(context, Uri.parse(uri), false);
             File moved = new File(root, "moved-" + UUID.randomUUID() + ".wav"); Files.move(saved.toPath(), moved.toPath());
-            store.forgetUnavailableFile(uri);
-            assertEquals(0, storage.index(() -> false, ignored -> { }).failed);
+            assertEquals(0, storage.index(() -> false, ignored -> { }, true).failed);
+            org.json.JSONArray available = store.songPage(true, settings, "").rows;
+            for (int i = 0; i < available.length(); i++)
+                assertNotEquals(uri, available.getJSONObject(i).getString("localUri"));
             assertEquals(ref, store.historicalDuplicateUri(hashes)); assertEquals(1, store.downloadedAudioHistory().size());
             assertTrue(moved.delete()); assertTrue(foreign.delete());
             store.forgetUnavailableFile(Uri.fromFile(moved).toString()); store.forgetUnavailableFile(Uri.fromFile(foreign).toString());
@@ -125,8 +152,9 @@ public final class DownloadHistoryInstrumentedTest {
             File local = wave(fixture.directory, "legacy-local.wav", 2000); AudioHasher.Hashes localHash = AudioHasher.hash(local, () -> false);
             store.recordExisting(Uri.fromFile(local).toString(), local.getName(), localHash);
 
-            // Reproduce an earlier v2 database with no history table and a files
-            // row that has already been re-indexed after an external replacement.
+            // Reproduce the missing additive history table from an older preview,
+            // with a files row already re-indexed after an external replacement.
+            // The fixture retains the current schema version and exercises onOpen repair.
             File replacement = wave(fixture.directory, "replacement.wav", 900);
             AudioHasher.Hashes replacementHash = AudioHasher.hash(replacement, () -> false);
             assertNotEquals(originalHash.fullSha256, replacementHash.fullSha256);
@@ -137,7 +165,7 @@ public final class DownloadHistoryInstrumentedTest {
                             new AudioMetadata.Value("Replacement title", "Replacement artist", "", 16000).toJson().toString(), originalUri});
             preview.execSQL("DROP TABLE download_history");
 
-            store = fixture.open(); assertEquals(3, store.getReadableDatabase().getVersion());
+            store = fixture.open(); assertEquals(4, store.getReadableDatabase().getVersion());
             assertEquals("Only the two proven successful app saves are backfilled", 2, store.downloadedAudioHistory().size());
             String oldRef = store.historicalUri(old), verifiedRef = store.historicalUri(verified);
             DownloadHistory migrated = store.historyRecord(oldRef); assertTrue(migrated.legacy);

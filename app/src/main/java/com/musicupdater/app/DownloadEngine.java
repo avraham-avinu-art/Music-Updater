@@ -18,6 +18,13 @@ public final class DownloadEngine {
     public static final class QuotaException extends DownloadFailurePolicy.ControlException { public QuotaException(String message) { super(message); } }
     public static final class WindowException extends DownloadFailurePolicy.ControlException { public WindowException() { super("שעות העדכון הסתיימו. ההורדה תמשיך בזמן העדכון הבא"); } }
     private final Context ctx; private final Store store; private final AppSettings settings;
+    static final class PausedTransferException extends DownloadFailurePolicy.ControlException {
+        PausedTransferException() { super("ההורדה הושהתה"); }
+    }
+    static final class SizeBlockedException extends DownloadFailurePolicy.ControlException {
+        final long size; final boolean exact;
+        SizeBlockedException(long size, boolean exact) { super("גודל הקובץ חורג ממגבלת הסינון"); this.size = size; this.exact = exact; }
+    }
     private final BooleanSupplier cancelled; private final boolean scheduled;
     private volatile HttpURLConnection active;
     private long lastEnvironmentCheck = -1;
@@ -37,8 +44,9 @@ public final class DownloadEngine {
         }
     }
     private void check(boolean forceEnvironment) throws Exception {
+        UpdatePause.await(cancelled);
         if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException("ההורדה נעצרה");
-        if (scheduled && !CoreRules.inWindow(LocalTime.now(), settings.windowStart, settings.windowEnd)) throw new WindowException();
+        if (scheduled && !settings.automaticAllowed(java.time.LocalDateTime.now())) throw new WindowException();
         long now = SystemClock.elapsedRealtime();
         if (forceEnvironment || lastEnvironmentCheck < 0 || now - lastEnvironmentCheck >= 750) {
             String blocked = UpdateConditions.blockedReason(ctx, settings, false);
@@ -46,10 +54,13 @@ public final class DownloadEngine {
             lastEnvironmentCheck = now;
         }
     }
-    public File download(Song song, Progress progress) throws Exception {
-        check(true); File dir = new File(ctx.getCacheDir(), "staging");
+    public File download(Song song, Progress progress) throws Exception { return download(song, progress, true); }
+    public File download(Song song, Progress progress, boolean enforceSize) throws Exception {
+        check(true);
+        if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.size, song.sizeLowerBound), song.size > 0); File dir = new File(ctx.getCacheDir(), "staging");
         if (!dir.exists() && !dir.mkdirs()) throw new IOException("אי אפשר ליצור קובץ זמני במכשיר");
         File file = File.createTempFile("download-", ".part", dir); boolean completed = false;
+        long pauseSerial = UpdatePause.serial();
         try {
             HttpURLConnection connection = NetClient.open(song.url, Collections.emptyMap(), cancelled); active = connection;
             int code = NetClient.responseCode(connection);
@@ -65,7 +76,8 @@ public final class DownloadEngine {
                 throw new DownloadFailurePolicy.TechnicalException("media_type", "הקישור פתח עמוד כניסה או הודעה במקום קובץ שמע");
             long length = connection.getContentLengthLong();
             long expected = length > 0 ? length : song.size;
-            if (expected > CoreRules.remaining(settings.limitBytes(), store.todayBytes())) throw new QuotaException("לא נשאר מספיק נפח במכסה היומית להורדת הקובץ");
+            if (enforceSize && expected > settings.maxFileBytes()) throw new SizeBlockedException(expected, length > 0 || song.size > 0);
+            if (expected > store.remainingBytes(settings)) throw new QuotaException("לא נשאר מספיק נפח במכסת העדכון להורדת הקובץ");
             final long maximum = 1024L * 1024 * 1024;
             if (expected > maximum) throw new DownloadFailurePolicy.TechnicalException("file_size", "הקובץ גדול מ־1 GB. אפשר להוריד קובצי שמע קטנים יותר");
             long free = dir.getUsableSpace();
@@ -74,20 +86,22 @@ public final class DownloadEngine {
             check(true); // Headers may have taken time: recheck before the first body byte.
             NetClient.Budget transferBudget = new NetClient.Budget() {
                 private Store.Reservation reservation;
-                @Override public int reserve(int requested) { reservation = store.reserve(requested, settings.limitBytes()); return reservation.amount; }
+                @Override public int reserve(int requested) { reservation = store.reserveDownload(requested, settings); return reservation.amount; }
                 @Override public void refund(int unused) { store.refund(reservation, unused); }
             };
             try (InputStream in = NetClient.responseBody(connection);
                  TransferReader reader = new TransferReader(in, transferBudget, length,
-                         "המכסה היומית נגמרה. אפשר להמשיך מחר או להגדיל אותה בהגדרות");
+                         "מכסת העדכון נוצלה. אפשר להגדיל אותה בהגדרות או להמתין לחידושה");
                  FileOutputStream out = new FileOutputStream(file)) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 while (true) {
                     check(false);
                     int request = (int)Math.min(buffer.length, maximum - received + 1);
+                    if (enforceSize && settings.maxFileMb > 0) request = (int)Math.min(request, settings.maxFileBytes() - received + 1);
                     int n = reader.read(buffer, request);
                     if (n < 0) break;
                     received += n;
+                    if (enforceSize && received > settings.maxFileBytes()) throw new SizeBlockedException(received, length > 0);
                     if (received > maximum) throw new DownloadFailurePolicy.TechnicalException("file_size", "הקובץ גדול מדי להורדה");
                     out.write(buffer, 0, n);
                     if (SystemClock.elapsedRealtime() - lastProgress > 650) {
@@ -105,6 +119,10 @@ public final class DownloadEngine {
             if (song.size > 0 && song.source.equals("drive") && song.size != received)
                 throw new DownloadFailurePolicy.TechnicalException("changed_source", "הקובץ ב־Drive השתנה בזמן ההורדה. צריך לרענן את הרשימה ולנסות שוב");
             progress.update(received, expected); completed = true; return file;
+        } catch (java.io.IOException interruptedTransfer) {
+            if (!(interruptedTransfer instanceof DownloadFailurePolicy.ControlException) && pauseSerial != UpdatePause.serial() && !cancelled.getAsBoolean())
+                throw new PausedTransferException();
+            throw interruptedTransfer;
         } finally { HttpURLConnection connection = active; active = null; if (connection != null) connection.disconnect(); if (!completed) file.delete(); }
     }
 }

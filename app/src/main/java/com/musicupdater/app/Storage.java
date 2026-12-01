@@ -77,6 +77,7 @@ public final class Storage {
     }
     public IndexResult index(BooleanSupplier cancelled, Consumer<String> progress, boolean revealLibrary) throws Exception {
         DocumentFile root = root(); IndexResult result = new IndexResult();
+        Set<String> unseen = store.indexedUris(settings.treeUri);
         ArrayDeque<DocumentFile> todo = new ArrayDeque<>(); Set<String> visited = new HashSet<>(); todo.add(root);
         while (!todo.isEmpty()) {
             if (cancelled.getAsBoolean()) throw new InterruptedException("סריקת הספרייה נעצרה");
@@ -91,13 +92,18 @@ public final class Storage {
                     try { file = document(file.getUri(), false); }
                     catch (IOException outsideRoot) { result.failed++; continue; }
                 }
-                if (file.isDirectory()) { todo.add(file); continue; }
+                if (file.isDirectory()) {
+                    if (!"MusicUpdater-Player".equals(file.getName()) ||
+                            (file.findFile("player-session.txt") == null && file.findFile("Played") == null)) todo.add(file);
+                    continue;
+                }
                 String name = file.getName();
                 if (name == null || name.startsWith(".mu-") || !isAudio(name, file.getType())) continue;
                 result.checked++;
                 if (!file.canRead()) { result.failed++; continue; }
                 String uri = file.getUri().toString();
-                boolean unchanged = store.indexedUnchanged(uri, file.length(), file.lastModified());
+                unseen.remove(uri);
+                boolean unchanged = store.indexedUnchanged(uri, file.length(), file.lastModified()) && store.hasSavedFile(uri);
                 if (unchanged && store.metadataCurrent(uri)) {
                     if (revealLibrary) store.revealLibraryFile(uri);
                     continue;
@@ -118,8 +124,29 @@ public final class Storage {
                 catch (Exception e) { result.failed++; }
             }
         }
+        if (!result.incomplete && result.failed == 0) {
+            for (String uri : unseen) {
+                if (cancelled.getAsBoolean()) throw new InterruptedException("סריקת הספרייה נעצרה");
+                if (confirmedMissing(Uri.parse(uri))) store.forgetUnavailableFile(uri);
+            }
+        }
         return result;
     }
+
+    private boolean confirmedMissing(Uri uri) {
+        try {
+            if ("file".equals(uri.getScheme())) return java.nio.file.Files.notExists(localFile(uri, false).toPath());
+            // A null cursor or denied permission can mean an offline provider. Only
+            // a successful lookup with no matching document establishes absence.
+            try (android.database.Cursor result = ctx.getContentResolver().query(uri,
+                    new String[]{android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
+                return result != null && !result.moveToFirst();
+            }
+        } catch (IOException | RuntimeException unavailable) {
+            return false;
+        }
+    }
+
     public boolean unchanged(Store.AudioFile indexed) {
         if (indexed == null) return false;
         try {

@@ -66,16 +66,21 @@ jobs:
           path: music-updater-qa-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Verify original artwork in the signed production APK
+        run: |
+          python3 -m venv "$RUNNER_TEMP/artwork-check"
+          "$RUNNER_TEMP/artwork-check/bin/pip" install Pillow==11.3.0
+          "$RUNNER_TEMP/artwork-check/bin/python" scripts/verify-brand-assets.py qa-gesher/production.apk --aapt2 "$ANDROID_HOME/build-tools/35.0.0/aapt2"
       - name: Name the verified permanent-signed release
         run: |
-          cp qa-gesher/production.apk Music-Updater-1.0.8.apk
-          cp qa-gesher/release-verification.json Music-Updater-1.0.8-verification.json
+          version=$(python3 -c 'import json; print(json.load(open("releases/manifest.json"))["versionName"])')
+          mkdir -p signed-release
+          cp qa-gesher/production.apk "signed-release/Music-Updater-$version.apk"
+          cp qa-gesher/release-verification.json "signed-release/Music-Updater-$version-verification.json"
       - uses: actions/upload-artifact@v4
         with:
           name: Music-Updater-APK
-          path: |
-            Music-Updater-1.0.8.apk
-            Music-Updater-1.0.8-verification.json
+          path: signed-release/
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v4
@@ -101,6 +106,9 @@ jobs:
 
   gesher-windows:
     name: Gesher on Windows
+    # Temporary opt-in while the upstream Gesher repository is suspended.
+    # Restore the runtime gate by setting the repository variable RUN_GESHER_TESTS=true.
+    if: ${{ vars.RUN_GESHER_TESTS == 'true' }}
     needs: verify-and-build
     runs-on: windows-2022
     timeout-minutes: 25
@@ -108,6 +116,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify desktop player transfer on Windows
+        shell: powershell
+        run: |
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          & $csc /nologo /target:exe /out:player-test.exe windows\PlaybackRequest.cs windows\tests\PlaybackProtocolTest.cs
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop playback test compilation failed.' }
+          .\player-test.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop playback transfer failed.' }
       - name: Check Windows PowerShell script syntax
         shell: powershell
         run: |

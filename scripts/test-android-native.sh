@@ -15,6 +15,35 @@ collect_evidence() {
 }
 trap collect_evidence EXIT
 
+# Install and launch the two permanent-signed releases on a fresh CI emulator.
+# After this update check, the separately signed instrumentation build gets
+# its own clean install for the storage and download suites below.
+python3 - <<'PY'
+import hashlib, json, re, subprocess
+from pathlib import Path
+
+release = json.loads(Path('releases/manifest.json').read_text())
+package = release['packageName']
+component = package + '/.MainActivity'
+evidence = Path('evidence/android')
+def adb(*args):
+    return subprocess.check_output(['adb', *args], text=True).strip().replace('\r', '')
+assert adb('shell', 'pm', 'list', 'packages', package) == '', 'Expected a clean test emulator'
+for build, upgrade in [(release['previousRelease'], False), (release, True)]:
+    apk = Path(build['apkPath'])
+    assert hashlib.sha256(apk.read_bytes()).hexdigest() == build['apkSha256']
+    install = adb('install', *(['-r'] if upgrade else []), str(apk))
+    assert re.search(r'^Success$', install, re.M), install
+    info = adb('shell', 'dumpsys', 'package', package)
+    assert re.search(r'\bversionCode=' + str(build['versionCode']) + r'\b', info)
+    assert re.search(r'(?m)^\s*versionName=' + re.escape(build['versionName']) + r'\s*$', info)
+    launch = adb('shell', 'am', 'start', '-W', '-n', component)
+    assert re.search(r'^Status: ok$', launch, re.M) and adb('shell', 'pidof', package), launch
+    (evidence / ('signed-' + build['versionName'] + '-launch.txt')).write_text(install + '\n' + launch + '\n')
+    adb('shell', 'am', 'force-stop', package)
+assert adb('uninstall', package) == 'Success'
+PY
+
 adb install -r qa-apks/production/music-updater-qa-debug.apk
 adb install -r qa-apks/tests/app-debug-androidTest.apk
 adb shell wm size 720x1440
@@ -142,9 +171,9 @@ from pathlib import Path
 import re
 text = Path('evidence/android/database-tests.txt').read_text()
 passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
-assert passed == 25, f'Expected 20 state/visibility, 2 selected-only, 1 journal and 2 durable-history SQLite checks, observed {passed}; see database-tests.txt'
+assert passed == 27, f'Expected 27 SQLite checks including Hebrew-month download history, observed {passed}; see database-tests.txt'
 assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
-assert re.search(r'OK \(25 tests\)', text), 'No successful SQLite runner result'
+assert re.search(r'OK \(27 tests\)', text), 'No successful SQLite runner result'
 PY
 
 # Policy and migration assertions run against their own real SQLite databases.
@@ -195,7 +224,7 @@ def counts(filename, expected):
     assert re.search(r'OK \(\d+ tests?\)', text), f'No successful runner result in {filename}'
     return passed, ignored
 storage, storage_ignored = counts('storage-tests.txt', int(os.environ['MUSIC_UPDATER_STORAGE_EXPECTED']))
-database, database_ignored = counts('database-tests.txt', 25)
+database, database_ignored = counts('database-tests.txt', 27)
 policy, policy_ignored = counts('policy-migration-tests.txt', 16)
 acoustic, acoustic_ignored = counts('acoustic-duplicate-tests.txt', 8)
 updates, updates_ignored = counts('update-tests.txt', 10)

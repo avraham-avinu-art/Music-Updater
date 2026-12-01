@@ -114,26 +114,35 @@ public final class AcousticFingerprint {
             while (!outputDone && !pcm.complete) {
                 budget.check();
                 if (SystemClock.elapsedRealtime() - lastProgress > 3000) throw new BudgetExceeded();
-                if (!inputDone) {
+                // Feed a bounded batch of immediately available input packets. A
+                // synchronous 10 ms output wait after EVERY AAC packet can consume
+                // the entire analysis budget on a slower Android 11 codec.
+                boolean fedInput = false;
+                for (int batch = 0; batch < 8 && !inputDone; batch++) {
+                    budget.check();
                     int index = codec.dequeueInputBuffer(0);
-                    if (index >= 0) {
-                        ByteBuffer buffer = codec.getInputBuffer(index);
-                        if (buffer == null) throw new IOException("decoder input unavailable");
-                        buffer.clear(); long time = extractor.getSampleTime();
-                        int size = time < 0 || time >= pcm.endUs + 500000 ? -1 : extractor.readSampleData(buffer, 0);
-                        if (size < 0) { codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inputDone = true; }
-                        else {
-                            int flags = extractor.getSampleFlags();
-                            if ((flags & MediaExtractor.SAMPLE_FLAG_ENCRYPTED) != 0) throw new IOException("encrypted audio");
-                            budget.bytes(size);
-                            codec.queueInputBuffer(index, 0, size, time,
-                                    (flags & MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME) != 0 ? MediaCodec.BUFFER_FLAG_PARTIAL_FRAME : 0);
-                            extractor.advance();
-                        }
-                        lastProgress = SystemClock.elapsedRealtime();
+                    if (index < 0) break;
+                    ByteBuffer buffer = codec.getInputBuffer(index);
+                    if (buffer == null) throw new IOException("decoder input unavailable");
+                    buffer.clear(); long time = extractor.getSampleTime();
+                    int size = time < 0 || time >= pcm.endUs + 500000 ? -1 : extractor.readSampleData(buffer, 0);
+                    if (size < 0) { codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inputDone = true; }
+                    else {
+                        int flags = extractor.getSampleFlags();
+                        if ((flags & MediaExtractor.SAMPLE_FLAG_ENCRYPTED) != 0) throw new IOException("encrypted audio");
+                        budget.bytes(size);
+                        codec.queueInputBuffer(index, 0, size, time,
+                                (flags & MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME) != 0 ? MediaCodec.BUFFER_FLAG_PARTIAL_FRAME : 0);
+                        extractor.advance();
                     }
+                    fedInput = true;
+                    lastProgress = SystemClock.elapsedRealtime();
                 }
-                int index = codec.dequeueOutputBuffer(info, 10000);
+                // Drain output without sleeping when input made progress. Block
+                // briefly only when the decoder cannot accept any more input;
+                // the existing stall, cancellation, byte and wall-clock guards
+                // remain in force for every sampled window.
+                int index = codec.dequeueOutputBuffer(info, fedInput ? 0 : 10000);
                 if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { pcm.format(codec.getOutputFormat()); lastProgress = SystemClock.elapsedRealtime(); }
                 else if (index >= 0) {
                     try {

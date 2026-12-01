@@ -1,17 +1,48 @@
 package com.musicupdater.app;
 
 import android.content.Context;
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
+import androidx.work.ForegroundInfo;
+import java.time.LocalTime;
+import java.util.concurrent.ExecutionException;
 import androidx.annotation.NonNull;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
 /** Deferrable automatic work; manual actions run in ManualUpdateService. */
 public final class SyncWorker extends Worker {
+    private static final int NOTIFICATION_ID = 2409;
     private volatile SyncSession session;
     public SyncWorker(@NonNull Context context, @NonNull WorkerParameters parameters) { super(context, parameters); }
     @NonNull @Override public Result doWork() {
-        SyncSession active = new SyncSession(getApplicationContext(), getInputData().getString("mode"),
-                getInputData().getString("songId"), this::isStopped, null);
+        Context context = getApplicationContext();
+        AppSettings settings = AppSettings.load(context);
+        if (!settings.autoEnabled || !settings.automaticAllowed(java.time.LocalDateTime.now()))
+            return Result.success();
+        if (App.running || ManualUpdateService.isRequested()) return Result.retry();
+        Notification notification = ManualUpdateService.progressNotification(context, "מתחיל עדכון אוטומטי", 0, null, NOTIFICATION_ID);
+        ForegroundInfo foreground = Build.VERSION.SDK_INT >= 29
+                ? new ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+                : new ForegroundInfo(NOTIFICATION_ID, notification);
+        try {
+            setForegroundAsync(foreground).get();
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            return Result.retry();
+        } catch (ExecutionException | RuntimeException unavailable) {
+            android.util.Log.w("MusicUpdater", "Automatic foreground work deferred", unavailable);
+            if (!App.running && !ManualUpdateService.isRequested())
+                SyncSession.writeState(context, "waiting", "מערכת ההפעלה דחתה את העדכון האוטומטי. הבדיקה תתחדש בהמשך", 0, false, 0, 0);
+            return Result.retry();
+        }
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        SyncSession active = new SyncSession(context, "auto", "", this::isStopped, (message, progress) -> {
+            if (manager != null && !isStopped())
+                manager.notify(NOTIFICATION_ID, ManualUpdateService.progressNotification(context, message, progress, null, NOTIFICATION_ID));
+        });
         session = active;
         try {
             SyncSession.Outcome result = active.run();

@@ -80,6 +80,23 @@ public final class UpdateQueueTest {
         assertEquals(2, songs.size());
     }
 
+    @Test public void largeAlternativesGoBehindAllOtherSongsAndRemainAvailableAfterFailure() {
+        AppSettings settings = new AppSettings(); settings.deferFileMb = 1; settings.preferSmaller = true;
+        Song preferred = song("first", "nigun", 4), alternative = song("alternate", "news", 3);
+        preferred.md5 = alternative.md5 = "same-file"; preferred.size = 2048; alternative.size = 2 * 1048576L;
+        Song exactLimit = song("threshold", "nigun", 2); exactLimit.size = 1048576;
+        Song unknown = song("unknown", "nigun", 1), bounded = song("bound", "nigun", 0);
+        bounded.sizeLowerBound = 1048577;
+        List<Song> current = Arrays.asList(preferred, alternative, exactLimit, unknown, bounded);
+        UpdateQueue queue = new UpdateQueue(current, settings);
+        assertSame(preferred, queue.take());
+        queue.refresh(current);
+        assertEquals(Arrays.asList("threshold", "unknown", "bound", "alternate"), drain(queue));
+        settings.deferFileMb = 0;
+        assertEquals(Arrays.asList("first", "alternate", "threshold", "unknown", "bound"),
+                drain(new UpdateQueue(current, settings)));
+    }
+
     private static Song song(String id, String source, long date) {
         Song song = new Song(); song.id = id; song.source = source; song.date = date; return song;
     }

@@ -65,6 +65,7 @@ public final class SourceRepository {
     private final TextFetcher textFetcher;
     private final String searchKey;
     private final BotArchive.MonthBounds botMonthBounds;
+    private final Store observationStore;
 
     /** Package-private transport seam for deterministic catalog fixtures; production always uses NetClient. */
     interface TextFetcher {
@@ -75,6 +76,7 @@ public final class SourceRepository {
         public final List<Song> songs = new ArrayList<>();
         public final JSONArray statuses = new JSONArray();
         public final List<BotArchive.Snapshot> botArchiveSnapshots = new ArrayList<>();
+        final Map<String,Long> checkpoints = new java.util.LinkedHashMap<>();
     }
 
     private static final class Batch {
@@ -111,6 +113,7 @@ public final class SourceRepository {
         this.settings = settings;
         this.cancelled = cancelled;
         history = context.getApplicationContext().getSharedPreferences("source_status", Context.MODE_PRIVATE);
+        observationStore = Store.get(context);
         textFetcher = NetClient::getText;
         searchKey = "";
         botMonthBounds = (year, month) -> BotArchive.monthBounds(year, month, ZoneId.systemDefault());
@@ -125,19 +128,20 @@ public final class SourceRepository {
         this.cancelled = cancelled;
         this.textFetcher = textFetcher;
         this.botMonthBounds = botMonthBounds;
-        history = null;
+        history = null; observationStore = null;
         searchKey = "";
     }
 
     private SourceRepository(SourceRepository original, AppSettings settings, String searchKey) {
         this.settings = settings; this.searchKey = searchKey;
         cancelled = original.cancelled; history = original.history; textFetcher = original.textFetcher;
-        botMonthBounds = original.botMonthBounds;
+        botMonthBounds = original.botMonthBounds; observationStore = original.observationStore;
     }
 
     /** A short discovery pass uses a private settings snapshot; historical selection remains untouched. */
     public Result loadRecent() throws Exception {
-        AppSettings recent = copySettings(); recent.dateMode = "recent"; recent.lookbackDays = 2;
+        AppSettings recent = copySettings();
+        if (!recent.newOnly()) { recent.dateMode = "recent"; recent.lookbackDays = 2; }
         return new SourceRepository(this, recent, "").load();
     }
 
@@ -185,12 +189,19 @@ public final class SourceRepository {
         String message = enabled ? "המקור זמין" : "המקור כבוי";
         long lastSuccess = lastSuccess(id);
         if (enabled) {
+            String checkpoint = "new-scan:" + settings.newSince + ":" + id;
+            boolean incremental = settings.newOnly() && searchKey.isEmpty();
+            if (incremental) {
+                long last = history == null ? 0 : history.getLong(checkpoint, 0);
+                settings.fetchSince = last > 0 ? Math.max(settings.newSince, last - 86400000L) : settings.newSince;
+            }
             try {
                 loader.load(batch);
                 NetClient.checkCancelled(cancelled);
                 if (batch.recordSuccess) lastSuccess = recordSuccess(id);
                 status = batch.statusOverride.isEmpty() ? batch.partial ? "partial" : "ok" : batch.statusOverride;
                 if (!batch.note.isEmpty()) message = batch.note;
+                if (incremental && "ok".equals(status) && history != null && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS) result.checkpoints.put(checkpoint, System.currentTimeMillis());
             } catch (InterruptedIOException interrupted) {
                 NetClient.checkCancelled(cancelled);
                 status = batch.songs.isEmpty() ? "error" : "partial";
@@ -198,7 +209,7 @@ public final class SourceRepository {
             } catch (Exception error) {
                 status = batch.songs.isEmpty() ? "error" : "partial";
                 message = friendlyError(error);
-            }
+            } finally { settings.fetchSince = 0; }
         }
         if (batch.songs.size() >= MAX_SOURCE_ITEMS) {
             status = "partial";
@@ -214,6 +225,13 @@ public final class SourceRepository {
         if (!searchKey.isEmpty()) state.put("scanned", batch.scanned);
         if ("drive".equals(id)) state.put("folders", batch.folders);
         result.statuses.put(state);
+    }
+
+    static void commitCheckpoints(Context ctx, Result result) {
+        if (result.checkpoints.isEmpty()) return;
+        SharedPreferences.Editor edit = ctx.getSharedPreferences("source_status", Context.MODE_PRIVATE).edit();
+        for (Map.Entry<String,Long> entry : result.checkpoints.entrySet()) edit.putLong(entry.getKey(), entry.getValue());
+        edit.apply();
     }
 
     private long lastSuccess(String id) { return history == null ? 0 : history.getLong(id, 0); }
@@ -389,8 +407,11 @@ public final class SourceRepository {
         batch.recordSuccess = false;
         List<BotArchive.Month> archive = BotArchive.parseIndex(fetch(BotArchive.INDEX_URL, HTML_LIMIT), botMonthBounds);
         List<BotArchive.Month> wanted = new ArrayList<>();
+        long from = settings.earliestDate();
+        if (settings.newOnly() && settings.fetchSince <= settings.newSince)
+            from = CoreRules.startOfDay(NativeCalendar.monthStart(java.time.LocalDate.now(), ZoneId.systemDefault()).toString(), ZoneId.systemDefault());
         for (BotArchive.Month month : archive)
-            if (month.overlaps(settings.earliestDate(), settings.latestDate())) wanted.add(month);
+            if (month.overlaps(from, settings.latestDate())) wanted.add(month);
         if (wanted.isEmpty()) {
             batch.recordSuccess = true;
             batch.note = "בארכיון הציבורי של שיר בוט אין חודשים שחופפים לטווח שנבחר. המאגר המלא זמין בחיפוש לפי שם";
@@ -399,7 +420,10 @@ public final class SourceRepository {
         Set<String> files = new HashSet<>();
         int attempted = 0;
         boolean capped = false;
+        int uncertainExcluded = 0;
         for (BotArchive.Month month : wanted) {
+            int precision = settings.newOnly() || observationStore == null ? BotRangePolicy.FULL : BotRangePolicy.classification(observationStore, month.start, month.end, settings.earliestDate(), settings.latestDate());
+            if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore, settings))) { uncertainExcluded++; continue; }
             if (attempted >= MAX_BOT_MONTHS || batch.songs.size() >= MAX_SOURCE_ITEMS) { capped = true; break; }
             NetClient.checkCancelled(cancelled); attempted++;
             try {
@@ -407,8 +431,10 @@ public final class SourceRepository {
                 NetClient.checkCancelled(cancelled);
                 List<String> members = new ArrayList<>();
                 boolean complete = true;
-                for (Song song : songs) {
+                for (Song raw : songs) {
+                    Song song = observationStore == null ? raw : observationStore.observedBotSong(raw);
                     members.add(song.driveId);
+                    if (precision == BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song, settings.earliestDate(), settings.latestDate())) continue;
                     if (files.contains(song.driveId)) continue;
                     if (batch.songs.size() >= MAX_SOURCE_ITEMS) { complete = false; capped = true; continue; }
                     if (batch.add(song)) files.add(song.driveId);
@@ -424,7 +450,8 @@ public final class SourceRepository {
         }
         if (batch.successfulPages == 0 && batch.failures > 0)
             throw new IOException("לא הצלחנו לקרוא את חודשי הארכיון של שיר בוט. ננסה שוב בעדכון הבא");
-        batch.note = "נבדקו " + batch.successfulPages + " חודשי ארכיון. המקור מציין חודש בלבד, ולכן נכללים שירים מהחודשים שחופפים לטווח שנבחר";
+        batch.note = "נבדקו " + batch.successfulPages + " חודשי ארכיון. התאריכים במקור הם ברמת חודש בלבד";
+        if (uncertainExcluded > 0) batch.note += ". " + uncertainExcluded + " חודשים חלקיים לא נכללו ללא אישור המשתמש";
         if (batch.failures > 0) batch.warn(batch.note + ". " + batch.failures + " חודשים לא נטענו במלואם; הסריקות הקודמות שלהם נשמרו");
         if (capped) batch.warn(batch.note + ". חלק מהארכיון לא נסרק בגלל מגבלת הרשימה; אפשר לבחור טווח קצר יותר");
     }
@@ -452,6 +479,7 @@ public final class SourceRepository {
         song.resourceKey = value.optString("resourceKey", ""); song.url = driveDownloadUrl(driveId, song.resourceKey);
         song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
         song.dateKind = song.date > 0 ? "publication" : "unknown";
+        song.size = Math.max(0L, value.optLong("size", value.optLong("sizeBytes", 0)));
         return song;
     }
 

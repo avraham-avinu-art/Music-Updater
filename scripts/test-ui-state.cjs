@@ -75,7 +75,7 @@ function application(queryReply, options = {}) {
       while (this.firstChild) this.removeChild(this.firstChild);
       // Only interactive nodes emitted by the shipped row renderer are needed.
       // This remains a state/event fixture, with no claim to browser layout.
-      for (const tag of this._html.matchAll(/<(input|button|details|summary)\b([^<>]*?)>/g)) {
+      for (const tag of this._html.matchAll(/<(input|button|details|summary|article)\b([^<>]*?)>/g)) {
         if (!/data-(?:catalog-select|search-select|song-action|log-event|log-row|log-toggle)=/.test(tag[2])) continue;
         this.appendChild(new Element(tag[1], attributes(tag[2])));
       }
@@ -224,7 +224,8 @@ function application(queryReply, options = {}) {
     key(id, key, details = {}) { return document.getElementById(id).dispatch("keydown", {key, ...details}); },
     pointer(id, type = "pointerdown") { document.getElementById(id).dispatch(type); },
     focusedId: () => document.activeElement && document.activeElement.id,
-    focusedLogToggle: () => document.activeElement && document.activeElement.dataset.logToggle,
+    focusedLogRow: () => document.activeElement && document.activeElement.dataset.logRow,
+    focusedLogKey: () => document.activeElement && document.activeElement.dataset.logKey,
     back: () => window.onNativeBack(),
     resize(width, height) {
       window.innerWidth = width; window.innerHeight = height;
@@ -258,6 +259,7 @@ function application(queryReply, options = {}) {
     flushSearch() {
       for (const [id, timer] of [...timers]) if (timer.delay === 250) { timers.delete(id); timer.fn(); }
     },
+    flushAutoSave() { for (const [id,timer] of [...timers]) if (timer.delay === 650) { timers.delete(id); timer.fn(); } },
     pendingSearches: () => [...timers.values()].filter(timer => timer.delay === 250).length,
     savedPayload: () => commands.filter(command => command.action === "saveSettings").at(-1).payload,
   };
@@ -411,7 +413,7 @@ test("Home displays the paginated pending status view while Library retains save
   assert.equal(renderedCount(), 40); assert.equal(app.element("catalog-more").hidden, false);
   let content = app.element("catalog-list").innerHTML;
   assert.match(content, /&lt;Update title&gt;/); assert.match(content, /Artist &amp; name/);
-  assert.match(content, /ממתין להורדה/); assert.match(content, /ממתין לחידוש המגבלה היומית/);
+  assert.match(content, /ממתין להורדה/); assert.match(content, /ממתין לחידוש המכסה/);
   assert.match(content, /ההורדה מתבצעת/); assert.match(content, /Source unavailable/);
   assert.doesNotMatch(content, /Saved library item|<input|<button|data-song-action|data-search-select|data-catalog-select/);
   assert.match(app.element("catalog-list-note").textContent, /85 מתוך 120/);
@@ -548,14 +550,15 @@ test("undated toggle does not claim legacy ShirBot catalog is included", () => {
   assert.equal(app.element("catalog-undated-note").hidden, true);
 });
 
-test("duplicate prevention is a persisted setting and no home duplicate counter exists", () => {
+test("duplicate prevention combines methods and exposes a preference rather than a method switch", () => {
   const app = application();
   assert.equal(app.element("duplicate-caption"), null);
-  assert.equal(app.element("duplicateMode").value, "smart");
-  app.edit("duplicateMode", "content", "change"); app.click("save-settings");
-  assert.equal(app.savedPayload().duplicateMode, "content");
+  assert.equal(app.element("duplicateMode"), null);
+  app.edit("duplicatePriority", "size", "change"); app.click("save-settings");
+  assert.equal(app.savedPayload().duplicateMode, "smart");
+  assert.equal(app.savedPayload().duplicatePriority, "size");
   app.publish({settings: app.savedPayload()});
-  assert.equal(app.element("duplicateMode").value, "content");
+  assert.equal(app.element("duplicatePriority").value, "size");
   assert.equal(app.element("save-settings").classList.contains("dirty"), false);
 });
 
@@ -581,10 +584,10 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
   assert.match(html, /class="brand-latin" dir="ltr">music<\/bdi>/);
   const resources = path.join(assets, "../res");
   const { createHash } = require("node:crypto");
-  // These hashes identify the exact approved PNGs from the pre-vector release.
+  // File digests include the release metadata. verify-brand-assets.py also checks approved pixels.
   for (const [filename, expected] of [
-    [path.join(assets, "brand-logo.png"), "3befa213c1540f7c046b43c21de5224cb1d0dbe8e6ff3d824951ceaeba5db75a"],
-    [path.join(resources, "drawable-nodpi/brand_icon.png"), "ce84ca33d2463732b48a56e51d494824cafdbfbc8dfa1c8a50b71f7f2e0aa2a7"]
+    [path.join(assets, "brand-logo.png"), "be19d583dea8b54ce90c4db8f4bae31f540134e9f3af7508b478860ea7ac6a03"],
+    [path.join(resources, "drawable-nodpi/brand_icon.png"), "d01ba466a1f22e92c9625876cfe799893516dbf493dcbeaa908ab6c6bfe629bf"]
   ]) {
     assert.equal(createHash("sha256").update(fs.readFileSync(filename)).digest("hex"), expected);
   }
@@ -611,6 +614,7 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
   assert.match(fs.readFileSync(path.join(resources, "drawable/launcher_background.xml"), "utf8"), /android:color="#050925"/);
   assert.equal(fs.existsSync(path.join(resources, "mipmap-anydpi-v33/ic_launcher.xml")), false);
   const activity = fs.readFileSync(path.join(assets, "../java/com/musicupdater/app/MainActivity.java"), "utf8");
+  assert.ok(activity.includes('"fonts/GveretLevin-Regular.ttf"'));
   assert.match(activity, /ASSETS\s*=.*"brand-logo\.png"/);
   assert.match(activity, /name\.endsWith\("\.png"\)\s*\?\s*"image\/png"/);
 });
@@ -841,10 +845,10 @@ test("menu keyboard navigation commits on Enter and cancels on Escape, Tab, outs
   app.click("folderMode-trigger");
   assert.equal(app.back(), true);
   assert.equal(app.element("folderMode-menu").hidden, true);
-  app.click("duplicateMode-trigger"); app.key("duplicateMode-trigger", "End"); app.key("duplicateMode-trigger", "Enter");
+  app.click("duplicatePriority-trigger"); app.key("duplicatePriority-trigger", "End"); app.key("duplicatePriority-trigger", "Enter");
   app.click("save-settings");
   assert.equal(app.savedPayload().folderMode, "hebrew");
-  assert.equal(app.savedPayload().duplicateMode, "content");
+  assert.equal(app.savedPayload().duplicatePriority, "size");
 });
 
 test("an unchanged native poll preserves the highlighted menu option and only one menu can remain open", () => {
@@ -855,11 +859,11 @@ test("an unchanged native poll preserves the highlighted menu option and only on
   app.publish({stats: {todayBytes: 512}});
   assert.equal(app.element("theme-trigger").getAttribute("aria-activedescendant"), before);
   assert.equal(app.element("theme").value, "dark");
-  app.click("duplicateMode-trigger");
+  app.click("duplicatePriority-trigger");
   assert.equal(app.element("theme-menu").hidden, true);
-  assert.equal(app.element("duplicateMode-menu").hidden, false);
+  assert.equal(app.element("duplicatePriority-menu").hidden, false);
   app.navigate("sources");
-  assert.equal(app.element("duplicateMode-menu").hidden, true);
+  assert.equal(app.element("duplicatePriority-menu").hidden, true);
 });
 
 test("menu positioning stays inside narrow and wide viewports and moves upward near the bottom", () => {
@@ -989,7 +993,7 @@ test("legacy or partial source order becomes a complete unique order without cha
   assert.equal(app.element("source-order-up-drive").disabled, true);
   app.click("save-sources");
   assert.deepEqual(app.savedPayload().sourceOrder, ["drive", "news", "nigun", "bot", "shmil"]);
-  assert.equal(app.savedPayload().freshUpdatesPolicy, "continue");
+  assert.equal(app.savedPayload().freshUpdatesPolicy, "newFirst");
 });
 
 test("Music Shmil can be the sole enabled provider and keeps its saved switch and priority", () => {
@@ -1262,9 +1266,11 @@ test("an unfinished Hebrew endpoint blocks dispatch and survives edits to the ot
   assert.deepEqual(batchCommands(app, "searchSongs")[0].payload, {mode: "dates", dateFrom: "2026-11-11", dateTo: "2026-12-01"});
 });
 
-test("update date controls save the chosen calendar and current-month preset without coupling search or changing ISO on a calendar switch", () => {
+test("the existing update range opens on the current month, with Hebrew years and no separate preset", () => {
   const app = application(null, {calendar: calendarBridgeFixture()});
-  app.navigate("settings"); app.dateMode("range"); app.click("settings-current-hebrew-month");
+  app.navigate("settings"); app.dateMode("range");
+  assert.equal(app.element("settings-current-hebrew-month"), null);
+  assert.equal(app.element("dateFrom-hebrew-year").value, "תשפ״ז");
   assert.equal(app.element("dateFrom").value, "2026-11-11");
   assert.equal(app.element("dateTo").value, "2026-11-30");
   app.click("settings-calendar-gregorian"); app.click("save-settings");
@@ -1361,39 +1367,58 @@ function duplicateEntry(eventId, extra = {}) {
 }
 function logInfo(total, extra = {}) { return {query: "", total, returned: total, truncated: false, limit: 500, ...extra}; }
 
-test("compact journal details keep their expansion and keyboard focus across native updates", () => {
-  const app = application(), row = duplicateEntry(17, {title: "A song with a full comparison"});
+test("journal entries are permanently visible and keep retry focus across native updates", () => {
+  const app = application(), row = duplicateEntry(17, {title: "A song with a full comparison", origin: "sync"});
   app.publish({duplicateLog: [row], duplicateLogInfo: logInfo(1)}); app.openActivityLog();
-  const list = app.element("activity-log-list");
-  const rowSelector = '[data-log-row="duplicates:17"]', toggleSelector = '[data-log-toggle="duplicates:17"]';
-  assert.equal(list.querySelector(rowSelector).tagName, "details");
-  assert.equal(list.querySelector(rowSelector).open, false, "Journal entries start compact");
-  assert.match(list.innerHTML, /פרטים ופעולות/);
+  const list = app.element("activity-log-list"), rowSelector = '[data-log-row="duplicates:17"]';
+  assert.equal(list.querySelector(rowSelector).tagName, "article");
+  assert.doesNotMatch(list.innerHTML, /<details|<summary|פרטים ופעולות|סגירת הפרטים|עדכון ידני|activity-reason|activity-origin/);
   assert.match(list.innerHTML, /Original-file\.mp3/); assert.match(list.innerHTML, /\/Music\/11-2026/);
   assert.equal(app.element("activity-log-count").textContent, "1 רשומה");
-  list.querySelector(rowSelector).open = true;
-  list.querySelector(toggleSelector).focus();
-  app.publish({duplicateLog: [{...row, reason: "Updated native comparison"}]});
-  assert.equal(list.querySelector(rowSelector).open, true);
-  assert.equal(app.focusedLogToggle(), "duplicates:17");
-  assert.match(list.innerHTML, /Updated native comparison/);
   list.querySelector('[data-log-event="17"]').focus();
+  app.publish({duplicateLog: [{...row, existing: {...row.existing, name: "Updated matching file.mp3"}, reason: "Updated native comparison"}]});
+  assert.equal(app.focusedLogKey(), "duplicates:17");
+  assert.match(list.innerHTML, /Updated matching file\.mp3/);
+  assert.doesNotMatch(list.innerHTML, /Updated native comparison/);
   app.publish({duplicateLog: [{...row, resolution: "downloaded", retryAvailable: false}]});
-  assert.equal(list.querySelector(rowSelector).open, true);
-  assert.equal(app.focusedLogToggle(), "duplicates:17", "Completing an action returns focus to its retained row");
+  assert.equal(app.focusedLogRow(), "duplicates:17", "Completing an action returns focus to its retained row");
   assert.doesNotMatch(list.innerHTML, /data-log-event="17"/);
   assert.match(list.innerHTML, /הורד בכל זאת/);
 });
 
-test("expanding a journal row cannot expand a different category with the same event ID", () => {
+test("duplicate journal displays exactly two comparison rows without expansion", () => {
+  const app = application();
+  const row = duplicateEntry(42, {song: {title: "Only once song", artist: "Only once artist", album: "Requested <album>", fileName: "Requested & song.mp3", source: "nigun"}});
+  app.publish({duplicateLog: [row], duplicateLogInfo: logInfo(1)});
+  app.openActivityLog();
+  const list = app.element("activity-log-list");
+  const content = list.innerHTML, sections = content.split("</header>");
+  assert.equal((content.match(/Only once song/g) || []).length, 1);
+  assert.equal((content.match(/Only once artist/g) || []).length, 1);
+  assert.equal((content.match(/class="duplicate-comparison-card existing"/g) || []).length, 1);
+  assert.doesNotMatch(content, /השיר שביקשתם להוריד/);
+  assert.match(sections[0], /activity-summary-extra[\s\S]*Requested &lt;album&gt;[\s\S]*Requested &amp; song\.mp3/);
+  assert.match(sections[1], /Original-file\.mp3/);
+  assert.match(sections[1], /Existing album/);
+  assert.doesNotMatch(sections[1], /Only once song|Only once artist|Requested &lt;album&gt;/);
+  assert.doesNotMatch(content, /התאמה בשם השיר ובשם האמן|עדכון אוטומטי|<details|<summary|activity-origin/);
+  app.logAction(42, "duplicate");
+  assert.deepEqual(app.commands.at(-1), {action: "retryDuplicate", payload: {eventId: 42}});
+  // A separate interactive duplicate-review dialog still compares two songs.
+  app.publish({duplicateReview: review("still-two"), sync: {running: true}});
+  assert.equal((app.element("duplicate-review-comparison").innerHTML.match(/class="duplicate-comparison-card/g) || []).length, 2);
+});
+
+test("journal categories with the same event ID always display their own details", () => {
   const app = application();
   app.publish({duplicateLog: [duplicateEntry(9)], duplicateLogInfo: logInfo(1), failureLog: [
     {...selectable("failed-9"), eventId: 9, createdAt: Date.now(), attempts: 3, resolution: "failed", retryAvailable: true},
   ], failureLogInfo: logInfo(1)});
   app.openActivityLog();
-  app.element("activity-log-list").querySelector('[data-log-row="duplicates:9"]').open = true;
+  assert.match(app.element("activity-log-list").innerHTML, /Original-file\.mp3/);
   app.click("activity-failures-tab");
-  assert.equal(app.element("activity-log-list").querySelector('[data-log-row="failures:9"]').open, false);
+  assert.equal(app.element("activity-log-list").querySelector('[data-log-row="failures:9"]').tagName, "article");
+  assert.doesNotMatch(app.element("activity-log-list").innerHTML, /Original-file\.mp3|<details|<summary/);
   assert.match(app.element("activity-log-list").innerHTML, /נעצר אחרי 3 ניסיונות/);
   app.logAction(9, "failure");
   assert.deepEqual(app.commands.at(-1), {action: "retryFailure", payload: {eventId: 9}});
@@ -1541,7 +1566,7 @@ test("automatic duplicate log entries never open a review and journal retry wait
   assert.equal(app.element("screen-library").hidden, true); assert.equal(app.element("screen-journal").hidden, false);
   assert.equal(app.element("activity-log-panel").hidden, false);
   const content = app.element("activity-log-list").innerHTML;
-  assert.match(content, /דולג ככפול/); assert.match(content, /עדכון אוטומטי/);
+  assert.match(content, /דולג ככפול/); assert.doesNotMatch(content, /עדכון אוטומטי|activity-origin|activity-reason/);
   assert.match(content, /Original-file\.mp3/); assert.match(content, /Existing artist/); assert.match(content, /שיר חדש/);
   assert.equal(app.element("duplicate-review-overlay").hidden, true);
   assert.equal(batchCommands(app, "resolveDuplicate").length, 0);
@@ -1703,4 +1728,68 @@ test("word-filtered totals remain separate from the update count and are explain
   assert.equal(app.element("catalog-count").textContent, "2 שירים");
   assert.match(app.element("catalog-range-note").textContent, /3 שירים סוננו לפי המילים/);
   assert.match(app.element("source-counts-nigun").textContent, /^2 שירים בטווח שנבחר.*3 שירים סוננו לפי המילים/);
+});
+
+test("home shows both download volumes and only warns above 75 percent for active limits", () => {
+  const app = application();
+  for (const mode of ["daily", "monthly", "both", "none"]) {
+    app.publish({settings: {quotaMode: mode, dailyLimitMb: 4, monthlyLimitMb: 5},
+      stats: {todayBytes: 3 * 1048576, monthBytes: 4 * 1048576, dailyLimitBytes: 4 * 1048576, monthlyLimitBytes: 5 * 1048576, downloadedThisMonth: 17}});
+    assert.equal(app.element("daily-quota-fields").hidden, !["daily","both"].includes(mode));
+    assert.equal(app.element("monthly-quota-fields").hidden, !["monthly","both"].includes(mode));
+    assert.equal(app.element("daily-quota-warning").hidden, true);
+    assert.equal(app.element("monthly-usage").hidden, !["monthly","both"].includes(mode));
+    assert.equal(app.element("monthly-quota-fill").style.width, "80%");
+    assert.equal(app.element("quota-fill").style.width, "75%");
+    assert.equal(app.element("downloaded-month-count").textContent, "17");
+  }
+  app.publish({settings:{quotaMode:"daily",dailyLimitMb:4},stats:{todayBytes:4*1048576,dailyLimitBytes:4*1048576}});
+  assert.equal(app.element("daily-quota-warning").hidden, false);
+});
+
+ test("monthly quota input converts GB to the existing MB storage and saves a Gregorian renewal day", () => {
+  const app = application();
+  app.publish({settings: {dateMode:"recent", quotaMode:"both", dailyLimitMb:500, monthlyLimitMb:5120, quotaResetDay:15}});
+  assert.equal(app.element("monthlyLimitMb").value, "5");
+  assert.equal(app.element("quotaResetDay").value, "15");
+  assert.equal(app.element("quotaCalendar"), null);
+  app.edit("monthlyLimitMb", "12.5"); app.edit("quotaResetDay", "23"); app.click("save-settings");
+  const saved = app.savedPayload();
+  assert.equal(saved.monthlyLimitMb, 12800); assert.equal(saved.dailyLimitMb, 500); assert.equal(saved.quotaResetDay, 23);
+  app.publish({settings:saved}); assert.equal(app.element("monthlyLimitMb").value,"12.5");
+  const count=batchCommands(app,"saveSettings").length;
+  app.edit("quotaResetDay","32"); app.click("save-settings"); assert.equal(batchCommands(app,"saveSettings").length,count);
+});
+
+ test("completed edits save automatically and general and download quotas stay independent", () => {
+  const app = application(); app.edit("generalMonthlyLimitMb", "7.5", "change");
+  app.flushAutoSave(); assert.equal(app.savedPayload().generalMonthlyLimitMb,7680); assert.equal(app.savedPayload().dailyLimitMb,500);
+  app.publish({settings:app.savedPayload()}); app.edit("maxFileMb","30","change"); app.flushAutoSave();
+  assert.equal(app.savedPayload().maxFileMb,30);
+});
+
+ test("skipped duplicate candidates are never library or home results", () => {
+  const app = application();
+  const skipped = selectable("skipped-music", {title:"Skipped recording", status:"duplicate", localUri:"content://fixture/other"});
+  const saved = selectable("saved-music", {title:"Saved recording",status:"downloaded",localUri:"content://fixture/saved"});
+  app.publish({songs:[skipped,saved],history:[skipped,saved]});
+  assert.doesNotMatch(app.element("catalog-list").innerHTML,/Skipped recording/);
+  app.navigate("library");
+  assert.doesNotMatch(app.element("library-list").innerHTML,/Skipped recording/);
+  assert.match(app.element("library-list").innerHTML,/Saved recording/);
+});
+
+
+test("Home keeps delivery summaries short while exposing actionable quota and failure states", () => {
+  const app = application();
+  const saved = "נשמרו 3 שירים חדשים", skipped = ". דילגנו על 4 שירים שכבר קיימים";
+  for (const [phase, message, expected] of [
+    ["done", saved + skipped, saved],
+    ["partial", saved + skipped + ". 2 הורדות לא הצליחו. אפשר לנסות שוב", saved + ". פרטי הכשל ביומן הפעילות."],
+    ["quota", saved + skipped, saved + ". אין מספיק נפח במכסה להמשך ההורדה."],
+    ["error", "אין גישה לתיקייה. בחרו אותה מחדש", "אין גישה לתיקייה. בחרו אותה מחדש"]
+  ]) {
+    app.publish({sync: {running: false, phase, message}});
+    assert.equal(app.element("hero-message").textContent, expected);
+  }
 });

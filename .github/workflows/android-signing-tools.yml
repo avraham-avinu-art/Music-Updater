@@ -1,0 +1,33 @@
+name: Official Android signing tools
+on:
+  push:
+    branches: [release/music-updates]
+    paths: ['.github/workflows/android-signing-tools.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-signing-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Export official preinstalled Android SDK signer
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SIGNER="$SDK_ROOT/build-tools/35.0.0/lib/apksigner.jar"
+          if [ ! -s "$SIGNER" ]; then
+            SIGNER="$(find "$SDK_ROOT/build-tools" -path '*/lib/apksigner.jar' -type f | sort -V | tail -n 1)"
+          fi
+          test -s "$SIGNER"
+          mkdir -p signer
+          cp "$SIGNER" signer/
+          sha256sum signer/apksigner.jar > signer/SHA256SUMS
+          java -jar signer/apksigner.jar version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-android-apksigner
+          path: signer/
+          retention-days: 1
+          if-no-files-found: error

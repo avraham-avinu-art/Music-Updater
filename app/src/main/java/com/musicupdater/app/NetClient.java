@@ -34,14 +34,21 @@ public final class NetClient {
         return open(address, requestHeaders, () -> false);
     }
     public static HttpURLConnection open(String address, Map<String, String> requestHeaders, BooleanSupplier cancelled) throws IOException {
+        return openInternal(address, requestHeaders, cancelled, true);
+    }
+    static HttpURLConnection openDetached(String address, Map<String,String> headers, BooleanSupplier cancelled) throws IOException {
+        return openInternal(address, headers, cancelled, false);
+    }
+    private static HttpURLConnection openInternal(String address, Map<String,String> requestHeaders, BooleanSupplier cancelled, boolean tracked) throws IOException {
         URL url = validatedUrl(address);
         Map<String, String> headers = new HashMap<>(requestHeaders == null ? Collections.emptyMap() : requestHeaders);
         for (int redirect = 0; redirect <= 8; redirect++) {
+            if (tracked) UpdatePause.await(cancelled);
             checkCancelled(cancelled);
             final HttpURLConnection connection;
             try { connection = (HttpURLConnection) url.openConnection(); }
             catch (IOException failure) { throw networkFailure(failure); }
-            currentConnection = connection;
+            if (tracked) currentConnection = connection;
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(15_000);
             connection.setReadTimeout(30_000);
@@ -86,11 +93,12 @@ public final class NetClient {
             long expected = connection.getContentLengthLong();
             try (InputStream input = responseBody(connection);
                  TransferReader reader = new TransferReader(input, BUDGET.get(), expected,
-                         "המכסה היומית נגמרה בזמן טעינת רשימת השירים");
+                         "המכסה שנבחרה נוצלה בזמן טעינת רשימת השירים");
                  ByteArrayOutputStream output = new ByteArrayOutputStream(Math.min(maxBytes, 32_768))) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 int count;
                 while (true) {
+                    UpdatePause.await(cancelled);
                     checkCancelled(cancelled);
                     // At most one byte beyond the parser limit is needed to
                     // reject an unknown-length oversized response.

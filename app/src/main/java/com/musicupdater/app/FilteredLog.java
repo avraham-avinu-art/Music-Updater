@@ -9,10 +9,14 @@ public final class FilteredLog {
     public static final int PAGE_LIMIT = 500;
     public final long id, createdAt;
     public final Song song;
-    public final String word, reason, origin, resolution, retryUri;
+    public final String word, reason, origin, resolution, retryUri, filterKind;
     private final String songJson;
 
     FilteredLog(long id, Song song, long createdAt, String word, String reason, String origin, String resolution, String retryUri) {
+        this(id, song, createdAt, word, reason, origin, resolution, retryUri, "word");
+    }
+    FilteredLog(long id, Song song, long createdAt, String word, String reason, String origin, String resolution, String retryUri, String filterKind) {
+        this.filterKind = filterKind;
         this.id = id; this.songJson = song.toJson().toString(); this.song = snapshotSong(); this.createdAt = createdAt;
         this.word = text(word); this.reason = text(reason); this.origin = text(origin); this.resolution = text(resolution); this.retryUri = text(retryUri);
     }
@@ -29,7 +33,7 @@ public final class FilteredLog {
         try {
             JSONObject incoming = DuplicateLog.sanitizedSong(snapshotSong()); String blocked = retryBlockedReason(settings);
             return new JSONObject(incoming.toString()).put("song", incoming).put("eventId", id).put("createdAt", createdAt)
-                    .put("word", word).put("reason", reason).put("origin", origin).put("resolution", resolution)
+                    .put("word", word).put("filterKind", filterKind).put("reason", reason).put("origin", origin).put("resolution", resolution)
                     .put("retryAvailable", blocked.isEmpty()).put("retryBlockedReason", blocked)
                     .put("updateBlockedByWord", TitleFilter.matchedWord(incoming.optString("title", ""), settings.excludedTitleWords));
         } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }

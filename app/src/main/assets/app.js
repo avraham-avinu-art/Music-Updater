@@ -9,20 +9,25 @@
     windowStart: "01:00",
     windowEnd: "07:00",
     dailyLimitMb: 500,
+    monthlyLimitMb: 5120,
+    quotaResetDay: 1,
+    quotaMode: "daily",
+    generalQuotaMode: "monthly", generalMonthlyLimitMb: 5120, generalQuotaResetDay: 1,
+    maxFileMb: 0, deferFileMb: 0, updateDays: 127, preferSmaller: false, duplicatePriority: "hebrew",
     lookbackDays: 30,
-    dateMode: "recent",
+    dateMode: "new",
     dateCalendar: "hebrew",
     dateFrom: "",
     dateTo: "",
     includeUndated: false,
     duplicateMode: "smart",
-    folderMode: "gregorian",
+    folderMode: "hebrew",
     sourceNigun: true,
     sourceNews: true,
     sourceBot: true,
     sourceShmil: true,
     sourceOrder: ["nigun", "news", "bot", "drive", "shmil"],
-    freshUpdatesPolicy: "continue",
+    freshUpdatesPolicy: "newFirst",
     excludedTitleWords: [],
     driveEnabled: false,
     driveFolderUrl: "",
@@ -49,7 +54,8 @@
     journalKind = "duplicates",
     dirty = false,
     hydrated = false,
-    dateMode = "recent";
+    dateMode = "new", updateRangeSeeded = false;
+  let updateDaysDraft = 127, settingsPage = "", autoSaveTimer = 0;
   let catalogLimit = 40,
     libraryLimit = 40,
     journalLimit = 20,
@@ -312,7 +318,7 @@
     if (error && pendingSave) {
       pendingSave = false;
       pendingSettings = null;
-      markDirty(true);
+      markDirty(true, false);
     }
     message(text, error);
   };
@@ -364,7 +370,7 @@
     return String(song.status || "").toLowerCase();
   }
   function isSaved(song) {
-    return !!song.localUri || downloadStates.has(statusOf(song));
+    return !isDuplicate(song) && downloadStates.has(statusOf(song));
   }
   function isDuplicate(song) {
     return duplicateStates.has(statusOf(song));
@@ -568,13 +574,13 @@
       return (
         '<span class="song-meta">' +
         icon("clock") +
-        "ממתין לחידוש המגבלה היומית</span>"
+        "ממתין לחידוש המכסה</span>"
       );
     if (isDuplicate(song))
       return (
         '<span class="song-meta duplicate">' +
         icon("shield") +
-        "הקובץ כבר קיים</span>"
+        "דולג ככפול · פרטים ביומן</span>"
       );
     if (isSaved(song))
       return (
@@ -646,9 +652,10 @@
       (song.source === "local" ? "" : "מקור: ") +
       "<bdi>" + escape(provider) + "</bdi></span>" +
       statusMarkup(song) +
+      (selecting ? '<span class="song-meta song-size">' + escape(Number(song.size)>0 ? formatBytes(Number(song.size)) : "נפח לא ידוע") + "</span>" : "") +
       (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
         escape("מסונן מעדכונים: " + song.updateBlockedByWord) + '</span>' : "") +
-      '</div></div>' + (scope === "catalog" ? "" : '<button class="song-action ' +
+      '</div></div>' + (selecting && !saved && !blocked ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+'" aria-label="השמעה מקדימה">'+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +
       (saved
         ? "open"
         : busy
@@ -668,7 +675,7 @@
       escape(
         !saved && blocked
           ? blockedReason
-          : (saved ? "פתיחת " : "הורדת ") + (song.title || "השיר"),
+          : (saved ? "השמעת " : "הורדת ") + (song.title || "השיר"),
       ) +
       '">' +
       icon(actionIcon) +
@@ -860,7 +867,7 @@
     }
     if (info && info.ok) {
       ["day", "month", "year"].forEach(part => $(id + "-hebrew-" + part).removeAttribute("aria-invalid"));
-      $(id + "-hebrew-year").value = info.year;
+      $(id + "-hebrew-year").value = info.yearLabel || String(info.year);
       fillCalendarSelect(id + "-hebrew-month", info.months, info.month);
       fillCalendarSelect(id + "-hebrew-day", hebrewDays.slice(0, info.monthLength).map((label, index) => ({value: index + 1, label})), info.day);
     }
@@ -872,7 +879,6 @@
       button.classList.toggle("selected", selected); button.setAttribute("aria-pressed", String(selected));
       button.disabled = value === "hebrew" && !available;
     });
-    $(scope + "-current-hebrew-month").disabled = !available;
     calendarEndpoints[scope].forEach(id => {
       drawCalendarEndpoint(id, force);
       $(id + "-hebrew").hidden = !hebrew;
@@ -884,10 +890,23 @@
     const error = hebrew && calendarEndpoints[scope].map(id => calendarDrafts[id] && calendarDrafts[id].error).find(Boolean);
     calendarError(scope, error || (!available ? "בחירת תאריך עברי אינה זמינה כרגע. אפשר לבחור טווח לועזי." : ""));
   }
+  function parseHebrewYear(raw) {
+    const value = String(raw || "").trim();
+    if (/^\d+$/.test(value)) return Number(value);
+    let text = value.replace(/['"׳״\s]/g,"").replace(/[\u0591-\u05c7]/g,"");
+    const explicitMillennium = /^([הו])[׳\x27]/.exec(value);
+    if (explicitMillennium && text.length > 1) text = text.slice(1);
+    if (text === "ו" && value.endsWith("׳")) return 6000;
+    const letters = "אבגדהוזחטיכלמנסעפצקרשת";
+    const values = [1,2,3,4,5,6,7,8,9,10,20,30,40,50,60,70,80,90,100,200,300,400];
+    let n = 0;
+    for (const letter of text) { const i = letters.indexOf(letter); if (i < 0) return NaN; n += values[i]; }
+    return n ? (explicitMillennium ? (explicitMillennium[1] === "ה" ? 5000 : 6000) : n >= 500 ? 5000 : 6000) + n : NaN;
+  }
   function editedCalendarDate(input) {
     const id = input.dataset.calendarDate, scope = calendarScope(id), part = input.dataset.calendarPart;
     if (scope === "settings") markDirty(true); else { dateSearchSeeded = true; dateSearchEdited = true; }
-    const year = Number($(id + "-hebrew-year").value);
+    const year = parseHebrewYear($(id + "-hebrew-year").value);
     const rawMonth = $(id + "-hebrew-month").value, rawDay = $(id + "-hebrew-day").value;
     let month = Number(rawMonth), day = Number(rawDay);
     if (Number.isInteger(year) && year >= 5500 && year <= 6200 && (rawMonth === "" || rawDay === "")) {
@@ -901,7 +920,7 @@
       calendarError(scope, calendarDrafts[id].error); return;
     }
     let info = !Number.isInteger(year) || year < 5500 || year > 6200
-      ? {ok: false, error: "הזינו שנה עברית בין 5500 ל־6200."}
+      ? {ok: false, error: "הזינו שנה עברית באותיות, למשל תשפ״ז."}
       : calendarCall("resolveHebrewDate", [year, month, day]);
     let adjusted = false;
     if (!info.ok && part === "year" && Array.isArray(info.months) && month === 5 && !info.months.some(item => item.value === 5)) {
@@ -921,16 +940,6 @@
     calendarInfoCache.set(info.iso, info); $(id).value = info.iso;
     drawCalendarEndpoint(id, true); renderCalendarRange(scope);
     if (adjusted) message("התאריך הותאם לחודש שנבחר: " + info.label + ".", false);
-  }
-  function useCurrentHebrewMonth(scope) {
-    const values = currentCalendarDefaults();
-    if (!values) { calendarError(scope, "לא ניתן לקרוא את החודש העברי כרגע. נסו שוב."); return; }
-    const ids = calendarEndpoints[scope];
-    $(ids[0]).value = values.hebrewMonthStart; $(ids[1]).value = values.today;
-    if (scope === "settings") {
-      $("dateCalendar").value = "hebrew"; dateMode = "range"; markDirty(true); updateDateMode();
-    } else { searchCalendar = "hebrew"; dateSearchSeeded = true; dateSearchEdited = true; }
-    renderCalendarRange(scope, true);
   }
   function calendarDraftValid(scope) {
     if (rangeCalendar(scope) !== "hebrew" || !calendarAvailable()) return true;
@@ -1065,7 +1074,7 @@
     // before its response cap; manual search and selection stay on Search.
     const info = state.catalogInfo || {};
     const pending = catalogSavePending() || !!nativeSearchAvailable() && (info.query !== "" || info.filter !== catalogFilter);
-    const rows = pending ? [] : state.songs || [], visible = rows.slice(0, catalogLimit);
+    const rows = pending ? [] : (state.songs || []).filter(song => !isDuplicate(song) && statusOf(song) !== "existing"), visible = rows.slice(0, catalogLimit);
     const loading = !!(state.sync && state.sync.running && state.sync.phase !== "searching");
     $("catalog-count").textContent = pending ? "מעדכן את הנתונים…" : songCount(info.total == null ? rows.length : info.total);
     $("catalog-more").hidden = pending || rows.length <= catalogLimit;
@@ -1092,8 +1101,9 @@
     let history = state.history || [];
     if (!history.length && !state.historyInfo)
       history = (state.songs || []).filter(
-        (song) => isSaved(song) || isDuplicate(song) || song.error,
+        (song) => isSaved(song),
       );
+    history = history.filter(isSaved);
     const search = renderSearchInfo("library", state.historyInfo, history.length);
     const list = history.filter(
       (song) =>
@@ -1154,14 +1164,11 @@
     if (existing && !historical && item.displayPath) content += '<p class="comparison-path"><span>מיקום בבדיקה: </span><bdi>' + escape(item.displayPath) + '</bdi></p>';
     return content + '</section>';
   }
-  function logOrigin(origin) {
-    return {auto: "עדכון אוטומטי", sync: "עדכון ידני", nameSearch: "חיפוש לפי שם", dateSearch: "חיפוש לפי תאריכים"}[origin] || "הורדת מוזיקה";
-  }
   function logTimestamp(value) {
     const date = parseDate(value);
     return date ? dateLabel(value) + " · " + date.toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"}) : "מועד לא זמין";
   }
-  function activityRow(row, expanded) {
+  function activityRow(row) {
     const failure = journalKind === "failures", filtered = journalKind === "filtered", song = row.song || row;
     const existingResolution = (failure || filtered) && row.resolution === "existing";
     const done = row.resolution === "downloaded" || existingResolution, busy = !!(state.sync && state.sync.running);
@@ -1171,30 +1178,36 @@
     const historical = row.existing && row.existing.evidence === "history";
     const status = existingResolution ? "דולג לאחר בדיקת כפילות" : done ? (failure ? "הורד לאחר ניסיון נוסף" : "הורד בכל זאת")
       : failure ? "נעצר אחרי " + attempts + " ניסיונות" : filtered ? "נחסם בסינון" : historical ? "דולג לפי היסטוריית ההורדות" : "דולג ככפול";
-    const shortStatus = existingResolution ? "כבר קיים" : done ? "הורד" : failure ? "ההורדה נכשלה" : filtered ? "נחסם בסינון" : historical ? "כפילות מהיסטוריה" : "כפילות";
     const rowKey = journalKind + ":" + row.eventId;
     const context = [song.artist, providerLabel(song)].filter(Boolean).join(" · ");
-    let body = '<details class="activity-log-row' + (done ? ' resolved' : '') + '" data-log-row="' + escape(rowKey) + '"' + (expanded ? ' open' : '') + '>' +
-      '<summary class="activity-row-summary" data-log-toggle="' + escape(rowKey) + '"><span class="activity-summary-text">' +
-      '<span class="activity-song-title" dir="auto">' + escape(song.title || "קובץ מוזיקה") + '</span>' +
+    const duplicate = !failure && !filtered;
+    const fileName = String(song.name || song.fileName || "");
+    const songTitle = song.title || (duplicate && fileName) || "קובץ מוזיקה";
+    // Each journal entry shows its song and comparison immediately, without disclosure controls.
+    const extra = duplicate ? [song.album ? 'אלבום: <bdi>' + escape(song.album) + '</bdi>' : "",
+      fileName && fileName !== songTitle ? 'קובץ: <bdi>' + escape(fileName) + '</bdi>' : ""].filter(Boolean).join(" · ") : "";
+    let body = '<article class="activity-log-row' + (done ? ' resolved' : '') + '" data-log-row="' + escape(rowKey) + '" tabindex="-1">' +
+      '<header class="activity-row-summary"><div class="activity-summary-text">' +
+      '<button type="button" class="activity-song-title journal-song-details" dir="auto" data-journal-details>' + escape(songTitle) + '</button>' +
       '<span class="activity-summary-context" dir="auto">' + escape(context) + '</span>' +
-      '<span class="activity-log-row-heading"><span class="activity-status' + (done ? ' resolved' : '') + '">' + escape(shortStatus) + '</span>' +
+      (extra ? '<span class="activity-summary-extra">' + extra + '</span>' : '') +
+      '<span class="activity-log-row-heading"><span class="activity-status' + (done ? ' resolved' : '') + '">' + escape(status) + '</span>' +
       '<time>' + escape(logTimestamp(row.createdAt)) + '</time></span>' +
-      '<span class="activity-details-label"><span class="activity-details-open">' + (done ? 'פרטים' : 'פרטים ופעולות') + '</span><span class="activity-details-close">סגירת הפרטים</span></span>' +
-      '</span><svg class="activity-summary-chevron" aria-hidden="true"><use href="#i-arrow"></use></svg></summary>' +
-      '<div class="activity-row-content"><p class="activity-detail-status">' + escape(status) + '</p>';
+      '</div></header>' +
+      '<div class="activity-row-content">';
     if (failure || filtered) {
       if (filtered) {
         if (song.date) body += '<p class="comparison-detail"><bdi>' + escape(songDateLabel(song)) + '</bdi></p>';
-        body += '<p class="activity-filter-word">מילת הסינון: <bdi>' + escape(row.word || row.updateBlockedByWord || "לא זמינה") + '</bdi></p>';
+        body += '<p class="activity-filter-word">' + (row.filterKind === "size" ? "מגבלת נפח: " : "מילת הסינון: ") + '<bdi>' + escape(row.word || row.updateBlockedByWord || "לא זמינה") + '</bdi></p>';
       }
-    } else body += '<div class="duplicate-comparison journal-comparison">' + comparisonCard(song, false, true) + comparisonCard(row.existing, true, true) + '</div>';
-    body += '<p class="activity-reason">' + escape(row.reason || (failure ? "לא היה אפשר להשלים את ההורדה." : filtered ? "שם השיר כולל מילה מרשימת הסינון." : historical ? "נמצאה התאמה בהיסטוריית ההורדות." : "נמצא קובץ מתאים בזמן הבדיקה.")) + '</p>' +
-      '<p class="activity-origin">' + escape(logOrigin(row.origin)) + '</p>';
+    } else body += '<div class="journal-comparison">' + comparisonCard(row.existing, true) + '</div>';
+    // Keep actual technical failure information, but omit duplicate/filter explanations
+    // that repeat the matching file or blocked word. Origin remains in the stored record.
+    if (failure) body += '<p class="activity-reason">' + escape(row.reason || "לא היה אפשר להשלים את ההורדה.") + '</p>';
     if (!done) body += '<div class="activity-row-actions"><button type="button" class="secondary-button" data-log-action="' +
-      (failure ? 'failure' : filtered ? 'filtered' : 'duplicate') + '" data-log-event="' + escape(row.eventId) + '"' + (allowed ? '' : ' disabled') + '>' +
+      (failure ? 'failure' : filtered ? 'filtered' : 'duplicate') + '" data-log-event="' + escape(row.eventId) + '" data-log-key="' + escape(rowKey) + '"' + (allowed ? '' : ' disabled') + '>' +
       (failure ? 'ניסיון נוסף' : 'להוריד בכל זאת') + '</button>' + (blocked ? '<p class="field-help">' + escape(blocked) + '</p>' : '') + '</div>';
-    return body + '</div></details>';
+    return body + '</div></article>';
   }
   function journalData() {
     return journalKind === "failures"
@@ -1230,20 +1243,18 @@
     if (!force && signature === lastActivitySignature) return;
     lastActivitySignature = signature;
     const active = document.activeElement && document.activeElement.dataset || {};
-    const focused = active.logEvent, focusedToggle = active.logToggle;
-    // Native snapshots refresh the data without collapsing the row being read.
-    const expanded = new Set(Array.from(document.querySelectorAll("[data-log-row]")).filter(item => item.open).map(item => item.dataset.logRow));
-    $("activity-log-list").innerHTML = visible.length ? visible.map(row => activityRow(row, expanded.has(journalKind + ":" + row.eventId))).join("") : empty(
+    const focusedKey = active.logKey || active.logRow;
+    // Keep keyboard focus on the same record, including when retry becomes unavailable.
+    $("activity-log-list").innerHTML = visible.length ? visible.map(activityRow).join("") : empty(
       pending ? "מחפש ביומן…" : query ? "לא נמצאו רשומות" : failure ? "אין הורדות שנעצרו בגלל תקלה" : filtered ? "עדיין אין שירים שנחסמו בסינון" : "עדיין אין שירים שדולגו ככפולים",
       pending ? "החיפוש כולל גם רשומות שעוד לא נטענו למסך." : query ? "אפשר לנסות שם אחר של שיר, אמן או קובץ."
       : failure ? "אם הורדה תיכשל אחרי כמה ניסיונות, הפרטים יופיעו כאן." : filtered ? "אם שיר ייחסם בזמן עדכון, הוא יופיע כאן עם המילה שבגללה נחסם." : "דילוגים על שירים כפולים יופיעו כאן עם פרטי הקובץ או ההורדה הקודמת.", failure || filtered ? "info" : "shield");
-    if (focused || focusedToggle) {
-      const button = Array.from(document.querySelectorAll("[data-log-event]")).find(item => item.dataset.logEvent === focused);
+    if (focusedKey) {
+      const button = active.logKey && Array.from(document.querySelectorAll("[data-log-key]")).find(item => item.dataset.logKey === focusedKey);
       if (button && !button.disabled) button.focus();
       else {
-        const toggleKey = focusedToggle || journalKind + ":" + focused;
-        const summary = Array.from(document.querySelectorAll("[data-log-toggle]")).find(item => item.dataset.logToggle === toggleKey);
-        if (summary) summary.focus();
+        const record = Array.from(document.querySelectorAll("[data-log-row]")).find(item => item.dataset.logRow === focusedKey);
+        if (record) record.focus();
       }
     }
   }
@@ -1273,7 +1284,8 @@
       reviewReturnFocus = document.activeElement;
       reviewBodyOverflow = document.body.style.overflow || "";
       closeSelectMenu(false);
-      if ($("confirm-dialog").open) { $("confirm-dialog").close(); confirmCallback = null; }
+      if ($("journal-detail-dialog").open) { $("journal-detail-dialog").close(); return true; }
+    if ($("confirm-dialog").open) { $("confirm-dialog").close(); confirmCallback = null; }
     }
     if (changed) { reviewToken = token; reviewPending = false; reviewStopping = false; }
     $("duplicate-review-overlay").hidden = false;
@@ -1309,6 +1321,18 @@
     reviewPending = true; reviewStopping = true; renderDuplicateReview();
     if (!command("stop")) { reviewPending = false; reviewStopping = false; renderDuplicateReview(); }
   }
+  function homeSyncMessage(sync) {
+    const message = String(sync.message || "");
+    if (sync.running || !["done", "partial", "quota"].includes(sync.phase)) return message;
+    const first = message.split(/\.\s+/u, 1)[0];
+    if (sync.phase === "quota" && /^נשמרו |^לא נמצאו שירים/.test(first))
+      return first + ". אין מספיק נפח במכסה להמשך ההורדה.";
+    if (sync.phase === "partial" && /הורדות לא הצליחו/.test(message))
+      return first + ". פרטי הכשל ביומן הפעילות.";
+    if (sync.phase === "partial" && /חלק מהמקורות לא נבדקו/.test(message))
+      return first + ". חלק מהמקורות לא נבדקו.";
+    return first;
+  }
   function renderSummary() {
     const sync = state.sync || {},
       settings = state.settings || defaults,
@@ -1321,6 +1345,8 @@
       : catalog.byStatus && catalog.byStatus[catalogFilter] != null ? catalog.byStatus[catalogFilter]
       : catalogFilter === "new" ? catalog.eligibleCount : catalogFilter === "all" ? catalog.matchingCount : 0;
     $("catalog-count").textContent = rangePending ? "מעדכן את הנתונים…" : songCount(catalogCount);
+    $("catalog-pending-size").textContent = rangePending ? "" : "להורדה: " + formatBytes(Number(catalog.eligibleBytes) || 0) + (Number(catalog.unknownSizeCount)>0 ? " + " + Number(catalog.unknownSizeCount) + " ללא נפח ידוע" : "");
+    $("general-usage-caption").textContent = "שימוש החודש: " + formatBytes(Number(stats.generalMonthBytes)||0);
     renderCatalogRange(rangePending);
     $("library-reset").disabled = running;
     $("library-action-note").hidden = !running;
@@ -1347,7 +1373,7 @@
       : settings.autoEnabled && state.schedulerError
         ? state.schedulerError
         : sync.message && sync.phase && sync.phase !== "idle"
-          ? sync.message
+          ? homeSyncMessage(sync)
           : folderSet
           ? "לחצו על ״עדכון עכשיו״ כדי לבדוק ולהוריד שירים חדשים."
           : "בחרו איפה לשמור את השירים. אחר כך אפשר להתחיל להוריד.";
@@ -1382,24 +1408,24 @@
       escape(
         sync.lastSync ? syncLabel(sync.lastSync) : "עדיין לא בוצע עדכון",
       );
-    const b = bytes(stats.todayBytes);
-    $("today-amount").textContent = b.number;
-    $("today-unit").textContent = b.unit;
-    const limit =
-      Number(stats.dailyLimitBytes) || Number(settings.dailyLimitMb) * 1048576;
-    const ratio =
-      limit > 0
-        ? Math.min(
-            100,
-            Math.max(0, ((Number(stats.todayBytes) || 0) / limit) * 100),
-          )
-        : 0;
-    $("quota-fill").style.width = ratio + "%";
-    $("quota-fill").classList.toggle("full", ratio >= 100);
-    $("quota-caption").textContent = "מתוך " + formatBytes(limit) + " ביום";
-    $("downloaded-count").textContent = (
-      Number(stats.downloadedCount) || 0
-    ).toLocaleString("he-IL");
+    const dailyUsed = Number(stats.todayBytes) || 0, monthUsed = Number(stats.monthBytes) || 0;
+    const dailyLimit = Number(stats.dailyLimitBytes) || settings.dailyLimitMb * 1048576;
+    const monthlyLimit = Number(stats.monthlyLimitBytes) || settings.monthlyLimitMb * 1048576;
+    const daily = bytes(dailyUsed), month = bytes(monthUsed);
+    $("today-amount").textContent = daily.number; $("today-unit").textContent = daily.unit;
+    $("month-amount").textContent = month.number; $("month-unit").textContent = month.unit;
+    const dailyRatio = dailyLimit > 0 ? 100 * dailyUsed / dailyLimit : 0;
+    const monthRatio = monthlyLimit > 0 ? 100 * monthUsed / monthlyLimit : 0;
+    $("daily-quota-warning").hidden = !["daily","both"].includes(settings.quotaMode) || dailyRatio <= 75;
+    $("monthly-usage").hidden = !["monthly","both"].includes(settings.quotaMode) || monthRatio <= 75;
+    $("quota-fill").style.width = Math.min(100, dailyRatio) + "%";
+    $("quota-fill").classList.toggle("full", dailyRatio >= 100);
+    $("quota-caption").textContent = Math.floor(dailyRatio) + "% מתוך " + formatBytes(dailyLimit);
+    $("monthly-quota-fill").style.width = Math.min(100, monthRatio) + "%";
+    $("monthly-quota-fill").classList.toggle("full", monthRatio >= 100);
+    $("monthly-usage-caption").textContent = Math.floor(monthRatio) + "% מתוך " + formatBytes(monthlyLimit);
+    $("downloaded-count").textContent = (Number(stats.downloadedCount) || 0).toLocaleString("he-IL");
+    $("downloaded-month-count").textContent = (Number(stats.downloadedThisMonth) || 0).toLocaleString("he-IL");
     $("folder-banner-title").textContent = folderSet
       ? settings.treeName || "תיקיית המוזיקה נבחרה"
       : gesher
@@ -1616,11 +1642,15 @@
       button.classList.toggle("selected", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
-    $("lookback-field").hidden = dateMode === "range";
+    $("new-updates-help").hidden = dateMode !== "new";
+    $("lookback-field").hidden = dateMode !== "recent";
     $("date-range-fields").hidden = dateMode !== "range";
     if (dateMode === "range") renderCalendarRange("settings");
   }
   function renderStorageAccess() {
+    const platform = state.platform || {};
+    const sharedDetails = document.querySelector(".shared-folder-details");
+    if (sharedDetails) sharedDetails.hidden = !platform.gesher && !platform.desktopPlayerAvailable;
     const access = state.storageAccess || {};
     const granted = access.granted === true;
     const gesher = state.platform && state.platform.gesher === true;
@@ -1846,6 +1876,14 @@
       command("previewTheme", { theme: theme });
   }
   function highlightQuota() {
+    const mode = $("quotaMode").value;
+    $("daily-quota-fields").hidden = !["daily","both"].includes(mode);
+    $("monthly-quota-fields").hidden = !["monthly","both"].includes(mode);
+    const general = $("generalQuotaMode").value;
+    $("general-monthly-fields").hidden = general !== "monthly";
+    $("duplicate-priority-field").hidden = !$("preferSmaller").checked;
+    $("quota-combined-help").hidden = mode !== "both";
+    $("quota-limits").classList.toggle("combined-quotas", mode === "both");
     const value = Number($("dailyLimitMb").value);
     document.querySelectorAll("[data-quota]").forEach((button) => {
       const selected = Number(button.dataset.quota) === value;
@@ -1856,8 +1894,9 @@
   function hydrateSettings() {
     const settings = Object.assign({}, defaults, state.settings);
     document.querySelectorAll("[data-setting]").forEach((input) => {
-      const value = settings[input.dataset.setting];
+      const value = input.id === "generalQuotaMode" ? (settings.generalQuotaMode === "none" ? "none" : "monthly") : settings[input.dataset.setting];
       if (input.type === "checkbox") input.checked = !!value;
+      else if (/monthlyLimitMb/i.test(input.id)) input.value = Number(value || defaults[input.id]) / 1024;
       else input.value = value == null ? "" : value;
       refreshSelectControl(input.id);
     });
@@ -1875,25 +1914,40 @@
     if (JSON.stringify(excludedWords) !== JSON.stringify(excludedWordsDraft)) {
       excludedWordsDraft = excludedWords; renderExcludedWords();
     }
-    dateMode = settings.dateMode === "range" ? "range" : "recent";
+    dateMode = ["new","recent","range"].includes(settings.dateMode) ? settings.dateMode : "range";
+    updateDaysDraft = Number(settings.updateDays) & 127; renderUpdateDays();
+    updateRangeSeeded = settings.dateMode === "range" && !!settings.dateFrom && !!settings.dateTo;
+    if (dateMode === "range" && !updateRangeSeeded) {
+      const range = currentCalendarDefaults();
+      if (range) { $("dateFrom").value = range.hebrewMonthStart; $("dateTo").value = range.today; updateRangeSeeded = true; }
+      else if (!$("dateFrom").value || !$("dateTo").value) {
+        const today = new Date(); $("dateFrom").value = localDateValue(new Date(today.getFullYear(), today.getMonth(), 1)); $("dateTo").value = localDateValue(today); updateRangeSeeded = true;
+      }
+    }
     updateDateMode();
     highlightQuota();
     folderExample();
     applyTheme($("theme").value);
     hydrated = true;
   }
-  function markDirty(value) {
+  function scheduleAutoSave() {
+    clearTimeout(autoSaveTimer);
+    if (!hydrated || !dirty || pendingSave) return;
+    autoSaveTimer = setTimeout(() => { autoSaveTimer = 0; if (dirty && !pendingSave) saveSettings(true); }, 650);
+  }
+  function markDirty(value, schedule = true) {
     dirty = value;
-    if (value) editRevision++;
+    if (value) { editRevision++; if (schedule) scheduleAutoSave(); }
+    else clearTimeout(autoSaveTimer);
     document.querySelector(".unsaved-dot").hidden = !dirty;
     ["save-settings", "save-sources"].forEach((id) =>
       $(id).classList.toggle("dirty", dirty),
     );
     $("settings-save-note").textContent = dirty
-      ? "יש שינויים שעדיין לא נשמרו."
+      ? "ממתין לסיום העריכה ולשמירה אוטומטית."
       : "העדכון הבא יפעל לפי ההגדרות שנשמרו.";
     $("sources-save-note").textContent = dirty
-      ? "יש שינויים שעדיין לא נשמרו."
+      ? "ממתין לסיום העריכה ולשמירה אוטומטית."
       : "העדכון הבא יבדוק את המקורות שבחרתם.";
     ["settings-save-note", "sources-save-note"].forEach((id) =>
       $(id).classList.toggle("dirty", dirty),
@@ -1949,9 +2003,17 @@
       next = Object.assign({}, next);
       ["searchInfo", "searchSongs", "searchSources", "searchCompletedIds", "searchCompletionEvents"].forEach(key => { delete next[key]; });
     }
-    if (next.settings) next = Object.assign({}, next, {
-      settings: Object.assign({}, next.settings, { driveSources: driveSourcesFrom(next.settings) }),
-    });
+    if (next.settings) {
+      const incoming = next.settings, previous = state.settings || defaults;
+      // Preserve the date controls if a partial snapshot omits their values.
+      // Legacy snapshots that explicitly specify only lookbackDays represent recent days.
+      next = Object.assign({}, next, {settings: Object.assign({}, incoming, {
+        dateMode: incoming.dateMode || (incoming.lookbackDays != null ? "recent" : previous.dateMode),
+        dateFrom: incoming.dateFrom != null ? incoming.dateFrom : previous.dateFrom,
+        dateTo: incoming.dateTo != null ? incoming.dateTo : previous.dateTo,
+        driveSources: driveSourcesFrom(incoming)
+      })});
+    }
     state = Object.assign({}, state, next);
     state.settings = Object.assign({}, defaults, state.settings);
     if (state.calendarDefaults) seedSearchDates();
@@ -1978,7 +2040,7 @@
     if (pendingSave && pendingSettings) {
       const keys = Array.from(document.querySelectorAll("[data-setting]"))
         .map((input) => input.dataset.setting)
-        .concat("dateMode");
+        .concat("dateMode", "updateDays");
       const saved = keys.every(
         (key) => state.settings[key] === pendingSettings[key],
       ) && driveSourcesComparable(state.settings) === driveSourcesComparable(pendingSettings)
@@ -1988,12 +2050,12 @@
         pendingSave = false;
         pendingSettings = null;
         if (editRevision === pendingSaveRevision) markDirty(false);
-        else restoreThemePreview = $("theme").value !== state.settings.theme;
-      } else if (Date.now() - pendingSaveAt > 15000) {
+        else { restoreThemePreview = $("theme").value !== state.settings.theme; scheduleAutoSave(); }
+      } else if (Date.now() - pendingSaveAt > 120000) {
         pendingSave = false;
         pendingSettings = null;
-        markDirty(true);
-        message("לא התקבל אישור שההגדרות נשמרו. נסו לשמור שוב.", true);
+        markDirty(true, false);
+        message("לא התקבל אישור לשמירה. שנו שוב את הערך כדי לנסות מחדש.", true);
       }
     }
     if (!hydrated || !dirty) hydrateSettings();
@@ -2035,9 +2097,12 @@
       /* A subsequent native snapshot can recover. */
     }
   }
-  function saveSettings() {
-    if (dateMode === "range" && !calendarDraftValid("settings")) { navigate("settings"); return; }
-    if ($("excluded-word-input").value.trim() && !addExcludedWord()) { navigate("settings"); $("excluded-word-input").focus(); return; }
+  function saveSettings(automatic = false) {
+    automatic = automatic === true;
+    clearTimeout(autoSaveTimer);
+    if (automatic && pendingSave) return;
+    if (dateMode === "range" && !calendarDraftValid("settings")) { if (!automatic) navigate("settings"); return; }
+    if (!automatic && $("excluded-word-input").value.trim() && !addExcludedWord()) { navigate("settings"); $("excluded-word-input").focus(); return; }
     const settings = Object.assign({}, state.settings);
     delete settings.repairWarning;
     let invalid = null;
@@ -2050,29 +2115,33 @@
           !Number.isFinite(value) ||
           value < Number(input.min) ||
           value > Number(input.max) ||
-          !Number.isInteger(value)
+          (!/monthlyLimitMb/i.test(input.id) && !Number.isInteger(value)) || (input.value === "")
         ) {
           // An unfinished value in the inactive mode must not block a valid
           // explicit range. Keep its saved value for the next mode switch.
-          if (input.id === "lookbackDays" && dateMode === "range") {
-            settings.lookbackDays = state.settings.lookbackDays;
+          if ((input.id === "lookbackDays" && dateMode !== "recent") ||
+              (input.id === "dailyLimitMb" && !["daily","both"].includes($("quotaMode").value)) ||
+              (["monthlyLimitMb", "quotaResetDay"].includes(input.id) && !["monthly","both"].includes($("quotaMode").value)) ||
+              (["generalMonthlyLimitMb","generalQuotaResetDay"].includes(input.id) && $("generalQuotaMode").value !== "monthly")) {
+            settings[input.id] = state.settings[input.id] || defaults[input.id];
             return;
           }
           invalid = input;
         }
-        settings[input.dataset.setting] = value;
+        settings[input.dataset.setting] = /monthlyLimitMb/i.test(input.id) ? Math.round(value * 1024) : value;
       } else settings[input.dataset.setting] = input.value.trim();
     });
     settings.dateMode = dateMode;
+    settings.updateDays = updateDaysDraft;
+    settings.duplicateMode = "smart";
     settings.sourceOrder = sourceOrderDraft.slice();
     settings.excludedTitleWords = excludedWordsDraft.slice();
     settings.driveSources = driveSourcesFrom({ driveSources: driveSourcesDraft });
     settings.driveFolderUrl = settings.driveSources.length ? settings.driveSources[0].url : "";
     if (invalid) {
+      if (automatic) { $("settings-save-note").textContent = "יש להשלים ערך תקין כדי לשמור."; return; }
       message(
-        invalid.id === "dailyLimitMb"
-          ? "הזינו מגבלה יומית בין 1 ל־1,024,000 MB."
-          : "הזינו מספר ימים בין 1 ל־36,500.",
+        invalid.id === "quotaResetDay" ? "הזינו יום חידוש בין 1 ל־31." : invalid.id === "monthlyLimitMb" ? "הזינו מכסה חודשית תקינה ב־GB, עד 1000." : invalid.id !== "lookbackDays" ? "הזינו מכסה יומית תקינה ב־MB." : "הזינו מספר ימים בין 1 ל־36,500.",
         true,
       );
       invalid.focus();
@@ -2100,12 +2169,14 @@
     }
     const emptyFolder = settings.driveSources.findIndex(row => !row.url);
     if (emptyFolder !== -1) {
+      if (automatic) return;
       message("צריך להוסיף קישור לתיקייה " + (emptyFolder + 1) + ", או להסיר אותה מהרשימה.", true);
       navigate("sources");
       $("drive-source-url-" + emptyFolder).focus();
       return;
     }
     if (settings.driveEnabled && !settings.driveSources.length) {
+      if (automatic) return;
       message("צריך להוסיף תיקייה לפני שמפעילים את Drive.", true);
       navigate("sources"); $("add-drive-source").focus();
       return;
@@ -2131,9 +2202,24 @@
     pendingSaveRevision = editRevision;
     command("saveSettings", settings);
   }
+  function renderUpdateDays() {
+    document.querySelectorAll("[data-update-day]").forEach(b => {
+      const on = !!(updateDaysDraft & (1 << Number(b.dataset.updateDay)));
+      b.classList.toggle("selected", on); b.setAttribute("aria-pressed", String(on));
+    });
+  }
+  function showSettingsPage(page) {
+    settingsPage = page || "";
+    $("settings-menu").hidden = !!settingsPage;
+    $("settings-back").hidden = !settingsPage;
+    document.querySelectorAll("[data-settings-page]").forEach(s => { s.hidden = s.dataset.settingsPage !== settingsPage; });
+    closeSelectMenu(false);
+    resetScreenScroll("settings");
+  }
   function navigate(tab) {
     closeSelectMenu(false);
     if (!["home", "search", "library", "journal", "sources", "settings"].includes(tab)) tab = "home";
+    if (tab === "settings" && activeTab !== tab) showSettingsPage("");
     activeTab = tab;
     document.querySelectorAll(".screen").forEach((screen) => {
       const active = screen.id === "screen-" + tab;
@@ -2177,6 +2263,7 @@
   }
   function action(actionName, payload) {
     if (actionName === "sync") {
+      if (pendingSave) { message("ממתין לשמירה אוטומטית של ההגדרות.", false); return; }
       if (dirty) {
         confirm(
           "להתחיל בלי לשמור?",
@@ -2227,6 +2314,23 @@
     if (reviewToken && !$("duplicate-review-dialog").contains(event.target)) {
       event.preventDefault(); $("duplicate-review-dialog").focus(); return;
     }
+    const details = event.target.closest("[data-journal-details]");
+    if (details) {
+      const row = details.closest("[data-log-row]");
+      const lines = Array.from(row.querySelectorAll(".activity-summary-context, .activity-summary-extra, .activity-status, time, .journal-comparison h3, .journal-comparison p, .activity-reason, .activity-filter-word, .field-help"))
+        .map(field => field.textContent.trim()).filter(Boolean);
+      $("journal-detail-title").textContent = details.textContent;
+      $("journal-detail-text").textContent = lines.join("\n");
+      const dialog = $("journal-detail-dialog");
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else window.alert([details.textContent].concat(lines).join("\n"));
+      return;
+    }
+    const settingPage = event.target.closest("[data-settings-open]");
+    if (settingPage) { showSettingsPage(settingPage.dataset.settingsOpen); return; }
+    if (event.target.closest("#settings-back")) { showSettingsPage(""); return; }
+    const weekday = event.target.closest("[data-update-day]");
+    if (weekday) { updateDaysDraft ^= 1 << Number(weekday.dataset.updateDay); renderUpdateDays(); markDirty(true); return; }
     const nav = event.target.closest("[data-tab]");
     if (nav) {
       navigate(nav.dataset.tab);
@@ -2262,6 +2366,7 @@
     }
     const song = event.target.closest("[data-song-action]");
     if (song) {
+      if (song.dataset.songAction === "previewSong") { command("previewSong", {id:song.dataset.songId, requestKey:state.searchInfo && state.searchInfo.requestKey}); return; }
       if (song.dataset.songAction === "downloadSearch") {
         downloadSelected("search", song.dataset.songId); return;
       }
@@ -2281,6 +2386,11 @@
     }
     const dateButton = event.target.closest("[data-date-mode]");
     if (dateButton) {
+      if (dateButton.dataset.dateMode === "range" && !updateRangeSeeded) {
+        const range = currentCalendarDefaults();
+        if (range) { $("dateFrom").value = range.hebrewMonthStart; $("dateTo").value = range.today; }
+        updateRangeSeeded = true;
+      }
       dateMode = dateButton.dataset.dateMode;
       updateDateMode();
       markDirty(true);
@@ -2296,8 +2406,6 @@
       if (scope === "search") renderMusicSearch();
       return;
     }
-    const monthPreset = event.target.closest("[data-current-hebrew-month]");
-    if (monthPreset) useCurrentHebrewMonth(monthPreset.dataset.currentHebrewMonth);
   });
   document.addEventListener("change", event => {
     ["search"].forEach(scope => {
@@ -2312,15 +2420,16 @@
   });
   document.querySelectorAll("[data-setting]").forEach((input) => {
     input.addEventListener("input", () => {
-      markDirty(true);
+      markDirty(true, input.type === "checkbox" || input.tagName === "SELECT");
       refreshSelectControl(input.id);
-      if (input.id === "dailyLimitMb") highlightQuota();
+      if (["dailyLimitMb","quotaMode","generalQuotaMode","preferSmaller"].includes(input.id)) highlightQuota();
       if (input.id === "folderMode") folderExample();
     });
     input.addEventListener("change", () => {
       markDirty(true);
       refreshSelectControl(input.id);
       if (input.id === "folderMode") folderExample();
+      if (["quotaMode","generalQuotaMode","preferSmaller"].includes(input.id)) highlightQuota();
       if (input.id === "theme") applyTheme(input.value);
       if (input.id === "driveEnabled") renderDriveSourceHealth();
     });
@@ -2419,10 +2528,12 @@
   window.goBack = function () {
     if (reviewToken) { stopDuplicateReview(); return true; }
     if (closeSelectMenu(true)) return true;
+    if ($("journal-detail-dialog").open) { $("journal-detail-dialog").close(); return true; }
     if ($("confirm-dialog").open) {
       $("confirm-dialog").close();
       return true;
     }
+    if (activeTab === "settings" && settingsPage) { showSettingsPage(""); return true; }
     if (activeTab !== "home") { navigate("home"); return true; }
     return false;
   };

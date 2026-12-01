@@ -21,6 +21,10 @@ import zipfile
 
 PACKAGE = "com.musicupdater.app"
 SIGNER = "bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4"
+PUBLIC_TEST_CERTIFICATES = frozenset({
+    # AOSP public testkey: its private key is not a production identity.
+    "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
+})
 FINGERPRINT_ALGORITHM = "sha256-path-nul-sha256-v1"
 SOURCE_FILES = (
     "build.gradle", "settings.gradle", "gradle.properties", "gradlew", "gradlew.bat",
@@ -77,7 +81,18 @@ def run_tool(arguments):
     return result.stdout
 
 
+def validate_zip_integrity(apk):
+    try:
+        with zipfile.ZipFile(apk) as archive:
+            bad = archive.testzip()
+            if bad is not None:
+                raise ValueError("APK ZIP integrity check failed for entry: " + bad)
+    except (zipfile.BadZipFile, RuntimeError, OSError) as failure:
+        raise ValueError("APK ZIP integrity check failed: " + str(failure)) from failure
+
+
 def inspect_apk(apk, apksigner):
+    validate_zip_integrity(apk)
     signature = run_tool([str(apksigner), "verify", "--verbose", "--print-certs",
                           "--min-sdk-version", "26", "--max-sdk-version", "36", str(apk)])
     certificates = re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})", signature)
@@ -119,6 +134,8 @@ def inspect_apk(apk, apksigner):
 def require_permanent_signer(info):
     if info["debuggable"] or "android debug" in info["signerCertificateDN"].lower():
         raise ValueError("An Android debug APK or debug certificate cannot be published as the permanent release")
+    if info["signerCertificateSha256"] in PUBLIC_TEST_CERTIFICATES:
+        raise ValueError("A public Android test signing key cannot be published as a permanent release")
     if info["signerCertificateSha256"] != SIGNER:
         raise ValueError("The APK does not retain the original permanent signing certificate")
     if not (info["verifiedV2"] or info["verifiedV3"]):
@@ -190,6 +207,8 @@ def verify(args, root):
         raise ValueError("Selected APK does not contain the production package")
     if manifest:
         require_permanent_signer(info)
+        if not all(info.get(field) is True for field in ("verifiedV1", "verifiedV2", "verifiedV3")):
+            raise ValueError("The current release must verify all three APK signing schemes (v1, v2, v3)")
         for key in ("versionCode", "versionName", "signerCertificateSha256"):
             if info[key] != manifest.get(key):
                 raise ValueError("Verified APK does not match release manifest field: " + key)

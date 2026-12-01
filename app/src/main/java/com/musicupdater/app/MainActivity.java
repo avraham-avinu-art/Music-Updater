@@ -37,11 +37,12 @@ public final class MainActivity extends Activity {
     private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103;
     private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
     private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "app.js", "brand-logo.png",
-            "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf"));
+            "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf", "fonts/GveretLevin-Regular.ttf"));
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
     private FrameLayout content;
     private LocalFolderPicker localPicker;
+    private InlinePlayer inlinePlayer;
     private boolean duplicateRetryDialogOpen;
     private int pendingBrowse;
     @Override protected void onCreate(Bundle state) {
@@ -129,6 +130,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         destroyed = true; commands.shutdown();
+        if (inlinePlayer != null) inlinePlayer.close();
         if (localPicker != null) localPicker.close();
         if (web != null) {
             web.removeJavascriptInterface("Native");
@@ -185,6 +187,7 @@ public final class MainActivity extends Activity {
             out.put("snapshotSequence", sequence);
             AppSettings settings = AppSettings.load(this); Store store = Store.get(this);
             JSONObject sync = new JSONObject(store.readState("sync", "{}"));
+            if (UpdatePause.isPaused()) sync.put("phase", "paused").put("message", "העדכון מושהה").put("paused", true);
             sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
                     .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
             out.put("schedulerError", store.readState("schedulerError", ""));
@@ -197,13 +200,16 @@ public final class MainActivity extends Activity {
             out.put("settings", settings.toJson()).put("sync", sync)
                     .put("calendarDefaults", NativeCalendar.defaults(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
                     .put("folderExamples", Storage.folderExamples(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
-                    .put("platform", new JSONObject().put("gesher", RuntimePlatform.isGesher()))
+                    .put("platform", new JSONObject().put("gesher", RuntimePlatform.isGesher())
+                            .put("desktopPlayerAvailable", RuntimePlatform.isDesktopRuntime()))
                     .put("storageAccess", new JSONObject().put("granted", SharedMusicDirectory.hasAccess(this))
                             .put("supported", true).put("permissionKind", Build.VERSION.SDK_INT >= 30 ? "allFiles" : "legacy")
                             .put("pcVolumesAvailable", !SharedMusicDirectory.pcRoots(this).isEmpty())
                             .put("sharedFoldersAvailable", !SharedMusicDirectory.sharedRoots(this).isEmpty()))
-                    .put("stats", new JSONObject().put("todayBytes", store.todayBytes()).put("dailyLimitBytes", settings.limitBytes())
-                            .put("downloadedCount", store.visibleLibrarySavedCount()).put("duplicateCount", store.count("duplicate")))
+                    .put("stats", new JSONObject().put("todayBytes", store.downloadTodayBytes()).put("dailyLimitBytes", settings.limitBytes())
+                            .put("generalTodayBytes", store.todayBytes()).put("generalMonthBytes", store.generalMonthBytes(settings))
+                            .put("monthBytes", store.downloadMonthBytes(settings)).put("monthlyLimitBytes", settings.monthlyLimitBytes())
+                            .put("downloadedCount", store.visibleLibrarySavedCount()).put("downloadedThisMonth", store.downloadedThisMonth(System.currentTimeMillis(), java.time.ZoneId.systemDefault())).put("duplicateCount", store.count("duplicate")))
                     .put("songs", catalog.rows).put("history", history.rows)
                     .put("catalogInfo", catalog.info).put("historyInfo", history.info)
                     .put("searchSongs", search.rows).put("searchInfo", search.info).put("searchSources", store.searchSourceStates())
@@ -215,7 +221,7 @@ public final class MainActivity extends Activity {
                     .put("selectionCompletedIds", selectionCompletedIds(store, "selectedDownloads"))
                     .put("searchCompletedIds", selectionCompletedIds(store, "searchSelectedDownloads"))
                     .put("selectionLimit", DownloadSelection.MAX_IDS)
-                    .put("sources", store.sourceStates(settings)).put("version", "1.0.8");
+                    .put("sources", store.sourceStates(settings)).put("version", "1.0.15");
         } catch (Exception ignored) { }
         return out;
     }
@@ -243,12 +249,19 @@ public final class MainActivity extends Activity {
         switch (action) {
             case "saveSettings": {
                 // Destinations are accepted only by the native folder selection flows, never by text fields.
-                payload.remove("treeUri"); payload.remove("treeName");
+                payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince");
                 AppSettings settings;
                 boolean updateChanged, interrupted;
                 synchronized (App.SETTINGS_LOCK) {
                     AppSettings previous = AppSettings.load(this);
-                    settings = AppSettings.load(this); settings.apply(payload); settings.validate();
+                    settings = AppSettings.load(this); settings.apply(payload);
+                    if (settings.newOnly() && !previous.newOnly()) settings.newSince = System.currentTimeMillis();
+                    settings.validate();
+                    if (BotRangePolicy.requiresChoice(store, settings)) {
+                        AppSettings requested = settings;
+                        askBotRange(requested, () -> execute("saveSettings", payload));
+                        return;
+                    }
                     updateChanged = !settings.sameUpdateConfiguration(previous);
                     interrupted = updateChanged && (App.running || ManualUpdateService.isRequested() || App.SYNC_LOCK.isLocked());
                     // Cancel the previous generation before invalidating its catalog.
@@ -290,7 +303,17 @@ public final class MainActivity extends Activity {
                 enqueue("download", id); break;
             }
             case "downloadSelected": enqueueSelected(DownloadSelection.parse(payload)); break;
-            case "searchSongs": enqueue("search", SongSearch.parseRequest(payload)); break;
+            case "searchSongs": {
+                String query = SongSearch.parseRequest(payload);
+                if (SongSearch.isDateRequest(query)) {
+                    AppSettings requested = AppSettings.load(this);
+                    requested.dateMode = "range"; requested.dateFrom = SongSearch.dateFrom(query); requested.dateTo = SongSearch.dateTo(query);
+                    if (BotRangePolicy.requiresChoice(store, requested)) {
+                        askBotRange(requested, () -> enqueue("search", query)); break;
+                    }
+                }
+                enqueue("search", query); break;
+            }
             case "downloadSearchSelected": {
                 String query = payload.has("requestKey") ? SongSearch.validateRequestKey(payload.optString("requestKey", ""))
                         : SongSearch.parseRequest(payload);
@@ -318,20 +341,17 @@ public final class MainActivity extends Activity {
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);
                 Storage storage = new Storage(this, store, AppSettings.load(this));
-                if (uri.isEmpty() || !storage.exists(uri)) throw new IllegalArgumentException("הקובץ לא נמצא בתיקייה. ייתכן שהוא הועבר או נמחק");
-                Uri playbackUri = storage.playbackUri(uri);
-                String resolvedMime = getContentResolver().getType(playbackUri);
-                String mime = resolvedMime != null && resolvedMime.startsWith("audio/") ? resolvedMime : song == null ? "audio/*" : song.mime;
-                runOnUiThread(() -> {
-                    try {
-                        Intent open = new Intent(Intent.ACTION_VIEW).setDataAndType(playbackUri, mime)
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        open.setClipData(ClipData.newRawUri("Music", playbackUri));
-                        startActivity(open);
-                    }
-                    catch (ActivityNotFoundException e) { message("אין במכשיר נגן שיכול לפתוח את הקובץ", true); }
-                    catch (SecurityException e) { message("הנגן לא קיבל גישה לקובץ. נסו לפתוח אותו שוב", true); }
-                }); break;
+                if (uri.isEmpty() || !storage.exists(uri)) throw new IllegalArgumentException("הקובץ לא נמצא בתיקייה");
+                Uri local = storage.playbackUri(uri);
+                runOnUiThread(() -> playInline(song == null ? "השמעת שיר" : song.title, local, null)); break;
+            }
+            case "previewSong": {
+                String key = SongSearch.validateRequestKey(payload.optString("requestKey"));
+                Song song = store.previewSong(payload.optString("id"), key);
+                if (song == null || !AppSettings.load(this).sourceEnabled(song.source) || song.url.isEmpty())
+                    throw new IllegalArgumentException("השיר כבר אינו זמין בתוצאות החיפוש");
+                NetClient.validatedUrl(song.url);
+                runOnUiThread(() -> playInline(song.title, null, song.url)); break;
             }
             case "openBatterySettings": runOnUiThread(() -> {
                 try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
@@ -362,10 +382,37 @@ public final class MainActivity extends Activity {
                     finally { App.SYNC_LOCK.unlock(); }
                 })).show();
     }
+    private void playInline(String title, Uri local, String url) {
+        if (destroyed) return;
+        if (inlinePlayer != null) inlinePlayer.close();
+        inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url);
+    }
+    private interface CheckedAction { void run() throws Exception; }
+    private void askBotRange(AppSettings requested, CheckedAction next) {
+        runOnUiThread(() -> {
+            if (destroyed) return;
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("לכלול את שיר בוט?")
+                    .setMessage("בשיר בוט תאריכי פרסום רבים ידועים לפי חודש בלבד. בטווח שבחרתם עדיין אין מספיק תצפיות באפליקציה כדי לזהות את ימי הפרסום. הכללה עלולה להציג גם שירים מימים אחרים באותו חודש.")
+                    .setPositiveButton("לכלול", (dialog, which) -> saveBotChoice(requested, BotRangePolicy.INCLUDE, next))
+                    .setNegativeButton("לא לכלול", (dialog, which) -> saveBotChoice(requested, BotRangePolicy.EXCLUDE, next))
+                    .setNeutralButton("ביטול", (dialog, which) -> message("הפעולה לא בוצעה", true))
+                    .setOnCancelListener(dialog -> message("הפעולה לא בוצעה", true)).show();
+        });
+    }
+    private void saveBotChoice(AppSettings requested, String choice, CheckedAction next) {
+        commands.execute(() -> {
+            try { Store.get(this).state(BotRangePolicy.key(requested), choice); next.run(); }
+            catch (Exception error) { message(SyncWorker.friendly(error), true); }
+        });
+    }
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
         if (!mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) { message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return; }
+        if (("sync".equals(mode) || "refresh".equals(mode)) && BotRangePolicy.requiresChoice(Store.get(this), settings)) {
+            askBotRange(settings, () -> enqueue(mode, id)); return;
+        }
         if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new IllegalArgumentException("צריך להפעיל לפחות מקור אחד במסך המקורות");
         requestUpdateNotifications();
         Scheduler.enqueue(this, mode, id); publish();

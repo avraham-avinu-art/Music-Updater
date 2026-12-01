@@ -70,6 +70,20 @@ public final class StoreInstrumentedTest {
         }
     }
 
+    @Test public void monthlyReservationsShareDailyHistoryAndResetAtChosenGregorianDay() {
+        java.time.LocalDate day = java.time.LocalDate.of(2024, 3, 9);
+        assertEquals(java.time.LocalDate.of(2024, 3, 11),
+                AppSettings.quotaCycleStart(day.plusDays(2), 11));
+        Store.Reservation first = store.reserve(800, 500, 750, day, 11);
+        assertEquals(500, first.amount);
+        assertEquals(250, store.reserve(400, 500, 750, day.plusDays(1), 11).amount);
+        assertEquals(0, store.reserve(50, Long.MAX_VALUE, 750, day.plusDays(1), 11).amount);
+        store.refund(first, 100);
+        assertEquals(100, store.reserve(400, Long.MAX_VALUE, 750, day.plusDays(1), 11).amount);
+        assertEquals(750, store.reserve(900, Long.MAX_VALUE, 750, day.plusDays(2), 11).amount);
+        assertEquals(0, store.reserve(50, 500, 750, day.plusDays(2), 11).amount);
+    }
+
     @Test public void reservesStrictLimitAndRefundsOnlyUnusedBytes() {
         Store.Reservation first = store.reserve(700, 1000);
         assertEquals(700, first.amount);
@@ -374,10 +388,7 @@ public final class StoreInstrumentedTest {
         store.status(cached.id, "error", "Fixture error");
         store.invalidateDriveCatalog();
         assertTrue(store.selectedDownloadBlockedReason(cached.id, settings).contains("קטלוג הפעיל"));
-        JSONObject historical = store.songList(true, settings).getJSONObject(0);
-        assertTrue(historical.getString("downloadBlockedReason").contains("קטלוג הפעיל"));
-        assertFalse(historical.has("url"));
-        assertFalse(historical.has("resourceKey"));
+        assertEquals("A failed candidate has no saved file to show", 0, store.songList(true, settings).length());
 
         store.merge(Collections.singletonList(cached));
         store.status(cached.id, "downloading", "");
@@ -385,6 +396,10 @@ public final class StoreInstrumentedTest {
         store.recoverInterrupted();
         assertEquals("", store.selectedDownloadBlockedReason(cached.id, settings));
         store.complete(cached, "content://test/saved-reason", false);
+        JSONObject historical = store.songList(true, settings).getJSONObject(0);
+        assertTrue(historical.getString("downloadBlockedReason").contains("כשמור"));
+        assertFalse(historical.has("url"));
+        assertFalse(historical.has("resourceKey"));
         assertTrue(store.selectedDownloadBlockedReason(cached.id, settings).contains("כשמור"));
         assertTrue(store.selectedDownloadBlockedReason("missing-row", settings).contains("לא נמצא"));
     }
@@ -433,7 +448,7 @@ public final class StoreInstrumentedTest {
         store.reserve(4096, 10000);
         store.state("lastSync", "1234567");
         store.pending("content://test/listing-pending", fresh.id, "content://test/tree", 100);
-        assertEquals(setOf(localId, saved.id, other.id, duplicate.id, failed.id), jsonIds(store.songList(true, settings)));
+        assertEquals(setOf(localId, saved.id, other.id), jsonIds(store.songList(true, settings)));
         assertEquals(3L, store.visibleLibrarySavedCount());
         String catalogBefore = store.songPage(false, settings, "").rows.toString();
         String catalogInfoBefore = store.songPage(false, settings, "").info.toString();
@@ -471,7 +486,7 @@ public final class StoreInstrumentedTest {
         assertEquals(0, store.songList(true, settings).length());
 
         store.status(failed.id, "error", "A new result after clearing");
-        assertEquals(Collections.singleton(failed.id), jsonIds(store.songList(true, settings)));
+        assertTrue(jsonIds(store.songList(true, settings)).isEmpty());
         assertEquals(0L, store.visibleLibrarySavedCount());
         store.clearLibraryListing();
         store.status(failed.id, "downloading", "");
@@ -517,6 +532,10 @@ public final class StoreInstrumentedTest {
         AppSettings settings = new AppSettings();
         settings.sourceNigun = source.equals("nigun"); settings.sourceNews = source.equals("news");
         settings.sourceBot = source.equals("bot"); settings.driveEnabled = source.equals("drive");
+        settings.sourceShmil = source.equals("shmil");
+        // These source/catalog fixtures intentionally include old and undated songs.
+        // Keep the production new-only default intact; date-policy tests override this mode.
+        settings.dateMode = "recent"; settings.lookbackDays = 30;
         settings.includeUndated = true;
         return settings;
     }

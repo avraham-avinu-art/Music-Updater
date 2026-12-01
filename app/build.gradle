@@ -19,8 +19,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 9
-        versionName '1.0.8'
+        versionCode 16
+        versionName '1.0.15'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -47,10 +47,18 @@ android {
             matchingFallbacks = ['debug']
         }
         release {
+            // Preserve the approved raster exports, including RGB values under transparent pixels.
+            crunchPngs false
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (System.getenv('MUSIC_UPDATER_KEYSTORE')) signingConfig signingConfigs.release
+        }
+        unsignedCandidate {
+            initWith release
+            signingConfig null
+            matchingFallbacks = ['release']
+            debuggable false
         }
     }
 

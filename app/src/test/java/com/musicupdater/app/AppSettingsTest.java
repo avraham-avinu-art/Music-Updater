@@ -8,6 +8,48 @@ import java.util.ArrayList;
 import static org.junit.Assert.*;
 
 public final class AppSettingsTest {
+    @Test public void defaultsAndUpgradeUseTheRequestedMonthFoldersPriorityAndQuotas() throws Exception {
+        AppSettings fresh = AppSettings.fromPersistedJson(new JSONObject());
+        assertEquals("new", fresh.dateMode); assertEquals("hebrew", fresh.dateCalendar);
+        assertEquals("hebrew", fresh.folderMode); assertEquals("newFirst", fresh.freshUpdatesPolicy);
+        assertEquals("daily", fresh.quotaMode); assertEquals(Long.MAX_VALUE, fresh.activeMonthlyLimit());
+        JSONObject old = fresh.toJson().put("folderMode", "gregorian").put("dateMode", "recent").put("freshUpdatesPolicy", "continue");
+        old.remove("quotaMode");
+        AppSettings upgraded = AppSettings.fromPersistedJson(old);
+        assertEquals("hebrewMonth", upgraded.dateMode); assertEquals("hebrew", upgraded.folderMode); assertEquals("newFirst", upgraded.freshUpdatesPolicy);
+        old.put("lookbackDays", 9).put("folderMode", "none");
+        AppSettings custom = AppSettings.fromPersistedJson(old);
+        assertEquals("recent", custom.dateMode); assertEquals("none", custom.folderMode);
+        JSONObject saved = fresh.toJson().put("quotaMode", "monthly").put("folderMode", "gregorian")
+                .put("freshUpdatesPolicy", "continue").put("monthlyLimitMb", 100);
+        AppSettings monthly = AppSettings.fromPersistedJson(saved);
+        assertEquals("gregorian", monthly.folderMode); assertEquals("continue", monthly.freshUpdatesPolicy);
+        assertEquals(Long.MAX_VALUE, monthly.activeDailyLimit()); assertEquals(100L * 1048576, monthly.activeMonthlyLimit());
+        monthly.quotaMode = "both"; assertEquals(500L * 1048576, monthly.activeDailyLimit());
+    }
+
+    @Test public void retiringGeneralDailyQuotaPreservesBothIndependentLimitsAndRenewalDays() throws Exception {
+        for (String legacy : Arrays.asList("daily", "both")) {
+            JSONObject old = new AppSettings().toJson().put("generalQuotaMode", legacy)
+                    .put("generalMonthlyLimitMb", 3072).put("generalQuotaResetDay", 19)
+                    .put("quotaMode", "both").put("dailyLimitMb", 100).put("monthlyLimitMb", 2048).put("quotaResetDay", 12);
+            AppSettings settings = AppSettings.fromPersistedJson(old);
+            settings.validate();
+            assertEquals("monthly", settings.generalQuotaMode);
+            assertEquals(3072L * 1048576, settings.generalMonthlyLimit());
+            assertEquals(Long.MAX_VALUE, settings.generalDailyLimit());
+            assertEquals(19, settings.generalQuotaResetDay);
+            assertEquals(12, settings.quotaResetDay);
+            assertEquals(100L * 1048576, settings.activeDailyLimit());
+            assertEquals(2048L * 1048576, settings.activeMonthlyLimit());
+            settings.quotaMode = "none";
+            assertEquals(Long.MAX_VALUE, settings.activeMonthlyLimit());
+            assertEquals(3072L * 1048576, settings.generalMonthlyLimit());
+            settings.generalQuotaMode = "none";
+            assertEquals(Long.MAX_VALUE, copy(settings).generalMonthlyLimit());
+        }
+    }
+
     @Test public void appearanceAndDisplayNamePreserveAnActiveUpdate() {
         AppSettings before = new AppSettings(), after = new AppSettings();
         after.apply(before.toJson());
@@ -81,11 +123,11 @@ public final class AppSettingsTest {
                 .put("driveAlbums", false)
                 .put("includeUndated", true).put("windowStart", "02:00").put("windowEnd", "08:00")
                 .put("dateMode", "range").put("dateFrom", "2020-01-01").put("dateTo", "2020-02-01")
-                .put("folderMode", "hebrew").put("duplicateMode", "content").put("dailyLimitMb", 400).put("lookbackDays", 45)
+                .put("folderMode", "gregorian").put("duplicatePriority", "size").put("dailyLimitMb", 400).put("lookbackDays", 45)
                 .put("treeUri", "content://fixture/new-folder").put("driveFolderUrl", "differentFolder001")
                 .put("driveApiKey", "fixture-api-key");
         changes.put("sourceOrder", new JSONArray(Arrays.asList("drive", "bot", "news", "nigun", "shmil")))
-                .put("freshUpdatesPolicy", "newFirst");
+                .put("freshUpdatesPolicy", "continue");
         java.util.Iterator<String> keys = changes.keys();
         while (keys.hasNext()) {
             String key = keys.next(); AppSettings after = new AppSettings();
@@ -108,7 +150,7 @@ public final class AppSettingsTest {
     @Test public void sourceOrderAndNewArrivalPreferenceRoundTripWithoutResettingOtherSettings() throws Exception {
         AppSettings settings = new AppSettings();
         assertEquals(Arrays.asList("nigun", "news", "bot", "drive", "shmil"), settings.sourceOrder);
-        assertEquals("continue", settings.freshUpdatesPolicy);
+        assertEquals("newFirst", settings.freshUpdatesPolicy);
         settings.wifiOnly = true; settings.dailyLimitMb = 123;
         settings.apply(new JSONObject().put("sourceOrder", new JSONArray(Arrays.asList("drive", "news", "bot", "nigun", "shmil")))
                 .put("freshUpdatesPolicy", "newFirst"));
@@ -160,7 +202,7 @@ public final class AppSettingsTest {
         AppSettings repaired = AppSettings.fromPersistedJson(stored);
         repaired.validate();
         assertEquals(Arrays.asList("nigun", "news", "bot", "drive", "shmil"), repaired.sourceOrder);
-        assertEquals("continue", repaired.freshUpdatesPolicy);
+        assertEquals("newFirst", repaired.freshUpdatesPolicy);
         assertEquals("dim", repaired.theme); assertTrue(repaired.wifiOnly);
         assertEquals(777, repaired.dailyLimitMb);
         assertEquals("content://fixture/existing", repaired.treeUri);
@@ -333,7 +375,7 @@ public final class AppSettingsTest {
         assertFalse(recovered.effectiveDriveSources().get(1).enabled);
         assertTrue(recovered.driveEnabled);
         assertFalse(recovered.driveAlbums); assertTrue(recovered.driveRecursive);
-        assertEquals("content", recovered.duplicateMode);
+        assertEquals("smart", recovered.duplicateMode);
         assertFalse(recovered.repairWarning.isEmpty());
         recovered.validate();
     }
@@ -388,6 +430,16 @@ public final class AppSettingsTest {
         assertThrows(IllegalArgumentException.class, submitted::validate);
     }
 
+    @Test public void weekdaysAreCheckedAfterMidnightAndLimitsAreIndependent() {
+        AppSettings s = new AppSettings(); s.updateDays = 1 << 1;
+        s.windowStart = "22:00"; s.windowEnd = "06:00";
+        assertTrue(s.automaticAllowed(java.time.LocalDateTime.of(2026,11,30,23,0)));
+        assertFalse(s.automaticAllowed(java.time.LocalDateTime.of(2026,12,1,1,0)));
+        s.quotaMode = "none"; s.generalQuotaMode = "monthly"; s.generalMonthlyLimitMb = 17;
+        assertEquals(Long.MAX_VALUE,s.activeDailyLimit()); assertEquals(Long.MAX_VALUE,s.generalDailyLimit());
+        assertEquals(17L * 1048576,s.generalMonthlyLimit());
+        s.generalQuotaMode = "none"; assertEquals(Long.MAX_VALUE,s.generalMonthlyLimit());
+    }
     private static AppSettings copy(AppSettings settings) throws Exception {
         AppSettings restored = new AppSettings(); restored.apply(new JSONObject(settings.toJson().toString())); return restored;
     }

@@ -3589,7 +3589,7 @@ html[data-theme="light"] .select-wrap > select:focus {
   --accent-soft: #2a2740;
   --mint-soft: #19332f;
   --nav-surface: #111a25;
-  --hero-fill: linear-gradient(135deg, #28263e, #1c2838);
+  --hero-fill: linear-gradient(135deg, #292239 0, #211b32 54%, #252034 100%);
   --hero-border: #494261;
   --action-fill: var(--purple);
   --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
@@ -3601,7 +3601,7 @@ html[data-theme="dim"] {
   --accent-soft: #423d5f;
   --mint-soft: #294b46;
   --nav-surface: #273142;
-  --hero-fill: #30394e;
+  --hero-fill: linear-gradient(135deg, #363344 0, #302c40 54%, #343042 100%);
   --hero-border: #656581;
   --action-fill: var(--purple);
   --card-shadow: 0 6px 18px rgba(10, 16, 26, 0.12);
@@ -3611,7 +3611,7 @@ html[data-theme="light"] {
   --accent-soft: #eee8fa;
   --mint-soft: #e3f2ec;
   --nav-surface: #ffffff;
-  --hero-fill: linear-gradient(135deg, #efe8fc, #eaf3f6);
+  --hero-fill: linear-gradient(135deg, #eee6fb 0, #f3eefc 54%, #e7edf8 100%);
   --hero-border: #d6cce9;
   --card-shadow: 0 5px 18px rgba(36, 48, 72, 0.045);
 }
@@ -4133,29 +4133,20 @@ html[data-theme] #library-list .song-row {
 #activity-log-panel > .search-field { margin-bottom: 12px; max-width: 680px; }
 .activity-log-list { display: grid; grid-template-columns: minmax(0, 1fr); grid-gap: 8px; align-items: start; margin-top: 12px; }
 .activity-log-row { border: 1px solid var(--card-border); background: var(--surface); border-radius: 13px; min-width: 0; }
-.activity-row-summary { display: flex; align-items: flex-start; min-height: 72px; padding: 11px 12px; border-radius: 12px; cursor: pointer; list-style: none; }
-.activity-row-summary::-webkit-details-marker { display: none; }
-.activity-summary-text { display: block; flex: 1 1 0; min-width: 0; }
-.activity-summary-chevron { width: 18px; height: 18px; flex: 0 0 18px; margin: 4px 10px 0 0; color: var(--muted); transform: rotate(-90deg); }
-.activity-log-row[open] .activity-summary-chevron { transform: rotate(90deg); }
-.activity-summary-context { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; line-height: 1.5; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.activity-log-row[open] .activity-summary-context { overflow: visible; white-space: normal; overflow-wrap: break-word; }
+.activity-row-summary { padding: 9px 10px 8px; min-width: 0; }
+.activity-summary-text { min-width: 0; }
+.activity-summary-context { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.activity-log-row:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
 .activity-log-row-heading { display: flex; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 .activity-log-row-heading time { font-size: 13px; line-height: 1.5; color: var(--muted); margin-left: 8px; }
 .activity-status { padding: 1px 6px; margin-left: 8px; background: var(--accent-soft); color: var(--purple); font-size: 13px; line-height: 1.6; border-radius: 6px; font-weight: 500; }
 .activity-status.resolved { background: var(--mint-soft); color: var(--teal); }
-.activity-song-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; font-weight: 600; line-height: 1.45; margin: 0; overflow-wrap: break-word; }
-.activity-log-row[open] .activity-song-title { display: block; overflow: visible; }
-.activity-details-label { display: block; margin-top: 4px; color: var(--purple); font-size: 13px; line-height: 1.5; }
-.activity-details-close,
-.activity-log-row[open] .activity-details-open { display: none; }
-.activity-log-row[open] .activity-details-close { display: inline; }
-.activity-row-content { padding: 12px; border-top: 1px solid var(--card-border); }
-.activity-detail-status { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.5; }
-.activity-reason { font-size: 14px; line-height: 1.65; margin: 10px 0 4px; color: var(--text); overflow-wrap: break-word; }
-.activity-origin { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0; }
-.activity-filter-word { display: inline-block; max-width: 100%; margin: 12px 0 0; padding: 6px 10px; border-radius: 9px; background: var(--accent-soft); color: var(--text); font-size: 14px; line-height: 1.6; overflow-wrap: break-word; }
-.activity-row-actions { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--card-border); }
+.activity-song-title { display: block; font-size: 16px; font-weight: 600; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+.activity-row-content { padding: 0 10px 9px; }
+.activity-row-content:empty { display: none; }
+.activity-reason { font-size: 14px; line-height: 1.5; margin: 3px 0 4px; color: var(--text); overflow-wrap: break-word; }
+.activity-filter-word { display: inline-block; max-width: 100%; margin: 4px 0 0; padding: 6px 10px; border-radius: 9px; background: var(--accent-soft); color: var(--text); font-size: 14px; line-height: 1.6; overflow-wrap: break-word; }
+.activity-row-actions { margin-top: 7px; }
 .activity-row-actions > button { min-height: 44px; width: 100%; font-size: 15px; }
 .activity-row-actions > .field-help { margin-bottom: 0; font-size: 14px; }
 .duplicate-comparison { display: grid; grid-template-columns: minmax(0, 1fr); grid-gap: 12px; }
@@ -4168,9 +4159,15 @@ html[data-theme] #library-list .song-row {
 .comparison-path { font-size: 14px; line-height: 1.6; margin: 5px 0 0; color: var(--muted); word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; }
 .comparison-path { border-top: 1px solid var(--card-border); padding-top: 7px; margin-top: 8px; }
 .comparison-path bdi { direction: ltr; unicode-bidi: isolate; }
-.journal-comparison .duplicate-comparison-card { padding: 11px 12px; }
-.journal-comparison .duplicate-comparison-card h3 { font-size: 16px; }
-.journal-comparison .comparison-label { margin-bottom: 6px; }
+.activity-summary-extra { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+/* Two comparison rows: the original summary and the matching file. No repeated song card. */
+.journal-comparison { min-width: 0; }
+.journal-comparison .duplicate-comparison-card { padding: 7px 9px; border-radius: 8px; border: 0; }
+.journal-comparison .duplicate-comparison-card h3 { font-size: 16px; margin-bottom: 2px; }
+.journal-comparison .comparison-label { margin-bottom: 4px; }
+.journal-comparison .comparison-artist { margin-bottom: 2px; }
+.journal-comparison .comparison-detail { margin-top: 3px; }
+.journal-comparison .comparison-path { border-top: 0; padding-top: 0; margin-top: 3px; }
 
 /* A native-issued review token is the sole reason this modal opens. */
 .duplicate-review-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 10, 18, 0.68); overflow: auto; }
@@ -4213,3 +4210,150 @@ html[data-theme="light"] .duplicate-review-overlay { background: rgba(20, 31, 48
 #excluded-word-error { color: var(--danger); }
 #excluded-word-count { margin-bottom: 0; font-size: 14px; }
 .word-filter-note { color: var(--purple); }
+
+/* The two wordmark inks follow the violet note and turquoise arrow in the launcher artwork. */
+.brand-word .brand-hebrew, .footer-wordmark .brand-hebrew, .brand-inline .brand-hebrew { color: #25e6c4; }
+.brand-word .brand-latin, .footer-wordmark .brand-latin, .brand-inline .brand-latin { color: #bc74ff; }
+html[data-theme="light"] { --wordmark-teal: #007963; --wordmark-violet: #7e33b8; }
+html[data-theme="light"] .brand-hebrew { color: var(--wordmark-teal); }
+html[data-theme="light"] .brand-latin { color: var(--wordmark-violet); }
+.brand-word .brand-hebrew { font-size: 25px; line-height: 1; }
+.brand-word .brand-latin { font-size: 37px; line-height: .94; margin-top: -2px; }
+.footer-wordmark .brand-hebrew { font-size: 23px; }
+.footer-wordmark .brand-latin { font-size: 34px; }
+.brand-inline .brand-hebrew { font-size: 1.12em; }
+.brand-inline .brand-latin { font-size: 1.5em; }
+#date-mode { flex-wrap: wrap; }
+#date-mode button { flex: 1 1 auto; }
+#monthly-usage-caption { overflow-wrap: anywhere; }
+
+.desktop-player-button { margin-bottom: 12px; }
+
+/* Unified quota controls and balanced wide layout */
+.quota-limits {display:grid; gap:12px; margin-top:14px; min-width:0;}
+.quota-limit-panel {min-width:0; padding:14px; border-radius:14px; border:1px solid var(--card-border); background:var(--surface-raised);}
+.quota-limit-panel[hidden], .monthly-usage[hidden] {display:none!important;}
+.quota-limit-panel h3 {font-size:17px; margin:0 0 5px; font-weight:700;}
+.quota-limit-panel > .field-help {margin-top:0;}
+.quota-limit-panel .field {margin-top:12px;}
+.quota-limit-panel .quota-options {margin-top:10px; grid-template-columns:repeat(2,minmax(0,1fr));}
+.quota-limit-panel .quota-options button {min-width:0; padding-inline:6px; white-space:nowrap;}
+.quota-renewal-field input {max-width:100%; width:100%;}
+.quota-combined-help {border-inline-start:3px solid var(--purple); padding:8px 10px; margin-top:12px;}
+.monthly-usage {margin-top:13px; padding-top:12px; border-top:1px solid var(--card-border);}
+.monthly-usage-heading {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; font-size:12px; margin-bottom:7px;}
+.monthly-usage-heading strong {font-size:13px;}
+#monthly-quota-fill {height:100%; width:0; background:var(--purple); border-radius:inherit; transition:width .2s;}
+.source-priority-card > summary.source-priority-trigger {display:flex; align-items:center; gap:12px; padding:14px 16px; min-height:58px; border:1px solid var(--purple); border-radius:12px; background:var(--accent-soft); font-size:17px; font-weight:700; cursor:pointer; list-style:none;}
+.source-priority-trigger::-webkit-details-marker {display:none;}
+.source-priority-trigger span {flex:1; min-width:0;}
+.source-priority-trigger svg {width:22px; height:22px; flex-shrink:0;}
+.source-priority-card[open] > summary .source-priority-chevron {transform:rotate(90deg);}
+.source-priority-trigger:focus-visible {outline:2px solid var(--purple); outline-offset:2px;}
+.calendar-range-toolbar .calendar-mode {width:100%; max-width:none;}
+@media (min-width:760px) {
+ .responsive-columns,.home-layout,.library-overview,.selection-search-layout {grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start;}
+ .responsive-columns > *, .selection-search-layout > *, .library-overview > * {min-width:0; width:100%; box-sizing:border-box;}
+ .settings-layout > .settings-column > .section-kicker:first-child {margin-top:0;}
+ .settings-layout > .settings-column > .settings-card,.sources-layout .source-card {width:100%; box-sizing:border-box;}
+ .settings-layout .date-range-fields.calendar-range-grid {grid-template-columns:minmax(0,1fr); gap:12px;}
+ .library-overview {align-items:stretch;}
+ .source-priority-layout {align-items:start;}
+ .source-priority-layout > .field {margin-top:0;}
+}
+@media (min-width:1100px) { .responsive-columns,.home-layout,.library-overview,.selection-search-layout {grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px;} }
+
+/* Compact, joined RTL branding and independent settings pages. */
+.brand-word,.footer-wordmark,.brand-inline{display:inline-flex!important;align-items:baseline!important;flex-flow:row nowrap!important;gap:0!important;white-space:nowrap!important;direction:rtl;}
+.brand-word .brand-hebrew,.footer-wordmark .brand-hebrew,.brand-inline .brand-hebrew{font-family:Varela Round,Arial,sans-serif;font-weight:700;letter-spacing:-.055em;font-style:italic;transform:skewX(-5deg);}
+.brand-word .brand-hebrew{font-size:clamp(18px,5.1vw,26px)} .brand-word .brand-latin{font-size:clamp(25px,6.5vw,35px);margin:0!important;letter-spacing:-.04em}
+.brand-word .brand-hebrew,.footer-wordmark>*{margin:0!important}
+#save-settings,#save-sources,.settings-subpage[hidden],#settings-menu[hidden],#settings-back[hidden]{display:none!important}
+.settings-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:12px 0 18px}
+.settings-menu-item{display:flex;align-items:center;gap:12px;text-align:right;min-height:78px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--text);padding:14px;width:100%;box-sizing:border-box}
+.settings-menu-item>span:nth-child(2){flex:1;min-width:0}.settings-menu-item strong,.settings-menu-item small{display:block}.settings-menu-item small{font-size:12px;opacity:.7;margin-top:4px}.settings-menu-item .end-icon{width:18px;height:18px}
+.settings-subpage{max-width:700px;margin-inline:auto;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)} .settings-subpage .settings-card{margin:0;width:100%;box-sizing:border-box}
+.weekday-picker{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:7px 0}.weekday-picker button{min-height:42px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font-weight:700}.weekday-picker button.selected{background:#5b44b8;color:white;border-color:#5b44b8}
+.pending-volume{display:block;white-space:normal}.song-size{white-space:nowrap}.preview-action{flex-shrink:0;margin-inline:2px!important}.search-row .song-action{width:36px;min-width:36px;height:36px}
+
+/* 1.0.15 — Hebrew handwriting and matching wide panels. */
+@font-face {
+  font-family: "Gveret Levin";
+  src: url("fonts/GveretLevin-Regular.ttf") format("truetype");
+  font-style: normal; font-weight: 400; font-display: swap;
+}
+.brand-word .brand-hebrew,.footer-wordmark .brand-hebrew,.brand-inline .brand-hebrew {
+  font-family: "Gveret Levin","Varela Round",Arial,sans-serif;
+  font-weight: 400; font-style: normal; letter-spacing: -.03em; transform: none; line-height: 1.08;
+}
+.brand-word .brand-hebrew { font-size: clamp(25px,7.2vw,37px); }
+.footer-wordmark .brand-hebrew { font-size: 32px; }
+.brand-inline .brand-hebrew { font-size: 1.45em; }
+.brand-word .brand-latin { font-size: clamp(25px,7.2vw,37px); }
+.stat-grid { align-items: stretch; }
+.usage-card { display: flex; flex-direction: column; min-width: 0; padding: 12px; gap: 0; }
+.usage-card .stat-heading { min-height: 24px; margin-bottom: 8px; }
+.usage-card .stat-metric { min-height: 57px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 5px 0; }
+.usage-card .stat-metric + .stat-metric, .usage-card .quota-warning + .stat-metric { border-top: 1px solid var(--card-border); }
+.usage-card .stat-metric > span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.usage-card .stat-value { margin: 0; min-height: 29px; font-size: clamp(19px,5vw,27px); line-height: 1.2; justify-content: flex-start; gap: 3px; }
+.usage-card .stat-value[dir="ltr"] { justify-content: flex-end; }
+.usage-card .stat-value > span + span { font-size: 12px; }
+.usage-card .quota-warning { padding: 3px 0 7px; min-width: 0; }
+.usage-card .quota-warning p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.usage-card .quota-track { height: 4px; margin: 0; }
+html[data-theme] #catalog-list .song-row { padding: 7px 10px; gap: 8px; min-height: 56px; border-radius: 11px; }
+#catalog-list .song-art { width: 30px; height: 30px; border-radius: 8px; }
+#catalog-list .song-art svg { width: 17px; height: 17px; }
+#catalog-list .song-title { font-size: 15px; line-height: 1.35; }
+#catalog-list .song-subtitle { margin-top: 1px; font-size: 13px; line-height: 1.35; }
+#catalog-list .song-detail-row { display:flex; align-items:center; gap:4px 8px; flex-wrap:wrap; }
+#catalog-list .song-source,#catalog-list .song-meta { padding:0; margin:1px 0 0; background:transparent; border:0; font-size:12px; line-height:1.4; }
+#catalog-list .song-meta svg { width:12px; height:12px; }
+#catalog-list { gap:5px; }
+.list-scroll { min-width: 0; }
+.list-scroll > .load-more { width:100%; margin-top:10px; }
+.music-search-results { display:flex; flex-direction:column; min-width:0; }
+.settings-menu-item { border-color:var(--card-border); background:var(--surface); }
+.settings-back-button { display:flex; gap:10px; align-items:center; justify-content:flex-start; color:var(--purple); background:var(--accent-soft); border:1px solid var(--card-border); width:fit-content; min-height:48px; margin-bottom:18px; padding:10px 18px; font-weight:700; }
+.settings-back-button svg { transform:rotate(180deg); width:20px; height:20px; }
+.settings-subpage { max-width:none; width:100%; margin:0; }
+.settings-subpage > .section-kicker { grid-column:1/-1; margin:0 0 4px; }
+.source-download-preferences { border-top:1px solid var(--card-border); padding-top:16px; min-width:0; margin-top:14px; }
+.source-download-preferences .field { margin-top:15px; }
+.activity-log-list { align-items:stretch; grid-auto-rows:1fr; }
+.activity-log-row { display:flex; flex-direction:column; height:100%; min-width:0; }
+.activity-row-content { display:flex; flex-direction:column; flex:1; }
+.activity-row-actions { margin-top:auto; padding-top:8px; }
+.activity-song-title,.activity-summary-context,.activity-summary-extra,
+.journal-comparison .duplicate-comparison-card h3,.journal-comparison .comparison-artist,
+.journal-comparison .comparison-detail,.journal-comparison .comparison-path { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; max-width:100%; }
+.activity-summary-text { width:100%; }
+.journal-song-details { border:0; padding:0; background:transparent; color:inherit; font:inherit; font-weight:700; text-align:start; cursor:pointer; }
+#journal-detail-dialog { max-height:80vh; overflow:auto; overflow-wrap:anywhere; }
+#journal-detail-text { white-space:pre-line; }
+#journal-detail-dialog form { margin-top:16px; }
+.activity-row-content .journal-comparison { min-width:0; }
+.activity-reason { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+@media(min-width:760px) {
+  .app-shell { max-width:1600px; }
+  .home-layout { align-items:start; }
+  .home-catalog { display:flex; flex-direction:column; min-width:0; max-height:max(270px,calc(100vh - 184px - var(--nav-height))); }
+  .home-catalog > :not(.catalog-scroll) { flex:none; }
+  .catalog-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 0 2px 5px; }
+  .selection-search-layout { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; height:max(210px,calc(100vh - 215px - var(--nav-height))); }
+  .selection-search-layout > .settings-card { margin:0; min-height:0; height:100%; box-sizing:border-box; }
+  .music-search-card { overflow-y:auto; scrollbar-width:thin; }
+  .music-search-results { overflow:hidden; }
+  .search-results-scroll .catalog-selection-tools.has-selection { position:static; }
+  .search-results-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 0 2px 5px; }
+  .settings-subpage { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start; }
+  .settings-subpage > .settings-card:only-of-type,
+  .settings-subpage > .appearance-section:only-child { grid-column:1/-1; }
+  .settings-subpage > .settings-card { min-width:0; }
+  .source-download-preferences { margin-top:0; }
+}
+@media(max-width:759px) {
+  .music-search-results { margin-top:18px; }
+  .brand-word .brand-hebrew,.brand-word .brand-latin { font-size:clamp(24px,7.4vw,34px); }
+}
