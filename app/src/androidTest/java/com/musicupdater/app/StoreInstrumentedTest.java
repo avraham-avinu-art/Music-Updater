@@ -388,10 +388,7 @@ public final class StoreInstrumentedTest {
         store.status(cached.id, "error", "Fixture error");
         store.invalidateDriveCatalog();
         assertTrue(store.selectedDownloadBlockedReason(cached.id, settings).contains("קטלוג הפעיל"));
-        JSONObject historical = store.songList(true, settings).getJSONObject(0);
-        assertTrue(historical.getString("downloadBlockedReason").contains("קטלוג הפעיל"));
-        assertFalse(historical.has("url"));
-        assertFalse(historical.has("resourceKey"));
+        assertEquals("A failed candidate has no saved file to show", 0, store.songList(true, settings).length());
 
         store.merge(Collections.singletonList(cached));
         store.status(cached.id, "downloading", "");
@@ -399,6 +396,10 @@ public final class StoreInstrumentedTest {
         store.recoverInterrupted();
         assertEquals("", store.selectedDownloadBlockedReason(cached.id, settings));
         store.complete(cached, "content://test/saved-reason", false);
+        JSONObject historical = store.songList(true, settings).getJSONObject(0);
+        assertTrue(historical.getString("downloadBlockedReason").contains("כשמור"));
+        assertFalse(historical.has("url"));
+        assertFalse(historical.has("resourceKey"));
         assertTrue(store.selectedDownloadBlockedReason(cached.id, settings).contains("כשמור"));
         assertTrue(store.selectedDownloadBlockedReason("missing-row", settings).contains("לא נמצא"));
     }

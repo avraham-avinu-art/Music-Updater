@@ -47,6 +47,8 @@ android {
             matchingFallbacks = ['debug']
         }
         release {
+            // Preserve the approved raster exports, including RGB values under transparent pixels.
+            crunchPngs false
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

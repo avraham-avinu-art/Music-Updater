@@ -4339,6 +4339,7 @@ html[data-theme] #catalog-list .song-row { padding: 7px 10px; gap: 8px; min-heig
   .app-shell { max-width:1600px; }
   .home-layout { align-items:start; }
   .home-catalog { display:flex; flex-direction:column; min-width:0; max-height:max(270px,calc(100vh - 184px - var(--nav-height))); }
+  .home-catalog > :not(.catalog-scroll) { flex:none; }
   .catalog-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 0 2px 5px; }
   .selection-search-layout { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; height:max(210px,calc(100vh - 215px - var(--nav-height))); }
   .selection-search-layout > .settings-card { margin:0; min-height:0; height:100%; box-sizing:border-box; }

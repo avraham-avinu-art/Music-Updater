@@ -75,6 +75,12 @@ def exercise(browser, width, height):
     assert page.locator(".brand-word").first.evaluate("e => e.children[0].offsetLeft >= e.children[1].offsetLeft")
     capture(page, "home", width)
     if wide:
+        assert page.locator("#catalog-filters").evaluate("""e => {
+            const r=e.getBoundingClientRect();
+            return Array.from(e.querySelectorAll('button')).every(b => {
+                const c=b.getBoundingClientRect(); return c.height>=32 && c.top>=r.top-1 && c.bottom<=r.bottom+1;
+            });
+        }"""), "Catalog filter buttons must remain fully visible above the scrollable list"
         check_scroll(page, ".catalog-scroll", "#catalog-more")
         assert page.locator("#catalog-list article").count() == 80
     cards = page.locator(".stat-grid > *")
