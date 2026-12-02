@@ -1,0 +1,66 @@
+name: Measure public News Music audio transfer
+on:
+  push:
+    branches: [audit/news-transfer-speed]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Measure three independent public audio transfers
+        run: |
+          mkdir -p evidence
+          python3 - <<'PY'
+          import datetime, html, json, re, statistics, subprocess, urllib.parse, urllib.request
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.urls = []
+              def handle_starttag(self, tag, attrs):
+                  if tag not in ("a", "audio", "source"): return
+                  a = dict(attrs)
+                  u = a.get("href") or a.get("src") or ""
+                  p = urllib.parse.urlsplit(u)
+                  if p.scheme == "https" and p.hostname == "archive.org" and p.path.lower().endswith((".mp3",".m4a",".wav",".ogg")) and u not in self.urls:
+                      self.urls.append(u)
+          urls = Links()
+          page = "https://newsmusic.blogspot.com/2026/12/"
+          request = urllib.request.Request(page, headers={"User-Agent":"Music-Updater transfer measurement"})
+          with urllib.request.urlopen(request, timeout=30) as response:
+              urls.feed(response.read(4000000).decode("utf-8", "replace"))
+          if len(urls.urls) < 3: raise RuntimeError("Fewer than three public direct audio links")
+          # Spread the sample across distinct public links; do not retain or publish audio bytes.
+          candidates = [urls.urls[i] for i in (0,len(urls.urls)//2,len(urls.urls)-1)]
+          samples = []
+          for i, url in enumerate(candidates,1):
+              fmt = '%{http_code} %{size_download} %{time_connect} %{time_starttransfer} %{time_total} %{speed_download} %{num_redirects}'
+              t = datetime.datetime.now(datetime.timezone.utc).isoformat()
+              proc = subprocess.run(["curl","--location","--silent","--show-error","--fail","--max-time","75","--max-filesize","33554432","--proto","=https","--proto-redir","=https","--output","/dev/null","--write-out",fmt,url],capture_output=True,text=True)
+              fields = proc.stdout.strip().split()
+              result = {"sample":i,"observedAt":t,"curlExit":proc.returncode,"host":"archive.org"}
+              if len(fields) == 7:
+                  code, size, connect, first, total, speed, redirects = fields
+                  result.update(http=int(code), bytes=int(size), connectSeconds=float(connect), firstByteSeconds=float(first), elapsedSeconds=float(total), bytesPerSecond=float(speed), redirects=int(redirects))
+                  result["success"] = proc.returncode==0 and int(code)==200 and int(size)>0
+              else:
+                  result["success"] = False
+              if not result["success"]: result["error"] = proc.stderr[:500]
+              samples.append(result); print(json.dumps(result),flush=True)
+          ok = [s for s in samples if s.get("success")]
+          report = {"source":page,"method":"Three complete direct HTTPS GETs to public audio files, no media retained, no retries; timing includes redirects and connection setup","samples":samples,"successCount":len(ok)}
+          if ok:
+              report.update(medianBytesPerSecond=statistics.median(s["bytesPerSecond"] for s in ok),weightedBytesPerSecond=sum(s["bytes"] for s in ok)/sum(s["elapsedSeconds"] for s in ok))
+          Path("evidence/news-transfer-speed.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          if len(ok) != 3: raise SystemExit("Not all public transfers completed; do not claim a full three-file measurement")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: News-Music-Transfer-Speed
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
