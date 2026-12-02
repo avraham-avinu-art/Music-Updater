@@ -2745,7 +2745,7 @@
   document.querySelectorAll(".brand-banner").forEach(banner => {
     const parent = banner.parentNode;
     const ready = () => parent.classList.toggle("brand-art-ready",
-      banner.naturalWidth === 420 && banner.naturalHeight === 141);
+      banner.naturalWidth === 438 && banner.naturalHeight === 141);
     banner.addEventListener("load", ready);
     banner.addEventListener("error", () => parent.classList.remove("brand-art-ready"));
     if (banner.complete) ready();

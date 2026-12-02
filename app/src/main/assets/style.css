@@ -4573,3 +4573,17 @@ html[data-theme] #activity-log-list .activity-row-actions {padding-top:var(--jou
 .reference-status strong {font-size:var(--fs-metric);color:var(--teal);}
 .reference-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.625rem;}
 .reference-actions #reference-reset {grid-column:1/-1;}
+
+/* Identical wordmark scale and a continuous brand background on narrow displays. */
+:root{--brand-art-width:16.25rem}
+.topbar .brand,.app-footer{gap:1rem}
+.topbar .brand.brand-art-ready{flex:0 1 auto;width:calc(var(--brand-art-width) + 1.25rem);max-width:100%;padding:.625rem;background:linear-gradient(135deg,#11035b,#050422);border-radius:1rem}
+.topbar .brand.brand-art-ready > .brand-banner,.app-footer.brand-art-ready > .brand-banner{display:block;width:var(--brand-art-width);height:auto;max-width:100%;flex-shrink:0}
+.app-footer.brand-art-ready{background:linear-gradient(135deg,#11035b,#050422);color:#d9d6f1;border-radius:1rem;padding:.625rem;width:fit-content;max-width:100%;margin-inline:auto;flex-direction:column}
+@media(max-width:540px){
+  #screen-home .topbar{flex-direction:column;align-items:stretch}
+  #screen-home .topbar .brand,.app-footer{width:100%;box-sizing:border-box;justify-content:center}
+  #screen-home .topbar .brand.brand-art-ready,.app-footer.brand-art-ready{width:100%;max-width:100%;padding:.625rem}
+  #screen-home .topbar .brand.brand-art-ready>.brand-banner,.app-footer.brand-art-ready>.brand-banner{width:100%;max-width:100%}
+  #screen-home .topbar .status-pill{align-self:flex-end}
+}

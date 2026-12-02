@@ -21,7 +21,7 @@ SONGS = [dict(id=f"layout-{n}", title=f"שיר לבדיקה {n}", artist="אמן
 
 def serve(route, generated):
     name = urlparse(route.request.url).path.lstrip("/") or "index.html"
-    root = generated if name in ("index.html", "texts.js") else ASSETS
+    root = generated if name in ("index.html", "texts.js", "brand-wordmark-spaced.webp") else ASSETS
     path = (root / name).resolve()
     if not path.is_relative_to(root) or not path.is_file():
         route.fulfill(status=404)
@@ -68,7 +68,7 @@ def check_panels(page):
 def verify_wordmark(page, selector):
     image = page.locator(selector)
     image.wait_for(state="visible")
-    assert image.evaluate("""e => e.complete && e.naturalWidth === 420 &&
+    assert image.evaluate("""e => e.complete && e.naturalWidth === 438 &&
         e.naturalHeight === 141 && new URL(e.src).origin === location.origin""")
     assert image.evaluate("""e => {
         const r=e.getBoundingClientRect();

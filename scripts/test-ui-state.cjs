@@ -627,11 +627,11 @@ test("approved local wordmark is used twice and fails closed to original brandin
     const image = app.element(id);
     const parent = image.parentNode;
     assert.equal(parent.classList.contains("brand-art-ready"), false);
-    image.naturalWidth = 420; image.naturalHeight = 141; image.dispatch("load");
+    image.naturalWidth = 438; image.naturalHeight = 141; image.dispatch("load");
     assert.equal(parent.classList.contains("brand-art-ready"), true);
     image.naturalWidth = 1; image.naturalHeight = 1; image.dispatch("load");
     assert.equal(parent.classList.contains("brand-art-ready"), false);
-    image.naturalWidth = 420; image.naturalHeight = 141; image.dispatch("load");
+    image.naturalWidth = 438; image.naturalHeight = 141; image.dispatch("load");
     image.dispatch("error");
     assert.equal(parent.classList.contains("brand-art-ready"), false);
   }
@@ -1142,7 +1142,7 @@ test("the exact Search screen contains the only selection list, resets navigatio
   assert.doesNotMatch(home, /data-filter="downloaded"/);
   const library = html.slice(html.indexOf('id="screen-library"'), html.indexOf('id="screen-journal"'));
   assert.doesNotMatch(library, /catalog-list|data-filter=|library-pending|data-song-mode|music-search-form/);
-  assert.match(library, /id="library-total"[\s\S]*id="library-search"[\s\S]*הורדות אחרונות[\s\S]*id="library-index"[\s\S]*id="library-reset"[\s\S]*id="library-list"/);
+  assert.match(library, /id="library-total"[\s\S]*id="library-search"[\s\S]*הורדות אחרונות[\s\S]*id="library-reset"[\s\S]*id="library-list"[\s\S]*id="library-index"/);
   app.scroll(400); app.navigate("search");
   assert.equal(app.element("screen-search").hidden, false); assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
   app.scroll(300); app.songMode("dates");
@@ -1590,7 +1590,7 @@ test("download-history comparisons show their original date without asserting a 
   assert.match(app.element("duplicate-review-comparison").innerHTML, /הקובץ שנמצא בבדיקה/);
   assert.match(app.element("duplicate-review-comparison").innerHTML, /\/Music\/existing\.mp3/);
   assert.doesNotMatch(app.element("duplicate-review-comparison").innerHTML, /מועד ההורדה הקודמת/);
-  assert.match(html, /איפוס הרשימה לא מוחק קבצים או את היסטוריית ההורדות המשמשת למניעת כפילויות/);
+  assert.match(html, /איפוס הרשימה אינו מוחק את הקבצים או את זיכרון ההורדות/);
   assert.match(html, /הבדיקה כוללת גם שירים שהורדו בהצלחה בעבר/);
 });
 

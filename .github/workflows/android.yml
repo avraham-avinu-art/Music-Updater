@@ -36,6 +36,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install image generation dependency
+        run: |
+          python3 -m venv "$RUNNER_TEMP/brand-build"
+          "$RUNNER_TEMP/brand-build/bin/pip" install Pillow==11.3.0
+          echo "$RUNNER_TEMP/brand-build/bin" >> "$GITHUB_PATH"
       - name: Verify UI state and settings contracts
         run: node --test scripts/test-ui-state.cjs
       - name: Verify release identity and upgrade guards
