@@ -25,17 +25,17 @@ public final class TitleFilter {
     private TitleFilter() { }
     public static List<String> parse(JSONArray array) {
         if (array == null || array.length() > MAX_WORDS)
-            throw new IllegalArgumentException("אפשר להוסיף עד 100 מילים או ביטויים לסינון");
+            throw new UserMessage.Input(AppText.title_filter_illegal_argument_exception);
         List<String> words = new ArrayList<>(); Set<String> normalized = new HashSet<>();
         for (int i = 0; i < array.length(); i++) {
             Object value = array.opt(i);
-            if (!(value instanceof String)) throw new IllegalArgumentException("צריך להזין מילים לסינון כטקסט");
+            if (!(value instanceof String)) throw new UserMessage.Input(AppText.title_filter_illegal_argument_exception_2);
             String word = ((String)value).trim();
             if (word.isEmpty() || word.length() > MAX_WORD_CHARS || word.matches("(?s).*[\\p{Cc}\\p{Cf}].*"))
-                throw new IllegalArgumentException("כל מילה או ביטוי לסינון יכולים להכיל עד 64 תווים");
+                throw new UserMessage.Input(AppText.title_filter_illegal_argument_exception_3);
             String key = normalize(word);
-            if (key.isEmpty()) throw new IllegalArgumentException("צריך להזין מילה או ביטוי עם אותיות או מספרים");
-            if (!normalized.add(key)) throw new IllegalArgumentException("המילה הזאת כבר נמצאת ברשימת הסינון");
+            if (key.isEmpty()) throw new UserMessage.Input(AppText.title_filter_illegal_argument_exception_4);
+            if (!normalized.add(key)) throw new UserMessage.Input(AppText.title_filter_illegal_argument_exception_5);
             words.add(word);
         }
         return Collections.unmodifiableList(words);

@@ -20,7 +20,7 @@ public final class AudioContent {
                 MediaFormat format = extractor.getTrackFormat(i);
                 String mime = format.getString(MediaFormat.KEY_MIME);
                 if (mime != null && mime.startsWith("video/"))
-                    throw new DownloadFailurePolicy.TechnicalException("media_type", "המקור שלח קובץ וידאו. האפליקציה שומרת קובצי שמע בלבד");
+                    throw new UserMessage.Technical("media_type", AppText.audio_content_validate);
                 if (mime != null && mime.startsWith("audio/")) audio.add(i);
             }
             for (int track : audio) {
@@ -28,10 +28,10 @@ public final class AudioContent {
                 if (extractor.readSampleData(ByteBuffer.allocate(256 * 1024), 0) > 0) return;
                 extractor.unselectTrack(track);
             }
-            throw new DownloadFailurePolicy.TechnicalException("audio_content", "הקובץ שהתקבל לא מכיל שמע שאפשר לנגן");
+            throw new UserMessage.Technical("audio_content", AppText.audio_content_validate_2);
         } catch (DownloadFailurePolicy.TechnicalException expected) { throw expected; }
         catch (IOException | RuntimeException invalidMedia) {
-            throw new DownloadFailurePolicy.TechnicalException("audio_content", "הקובץ שהתקבל אינו קובץ שמע תקין שאפשר לקרוא", invalidMedia);
+            throw new UserMessage.Technical("audio_content", AppText.audio_content_validate_3, invalidMedia);
         } finally { extractor.release(); }
     }
 }

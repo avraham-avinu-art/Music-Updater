@@ -35,7 +35,7 @@ public final class SharedMusicProvider extends ContentProvider {
 
     static synchronized Uri uriForFile(Context context, File file) throws IOException {
         File checked = SharedMusicDirectory.requireFile(context, Uri.fromFile(file), false);
-        if (!checked.isFile() || !checked.canRead()) throw new IOException("הקובץ אינו זמין כרגע");
+        if (!checked.isFile() || !checked.canRead()) throw new UserMessage.Io(AppText.shared_music_provider_uri_for_file);
         long now = System.currentTimeMillis(); String token = UUID.randomUUID().toString();
         JSONArray updated = new JSONArray();
         try {
@@ -45,9 +45,9 @@ public final class SharedMusicProvider extends ContentProvider {
                 JSONObject item = saved.optJSONObject(i);
                 if (item != null && validAge(item, now)) updated.put(item);
             }
-        } catch (org.json.JSONException impossible) { throw new IOException("לא הצלחנו להכין את הקובץ לפתיחה בנגן", impossible); }
+        } catch (org.json.JSONException impossible) { throw new UserMessage.Io(AppText.shared_music_provider_uri_for_file_2, impossible); }
         if (!context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(TOKENS_KEY, updated.toString()).commit())
-            throw new IOException("לא הצלחנו להכין את הקובץ לפתיחה בנגן");
+            throw new UserMessage.Io(AppText.shared_music_provider_uri_for_file_2);
         return new Uri.Builder().scheme("content").authority(context.getPackageName() + ".shared-music").appendPath("file").appendPath(token).build();
     }
 
@@ -63,10 +63,10 @@ public final class SharedMusicProvider extends ContentProvider {
         Context context = getContext();
         if (context == null || uri == null || !"content".equals(uri.getScheme())
                 || !(context.getPackageName() + ".shared-music").equals(uri.getAuthority()) || uri.getQuery() != null || uri.getFragment() != null)
-            throw new FileNotFoundException("כתובת הקובץ אינה תקינה");
+            throw new FileNotFoundException(AppText.shared_music_provider_file_not_found_exception);
         List<String> parts = uri.getPathSegments();
         if (parts.size() != 2 || !"file".equals(parts.get(0)) || !parts.get(1).matches("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"))
-            throw new FileNotFoundException("כתובת הקובץ אינה תקינה");
+            throw new FileNotFoundException(AppText.shared_music_provider_file_not_found_exception);
         JSONArray tokens = readTokens(context); long now = System.currentTimeMillis();
         for (int i = 0; i < tokens.length(); i++) {
             JSONObject token = tokens.optJSONObject(i);
@@ -74,14 +74,14 @@ public final class SharedMusicProvider extends ContentProvider {
             File file = SharedMusicDirectory.requireFile(context, Uri.fromFile(new File(token.optString("path"))), false);
             if (file.isFile() && file.canRead()) return file;
         }
-        throw new FileNotFoundException("הקישור לקובץ אינו זמין. פתחו אותו שוב מהאפליקציה");
+        throw new FileNotFoundException(AppText.shared_music_provider_file_not_found_exception_2);
     }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (!"r".equals(mode)) throw new FileNotFoundException("הקובץ זמין לקריאה בלבד");
+        if (!"r".equals(mode)) throw new FileNotFoundException(AppText.shared_music_provider_file_not_found_exception_3);
         try { return ParcelFileDescriptor.open(resolve(uri), ParcelFileDescriptor.MODE_READ_ONLY); }
         catch (IOException invalid) {
-            FileNotFoundException failure = new FileNotFoundException("לא ניתן לפתוח את הקובץ לקריאה");
+            FileNotFoundException failure = new FileNotFoundException(AppText.shared_music_provider_file_not_found_exception_4);
             failure.initCause(invalid); throw failure;
         }
     }
@@ -102,7 +102,7 @@ public final class SharedMusicProvider extends ContentProvider {
                 else if (OpenableColumns.SIZE.equals(column)) { columns.add(column); values.add(file.length()); }
             }
             MatrixCursor cursor = new MatrixCursor(columns.toArray(new String[0]), 1); cursor.addRow(values); return cursor;
-        } catch (IOException invalid) { throw new IllegalArgumentException("הקובץ אינו זמין", invalid); }
+        } catch (IOException invalid) { throw new UserMessage.Input(AppText.shared_music_provider_file_not_found_exception_5, invalid); }
     }
     @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException("Read-only music provider"); }
     @Override public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) { throw new UnsupportedOperationException("Read-only music provider"); }

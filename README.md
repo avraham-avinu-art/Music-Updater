@@ -327,7 +327,9 @@ Google אינה מספקת התחייבות למבנה עמוד התיקייה �
 
 ## בנייה ובדיקות
 
-דרישות: JDK 17, Android SDK 35 ו־Build Tools 35.0.0. Gradle Wrapper גרסה 8.11.1 כלול במאגר.
+לבחירת נוסחים באפליקציה עורכים את [strings.xml](app/src/main/res/values/strings.xml). אפשר לשנות את הטקסט שבין תגי `string` ולשמור על שמות המפתחות והמציינים `{0}`, `{1}` וכן הלאה. בבנייה הבאה אותם נוסחים ייכללו בממשק ובהודעות Android.
+
+נדרשים JDK 17, Python 3, Android SDK 35 ו־Build Tools 35.0.0. Gradle Wrapper גרסה 8.11.1 כלול במאגר.
 
 ```bash
 ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug

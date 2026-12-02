@@ -26,8 +26,14 @@ public final class NetClient {
 
     public static final class HttpFailure extends DownloadFailurePolicy.TechnicalException {
         public final int status;
-        public HttpFailure(int status) { this(status, "HTTP " + status); }
-        public HttpFailure(int status, String message) { super("http", message); this.status = status; }
+        final boolean displayMessage;
+        public HttpFailure(int status) { this(status, "HTTP " + status, false); }
+        public HttpFailure(int status, String message) { this(status, message, true); }
+        private HttpFailure(int status, String message, boolean displayMessage) {
+            super("http", message);
+            this.status = status;
+            this.displayMessage = displayMessage;
+        }
     }
 
     public static HttpURLConnection open(String address, Map<String, String> requestHeaders) throws IOException {
@@ -145,7 +151,7 @@ public final class NetClient {
             long expected = connection.getContentLengthLong();
             try (InputStream input = responseBody(connection);
                  TransferReader reader = new TransferReader(input, BUDGET.get(), expected,
-                         "המכסה שנבחרה נוצלה בזמן טעינת רשימת השירים");
+                         AppText.net_client_check_cancelled);
                  ByteArrayOutputStream output = new ByteArrayOutputStream(Math.min(maxBytes, 32_768))) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 int count;

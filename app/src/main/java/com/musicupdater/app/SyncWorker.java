@@ -23,7 +23,7 @@ public final class SyncWorker extends Worker {
         if (!settings.autoEnabled || !settings.automaticAllowed(java.time.LocalDateTime.now()))
             return Result.success();
         if (App.running || ManualUpdateService.isRequested()) return Result.retry();
-        Notification notification = ManualUpdateService.progressNotification(context, "מתחיל עדכון אוטומטי", 0, null, NOTIFICATION_ID);
+        Notification notification = ManualUpdateService.progressNotification(context, AppText.sync_worker_sync_worker, 0, null, NOTIFICATION_ID);
         ForegroundInfo foreground = Build.VERSION.SDK_INT >= 29
                 ? new ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
                 : new ForegroundInfo(NOTIFICATION_ID, notification);
@@ -35,7 +35,7 @@ public final class SyncWorker extends Worker {
         } catch (ExecutionException | RuntimeException unavailable) {
             android.util.Log.w("MusicUpdater", "Automatic foreground work deferred", unavailable);
             if (!App.running && !ManualUpdateService.isRequested())
-                SyncSession.writeState(context, "waiting", "מערכת ההפעלה דחתה את העדכון האוטומטי. הבדיקה תתחדש בהמשך", 0, false, 0, 0);
+                SyncSession.writeState(context, "waiting", AppText.sync_worker_set_foreground_async, 0, false, 0, 0);
             return Result.retry();
         }
         NotificationManager manager = context.getSystemService(NotificationManager.class);

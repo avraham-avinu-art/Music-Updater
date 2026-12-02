@@ -37,19 +37,19 @@ final class FolderPicker {
 
     static DocumentFile persistAndValidate(Context context, Uri uri, int returnedFlags) throws IOException {
         if (uri == null || !"content".equals(uri.getScheme()) || !DocumentsContract.isTreeUri(uri))
-            throw new IOException("הבורר לא החזיר תיקייה שאפשר להשתמש בה");
+            throw new UserMessage.Io(AppText.folder_picker_ioexception);
         boolean alreadyGranted = hasPersistedReadWrite(context, uri);
         boolean newGrant = false;
         try {
             if (!alreadyGranted) {
-                if ((returnedFlags & READ_WRITE) != READ_WRITE) throw new IOException("לא התקבלה הרשאה לקרוא ולשמור בתיקייה");
+                if ((returnedFlags & READ_WRITE) != READ_WRITE) throw new UserMessage.Io(AppText.folder_picker_ioexception_2);
                 context.getContentResolver().takePersistableUriPermission(uri, READ_WRITE);
                 newGrant = true;
             }
-            if (!hasPersistedReadWrite(context, uri)) throw new IOException("הבורר לא שמר הרשאה לתיקייה להמשך השימוש");
+            if (!hasPersistedReadWrite(context, uri)) throw new UserMessage.Io(AppText.folder_picker_ioexception_3);
             DocumentFile tree = DocumentFile.fromTreeUri(context, uri);
             if (tree == null || !tree.exists() || !tree.isDirectory() || !tree.canRead() || !tree.canWrite())
-                throw new IOException("לא הצלחנו לקרוא ולשמור בתיקייה שבחרתם");
+                throw new UserMessage.Io(AppText.folder_picker_ioexception_4);
             checkWrite(context, tree);
             return tree;
         } catch (Exception error) {
@@ -58,7 +58,7 @@ final class FolderPicker {
                 catch (Exception ignored) { /* Never disturb an older working grant. */ }
             }
             if (error instanceof IOException) throw (IOException) error;
-            throw new IOException("לא הצלחנו לשמור הרשאה לתיקייה. אפשר לבחור תיקייה אחרת או להשתמש בתיקיית האפליקציה", error);
+            throw new UserMessage.Io(AppText.folder_picker_ioexception_5, error);
         }
     }
 
@@ -73,13 +73,13 @@ final class FolderPicker {
         DocumentFile probe = null;
         try {
             probe = tree.createFile("application/octet-stream", ".mu-access-" + UUID.randomUUID() + ".tmp");
-            if (probe == null) throw new IOException("לא הצלחנו לשמור קובץ בתיקייה שבחרתם");
+            if (probe == null) throw new UserMessage.Io(AppText.folder_picker_check_write);
             try (OutputStream out = context.getContentResolver().openOutputStream(probe.getUri(), "wt")) {
-                if (out == null) throw new IOException("לא הצלחנו לכתוב לתיקייה שבחרתם");
+                if (out == null) throw new UserMessage.Io(AppText.folder_picker_check_write_2);
                 out.write(1); out.flush();
             }
             try (InputStream in = context.getContentResolver().openInputStream(probe.getUri())) {
-                if (in == null || in.read() != 1) throw new IOException("לא הצלחנו לקרוא קובץ מהתיקייה שבחרתם");
+                if (in == null || in.read() != 1) throw new UserMessage.Io(AppText.folder_picker_check_write_3);
             }
         } finally {
             if (probe != null) {

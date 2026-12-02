@@ -172,6 +172,13 @@ public final class AppSettingsTest {
         assertTrue("An unrelated settings update must not reset the saved network policy", restored.wifiOnly);
     }
 
+    @Test public void previousDefaultSourceOrderPutsShmilAheadOfBotOnUpgrade() throws Exception {
+        JSONObject old = new JSONObject().put("sourceOrder",
+                new JSONArray(Arrays.asList("nigun", "news", "bot", "drive", "shmil")));
+        assertEquals(Arrays.asList("nigun", "news", "shmil", "bot", "drive"),
+                AppSettings.fromPersistedJson(old).sourceOrder);
+    }
+
     @Test public void sourceOrderAndNewArrivalPreferenceRoundTripWithoutResettingOtherSettings() throws Exception {
         AppSettings settings = new AppSettings();
         assertEquals(Arrays.asList("nigun", "news", "shmil", "bot", "drive"), settings.sourceOrder);

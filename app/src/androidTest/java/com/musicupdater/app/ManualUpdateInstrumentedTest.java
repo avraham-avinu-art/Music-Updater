@@ -171,7 +171,7 @@ public final class ManualUpdateInstrumentedTest {
         bridgeCommand(action, new JSONObject());
     }
     private void bridgeCommand(String action, JSONObject payload) throws Exception {
-        assertTrue(action.equals("sync") || action.equals("stop") || action.equals("saveSettings")
+        assertTrue(action.equals("sync") || action.equals("refresh") || action.equals("stop") || action.equals("saveSettings")
                 || action.equals("download") || action.equals("downloadSelected")
                 || action.equals("searchSongs") || action.equals("downloadSearchSelected")
                 || action.equals("resolveDuplicate") || action.equals("retryDuplicate")
@@ -250,6 +250,64 @@ public final class ManualUpdateInstrumentedTest {
     }
     @Test public void allSourceErrorsEndTheSessionWithoutFalseSuccessTime() throws Exception {
         manual(ManualUpdateProbe::allSourcesFailureIsTerminal);
+    }
+    @Test public void refreshSkipsExistingSongsAndImmediateUpdateReusesThePreparedCatalog() throws Exception {
+        manual(LocalDate.now().toString(), true, probe -> {
+            probe.server.releaseCatalog();
+            probe.server.releaseAudio();
+            AppSettings settings = AppSettings.load(context);
+            settings.duplicateMode = "smart";
+            settings.freshUpdatesPolicy = "newFirst";
+            settings.save(context);
+            List<File> owned = new ArrayList<>();
+            try {
+                seedMatchingRecording(probe, settings, false, System.currentTimeMillis(), owned);
+                long before = isolatedStore.downloadTodayBytes();
+                runCommand("refresh", new JSONObject());
+                assertEquals("done", terminal().getString("phase"));
+                assertEquals(1, probe.server.catalogRequests.get());
+                assertEquals(0, probe.server.audioRequests.get());
+                assertEquals(before, isolatedStore.downloadTodayBytes());
+                assertEquals("duplicate", isolatedStore.statusForSong(probe.server.songId));
+                assertEquals(probe.server.songId, onlyDuplicate(settings).snapshotSong().id);
+                Store.SongPage pending = isolatedStore.songPage(false, settings, "", "new");
+                assertEquals(1, pending.info.getInt("eligibleCount"));
+                assertEquals(probe.server.dateSongId, pending.rows.getJSONObject(0).getString("id"));
+
+                long preparedAt = Long.parseLong(isolatedStore.readState("preparedCatalogAt", "0"));
+                assertTrue(SyncSession.preparedCatalogIsFresh(isolatedStore, settings, preparedAt));
+                assertFalse(SyncSession.preparedCatalogIsFresh(isolatedStore, settings, preparedAt + 600_000L));
+                AppSettings changed = AppSettings.load(context);
+                changed.lookbackDays++;
+                assertFalse(SyncSession.preparedCatalogIsFresh(isolatedStore, changed, preparedAt));
+                int probes = probe.server.audioMetadataRequests.get();
+                assertTrue("The new track was sized without an audio transfer", probes > 0);
+                runCommand("sync", new JSONObject());
+                assertEquals("done", terminal().getString("phase"));
+                assertEquals("An immediate update must reuse the catalog", 1, probe.server.catalogRequests.get());
+                assertEquals("An immediate update must reuse the resolved size", probes, probe.server.audioMetadataRequests.get());
+                assertEquals(1, probe.server.audioRequests.get());
+                assertEquals("Only the pending track may reach the audio endpoint", 1, probe.server.dateAudioRequests.get());
+                assertEquals(probe.server.dateWave.length, probe.server.audioBytesWritten.get());
+                assertEquals(before + probe.server.dateWave.length, isolatedStore.downloadTodayBytes());
+                File delivered = output(probe.server.dateSongId);
+                owned.add(delivered);
+                assertEquals(probe.server.dateSha256, AudioHasher.hash(delivered, () -> false).fullSha256);
+                assertEquals(0, isolatedStore.songPage(false, settings, "", "new").rows.length());
+                assertEquals(2, isolatedStore.songPage(true, settings, "").rows.length());
+
+                probe.server.catalogStatus = 503;
+                runCommand("refresh", new JSONObject());
+                assertEquals("error", terminal().getString("phase"));
+                assertFalse(SyncSession.preparedCatalogIsFresh(isolatedStore, settings, System.currentTimeMillis()));
+                assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
+                return new JSONObject().put("status", "PASS").put("duplicateAudioRequests", 0)
+                        .put("catalogRequestsForRefreshAndUpdate", 1).put("newAudioRequests", 1)
+                        .put("newDownloadBytes", probe.server.dateWave.length).put("failedRefreshInvalidatesPreparation", true);
+            } finally {
+                for (File file : owned) if (file.exists()) assertTrue(file.delete());
+            }
+        });
     }
     @Test public void cancellingTransferCleansPartialAndAllowsNextManualUpdate() throws Exception {
         manual(probe -> {

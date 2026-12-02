@@ -51,7 +51,7 @@ public final class AudioMetadata {
         return safe.length() > 1024 ? safe.substring(0, 1024) : safe;
     }
     private static void check(BooleanSupplier cancelled) throws InterruptedException {
-        if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException("בדיקת הקובץ נעצרה");
+        if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException(AppText.audio_metadata_check);
     }
     private static Value extract(MediaMetadataRetriever reader, BooleanSupplier cancelled) throws InterruptedException {
         check(cancelled);

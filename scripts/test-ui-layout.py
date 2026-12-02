@@ -3,21 +3,27 @@
 import mimetypes
 import os
 import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 from urllib.parse import urlparse
+import xml.etree.ElementTree as ET
 
 from playwright.sync_api import sync_playwright
 
 ASSETS = Path(__file__).resolve().parents[1] / "app/src/main/assets"
+GENERATE_TEXT = ASSETS.parent / "text/generate.py"
+STRINGS = ASSETS.parent / "res/values/strings.xml"
 ORIGIN = "https://music-updater.local"
 SONGS = [dict(id=f"layout-{n}", title=f"שיר לבדיקה {n}", artist="אמן לבדיקה", source="nigun",
               status="new", selectionEligible=True) for n in range(95)]
 
 
-def serve(route):
+def serve(route, generated):
     name = urlparse(route.request.url).path.lstrip("/") or "index.html"
-    path = (ASSETS / name).resolve()
-    if not path.is_relative_to(ASSETS) or not path.is_file():
+    root = generated if name in ("index.html", "texts.js") else ASSETS
+    path = (root / name).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
         route.fulfill(status=404)
         return
     route.fulfill(body=path.read_bytes(), content_type=mimetypes.guess_type(name)[0] or "application/octet-stream")
@@ -59,17 +65,18 @@ def check_panels(page):
         assert abs(form[key] - results[key]) <= 1, (key, form, results)
 
 
-def exercise(browser, width, height):
+def exercise(browser, generated, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, locale="he-IL")
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
-    page.route(ORIGIN + "/**", serve)
+    page.route(ORIGIN + "/**", lambda request: serve(request, generated))
     page.goto(ORIGIN + "/index.html")
     page.evaluate("document.fonts.ready")
     page.evaluate("window.onNativeState", {"songs": SONGS, "catalogInfo": {
         "query": "", "filter": "new", "total": 95, "returned": 95, "matchingCount": 95, "eligibleCount": 95}})
     wide = width >= 760
     assert page.locator("#catalog-list article").count() == 40
+    assert page.locator(".home-catalog h2").text_content() == "שירים חדשים להורדה"
     assert page.evaluate("""() => ['Gveret Levin','Yellowtail'].every(name => Array.from(document.fonts)
         .some(f => f.family.replace(/["']/g,'') === name && f.status === 'loaded'))""")
     assert page.locator(".brand-word").first.evaluate("e => e.children[0].offsetLeft >= e.children[1].offsetLeft")
@@ -145,10 +152,31 @@ def exercise(browser, width, height):
     page.close()
 
 
+def verify_editable_text(browser, directory):
+    tree = ET.parse(STRINGS)
+    changed = "נוסח חדש <b>לטקסט</b> & מוזיקה"
+    tree.find("./string[@name='home_update_now']").text = changed
+    # Edit the file used by both the static template and the dynamic buttons.
+    edited = directory / "strings.xml"
+    tree.write(edited, encoding="utf-8", xml_declaration=True)
+    generated = directory / "edited"
+    subprocess.run(["python3", GENERATE_TEXT, "--strings", edited, "--web-output", generated], check=True)
+    assert "&lt;b&gt;" in (generated / "index.html").read_text(encoding="utf-8")
+    page = browser.new_page()
+    page.route(ORIGIN + "/**", lambda request: serve(request, generated))
+    page.goto(ORIGIN + "/index.html")
+    assert page.locator("#main-sync-button span").text_content() == changed
+    assert page.locator("#main-sync-button b").count() == 0
+    page.close()
+
+
 if __name__ == "__main__":
-    with sync_playwright() as playwright:
+    with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright:
+        generated = Path(directory)
+        subprocess.run(["python3", GENERATE_TEXT, "--web-output", generated], check=True)
         chrome = shutil.which("google-chrome") or shutil.which("chromium")
         browser = playwright.chromium.launch(executable_path=chrome)
         for viewport in ((360, 640), (760, 540), (1024, 600), (1280, 800)):
-            exercise(browser, *viewport)
+            exercise(browser, generated, *viewport)
+        verify_editable_text(browser, generated)
         browser.close()

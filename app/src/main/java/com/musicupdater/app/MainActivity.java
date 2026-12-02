@@ -36,7 +36,7 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://music-updater.local";
     private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103;
     private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
-    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "app.js", "brand-logo.png",
+    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "texts.js", "app.js", "brand-logo.png",
             "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf", "fonts/GveretLevin-Regular.ttf"));
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
@@ -161,7 +161,7 @@ public final class MainActivity extends Activity {
             int limit = ("downloadSelected".equals(action) || "downloadSearchSelected".equals(action)) ? DownloadSelection.MAX_PAYLOAD_CHARS
                     : "saveSettings".equals(action) ? 110000 : 32000;
             if (payload.length() > limit) {
-                message("הבקשה גדולה מדי. אפשר לצמצם את הבחירה ולנסות שוב", true); return;
+                message(AppText.main_activity_message, true); return;
             }
             commands.execute(() -> {
                 try { execute(action, new JSONObject(payload)); }
@@ -187,7 +187,7 @@ public final class MainActivity extends Activity {
             out.put("snapshotSequence", sequence);
             AppSettings settings = AppSettings.load(this); Store store = Store.get(this);
             JSONObject sync = new JSONObject(store.readState("sync", "{}"));
-            if (UpdatePause.isPaused()) sync.put("phase", "paused").put("message", "העדכון מושהה").put("paused", true);
+            if (UpdatePause.isPaused()) sync.put("phase", "paused").put("message", AppText.sync_paused).put("paused", true);
             sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
                     .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
             out.put("schedulerError", store.readState("schedulerError", ""));
@@ -221,7 +221,7 @@ public final class MainActivity extends Activity {
                     .put("selectionCompletedIds", selectionCompletedIds(store, "selectedDownloads"))
                     .put("searchCompletedIds", selectionCompletedIds(store, "searchSelectedDownloads"))
                     .put("selectionLimit", DownloadSelection.MAX_IDS)
-                    .put("sources", store.sourceStates(settings)).put("version", "1.0.15");
+                    .put("sources", store.sourceStates(settings)).put("version", BuildConfig.VERSION_NAME);
         } catch (Exception ignored) { }
         return out;
     }
@@ -293,7 +293,7 @@ public final class MainActivity extends Activity {
                 publish();
                 // Automatic persistence is silent. Only an interrupted
                 // running update warrants a user-visible operational notice.
-                if (interrupted) message("העדכון הפעיל נעצר עקב שינוי הגדרות. אפשר להתחיל אותו שוב", false);
+                if (interrupted) message(AppText.main_activity_publish, false);
                 break;
             }
             case "pickFolder": runOnUiThread(this::pickFolder); break;
@@ -303,7 +303,7 @@ public final class MainActivity extends Activity {
             case "requestStorageAccess": runOnUiThread(() -> requestStorageAccess(0)); break;
             case "previewTheme": {
                 String theme = payload.optString("theme");
-                if (!theme.equals("dark") && !theme.equals("dim") && !theme.equals("light")) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, אפור כהה או בהירה");
+                if (!theme.equals("dark") && !theme.equals("dim") && !theme.equals("light")) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_10);
                 runOnUiThread(() -> applyNativeTheme(theme)); break;
             }
             case "useAppFolder": runOnUiThread(this::showManagedFolderChoice); break;
@@ -332,17 +332,17 @@ public final class MainActivity extends Activity {
                 String query = payload.has("requestKey") ? SongSearch.validateRequestKey(payload.optString("requestKey", ""))
                         : SongSearch.parseRequest(payload);
                 if (!query.equals(store.searchQuery()))
-                    throw new IllegalArgumentException("תוצאות החיפוש השתנו. צריך לבחור שוב את השירים מהרשימה הנוכחית");
+                    throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception);
                 enqueueSelected(DownloadSelection.parse(payload), true, query); break;
             }
             case "resolveDuplicate": {
                 if (!DuplicateReview.resolve(payload.optString("token"), payload.optString("decision")))
-                    throw new IllegalArgumentException("הבקשה הזאת כבר נסגרה. אפשר לבדוק את המצב המעודכן במסך");
+                    throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception_2);
                 publish(); break;
             }
             case "retryDuplicate": {
                 long id = eventId(payload); DuplicateLog event = store.duplicateEvent(id);
-                if (event == null) throw new IllegalArgumentException("הרשומה הזאת כבר לא נמצאת ביומן");
+                if (event == null) throw new UserMessage.Input(AppText.main_activity_publish_2);
                 String blocked = event.retryBlockedReason(AppSettings.load(this));
                 if (!blocked.isEmpty()) throw new IllegalArgumentException(blocked);
                 runOnUiThread(() -> showDuplicateRetryChoice(event)); break;
@@ -351,19 +351,19 @@ public final class MainActivity extends Activity {
             case "retryFiltered": enqueueJournalRetry(eventId(payload), "filtered"); break;
             case "indexFolder": enqueue("index", ""); break;
             case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
-            case "stop": Scheduler.stop(this); message("עוצר את העדכון…", false); publish(); break;
+            case "stop": Scheduler.stop(this); message(AppText.main_activity_run_on_ui_thread, false); publish(); break;
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);
                 Storage storage = new Storage(this, store, AppSettings.load(this));
-                if (uri.isEmpty() || !storage.exists(uri)) throw new IllegalArgumentException("הקובץ לא נמצא בתיקייה");
+                if (uri.isEmpty() || !storage.exists(uri)) throw new UserMessage.Input(AppText.main_activity_run_on_ui_thread_2);
                 Uri local = storage.playbackUri(uri);
-                runOnUiThread(() -> playInline(song == null ? "השמעת שיר" : song.title, local, null)); break;
+                runOnUiThread(() -> playInline(song == null ? AppText.main_activity_run_on_ui_thread_3 : song.title, local, null)); break;
             }
             case "previewSong": {
                 String key = SongSearch.validateRequestKey(payload.optString("requestKey"));
                 Song song = store.previewSong(payload.optString("id"), key);
                 if (song == null || !AppSettings.load(this).sourceEnabled(song.source) || song.url.isEmpty())
-                    throw new IllegalArgumentException("השיר כבר אינו זמין בתוצאות החיפוש");
+                    throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception_3);
                 NetClient.validatedUrl(song.url);
                 runOnUiThread(() -> playInline(song.title, null, song.url)); break;
             }
@@ -371,27 +371,27 @@ public final class MainActivity extends Activity {
                 try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
                 catch (ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
             }); break;
-            case "clearErrors": store.clearErrors(); publish(); message("אפשר לנסות שוב את ההורדות שלא הושלמו", false); break;
-            default: throw new IllegalArgumentException("פעולה לא מוכרת");
+            case "clearErrors": store.clearErrors(); publish(); message(AppText.main_activity_run_on_ui_thread_4, false); break;
+            default: throw new UserMessage.Input(AppText.main_activity_run_on_ui_thread_5);
         }
     }
     private void showLibraryResetChoice() {
         if (destroyed || isFinishing()) return;
         if (App.running || ManualUpdateService.isRequested()) {
-            message("אפשר לאפס את הרשימה אחרי שהעדכון יסתיים או ייעצר", true); return;
+            message(AppText.main_activity_message_2, true); return;
         }
-        new AlertDialog.Builder(this).setTitle("לאפס את רשימת הספרייה?")
-                .setMessage("הרשימה תתרוקן. קובצי המוזיקה יישארו בתיקיות שלהם, ומניעת הכפילויות תמשיך לפעול. אפשר להציג את הקבצים שוב בלחיצה על סריקת התיקייה.")
-                .setNegativeButton("ביטול", null)
-                .setPositiveButton("איפוס הרשימה", (dialog, which) -> commands.execute(() -> {
+        new AlertDialog.Builder(this).setTitle(AppText.main_activity_message_3)
+                .setMessage(AppText.main_activity_message_4)
+                .setNegativeButton(AppText.cancel, null)
+                .setPositiveButton(AppText.library_reset, (dialog, which) -> commands.execute(() -> {
                     if (!App.SYNC_LOCK.tryLock()) {
-                        message("אפשר לאפס את הרשימה אחרי שהעדכון יסתיים או ייעצר", true); return;
+                        message(AppText.main_activity_message_2, true); return;
                     }
                     try {
                         if (App.running || ManualUpdateService.isRequested()) {
-                            message("אפשר לאפס את הרשימה אחרי שהעדכון יסתיים או ייעצר", true); return;
+                            message(AppText.main_activity_message_2, true); return;
                         }
-                        Store.get(this).clearLibraryListing(); publish(); message("רשימת הספרייה אופסה", false);
+                        Store.get(this).clearLibraryListing(); publish(); message(AppText.main_activity_message_5, false);
                     } catch (Exception error) { message(SyncWorker.friendly(error), true); }
                     finally { App.SYNC_LOCK.unlock(); }
                 })).show();
@@ -406,12 +406,12 @@ public final class MainActivity extends Activity {
         runOnUiThread(() -> {
             if (destroyed) return;
             new android.app.AlertDialog.Builder(this)
-                    .setTitle("לכלול את שיר בוט?")
-                    .setMessage("בשיר בוט תאריכי פרסום רבים ידועים לפי חודש בלבד. בטווח שבחרתם עדיין אין מספיק תצפיות באפליקציה כדי לזהות את ימי הפרסום. הכללה עלולה להציג גם שירים מימים אחרים באותו חודש.")
-                    .setPositiveButton("לכלול", (dialog, which) -> saveBotChoice(requested, BotRangePolicy.INCLUDE, next))
-                    .setNegativeButton("לא לכלול", (dialog, which) -> saveBotChoice(requested, BotRangePolicy.EXCLUDE, next))
-                    .setNeutralButton("ביטול", (dialog, which) -> message("הפעולה לא בוצעה", true))
-                    .setOnCancelListener(dialog -> message("הפעולה לא בוצעה", true)).show();
+                    .setTitle(AppText.main_activity_run_on_ui_thread_6)
+                    .setMessage(AppText.main_activity_run_on_ui_thread_7)
+                    .setPositiveButton(AppText.main_activity_run_on_ui_thread_8, (dialog, which) -> saveBotChoice(requested, BotRangePolicy.INCLUDE, next))
+                    .setNegativeButton(AppText.main_activity_run_on_ui_thread_9, (dialog, which) -> saveBotChoice(requested, BotRangePolicy.EXCLUDE, next))
+                    .setNeutralButton(AppText.cancel, (dialog, which) -> message(AppText.main_activity_run_on_ui_thread_10, true))
+                    .setOnCancelListener(dialog -> message(AppText.main_activity_run_on_ui_thread_10, true)).show();
         });
     }
     private void saveBotChoice(AppSettings requested, String choice, CheckedAction next) {
@@ -423,11 +423,11 @@ public final class MainActivity extends Activity {
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
         if (!mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
-        if (App.running || ManualUpdateService.isRequested()) { message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return; }
+        if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
         if (("sync".equals(mode) || "refresh".equals(mode)) && BotRangePolicy.requiresChoice(Store.get(this), settings)) {
             askBotRange(settings, () -> enqueue(mode, id)); return;
         }
-        if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new IllegalArgumentException("צריך להפעיל לפחות מקור אחד במסך המקורות");
+        if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
         requestUpdateNotifications();
         Scheduler.enqueue(this, mode, id); publish();
     }
@@ -438,12 +438,12 @@ public final class MainActivity extends Activity {
         AppSettings settings = AppSettings.load(this); Store store = Store.get(this);
         if (settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) {
-            message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return;
+            message(AppText.main_activity_enqueue, false); return;
         }
         if ((fromSearch ? store.searchReviewCandidates(settings, ids) : store.selectedCandidates(settings, ids)).isEmpty())
             throw new IllegalArgumentException(fromSearch
-                    ? "השירים שבחרת אינם זמינים כרגע להורדה. אפשר לחפש שוב ולבדוק את המקורות"
-                    : "השירים שבחרת כבר נשמרו או שאינם זמינים כרגע להורדה. אפשר לרענן את הרשימה ולבחור שוב");
+                    ? AppText.main_activity_illegal_argument_exception_4
+                    : AppText.main_activity_illegal_argument_exception_5);
         requestUpdateNotifications();
         if (fromSearch) Scheduler.enqueueSearchSelected(this, ids, requestKey);
         else Scheduler.enqueueSelected(this, ids);
@@ -452,26 +452,26 @@ public final class MainActivity extends Activity {
     }
     private static long eventId(JSONObject payload) {
         Object value = payload.opt("eventId");
-        if (!(value instanceof Number)) throw new IllegalArgumentException("צריך לבחור רשומה מתוך היומן");
+        if (!(value instanceof Number)) throw new UserMessage.Input(AppText.main_activity_event_id);
         long id = ((Number)value).longValue();
         if (id <= 0 || ((Number)value).doubleValue() != (double)id)
-            throw new IllegalArgumentException("צריך לבחור רשומה מתוך היומן");
+            throw new UserMessage.Input(AppText.main_activity_event_id);
         return id;
     }
     private void showDuplicateRetryChoice(DuplicateLog event) {
         if (destroyed || isFinishing() || duplicateRetryDialogOpen) return;
         if (App.running || ManualUpdateService.isRequested()) {
-            message("אפשר להוריד מהיומן אחרי שהעדכון הפעיל יסתיים או ייעצר", true); return;
+            message(AppText.main_activity_message_6, true); return;
         }
         duplicateRetryDialogOpen = true;
         boolean historical = event.existingUri.startsWith("history:");
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("להוריד את השיר בכל זאת?")
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(AppText.main_activity_message_7)
                 .setMessage(event.song.title + (historical
-                        ? "\n\nהאפליקציה דילגה עליו בגלל התאמה להורדה קודמת:\n"
-                        : "\n\nהאפליקציה דילגה עליו בגלל התאמה לקובץ שנמצא בבדיקה:\n") + event.existingName
-                        + "\n\nהבחירה הזאת תאשר הורדה נוספת של השיר הזה בלבד. קבצים קיימים לא יידרסו.")
-                .setNegativeButton("ביטול", null)
-                .setPositiveButton("הורדה בכל זאת", (view, which) -> commands.execute(() -> {
+                        ? AppText.main_activity_message_8
+                        : AppText.main_activity_message_9) + event.existingName
+                        + AppText.main_activity_message_10)
+                .setNegativeButton(AppText.cancel, null)
+                .setPositiveButton(AppText.main_activity_message_11, (view, which) -> commands.execute(() -> {
                     try { enqueueJournalRetry(event.id, "duplicate"); }
                     catch (Exception error) { message(SyncWorker.friendly(error), true); }
                 })).create();
@@ -483,21 +483,21 @@ public final class MainActivity extends Activity {
         String blocked;
         if ("duplicate".equals(type)) {
             DuplicateLog event = store.duplicateEvent(id);
-            if (event == null) throw new IllegalArgumentException("הרשומה הזאת כבר לא נמצאת ביומן");
+            if (event == null) throw new UserMessage.Input(AppText.main_activity_publish_2);
             blocked = event.retryBlockedReason(settings);
         } else if ("failure".equals(type)) {
             FailureLog event = store.failureEvent(id);
-            if (event == null) throw new IllegalArgumentException("הרשומה הזאת כבר לא נמצאת ביומן");
+            if (event == null) throw new UserMessage.Input(AppText.main_activity_publish_2);
             blocked = event.retryBlockedReason(settings);
         } else {
             FilteredLog event = store.filteredEvent(id);
-            if (event == null) throw new IllegalArgumentException("הרשומה הזאת כבר לא נמצאת ביומן");
+            if (event == null) throw new UserMessage.Input(AppText.main_activity_publish_2);
             blocked = event.retryBlockedReason(settings);
         }
         if (!blocked.isEmpty()) throw new IllegalArgumentException(blocked);
         if (settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) {
-            message("כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו", false); return;
+            message(AppText.main_activity_enqueue, false); return;
         }
         requestUpdateNotifications();
         if ("duplicate".equals(type)) Scheduler.enqueueDuplicateRetry(this, id);
@@ -520,13 +520,13 @@ public final class MainActivity extends Activity {
     }
     private void showPickerAlternatives() {
         if (destroyed || isFinishing()) return;
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("אפשר לבחור תיקייה בדרך אחרת")
-                .setItems(new String[]{"בחירת תיקייה מתוך האפליקציה", RuntimePlatform.isGesher() ? "תיקיות המחשב ב־Gesher" : "תיקייה משותפת עם Windows", "שמירה בתיקיית האפליקציה", RuntimePlatform.isGesher() ? "ניסיון נוסף עם בורר Windows" : "ניסיון נוסף עם בורר Android"}, (view, which) -> {
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(AppText.main_activity_show_picker_alternatives)
+                .setItems(new String[]{AppText.storage_span, RuntimePlatform.isGesher() ? AppText.main_activity_show_picker_alternatives_2 : AppText.settings_storage_shared, AppText.storage_span_2, RuntimePlatform.isGesher() ? AppText.main_activity_show_picker_alternatives_3 : AppText.main_activity_show_picker_alternatives_4}, (view, which) -> {
                     if (which == 0) browseFolders(false);
                     else if (which == 1) browseFolders(true);
                     else if (which == 2) showManagedFolderChoice();
                     else pickFolder();
-                }).setNegativeButton("ביטול", null).show();
+                }).setNegativeButton(AppText.cancel, null).show();
         if (dialog.getListView() != null) {
             dialog.getListView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             dialog.getListView().setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
@@ -535,31 +535,31 @@ public final class MainActivity extends Activity {
     }
     private void showManagedFolderChoice() {
         if (destroyed || isFinishing()) return;
-        String explanation = "אפשר לשמור בתיקיית Music של האפליקציה בלי לפתוח את בורר התיקיות. הקבצים יהיו זמינים דרך הספרייה באפליקציה.";
+        String explanation = AppText.main_activity_explanation;
         new AlertDialog.Builder(this)
-                .setTitle("תיקיית האפליקציה")
-                .setMessage(explanation + "\n\nהקבצים בתיקייה הזו יימחקו אם תסירו את האפליקציה.")
-                .setPositiveButton("תיקיית האפליקציה", (view, which) -> selectManagedFolder())
-                .setNegativeButton("ביטול", null).show();
+                .setTitle(AppText.main_activity_show_managed_folder_choice)
+                .setMessage(explanation + AppText.main_activity_show_managed_folder_choice_2)
+                .setPositiveButton(AppText.main_activity_show_managed_folder_choice, (view, which) -> selectManagedFolder())
+                .setNegativeButton(AppText.cancel, null).show();
     }
     private void browseFolders(boolean sharedOnly) {
         if (destroyed || isFinishing()) return;
         if (!SharedMusicDirectory.hasAccess(this)) {
-            String permission = Build.VERSION.SDK_INT >= 30 ? "ניהול כל הקבצים" : "קריאה וכתיבה באחסון";
-            new AlertDialog.Builder(this).setTitle("גישה לתיקיות")
-                    .setMessage("כדי לבחור תיקייה מתוך האפליקציה, צריך לאפשר " + permission + ". כך אפשר לשמור גם באחסון המשותף ובכרטיס זיכרון.")
-                    .setPositiveButton("פתיחת ההרשאה", (dialog, which) -> requestStorageAccess(sharedOnly ? 2 : 1))
-                    .setNegativeButton("ביטול", null).show();
+            String permission = Build.VERSION.SDK_INT >= 30 ? AppText.storage_access : AppText.main_activity_browse_folders;
+            new AlertDialog.Builder(this).setTitle(AppText.main_activity_browse_folders_2)
+                    .setMessage(AppText.format(AppText.folder_picker_permission_prompt, permission))
+                    .setPositiveButton(AppText.main_activity_browse_folders_5, (dialog, which) -> requestStorageAccess(sharedOnly ? 2 : 1))
+                    .setNegativeButton(AppText.cancel, null).show();
             return;
         }
         if (sharedOnly && SharedMusicDirectory.sharedRoots(this).isEmpty()) {
             boolean gesher = RuntimePlatform.isGesher();
-            new AlertDialog.Builder(this).setTitle(gesher ? "תיקיות המחשב ב־Gesher" : "תיקייה משותפת עם Windows")
+            new AlertDialog.Builder(this).setTitle(gesher ? AppText.main_activity_show_picker_alternatives_2 : AppText.settings_storage_shared)
                     .setMessage(gesher
-                            ? "אפשר לבחור תיקייה במחשב באמצעות בורר Windows.\n\nלעיון בכוננים מתוך האפליקציה, פתחו את מרכז הבקרה של Gesher והפעילו PC Storage, אם האפשרות קיימת בגרסה המותקנת. בחרו שם את הכוננים שתרצו להציג, ואשרו לאפליקציה ניהול כל הקבצים."
-                            : "לא נמצאה כרגע תיקייה משותפת. פתחו את הגדרות השיתוף של האמולטור ובחרו שם תיקייה במחשב. לאחר מכן אפשר לחזור לכאן ולבחור אותה.\n\nהאפליקציה יכולה לגשת לתיקיות שהאמולטור חושף ל־Android.")
-                    .setPositiveButton(gesher ? "בחירה ב־Windows" : "בחירת תיקייה אחרת", (dialog, which) -> { if (gesher) pickFolder(); else browseFolders(false); })
-                    .setNegativeButton("סגירה", null).show();
+                            ? AppText.main_activity_browse_folders_6
+                            : AppText.main_activity_browse_folders_7)
+                    .setPositiveButton(gesher ? AppText.main_activity_browse_folders_8 : AppText.main_activity_browse_folders_9, (dialog, which) -> { if (gesher) pickFolder(); else browseFolders(false); })
+                    .setNegativeButton(AppText.close, null).show();
             return;
         }
         if (localPicker != null) localPicker.close();
@@ -582,7 +582,7 @@ public final class MainActivity extends Activity {
                 try { startActivityForResult(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION), STORAGE_SETTINGS); return; }
                 catch (RuntimeException missingSettings) {
                     pendingBrowse = 0;
-                    message("מסך ניהול כל הקבצים אינו זמין. אפשר לבחור תיקייה בבורר Android או לשמור בתיקיית האפליקציה", true);
+                    message(AppText.main_activity_message_12, true);
                     return;
                 }
             }
@@ -591,7 +591,7 @@ public final class MainActivity extends Activity {
             if (browseAfterGrant != 0) { pendingBrowse = 0; browseFolders(browseAfterGrant == 2); }
             else {
                 try { startActivityForResult(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())), STORAGE_SETTINGS); }
-                catch (RuntimeException unavailable) { message("אפשר לשנות את הרשאת האחסון בהגדרות Android", false); }
+                catch (RuntimeException unavailable) { message(AppText.main_activity_message_13, false); }
             }
         } else {
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_PERMISSION);
@@ -601,8 +601,8 @@ public final class MainActivity extends Activity {
         int resume = pendingBrowse; pendingBrowse = 0; publish();
         if (SharedMusicDirectory.hasAccess(this)) {
             if (resume != 0) browseFolders(resume == 2);
-            else message("הגישה לקבצים מאושרת", false);
-        } else if (resume != 0) message("ההרשאה לא אושרה. אפשר להשתמש בבורר Android או בתיקיית האפליקציה", true);
+            else message(AppText.main_activity_message_14, false);
+        } else if (resume != 0) message(AppText.main_activity_message_15, true);
     }
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -613,7 +613,7 @@ public final class MainActivity extends Activity {
         commands.execute(() -> {
             try {
                 java.io.File directory = ManagedMusicDirectory.create(this);
-                saveDestination(Uri.fromFile(directory), "תיקיית האפליקציה · Music");
+                saveDestination(Uri.fromFile(directory), AppText.main_activity_save_destination);
             } catch (Exception error) { message(SyncWorker.friendly(error), true); }
         });
     }
@@ -625,7 +625,7 @@ public final class MainActivity extends Activity {
             settings.treeUri = uri.toString(); settings.treeName = name; settings.save(this);
         }
         Scheduler.configure(this); publish();
-        message("התיקייה נבחרה. לפני ההורדה נבדוק אילו שירים כבר נמצאים בה", false);
+        message(AppText.main_activity_message_16, false);
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -637,7 +637,7 @@ public final class MainActivity extends Activity {
         commands.execute(() -> {
             try {
                 DocumentFile tree = FolderPicker.persistAndValidate(this, uri, flags);
-                saveDestination(uri, tree.getName() == null ? "תיקיית המוזיקה" : tree.getName());
+                saveDestination(uri, tree.getName() == null ? AppText.main_activity_save_destination_2 : tree.getName());
             } catch (Exception error) {
                 android.util.Log.w("MusicUpdater", "Selected folder could not be validated", error);
                 message(SyncWorker.friendly(error), true);

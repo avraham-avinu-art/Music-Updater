@@ -28,20 +28,20 @@ public final class DuplicateLog {
 
     /** Explicit retry ignores ordinary catalog/date/completion state, but never disabled sources or bad links. */
     public String retryBlockedReason(AppSettings settings) {
-        if (!"skipped".equals(resolution)) return "השיר כבר הורד בעקבות הרשומה הזאת";
+        if (!"skipped".equals(resolution)) return AppText.duplicate_log_retry_blocked_reason;
         return sourceBlockedReason(snapshotSong(), settings);
     }
 
     static String sourceBlockedReason(Song song, AppSettings settings) {
-        if (!settings.sourceEnabled(song.source)) return "המקור של השיר כבוי. צריך להפעיל אותו במסך המקורות";
+        if (!settings.sourceEnabled(song.source)) return AppText.duplicate_log_source_blocked_reason;
         if ("drive".equals(song.source)) {
             boolean enabled = false;
             for (DriveSource root : settings.effectiveDriveSources())
                 if (root.enabled && (song.driveSourceId.isEmpty() || root.id.equals(song.driveSourceId))) { enabled = true; break; }
-            if (!enabled) return "תיקיית Drive של השיר כבויה או הוסרה. צריך להפעיל אותה לפני הורדה";
+            if (!enabled) return AppText.duplicate_log_source_blocked_reason_2;
         }
         try { NetClient.validatedUrl(song.url); }
-        catch (Exception invalid) { return "הקישור לשיר לא תקין. צריך לחפש אותו שוב"; }
+        catch (Exception invalid) { return AppText.duplicate_log_source_blocked_reason_3; }
         return "";
     }
 
@@ -59,8 +59,8 @@ public final class DuplicateLog {
     }
 
     public JSONObject comparison() {
-        String explanation = reason.startsWith("לא נשמר עותק נוסף: ")
-                ? reason.substring("לא נשמר עותק נוסף: ".length()) : reason;
+        String explanation = "acoustic".equals(kind) && !existingUri.startsWith("history:")
+                ? AppText.duplicate_log_comparison : reason;
         try { return new JSONObject().put("song", sanitizedSong(snapshotSong())).put("existing", existingDetails())
                 .put("kind", kind).put("reason", explanation); }
         catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }

@@ -25,8 +25,8 @@ public final class FailureLog {
         catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
     }
     public String retryBlockedReason(AppSettings settings) {
-        if ("existing".equals(resolution)) return "השיר כבר נמצא בתיקיית השמירה";
-        if (!"failed".equals(resolution)) return "השיר כבר הורד בעקבות הרשומה הזאת";
+        if ("existing".equals(resolution)) return AppText.failure_log_retry_blocked_reason;
+        if (!"failed".equals(resolution)) return AppText.duplicate_log_retry_blocked_reason;
         return DuplicateLog.sourceBlockedReason(snapshotSong(), settings);
     }
     public JSONObject toJson(AppSettings settings) {

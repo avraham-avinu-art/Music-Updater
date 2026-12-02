@@ -21,7 +21,7 @@ public final class UpdateConditions {
             ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
             capabilities = manager == null ? null : manager.getNetworkCapabilities(manager.getActiveNetwork());
         } catch (RuntimeException unavailable) {
-            return "לא הצלחנו לבדוק את מצב הרשת. כדאי לפתוח מחדש את האפליקציה ולנסות שוב";
+            return AppText.update_conditions_blocked_reason;
         }
 
         // INTERNET expresses the available route. VALIDATED is deliberately not
@@ -56,11 +56,11 @@ public final class UpdateConditions {
                                   boolean wifi, boolean ethernet, boolean charging,
                                   boolean wifiOnly, boolean chargingOnly, boolean indexOnly) {
         if (indexOnly) return "";
-        if (!networkPresent || !internet) return "אין חיבור לאינטרנט. צריך להתחבר לרשת ולנסות שוב";
+        if (!networkPresent || !internet) return AppText.update_conditions_evaluate;
         if (!CoreRules.networkAllowed(wifiOnly, internet, notMetered, wifi, ethernet)) {
             if (!wifi && !ethernet)
-                return "העדכון מוגדר לפעול דרך Wi-Fi או כבל רשת. צריך להתחבר לאחד מהם או לשנות את ההגדרה";
-            return "הרשת מוגדרת כחיבור מוגבל בנפח. צריך להתחבר לרשת לא מוגבלת או לשנות את ההגדרה";
+                return AppText.update_conditions_evaluate_2;
+            return AppText.update_conditions_evaluate_3;
         }
         if (chargingOnly && !charging) return chargingRequired();
         return "";
@@ -72,10 +72,10 @@ public final class UpdateConditions {
     }
 
     private static String chargingRequired() {
-        return "העדכון מוגדר לפעול רק בזמן טעינה. צריך לחבר את המכשיר למטען";
+        return AppText.update_conditions_charging_required;
     }
 
     private static String chargingUnavailable() {
-        return "לא הצלחנו לבדוק אם המכשיר מחובר לחשמל. אפשר לנסות שוב או לבטל את הגבלת הטעינה בהגדרות";
+        return AppText.update_conditions_charging_unavailable;
     }
 }

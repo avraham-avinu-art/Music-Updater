@@ -2,12 +2,23 @@
  * native bridge fixture. This checks real event/state behavior, not layout or Android. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
+const {execFileSync} = require("node:child_process");
 const vm = require("node:vm");
 const test = require("node:test");
 
 const assets = path.join(__dirname, "../app/src/main/assets");
-const html = fs.readFileSync(path.join(assets, "index.html"), "utf8");
+const textGenerator = path.join(assets, "../text/generate.py");
+const generated = fs.mkdtempSync(path.join(os.tmpdir(), "music-updater-web-"));
+let html, textScript;
+try {
+  execFileSync("python3", [textGenerator, "--web-output", generated]);
+  html = fs.readFileSync(path.join(generated, "index.html"), "utf8");
+  textScript = fs.readFileSync(path.join(generated, "texts.js"), "utf8");
+} finally {
+  fs.rmSync(generated, {recursive: true, force: true});
+}
 const script = fs.readFileSync(path.join(assets, "app.js"), "utf8");
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -204,6 +215,7 @@ function application(queryReply, options = {}) {
     if (options.legacyRegex && /\\p\{/.test(pattern)) throw new SyntaxError("Unicode property classes unavailable in this fixture");
     return new RegExp(pattern, flags);
   }
+  vm.runInNewContext(textScript, {window}, {filename: "texts.js"});
   vm.runInNewContext(script, {window, document, console, RegExp: FixtureRegExp,
     setTimeout: (fn, delay) => { timers.set(++timerId, {fn, delay}); return timerId; },
     clearTimeout: id => timers.delete(id), setInterval: () => 0,
@@ -1737,17 +1749,17 @@ test("home shows both download volumes and only warns above 75 percent for activ
 });
 
 
-test("Home keeps delivery summaries short while exposing actionable quota and failure states", () => {
+test("Home uses the short delivery summary sent by Android and retains messages from older installs", () => {
   const app = application();
   const saved = "נשמרו 3 שירים חדשים", skipped = ". דילגנו על 4 שירים שכבר קיימים";
-  for (const [phase, message, expected] of [
-    ["done", saved + skipped, saved],
+  for (const [phase, message, homeMessage, expected] of [
+    ["done", saved + skipped, undefined, saved],
     ["partial", saved + skipped + ". 2 הורדות לא הצליחו. אפשר לנסות שוב", saved + ". פרטי הכשל ביומן הפעילות."],
     ["quota", saved + skipped, saved + ". אין מספיק נפח במכסה להמשך ההורדה."],
-    ["error", "אין גישה לתיקייה. בחרו אותה מחדש", "אין גישה לתיקייה. בחרו אותה מחדש"]
+    ["error", "אין גישה לתיקייה. בחרו אותה מחדש"]
   ]) {
-    app.publish({sync: {running: false, phase, message}});
-    assert.equal(app.element("hero-message").textContent, expected);
+    app.publish({sync: {running: false, phase, message, homeMessage}});
+    assert.equal(app.element("hero-message").textContent, expected ?? homeMessage ?? message);
   }
 });
 

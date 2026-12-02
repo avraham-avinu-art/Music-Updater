@@ -27,15 +27,15 @@ final class InlinePlayer implements AutoCloseable {
         LinearLayout layout = new LinearLayout(activity); layout.setOrientation(LinearLayout.VERTICAL);
         int inset = Math.round(activity.getResources().getDisplayMetrics().density * 20);
         layout.setPadding(inset, inset / 2, inset, inset / 2); layout.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        status = new TextView(activity); status.setText("טוען את השיר…"); layout.addView(status);
+        status = new TextView(activity); status.setText(AppText.inline_player_show); layout.addView(status);
         seek = new SeekBar(activity); seek.setEnabled(false); seek.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); layout.addView(seek);
-        toggle = new Button(activity); toggle.setText("השהיה"); toggle.setEnabled(false); layout.addView(toggle);
-        dialog = new AlertDialog.Builder(activity).setTitle(title).setView(layout).setNegativeButton("סגירה", null).create();
+        toggle = new Button(activity); toggle.setText(AppText.inline_player_show_2); toggle.setEnabled(false); layout.addView(toggle);
+        dialog = new AlertDialog.Builder(activity).setTitle(title).setView(layout).setNegativeButton(AppText.close, null).create();
         dialog.setOnDismissListener(d -> close()); dialog.show();
         toggle.setOnClickListener(v -> player.post(() -> {
             if (closed || !ready) return;
             try { if (media.isPlaying()) media.pause(); else media.start(); publish(); }
-            catch (RuntimeException failure) { error("לא הצלחנו להשמיע את הקובץ"); }
+            catch (RuntimeException failure) { error(AppText.inline_player_show_3); }
         }));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onStartTrackingTouch(SeekBar bar) { dragging = true; }
@@ -54,9 +54,9 @@ final class InlinePlayer implements AutoCloseable {
                 else { remote = new QuotaPreviewSource(activity, url); if (closed) { remote.close(); return; } media.setDataSource(remote); }
                 media.setOnPreparedListener(mp -> { if (!closed) { ready = true; mp.start(); publish(); } });
                 media.setOnCompletionListener(mp -> publish());
-                media.setOnErrorListener((mp, what, extra) -> { error("לא הצלחנו להשמיע את הקובץ. בדקו את הקישור ואת מכסת השימוש הכללית."); return true; });
+                media.setOnErrorListener((mp, what, extra) -> { error(AppText.inline_player_on_stop_tracking_touch); return true; });
                 media.prepareAsync();
-            } catch (Exception e) { error("לא הצלחנו לפתוח את השיר. בדקו את הקישור ואת מכסת השימוש הכללית."); }
+            } catch (Exception e) { error(AppText.inline_player_on_stop_tracking_touch_2); }
         });
         main.post(tick);
     }
@@ -72,7 +72,7 @@ final class InlinePlayer implements AutoCloseable {
                 if (closed) return;
                 seek.setEnabled(duration > 0); seek.setMax(Math.max(1, duration));
                 if (!dragging) seek.setProgress(position);
-                toggle.setEnabled(true); toggle.setText(playing ? "השהיה" : "השמעה");
+                toggle.setEnabled(true); toggle.setText(playing ? AppText.inline_player_show_2 : AppText.inline_player_publish);
                 status.setText(time(position) + " / " + time(duration));
             });
         } catch (RuntimeException ignored) {}

@@ -227,7 +227,7 @@ storage, storage_ignored = counts('storage-tests.txt', int(os.environ['MUSIC_UPD
 database, database_ignored = counts('database-tests.txt', 27)
 policy, policy_ignored = counts('policy-migration-tests.txt', 16)
 acoustic, acoustic_ignored = counts('acoustic-duplicate-tests.txt', 8)
-updates, updates_ignored = counts('update-tests.txt', 10)
+updates, updates_ignored = counts('update-tests.txt', 11)
 Path('evidence/android/counts.json').write_text(json.dumps({
     'sdk': 30, 'uiFlowPassed': 1, 'freshProcessRevocationPassed': 1,
     'storageAndCalendarPassed': storage, 'sqlitePassed': database,
