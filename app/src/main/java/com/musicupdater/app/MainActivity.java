@@ -175,6 +175,9 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String snapshotWithAllQueries(String catalogQuery, String libraryQuery, String catalogFilter, String logQuery) {
             return buildSnapshot(searchQuery(catalogQuery), searchQuery(libraryQuery), catalogFilter, searchQuery(logQuery)).toString();
         }
+        @JavascriptInterface public String snapshotForScreen(String screen, String journal, String libraryQuery, String logQuery) {
+            return buildSnapshot("", searchQuery(libraryQuery), "new", searchQuery(logQuery), screen, journal).toString();
+        }
         @JavascriptInterface public void command(String action, String payload) {
             if (destroyed || action == null || payload == null) return;
             int limit = ("downloadSelected".equals(action) || "downloadSearchSelected".equals(action)) ? DownloadSelection.MAX_PAYLOAD_CHARS
@@ -200,6 +203,9 @@ public final class MainActivity extends Activity {
         return buildSnapshot(catalogQuery, libraryQuery, catalogFilter, "");
     }
     private JSONObject buildSnapshot(String catalogQuery, String libraryQuery, String catalogFilter, String logQuery) {
+        return buildSnapshot(catalogQuery, libraryQuery, catalogFilter, logQuery, "all", "");
+    }
+    private JSONObject buildSnapshot(String catalogQuery, String libraryQuery, String catalogFilter, String logQuery, String screen, String journal) {
         long sequence = SNAPSHOT_SEQUENCE.incrementAndGet();
         JSONObject out = new JSONObject();
         try {
@@ -210,12 +216,35 @@ public final class MainActivity extends Activity {
             sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
                     .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
             out.put("schedulerError", Scheduler.error(this)).put("referenceIndex",store.referenceStatus());
-            Store.SongPage catalog = store.songPage(false, settings, catalogQuery, catalogFilter);
-            Store.SongPage history = store.songPage(true, settings, libraryQuery);
-            Store.SongPage search = store.searchPage(settings);
-            DuplicateLog.Page duplicates = store.duplicateLogPage(settings, logQuery);
-            FailureLog.Page failures = store.failureLogPage(settings, logQuery);
-            FilteredLog.Page filtered = store.filteredLogPage(settings, logQuery);
+            boolean all="all".equals(screen);
+            if(!all) {
+                store.releaseInactiveUiPages(screen,journal);
+                out.put("screenScope",screen);
+            }
+            if(all || "home".equals(screen)){
+                Store.SongPage page=store.songPage(false,settings,catalogQuery,catalogFilter);
+                out.put("songs",page.rows).put("catalogInfo",page.info);
+            }
+            if(all || "library".equals(screen)){
+                Store.SongPage page=store.songPage(true,settings,libraryQuery);
+                out.put("history",page.rows).put("historyInfo",page.info);
+            }
+            if(all || "search".equals(screen)){
+                Store.SongPage page=store.searchPage(settings);
+                out.put("searchSongs",page.rows).put("searchInfo",page.info).put("searchSources",store.searchSourceStates());
+            }
+            if(all || ("journal".equals(screen)&&"duplicates".equals(journal))){
+                DuplicateLog.Page page=store.duplicateLogPage(settings,logQuery);
+                out.put("duplicateLog",page.rows).put("duplicateLogInfo",page.info);
+            }
+            if(all || ("journal".equals(screen)&&"failures".equals(journal))){
+                FailureLog.Page page=store.failureLogPage(settings,logQuery);
+                out.put("failureLog",page.rows).put("failureLogInfo",page.info);
+            }
+            if(all || ("journal".equals(screen)&&"filtered".equals(journal))){
+                FilteredLog.Page page=store.filteredLogPage(settings,logQuery);
+                out.put("filteredLog",page.rows).put("filteredLogInfo",page.info);
+            }
             out.put("settings", settings.toJson()).put("sync", sync)
                     .put("calendarDefaults", NativeCalendar.defaults(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
                     .put("folderExamples", Storage.folderExamples(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
@@ -230,14 +259,8 @@ public final class MainActivity extends Activity {
                             .put("networkUsage", store.networkUsage(settings))
                             .put("monthBytes", store.downloadMonthBytes(settings)).put("monthlyLimitBytes", settings.monthlyLimitBytes())
                             .put("downloadedCount", store.visibleLibrarySavedCount()).put("downloadedThisMonth", store.downloadedThisMonth(System.currentTimeMillis(), java.time.ZoneId.systemDefault())).put("duplicateCount", store.count("duplicate")))
-                    .put("songs", catalog.rows).put("history", history.rows)
-                    .put("catalogInfo", catalog.info).put("historyInfo", history.info)
-                    .put("searchSongs", search.rows).put("searchInfo", search.info).put("searchSources", store.searchSourceStates())
                     .put("searchCompletionEvents", store.searchCompletionEvents())
                     .put("duplicateReview", DuplicateReview.snapshot())
-                    .put("duplicateLog", duplicates.rows).put("duplicateLogInfo", duplicates.info)
-                    .put("failureLog", failures.rows).put("failureLogInfo", failures.info)
-                    .put("filteredLog", filtered.rows).put("filteredLogInfo", filtered.info)
                     .put("selectionCompletedIds", selectionCompletedIds(store, "selectedDownloads"))
                     .put("searchCompletedIds", selectionCompletedIds(store, "searchSelectedDownloads"))
                     .put("selectionLimit", DownloadSelection.MAX_IDS)
@@ -256,11 +279,7 @@ public final class MainActivity extends Activity {
     }
     private void publish() {
         if (destroyed || !uiVisible) return;
-        commands.execute(() -> {
-            if (destroyed || !uiVisible) return;
-            String json = buildSnapshot().toString();
-            runOnUiThread(() -> { if (!destroyed && uiVisible && web != null) web.evaluateJavascript("window.onNativeState && window.onNativeState(" + json + ")", null); });
-        });
+        runOnUiThread(() -> { if (!destroyed && uiVisible && web != null) web.evaluateJavascript("window.requestNativeState && window.requestNativeState()", null); });
     }
     private void message(String message, boolean error) {
         runOnUiThread(() -> { if (!destroyed && web != null) web.evaluateJavascript("window.onNativeMessage && window.onNativeMessage(" + JSONObject.quote(message) + "," + error + ")", null); });

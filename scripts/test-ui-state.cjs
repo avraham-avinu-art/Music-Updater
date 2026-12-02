@@ -618,7 +618,7 @@ test("approved local wordmark is used twice and fails closed to original brandin
   const wordmark = fs.readFileSync(path.join(assets, "brand-wordmark.webp"));
   assert.equal(crypto.createHash("sha256").update(wordmark).digest("hex"),
     "e1f567c367b8dee5418d7adaff0984d9db3e98be0917b1454c002a86e4cce82a");
-  assert.equal((html.match(/<img\b[^>]*src="brand-wordmark\.webp"/g) || []).length, 2);
+  assert.equal((html.match(/<img\b[^>]*src="brand-wordmark-spaced\.webp"/g) || []).length, 2);
   const activity = fs.readFileSync(path.join(assets, "../java/com/musicupdater/app/MainActivity.java"), "utf8");
   assert.match(activity, /ASSETS\s*=.*"brand-wordmark\.webp"/);
   assert.match(activity, /name\.endsWith\("\.webp"\)\s*\?\s*"image\/webp"/);

@@ -111,7 +111,7 @@ def verify_appearance(browser, generated):
 def verify_wordmark_fallback(browser, generated):
     page = browser.new_page(viewport={"width": 360, "height": 640})
     page.route(ORIGIN + "/**", lambda request: serve(request, generated))
-    page.route(ORIGIN + "/brand-wordmark.webp", lambda route: route.abort())
+    page.route(ORIGIN + "/brand-wordmark-spaced.webp", lambda route: route.abort())
     page.goto(ORIGIN + "/index.html")
     assert page.locator("#home-brand-banner").evaluate("e => e.complete && e.naturalWidth === 0")
     assert not page.locator("#home-brand-banner").is_visible()

@@ -1416,7 +1416,7 @@
         : sync.phase === "error"
           ? uiText("home_status_stopped")
           : uiText("home_standby");
-    $("top-status").setAttribute("title", running ? "" : uiText("home_standby_help"));
+    $("top-status").setAttribute("title", canDismiss ? homeSyncMessage(sync) : running ? "" : uiText("home_standby_help"));
     $("home-auto-toggle").querySelector("span").textContent = settings.autoEnabled ? uiText("auto_pause")
       : settings.autoEverEnabled ? uiText("auto_resume") : uiText("auto_enable");
     $("autoEnabled").checked = !!settings.autoEnabled;
@@ -1430,6 +1430,7 @@
         : uiText("home_update_manual");
     $("hero-title").textContent = running
       ? sync.phase === "starting" ? uiText("home_summary_9") : sync.phase === "searching" ? uiText("home_summary_10") : uiText("home_summary_11")
+      : canDismiss && sync.phase === "waiting" ? uiText("home_waiting_title") : canDismiss && sync.phase === "error" ? uiText("home_error_title")
       : folderSet
         ? uiText("home_updates_check")
         : uiText("home_folder_required");
@@ -2166,6 +2167,10 @@
       })});
     }
     state = Object.assign({}, state, next);
+    if(next.screenScope) {
+      const keep = {songs:"home",history:"library",searchSongs:"search",duplicateLog:"journal",failureLog:"journal",filteredLog:"journal"};
+      Object.keys(keep).forEach(key=>{ if(keep[key]!==activeTab || (key==="duplicateLog"&&journalKind!=="duplicates") || (key==="failureLog"&&journalKind!=="failures") || (key==="filteredLog"&&journalKind!=="filtered")) state[key]=[]; });
+    }
     state.settings = Object.assign({}, defaults, state.settings);
     if (state.calendarDefaults) seedSearchDates();
     consumeSearchCompletions(next);
@@ -2222,7 +2227,7 @@
     const repair = String(state.settings.repairWarning || "");
     $("settings-repair-notice").hidden = !repair;
     if ($("settings-repair-message").textContent !== repair) $("settings-repair-message").textContent = repair;
-    renderMusicSearch();
+    if (!next.screenScope || activeTab === "search") renderMusicSearch();
     if (activeTab === "home") renderCatalog();
     if (activeTab === "library") renderLibrary();
     if (activeTab === "journal") renderActivityLog();
@@ -2247,7 +2252,9 @@
       const libraryQuery = activeTab === "library" ? searchValue("library") : "";
       const journalQuery = activeTab === "journal" ? searchValue("activity-log") : "";
       const requestedCatalogFilter = "new";
-      receive(typeof window.Native.snapshotWithAllQueries === "function"
+      receive(typeof window.Native.snapshotForScreen === "function"
+        ? window.Native.snapshotForScreen(activeTab, journalKind, libraryQuery, journalQuery)
+        : typeof window.Native.snapshotWithAllQueries === "function"
         ? window.Native.snapshotWithAllQueries("", libraryQuery, requestedCatalogFilter, journalQuery)
         : nativeSearchAvailable() ? window.Native.snapshotWithQueries("", libraryQuery, requestedCatalogFilter) : window.Native.snapshot());
       lastNativeRevision = revision;
@@ -2256,6 +2263,7 @@
       /* A subsequent native snapshot can recover. */
     }
   }
+  window.requestNativeState = () => poll();
   function saveSettings(automatic = false) {
     automatic = automatic === true;
     clearTimeout(autoSaveTimer);
@@ -2384,6 +2392,12 @@
     if (!["home", "search", "library", "journal", "sources", "settings"].includes(tab)) tab = "home";
     if (tab === "settings") showSettingsPage("");
     activeTab = tab;
+    if(window.Native && typeof window.Native.snapshotForScreen==="function"){
+      if(tab!=="home") { state.songs=[]; $("catalog-list").innerHTML=""; }
+      if(tab!=="library") { state.history=[]; $("library-list").innerHTML=""; }
+      if(tab!=="search") { state.searchSongs=[]; $("music-search-results").innerHTML=""; }
+      if(tab!=="journal") { state.duplicateLog=[];state.failureLog=[];state.filteredLog=[];$("activity-log-list").innerHTML=""; }
+    }
     document.body.classList.toggle("settings-active", tab === "settings");
     document.body.classList.toggle("non-home", tab !== "home");
     document.querySelectorAll(".screen").forEach((screen) => {

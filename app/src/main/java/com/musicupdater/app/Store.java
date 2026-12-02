@@ -66,6 +66,14 @@ public final class Store extends SQLiteOpenHelper {
     }
     static long uiRevision() { return UI_REVISION.get(); }
     static void uiChanged() { UI_REVISION.incrementAndGet(); }
+    synchronized void releaseInactiveUiPages(String screen,String journal) {
+        if(!"home".equals(screen)) catalogPage=null;
+        if(!"library".equals(screen)) historyPage=null;
+        if(!"search".equals(screen)) searchPageCache=null;
+        if(!"journal".equals(screen)||!"duplicates".equals(journal)) duplicatePageCache=null;
+        if(!"journal".equals(screen)||!"failures".equals(journal)) failurePageCache=null;
+        if(!"journal".equals(screen)||!"filtered".equals(journal)) filteredPageCache=null;
+    }
     synchronized void releaseUiPages() {
         catalogPage = null;
         historyPage = null;
@@ -263,13 +271,14 @@ public final class Store extends SQLiteOpenHelper {
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try {
             // Discard only decisions whose actual remembered file was removed or changed.
-            String changed = " WHERE uri IN (SELECT r.uri FROM reference_files r JOIN reference_stage s ON r.uri=s.uri WHERE r.full_hash<>s.full_hash OR r.metadata_json<>s.metadata_json)"
+            String changed = " WHERE uri IN (SELECT r.uri FROM reference_files r JOIN reference_stage s ON r.uri=s.uri WHERE r.full_hash<>s.full_hash OR r.metadata_json<>s.metadata_json OR r.name<>s.name)"
                     +(complete?" OR (tree_uri=? AND uri NOT IN (SELECT uri FROM reference_stage))":"");
             String[] args = complete?new String[]{tree}:new String[0];
             invalidateReferenceDecisions(db,changed,args);
             db.delete("reference_files",changed.substring(7),args);
             // INSERT OR IGNORE retains unchanged evidence and its cached acoustic analysis.
             db.execSQL("INSERT OR IGNORE INTO reference_files SELECT * FROM reference_stage");
+            db.execSQL("UPDATE reference_files SET modified=(SELECT modified FROM reference_stage WHERE uri=reference_files.uri),size=(SELECT size FROM reference_stage WHERE uri=reference_files.uri) WHERE uri IN (SELECT uri FROM reference_stage)");
             db.delete("reference_stage",null,null);
             db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
             db.setTransactionSuccessful();

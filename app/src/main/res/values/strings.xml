@@ -1113,4 +1113,6 @@
     <string name="reference_folder">תיקייה לסריקה</string>
     <string name="reference_scan_complete">נשמרו {0} שירים בזיכרון הסריקה; {1} קבצים לא נקראו.</string>
     <string name="reference_duplicate_reason">השיר תואם לקובץ שנשמר בזיכרון סריקה חיצונית</string>
+    <string name="home_waiting_title">העדכון ממתין</string>
+    <string name="home_error_title">העדכון לא הושלם</string>
 </resources>
