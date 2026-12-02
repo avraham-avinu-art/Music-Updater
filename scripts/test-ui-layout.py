@@ -77,6 +77,37 @@ def verify_wordmark(page, selector):
     assert image.evaluate("e => e.parentElement.classList.contains('brand-art-ready')")
 
 
+def verify_appearance(browser, generated):
+    page = browser.new_page(viewport={"width":360,"height":640},locale="he-IL")
+    page.route(ORIGIN + "/**", lambda request: serve(request, generated))
+    page.goto(ORIGIN + "/index.html")
+    baseline = None
+    for tab in ("home","search","library","journal","sources","settings"):
+        page.locator(".bottom-nav [data-tab="+tab+"]").click()
+        head = page.locator("#screen-"+tab+" h1")
+        symbol = page.locator("#screen-"+tab+" .heading-icon").bounding_box()
+        box = head.bounding_box()
+        metrics = (box["y"],head.evaluate("e=>parseFloat(getComputedStyle(e).fontSize)"),symbol["y"],symbol["width"],symbol["height"])
+        if baseline is None: baseline=metrics
+        else: assert all(abs(a-b)<1 for a,b in zip(metrics,baseline)), (tab,metrics,baseline)
+    page.locator("[data-settings-open=appearance]").click()
+    for key in ("textScale","displayScale","listDensity"):
+        assert page.locator("#"+key+"-trigger").is_visible()
+    for settings in ({"textScale":"120","displayScale":"90","listDensity":"compact"},
+                     {"textScale":"90","displayScale":"110","listDensity":"spacious"}):
+        page.evaluate("window.onNativeState", {"settings":settings})
+        assert page.locator("html").get_attribute("data-font-scale")==settings["textScale"]
+        assert page.locator("html").get_attribute("data-ui-scale")==settings["displayScale"]
+        assert page.locator("html").get_attribute("data-list-density")==settings["listDensity"]
+        for tab in ("home","search","library","journal","sources","settings"):
+            page.locator(".bottom-nav [data-tab="+tab+"]").click()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(tab,settings)
+    page.locator("[data-settings-open=appearance]").click()
+    capture(page,"appearance",360)
+    page.close()
+    print("Verified uniform headings and independent display preferences")
+
+
 def verify_wordmark_fallback(browser, generated):
     page = browser.new_page(viewport={"width": 360, "height": 640})
     page.route(ORIGIN + "/**", lambda request: serve(request, generated))
@@ -222,6 +253,7 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(executable_path=chrome)
         for viewport in ((360, 640), (760, 540), (1024, 600), (1280, 800)):
             exercise(browser, generated, *viewport)
+        verify_appearance(browser, generated)
         verify_wordmark_fallback(browser, generated)
         verify_editable_text(browser, generated)
         browser.close()

@@ -782,6 +782,20 @@ test("the themed in-page menu commits real select values and immediately preview
   assert.equal(app.element("save-settings").classList.contains("dirty"), false);
 });
 
+test("independent display preferences hydrate and save without changing update settings", () => {
+  const app = application();
+  app.publish({settings:{textScale:"110",displayScale:"90",listDensity:"compact"}});
+  assert.equal(app.element("textScale").value,"110");
+  assert.equal(app.element("displayScale").value,"90");
+  assert.equal(app.element("listDensity").value,"compact");
+  app.edit("textScale","120","change");
+  app.edit("displayScale","110","change");
+  app.edit("listDensity","spacious","change");
+  app.click("save-settings");
+  const saved=app.savedPayload();
+  assert.equal(saved.textScale,"120");assert.equal(saved.displayScale,"110");assert.equal(saved.listDensity,"spacious");
+});
+
 test("the intermediate theme restores from native state and preserves a newer unsaved appearance change", () => {
   const app = application();
   app.publish({settings: {theme: "dim"}});

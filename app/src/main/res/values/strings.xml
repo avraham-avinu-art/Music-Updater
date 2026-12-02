@@ -1079,4 +1079,19 @@
     <string name="traffic_unclassified">שימוש ללא פירוט לפני השדרוג</string>
     <string name="traffic_measurement_help">הדוח מונה את נפח תגובות הרשת שקראה האפליקציה. כותרות, תקורת החיבור ושימוש של אפליקציות אחרות נמדדים בנפרד על ידי המכשיר.</string>
     <string name="traffic_unit_kb">KB</string>
+    <string name="settings_display_invalid">יש לבחור ערכי תצוגה תקינים</string>
+    <string name="settings_text_scale">גודל כתב</string>
+    <string name="settings_text_scale_help">התאמת גודל הטקסט בכל מסכי האפליקציה.</string>
+    <string name="settings_display_scale">גודל תצוגה כללי</string>
+    <string name="settings_display_scale_help">התאמת גודל הרכיבים, הסמלים והריווח בכל האפליקציה.</string>
+    <string name="settings_list_density">צפיפות רשימות</string>
+    <string name="settings_list_density_help">התאמת הריווח וגובה השורות בספרייה וביומן בלבד.</string>
+    <string name="settings_scale_90">קטן (90%)</string>
+    <string name="settings_scale_100">רגיל (100%)</string>
+    <string name="settings_scale_110">גדול (110%)</string>
+    <string name="settings_scale_120">גדול מאוד (120%)</string>
+    <string name="settings_density_compact">צפופה</string>
+    <string name="settings_density_normal">רגילה</string>
+    <string name="settings_density_spacious">מרווחת</string>
+    <string name="settings_display_options">גודל וצפיפות</string>
 </resources>

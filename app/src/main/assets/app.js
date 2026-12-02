@@ -4,7 +4,7 @@
   const uiText = (key, ...args) => window.appTexts[key].replace(/\{(\d+)\}/g,
     (placeholder, index) => index < args.length ? String(args[index]) : placeholder);
   const defaults = {
-    theme: "dark",
+    theme: "dark", textScale: "100", displayScale: "100", listDensity: "normal",
     autoEnabled: false,
     autoEverEnabled: false,
     wifiOnly: false,
@@ -1991,6 +1991,13 @@
     if ((previous !== theme || forceNative) && nativeAvailable())
       command("previewTheme", { theme: theme });
   }
+  function applyDisplayPreferences() {
+    const text = $("textScale").value, display = $("displayScale").value, density = $("listDensity").value;
+    const root = document.documentElement;
+    root.setAttribute("data-font-scale", ["90","100","110","120"].includes(text) ? text : "100");
+    root.setAttribute("data-ui-scale", ["90","100","110"].includes(display) ? display : "100");
+    root.setAttribute("data-list-density", ["compact","normal","spacious"].includes(density) ? density : "normal");
+  }
   function highlightQuota() {
     const mode = $("quotaMode").value;
     $("daily-quota-fields").hidden = !["daily","both"].includes(mode);
@@ -2053,6 +2060,7 @@
     highlightQuota();
     folderExample();
     applyTheme($("theme").value);
+    applyDisplayPreferences();
     hydrated = true;
   }
   function scheduleAutoSave() {
@@ -2179,6 +2187,7 @@
     else {
       folderExample();
       applyTheme($("theme").value, restoreThemePreview);
+      applyDisplayPreferences();
     }
     renderCalendarRange("search");
     renderSummary();
@@ -2603,6 +2612,7 @@
       if (input.id === "folderMode") folderExample();
       if (["quotaMode","generalQuotaMode","preferSmaller"].includes(input.id)) highlightQuota();
       if (input.id === "theme") applyTheme(input.value);
+      if (["textScale","displayScale","listDensity"].includes(input.id)) applyDisplayPreferences();
       if (input.id === "driveEnabled") renderDriveSourceHealth();
     });
   });

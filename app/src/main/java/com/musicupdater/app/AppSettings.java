@@ -17,6 +17,7 @@ public final class AppSettings {
     public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
     public String windowStart = "01:00", windowEnd = "07:00", dateMode = "new", folderMode = "hebrew";
     public String theme = "dark", duplicateMode = "smart", dateCalendar = "hebrew";
+    public String textScale = "100", displayScale = "100", listDensity = "normal";
     public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "shmil", "bot", "drive"));
     public String freshUpdatesPolicy = "newFirst", quotaMode = "daily";
     public java.util.List<String> excludedTitleWords = new java.util.ArrayList<>();
@@ -186,6 +187,9 @@ public final class AppSettings {
         // An invalid stored presentation preference must not discard operational date ranges.
         if (recovered.has("dateCalendar") && !Arrays.asList("hebrew", "gregorian").contains(recovered.opt("dateCalendar")))
             recovered.put("dateCalendar", "hebrew");
+        if (!Arrays.asList("90","100","110","120").contains(recovered.optString("textScale","100"))) recovered.put("textScale","100");
+        if (!Arrays.asList("90","100","110").contains(recovered.optString("displayScale","100"))) recovered.put("displayScale","100");
+        if (!Arrays.asList("compact","normal","spacious").contains(recovered.optString("listDensity","normal"))) recovered.put("listDensity","normal");
         if (recovered.has("excludedTitleWords")) {
             try { TitleFilter.parse(recovered.optJSONArray("excludedTitleWords")); }
             catch (IllegalArgumentException invalid) {
@@ -265,6 +269,7 @@ public final class AppSettings {
         windowStart = j.optString("windowStart", windowStart).trim(); windowEnd = j.optString("windowEnd", windowEnd).trim();
         dateMode = j.optString("dateMode", dateMode); folderMode = j.optString("folderMode", folderMode);
         theme = j.optString("theme", theme); duplicateMode = "smart";
+        textScale = j.optString("textScale",textScale); displayScale = j.optString("displayScale",displayScale); listDensity = j.optString("listDensity",listDensity);
         if (j.has("dateCalendar")) {
             if (!(j.opt("dateCalendar") instanceof String)) throw new UserMessage.Input(AppText.app_settings_apply);
             dateCalendar = (String) j.opt("dateCalendar");
@@ -328,6 +333,10 @@ public final class AppSettings {
         if (!Arrays.asList("new", "hebrewMonth", "recent", "range").contains(dateMode)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_8);
         if (!Arrays.asList("hebrew", "gregorian").contains(dateCalendar)) throw new UserMessage.Input(AppText.app_settings_apply);
         if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_9);
+        if (!Arrays.asList("90","100","110","120").contains(textScale)
+                || !Arrays.asList("90","100","110").contains(displayScale)
+                || !Arrays.asList("compact","normal","spacious").contains(listDensity))
+            throw new UserMessage.Input(AppText.settings_display_invalid);
         if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_10);
         if (!Arrays.asList("smart", "content").contains(duplicateMode)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_11);
         parseSourceOrder(new org.json.JSONArray(sourceOrder));
@@ -364,7 +373,7 @@ public final class AppSettings {
                     .put("driveAlbums", driveAlbums)
                     .put("windowStart", windowStart).put("windowEnd", windowEnd).put("dateMode", dateMode)
                     .put("dateFrom", dateFrom).put("dateTo", dateTo).put("dateCalendar", dateCalendar).put("folderMode", folderMode)
-                    .put("theme", theme).put("duplicateMode", duplicateMode)
+                    .put("theme", theme).put("textScale",textScale).put("displayScale",displayScale).put("listDensity",listDensity).put("duplicateMode", duplicateMode)
                     .put("sourceOrder", new org.json.JSONArray(sourceOrder)).put("freshUpdatesPolicy", freshUpdatesPolicy)
                     .put("excludedTitleWords", new org.json.JSONArray(excludedTitleWords))
                     .put("quotaMode", quotaMode).put("monthlyLimitMb", monthlyLimitMb).put("quotaResetDay", quotaResetDay)
@@ -396,7 +405,7 @@ public final class AppSettings {
      */
     String catalogPreparationKey() {
         JSONObject value = toJson();
-        for (String displayOnly : new String[]{"theme", "treeName", "dateCalendar", "repairWarning"}) value.remove(displayOnly);
+        for (String displayOnly : new String[]{"theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning"}) value.remove(displayOnly);
         String input = value.toString() + "|" + earliestDate() + "|" + latestDate();
         try {
             byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -409,7 +418,7 @@ public final class AppSettings {
     public boolean sameUpdateConfiguration(AppSettings other) {
         if (other == null) return false;
         JSONObject current = toJson(), previous = other.toJson();
-        for (String displayOnly : new String[]{"theme", "treeName", "dateCalendar", "repairWarning"}) {
+        for (String displayOnly : new String[]{"theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning"}) {
             current.remove(displayOnly); previous.remove(displayOnly);
         }
         return current.toString().equals(previous.toString());

@@ -135,20 +135,6 @@
       </defs>
     </svg>
     <div class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="#home" aria-label="{{text:brand_home_accessibility}}"
-          ><span class="brand-mark" aria-hidden="true"
-            ><img src="brand-logo.png" alt="" width="48" height="48" /></span
-          ><span class="brand-word" dir="rtl"
-            ><span class="brand-hebrew">{{text:brand_hebrew}}</span>
-            <bdi class="brand-latin" dir="ltr">{{text:brand_latin}}</bdi></span
-          ><img id="home-brand-banner" class="brand-banner" src="brand-wordmark.webp" alt="" aria-hidden="true" width="420" height="141" /></a
-        >
-        <span class="connection-pill"
-          ><span class="status-dot"></span
-          ><span id="top-status">{{text:home_standby}}</span></span
-        >
-      </header>
       <aside id="settings-repair-notice" class="note-panel settings-repair-notice" role="status" hidden="">
         <svg aria-hidden="true"><use href="#i-info"></use></svg>
         <div>
@@ -166,14 +152,28 @@
             <div>
               <h1 id="home-title">{{text:home_title}}</h1>
             </div>
-            <button
+            <div class="heading-actions"><button
               class="icon-button"
               data-action="refresh"
               aria-label="{{text:home_refresh_accessibility}}"
             >
               <svg><use href="#i-refresh"></use></svg>
-            </button>
+            </button><span class="heading-icon" aria-hidden="true"><svg><use href="#i-home"></use></svg></span></div>
           </div>
+      <header class="topbar">
+        <a class="brand" href="#home" aria-label="{{text:brand_home_accessibility}}"
+          ><span class="brand-mark" aria-hidden="true"
+            ><img src="brand-logo.png" alt="" width="48" height="48" /></span
+          ><span class="brand-word" dir="rtl"
+            ><span class="brand-hebrew">{{text:brand_hebrew}}</span>
+            <bdi class="brand-latin" dir="ltr">{{text:brand_latin}}</bdi></span
+          ><img id="home-brand-banner" class="brand-banner" src="brand-wordmark.webp" alt="" aria-hidden="true" width="420" height="141" /></a
+        >
+        <span class="connection-pill"
+          ><span class="status-dot"></span
+          ><span id="top-status">{{text:home_standby}}</span></span
+        >
+      </header>
 
           <div class="responsive-columns home-layout">
             <div class="home-overview">
@@ -421,6 +421,7 @@
             </div>
           </div>
 
+          <div class="library-results">
           <div class="section-heading">
             <h2>{{text:library_recent}}</h2>
             <div class="library-actions" role="group" aria-label="{{text:library_files_panel_aria_label}}">
@@ -443,6 +444,7 @@
           >
             {{text:library_more}}
           </button>
+          </div>
           <div class="note-panel">
             <svg><use href="#i-info"></use></svg>
             <p>
@@ -674,8 +676,8 @@
           hidden=""
         >
           <div class="page-heading settings-heading">
-            <button id="settings-back" type="button" class="icon-button settings-back-button" hidden aria-label="{{text:settings_back_aria_label}}"><svg aria-hidden="true"><use href="#i-arrow"></use></svg></button>
-            <h1 id="settings-title">{{text:settings_title}}</h1>
+            <div><h1 id="settings-title">{{text:settings_title}}</h1></div>
+            <div class="heading-actions"><button id="settings-back" type="button" class="icon-button settings-back-button" hidden aria-label="{{text:settings_back_aria_label}}"><svg aria-hidden="true"><use href="#i-arrow"></use></svg></button><span class="heading-icon" aria-hidden="true"><svg><use href="#i-settings"></use></svg></span></div>
           </div>
           <div id="settings-menu" class="settings-menu"><button type="button" class="settings-menu-item" data-settings-open="schedule"><span class="setting-symbol"><svg><use href="#i-refresh"></use></svg></span><span><strong>{{text:settings_schedule_title}}</strong><small>{{text:settings_schedule}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="quotas"><span class="setting-symbol"><svg><use href="#i-down"></use></svg></span><span><strong>{{text:traffic_settings_title}}</strong><small>{{text:traffic_settings_menu}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="filter"><span class="setting-symbol"><svg><use href="#i-shield"></use></svg></span><span><strong>{{text:filters_settings_title}}</strong><small>{{text:filters_settings_menu}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="storage"><span class="setting-symbol"><svg><use href="#i-folder"></use></svg></span><span><strong>{{text:settings_storage_title}}</strong><small>{{text:settings_storage}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="appearance"><span class="setting-symbol"><svg><use href="#i-settings"></use></svg></span><span><strong>{{text:settings_appearance_title}}</strong><small>{{text:settings_appearance}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button></div>
 <section data-settings-page="schedule" class="settings-subpage" hidden>
@@ -1070,6 +1072,11 @@
                   </div>
                   
                 </div>
+            </div>
+            <div class="settings-card display-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-settings"></use></svg></span><div><h2>{{text:settings_display_options}}</h2></div></div>
+              <div class="field display-preference"><label for="textScale" id="textScale-label">{{text:settings_text_scale}}</label><div class="select-wrap" id="textScale-control"><select id="textScale" data-setting="textScale"><option value="90">{{text:settings_scale_90}}</option><option value="100">{{text:settings_scale_100}}</option><option value="110">{{text:settings_scale_110}}</option><option value="120">{{text:settings_scale_120}}</option></select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div><p class="field-help">{{text:settings_text_scale_help}}</p></div>
+              <div class="field display-preference"><label for="displayScale" id="displayScale-label">{{text:settings_display_scale}}</label><div class="select-wrap" id="displayScale-control"><select id="displayScale" data-setting="displayScale"><option value="90">{{text:settings_scale_90}}</option><option value="100">{{text:settings_scale_100}}</option><option value="110">{{text:settings_scale_110}}</option></select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div><p class="field-help">{{text:settings_display_scale_help}}</p></div>
+              <div class="field display-preference"><label for="listDensity" id="listDensity-label">{{text:settings_list_density}}</label><div class="select-wrap" id="listDensity-control"><select id="listDensity" data-setting="listDensity"><option value="compact">{{text:settings_density_compact}}</option><option value="normal">{{text:settings_density_normal}}</option><option value="spacious">{{text:settings_density_spacious}}</option></select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div><p class="field-help">{{text:settings_list_density_help}}</p></div>
             </div>
           </section>
 
