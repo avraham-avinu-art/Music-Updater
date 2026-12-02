@@ -153,6 +153,15 @@ public final class ManualUpdateProbe implements AutoCloseable {
                 .put("hostnameVerificationRetained", server.hostnameValidationUnchanged()).put("phases", observed)
                 .put("terminal", snapshot()).put("pendingFiles", store.pendingFiles().length()).put("stagingFiles", stagedFiles());
     }
+    private static JSONObject memorySample() throws Exception {
+        android.os.Debug.MemoryInfo memory = new android.os.Debug.MemoryInfo();
+        android.os.Debug.getMemoryInfo(memory);
+        String swap = memory.getMemoryStat("summary.total-swap");
+        Runtime runtime = Runtime.getRuntime();
+        return new JSONObject().put("pssKiB", memory.getTotalPss())
+                .put("swapKiB", swap == null ? JSONObject.NULL : Long.parseLong(swap))
+                .put("usedJavaHeapKiB", (runtime.totalMemory() - runtime.freeMemory()) / 1024);
+    }
 
     public JSONObject successfulUpdateThenNoDuplicate() throws Exception {
         File staging = new File(context.getCacheDir(), "staging");
@@ -163,7 +172,14 @@ public final class ManualUpdateProbe implements AutoCloseable {
             try (FileOutputStream out = new FileOutputStream(fixture)) { out.write(new byte[]{11, 22, 33}); out.getFD().sync(); }
         }
         long previousSync = stamp("lastSync");
-        start(); awaitCatalog(); server.releaseCatalog(); awaitProgress(); server.releaseAudio(); awaitTerminal("done");
+        JSONObject memory = new JSONObject().put("scope", "QA app process, excludes WebView renderer")
+                .put("idle", memorySample());
+        start(); awaitCatalog();
+        memory.put("waitingForCatalog", memorySample());
+        server.releaseCatalog(); awaitProgress();
+        memory.put("partialAudioTransfer", memorySample());
+        server.releaseAudio(); awaitTerminal("done");
+        memory.put("afterVerifiedSave", memorySample());
         require(!orphan.exists(), "A new actual session must clean its interrupted staging download");
         require(keeper.isFile() && keeper.length() == 3, "Recovery must retain a nonmatching cache file");
         String saved = verifiedFile(); long firstSync = stamp("lastSync");
@@ -178,7 +194,8 @@ public final class ManualUpdateProbe implements AutoCloseable {
         require(server.failures.isEmpty(), "Successful fixture must not hide TLS/network failures: " + server.failures);
         return report("complete-and-repeat").put("savedUri", saved).put("sha256", server.sha256)
                 .put("songId", server.songId).put("secondRunAvoidsDuplicate", true).put("verifiedReadback", true)
-                .put("interruptedStagingRecovered", true).put("unrelatedCacheFileRetained", true);
+                .put("interruptedStagingRecovered", true).put("unrelatedCacheFileRetained", true)
+                .put("memory", memory);
     }
 
     public JSONObject allSourcesFailureIsTerminal() throws Exception {
