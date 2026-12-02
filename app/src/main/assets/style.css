@@ -198,9 +198,7 @@ svg {
   display: inline-block;
   flex-shrink: 0;
 }
-.screen {
-  animation: enter 0.22s ease-out;
-}
+.screen { animation:none; }
 .page-heading {
   display: flex;
   justify-content: space-between;
