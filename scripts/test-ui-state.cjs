@@ -2,6 +2,7 @@
  * native bridge fixture. This checks real event/state behavior, not layout or Android. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const crypto = require("node:crypto");
 const os = require("node:os");
 const path = require("node:path");
 const {execFileSync} = require("node:child_process");
@@ -591,10 +592,10 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
     assert.match(drawable, /<bitmap\b[^>]*android:src="@drawable\/brand_icon"/);
     assert.doesNotMatch(drawable, /<vector\b|https?:\/\/(?!schemas\.android\.com)/);
   }
-  // The original art slightly overscans the adaptive icon's visible viewport.
+  // Scale the original bitmap using Android resource layout, not a regenerated bitmap.
   const foreground = fs.readFileSync(path.join(resources,"drawable/launcher_foreground.xml"),"utf8");
   assert.match(foreground, /android:drawable="@drawable\/brand_icon"/);
-  assert.match(foreground, /android:inset="14\.8%"/);
+  assert.match(foreground, /android:inset="10%"/);
   assert.equal(fs.existsSync(path.join(resources,"drawable-nodpi/launcher_foreground.png")),false);
   assert.equal(fs.existsSync(path.join(resources, "mipmap-anydpi/ic_launcher.xml")), false);
   for (const [density, size] of [["mdpi", 48], ["hdpi", 72], ["xhdpi", 96], ["xxhdpi", 144], ["xxxhdpi", 192]]) {
@@ -611,6 +612,34 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
   assert.ok(activity.includes('"fonts/GveretLevin-Regular.ttf"'));
   assert.match(activity, /ASSETS\s*=.*"brand-logo\.png"/);
   assert.match(activity, /name\.endsWith\("\.png"\)\s*\?\s*"image\/png"/);
+});
+
+test("approved local wordmark is used twice and fails closed to original branding", () => {
+  const wordmark = fs.readFileSync(path.join(assets, "brand-wordmark.webp"));
+  assert.equal(crypto.createHash("sha256").update(wordmark).digest("hex"),
+    "e1f567c367b8dee5418d7adaff0984d9db3e98be0917b1454c002a86e4cce82a");
+  assert.equal((html.match(/<img\b[^>]*src="brand-wordmark\.webp"/g) || []).length, 4);
+  assert.doesNotMatch(html, /brand-wordmark-spaced\.webp/);
+  const activity = fs.readFileSync(path.join(assets, "../java/com/musicupdater/app/MainActivity.java"), "utf8");
+  assert.match(activity, /ASSETS\s*=.*"brand-wordmark\.webp"/);
+  assert.match(activity, /name\.endsWith\("\.webp"\)\s*\?\s*"image\/webp"/);
+  const app = application();
+  for (const id of ["home-brand-banner", "settings-brand-banner"]) {
+    const banner = app.element(id);
+    const parent = banner.parentNode;
+    const word = banner.querySelector(".brand-word-image");
+    const logo = banner.querySelector(".brand-logo-image");
+    assert.equal(parent.classList.contains("brand-art-ready"), false);
+    word.naturalWidth=420;word.naturalHeight=141;word.dispatch("load");
+    assert.equal(parent.classList.contains("brand-art-ready"), false);
+    logo.naturalWidth=420;logo.naturalHeight=141;logo.dispatch("load");
+    assert.equal(parent.classList.contains("brand-art-ready"), true);
+    logo.naturalWidth=1;logo.naturalHeight=1;logo.dispatch("load");
+    assert.equal(parent.classList.contains("brand-art-ready"), false);
+    logo.naturalWidth=420;logo.naturalHeight=141;logo.dispatch("load");
+    word.dispatch("error");
+    assert.equal(parent.classList.contains("brand-art-ready"), false);
+  }
 });
 
 const firstDriveUrl = "https://drive.google.com/drive/folders/first-folder-123";
@@ -756,6 +785,20 @@ test("the themed in-page menu commits real select values and immediately preview
   app.publish({settings: app.savedPayload()});
   assert.equal(app.element("theme-value").textContent, "בהירה");
   assert.equal(app.element("save-settings").classList.contains("dirty"), false);
+});
+
+test("independent display preferences hydrate and save without changing update settings", () => {
+  const app = application();
+  app.publish({settings:{textScale:"110",displayScale:"90",listDensity:"compact"}});
+  assert.equal(app.element("textScale").value,"110");
+  assert.equal(app.element("displayScale").value,"90");
+  assert.equal(app.element("listDensity").value,"compact");
+  app.edit("textScale","120","change");
+  app.edit("displayScale","110","change");
+  app.edit("listDensity","spacious","change");
+  app.click("save-settings");
+  const saved=app.savedPayload();
+  assert.equal(saved.textScale,"120");assert.equal(saved.displayScale,"110");assert.equal(saved.listDensity,"spacious");
 });
 
 test("the intermediate theme restores from native state and preserves a newer unsaved appearance change", () => {
@@ -1104,7 +1147,7 @@ test("the exact Search screen contains the only selection list, resets navigatio
   assert.doesNotMatch(home, /data-filter="downloaded"/);
   const library = html.slice(html.indexOf('id="screen-library"'), html.indexOf('id="screen-journal"'));
   assert.doesNotMatch(library, /catalog-list|data-filter=|library-pending|data-song-mode|music-search-form/);
-  assert.match(library, /id="library-total"[\s\S]*id="library-search"[\s\S]*הורדות אחרונות[\s\S]*id="library-index"[\s\S]*id="library-reset"[\s\S]*id="library-list"/);
+  assert.match(library, /id="library-total"[\s\S]*id="library-search"[\s\S]*הורדות אחרונות[\s\S]*id="library-reset"[\s\S]*id="library-list"[\s\S]*id="library-index"/);
   app.scroll(400); app.navigate("search");
   assert.equal(app.element("screen-search").hidden, false); assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
   app.scroll(300); app.songMode("dates");
@@ -1552,7 +1595,7 @@ test("download-history comparisons show their original date without asserting a 
   assert.match(app.element("duplicate-review-comparison").innerHTML, /הקובץ שנמצא בבדיקה/);
   assert.match(app.element("duplicate-review-comparison").innerHTML, /\/Music\/existing\.mp3/);
   assert.doesNotMatch(app.element("duplicate-review-comparison").innerHTML, /מועד ההורדה הקודמת/);
-  assert.match(html, /איפוס הרשימה לא מוחק קבצים או את היסטוריית ההורדות המשמשת למניעת כפילויות/);
+  assert.match(html, /איפוס הרשימה אינו מוחק את הקבצים או את זיכרון ההורדות/);
   assert.match(html, /הבדיקה כוללת גם שירים שהורדו בהצלחה בעבר/);
 });
 
@@ -1807,4 +1850,18 @@ test("all search boxes can be cleared with one click", () => {
     app.navigate(tab); app.edit(id, "Example");
     app.click(id + "-clear"); assert.equal(app.element(id).value, "");
   }
+});
+
+test("data graphics reflect the actual numbers and settings details hide the root branding", () => {
+  const app=application();
+  app.publish({stats:{todayBytes:100,monthBytes:400,downloadedCount:20,downloadedThisMonth:5}});
+  assert.equal(app.element("today-graphic-fill").style.width,"25%");
+  assert.equal(app.element("month-graphic-fill").style.width,"100%");
+  assert.equal(app.element("library-month-graphic-fill").style.width,"25%");
+  assert.equal(app.element("library-summary-month-fill").style.width,"25%");
+  assert.equal(app.element("library-summary-total-fill").style.width,"100%");
+  app.publish({stats:{todayBytes:0,monthBytes:0,downloadedCount:0,downloadedThisMonth:0}});
+  assert.equal(app.element("today-graphic-fill").style.width,"0%");
+  app.navigate("settings");
+  assert.equal(app.element("settings-brand-footer").hidden,false);
 });

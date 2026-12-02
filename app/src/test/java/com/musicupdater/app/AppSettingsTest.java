@@ -8,6 +8,17 @@ import java.util.ArrayList;
 import static org.junit.Assert.*;
 
 public final class AppSettingsTest {
+    @Test public void displayPreferencesPersistIndependentlyAndRepairInvalidStoredValues() throws Exception {
+        AppSettings s = new AppSettings();
+        assertEquals("100",s.textScale); assertEquals("100",s.displayScale); assertEquals("normal",s.listDensity);
+        s.apply(new JSONObject().put("textScale","120").put("displayScale","90").put("listDensity","spacious"));
+        s.validate();
+        AppSettings copy = AppSettings.fromPersistedJson(s.toJson());
+        assertEquals("120",copy.textScale); assertEquals("90",copy.displayScale); assertEquals("spacious",copy.listDensity);
+        AppSettings repaired = AppSettings.fromPersistedJson(s.toJson().put("textScale","invalid").put("listDensity","bad"));
+        assertEquals("100",repaired.textScale); assertEquals("90",repaired.displayScale); assertEquals("normal",repaired.listDensity);
+    }
+
     @Test public void defaultsAndUpgradeUseTheRequestedMonthFoldersPriorityAndQuotas() throws Exception {
         // Continuous policy tests are independent of the actual current date.
         java.time.ZoneId zone = java.time.ZoneId.systemDefault();
@@ -355,6 +366,8 @@ public final class AppSettingsTest {
         assertEquals(before.effectiveDriveSources().get(0).id, rekeyed.effectiveDriveSources().get(0).id);
         assertFalse(rekeyed.sameDriveConfiguration(before));
         AppSettings appearance = copy(before); appearance.theme = "light"; appearance.treeName = "New display label";
+        appearance.textScale = "120"; appearance.displayScale = "90"; appearance.listDensity = "spacious";
+        assertEquals(before.catalogPreparationKey(), appearance.catalogPreparationKey());
         assertTrue(appearance.sameDriveConfiguration(before));
         assertTrue(appearance.sameUpdateConfiguration(before));
     }

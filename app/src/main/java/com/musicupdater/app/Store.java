@@ -29,6 +29,8 @@ public final class Store extends SQLiteOpenHelper {
     private static final int SONG_PAGE_LIMIT = 1500;
     private long songRevision;
     private PageCache catalogPage, historyPage, searchPageCache;
+    private Set<String> preparedAlternatives;
+    private String alternativesKey = "";
     private String summaryKey = "";
     private long summaryRevision = -1;
     private JSONObject cachedSummary;
@@ -59,6 +61,7 @@ public final class Store extends SQLiteOpenHelper {
     }
     private void songsChanged() {
         songRevision++;
+        preparedAlternatives = null;
         catalogPage = null;
         historyPage = null;
         searchPageCache = null;
@@ -66,6 +69,14 @@ public final class Store extends SQLiteOpenHelper {
     }
     static long uiRevision() { return UI_REVISION.get(); }
     static void uiChanged() { UI_REVISION.incrementAndGet(); }
+    synchronized void releaseInactiveUiPages(String screen,String journal) {
+        if(!"home".equals(screen)) catalogPage=null;
+        if(!"library".equals(screen)) historyPage=null;
+        if(!"search".equals(screen)) searchPageCache=null;
+        if(!"journal".equals(screen)||!"duplicates".equals(journal)) duplicatePageCache=null;
+        if(!"journal".equals(screen)||!"failures".equals(journal)) failurePageCache=null;
+        if(!"journal".equals(screen)||!"filtered".equals(journal)) filteredPageCache=null;
+    }
     synchronized void releaseUiPages() {
         catalogPage = null;
         historyPage = null;
@@ -74,6 +85,14 @@ public final class Store extends SQLiteOpenHelper {
         failurePageCache = null;
         filteredPageCache = null;
         cachedSummary = null;
+        preparedAlternatives = null;
+    }
+    /** Release only reconstructible caches; never open the database to trim it. */
+    static void trimIdleMemory() {
+        Store existing;
+        synchronized (Store.class) { existing = instance; }
+        if (existing != null) existing.releaseUiPages();
+        SQLiteDatabase.releaseMemory();
     }
     public static synchronized Store get(Context ctx) {
         if (instance == null) instance = new Store(ctx.getApplicationContext());
@@ -138,11 +157,31 @@ public final class Store extends SQLiteOpenHelper {
     @Override public void onOpen(SQLiteDatabase db) {
         super.onOpen(db);
         if (db.isReadOnly()) return;
-        // Preserve the additive history repair for databases created by an earlier v2 preview.
+        // Only repair a legacy or missing delivery table, not the entire
+        // successful-download history at every process startup.
+        boolean exists;
+        try (Cursor row = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='download_history'", null)) {
+            exists = row.moveToFirst();
+        }
+        boolean lookupExists;
+        try (Cursor row = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='duplicate_lookup'", null)) {
+            lookupExists = row.moveToFirst();
+        }
+        boolean referenceExists;
+        try (Cursor row = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='reference_files'", null)) {
+            referenceExists = row.moveToFirst();
+        }
+        if (exists && lookupExists && referenceExists) try (Cursor row = db.rawQuery("SELECT value FROM state WHERE key='historyRepairVersion'", null)) {
+            if (row.moveToFirst() && "1".equals(row.getString(0))) return;
+        }
         db.beginTransaction();
         try {
             createDownloadHistoryTable(db);
-            backfillDownloadedHistory(db, null);
+            createDuplicateLookup(db);
+            createReferenceTables(db);
+            if (!exists || !lookupExists) db.execSQL("DELETE FROM state WHERE key='duplicateLookupVersion'");
+            if (!exists || !lookupExists) backfillDownloadedHistory(db, null);
+            db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('historyRepairVersion','1')");
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
     }
@@ -168,6 +207,239 @@ public final class Store extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX IF NOT EXISTS download_history_md5 ON download_history(md5 COLLATE NOCASE)");
         db.execSQL("CREATE INDEX IF NOT EXISTS identities_uri ON identities(uri)");
         db.execSQL("CREATE INDEX IF NOT EXISTS songs_local_uri ON songs(local_uri)");
+    }
+
+    private static void createDuplicateLookup(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS duplicate_lookup(lookup_key TEXT NOT NULL,ref TEXT NOT NULL,PRIMARY KEY(lookup_key,ref)) WITHOUT ROWID");
+        db.execSQL("CREATE INDEX IF NOT EXISTS duplicate_lookup_ref ON duplicate_lookup(ref)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS duplicate_dirty(ref TEXT PRIMARY KEY) WITHOUT ROWID");
+        for (String table : new String[]{"files","download_history"}) {
+            boolean local = table.equals("files");
+            String ref = local ? "NEW.uri" : "'history:'||NEW.history_id";
+            String oldRef = local ? "OLD.uri" : "'history:'||OLD.history_id";
+            String changes = local ? "name,metadata_json" : "original_name,metadata_json,song_json";
+            String extra = local ? "" : " INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES(NEW.original_uri);";
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS duplicate_" + table + "_insert AFTER INSERT ON " + table
+                    + " BEGIN INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES(" + ref + ");" + extra + " END");
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS duplicate_" + table + "_update AFTER UPDATE OF " + changes + " ON " + table
+                    + " BEGIN INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES(" + ref + ");" + extra + " END");
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS duplicate_" + table + "_delete AFTER DELETE ON " + table
+                    + " BEGIN DELETE FROM duplicate_lookup WHERE ref=" + oldRef
+                    + "; DELETE FROM duplicate_dirty WHERE ref=" + oldRef + "; END");
+        }
+    }
+    private static void createReferenceTables(SQLiteDatabase db) {
+        String columns = "(uri TEXT PRIMARY KEY,tree_uri TEXT NOT NULL,name TEXT NOT NULL,size INTEGER NOT NULL,modified INTEGER NOT NULL,full_hash TEXT NOT NULL,audio_hash TEXT NOT NULL,md5 TEXT NOT NULL,metadata_json TEXT NOT NULL,duration_ms INTEGER NOT NULL,acoustic_signature TEXT NOT NULL DEFAULT '',acoustic_version INTEGER NOT NULL DEFAULT 0)";
+        db.execSQL("CREATE TABLE IF NOT EXISTS reference_files"+columns);
+        db.execSQL("CREATE TABLE IF NOT EXISTS reference_stage"+columns);
+        for (String column : new String[]{"tree_uri","full_hash","audio_hash","md5"})
+            db.execSQL("CREATE INDEX IF NOT EXISTS reference_"+column+" ON reference_files("+column+")");
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS reference_insert AFTER INSERT ON reference_files BEGIN INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES('reference:'||NEW.uri); END");
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS reference_update AFTER UPDATE OF name,metadata_json ON reference_files BEGIN INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES('reference:'||NEW.uri); END");
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS reference_delete AFTER DELETE ON reference_files BEGIN DELETE FROM duplicate_lookup WHERE ref='reference:'||OLD.uri; DELETE FROM duplicate_dirty WHERE ref='reference:'||OLD.uri; END");
+    }
+    static boolean referenceRef(String ref) { return ref != null && ref.startsWith("reference:"); }
+    static String referencePath(String ref) { return referenceRef(ref) ? ref.substring(10) : ref; }
+    synchronized long referenceCount() {
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM reference_files",null)) { rows.moveToFirst(); return rows.getLong(0); }
+    }
+    synchronized JSONObject referenceStatus() throws org.json.JSONException {
+        return new JSONObject().put("count",referenceCount()).put("name",readState("referenceTreeName",""))
+                .put("selected",!readState("referenceTreeUri","").isEmpty()).put("lastScan",readState("referenceLastScan",""))
+                .put("lastResult",readState("referenceLastResult",""));
+    }
+    synchronized void beginReferenceScan() { getWritableDatabase().delete("reference_stage",null,null); }
+    synchronized boolean stageUnchangedReference(String uri,String tree,String name,long size,long modified) {
+        if (modified <= 0) return false;
+        SQLiteDatabase db = getWritableDatabase();
+        try (Cursor rows = db.rawQuery("SELECT 1 FROM reference_files WHERE uri=? AND size=? AND modified=? AND name=?",
+                new String[]{uri,Long.toString(size),Long.toString(modified),name})) {
+            if (!rows.moveToFirst()) return false;
+        }
+        db.execSQL("INSERT OR REPLACE INTO reference_stage SELECT uri,?,name,size,modified,full_hash,audio_hash,md5,metadata_json,duration_ms,acoustic_signature,acoustic_version FROM reference_files WHERE uri=?",new Object[]{tree,uri});
+        return true;
+    }
+    synchronized void stageReference(String tree,String uri,String name,long size,long modified,AudioHasher.Hashes hash,AudioMetadata.Value metadata) {
+        ContentValues v = new ContentValues(); v.put("tree_uri",tree);v.put("uri",uri);v.put("name",name);
+        v.put("size",size);v.put("modified",modified);v.put("full_hash",hash.fullSha256);v.put("audio_hash",hash.audioSha256);
+        v.put("md5",hash.md5);v.put("metadata_json",metadata.toJson().toString());v.put("duration_ms",metadata.durationMs);
+        getWritableDatabase().insertWithOnConflict("reference_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE);
+    }
+    private static void invalidateReferenceDecisions(SQLiteDatabase db,String where,String[] args) {
+        String refs="SELECT 'reference:'||uri FROM reference_files"+where;
+        db.delete("identities","uri IN ("+refs+")",args);
+        db.execSQL("UPDATE songs SET status='new',local_uri='',downloaded_at=0,duplicate_of='',duplicate_kind='',duplicate_reason='',error='' WHERE status='duplicate' AND local_uri IN ("+refs+")",args);
+    }
+    /** Replace only the selected external folder; partial scans keep earlier evidence. */
+    synchronized void finishReferenceScan(String tree,boolean complete) {
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try {
+            // Discard only decisions whose actual remembered file was removed or changed.
+            String changed = " WHERE uri IN (SELECT r.uri FROM reference_files r JOIN reference_stage s ON r.uri=s.uri WHERE r.full_hash<>s.full_hash OR r.metadata_json<>s.metadata_json OR r.name<>s.name)"
+                    +(complete?" OR (tree_uri=? AND uri NOT IN (SELECT uri FROM reference_stage))":"");
+            String[] args = complete?new String[]{tree}:new String[0];
+            invalidateReferenceDecisions(db,changed,args);
+            db.delete("reference_files",changed.substring(7),args);
+            // INSERT OR IGNORE retains unchanged evidence and its cached acoustic analysis.
+            db.execSQL("INSERT OR IGNORE INTO reference_files SELECT * FROM reference_stage");
+            db.execSQL("UPDATE reference_files SET modified=(SELECT modified FROM reference_stage WHERE uri=reference_files.uri),size=(SELECT size FROM reference_stage WHERE uri=reference_files.uri) WHERE uri IN (SELECT uri FROM reference_stage)");
+            db.delete("reference_stage",null,null);
+            db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
+            db.setTransactionSuccessful();
+        } finally {db.endTransaction();}
+        songsChanged();
+    }
+    synchronized void discardReferenceStage() {getWritableDatabase().delete("reference_stage",null,null);}
+    /** Scope is only the independent external reference catalog. Never delete music or delivery records. */
+    synchronized void clearReferenceIndex() {
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try {
+            invalidateReferenceDecisions(db,"",new String[0]);
+            db.delete("reference_files",null,null); db.delete("reference_stage",null,null);
+            db.execSQL("DELETE FROM state WHERE key IN ('referenceLastScan','referenceLastResult')");
+            db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
+            db.setTransactionSuccessful();
+        } finally {db.endTransaction();}
+        songsChanged();
+    }
+    synchronized AudioFile referenceAudio(String ref) {
+        if (!referenceRef(ref)) return null;
+        try(Cursor row=getReadableDatabase().rawQuery("SELECT name,metadata_json,duration_ms,acoustic_version,size,modified FROM reference_files WHERE uri=?",new String[]{referencePath(ref)})){
+            return row.moveToFirst()?new AudioFile(ref,row.getString(0),AudioMetadata.fromJson(row.getString(1)).duration(row.getLong(2)),row.getInt(3),row.getLong(4),row.getLong(5)):null;
+        }
+    }
+    synchronized String referenceFingerprint(String ref) {
+        try(Cursor row=getReadableDatabase().rawQuery("SELECT acoustic_signature FROM reference_files WHERE uri=? AND acoustic_version=?",new String[]{referencePath(ref),Integer.toString(AcousticFingerprint.ANALYSIS_VERSION)})){
+            return row.moveToFirst()?row.getString(0):"";
+        }
+    }
+    synchronized void recordReferenceFingerprint(String ref,AcousticFingerprint.Result analysis) {
+        ContentValues v=new ContentValues();v.put("acoustic_signature",analysis.signature);v.put("acoustic_version",AcousticFingerprint.ANALYSIS_VERSION);
+        if(analysis.durationMs>0)v.put("duration_ms",analysis.durationMs);
+        getWritableDatabase().update("reference_files",v,"uri=?",new String[]{referencePath(ref)});
+    }
+    private String referenceHash(String column,String hash) {
+        if(hash==null||hash.isEmpty())return "";
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT uri FROM reference_files WHERE "+column+"=? LIMIT 1",new String[]{hash})){
+            return c.moveToFirst()?"reference:"+c.getString(0):"";
+        }
+    }
+    synchronized String referenceMd5Uri(String hash) {return referenceHash("md5",hash);}
+    synchronized String referenceDuplicateUri(AudioHasher.Hashes hashes) {
+        String full=referenceHash("full_hash",hashes.fullSha256);
+        return !full.isEmpty()?full:referenceHash("audio_hash",hashes.audioSha256);
+    }
+
+    private static void checkLookup(java.util.function.BooleanSupplier cancelled) throws InterruptedException {
+        if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException(AppText.duplicate_detector_check);
+    }
+    /** Rebuild legacy metadata keys only once; subsequent work touches changed records only.
+     * No destination traversal or acoustic decoding occurs here. */
+    synchronized void prepareDuplicateLookup(java.util.function.BooleanSupplier cancelled) throws InterruptedException {
+        SQLiteDatabase db = getWritableDatabase();
+        if (!"1".equals(readState("duplicateLookupVersion", ""))) {
+            checkLookup(cancelled);
+            db.beginTransaction();
+            try {
+                db.execSQL("DELETE FROM duplicate_lookup");
+                db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT uri FROM files");
+                db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT 'history:'||history_id FROM download_history");
+                db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT 'reference:'||uri FROM reference_files");
+                db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('duplicateLookupVersion','1')");
+                db.setTransactionSuccessful();
+            } finally { db.endTransaction(); }
+        }
+        for (;;) {
+            checkLookup(cancelled);
+            List<String> refs = new ArrayList<>(96);
+            try (Cursor rows = db.rawQuery("SELECT ref FROM duplicate_dirty LIMIT 96", null)) {
+                while (rows.moveToNext()) refs.add(rows.getString(0));
+            }
+            if (refs.isEmpty()) return;
+            db.beginTransaction();
+            try {
+                for (String ref : refs) {
+                    checkLookup(cancelled);
+                    db.delete("duplicate_lookup", "ref=?", new String[]{ref});
+                    DuplicateDetector.Evidence candidate = duplicateEvidence(ref);
+                    if (candidate != null) {
+                        Set<String> keys = new LinkedHashSet<>(MusicIdentity.evidenceArtistKeys(candidate.profiles));
+                        keys.addAll(MusicIdentity.evidenceTitleKeys(candidate.profiles));
+                        for (String key : keys) db.execSQL("INSERT OR IGNORE INTO duplicate_lookup(lookup_key,ref) VALUES(?,?)", new Object[]{key, ref});
+                    }
+                    db.delete("duplicate_dirty", "ref=?", new String[]{ref});
+                }
+                db.setTransactionSuccessful();
+            } finally { db.endTransaction(); }
+        }
+    }
+    synchronized DuplicateDetector.Evidence duplicateEvidence(String ref) {
+        if (referenceRef(ref)) {
+            AudioFile file = referenceAudio(ref);
+            return file == null ? null : new DuplicateDetector.Evidence(file, null);
+        }
+        if (ref.startsWith("history:")) {
+            DownloadHistory h = historyRecord(ref);
+            if (h == null) return null;
+            Song source;
+            try { source = h.snapshotSong(); } catch (IllegalStateException invalid) { source = null; }
+            return new DuplicateDetector.Evidence(new AudioFile(h.ref, h.name, h.metadata, h.acousticVersion, 0, 0), source);
+        }
+        AudioFile file = audioFile(ref);
+        return file == null ? null : new DuplicateDetector.Evidence(file, savedMetadata(ref));
+    }
+    /** Retrieve only indexed matching clues; never construct a complete in-memory history.
+     * Exact/phonetic and spelling hints are merely retrieval criteria. Final judgment
+     * still uses all independent evidence and duration. */
+    synchronized List<String> duplicateRefs(Set<String> titleKeys, Set<String> artistKeys,
+                                            java.util.function.BooleanSupplier cancelled) throws InterruptedException {
+        if (titleKeys.isEmpty() || artistKeys != null && artistKeys.isEmpty()) return Collections.emptyList();
+        prepareDuplicateLookup(cancelled);
+        SQLiteDatabase db = getReadableDatabase();
+        List<String> titles = new ArrayList<>(titleKeys), artists = artistKeys == null ? Collections.emptyList() : new ArrayList<>(artistKeys);
+        Set<String> refs = new LinkedHashSet<>();
+        Map<String,Integer> titleScores = new HashMap<>();
+        // For longer titles, trigrams plus exact/phonetic hints avoid enormous
+        // two-character unions. Short titles retain bigram hints.
+        boolean hasTrigram = titles.stream().anyMatch(k -> k.startsWith("t:g3:"));
+        if (hasTrigram && titles.size() > 14) titles.removeIf(k -> k.startsWith("t:g2:"));
+        for (int i = 0; i < titles.size(); i += 250) {
+            List<String> batch = titles.subList(i, Math.min(i + 250, titles.size()));
+            String sql = "SELECT DISTINCT ref FROM duplicate_lookup WHERE lookup_key IN (" + String.join(",", Collections.nCopies(batch.size(), "?")) + ")";
+            if (artistKeys == null) {
+                checkLookup(cancelled);
+                try (Cursor rows = db.rawQuery(sql, batch.toArray(new String[0]))) {
+                    while (rows.moveToNext()) { checkLookup(cancelled); refs.add(rows.getString(0)); }
+                }
+            } else for (int j = 0; j < artists.size(); j += 250) {
+                checkLookup(cancelled);
+                List<String> artistBatch = artists.subList(j, Math.min(j + 250, artists.size()));
+                List<String> args = new ArrayList<>(batch); args.addAll(artistBatch);
+                String query = sql.replace("SELECT DISTINCT ref", "SELECT ref,COUNT(*)")
+                        + " AND ref IN (SELECT ref FROM duplicate_lookup WHERE lookup_key IN ("
+                        + String.join(",", Collections.nCopies(artistBatch.size(), "?")) + ")) GROUP BY ref";
+                try (Cursor rows = db.rawQuery(query, args.toArray(new String[0]))) {
+                    while (rows.moveToNext()) {
+                        checkLookup(cancelled);
+                        String ref = rows.getString(0);
+                        refs.add(ref);
+                        titleScores.merge(ref,rows.getInt(1),Integer::sum);
+                    }
+                }
+            }
+        }
+        List<String> ordered = new ArrayList<>(refs);
+        ordered.sort((a,b) -> {
+            // Rank likely metadata matches first without excluding any candidate.
+            if (artistKeys != null) {
+                int score = Integer.compare(titleScores.getOrDefault(b,0),titleScores.getOrDefault(a,0));
+                if (score != 0) return score;
+            }
+            boolean ah = a.startsWith("history:"), bh = b.startsWith("history:");
+            if (ah != bh) return ah ? 1 : -1;
+            return ah ? Long.compare(DownloadHistory.identifier(b), DownloadHistory.identifier(a)) : a.compareTo(b);
+        });
+        return ordered;
     }
 
     private static void backfillDownloadedHistory(SQLiteDatabase db, String uri) {
@@ -508,6 +780,22 @@ public final class Store extends SQLiteOpenHelper {
             return c.moveToFirst() ? Song.fromJson(new JSONObject(c.getString(0))) : null;
         } catch (Exception e) { return null; }
     }
+    private static final long PROBE_TTL_MS = 30L * 60 * 1000;
+    // Access-order bound. Cache also covers manual search results before they enter songs.
+    private final java.util.LinkedHashMap<String, long[]> recentProbes = new java.util.LinkedHashMap<>(64, 0.75f, true);
+    synchronized Long cachedProbe(Song song, long now) {
+        String key = song.url + "\n" + song.revision;
+        long[] probe = recentProbes.get(key);
+        if (probe == null) return null;
+        if (now >= probe[0] && now - probe[0] < PROBE_TTL_MS) return probe[1];
+        recentProbes.remove(key);
+        return null;
+    }
+    synchronized void cacheProbe(Song song, long now) {
+        recentProbes.put(song.url + "\n" + song.revision, new long[]{now, song.size});
+        if (recentProbes.size() > 1024) recentProbes.remove(recentProbes.keySet().iterator().next());
+    }
+
     /** Apply a header-derived length only to the exact unchanged catalog identity.
      * Do not reactivate rows or touch completed history, local files or status.
      */
@@ -561,6 +849,12 @@ public final class Store extends SQLiteOpenHelper {
 
     private DuplicateLog duplicateSnapshot(Song song, String uri, String kind, String reason, String origin) {
         String name = "", metadataJson = "{}";
+        if (referenceRef(uri)) {
+            AudioFile file = referenceAudio(uri);
+            if (file != null) return new DuplicateLog(0,song,referencePath(uri),file.name,file.metadata.toJson().toString(),
+                    kind == null || kind.isEmpty() ? "metadata" : kind,AppText.reference_duplicate_reason,
+                    System.currentTimeMillis(),origin,"skipped","");
+        }
         DownloadHistory historical = historyRecord(uri);
         if (historical != null) {
             try {
@@ -1153,7 +1447,8 @@ public final class Store extends SQLiteOpenHelper {
         return enabled.isEmpty() ? "0" : "catalog_active=1 AND source IN ("
                 + String.join(",", java.util.Collections.nCopies(enabled.size(), "?")) + ")";
     }
-    private static final String CATALOG_VISIBLE = "status NOT IN ('duplicate','existing')";
+    // Completed or previously identified duplicate recordings never enter the update list or its totals.
+    private static final String CATALOG_VISIBLE = "status NOT IN ('downloaded','duplicate','existing')";
 
     private static String statusPredicate(String filter) {
         if ("new".equals(filter)) return "status NOT IN ('downloaded','duplicate','existing') AND technical_failures<" + FailureLog.MAX_ATTEMPTS;
@@ -1166,22 +1461,34 @@ public final class Store extends SQLiteOpenHelper {
     private static boolean savedStatus(String status) { return "downloaded".equals(status) || "existing".equals(status); }
     private static boolean newStatus(String status) { return !savedStatus(status) && !"duplicate".equals(status); }
 
+    private String pendingPolicyKey(AppSettings settings) {
+        return settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(this, settings);
+    }
+
+    private Set<String> pendingAlternatives(AppSettings settings, String policy) {
+        if (preparedAlternatives == null || !policy.equals(alternativesKey)) {
+            preparedAlternatives = UpdateQueue.alternativeIds(candidates(settings, ""), settings);
+            alternativesKey = policy;
+        }
+        return preparedAlternatives;
+    }
+
     /** Counts use exactly the same date/source policy as the automatic queue. No network refresh is needed after a settings change. */
     public synchronized JSONObject catalogSummary(AppSettings settings) {
         long earliest = settings.earliestDate(), latest = settings.latestDate();
-        String key = enabledSources(settings) + "|" + earliest + "|" + latest + "|" + settings.includeUndated
-                + "|" + settings.dateMode + "|" + settings.continuousUpdates + "|" + settings.newSince + "|" + settings.dateFrom + "|" + settings.dateTo + "|" + settings.lookbackDays + "|" + settings.maxFileMb + "|" + BotRangePolicy.choice(this, settings) + "|" + new JSONArray(settings.excludedTitleWords);
+        String key = pendingPolicyKey(settings);
         if (cachedSummary != null && summaryRevision == songRevision && key.equals(summaryKey)) return cachedSummary;
-        JSONObject filtered = wordFilteredSummary(settings, earliest, latest);
+        JSONObject filtered = wordFilteredSummary(settings, earliest, latest, pendingAlternatives(settings, key));
         cachedSummary = filtered; summaryKey = key; summaryRevision = songRevision; return filtered;
     }
 
     /** Keyword filtering needs the full title; use one cached JSON pass before all counts/caps. */
-    private JSONObject wordFilteredSummary(AppSettings settings, long earliest, long latest) {
+    private JSONObject wordFilteredSummary(AppSettings settings, long earliest, long latest, Set<String> alternatives) {
         JSONObject total = summaryCount(), sources = new JSONObject(), folders = new JSONObject();
-        try (Cursor rows = getReadableDatabase().rawQuery("SELECT source,json,published,status,technical_failures FROM songs WHERE catalog_active=1 AND " + CATALOG_VISIBLE, null)) {
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT source,json,published,status,technical_failures,id FROM songs WHERE catalog_active=1 AND " + CATALOG_VISIBLE, null)) {
             while (rows.moveToNext()) {
                 try {
+                    if (alternatives.contains(rows.getString(5))) continue;
                     JSONObject song = new JSONObject(rows.getString(1)); String sourceId = rows.getString(0);
                     Song dated = Song.fromJson(song); dated.source = sourceId; dated.date = rows.getLong(2);
                     boolean blocked = settings.sizeBlocked(dated) || TitleFilter.matches(song.optString("title", ""), settings.excludedTitleWords);
@@ -1260,8 +1567,8 @@ public final class Store extends SQLiteOpenHelper {
         String originalQuery = query == null ? "" : query;
         String search = normalizeSearch(originalQuery), filter = history ? "all" : catalogFilter(requestedFilter);
         List<String> enabled = enabledSources(settings);
-        String key = originalQuery + "\u0000" + filter + "|" + enabled + "|" + settings.earliestDate() + "|" + settings.latestDate() + "|" + settings.includeUndated
-                + "|" + settings.dateMode + "|" + settings.continuousUpdates + "|" + settings.newSince + "|" + settings.dateFrom + "|" + settings.dateTo + "|" + settings.lookbackDays + "|" + settings.maxFileMb + "|" + BotRangePolicy.choice(this, settings) + "|" + new JSONArray(settings.excludedTitleWords);
+        String policy = history ? "" : pendingPolicyKey(settings);
+        String key = originalQuery + "\u0000" + filter + "|" + policy;
         PageCache cached = history ? historyPage : catalogPage;
         if (cached != null && cached.revision == songRevision && cached.key.equals(key)) return cached.page;
         String baseWhere = history ? "library_visible=1 AND status IN ('downloaded','existing')"
@@ -1270,7 +1577,8 @@ public final class Store extends SQLiteOpenHelper {
         String order = history ? "downloaded_at DESC, updated DESC, id ASC"
                 : "CASE WHEN " + statusPredicate("new") + " THEN 0 WHEN status IN ('downloaded','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
         boolean inspectTitles = !history && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0 || settings.newOnly() || settings.continuousUpdates || settings.sourceBot);
-        boolean inspectRows = inspectTitles || !search.isEmpty();
+        Set<String> alternatives = history ? Collections.emptySet() : pendingAlternatives(settings, policy);
+        boolean inspectRows = inspectTitles || !search.isEmpty() || !alternatives.isEmpty();
         int total = 0, all = 0, fresh = 0, downloaded = 0;
         if (!inspectRows) {
             try (Cursor count = getReadableDatabase().rawQuery("SELECT COUNT(*),SUM(CASE WHEN " + statusPredicate("new")
@@ -1285,6 +1593,7 @@ public final class Store extends SQLiteOpenHelper {
                 where, args, null, null, order, inspectRows ? null : Integer.toString(SONG_PAGE_LIMIT))) {
             while (c.moveToNext()) {
                 try {
+                    if (alternatives.contains(c.getString(0))) continue;
                     JSONObject j = new JSONObject(c.getString(1)); String status = c.getString(2);
                     if (inspectTitles) {
                         Song candidate = Song.fromJson(j);
@@ -1791,6 +2100,15 @@ public final class Store extends SQLiteOpenHelper {
     }
     public synchronized long remainingBytes(AppSettings settings) {
         return Math.min(remainingGeneralBytes(settings), remainingDownloadBytes(settings, LocalDate.now()));
+    }
+    /** If a quota is exhausted, the next useful automatic check is at
+     * the latest applicable reset, not every scan interval until then. */
+    synchronized long nextQuotaOpening(AppSettings settings) {
+        LocalDate today = LocalDate.now();
+        return AutomaticSchedule.quotaOpening(settings, today, java.time.ZoneId.systemDefault(),
+                settings.activeDailyLimit() == Long.MAX_VALUE ? 0 : downloadTodayBytes(),
+                settings.activeMonthlyLimit() == Long.MAX_VALUE ? 0 : downloadMonthBytes(settings),
+                settings.generalMonthlyLimit() == Long.MAX_VALUE ? 0 : generalMonthBytes(settings));
     }
     synchronized long remainingDownloadBytes(AppSettings settings, LocalDate day) {
         java.time.ZoneId zone = java.time.ZoneId.systemDefault();

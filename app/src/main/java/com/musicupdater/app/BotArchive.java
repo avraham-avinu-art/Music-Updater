@@ -86,13 +86,13 @@ public final class BotArchive {
             case "טבת": month = 3; break;
             case "שבט": month = 4; break;
             case "אדר א": case "אדר ראשון":
-                if (!leap) throw new IllegalArgumentException("אדר א אינו קיים בשנה הזאת");
+                if (!leap) throw new UserMessage.Input(AppText.bot_adar_first_invalid);
                 month = 5; break;
             case "אדר ב": case "אדר שני":
-                if (!leap) throw new IllegalArgumentException("אדר ב אינו קיים בשנה הזאת");
+                if (!leap) throw new UserMessage.Input(AppText.bot_adar_second_invalid);
                 month = 6; break;
             case "אדר":
-                if (leap) throw new IllegalArgumentException("נדרש חודש אדר מפורש בשנה מעוברת");
+                if (leap) throw new UserMessage.Input(AppText.bot_adar_explicit_required);
                 month = 6; break;
             case "ניסן": month = 7; break;
             case "אייר": case "איר": month = 8; break;

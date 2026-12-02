@@ -71,7 +71,7 @@ public final class ManualUpdateService extends Service {
 
     /** Call only for an explicit action while an Activity is visible. */
     public static boolean start(Context context, String mode, String songId) {
-        if (!java.util.Arrays.asList("sync", "refresh", "download", "index", "search").contains(mode))
+        if (!java.util.Arrays.asList("sync", "refresh", "download", "index", "referenceIndex", "search").contains(mode))
             throw new UserMessage.Input(AppText.sync_invalid_action);
         if ("download".equals(mode)) DownloadSelection.validate(Collections.singletonList(songId));
         if ("search".equals(mode)) songId = SongSearch.validateRequestKey(songId);

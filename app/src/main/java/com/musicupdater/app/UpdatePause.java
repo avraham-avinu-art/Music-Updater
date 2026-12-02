@@ -16,19 +16,20 @@ public final class UpdatePause extends BroadcastReceiver {
     private static boolean paused, enabled;
     static synchronized void begin(String mode) {
         token = ++counter; serial = 0; paused = false;
-        enabled = !"search".equals(mode) && !"index".equals(mode);
+        enabled = !"search".equals(mode) && !"index".equals(mode) && !"referenceIndex".equals(mode);
         notificationId = "auto".equals(mode) ? 2409 : 43;
         lastMessage = SyncSession.initialMessage(mode); progress = 0; cancel = null;
     }
     static synchronized void finish() { token = 0; paused = false; enabled = false; cancel = null; UpdatePause.class.notifyAll(); }
     static synchronized boolean isPaused() { return token != 0 && enabled && paused; }
     static synchronized long serial() { return serial; }
+    static synchronized void wakeWaiters() { UpdatePause.class.notifyAll(); }
     static void await(BooleanSupplier cancelled) throws InterruptedIOException {
         for (;;) {
-            NetClient.checkCancelled(cancelled);
             synchronized (UpdatePause.class) {
+                NetClient.checkCancelled(cancelled);
                 if (!paused) return;
-                try { UpdatePause.class.wait(200); }
+                try { UpdatePause.class.wait(30_000); }
                 catch (InterruptedException stopped) { Thread.currentThread().interrupt(); throw new InterruptedIOException("Cancelled"); }
             }
         }

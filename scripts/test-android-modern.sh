@@ -12,6 +12,7 @@ collect_evidence() {
 }
 trap collect_evidence EXIT
 
+python3 scripts/test-upgrade-data.py pair
 adb install -r qa-apks/production/music-updater-qa-debug.apk
 adb install -r qa-apks/tests/app-debug-androidTest.apk
 test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = '35'
@@ -62,3 +63,15 @@ Path('evidence/android35/counts.json').write_text(json.dumps({
     'scope': 'Real foreground/WorkManager updates, duplicate decisions/journal retries, technical/network separation, native WAV/AAC decoding and audio-only validation; original synthetic media only'
 }, indent=2))
 PY
+
+# Audit on a real Android SQLite engine and a real audio-file index.
+adb shell am instrument -w -r -e class com.musicupdater.app.ReleaseAuditInstrumentedTest \
+  com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android35/release-audit.txt
+python3 - evidence/android35/release-audit.txt <<'PY'
+import re, sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+assert len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text)) == 4, text[-1200:]
+assert 'OK (4 tests)' in text and 'FAILURES!!!' not in text, text[-1200:]
+PY
+adb logcat -d -s MusicAudit:I | tee evidence/android35/history-benchmark.txt

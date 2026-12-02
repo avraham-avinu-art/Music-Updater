@@ -19,12 +19,34 @@ public final class SyncWorker extends Worker {
     @NonNull @Override public Result doWork() {
         Context context = getApplicationContext();
         AppSettings settings = AppSettings.load(context);
-        if (!settings.autoEnabled || !settings.automaticAllowed(java.time.LocalDateTime.now()))
-            return Result.success();
-        if (!UpdateConditions.blockedReason(context, settings, false).isEmpty()
-                || settings.treeUri.isEmpty() || Store.get(context).remainingBytes(settings) <= 0)
-            return Result.success();
-        if (App.running || ManualUpdateService.isRequested()) return Result.retry();
+        long next = System.currentTimeMillis() + settings.scanIntervalMillis();
+        try {
+            if (!settings.autoEnabled || settings.treeUri.isEmpty() || settings.updateDays == 0) return Result.success();
+            if (!settings.automaticAllowed(java.time.LocalDateTime.now())) {
+                // A job delayed by the OS may arrive after the window closed.
+                // Reschedule at the next opening without touching the catalog.
+                next = System.currentTimeMillis();
+                return Result.success();
+            }
+            if (!UpdateConditions.blockedReason(context, settings, false).isEmpty()) return Result.success();
+            if (App.running || ManualUpdateService.isRequested()) return Result.success();
+            App.prepareData(context);
+            Store store = Store.get(context);
+            if (store.remainingBytes(settings) <= 0) {
+                next = Math.max(next, store.nextQuotaOpening(settings));
+                return Result.success();
+            }
+            Result result = runEligible(context);
+            next = System.currentTimeMillis() + settings.scanIntervalMillis();
+            if (!isStopped() && store.remainingBytes(settings) <= 0)
+                next = Math.max(next, store.nextQuotaOpening(settings));
+            return result;
+        } finally {
+            if (!isStopped() && getInputData().getBoolean("managedSchedule", false))
+                Scheduler.scheduleNext(context, getId(), next, settings);
+        }
+    }
+    private Result runEligible(Context context) {
         Notification notification = ManualUpdateService.progressNotification(context, AppText.sync_worker_sync_worker, 0, null, NOTIFICATION_ID);
         ForegroundInfo foreground = Build.VERSION.SDK_INT >= 29
                 ? new ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)

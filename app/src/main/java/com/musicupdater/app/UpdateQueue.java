@@ -5,6 +5,11 @@ import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Locale;
 import java.util.List;
 import java.util.Set;
 
@@ -13,6 +18,7 @@ final class UpdateQueue {
     private final List<String> sourceOrder;
     private final AppSettings settings;
     private final Set<String> seen = new HashSet<>(), attempted = new HashSet<>(), fresh = new HashSet<>();
+    private final Set<String> alternatives = new HashSet<>();
     private final ArrayDeque<Song> pending = new ArrayDeque<>();
 
     UpdateQueue(List<Song> initial, AppSettings settings) {
@@ -41,36 +47,44 @@ final class UpdateQueue {
                 .thenComparing(song -> song.id));
         // Group strong metadata matches and exact source identities, retaining every
         // candidate so a failed preferred download never removes its alternatives.
-        List<List<Song>> groups = new ArrayList<>();
-        java.util.Map<String,List<List<Song>>> artistGroups = new java.util.HashMap<>();
-        java.util.Map<String,List<Song>> exact = new java.util.HashMap<>();
+        List<Group> groups = new ArrayList<>();
+        Map<String, List<Group>> byArtist = new HashMap<>();
+        Map<String, Group> exact = new HashMap<>();
         for (Song item : ordered) {
-            MusicIdentity.Profile profile = MusicIdentity.profile(item.title, item.artist, item.album, item.identityFilename());
-            java.util.Set<List<Song>> possible = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-            for (String key : MusicIdentity.candidateArtistKeys(profile)) possible.addAll(artistGroups.getOrDefault(key, java.util.Collections.emptyList()));
-            List<Song> group = !item.driveId.isEmpty() ? exact.get("drive:" + item.driveId) : null;
-            if (group == null && !item.md5.isEmpty()) group = exact.get("md5:" + item.md5);
-            if (group == null) for (List<Song> candidate : possible) {
-                Song first = candidate.get(0);
-                if (DuplicateDetector.compatibleDuration(item.durationMs, first.durationMs)
-                        && MusicIdentity.compare(profile, MusicIdentity.profile(first.title, first.artist, first.album, first.identityFilename())).automaticMatch()) {
-                    group = candidate; break;
+            Group group = exact.get("drive:" + item.driveId);
+            if (group == null) group = exact.get("md5:" + item.md5.toLowerCase(Locale.ROOT));
+            if (group == null) {
+                MusicIdentity.Profile profile = MusicIdentity.profile(item.title,
+                        MusicIdentity.websiteCredit(item.artist) ? "" : item.artist, item.album, item.identityFilename());
+                Set<String> keys = MusicIdentity.candidateArtistKeys(profile);
+                Set<Group> possible = new LinkedHashSet<>();
+                if (!"content".equals(settings.duplicateMode)) {
+                    for (String key : keys) possible.addAll(byArtist.getOrDefault(key, Collections.emptyList()));
+                }
+                for (Group candidate : possible) {
+                    if (DuplicateDetector.compatibleDuration(item.durationMs, candidate.anchor.durationMs)
+                            && MusicIdentity.compare(profile, candidate.profile).automaticMatch()) {
+                        group = candidate;
+                        break;
+                    }
+                }
+                if (group == null) {
+                    group = new Group(item, profile);
+                    groups.add(group);
+                    for (String key : keys) byArtist.computeIfAbsent(key, unused -> new ArrayList<>()).add(group);
                 }
             }
-            if (group == null) { group = new ArrayList<>(); groups.add(group); }
-            group.add(item);
-            for (String key : MusicIdentity.candidateArtistKeys(profile)) {
-                List<List<Song>> values = artistGroups.computeIfAbsent(key, unused -> new ArrayList<>());
-                if (!values.contains(group)) values.add(group);
-            }
+            group.members.add(item);
             if (!item.driveId.isEmpty()) exact.put("drive:" + item.driveId, group);
-            if (!item.md5.isEmpty()) exact.put("md5:" + item.md5, group);
+            if (!item.md5.isEmpty()) exact.put("md5:" + item.md5.toLowerCase(Locale.ROOT), group);
         }
         Comparator<Song> language = Comparator.comparingInt(item -> item.title.matches("(?s).*[\\u05D0-\\u05EA].*") ? 0 : 1);
         List<Song> deferred = new ArrayList<>();
         long threshold = settings.deferFileBytes();
         pending.clear();
-        for (List<Song> group : groups) {
+        alternatives.clear();
+        for (Group cluster : groups) {
+            List<Song> group = cluster.members;
             group.sort(language);
             if (settings.preferSmaller) {
                 // An unknown size cannot win or lose a size comparison. Keep its fallback position.
@@ -81,12 +95,30 @@ final class UpdateQueue {
                 int index = 0;
                 for (int i = 0; i < group.size(); i++) if (group.get(i).size > 0) group.set(i, sized.get(index++));
             }
+            // Deferred files follow ordinary files in the real download queue.
+            Song representative = group.get(0);
             for (Song item : group) {
+                if (Math.max(item.size, item.sizeLowerBound) <= threshold) { representative = item; break; }
+            }
+            for (Song item : group) {
+                if (item != representative) alternatives.add(item.id);
                 if (Math.max(item.size, item.sizeLowerBound) > threshold) deferred.add(item);
                 else pending.addLast(item);
             }
         }
         pending.addAll(deferred);
+    }
+
+    private static final class Group {
+        final Song anchor;
+        final MusicIdentity.Profile profile;
+        final List<Song> members = new ArrayList<>();
+        Group(Song anchor, MusicIdentity.Profile profile) { this.anchor = anchor; this.profile = profile; }
+    }
+
+    static Set<String> alternativeIds(List<Song> songs, AppSettings settings) {
+        if (songs.size() < 2) return Collections.emptySet();
+        return new UpdateQueue(songs, settings).alternatives;
     }
 
     private int rank(String source) {

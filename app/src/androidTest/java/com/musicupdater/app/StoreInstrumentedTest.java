@@ -357,7 +357,36 @@ public final class StoreInstrumentedTest {
         Store.SongPage page = store.songPage(false, settings, "");
         assertEquals("unsaved-older-song", page.rows.getJSONObject(0).getString("id"));
         assertEquals("", page.rows.getJSONObject(0).getString("downloadBlockedReason"));
-        assertFalse(page.rows.getJSONObject(1).getString("downloadBlockedReason").isEmpty());
+        assertEquals(1, page.rows.length());
+        assertEquals(1, page.info.getInt("total"));
+        assertEquals(1, page.info.getInt("matchingCount"));
+        assertEquals(1, page.info.getInt("eligibleCount"));
+    }
+
+    @Test public void detectedDuplicateImmediatelyLeavesUpdateRowsQueueAndTotals() throws Exception {
+        AppSettings settings = onlySource("nigun");
+        long now = System.currentTimeMillis();
+        Song pending = song("pending-new", "nigun", now);
+        Song duplicate = song("matched-duplicate", "nigun", now);
+        pending.size = 2000; duplicate.size = 9000;
+        store.merge(Arrays.asList(pending, duplicate));
+        // Prime the cached catalog and totals before the duplicate decision.
+        assertEquals(2, store.catalogSummary(settings).getInt("eligibleCount"));
+        assertEquals(11000, store.catalogSummary(settings).getLong("eligibleBytes"));
+        assertEquals(2, store.songPage(false, settings, "", "new").rows.length());
+        store.complete(duplicate, "file:///fixture/already-saved.mp3", true, "metadata", "Matched recording");
+        assertEquals(Collections.singleton(pending.id), ids(store.candidates(settings, "")));
+        for (String filter : new String[]{"new", "all"}) {
+            Store.SongPage page = store.songPage(false, settings, "", filter);
+            assertEquals(Collections.singleton(pending.id), jsonIds(page.rows));
+            assertEquals(1, page.info.getInt("total"));
+            assertEquals(1, page.info.getInt("matchingCount"));
+            assertEquals(1, page.info.getInt("eligibleCount"));
+            assertEquals(2000, page.info.getLong("eligibleBytes"));
+        }
+        assertEquals(0, store.songPage(false, settings, duplicate.title, "new").rows.length());
+        assertTrue(store.selectedCandidates(settings, Collections.singletonList(duplicate.id)).isEmpty());
+        assertEquals("duplicate", store.statusForSong(duplicate.id));
     }
 
     @Test public void fullCatalogSearchFindsOlderRowsAndCountsMatchesBeforeTheLimit() throws Exception {

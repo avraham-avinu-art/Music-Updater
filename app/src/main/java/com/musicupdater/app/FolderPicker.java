@@ -35,6 +35,27 @@ final class FolderPicker {
         }
     }
 
+    static boolean launchReference(Launcher launcher, Uri previousTree) {
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        if(previousTree!=null&&"content".equals(previousTree.getScheme())&&DocumentsContract.isTreeUri(previousTree))
+            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI,previousTree);
+        try{launcher.launch(intent);return true;}catch(RuntimeException unavailable){return false;}
+    }
+    static DocumentFile persistReference(Context context,Uri uri,int flags)throws IOException {
+        if(uri==null||!"content".equals(uri.getScheme())||!DocumentsContract.isTreeUri(uri))throw new UserMessage.Io(AppText.reference_folder_unreadable);
+        boolean granted=false;
+        for(UriPermission permission:context.getContentResolver().getPersistedUriPermissions())
+            if(permission.getUri().equals(uri)&&permission.isReadPermission())granted=true;
+        if(!granted){
+            if((flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0)throw new UserMessage.Io(AppText.reference_folder_unreadable);
+            context.getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        }
+        DocumentFile tree=DocumentFile.fromTreeUri(context,uri);
+        if(tree==null||!tree.isDirectory()||!tree.canRead())throw new UserMessage.Io(AppText.reference_folder_unreadable);
+        return tree;
+    }
+
     static DocumentFile persistAndValidate(Context context, Uri uri, int returnedFlags) throws IOException {
         if (uri == null || !"content".equals(uri.getScheme()) || !DocumentsContract.isTreeUri(uri))
             throw new UserMessage.Io(AppText.folder_picker_ioexception);

@@ -35,6 +35,19 @@ ORIGINAL_BLOBS = {
 }
 
 
+WORDMARK = "assets/brand-wordmark.webp"
+WORDMARK_SHA256 = "e1f567c367b8dee5418d7adaff0984d9db3e98be0917b1454c002a86e4cce82a"
+
+
+def verify_wordmark(data):
+    if hashlib.sha256(data).hexdigest() != WORDMARK_SHA256:
+        raise ValueError("Approved Stanga wordmark bytes changed")
+    with Image.open(io.BytesIO(data)) as image:
+        if image.format != "WEBP" or image.size != (420, 141):
+            raise ValueError("Wrong wordmark format or dimensions")
+        image.load()
+
+
 def verify_original_source(name, data):
     blob = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
     if blob != ORIGINAL_BLOBS[name]:
@@ -101,6 +114,13 @@ def verify_apk(apk, aapt2):
         if bad is not None:
             raise ValueError(f"Corrupt APK entry {bad}")
         names = archive.namelist()
+        verify_wordmark(archive.read(WORDMARK))
+        if "assets/brand-wordmark-spaced.webp" in names or "drawable/launcher_fullbleed" in ids:
+            raise ValueError("Unexpected regenerated branding asset")
+        verify_original_source("assets/brand-logo.png", archive.read("assets/brand-logo.png"))
+        html = archive.read("assets/index.html").decode("utf-8")
+        if html.count('src="brand-wordmark.webp"') != 4 or 'brand-wordmark-spaced.webp' in html:
+            raise ValueError("Packaged header/footer must use the original wordmark")
         if len(set(names)) != len(names):
             raise ValueError("Duplicate ZIP entries in APK")
         images = {p: pixels(archive.read(p), p) for p in names if p.lower().endswith(".png")}
@@ -139,6 +159,8 @@ if __name__ == "__main__":
     for name in APPROVED:
         verify_original_source(name, (ROOT / name).read_bytes())
     print("Verified exact approved source bytes of all seven PNGs")
+    verify_wordmark((ROOT / WORDMARK).read_bytes())
+    print("Verified exact approved Stanga wordmark bytes and decoding")
     if args.apk:
         verify_apk(args.apk, args.aapt2)
     print("Approved brand artwork verified")

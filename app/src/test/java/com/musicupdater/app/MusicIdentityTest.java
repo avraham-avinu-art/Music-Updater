@@ -29,6 +29,44 @@ public final class MusicIdentityTest {
     }
     private static void notAutomatic(MusicIdentity.Match result) { assertFalse(result.toString(), result.automaticMatch()); }
 
+    private static java.util.List<MusicIdentity.Profile> evidence(String st, String sa, String tt, String ta, String name) {
+        return MusicIdentity.evidenceProfiles(st, sa, "", tt, ta, "", name);
+    }
+    @Test public void arbitraryRenameDoesNotOverrideMatchingSongDetails() {
+        assertTrue(MusicIdentity.strongEvidenceMatch(
+                evidence("Morning Waves", "Daniel Moran", "", "", "renamed-file.wav"),
+                evidence("Morning Waves", "Daniel Moran", "", "", "export-copy.m4a")));
+    }
+    @Test public void incorrectTagsAndAnInformativeFilenameRequireJudgmentNotBlindPriority() {
+        java.util.List<MusicIdentity.Profile> incoming = evidence("Morning Waves", "Daniel Moran", "Morning Waves", "Other Singer", "Daniel Moran - Morning Waves.mp3");
+        java.util.List<MusicIdentity.Profile> saved = evidence("Morning Waves", "Daniel Moran", "", "", "Morning Waves.wav");
+        assertFalse(MusicIdentity.strongEvidenceMatch(incoming, saved));
+        assertTrue(MusicIdentity.suspectedEvidenceMatch(incoming, saved));
+        assertFalse(MusicIdentity.strongEvidenceMatch(
+                evidence("Morning Waves", "Other Singer", "", "", "Daniel Moran - Morning Waves.mp3"), saved));
+        assertTrue(MusicIdentity.suspectedEvidenceMatch(
+                evidence("Morning Waves", "Other Singer", "", "", "Daniel Moran - Morning Waves.mp3"), saved));
+        assertFalse(MusicIdentity.suspectedEvidenceMatch(
+                evidence("Evening Trails", "Daniel Moran", "", "", "evening-trails.mp3"), saved));
+    }
+    @Test public void filenamesCanSupplyCompleteIdentityWithoutStructuredTags() {
+        assertTrue(MusicIdentity.strongEvidenceMatch(
+                evidence("", "", "", "", "Daniel Moran - Morning Waves.mp3"),
+                evidence("Morning Waves", "Daniel Moran", "", "", "renamed-file.wav")));
+    }
+
+    @Test public void knownWebsiteCreditsDoNotOverrideRealSongInformation() {
+        for (String attribution : new String[]{"שיר בוט", "חדשות המוזיקה", "מיוזיק שמיל", "https://nigun.pages.dev/", "www.example.com", "downloaded from music.newsupdates.click", "אתר: שיר חדש"}) {
+            assertTrue(attribution, MusicIdentity.websiteCredit(attribution));
+            assertTrue(attribution, MusicIdentity.strongEvidenceMatch(
+                    MusicIdentity.evidenceProfiles("Morning Waves", "Daniel Moran", "", "Morning Waves", attribution, attribution, "Daniel Moran - Morning Waves.mp3"),
+                    evidence("Morning Waves", "Daniel Moran", "", "", "renamed-file.wav")));
+        }
+        assertFalse(MusicIdentity.websiteCredit("Daniel Moran"));
+        assertFalse(MusicIdentity.websiteCredit("Morning Music Ensemble"));
+        assertFalse(MusicIdentity.websiteCredit("חדשות המוזיקה והצלילים"));
+    }
+
     @Test public void exactTitleArtistIgnoreCasePunctuationAndExtension() {
         strong(match("Morning, Waves!.mp3", "Daniel Moran", "MORNING WAVES", "daniel moran"));
     }

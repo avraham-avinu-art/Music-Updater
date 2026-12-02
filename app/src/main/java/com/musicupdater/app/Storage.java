@@ -26,7 +26,7 @@ import java.util.function.Consumer;
 public final class Storage {
     private final Context ctx; private final Store store; private final AppSettings settings;
     private final boolean searchDownload;
-    public static final String SEARCH_FOLDER = "שירים מחיפוש";
+    public static final String SEARCH_FOLDER = AppText.storage_search_folder;
     public Storage(Context ctx, Store store, AppSettings settings) { this(ctx, store, settings, false); }
     public Storage(Context ctx, Store store, AppSettings settings, boolean searchDownload) {
         this.ctx = ctx; this.store = store; this.settings = settings; this.searchDownload = searchDownload;
@@ -118,7 +118,7 @@ public final class Storage {
                     AudioMetadata.Value metadata = metadata(uri, cancelled).fallback(unchanged ? store.savedMetadata(uri) : null);
                     store.recordMetadata(uri, metadata); store.updateExistingMetadata(uri, metadata);
                     if (revealLibrary) store.revealLibraryFile(uri);
-                    // Acoustic decoding is lazy: only duration-compatible candidates are analyzed.
+                    // Acoustic decoding is lazy: only suspected title matches are analyzed.
                     if (result.checked % 5 == 0) progress.accept(AppText.format(AppText.storage_index_progress, result.checked));
                 } catch (InterruptedException e) { throw e; }
                 catch (Exception e) { result.failed++; }
@@ -131,6 +131,78 @@ public final class Storage {
             }
         }
         return result;
+    }
+
+    /** External scan is explicitly invoked, read-only, and never inserts library/song rows. */
+    /** DocumentFile.listFiles can silently return an empty array when a provider fails.
+     * Only an observed, complete directory listing may remove previous index entries. */
+    private java.util.List<DocumentFile> referenceChildren(DocumentFile directory) throws IOException {
+        Uri uri = directory.getUri();
+        java.util.List<DocumentFile> children = new java.util.ArrayList<>();
+        if ("file".equals(uri.getScheme())) {
+            File[] files = localFile(uri, false).listFiles();
+            if (files == null) throw new UserMessage.Io(AppText.reference_folder_unreadable);
+            for (File file : files) children.add(DocumentFile.fromFile(file));
+            return children;
+        }
+        Uri listing = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(uri,
+                android.provider.DocumentsContract.getDocumentId(uri));
+        String id = android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID;
+        try (android.database.Cursor rows = ctx.getContentResolver().query(listing, new String[]{id}, null, null, null)) {
+            if (rows == null || rows.getExtras().getBoolean(android.provider.DocumentsContract.EXTRA_LOADING)
+                    || rows.getExtras().getString(android.provider.DocumentsContract.EXTRA_ERROR) != null)
+                throw new UserMessage.Io(AppText.reference_folder_unreadable);
+            while (rows.moveToNext()) {
+                Uri child = android.provider.DocumentsContract.buildDocumentUriUsingTree(uri, rows.getString(0));
+                children.add(DocumentFile.fromSingleUri(ctx, child));
+            }
+        }
+        return children;
+    }
+
+    public IndexResult indexReference(String tree,BooleanSupplier cancelled,Consumer<String> progress) throws Exception {
+        if (tree.isEmpty()) throw new UserMessage.Io(AppText.reference_choose_first);
+        DocumentFile root=document(Uri.parse(tree),true);
+        if(root==null || !root.exists() || !root.isDirectory() || !root.canRead()) throw new UserMessage.Io(AppText.reference_folder_unreadable);
+        IndexResult result=new IndexResult();
+        ArrayDeque<DocumentFile> todo=new ArrayDeque<>();Set<String> visited=new HashSet<>();todo.add(root);
+        store.beginReferenceScan();
+        boolean committed=false;
+        try {
+            while(!todo.isEmpty()) {
+                if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
+                DocumentFile dir=todo.removeFirst();
+                if("file".equals(dir.getUri().getScheme()))dir=document(dir.getUri(),false);
+                if(!visited.add(dir.getUri().toString()))continue;
+                if(visited.size()>20000||result.checked>=50000){result.incomplete=true;break;}
+                if(!dir.canRead()){result.failed++;continue;}
+                java.util.List<DocumentFile> children;
+                try { children = referenceChildren(dir); }
+                catch (IOException | RuntimeException unavailable) { result.failed++; continue; }
+                for(DocumentFile item:children) {
+                    if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
+                    if(result.checked>=50000){result.incomplete=true;break;}
+                    DocumentFile file=item;
+                    if("file".equals(file.getUri().getScheme()))try{file=document(file.getUri(),false);}catch(IOException denied){result.failed++;continue;}
+                    if(file.isDirectory()){todo.add(file);continue;}
+                    String name=file.getName();if(name==null||name.startsWith(".mu-")||!isAudio(name,file.getType()))continue;
+                    result.checked++;
+                    try{
+                        if(!file.canRead()){result.failed++;continue;}
+                        String uri=file.getUri().toString();long size=file.length(),modified=file.lastModified();
+                        if(!store.stageUnchangedReference(uri,tree,name,size,modified)){
+                            AudioHasher.Hashes hash=hashDocument(file.getUri(),cancelled);
+                            AudioMetadata.Value tags=metadata(uri,cancelled);
+                            store.stageReference(tree,uri,name,hash.size,modified,hash,tags);result.hashed++;
+                        }
+                        if(result.checked%10==0)progress.accept(AppText.format(AppText.storage_index_progress,result.checked));
+                    }catch(InterruptedException stopped){throw stopped;}catch(Exception unavailable){result.failed++;}
+                }
+            }
+            if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
+            store.finishReferenceScan(tree,!result.incomplete&&result.failed==0);
+            committed=true;return result;
+        }finally{if(!committed)store.discardReferenceStage();}
     }
 
     private boolean confirmedMissing(Uri uri) {

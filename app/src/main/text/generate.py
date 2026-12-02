@@ -53,6 +53,8 @@ def write_web(strings, output):
     if "{{text:" in html:
         raise ValueError("Malformed text reference in the HTML template")
     output.mkdir(parents=True, exist_ok=True)
+    # Clean obsolete derived artwork when rebuilding an existing local workspace.
+    (output / "brand-wordmark-spaced.webp").unlink(missing_ok=True)
     (output / "index.html").write_text(html, encoding="utf-8")
     (output / "texts.js").write_text(
         "window.appTexts = Object.freeze(" + json.dumps(web, ensure_ascii=True) + ");\n",

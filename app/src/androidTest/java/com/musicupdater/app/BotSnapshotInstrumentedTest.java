@@ -112,7 +112,10 @@ public final class BotSnapshotInstrumentedTest {
         assertEquals("downloaded", store.statusForSong(saved.id));
         AppSettings all = settings(older.start, month.end);
         assertEquals(ids(pending, previous, arrival), candidateIds(all));
-        assertEquals(4, store.catalogSummary(all).getInt("matchingCount"));
+        assertEquals(3, store.catalogSummary(all).getInt("matchingCount"));
+        assertEquals(3, store.songPage(false, all, "").info.getInt("total"));
+        assertEquals(1, store.songPage(true, all, "").info.getInt("total"));
+        assertEquals(saved.id, store.songPage(true, all, "").rows.getJSONObject(0).getString("id"));
         assertEquals(3, store.catalogSummary(all).getInt("eligibleCount"));
 
         // A day in the middle of the month overlaps its interval even though

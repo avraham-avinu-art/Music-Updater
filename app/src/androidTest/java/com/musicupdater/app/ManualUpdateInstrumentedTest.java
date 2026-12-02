@@ -144,14 +144,69 @@ public final class ManualUpdateInstrumentedTest {
         instrumentation.waitForIdleSync();
         Field field = MainActivity.class.getDeclaredField("web"); field.setAccessible(true); web = (WebView) field.get(activity);
         assertNotNull(web);
+        // The disposable API 35 Google APIs image has exhibited a system ANR
+        // dialog from Pixel Launcher (not from the application under test).
+        // Dismiss only that exact external dialog, then still require genuine
+        // application window focus and a live JavaScript bridge.
+        AtomicInteger launcherDismissals = new AtomicInteger();
+        AtomicReference<Long> nextLauncherCheck = new AtomicReference<>(0L);
         try {
             await("The actual focused WebView bridge must be ready", () -> {
-                try { return focusedWebView() && "true".equals(javascript("Boolean(window.Native && typeof Native.command === 'function' && document.getElementById('main-sync-button'))")); }
-                catch (Exception failure) { return false; }
+                try {
+                    if (focusedWebView()) return "true".equals(javascript("Boolean(window.Native && typeof Native.command === 'function' && document.getElementById('main-sync-button'))"));
+                    long now = SystemClock.elapsedRealtime();
+                    if (Build.VERSION.SDK_INT == 35 && launcherDismissals.get() < 2 && now >= nextLauncherCheck.get()) {
+                        nextLauncherCheck.set(now + 1000);
+                        if (dismissExternalLauncherAnr()) launcherDismissals.incrementAndGet();
+                    }
+                    return false;
+                } catch (Exception failure) { return false; }
             });
         } catch (AssertionError failure) {
             recordWindowFailure("activity-launch", null, failure); throw failure;
         }
+    }
+    private boolean dismissExternalLauncherAnr() {
+        for (AccessibilityWindowInfo window : ui.getWindows()) {
+            if (window.getType() != AccessibilityWindowInfo.TYPE_SYSTEM || !window.isFocused()) continue;
+            AccessibilityNodeInfo root = window.getRoot();
+            if (root == null) continue;
+            try {
+                if (!"android".contentEquals(String.valueOf(root.getPackageName()))) continue;
+                boolean launcherAnr = false;
+                List<AccessibilityNodeInfo> titles = root.findAccessibilityNodeInfosByText("Pixel Launcher");
+                for (AccessibilityNodeInfo title : titles) {
+                    try {
+                        String label = String.valueOf(title.getText()).replace('\u2019', '\'');
+                        launcherAnr |= title.isVisibleToUser() && "Pixel Launcher isn't responding".equals(label);
+                    } finally { title.recycle(); }
+                }
+                if (!launcherAnr) continue;
+                List<AccessibilityNodeInfo> buttons = root.findAccessibilityNodeInfosByText("Close app");
+                boolean dismissed = false;
+                for (AccessibilityNodeInfo button : buttons) {
+                    try {
+                        if (dismissed || !button.isVisibleToUser() || !button.isEnabled()
+                                || !"Close app".contentEquals(String.valueOf(button.getText()))) continue;
+                        AccessibilityNodeInfo target = AccessibilityNodeInfo.obtain(button);
+                        try {
+                            while (target != null && !target.isClickable()) {
+                                AccessibilityNodeInfo parent = target.getParent();
+                                target.recycle(); target = parent;
+                            }
+                            if (target != null && "android".contentEquals(String.valueOf(target.getPackageName()))) {
+                                dismissed = target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                            }
+                        } finally { if (target != null) target.recycle(); }
+                    } finally { button.recycle(); }
+                }
+                if (dismissed) {
+                    Log.w("MusicUpdaterQA", "Dismissed verified external Pixel Launcher ANR; still requiring actual app focus");
+                    return true;
+                }
+            } finally { root.recycle(); }
+        }
+        return false;
     }
     private boolean focusedWebView() {
         AtomicBoolean ready = new AtomicBoolean();
@@ -171,7 +226,7 @@ public final class ManualUpdateInstrumentedTest {
         bridgeCommand(action, new JSONObject());
     }
     private void bridgeCommand(String action, JSONObject payload) throws Exception {
-        assertTrue(action.equals("sync") || action.equals("refresh") || action.equals("stop") || action.equals("saveSettings")
+        assertTrue(action.equals("sync") || action.equals("refresh") || action.equals("stop") || action.equals("cancelWaiting") || action.equals("saveSettings")
                 || action.equals("download") || action.equals("downloadSelected")
                 || action.equals("searchSongs") || action.equals("downloadSearchSelected")
                 || action.equals("resolveDuplicate") || action.equals("retryDuplicate")
@@ -244,8 +299,8 @@ public final class ManualUpdateInstrumentedTest {
     @Test public void manualUpdateStartsProgressesSavesAndDoesNotDownloadTwice() throws Exception {
         manual(probe -> {
             JSONObject insets = captureHomeWithSafeNativeInsets();
-            JSONObject fonts = capturePackagedBrandFonts();
-            return probe.successfulUpdateThenNoDuplicate().put("homeNativeInsets", insets).put("packagedBrandFonts", fonts);
+            JSONObject artwork = capturePackagedBrandArtwork();
+            return probe.successfulUpdateThenNoDuplicate().put("homeNativeInsets", insets).put("packagedBrandArtwork", artwork);
         });
     }
     @Test public void allSourceErrorsEndTheSessionWithoutFalseSuccessTime() throws Exception {
@@ -394,7 +449,9 @@ public final class ManualUpdateInstrumentedTest {
             try (Cursor row = isolatedStore.getReadableDatabase().rawQuery("SELECT duplicate_kind FROM songs WHERE id=?", new String[]{incoming.id})) {
                 assertTrue(row.moveToFirst()); assertEquals("metadata", row.getString(0));
             }
-            assertEquals(existing.artist, isolatedStore.audioFile(saved).metadata.artist);
+            assertEquals("Saved catalog evidence supplies the artist without a redundant folder scan", existing.artist,
+                    isolatedStore.savedMetadata(saved).artist);
+            assertNotNull(isolatedStore.duplicateEvidence(saved));
             assertEquals(0, probe.server.catalogRequests.get()); assertEquals(0, probe.server.audioRequests.get());
             assertEquals(0, probe.server.audioBytesWritten.get()); assertEquals(bytesBefore, isolatedStore.todayBytes());
             assertEquals(countBefore, countFiles(music));
@@ -405,6 +462,7 @@ public final class ManualUpdateInstrumentedTest {
             assertEquals("metadata", skipped.kind); assertEquals(saved, skipped.existingUri);
             assertEquals(incoming.title, skipped.toJson(settings).getJSONObject("song").getString("title"));
             assertEquals(existing.title, skipped.toJson(settings).getJSONObject("existing").getString("title"));
+            assertEquals(existing.artist, skipped.toJson(settings).getJSONObject("existing").getString("artist"));
             File original = ManagedMusicDirectory.requireFile(context, Uri.parse(saved), false);
             assertTrue(original.isFile()); assertEquals(originalHash.fullSha256, AudioHasher.hash(original, () -> false).fullSha256);
             assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
@@ -651,7 +709,7 @@ public final class ManualUpdateInstrumentedTest {
                 assertTrue(dateIds.contains(historical.id)); assertTrue(dateIds.contains(probe.server.dateSongId));
                 assertEquals("Independent search must preserve every persisted automatic setting",
                         automaticSettings, AppSettings.load(context).toJson().toString());
-                assertEquals(1, isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
+                assertEquals(0, isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
                 assertTrue(isolatedStore.candidates(settings, "").isEmpty());
                 assertEquals("downloaded", isolatedStore.statusForSong(historical.id));
                 assertEquals("downloaded", isolatedStore.statusForSong(ordinary.id));
@@ -678,7 +736,7 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals(new File(music, "שירים מחיפוש").getCanonicalFile(), searchFile.getParentFile().getCanonicalFile());
                 assertEquals(probe.server.sha256, AudioHasher.hash(searchFile, () -> false).fullSha256);
                 assertEquals(automaticSettings, AppSettings.load(context).toJson().toString());
-                assertEquals(1, isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
+                assertEquals(0, isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
                 assertEquals(2, probe.server.catalogRequests.get());
                 assertEquals(3, probe.server.audioRequests.get()); assertEquals(1, probe.server.alternateAudioRequests.get());
                 assertEquals(1, probe.server.dateAudioRequests.get());
@@ -958,6 +1016,11 @@ public final class ManualUpdateInstrumentedTest {
             assertEquals(1, isolatedStore.failureLogPage(settings, "").info.getInt("total"));
             assertEquals(successfulSync, Long.parseLong(isolatedStore.readState("lastSync", "0")));
             assertEquals(0, isolatedStore.pendingFiles().length());
+            bridgeCommand("cancelWaiting",new JSONObject());
+            awaitActivityCommandCompletion();
+            assertEquals("idle",terminal().getString("phase"));
+            assertEquals(catalogs,probe.server.catalogRequests.get());
+            assertEquals(settings.autoEnabled,AppSettings.load(context).autoEnabled);
             probe.server.truncateTone = false;
             runCommand("retryFailure", new JSONObject().put("eventId", failureId));
             assertEquals("downloaded", isolatedStore.statusForSong(probe.server.songId));
@@ -1124,24 +1187,24 @@ public final class ManualUpdateInstrumentedTest {
         assertTrue("Native safe bounds must remain valid throughout the Home capture", after.getBoolean("safe"));
         after.put("status", "PASS"); evidence("insets-", after); return after;
     }
-    private JSONObject capturePackagedBrandFonts() throws Exception {
-        awaitDom("Both packaged brand fonts must actually load in the Android WebView",
-                "document.fonts.status === 'loaded' && document.fonts.check('16px \"Gveret Levin\"','מעדכן')"
-                + " && document.fonts.check('31px \"Yellowtail\"','music')"
-                + " && ['Gveret Levin','Yellowtail'].every(function(name){return Array.from(document.fonts).some(function(f){return f.family.replace(/[\"']/g,'')===name&&f.status==='loaded';});})");
-        String encoded = javascript("JSON.stringify((function(){var out={};"
-                + "[['headerHebrew','.brand-word .brand-hebrew'],['headerLatin','.brand-word .brand-latin'],['footerHebrew','.footer-wordmark .brand-hebrew'],['footerLatin','.footer-wordmark .brand-latin']]"
-                + ".forEach(function(pair){out[pair[0]]=getComputedStyle(document.querySelector(pair[1])).fontFamily;});return out;})())");
-        JSONObject fonts = new JSONObject(new JSONArray("[" + encoded + "]").getString(0));
-        assertTrue(fonts.getString("headerHebrew").contains("Gveret Levin")); assertTrue(fonts.getString("footerHebrew").contains("Gveret Levin"));
-        assertTrue(fonts.getString("headerLatin").contains("Yellowtail")); assertTrue(fonts.getString("footerLatin").contains("Yellowtail"));
-        javascript("document.querySelector('[data-tab=settings]').click(); document.querySelector('.footer-wordmark').scrollIntoView({block:'center'}); true;");
-        awaitDom("The real footer must be visible while capturing its loaded brand fonts",
-                "(function(){var r=document.querySelector('.footer-wordmark').getBoundingClientRect(),n=document.querySelector('.bottom-nav').getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=n.top+1;})()");
-        screenshot("settings-packaged-brand-fonts.png", ".footer-wordmark", "מעדכן");
+    private JSONObject capturePackagedBrandArtwork() throws Exception {
+        String artwork = "(function(){return ['home-brand-banner','settings-brand-banner'].every(function(id){"
+                + "var b=document.getElementById(id);return b&&b.parentNode.classList.contains('brand-art-ready')"
+                + "&&Array.from(b.querySelectorAll('img')).length===2&&Array.from(b.querySelectorAll('img')).every(function(i){"
+                + "return i.complete&&i.naturalWidth===420&&i.naturalHeight===141&&i.getAttribute('src')==='brand-wordmark.webp';});});})()";
+        awaitDom("Both original packaged brand banners must decode in the actual Android WebView", artwork);
+        screenshot("home-packaged-brand-artwork.png", "home-brand-banner", "");
+        javascript("document.querySelector('[data-tab=settings]').click(); true;");
+        awaitDom("Settings must expose the original banner above the navigation bar",
+                "(function(){var b=document.getElementById('settings-brand-banner');if(!b||b.closest('[hidden]'))return false;"
+                + "b.scrollIntoView({block:'center',behavior:'instant'});var r=b.getBoundingClientRect(),n=document.querySelector('.bottom-nav').getBoundingClientRect();"
+                + "return b.parentNode.classList.contains('brand-art-ready')&&b.getAttribute('aria-label')==='מעדכן music'"
+                + "&&r.width>0&&r.height>0&&r.top>=0&&r.bottom<=n.top+1;})()");
+        screenshot("settings-packaged-brand-artwork.png", "settings-brand-banner", "");
         javascript("document.querySelector('[data-tab=home]').click(); true;");
-        fonts.put("status", "PASS").put("fontFaceSetChecks", true).put("loadedFontFaces", true).put("sdk", Build.VERSION.SDK_INT);
-        evidence("fonts-", fonts); return fonts;
+        JSONObject result=new JSONObject().put("status","PASS").put("asset","brand-wordmark.webp")
+                .put("decodedWidth",420).put("decodedHeight",141).put("bothBanners",true).put("sdk",Build.VERSION.SDK_INT);
+        evidence("artwork-",result);return result;
     }
     private void screenshot(String name, String targetId, String expectedText) throws Exception {
         try {

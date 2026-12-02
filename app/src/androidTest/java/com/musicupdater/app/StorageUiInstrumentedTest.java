@@ -296,6 +296,20 @@ public final class StorageUiInstrumentedTest {
             waitFor("real persisted SAF selection", () -> initial.toString().equals(AppSettings.load(context).treeUri));
             assertNotNull(FolderPicker.persistAndValidate(context, initial, 0));
             assertEquals(name, AppSettings.load(context).treeName);
+            try (StoreTestFixture fixture = new StoreTestFixture("saf-reference")) {
+                Store referenceStore = fixture.open();
+                Storage referenceStorage = new Storage(context,referenceStore,AppSettings.load(context));
+                File sample = AcousticFingerprintInstrumentedTest.wave(directory,"reference-probe.wav",1,t->Math.sin(t*395));
+                try {
+                    Storage.IndexResult result=referenceStorage.indexReference(initial.toString(),()->false,unused->{});
+                    assertEquals(0,result.failed); assertFalse(result.incomplete);
+                    String md5=AudioHasher.hash(sample,()->false).md5;
+                    assertTrue(Store.referenceRef(referenceStore.referenceMd5Uri(md5)));
+                    referenceStore.clearReferenceIndex();
+                    assertEquals(0,referenceStore.referenceCount());
+                    assertEquals(md5,AudioHasher.hash(sample,()->false).md5);
+                } finally { assertTrue(sample.delete()); }
+            }
 
             // Capture a real Android accessibility font setting, separate from CSS geometry tests.
             try (ParcelFileDescriptor descriptor = ui.executeShellCommand("settings put system font_scale 1.3");
