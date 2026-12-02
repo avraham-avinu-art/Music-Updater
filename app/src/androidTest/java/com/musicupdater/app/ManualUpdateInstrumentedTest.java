@@ -144,14 +144,69 @@ public final class ManualUpdateInstrumentedTest {
         instrumentation.waitForIdleSync();
         Field field = MainActivity.class.getDeclaredField("web"); field.setAccessible(true); web = (WebView) field.get(activity);
         assertNotNull(web);
+        // The disposable API 35 Google APIs image has exhibited a system ANR
+        // dialog from Pixel Launcher (not from the application under test).
+        // Dismiss only that exact external dialog, then still require genuine
+        // application window focus and a live JavaScript bridge.
+        AtomicInteger launcherDismissals = new AtomicInteger();
+        AtomicReference<Long> nextLauncherCheck = new AtomicReference<>(0L);
         try {
             await("The actual focused WebView bridge must be ready", () -> {
-                try { return focusedWebView() && "true".equals(javascript("Boolean(window.Native && typeof Native.command === 'function' && document.getElementById('main-sync-button'))")); }
-                catch (Exception failure) { return false; }
+                try {
+                    if (focusedWebView()) return "true".equals(javascript("Boolean(window.Native && typeof Native.command === 'function' && document.getElementById('main-sync-button'))"));
+                    long now = SystemClock.elapsedRealtime();
+                    if (Build.VERSION.SDK_INT == 35 && launcherDismissals.get() < 2 && now >= nextLauncherCheck.get()) {
+                        nextLauncherCheck.set(now + 1000);
+                        if (dismissExternalLauncherAnr()) launcherDismissals.incrementAndGet();
+                    }
+                    return false;
+                } catch (Exception failure) { return false; }
             });
         } catch (AssertionError failure) {
             recordWindowFailure("activity-launch", null, failure); throw failure;
         }
+    }
+    private boolean dismissExternalLauncherAnr() {
+        for (AccessibilityWindowInfo window : ui.getWindows()) {
+            if (window.getType() != AccessibilityWindowInfo.TYPE_SYSTEM || !window.isFocused()) continue;
+            AccessibilityNodeInfo root = window.getRoot();
+            if (root == null) continue;
+            try {
+                if (!"android".contentEquals(String.valueOf(root.getPackageName()))) continue;
+                boolean launcherAnr = false;
+                List<AccessibilityNodeInfo> titles = root.findAccessibilityNodeInfosByText("Pixel Launcher");
+                for (AccessibilityNodeInfo title : titles) {
+                    try {
+                        String label = String.valueOf(title.getText()).replace('\u2019', '\'');
+                        launcherAnr |= title.isVisibleToUser() && "Pixel Launcher isn't responding".equals(label);
+                    } finally { title.recycle(); }
+                }
+                if (!launcherAnr) continue;
+                List<AccessibilityNodeInfo> buttons = root.findAccessibilityNodeInfosByText("Close app");
+                boolean dismissed = false;
+                for (AccessibilityNodeInfo button : buttons) {
+                    try {
+                        if (dismissed || !button.isVisibleToUser() || !button.isEnabled()
+                                || !"Close app".contentEquals(String.valueOf(button.getText()))) continue;
+                        AccessibilityNodeInfo target = AccessibilityNodeInfo.obtain(button);
+                        try {
+                            while (target != null && !target.isClickable()) {
+                                AccessibilityNodeInfo parent = target.getParent();
+                                target.recycle(); target = parent;
+                            }
+                            if (target != null && "android".contentEquals(String.valueOf(target.getPackageName()))) {
+                                dismissed = target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                            }
+                        } finally { if (target != null) target.recycle(); }
+                    } finally { button.recycle(); }
+                }
+                if (dismissed) {
+                    Log.w("MusicUpdaterQA", "Dismissed verified external Pixel Launcher ANR; still requiring actual app focus");
+                    return true;
+                }
+            } finally { root.recycle(); }
+        }
+        return false;
     }
     private boolean focusedWebView() {
         AtomicBoolean ready = new AtomicBoolean();
