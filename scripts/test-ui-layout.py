@@ -65,6 +65,33 @@ def check_panels(page):
         assert abs(form[key] - results[key]) <= 1, (key, form, results)
 
 
+def verify_wordmark(page, selector):
+    image = page.locator(selector)
+    image.wait_for(state="visible")
+    assert image.evaluate("""e => e.complete && e.naturalWidth === 420 &&
+        e.naturalHeight === 141 && new URL(e.src).origin === location.origin""")
+    assert image.evaluate("""e => {
+        const r=e.getBoundingClientRect();
+        return r.width>0 && r.height>0 && r.left>=-1 && r.right<=innerWidth+1;
+    }""")
+    assert image.evaluate("e => e.parentElement.classList.contains('brand-art-ready')")
+
+
+def verify_wordmark_fallback(browser, generated):
+    page = browser.new_page(viewport={"width": 360, "height": 640})
+    page.route(ORIGIN + "/**", lambda request: serve(request, generated))
+    page.route(ORIGIN + "/brand-wordmark.webp", lambda route: route.abort())
+    page.goto(ORIGIN + "/index.html")
+    assert page.locator("#home-brand-banner").evaluate("e => e.complete && e.naturalWidth === 0")
+    assert not page.locator("#home-brand-banner").is_visible()
+    assert page.locator(".brand-word").first.is_visible()
+    page.locator(".bottom-nav [data-tab=settings]").click()
+    assert not page.locator("#settings-brand-banner").is_visible()
+    assert page.locator(".footer-wordmark").is_visible()
+    page.close()
+    print("Verified readable fallback when the wordmark request fails")
+
+
 def exercise(browser, generated, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, locale="he-IL")
     errors = []
@@ -77,9 +104,8 @@ def exercise(browser, generated, width, height):
     wide = width >= 760
     assert page.locator("#catalog-list article").count() == 40
     assert page.locator(".home-catalog h2").text_content() == "שירים חדשים להורדה"
-    assert page.evaluate("""() => ['Gveret Levin','Yellowtail'].every(name => Array.from(document.fonts)
-        .some(f => f.family.replace(/["']/g,'') === name && f.status === 'loaded'))""")
-    assert page.locator(".brand-word").first.evaluate("e => e.children[0].offsetLeft >= e.children[1].offsetLeft")
+    verify_wordmark(page, "#home-brand-banner")
+    assert not page.locator(".brand-word").first.is_visible()
     capture(page, "home", width)
     if wide:
         right = page.locator(".home-overview").bounding_box()
@@ -111,6 +137,10 @@ def exercise(browser, generated, width, height):
         assert page.locator("#music-search-list article").count() == 80
     assert page.locator("#music-search-list input[type=checkbox]").first.is_checked()
     page.locator(".bottom-nav [data-tab=settings]").click()
+    verify_wordmark(page, "#settings-brand-banner")
+    assert not page.locator(".footer-wordmark").is_visible()
+    page.locator(".app-footer").scroll_into_view_if_needed()
+    capture(page, "settings-branding", width)
     assert page.locator("[data-settings-open]").count() == 5
     page.locator("[data-settings-open=quotas]").click()
     assert page.locator("#settings-title").text_content() == "מכסות ונפח גלישה"
@@ -192,5 +222,6 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(executable_path=chrome)
         for viewport in ((360, 640), (760, 540), (1024, 600), (1280, 800)):
             exercise(browser, generated, *viewport)
+        verify_wordmark_fallback(browser, generated)
         verify_editable_text(browser, generated)
         browser.close()

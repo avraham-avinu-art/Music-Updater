@@ -4447,3 +4447,21 @@ body.non-home #main-content { padding-top: 12px; }
  #screen-settings .settings-subpage .settings-card > .setting-card-heading p {font-size:16px;}
  .download-preference-group h3 {font-size:18px;}
 }
+
+
+/* 1.0.21: the approved Stanga wordmark is a bundled, local raster.
+ * Keep the original accessible branding visible until the exact image loads. */
+.brand-banner { display:none; height:auto; max-width:100%; object-fit:contain; border-radius:13px; }
+.brand-art-ready > .brand-banner { display:block; margin:0 !important; }
+.brand-art-ready > .brand-mark,
+.brand-art-ready > .brand-word,
+.brand-art-ready > .app-logo,
+.brand-art-ready > .footer-wordmark { display:none !important; }
+.topbar .brand.brand-art-ready {
+  padding:0; gap:0; background:none; flex:0 1 230px; min-width:0; max-width:100%;
+}
+.topbar .brand-art-ready > .brand-banner { width:100%; }
+.app-footer.brand-art-ready > .brand-banner { width:260px; }
+@media (max-width:420px) {
+  .topbar .brand.brand-art-ready { flex-basis:190px; }
+}

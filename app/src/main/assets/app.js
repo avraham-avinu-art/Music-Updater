@@ -2701,6 +2701,16 @@
   });
   $("journal-detail-close").addEventListener("click", () => closeAppDialog($("journal-detail-dialog")));
   $("dialog-scrim").addEventListener("click", () => window.goBack());
+  // This image is served only from the APK. Never expose a broken image or
+  // an unexpected replacement; leave the original text/logo as the fallback.
+  document.querySelectorAll(".brand-banner").forEach(banner => {
+    const parent = banner.parentNode;
+    const ready = () => parent.classList.toggle("brand-art-ready",
+      banner.naturalWidth === 420 && banner.naturalHeight === 141);
+    banner.addEventListener("load", ready);
+    banner.addEventListener("error", () => parent.classList.remove("brand-art-ready"));
+    if (banner.complete) ready();
+  });
   document.querySelector(".brand").addEventListener("click", (event) => {
     event.preventDefault();
     navigate("home");

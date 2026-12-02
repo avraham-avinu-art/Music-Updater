@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://music-updater.local";
     private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103;
     private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
-    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "texts.js", "app.js", "brand-logo.png",
+    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "texts.js", "app.js", "brand-logo.png", "brand-wordmark.webp",
             "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf", "fonts/GveretLevin-Regular.ttf"));
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed;
@@ -68,8 +68,8 @@ public final class MainActivity extends Activity {
                     String name = path.startsWith("/") ? path.substring(1) : path;
                     if (ASSETS.contains(name)) {
                         try {
-                            String mime = name.endsWith(".png") ? "image/png" : name.endsWith(".ttf") ? "font/ttf" : name.endsWith(".css") ? "text/css" : name.endsWith(".js") ? "application/javascript" : "text/html";
-                            WebResourceResponse response = new WebResourceResponse(mime, name.endsWith(".png") || name.endsWith(".ttf") ? null : "UTF-8", getAssets().open(name));
+                            String mime = name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : name.endsWith(".ttf") ? "font/ttf" : name.endsWith(".css") ? "text/css" : name.endsWith(".js") ? "application/javascript" : "text/html";
+                            WebResourceResponse response = new WebResourceResponse(mime, name.endsWith(".png") || name.endsWith(".webp") || name.endsWith(".ttf") ? null : "UTF-8", getAssets().open(name));
                             response.setResponseHeaders(Collections.singletonMap("Cache-Control", "no-store")); return response;
                         } catch (Exception ignored) { }
                     }

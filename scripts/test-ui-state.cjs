@@ -2,6 +2,7 @@
  * native bridge fixture. This checks real event/state behavior, not layout or Android. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const crypto = require("node:crypto");
 const os = require("node:os");
 const path = require("node:path");
 const {execFileSync} = require("node:child_process");
@@ -611,6 +612,29 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
   assert.ok(activity.includes('"fonts/GveretLevin-Regular.ttf"'));
   assert.match(activity, /ASSETS\s*=.*"brand-logo\.png"/);
   assert.match(activity, /name\.endsWith\("\.png"\)\s*\?\s*"image\/png"/);
+});
+
+test("approved local wordmark is used twice and fails closed to original branding", () => {
+  const wordmark = fs.readFileSync(path.join(assets, "brand-wordmark.webp"));
+  assert.equal(crypto.createHash("sha256").update(wordmark).digest("hex"),
+    "e1f567c367b8dee5418d7adaff0984d9db3e98be0917b1454c002a86e4cce82a");
+  assert.equal((html.match(/<img\b[^>]*src="brand-wordmark\.webp"/g) || []).length, 2);
+  const activity = fs.readFileSync(path.join(assets, "../java/com/musicupdater/app/MainActivity.java"), "utf8");
+  assert.match(activity, /ASSETS\s*=.*"brand-wordmark\.webp"/);
+  assert.match(activity, /name\.endsWith\("\.webp"\)\s*\?\s*"image\/webp"/);
+  const app = application();
+  for (const id of ["home-brand-banner", "settings-brand-banner"]) {
+    const image = app.element(id);
+    const parent = image.parentNode;
+    assert.equal(parent.classList.contains("brand-art-ready"), false);
+    image.naturalWidth = 420; image.naturalHeight = 141; image.dispatch("load");
+    assert.equal(parent.classList.contains("brand-art-ready"), true);
+    image.naturalWidth = 1; image.naturalHeight = 1; image.dispatch("load");
+    assert.equal(parent.classList.contains("brand-art-ready"), false);
+    image.naturalWidth = 420; image.naturalHeight = 141; image.dispatch("load");
+    image.dispatch("error");
+    assert.equal(parent.classList.contains("brand-art-ready"), false);
+  }
 });
 
 const firstDriveUrl = "https://drive.google.com/drive/folders/first-folder-123";

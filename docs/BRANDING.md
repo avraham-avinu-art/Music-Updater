@@ -44,3 +44,10 @@ Both fonts are packaged under `app/src/main/assets/fonts/`. The trusted WebView 
 | Yellowtail | [Google Fonts](https://github.com/google/fonts/tree/main/apache/yellowtail) | `Yellowtail-LICENSE.txt`, Apache License 2.0 | `3e06841b13000975f3cc38aa84e326e601a4378a4c52d50b5e9fee3598c5d236` |
 
 The unmodified TTF files were obtained from the official Google Fonts repository on 2026-11-30. Their character maps contain all letters used by the Hebrew/Latin wordmark. Yellowtail's connected glyph outlines are already slanted; the interface preserves those outlines instead of applying a second synthetic skew.
+
+
+## In-app Stanga wordmark (1.0.21)
+
+The approved `Music-Updater-Stanga.png` preview (1260 × 288, SHA-256 `5da591976ef0676930ec0dd3c340c4d2adb35d47631ed1a52ce3b2441225b65c`) is the source of `app/src/main/assets/brand-wordmark.webp`. The central artwork was cropped to remove excess side margins and resized to 420 × 141 for the compact header and settings footer. The approved letter shapes, gradient and layout are preserved. The launcher artwork and notification icon are unchanged.
+
+The new image is an explicitly allowlisted WebView asset, served directly from the installed APK as `image/webp`, with no external URL or online font dependency. Both placements retain the original local logo and accessible text as a fallback until the image loads at its expected intrinsic dimensions. An error or unexpected dimensions restores that fallback. The source and packaged asset must match the approved SHA-256 `e1f567c367b8dee5418d7adaff0984d9db3e98be0917b1454c002a86e4cce82a`; the verification script also fully decodes it. UI state and layout tests exercise both placements and the failure fallback.
