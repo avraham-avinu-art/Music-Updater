@@ -68,7 +68,7 @@ public final class SyncSession {
         // boundary. A changed user condition stops them with its actual reason.
         long now = android.os.SystemClock.elapsedRealtime();
         if (settings != null && now >= nextConditionsCheck) {
-            nextConditionsCheck = now + 750;
+            nextConditionsCheck = now + 2_000;
             conditionReason = "auto".equals(mode) && !settings.automaticAllowed(java.time.LocalDateTime.now())
                     ? AppText.sync_session_cancelled
                     : UpdateConditions.blockedReason(ctx, settings, "index".equals(mode)||"referenceIndex".equals(mode));
@@ -81,6 +81,7 @@ public final class SyncSession {
     public void abort() {
         synchronized (lifecycle) {
             aborted = true;
+            UpdatePause.wakeWaiters();
             // Keep the ownership check atomic with releasing SYNC_LOCK. An old
             // service's late cleanup must never cancel a newer HTTPS session.
             if (ownsLock) NetClient.cancelActive();
@@ -175,9 +176,9 @@ public final class SyncSession {
                 store.state("referenceLastResult",summary);
                 store.prepareDuplicateLookup(this::cancelled);
                 store.updateCatalog(()->precheckDuplicates(storage,new DuplicateDetector(store,storage,settings,this::cancelled),store.candidates(settings,"")));
-                state("done",summary,100,false);completed=true;return Outcome.SUCCESS;
+                state(result.incomplete || result.failed > 0 ? "partial" : "done",summary,100,false);completed=true;return Outcome.SUCCESS;
             }
-            storage.cleanPending();
+            if (!"refresh".equals(mode) && !"search".equals(mode)) storage.cleanPending();
             if (mode.equals("index")) {
                 state("indexing", AppText.sync_session_state, 0, true);
                 Storage.IndexResult result = storage.index(this::cancelled, message -> state("indexing", message, 0, true), true);
@@ -521,21 +522,34 @@ public final class SyncSession {
                 && (settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(store, settings)).equals(store.readState("preparedCatalogKey", ""));
     }
     private void resolveSizes(List<Song> songs, String phase) throws Exception {
+        // Visible update totals need a size for each representative. Preserve size-based
+        // ranking and file limits by probing every eligible alternative under those policies.
+        java.util.Set<String> hidden = "catalog".equals(phase) && !settings.preferSmaller && settings.maxFileMb == 0
+                && settings.deferFileMb == 0 ? UpdateQueue.alternativeIds(songs, settings) : Collections.emptySet();
         int total = 0, checked = 0;
-        for (Song song : songs) if (song.size <= 0 && !song.url.isEmpty()) total++;
+        for (Song song : songs) if (song.size <= 0 && !song.url.isEmpty() && !hidden.contains(song.id)) total++;
         if (total == 0) return;
         for (Song song : songs) {
-            if (song.size > 0 || song.url.isEmpty()) continue;
+            if (song.size > 0 || song.url.isEmpty() || hidden.contains(song.id)) continue;
             check();
-            if (store.remainingGeneralBytes(settings) <= 0) break;
             Song cached = store.song(song.id);
             if (cached != null && cached.size > 0 && cached.url.equals(song.url) && cached.revision.equals(song.revision))
                 song.size = cached.size;
             else {
+                long now = System.currentTimeMillis();
+                Long cachedLength = store.cachedProbe(song, now);
+                if (cachedLength != null) {
+                    song.size = cachedLength;
+                    if (song.size > 0) store.recordProbedSize(song);
+                    continue;
+                }
+                if (store.remainingGeneralBytes(settings) <= 0) break;
                 if (checked == 0 || checked % 10 == 0)
                     state(phase, AppText.format(AppText.sync_size_check_progress, checked, total), checked * 100 / total, true);
                 try { song.size = NetClient.probeAudioSize(song.url, this::cancelled); }
-                catch (java.io.IOException unavailable) { check(); }
+                catch (java.io.IOException unavailable) { check(); continue; }
+                check();
+                store.cacheProbe(song, now);
             }
             check(); checked++;
             if (song.size > 0) store.recordProbedSize(song);

@@ -2292,7 +2292,7 @@
       /* A subsequent native snapshot can recover. */
     }
   }
-  window.requestNativeState = () => poll();
+  window.requestNativeState = () => { poll(); schedulePoll(); };
   function saveSettings(automatic = false) {
     automatic = automatic === true;
     clearTimeout(autoSaveTimer);
@@ -2808,9 +2808,20 @@
     event.preventDefault();
     navigate("home");
   });
+  let pollTimer = 0;
+  function schedulePoll() {
+    clearTimeout(pollTimer);
+    if (document.hidden || !window.Native) return;
+    const busy = state.sync && state.sync.running && !state.sync.paused;
+    pollTimer = setTimeout(() => {
+      if (!searchTimer) poll(true);
+      schedulePoll();
+    }, busy ? 2000 : 15000);
+  }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) closeSelectMenu(false);
-    if (!document.hidden) poll();
+    else poll();
+    schedulePoll();
   });
   window.goBack = function () {
     if (reviewToken) { stopDuplicateReview(); return true; }
@@ -2856,7 +2867,5 @@
   receive(state);
   refreshSearchClear();
   poll();
-  setInterval(() => {
-    if (!searchTimer) poll(true);
-  }, 2000);
+  schedulePoll();
 })();

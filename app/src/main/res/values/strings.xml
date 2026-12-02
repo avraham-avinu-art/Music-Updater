@@ -1121,4 +1121,8 @@
     <string name="graphic_traffic_ratio">חלק יחסי מנפח הגלישה הכולל בתקופה שנבחרה.</string>
     <string name="search_purpose">חיפוש ידני של שירים במקורות לפי שם או טווח תאריכים.</string>
     <string name="search_form_title">אפשרויות חיפוש</string>
+    <string name="bot_adar_first_invalid">אדר א אינו קיים בשנה הזאת</string>
+    <string name="bot_adar_second_invalid">אדר ב אינו קיים בשנה הזאת</string>
+    <string name="bot_adar_explicit_required">נדרש חודש אדר מפורש בשנה מעוברת</string>
+    <string name="storage_search_folder">שירים מחיפוש</string>
 </resources>

@@ -266,6 +266,11 @@ public final class SourceRepository {
             // Follow only pagination actually advertised by the source; do not guess private APIs.
             next = nextPage(page, "a[rel=next], a.next[href], .pagination a[aria-label*=Next]", "nigun.pages.dev");
             if (!nameSearch() && earliestSeen <= settings.scanEarliestDate()) break;
+            if (!nameSearch() && next.isEmpty() && page.selectFirst("#loader") != null
+                    && page.select("article.song").size() >= 30) {
+                loadNigunRange(batch);
+                return;
+            }
         }
         if (nameSearch()) {
             batch.warn(AppText.source_repository_ioexception_2);
@@ -273,6 +278,27 @@ public final class SourceRepository {
             batch.warn(AppText.source_repository_ioexception_3);
         }
         if (!next.isEmpty() && pages.size() >= MAX_HISTORY_PAGES) batch.warn(AppText.source_repository_ioexception_4);
+    }
+
+    /** The site's infinite-scroll feed returns HTML cards, an offset count and a final-page flag. */
+    private void loadNigunRange(Batch batch) throws Exception {
+        ZoneId zone = ZoneId.of("Asia/Jerusalem");
+        String range = "&from=" + Instant.ofEpochMilli(settings.scanEarliestDate()).atZone(zone).toLocalDate()
+                + "&to=" + Instant.ofEpochMilli(settings.latestDate()).atZone(zone).toLocalDate();
+        int offset = 0;
+        for (int page = 0; page < MAX_HISTORY_PAGES; page++) {
+            JSONObject result = new JSONObject(fetch(NIGUN + "api/songs?sort=new&f=all&offset=" + offset + "&limit=30" + range, HTML_LIMIT));
+            int count = result.getInt("count");
+            String cards = result.getString("html");
+            Document document = Jsoup.parseBodyFragment(cards, NIGUN);
+            if (count < 0 || count > 30 || count != document.select("article.song").size())
+                throw new UserMessage.Io(AppText.source_repository_ioexception);
+            for (Song item : parseNigun(document)) batch.add(item);
+            if (result.getBoolean("done")) return;
+            if (count == 0) break;
+            offset += count;
+        }
+        batch.warn(AppText.source_repository_ioexception_4);
     }
 
     public static List<Song> parseNigun(String html, String baseUrl) {
@@ -304,6 +330,12 @@ public final class SourceRepository {
             readTrackDetails(song, card, button, audioLink);
             if (song.title.isEmpty()) continue;
             song.url = url; song.mime = guessMime(url, "audio/mpeg");
+            try {
+                String[] segments = new URL(url).getPath().split("/", 4);
+                if ("nigun.pages.dev".equalsIgnoreCase(host(url)) && segments.length == 4
+                        && "d".equals(segments[1]) && DRIVE_ID.matcher(segments[2]).matches())
+                    song.driveId = segments[2];
+            } catch (java.net.MalformedURLException ignored) { /* Validated audio link without a Drive identity. */ }
             Element date = card.selectFirst(".d-greg");
             song.date = date == null ? parseDate(card.attr("data-date")) : parseDate(date.text());
             song.dateKind = song.date > 0 ? "publication" : "unknown";

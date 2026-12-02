@@ -29,6 +29,8 @@ public final class Store extends SQLiteOpenHelper {
     private static final int SONG_PAGE_LIMIT = 1500;
     private long songRevision;
     private PageCache catalogPage, historyPage, searchPageCache;
+    private Set<String> preparedAlternatives;
+    private String alternativesKey = "";
     private String summaryKey = "";
     private long summaryRevision = -1;
     private JSONObject cachedSummary;
@@ -59,6 +61,7 @@ public final class Store extends SQLiteOpenHelper {
     }
     private void songsChanged() {
         songRevision++;
+        preparedAlternatives = null;
         catalogPage = null;
         historyPage = null;
         searchPageCache = null;
@@ -82,6 +85,7 @@ public final class Store extends SQLiteOpenHelper {
         failurePageCache = null;
         filteredPageCache = null;
         cachedSummary = null;
+        preparedAlternatives = null;
     }
     /** Release only reconstructible caches; never open the database to trim it. */
     static void trimIdleMemory() {
@@ -764,6 +768,22 @@ public final class Store extends SQLiteOpenHelper {
             return c.moveToFirst() ? Song.fromJson(new JSONObject(c.getString(0))) : null;
         } catch (Exception e) { return null; }
     }
+    private static final long PROBE_TTL_MS = 30L * 60 * 1000;
+    // Access-order bound. Cache also covers manual search results before they enter songs.
+    private final java.util.LinkedHashMap<String, long[]> recentProbes = new java.util.LinkedHashMap<>(64, 0.75f, true);
+    synchronized Long cachedProbe(Song song, long now) {
+        String key = song.url + "\n" + song.revision;
+        long[] probe = recentProbes.get(key);
+        if (probe == null) return null;
+        if (now >= probe[0] && now - probe[0] < PROBE_TTL_MS) return probe[1];
+        recentProbes.remove(key);
+        return null;
+    }
+    synchronized void cacheProbe(Song song, long now) {
+        recentProbes.put(song.url + "\n" + song.revision, new long[]{now, song.size});
+        if (recentProbes.size() > 1024) recentProbes.remove(recentProbes.keySet().iterator().next());
+    }
+
     /** Apply a header-derived length only to the exact unchanged catalog identity.
      * Do not reactivate rows or touch completed history, local files or status.
      */
@@ -1429,22 +1449,34 @@ public final class Store extends SQLiteOpenHelper {
     private static boolean savedStatus(String status) { return "downloaded".equals(status) || "existing".equals(status); }
     private static boolean newStatus(String status) { return !savedStatus(status) && !"duplicate".equals(status); }
 
+    private String pendingPolicyKey(AppSettings settings) {
+        return settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(this, settings);
+    }
+
+    private Set<String> pendingAlternatives(AppSettings settings, String policy) {
+        if (preparedAlternatives == null || !policy.equals(alternativesKey)) {
+            preparedAlternatives = UpdateQueue.alternativeIds(candidates(settings, ""), settings);
+            alternativesKey = policy;
+        }
+        return preparedAlternatives;
+    }
+
     /** Counts use exactly the same date/source policy as the automatic queue. No network refresh is needed after a settings change. */
     public synchronized JSONObject catalogSummary(AppSettings settings) {
         long earliest = settings.earliestDate(), latest = settings.latestDate();
-        String key = enabledSources(settings) + "|" + earliest + "|" + latest + "|" + settings.includeUndated
-                + "|" + settings.dateMode + "|" + settings.continuousUpdates + "|" + settings.newSince + "|" + settings.dateFrom + "|" + settings.dateTo + "|" + settings.lookbackDays + "|" + settings.maxFileMb + "|" + BotRangePolicy.choice(this, settings) + "|" + new JSONArray(settings.excludedTitleWords);
+        String key = pendingPolicyKey(settings);
         if (cachedSummary != null && summaryRevision == songRevision && key.equals(summaryKey)) return cachedSummary;
-        JSONObject filtered = wordFilteredSummary(settings, earliest, latest);
+        JSONObject filtered = wordFilteredSummary(settings, earliest, latest, pendingAlternatives(settings, key));
         cachedSummary = filtered; summaryKey = key; summaryRevision = songRevision; return filtered;
     }
 
     /** Keyword filtering needs the full title; use one cached JSON pass before all counts/caps. */
-    private JSONObject wordFilteredSummary(AppSettings settings, long earliest, long latest) {
+    private JSONObject wordFilteredSummary(AppSettings settings, long earliest, long latest, Set<String> alternatives) {
         JSONObject total = summaryCount(), sources = new JSONObject(), folders = new JSONObject();
-        try (Cursor rows = getReadableDatabase().rawQuery("SELECT source,json,published,status,technical_failures FROM songs WHERE catalog_active=1 AND " + CATALOG_VISIBLE, null)) {
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT source,json,published,status,technical_failures,id FROM songs WHERE catalog_active=1 AND " + CATALOG_VISIBLE, null)) {
             while (rows.moveToNext()) {
                 try {
+                    if (alternatives.contains(rows.getString(5))) continue;
                     JSONObject song = new JSONObject(rows.getString(1)); String sourceId = rows.getString(0);
                     Song dated = Song.fromJson(song); dated.source = sourceId; dated.date = rows.getLong(2);
                     boolean blocked = settings.sizeBlocked(dated) || TitleFilter.matches(song.optString("title", ""), settings.excludedTitleWords);
@@ -1523,8 +1555,8 @@ public final class Store extends SQLiteOpenHelper {
         String originalQuery = query == null ? "" : query;
         String search = normalizeSearch(originalQuery), filter = history ? "all" : catalogFilter(requestedFilter);
         List<String> enabled = enabledSources(settings);
-        String key = originalQuery + "\u0000" + filter + "|" + enabled + "|" + settings.earliestDate() + "|" + settings.latestDate() + "|" + settings.includeUndated
-                + "|" + settings.dateMode + "|" + settings.continuousUpdates + "|" + settings.newSince + "|" + settings.dateFrom + "|" + settings.dateTo + "|" + settings.lookbackDays + "|" + settings.maxFileMb + "|" + BotRangePolicy.choice(this, settings) + "|" + new JSONArray(settings.excludedTitleWords);
+        String policy = history ? "" : pendingPolicyKey(settings);
+        String key = originalQuery + "\u0000" + filter + "|" + policy;
         PageCache cached = history ? historyPage : catalogPage;
         if (cached != null && cached.revision == songRevision && cached.key.equals(key)) return cached.page;
         String baseWhere = history ? "library_visible=1 AND status IN ('downloaded','existing')"
@@ -1533,7 +1565,8 @@ public final class Store extends SQLiteOpenHelper {
         String order = history ? "downloaded_at DESC, updated DESC, id ASC"
                 : "CASE WHEN " + statusPredicate("new") + " THEN 0 WHEN status IN ('downloaded','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
         boolean inspectTitles = !history && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0 || settings.newOnly() || settings.continuousUpdates || settings.sourceBot);
-        boolean inspectRows = inspectTitles || !search.isEmpty();
+        Set<String> alternatives = history ? Collections.emptySet() : pendingAlternatives(settings, policy);
+        boolean inspectRows = inspectTitles || !search.isEmpty() || !alternatives.isEmpty();
         int total = 0, all = 0, fresh = 0, downloaded = 0;
         if (!inspectRows) {
             try (Cursor count = getReadableDatabase().rawQuery("SELECT COUNT(*),SUM(CASE WHEN " + statusPredicate("new")
@@ -1548,6 +1581,7 @@ public final class Store extends SQLiteOpenHelper {
                 where, args, null, null, order, inspectRows ? null : Integer.toString(SONG_PAGE_LIMIT))) {
             while (c.moveToNext()) {
                 try {
+                    if (alternatives.contains(c.getString(0))) continue;
                     JSONObject j = new JSONObject(c.getString(1)); String status = c.getString(2);
                     if (inspectTitles) {
                         Song candidate = Song.fromJson(j);

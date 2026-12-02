@@ -157,6 +157,7 @@ public final class Scheduler {
     }
     public static void stop(Context context) {
         App.CANCEL_GENERATION.incrementAndGet();
+        UpdatePause.wakeWaiters();
         NetClient.cancelActive();
         ManualUpdateService.cancel(context);
         cancelLegacyManual(context);
