@@ -199,6 +199,8 @@ def exercise(browser, generated, width, height):
     assert abs(cards.nth(0).bounding_box()["height"] - cards.nth(1).bounding_box()["height"]) <= 1
     page.locator(".bottom-nav [data-tab=search]").click()
     assert not page.locator(".topbar").is_visible()
+    assert page.locator("#screen-search .page-heading .subheading").is_visible()
+    assert page.locator("#screen-search .page-heading .subheading").text_content() == "חיפוש ידני של שירים במקורות לפי שם או טווח תאריכים."
     assert not page.locator("#music-search-query-clear").is_visible()
     page.locator("#music-search-query").fill("test")
     assert page.locator("#music-search-query-clear").is_visible()

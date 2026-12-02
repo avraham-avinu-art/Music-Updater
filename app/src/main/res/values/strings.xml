@@ -1119,4 +1119,5 @@
     <string name="graphic_song_comparison">השוואה בין מספר השירים בספרייה למספר ההורדות בחודש.</string>
     <string name="graphic_source_ratio">שירים זמינים להורדה מתוך השירים בטווח העדכון.</string>
     <string name="graphic_traffic_ratio">חלק יחסי מנפח הגלישה הכולל בתקופה שנבחרה.</string>
+    <string name="search_purpose">חיפוש ידני של שירים במקורות לפי שם או טווח תאריכים.</string>
 </resources>
