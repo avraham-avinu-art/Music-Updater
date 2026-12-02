@@ -264,7 +264,8 @@
             <span class="heading-icon" aria-hidden="true"><svg><use href="#i-search"></use></svg></span>
           </div>
           <div id="selection-search" class="selection-search-layout">
-            <div class="music-search-card settings-card">
+            <div class="music-search-card settings-card" aria-labelledby="search-form-title">
+              <div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-search"></use></svg></span><div><h2 id="search-form-title">{{text:search_form_title}}</h2></div></div>
               <div class="segmented song-modes" role="group" aria-label="{{text:search_mode}}">
                 <button type="button" data-song-mode="name" class="selected" aria-pressed="true">{{text:search_mode_name}}</button>
                 <button type="button" data-song-mode="dates" aria-pressed="false">{{text:search_mode_dates}}</button>

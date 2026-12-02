@@ -4735,3 +4735,6 @@ html[data-theme] .settings-menu-item .end-icon,html[data-theme] .folder-banner .
  #screen-library .library-results .graphic-panel-heading .section-heading {align-items:center;}
  #screen-library .library-results .graphic-panel-heading .state-art {flex-basis:2rem;width:2rem;}
 }
+
+.music-search-card > .setting-card-heading {margin:0 0 .875rem;align-items:center;}
+.music-search-card > .setting-card-heading h2 {margin:0;}
