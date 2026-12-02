@@ -2,6 +2,8 @@ package com.musicupdater.app;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -56,7 +58,20 @@ public final class DuplicateDetector {
         check();
         List<MusicIdentity.Profile> profiles = incoming(song,tags);
         long duration = tags.durationMs > 0 ? tags.durationMs : song.durationMs;
-        for (String ref : store.duplicateRefs(MusicIdentity.evidenceTitleKeys(profiles),MusicIdentity.evidenceArtistKeys(profiles),cancelled)) {
+        Set<String> titleKeys = MusicIdentity.evidenceTitleKeys(profiles);
+        Set<String> artistKeys = MusicIdentity.evidenceArtistKeys(profiles);
+        Set<String> exact = new LinkedHashSet<>();
+        for (String key : titleKeys) if (key.startsWith("t:c:")) exact.add(key);
+        Set<String> examined = new LinkedHashSet<>();
+        // Exact title candidates first; all existing evidence checks still apply.
+        Match match = matchMetadata(profiles,duration,exact,artistKeys,examined);
+        return match.found() || exact.equals(titleKeys) ? match
+                : matchMetadata(profiles,duration,titleKeys,artistKeys,examined);
+    }
+    private Match matchMetadata(List<MusicIdentity.Profile> profiles, long duration, Set<String> titles,
+                                Set<String> artists, Set<String> examined) throws InterruptedException {
+        for (String ref : store.duplicateRefs(titles,artists,cancelled)) {
+            if (!examined.add(ref)) continue;
             check(); Evidence c = store.duplicateEvidence(ref);
             if (c == null || !compatibleDuration(duration,c.file.metadata.durationMs)
                     || !MusicIdentity.strongEvidenceMatch(profiles,c.profiles) || !valid(c)) continue;

@@ -4744,13 +4744,14 @@ html[data-theme] .settings-menu-item .end-icon,html[data-theme] .folder-banner .
 .brand-art-ready > .brand-banner,
 .topbar .brand.brand-art-ready > .brand-banner,
 .app-footer.brand-art-ready > .brand-banner {
-  display:grid;grid-template-columns:minmax(0,308fr) minmax(0,18fr) minmax(0,112fr);
-  direction:ltr;aspect-ratio:438/141;position:relative;overflow:hidden;
-  background:#08042e;align-items:stretch;gap:0;flex-shrink:1;
+  display:block;direction:ltr;position:relative;overflow:hidden;
+  background:#08042e;flex-shrink:1;
 }
-.brand-banner .brand-part {display:block;position:relative;min-width:0;overflow:hidden;height:100%;}
-.brand-part-word {grid-column:1;}
-.brand-part-logo {grid-column:3;}
+/* Percentage padding supplies intrinsic height even on old Android WebView. */
+.brand-art-ready > .brand-banner::before {content:"";display:block;padding-top:32.19178082%;}
+.brand-banner .brand-part {display:block;position:absolute;top:0;bottom:0;min-width:0;overflow:hidden;}
+.brand-part-word {left:0;width:70.31963470%;}
+.brand-part-logo {right:0;width:25.57077626%;}
 .brand-banner .brand-part img {position:absolute;display:block;height:100%;max-width:none;border-radius:0;object-fit:fill;}
 .brand-part-word img {left:0;width:136.3636364%;}
 .brand-part-logo img {right:0;width:375%;}

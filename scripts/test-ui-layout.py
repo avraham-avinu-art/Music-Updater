@@ -74,7 +74,13 @@ def verify_wordmark(page, selector):
         new URL(i.src).pathname==='/brand-wordmark.webp')""")
     assert image.evaluate("""e=>{
         const a=e.querySelector('.brand-part-word').getBoundingClientRect(),b=e.querySelector('.brand-part-logo').getBoundingClientRect();
-        return b.left>a.right && Math.abs(a.height-b.height)<1;
+        const r=e.getBoundingClientRect();
+        return r.width>0 && r.height>0 &&
+            Math.abs(r.height-r.width*141/438)<1.5 &&
+            Math.abs(a.width-r.width*308/438)<1.5 &&
+            Math.abs(b.width-r.width*112/438)<1.5 &&
+            Math.abs(b.left-a.right-r.width*18/438)<1.5 &&
+            Math.abs(a.height-r.height)<1 && Math.abs(b.height-r.height)<1;
     }""")
     assert image.evaluate("""e => {
         const r=e.getBoundingClientRect();

@@ -398,6 +398,7 @@ public final class Store extends SQLiteOpenHelper {
         SQLiteDatabase db = getReadableDatabase();
         List<String> titles = new ArrayList<>(titleKeys), artists = artistKeys == null ? Collections.emptyList() : new ArrayList<>(artistKeys);
         Set<String> refs = new LinkedHashSet<>();
+        Map<String,Integer> titleScores = new HashMap<>();
         // For longer titles, trigrams plus exact/phonetic hints avoid enormous
         // two-character unions. Short titles retain bigram hints.
         boolean hasTrigram = titles.stream().anyMatch(k -> k.startsWith("t:g3:"));
@@ -414,15 +415,26 @@ public final class Store extends SQLiteOpenHelper {
                 checkLookup(cancelled);
                 List<String> artistBatch = artists.subList(j, Math.min(j + 250, artists.size()));
                 List<String> args = new ArrayList<>(batch); args.addAll(artistBatch);
-                String query = sql + " AND ref IN (SELECT ref FROM duplicate_lookup WHERE lookup_key IN ("
-                        + String.join(",", Collections.nCopies(artistBatch.size(), "?")) + "))";
+                String query = sql.replace("SELECT DISTINCT ref", "SELECT ref,COUNT(*)")
+                        + " AND ref IN (SELECT ref FROM duplicate_lookup WHERE lookup_key IN ("
+                        + String.join(",", Collections.nCopies(artistBatch.size(), "?")) + ")) GROUP BY ref";
                 try (Cursor rows = db.rawQuery(query, args.toArray(new String[0]))) {
-                    while (rows.moveToNext()) { checkLookup(cancelled); refs.add(rows.getString(0)); }
+                    while (rows.moveToNext()) {
+                        checkLookup(cancelled);
+                        String ref = rows.getString(0);
+                        refs.add(ref);
+                        titleScores.merge(ref,rows.getInt(1),Integer::sum);
+                    }
                 }
             }
         }
         List<String> ordered = new ArrayList<>(refs);
         ordered.sort((a,b) -> {
+            // Rank likely metadata matches first without excluding any candidate.
+            if (artistKeys != null) {
+                int score = Integer.compare(titleScores.getOrDefault(b,0),titleScores.getOrDefault(a,0));
+                if (score != 0) return score;
+            }
             boolean ah = a.startsWith("history:"), bh = b.startsWith("history:");
             if (ah != bh) return ah ? 1 : -1;
             return ah ? Long.compare(DownloadHistory.identifier(b), DownloadHistory.identifier(a)) : a.compareTo(b);

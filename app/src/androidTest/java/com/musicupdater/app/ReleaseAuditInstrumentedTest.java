@@ -129,8 +129,13 @@ public final class ReleaseAuditInstrumentedTest {
             DuplicateDetector detector=new DuplicateDetector(store,new Storage(fixture.context,store,new AppSettings()),new AppSettings(),()->false);
             assertEquals("history:1",detector.beforeDownload(song("different-id","nigun",oldest.title)).uri);
             long matched=SystemClock.elapsedRealtime();
+            assertEquals("history:1",detector.beforeDownload(song("different-id-typo","nigun","Amber Morning Horizno")).uri);
+            long fuzzy=SystemClock.elapsedRealtime();
+            store.prepareDuplicateLookup(()->false);
+            long warm=SystemClock.elapsedRealtime();
             android.util.Log.i("MusicAudit",new JSONObject().put("rows",rows).put("coldIndexMs",indexed-start)
-                    .put("exact200Ms",exact-indexed).put("metadataMs",matched-exact).toString());
+                    .put("exact200Ms",exact-indexed).put("metadataMs",matched-exact)
+                    .put("metadataFuzzyMs",fuzzy-matched).put("warmIndexMs",warm-fuzzy).toString());
         }
     }
 }
