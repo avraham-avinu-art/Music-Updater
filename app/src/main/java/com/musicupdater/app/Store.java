@@ -151,12 +151,18 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor row = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='download_history'", null)) {
             exists = row.moveToFirst();
         }
-        if (exists) try (Cursor row = db.rawQuery("SELECT value FROM state WHERE key='historyRepairVersion'", null)) {
+        boolean lookupExists;
+        try (Cursor row = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='duplicate_lookup'", null)) {
+            lookupExists = row.moveToFirst();
+        }
+        if (exists && lookupExists) try (Cursor row = db.rawQuery("SELECT value FROM state WHERE key='historyRepairVersion'", null)) {
             if (row.moveToFirst() && "1".equals(row.getString(0))) return;
         }
         db.beginTransaction();
         try {
             createDownloadHistoryTable(db);
+            createDuplicateLookup(db);
+            if (!exists || !lookupExists) db.execSQL("DELETE FROM state WHERE key='duplicateLookupVersion'");
             backfillDownloadedHistory(db, null);
             db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('historyRepairVersion','1')");
             db.setTransactionSuccessful();
@@ -184,6 +190,120 @@ public final class Store extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX IF NOT EXISTS download_history_md5 ON download_history(md5 COLLATE NOCASE)");
         db.execSQL("CREATE INDEX IF NOT EXISTS identities_uri ON identities(uri)");
         db.execSQL("CREATE INDEX IF NOT EXISTS songs_local_uri ON songs(local_uri)");
+    }
+
+    private static void createDuplicateLookup(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS duplicate_lookup(lookup_key TEXT NOT NULL,ref TEXT NOT NULL,PRIMARY KEY(lookup_key,ref)) WITHOUT ROWID");
+        db.execSQL("CREATE INDEX IF NOT EXISTS duplicate_lookup_ref ON duplicate_lookup(ref)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS duplicate_dirty(ref TEXT PRIMARY KEY) WITHOUT ROWID");
+        for (String table : new String[]{"files","download_history"}) {
+            boolean local = table.equals("files");
+            String ref = local ? "NEW.uri" : "'history:'||NEW.history_id";
+            String oldRef = local ? "OLD.uri" : "'history:'||OLD.history_id";
+            String changes = local ? "name,metadata_json" : "original_name,metadata_json,song_json";
+            String extra = local ? "" : " INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES(NEW.original_uri);";
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS duplicate_" + table + "_insert AFTER INSERT ON " + table
+                    + " BEGIN INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES(" + ref + ");" + extra + " END");
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS duplicate_" + table + "_update AFTER UPDATE OF " + changes + " ON " + table
+                    + " BEGIN INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES(" + ref + ");" + extra + " END");
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS duplicate_" + table + "_delete AFTER DELETE ON " + table
+                    + " BEGIN DELETE FROM duplicate_lookup WHERE ref=" + oldRef
+                    + "; DELETE FROM duplicate_dirty WHERE ref=" + oldRef + "; END");
+        }
+    }
+    private static void checkLookup(java.util.function.BooleanSupplier cancelled) throws InterruptedException {
+        if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException(AppText.duplicate_detector_check);
+    }
+    /** Rebuild legacy metadata keys only once; subsequent work touches changed records only.
+     * No destination traversal or acoustic decoding occurs here. */
+    synchronized void prepareDuplicateLookup(java.util.function.BooleanSupplier cancelled) throws InterruptedException {
+        SQLiteDatabase db = getWritableDatabase();
+        if (!"1".equals(readState("duplicateLookupVersion", ""))) {
+            checkLookup(cancelled);
+            db.beginTransaction();
+            try {
+                db.execSQL("DELETE FROM duplicate_lookup");
+                db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT uri FROM files");
+                db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT 'history:'||history_id FROM download_history");
+                db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('duplicateLookupVersion','1')");
+                db.setTransactionSuccessful();
+            } finally { db.endTransaction(); }
+        }
+        for (;;) {
+            checkLookup(cancelled);
+            List<String> refs = new ArrayList<>(96);
+            try (Cursor rows = db.rawQuery("SELECT ref FROM duplicate_dirty LIMIT 96", null)) {
+                while (rows.moveToNext()) refs.add(rows.getString(0));
+            }
+            if (refs.isEmpty()) return;
+            db.beginTransaction();
+            try {
+                for (String ref : refs) {
+                    checkLookup(cancelled);
+                    db.delete("duplicate_lookup", "ref=?", new String[]{ref});
+                    DuplicateDetector.Evidence candidate = duplicateEvidence(ref);
+                    if (candidate != null) {
+                        Set<String> keys = new LinkedHashSet<>(MusicIdentity.evidenceArtistKeys(candidate.profiles));
+                        keys.addAll(MusicIdentity.evidenceTitleKeys(candidate.profiles));
+                        for (String key : keys) db.execSQL("INSERT OR IGNORE INTO duplicate_lookup(lookup_key,ref) VALUES(?,?)", new Object[]{key, ref});
+                    }
+                    db.delete("duplicate_dirty", "ref=?", new String[]{ref});
+                }
+                db.setTransactionSuccessful();
+            } finally { db.endTransaction(); }
+        }
+    }
+    synchronized DuplicateDetector.Evidence duplicateEvidence(String ref) {
+        if (ref.startsWith("history:")) {
+            DownloadHistory h = historyRecord(ref);
+            if (h == null) return null;
+            Song source;
+            try { source = h.snapshotSong(); } catch (IllegalStateException invalid) { source = null; }
+            return new DuplicateDetector.Evidence(new AudioFile(h.ref, h.name, h.metadata, h.acousticVersion, 0, 0), source);
+        }
+        AudioFile file = audioFile(ref);
+        return file == null ? null : new DuplicateDetector.Evidence(file, savedMetadata(ref));
+    }
+    /** Retrieve only indexed matching clues; never construct a complete in-memory history.
+     * Exact/phonetic and spelling hints are merely retrieval criteria. Final judgment
+     * still uses all independent evidence and duration. */
+    synchronized List<String> duplicateRefs(Set<String> titleKeys, Set<String> artistKeys,
+                                            java.util.function.BooleanSupplier cancelled) throws InterruptedException {
+        if (titleKeys.isEmpty() || artistKeys != null && artistKeys.isEmpty()) return Collections.emptyList();
+        prepareDuplicateLookup(cancelled);
+        SQLiteDatabase db = getReadableDatabase();
+        List<String> titles = new ArrayList<>(titleKeys), artists = artistKeys == null ? Collections.emptyList() : new ArrayList<>(artistKeys);
+        Set<String> refs = new LinkedHashSet<>();
+        // For longer titles, trigrams plus exact/phonetic hints avoid enormous
+        // two-character unions. Short titles retain bigram hints.
+        boolean hasTrigram = titles.stream().anyMatch(k -> k.startsWith("t:g3:"));
+        if (hasTrigram && titles.size() > 14) titles.removeIf(k -> k.startsWith("t:g2:"));
+        for (int i = 0; i < titles.size(); i += 250) {
+            List<String> batch = titles.subList(i, Math.min(i + 250, titles.size()));
+            String sql = "SELECT DISTINCT ref FROM duplicate_lookup WHERE lookup_key IN (" + String.join(",", Collections.nCopies(batch.size(), "?")) + ")";
+            if (artistKeys == null) {
+                checkLookup(cancelled);
+                try (Cursor rows = db.rawQuery(sql, batch.toArray(new String[0]))) {
+                    while (rows.moveToNext()) { checkLookup(cancelled); refs.add(rows.getString(0)); }
+                }
+            } else for (int j = 0; j < artists.size(); j += 250) {
+                checkLookup(cancelled);
+                List<String> artistBatch = artists.subList(j, Math.min(j + 250, artists.size()));
+                List<String> args = new ArrayList<>(batch); args.addAll(artistBatch);
+                String query = sql + " AND ref IN (SELECT ref FROM duplicate_lookup WHERE lookup_key IN ("
+                        + String.join(",", Collections.nCopies(artistBatch.size(), "?")) + "))";
+                try (Cursor rows = db.rawQuery(query, args.toArray(new String[0]))) {
+                    while (rows.moveToNext()) { checkLookup(cancelled); refs.add(rows.getString(0)); }
+                }
+            }
+        }
+        List<String> ordered = new ArrayList<>(refs);
+        ordered.sort((a,b) -> {
+            boolean ah = a.startsWith("history:"), bh = b.startsWith("history:");
+            if (ah != bh) return ah ? 1 : -1;
+            return ah ? Long.compare(DownloadHistory.identifier(b), DownloadHistory.identifier(a)) : a.compareTo(b);
+        });
+        return ordered;
     }
 
     private static void backfillDownloadedHistory(SQLiteDatabase db, String uri) {

@@ -96,7 +96,7 @@ public final class DuplicateDetectorInstrumentedTest {
             String addedUri = storage.save(addedSource, added, addedHash, () -> false,
                     AudioMetadata.empty().fallback(added), null);
             Song addedQuery = song("Evening, Trails " + token + " (Official Audio)", "MIRIAM LEVI", 16000);
-            assertFalse("The later commit is not in the original session snapshot yet", detector.beforeDownload(addedQuery).found());
+            assertTrue("The persistent index sees a completed save immediately", detector.beforeDownload(addedQuery).found());
             detector.saved(added, addedUri, null);
             DuplicateDetector.Match addedMatch = detector.beforeDownload(addedQuery);
             assertTrue("saved() must add the new artist/candidate to the existing index", addedMatch.found());
@@ -166,11 +166,14 @@ public final class DuplicateDetectorInstrumentedTest {
                 assertEquals("Signature must survive real SQLite close/reopen", existingSignature.signature, store.fingerprintFor(saved));
                 Storage.IndexResult indexed = storage.index(() -> false, ignored -> { });
                 assertEquals(1, indexed.checked); assertEquals(0, indexed.failed);
-                Song incoming = song("Completely Different File Name " + UUID.randomUUID(), "Other Label", incomingSignature.durationMs);
+                Song unrelated = song("Completely Different File Name", "Other Label", incomingSignature.durationMs);
+                Song incoming = song(existing.title, "Other Label", incomingSignature.durationMs);
                 store.merge(Collections.singletonList(incoming)); assertEquals("", store.knownUri(incoming));
                 DuplicateDetector detector = new DuplicateDetector(store, storage, settings, () -> false);
                 assertFalse("Metadata must not satisfy this acoustic case", detector.beforeDownload(incoming).found());
-                DuplicateDetector.Match match = detector.acousticMatch(incomingSignature);
+                assertTrue("Duration alone must not trigger acoustic decoding", detector.acousticCandidates(unrelated, AudioMetadata.empty()).isEmpty());
+                assertFalse(detector.acousticCandidates(incoming, AudioMetadata.empty()).isEmpty());
+                DuplicateDetector.Match match = detector.acousticMatch(detector.acousticCandidates(incoming, AudioMetadata.empty()), incomingSignature);
                 assertTrue(match.reason, match.found()); assertEquals("acoustic", match.kind); assertEquals(saved, match.uri);
                 store.complete(incoming, match.uri, true, match.kind, match.reason);
                 assertEquals("duplicate", store.statusForSong(incoming.id)); assertEquals(saved, store.uriForSong(incoming.id));
@@ -185,7 +188,7 @@ public final class DuplicateDetectorInstrumentedTest {
                         .put("matchKind", match.kind).put("similarity", scored.similarity).put("comparedFrames", scored.comparedFrames)
                         .put("persistedAfterReopen", true).put("secondCopyCreated", false));
                 long before = original.length(); Files.write(original.toPath(), new byte[]{17}, StandardOpenOption.APPEND);
-                DuplicateDetector.Match historical = detector.acousticMatch(incomingSignature);
+                DuplicateDetector.Match historical = detector.acousticMatch(detector.acousticCandidates(incoming, AudioMetadata.empty()), incomingSignature);
                 assertTrue(historical.found()); assertEquals("acoustic", historical.kind);
                 assertEquals("Changed physical bytes do not erase the previously downloaded recording", historyRef, historical.uri);
                 assertNull(store.audioFile(saved)); assertEquals("", store.fingerprintFor(saved));
@@ -195,7 +198,7 @@ public final class DuplicateDetectorInstrumentedTest {
                 store = fixture.open(); storage = new Storage(context, store, settings);
                 DuplicateDetector reopened = new DuplicateDetector(store, storage, settings, () -> false);
                 assertEquals("Cross-format history survives physical deletion and SQLite reopening", historyRef,
-                        reopened.acousticMatch(incomingSignature).uri);
+                        reopened.acousticMatch(reopened.acousticCandidates(incoming, AudioMetadata.empty()), incomingSignature).uri);
             }
             report("persisted-acoustic", new JSONObject().put("formats", formats).put("modifiedCandidateInvalidated", true)
                     .put("invalidationPreservesFile", true).put("crossFormatHistoryAfterDeletion", true).put("isolatedDatabase", true));

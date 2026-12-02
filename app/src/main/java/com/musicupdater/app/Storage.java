@@ -118,7 +118,7 @@ public final class Storage {
                     AudioMetadata.Value metadata = metadata(uri, cancelled).fallback(unchanged ? store.savedMetadata(uri) : null);
                     store.recordMetadata(uri, metadata); store.updateExistingMetadata(uri, metadata);
                     if (revealLibrary) store.revealLibraryFile(uri);
-                    // Acoustic decoding is lazy: only duration-compatible candidates are analyzed.
+                    // Acoustic decoding is lazy: only suspected title matches are analyzed.
                     if (result.checked % 5 == 0) progress.accept(AppText.format(AppText.storage_index_progress, result.checked));
                 } catch (InterruptedException e) { throw e; }
                 catch (Exception e) { result.failed++; }

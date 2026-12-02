@@ -167,6 +167,12 @@ public final class SyncSession {
             if (mode.equals("index")) {
                 state("indexing", AppText.sync_session_state, 0, true);
                 Storage.IndexResult result = storage.index(this::cancelled, message -> state("indexing", message, 0, true), true);
+                store.prepareDuplicateLookup(this::cancelled);
+                store.state("preparedCatalogAt", "0");
+                store.state("indexWarning", result.failed > 0 ? AppText.format(AppText.sync_index_warning, result.failed) : "");
+                // Reapply the saved local index to the current catalog, offline.
+                store.updateCatalog(() -> precheckDuplicates(storage,
+                        new DuplicateDetector(store, storage, settings, this::cancelled), store.candidates(settings, "")));
                 state("done", AppText.format(AppText.sync_index_complete, result.checked) + (result.failed > 0 ? AppText.format(AppText.sync_index_unreadable, result.failed) : "") + (result.incomplete ? AppText.sync_session_state_5 : ""), 100, false);
                 completed = true; return Outcome.SUCCESS;
             }
@@ -208,16 +214,9 @@ public final class SyncSession {
                 state(sourceErrors > 0 ? "partial" : "done", summary, 100, false);
                 completed = true; return Outcome.SUCCESS;
             }
-            Storage.IndexResult indexed = null;
-            if (!settings.treeUri.isEmpty()) {
-                state("indexing", AppText.sync_index_duplicates, 0, true);
-                indexed = storage.index(this::cancelled, message -> state("indexing", message, 0, true));
-                check();
-                if (indexed.incomplete && !"refresh".equals(mode)) throw new UserMessage.Io(AppText.sync_session_check_2);
-                store.state("indexWarning", indexed.failed > 0 ? AppText.format(AppText.sync_index_warning, indexed.failed) : "");
-            } else if (!"refresh".equals(mode)) {
-                storage.root();
-            }
+            // Only a user-requested library scan traverses the destination.
+            if (!"refresh".equals(mode)) storage.root();
+            store.prepareDuplicateLookup(this::cancelled);
             DuplicateDetector detector = new DuplicateDetector(store, storage, settings, this::cancelled);
             // A completed explicit scan already prepared the current catalog.
             // Reuse it for an immediate manual update instead of requesting every
@@ -256,7 +255,7 @@ public final class SyncSession {
                 store.state("lastRefresh", Long.toString(System.currentTimeMillis()));
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
                 if ("refresh".equals(mode)) {
-                    boolean prepared = sourceErrors == 0 && indexed != null && !indexed.incomplete && indexed.failed == 0;
+                    boolean prepared = sourceErrors == 0;
                     resolveSizes(store.candidates(settings, ""), "catalog");
                     if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                     check();
@@ -392,7 +391,6 @@ public final class SyncSession {
             String summary = saved + (duplicates > 0 ? AppText.format(AppText.sync_duplicates_skipped, duplicates) : "")
                     + (errors > 0 ? AppText.format(AppText.sync_download_failures, errors) : "")
                     + (quota ? AppText.sync_session_unfinished_7 : "");
-            if (indexed != null && indexed.failed > 0) summary += AppText.format(AppText.sync_duplicate_files_unreadable, indexed.failed);
             if (total == 0) {
                 saved = selectedIds.isEmpty() ? AppText.sync_session_unfinished_9
                         : AppText.sync_session_unfinished_10;
@@ -608,31 +606,26 @@ public final class SyncSession {
                 usageResult = NetworkUsage.DUPLICATE;
                 return new TransferResult(false, historical);
             }
-            AudioMetadata.Value metadata = AudioMetadata.read(file, this::cancelled).fallback(song);
+            AudioMetadata.Value tags = AudioMetadata.read(file, this::cancelled);
+            AudioMetadata.Value metadata = tags.fallback(song);
             if (metadata.durationMs > 0) song.durationMs = metadata.durationMs;
             AcousticFingerprint.Result acoustic = null;
             if (!approved[0]) {
-                DuplicateDetector.Match match = detector.metadataMatch(song, metadata);
-                if (!match.found() && detector.needsAcoustic(metadata.durationMs)) {
+                DuplicateDetector.Match match = detector.metadataMatch(song, tags);
+                java.util.List<String> acousticRefs = match.found() ? Collections.emptyList() : detector.acousticCandidates(song, tags);
+                if (!match.found() && !acousticRefs.isEmpty()) {
                     state("checking", AppText.sync_session_state_25, 100, true);
                     acoustic = AcousticFingerprint.read(file, this::cancelled);
                     check(); metadata = metadata.duration(acoustic.durationMs);
                     if (metadata.durationMs > 0) song.durationMs = metadata.durationMs;
-                    match = detector.acousticMatch(acoustic);
+                    match = detector.acousticMatch(acousticRefs, acoustic);
                 }
                 if (match.found() && skipDuplicate(song, match.uri, match.kind, match.reason, approved)) {
                     usageResult = NetworkUsage.DUPLICATE;
                     return new TransferResult(false, match.uri);
                 }
             }
-            if (acoustic == null) {
-                // Save bounded, local acoustic evidence at delivery time so deletion or
-                // replacement of this file cannot erase cross-format duplicate protection.
-                state("checking", AppText.sync_session_state_26, 100, true);
-                acoustic = AcousticFingerprint.read(file, this::cancelled);
-                check(); metadata = metadata.duration(acoustic.durationMs);
-                if (metadata.durationMs > 0) song.durationMs = metadata.durationMs;
-            }
+            // No acoustic fingerprint for unrelated or explicitly approved downloads.
             check();
             if (hashes.size > store.remainingDownloadBytes(settings, java.time.LocalDate.now()))
                 throw new DownloadEngine.QuotaException(AppText.download_engine_check_12);
