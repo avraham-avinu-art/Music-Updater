@@ -1153,7 +1153,8 @@ public final class Store extends SQLiteOpenHelper {
         return enabled.isEmpty() ? "0" : "catalog_active=1 AND source IN ("
                 + String.join(",", java.util.Collections.nCopies(enabled.size(), "?")) + ")";
     }
-    private static final String CATALOG_VISIBLE = "status NOT IN ('duplicate','existing')";
+    // Completed or previously identified duplicate recordings never enter the update list or its totals.
+    private static final String CATALOG_VISIBLE = "status NOT IN ('downloaded','duplicate','existing')";
 
     private static String statusPredicate(String filter) {
         if ("new".equals(filter)) return "status NOT IN ('downloaded','duplicate','existing') AND technical_failures<" + FailureLog.MAX_ATTEMPTS;
