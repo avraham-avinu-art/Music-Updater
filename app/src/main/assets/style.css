@@ -4568,3 +4568,8 @@ html[data-theme] #activity-log-list .activity-row-actions {padding-top:var(--jou
 #library-files-panel > .note-panel p {flex:1 1 12rem;margin:0;}
 #cancel-waiting {width:100%;margin-top:.625rem;}
 @media(min-width:760px) {.traffic-dashboard {grid-column:1/-1;}}
+
+.reference-status {display:flex;justify-content:space-between;align-items:center;background:var(--mint-soft);border:1px solid var(--card-border);border-radius:var(--radius-control);padding:.75rem;margin:.75rem 0;font-size:var(--fs-info);}
+.reference-status strong {font-size:var(--fs-metric);color:var(--teal);}
+.reference-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.625rem;}
+.reference-actions #reference-reset {grid-column:1/-1;}

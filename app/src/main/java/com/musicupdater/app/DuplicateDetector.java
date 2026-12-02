@@ -26,6 +26,8 @@ public final class DuplicateDetector {
                     source != null && !source.fileName.isEmpty() ? source.fileName : file.name);
         }
         boolean historical() { return file.uri.startsWith("history:"); }
+        boolean reference() { return Store.referenceRef(file.uri); }
+        Store.AudioFile physicalReference() { return new Store.AudioFile(Store.referencePath(file.uri),file.name,file.metadata,file.acousticVersion,file.size,file.modified); }
     }
     private final Store store;
     private final Storage storage;
@@ -46,7 +48,7 @@ public final class DuplicateDetector {
         return MusicIdentity.evidenceProfiles(s.title,s.artist,s.album,tags.title,tags.artist,tags.album,s.identityFilename());
     }
     private boolean valid(Evidence candidate) {
-        if (candidate.historical() || storage.unchanged(candidate.file)) return true;
+        if (candidate.historical() || candidate.reference() || storage.unchanged(candidate.file)) return true;
         store.forgetUnavailableFile(candidate.file.uri); signatures.remove(candidate.file.uri); return false;
     }
     public Match beforeDownload(Song song) throws InterruptedException { return metadataMatch(song, AudioMetadata.empty()); }
@@ -58,7 +60,7 @@ public final class DuplicateDetector {
             check(); Evidence c = store.duplicateEvidence(ref);
             if (c == null || !compatibleDuration(duration,c.file.metadata.durationMs)
                     || !MusicIdentity.strongEvidenceMatch(profiles,c.profiles) || !valid(c)) continue;
-            return new Match(ref,"metadata",c.historical()?AppText.duplicate_detector_match:AppText.duplicate_detector_match_2);
+            return new Match(ref,"metadata",c.reference()?AppText.reference_duplicate_reason:c.historical()?AppText.duplicate_detector_match:AppText.duplicate_detector_match_2);
         }
         return NONE;
     }
@@ -74,6 +76,7 @@ public final class DuplicateDetector {
             if (c.historical() && c.file.acousticVersion < AcousticFingerprint.ANALYSIS_VERSION) continue;
             if (!MusicIdentity.suspectedEvidenceMatch(profiles,c.profiles) || !valid(c)) continue;
             if (c.historical() && store.historicalFingerprintFor(ref).isEmpty()) continue;
+            if(c.reference()&&c.file.acousticVersion<AcousticFingerprint.ANALYSIS_VERSION&&!storage.unchanged(c.physicalReference()))continue;
             result.add(ref);
         }
         return result;
@@ -87,17 +90,18 @@ public final class DuplicateDetector {
             if (signature == null) {
                 if (!c.historical() && c.file.acousticVersion < AcousticFingerprint.ANALYSIS_VERSION) {
                     try {
-                        AcousticFingerprint.Result value = storage.fingerprint(ref,cancelled);
-                        check(); store.recordFingerprint(ref,value);
+                        if(c.reference()&&!storage.unchanged(c.physicalReference()))continue;
+                        AcousticFingerprint.Result value = storage.fingerprint(Store.referencePath(ref),cancelled);
+                        check(); if(c.reference())store.recordReferenceFingerprint(ref,value);else store.recordFingerprint(ref,value);
                         signatures.keySet().removeIf(key -> key.startsWith("history:"));
                         signature = value.signature;
                     } catch (InterruptedException stopped) { throw stopped; }
                     catch (Exception unavailable) { signature = ""; }
-                } else signature = c.historical()?store.historicalFingerprintFor(ref):store.fingerprintFor(ref);
+                } else signature = c.reference()?store.referenceFingerprint(ref):c.historical()?store.historicalFingerprintFor(ref):store.fingerprintFor(ref);
                 signatures.put(ref,signature);
             }
             if (!signature.isEmpty() && AcousticSignature.compare(incoming.signature,signature).sameRecording)
-                return new Match(ref,"acoustic",c.historical()?AppText.duplicate_detector_match_3:AppText.duplicate_detector_match_4);
+                return new Match(ref,"acoustic",c.reference()?AppText.reference_duplicate_reason:c.historical()?AppText.duplicate_detector_match_3:AppText.duplicate_detector_match_4);
         }
         return NONE;
     }

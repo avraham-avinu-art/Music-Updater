@@ -913,6 +913,15 @@
 
 </section>
 <section data-settings-page="filter" class="settings-subpage" hidden>
+              <section class="settings-card reference-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol"><svg><use href="#i-library"></use></svg></span><div><h2>{{text:reference_scan_title}}</h2></div></div>
+              <p class="field-help">{{text:reference_help}}</p>
+              <div class="reference-status"><span>{{text:reference_count_label}}</span><strong id="reference-count">0</strong></div>
+              <p id="reference-folder-name" class="field-help">{{text:reference_no_folder}}</p>
+              <p id="reference-last-result" class="field-help" hidden></p>
+              <div class="reference-actions"><button type="button" class="secondary-button" data-action="pickReferenceFolder" id="reference-pick">{{text:reference_choose}}</button>
+                <button type="button" class="primary-button" data-action="scanReferenceFolder" id="reference-scan">{{text:reference_scan}}</button>
+                <button type="button" class="text-button" data-action="resetReferenceIndex" id="reference-reset">{{text:reference_reset}}</button></div>
+              </section>
               <div class="settings-card download-preferences-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-down"></use></svg></span><div><h2>{{text:settings_download_preferences}}</h2></div></div>              <div class="field">
                 <label for="freshUpdatesPolicy" id="freshUpdatesPolicy-label">{{text:schedule_fresh_updates_policy}}</label>
                 <div class="select-wrap" id="freshUpdatesPolicy-control">

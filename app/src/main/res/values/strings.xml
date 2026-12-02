@@ -1098,4 +1098,19 @@
     <string name="time_minute">דקות</string>
     <string name="home_cancel_waiting">ביטול ההמתנה</string>
     <string name="home_waiting_cancelled">במנוחה</string>
+    <string name="reference_scan_title">סריקה למניעת כפילויות</string>
+    <string name="reference_help">אפשר לבחור תיקיות מוזיקה קיימות ולסרוק אותן באופן ידני. הנתונים נשמרים בזיכרון נפרד למניעת כפילויות בלבד ואינם מתווספים לספרייה. ניתן לסרוק תיקיות נוספות.</string>
+    <string name="reference_count_label">שירים שנשמרו בזיכרון הסריקה</string>
+    <string name="reference_no_folder">טרם נבחרה תיקייה לסריקה</string>
+    <string name="reference_selected">תיקייה שנבחרה: {0}</string>
+    <string name="reference_choose">בחירת תיקייה</string>
+    <string name="reference_scan">סריקה</string>
+    <string name="reference_reset">איפוס זיכרון הסריקה</string>
+    <string name="reference_reset_confirm">פעולה זו מוחקת רק את הזיכרון של התיקיות החיצוניות שנסרקו. קבצי המוזיקה, רשימת הספרייה והיסטוריית ההורדות לא יימחקו.</string>
+    <string name="reference_reset_done">זיכרון הסריקה החיצונית אופס</string>
+    <string name="reference_choose_first">יש לבחור תיקייה לסריקה</string>
+    <string name="reference_folder_unreadable">לא ניתן לקרוא את התיקייה שנבחרה</string>
+    <string name="reference_folder">תיקייה לסריקה</string>
+    <string name="reference_scan_complete">נשמרו {0} שירים בזיכרון הסריקה; {1} קבצים לא נקראו.</string>
+    <string name="reference_duplicate_reason">השיר תואם לקובץ שנשמר בזיכרון סריקה חיצונית</string>
 </resources>

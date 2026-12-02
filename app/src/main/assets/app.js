@@ -1386,6 +1386,13 @@
     const gesher = state.platform && state.platform.gesher === true;
     const running = !!sync.running,
       folderSet = !!settings.treeUri;
+    const ref=state.referenceIndex||{};
+    $("reference-count").textContent=(Number(ref.count)||0).toLocaleString("he-IL");
+    $("reference-folder-name").textContent=ref.selected?uiText("reference_selected",ref.name||""):uiText("reference_no_folder");
+    $("reference-last-result").textContent=ref.lastResult||"";
+    $("reference-last-result").hidden=!ref.lastResult;
+    $("reference-pick").disabled=running;$("reference-scan").disabled=running||!ref.selected;
+    $("reference-reset").disabled=running||!Number(ref.count);
     const canDismiss = !running && ["waiting","error","stopped","partial","quota"].includes(sync.phase);
     $("cancel-waiting").hidden = !canDismiss;
     const rangePending = catalogSavePending(), catalog = state.catalogInfo || {};

@@ -16,7 +16,7 @@ public final class UpdatePause extends BroadcastReceiver {
     private static boolean paused, enabled;
     static synchronized void begin(String mode) {
         token = ++counter; serial = 0; paused = false;
-        enabled = !"search".equals(mode) && !"index".equals(mode);
+        enabled = !"search".equals(mode) && !"index".equals(mode) && !"referenceIndex".equals(mode);
         notificationId = "auto".equals(mode) ? 2409 : 43;
         lastMessage = SyncSession.initialMessage(mode); progress = 0; cancel = null;
     }

@@ -43,7 +43,7 @@ public final class SyncSession {
     public SyncSession(Context context, String mode, String songId, List<String> selectedIds,
                        BooleanSupplier externalCancelled, Progress observer) {
         String requestedMode = mode == null ? "auto" : mode;
-        if (!java.util.Arrays.asList("auto", "sync", "refresh", "download", "selected", "index", "search", "searchSelected",
+        if (!java.util.Arrays.asList("auto", "sync", "refresh", "download", "selected", "index", "referenceIndex", "search", "searchSelected",
                 "duplicateRetry", "failureRetry", "filteredRetry").contains(requestedMode))
             throw new UserMessage.Input(AppText.sync_invalid_action);
         if ("selected".equals(requestedMode) || "searchSelected".equals(requestedMode)) this.selectedIds = DownloadSelection.validate(selectedIds);
@@ -71,7 +71,7 @@ public final class SyncSession {
             nextConditionsCheck = now + 750;
             conditionReason = "auto".equals(mode) && !settings.automaticAllowed(java.time.LocalDateTime.now())
                     ? AppText.sync_session_cancelled
-                    : UpdateConditions.blockedReason(ctx, settings, "index".equals(mode));
+                    : UpdateConditions.blockedReason(ctx, settings, "index".equals(mode)||"referenceIndex".equals(mode));
         }
         return !conditionReason.isEmpty();
     }
@@ -91,6 +91,7 @@ public final class SyncSession {
     static String initialMessage(String mode) {
         if ("search".equals(mode)) return AppText.sync_session_initial_message;
         if ("refresh".equals(mode)) return AppText.sync_session_initial_message_2;
+        if ("referenceIndex".equals(mode)) return AppText.reference_scan_title;
         if ("index".equals(mode)) return AppText.sync_session_initial_message_3;
         if (java.util.Arrays.asList("download", "selected", "searchSelected", "duplicateRetry", "failureRetry", "filteredRetry").contains(mode))
             return AppText.sync_session_initial_message_4;
@@ -163,7 +164,20 @@ public final class SyncSession {
             store.recoverInterrupted();
             DownloadEngine.cleanInterrupted(ctx);
             boolean nameSearchDownload = "nameSearch".equals(origin);
-            Storage storage = new Storage(ctx, store, settings, nameSearchDownload); storage.cleanPending();
+            Storage storage = new Storage(ctx, store, settings, nameSearchDownload);
+            if ("referenceIndex".equals(mode)) {
+                state("indexing",AppText.reference_scan_title,0,true);
+                Storage.IndexResult result=storage.indexReference(store.readState("referenceTreeUri",""),this::cancelled,
+                        message->state("indexing",message,0,true));
+                String summary=AppText.format(AppText.reference_scan_complete,store.referenceCount(),result.failed);
+                if(result.incomplete)summary+=AppText.sync_session_state_5;
+                store.state("referenceLastScan",Long.toString(System.currentTimeMillis()));
+                store.state("referenceLastResult",summary);
+                store.prepareDuplicateLookup(this::cancelled);
+                store.updateCatalog(()->precheckDuplicates(storage,new DuplicateDetector(store,storage,settings,this::cancelled),store.candidates(settings,"")));
+                state("done",summary,100,false);completed=true;return Outcome.SUCCESS;
+            }
+            storage.cleanPending();
             if (mode.equals("index")) {
                 state("indexing", AppText.sync_session_state, 0, true);
                 Storage.IndexResult result = storage.index(this::cancelled, message -> state("indexing", message, 0, true), true);
@@ -535,13 +549,17 @@ public final class SyncSession {
             String kind = "exact", reason = AppText.store_duplicate_log;
             if (uri.isEmpty()) {
                 uri = store.knownUri(item);
-                if (!uri.isEmpty() && !uri.startsWith("history:") && !storage.unchanged(store.audioFile(uri))) uri = "";
+                if (!uri.isEmpty() && !uri.startsWith("history:") && !(Store.referenceRef(uri) ? store.referenceAudio(uri)!=null : storage.unchanged(store.audioFile(uri)))) uri = "";
                 reason = AppText.store_known_duplicate_decision;
             }
             if (uri.isEmpty()) {
                 uri = store.md5DuplicateUri(item.md5);
                 if (!uri.isEmpty() && !storage.unchanged(store.audioFile(uri))) uri = "";
                 reason = AppText.sync_session_reason;
+            }
+            if(uri.isEmpty()){
+                uri=store.referenceMd5Uri(item.md5);
+                if(!uri.isEmpty())reason=AppText.reference_duplicate_reason;
             }
             if (uri.isEmpty()) {
                 DuplicateDetector.Match match = detector.beforeDownload(item);
@@ -554,7 +572,7 @@ public final class SyncSession {
         check();
         if (filteredRetryId <= 0 && settings.sizeBlocked(song)) throw new DownloadEngine.SizeBlockedException(Math.max(song.size, song.sizeLowerBound), song.size > 0);
         String known = approved[0] ? "" : store.knownUri(song);
-        if (!known.isEmpty() && !known.startsWith("history:") && !storage.unchanged(store.audioFile(known))) {
+        if (!known.isEmpty() && !known.startsWith("history:") && !(Store.referenceRef(known)?store.referenceAudio(known)!=null:storage.unchanged(store.audioFile(known)))) {
             // A current location is not durable evidence of the original bytes. Successful
             // deliveries have their own immutable history, independent of this file index.
             if (!storage.exists(known)) store.forgetUnavailableFile(known);
@@ -574,6 +592,8 @@ public final class SyncSession {
         }
         if (!matchingFile.isEmpty() && skipDuplicate(song, matchingFile, "exact", AppText.sync_session_reason, approved))
             return new TransferResult(false, matchingFile);
+        String reference=approved[0]?"":store.referenceMd5Uri(song.md5);
+        if(!reference.isEmpty()&&skipDuplicate(song,reference,"exact",AppText.reference_duplicate_reason,approved))return new TransferResult(false,reference);
         if (!approved[0]) {
             DuplicateDetector.Match match = detector.beforeDownload(song);
             if (match.found() && skipDuplicate(song, match.uri, match.kind, match.reason, approved))
@@ -605,6 +625,10 @@ public final class SyncSession {
             if (!historical.isEmpty() && skipDuplicate(song, historical, "exact", AppText.sync_session_transfer_result, approved)) {
                 usageResult = NetworkUsage.DUPLICATE;
                 return new TransferResult(false, historical);
+            }
+            String referenceHash=approved[0]?"":store.referenceDuplicateUri(hashes);
+            if(!referenceHash.isEmpty()&&skipDuplicate(song,referenceHash,"exact",AppText.reference_duplicate_reason,approved)){
+                usageResult=NetworkUsage.DUPLICATE;return new TransferResult(false,referenceHash);
             }
             AudioMetadata.Value tags = AudioMetadata.read(file, this::cancelled);
             AudioMetadata.Value metadata = tags.fallback(song);

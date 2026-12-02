@@ -35,7 +35,7 @@ import java.util.concurrent.Executors;
 /** Trusted packaged UI. Remote HTML is parsed by native providers and is never displayed here. */
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://music-updater.local";
-    private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103;
+    private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103, PICK_REFERENCE = 104;
     private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
     private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "texts.js", "app.js", "brand-logo.png", "brand-wordmark.webp",
             "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf", "fonts/GveretLevin-Regular.ttf"));
@@ -209,7 +209,7 @@ public final class MainActivity extends Activity {
             if (UpdatePause.isPaused()) sync.put("phase", "paused").put("message", AppText.sync_paused).put("paused", true);
             sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
                     .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
-            out.put("schedulerError", Scheduler.error(this));
+            out.put("schedulerError", Scheduler.error(this)).put("referenceIndex",store.referenceStatus());
             Store.SongPage catalog = store.songPage(false, settings, catalogQuery, catalogFilter);
             Store.SongPage history = store.songPage(true, settings, libraryQuery);
             Store.SongPage search = store.searchPage(settings);
@@ -384,6 +384,12 @@ public final class MainActivity extends Activity {
             }
             case "retryFailure": enqueueJournalRetry(eventId(payload), "failure"); break;
             case "retryFiltered": enqueueJournalRetry(eventId(payload), "filtered"); break;
+            case "pickReferenceFolder": runOnUiThread(this::pickReferenceFolder); break;
+            case "scanReferenceFolder": {
+                if(store.readState("referenceTreeUri","").isEmpty()){runOnUiThread(this::pickReferenceFolder);break;}
+                enqueue("referenceIndex","");break;
+            }
+            case "resetReferenceIndex": runOnUiThread(this::confirmReferenceReset);break;
             case "indexFolder": enqueue("index", ""); break;
             case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
             case "cancelWaiting": Scheduler.cancelWaiting(this); publish(); break;
@@ -458,12 +464,12 @@ public final class MainActivity extends Activity {
     }
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
-        if (!mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
+        if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
         if (("sync".equals(mode) || "refresh".equals(mode)) && BotRangePolicy.requiresChoice(Store.get(this), settings)) {
             askBotRange(settings, () -> enqueue(mode, id)); return;
         }
-        if (!mode.equals("index") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
+        if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
         requestUpdateNotifications();
         Scheduler.enqueue(this, mode, id); publish();
     }
@@ -548,6 +554,40 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION));
         }
     }
+    private void pickReferenceFolder() {
+        if(destroyed||isFinishing()||App.running||ManualUpdateService.isRequested())return;
+        String previous=Store.get(this).readState("referenceTreeUri","");
+        if(RuntimePlatform.isGesher()&&SharedMusicDirectory.hasAccess(this)){browseReferenceFolder();return;}
+        if(!FolderPicker.launchReference(intent->startActivityForResult(intent,PICK_REFERENCE),previous.isEmpty()?null:Uri.parse(previous)))
+            browseReferenceFolder();
+    }
+    private void browseReferenceFolder(){
+        if(!SharedMusicDirectory.hasAccess(this)){requestStorageAccess(3);return;}
+        if(localPicker!=null)localPicker.close();
+        localPicker=LocalFolderPicker.show(this,false,directory->commands.execute(()->{
+            try{saveReferenceFolder(Uri.fromFile(directory),directory.getName());}
+            catch(Exception error){message(SyncWorker.friendly(error),true);}
+        }));
+    }
+    private void saveReferenceFolder(Uri uri,String name)throws Exception {
+        if(!App.SYNC_LOCK.tryLock())throw new UserMessage.State(AppText.main_activity_message_2);
+        try{
+            if(App.running||ManualUpdateService.isRequested())throw new UserMessage.State(AppText.main_activity_message_2);
+            Store store=Store.get(this);store.state("referenceTreeUri",uri.toString());store.state("referenceTreeName",name);
+            publish();
+        }finally{App.SYNC_LOCK.unlock();}
+    }
+    private void confirmReferenceReset(){
+        if(App.running||ManualUpdateService.isRequested()){message(AppText.main_activity_message_2,true);return;}
+        new AlertDialog.Builder(this).setTitle(AppText.reference_reset).setMessage(AppText.reference_reset_confirm)
+                .setNegativeButton(AppText.cancel,null).setPositiveButton(AppText.reference_reset,(dialog,which)->commands.execute(()->{
+                    if(!App.SYNC_LOCK.tryLock()){message(AppText.main_activity_message_2,true);return;}
+                    try{
+                        if(App.running||ManualUpdateService.isRequested())return;
+                        Store.get(this).clearReferenceIndex();publish();message(AppText.reference_reset_done,false);
+                    }finally{App.SYNC_LOCK.unlock();}
+                })).show();
+    }
     private void pickFolder() {
         if (destroyed || isFinishing()) return;
         String previous = AppSettings.load(this).treeUri;
@@ -624,7 +664,7 @@ public final class MainActivity extends Activity {
             }
         }
         if (SharedMusicDirectory.hasAccess(this)) {
-            if (browseAfterGrant != 0) { pendingBrowse = 0; browseFolders(browseAfterGrant == 2); }
+            if (browseAfterGrant != 0) { pendingBrowse = 0; if(browseAfterGrant==3)browseReferenceFolder();else browseFolders(browseAfterGrant == 2); }
             else {
                 try { startActivityForResult(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())), STORAGE_SETTINGS); }
                 catch (RuntimeException unavailable) { message(AppText.main_activity_message_13, false); }
@@ -636,7 +676,7 @@ public final class MainActivity extends Activity {
     private void storagePermissionReturned() {
         int resume = pendingBrowse; pendingBrowse = 0; publish();
         if (SharedMusicDirectory.hasAccess(this)) {
-            if (resume != 0) browseFolders(resume == 2);
+            if(resume==3)browseReferenceFolder();else if (resume != 0) browseFolders(resume == 2);
             else message(AppText.main_activity_message_14, false);
         } else if (resume != 0) message(AppText.main_activity_message_15, true);
     }
@@ -666,6 +706,15 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == STORAGE_SETTINGS && !destroyed) { storagePermissionReturned(); return; }
+        if(requestCode==PICK_REFERENCE){
+            if(resultCode==RESULT_OK&&!destroyed&&data!=null&&data.getData()!=null){
+                Uri uri=data.getData();int flags=data.getFlags();
+                commands.execute(()->{
+                    try{DocumentFile tree=FolderPicker.persistReference(this,uri,flags);saveReferenceFolder(uri,tree.getName()==null?AppText.reference_folder:tree.getName());}
+                    catch(Exception error){message(SyncWorker.friendly(error),true);}
+                });
+            }return;
+        }
         // Back/cancel is a normal user decision: keep the previous destination and show no fallback.
         if (requestCode != PICK_FOLDER || resultCode != RESULT_OK || destroyed) return;
         if (data == null || data.getData() == null) { showPickerAlternatives(); return; }

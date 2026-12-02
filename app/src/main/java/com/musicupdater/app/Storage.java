@@ -133,6 +133,49 @@ public final class Storage {
         return result;
     }
 
+    /** External scan is explicitly invoked, read-only, and never inserts library/song rows. */
+    public IndexResult indexReference(String tree,BooleanSupplier cancelled,Consumer<String> progress) throws Exception {
+        if (tree.isEmpty()) throw new UserMessage.Io(AppText.reference_choose_first);
+        DocumentFile root=document(Uri.parse(tree),true);
+        if(root==null || !root.exists() || !root.isDirectory() || !root.canRead()) throw new UserMessage.Io(AppText.reference_folder_unreadable);
+        IndexResult result=new IndexResult();
+        ArrayDeque<DocumentFile> todo=new ArrayDeque<>();Set<String> visited=new HashSet<>();todo.add(root);
+        store.beginReferenceScan();
+        boolean committed=false;
+        try {
+            while(!todo.isEmpty()) {
+                if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
+                DocumentFile dir=todo.removeFirst();
+                if("file".equals(dir.getUri().getScheme()))dir=document(dir.getUri(),false);
+                if(!visited.add(dir.getUri().toString()))continue;
+                if(visited.size()>20000||result.checked>=50000){result.incomplete=true;break;}
+                if(!dir.canRead()){result.failed++;continue;}
+                for(DocumentFile item:dir.listFiles()) {
+                    if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
+                    if(result.checked>=50000){result.incomplete=true;break;}
+                    DocumentFile file=item;
+                    if("file".equals(file.getUri().getScheme()))try{file=document(file.getUri(),false);}catch(IOException denied){result.failed++;continue;}
+                    if(file.isDirectory()){todo.add(file);continue;}
+                    String name=file.getName();if(name==null||name.startsWith(".mu-")||!isAudio(name,file.getType()))continue;
+                    result.checked++;
+                    try{
+                        if(!file.canRead()){result.failed++;continue;}
+                        String uri=file.getUri().toString();long size=file.length(),modified=file.lastModified();
+                        if(!store.stageUnchangedReference(uri,tree,name,size,modified)){
+                            AudioHasher.Hashes hash=hashDocument(file.getUri(),cancelled);
+                            AudioMetadata.Value tags=metadata(uri,cancelled);
+                            store.stageReference(tree,uri,name,hash.size,modified,hash,tags);result.hashed++;
+                        }
+                        if(result.checked%10==0)progress.accept(AppText.format(AppText.storage_index_progress,result.checked));
+                    }catch(InterruptedException stopped){throw stopped;}catch(Exception unavailable){result.failed++;}
+                }
+            }
+            if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
+            store.finishReferenceScan(tree,!result.incomplete&&result.failed==0);
+            committed=true;return result;
+        }finally{if(!committed)store.discardReferenceStage();}
+    }
+
     private boolean confirmedMissing(Uri uri) {
         try {
             if ("file".equals(uri.getScheme())) return java.nio.file.Files.notExists(localFile(uri, false).toPath());

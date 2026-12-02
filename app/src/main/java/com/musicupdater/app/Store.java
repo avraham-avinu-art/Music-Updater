@@ -155,15 +155,20 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor row = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='duplicate_lookup'", null)) {
             lookupExists = row.moveToFirst();
         }
-        if (exists && lookupExists) try (Cursor row = db.rawQuery("SELECT value FROM state WHERE key='historyRepairVersion'", null)) {
+        boolean referenceExists;
+        try (Cursor row = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='reference_files'", null)) {
+            referenceExists = row.moveToFirst();
+        }
+        if (exists && lookupExists && referenceExists) try (Cursor row = db.rawQuery("SELECT value FROM state WHERE key='historyRepairVersion'", null)) {
             if (row.moveToFirst() && "1".equals(row.getString(0))) return;
         }
         db.beginTransaction();
         try {
             createDownloadHistoryTable(db);
             createDuplicateLookup(db);
+            createReferenceTables(db);
             if (!exists || !lookupExists) db.execSQL("DELETE FROM state WHERE key='duplicateLookupVersion'");
-            backfillDownloadedHistory(db, null);
+            if (!exists || !lookupExists) backfillDownloadedHistory(db, null);
             db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('historyRepairVersion','1')");
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
@@ -211,6 +216,107 @@ public final class Store extends SQLiteOpenHelper {
                     + "; DELETE FROM duplicate_dirty WHERE ref=" + oldRef + "; END");
         }
     }
+    private static void createReferenceTables(SQLiteDatabase db) {
+        String columns = "(uri TEXT PRIMARY KEY,tree_uri TEXT NOT NULL,name TEXT NOT NULL,size INTEGER NOT NULL,modified INTEGER NOT NULL,full_hash TEXT NOT NULL,audio_hash TEXT NOT NULL,md5 TEXT NOT NULL,metadata_json TEXT NOT NULL,duration_ms INTEGER NOT NULL,acoustic_signature TEXT NOT NULL DEFAULT '',acoustic_version INTEGER NOT NULL DEFAULT 0)";
+        db.execSQL("CREATE TABLE IF NOT EXISTS reference_files"+columns);
+        db.execSQL("CREATE TABLE IF NOT EXISTS reference_stage"+columns);
+        for (String column : new String[]{"tree_uri","full_hash","audio_hash","md5"})
+            db.execSQL("CREATE INDEX IF NOT EXISTS reference_"+column+" ON reference_files("+column+")");
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS reference_insert AFTER INSERT ON reference_files BEGIN INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES('reference:'||NEW.uri); END");
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS reference_update AFTER UPDATE OF name,metadata_json ON reference_files BEGIN INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES('reference:'||NEW.uri); END");
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS reference_delete AFTER DELETE ON reference_files BEGIN DELETE FROM duplicate_lookup WHERE ref='reference:'||OLD.uri; DELETE FROM duplicate_dirty WHERE ref='reference:'||OLD.uri; END");
+    }
+    static boolean referenceRef(String ref) { return ref != null && ref.startsWith("reference:"); }
+    static String referencePath(String ref) { return referenceRef(ref) ? ref.substring(10) : ref; }
+    synchronized long referenceCount() {
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM reference_files",null)) { rows.moveToFirst(); return rows.getLong(0); }
+    }
+    synchronized JSONObject referenceStatus() throws org.json.JSONException {
+        return new JSONObject().put("count",referenceCount()).put("name",readState("referenceTreeName",""))
+                .put("selected",!readState("referenceTreeUri","").isEmpty()).put("lastScan",readState("referenceLastScan",""))
+                .put("lastResult",readState("referenceLastResult",""));
+    }
+    synchronized void beginReferenceScan() { getWritableDatabase().delete("reference_stage",null,null); }
+    synchronized boolean stageUnchangedReference(String uri,String tree,String name,long size,long modified) {
+        if (modified <= 0) return false;
+        SQLiteDatabase db = getWritableDatabase();
+        try (Cursor rows = db.rawQuery("SELECT 1 FROM reference_files WHERE uri=? AND size=? AND modified=? AND name=?",
+                new String[]{uri,Long.toString(size),Long.toString(modified),name})) {
+            if (!rows.moveToFirst()) return false;
+        }
+        db.execSQL("INSERT OR REPLACE INTO reference_stage SELECT uri,?,name,size,modified,full_hash,audio_hash,md5,metadata_json,duration_ms,acoustic_signature,acoustic_version FROM reference_files WHERE uri=?",new Object[]{tree,uri});
+        return true;
+    }
+    synchronized void stageReference(String tree,String uri,String name,long size,long modified,AudioHasher.Hashes hash,AudioMetadata.Value metadata) {
+        ContentValues v = new ContentValues(); v.put("tree_uri",tree);v.put("uri",uri);v.put("name",name);
+        v.put("size",size);v.put("modified",modified);v.put("full_hash",hash.fullSha256);v.put("audio_hash",hash.audioSha256);
+        v.put("md5",hash.md5);v.put("metadata_json",metadata.toJson().toString());v.put("duration_ms",metadata.durationMs);
+        getWritableDatabase().insertWithOnConflict("reference_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE);
+    }
+    private static void invalidateReferenceDecisions(SQLiteDatabase db,String where,String[] args) {
+        String refs="SELECT 'reference:'||uri FROM reference_files"+where;
+        db.delete("identities","uri IN ("+refs+")",args);
+        db.execSQL("UPDATE songs SET status='new',local_uri='',downloaded_at=0,duplicate_of='',duplicate_kind='',duplicate_reason='',error='' WHERE status='duplicate' AND local_uri IN ("+refs+")",args);
+    }
+    /** Replace only the selected external folder; partial scans keep earlier evidence. */
+    synchronized void finishReferenceScan(String tree,boolean complete) {
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try {
+            // Discard only decisions whose actual remembered file was removed or changed.
+            String changed = " WHERE uri IN (SELECT r.uri FROM reference_files r JOIN reference_stage s ON r.uri=s.uri WHERE r.full_hash<>s.full_hash OR r.metadata_json<>s.metadata_json)"
+                    +(complete?" OR (tree_uri=? AND uri NOT IN (SELECT uri FROM reference_stage))":"");
+            String[] args = complete?new String[]{tree}:new String[0];
+            invalidateReferenceDecisions(db,changed,args);
+            db.delete("reference_files",changed.substring(7),args);
+            // INSERT OR IGNORE retains unchanged evidence and its cached acoustic analysis.
+            db.execSQL("INSERT OR IGNORE INTO reference_files SELECT * FROM reference_stage");
+            db.delete("reference_stage",null,null);
+            db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
+            db.setTransactionSuccessful();
+        } finally {db.endTransaction();}
+        songsChanged();
+    }
+    synchronized void discardReferenceStage() {getWritableDatabase().delete("reference_stage",null,null);}
+    /** Scope is only the independent external reference catalog. Never delete music or delivery records. */
+    synchronized void clearReferenceIndex() {
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try {
+            invalidateReferenceDecisions(db,"",new String[0]);
+            db.delete("reference_files",null,null); db.delete("reference_stage",null,null);
+            db.execSQL("DELETE FROM state WHERE key IN ('referenceLastScan','referenceLastResult')");
+            db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
+            db.setTransactionSuccessful();
+        } finally {db.endTransaction();}
+        songsChanged();
+    }
+    synchronized AudioFile referenceAudio(String ref) {
+        if (!referenceRef(ref)) return null;
+        try(Cursor row=getReadableDatabase().rawQuery("SELECT name,metadata_json,duration_ms,acoustic_version,size,modified FROM reference_files WHERE uri=?",new String[]{referencePath(ref)})){
+            return row.moveToFirst()?new AudioFile(ref,row.getString(0),AudioMetadata.fromJson(row.getString(1)).duration(row.getLong(2)),row.getInt(3),row.getLong(4),row.getLong(5)):null;
+        }
+    }
+    synchronized String referenceFingerprint(String ref) {
+        try(Cursor row=getReadableDatabase().rawQuery("SELECT acoustic_signature FROM reference_files WHERE uri=? AND acoustic_version=?",new String[]{referencePath(ref),Integer.toString(AcousticFingerprint.ANALYSIS_VERSION)})){
+            return row.moveToFirst()?row.getString(0):"";
+        }
+    }
+    synchronized void recordReferenceFingerprint(String ref,AcousticFingerprint.Result analysis) {
+        ContentValues v=new ContentValues();v.put("acoustic_signature",analysis.signature);v.put("acoustic_version",AcousticFingerprint.ANALYSIS_VERSION);
+        if(analysis.durationMs>0)v.put("duration_ms",analysis.durationMs);
+        getWritableDatabase().update("reference_files",v,"uri=?",new String[]{referencePath(ref)});
+    }
+    private String referenceHash(String column,String hash) {
+        if(hash==null||hash.isEmpty())return "";
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT uri FROM reference_files WHERE "+column+"=? LIMIT 1",new String[]{hash})){
+            return c.moveToFirst()?"reference:"+c.getString(0):"";
+        }
+    }
+    synchronized String referenceMd5Uri(String hash) {return referenceHash("md5",hash);}
+    synchronized String referenceDuplicateUri(AudioHasher.Hashes hashes) {
+        String full=referenceHash("full_hash",hashes.fullSha256);
+        return !full.isEmpty()?full:referenceHash("audio_hash",hashes.audioSha256);
+    }
+
     private static void checkLookup(java.util.function.BooleanSupplier cancelled) throws InterruptedException {
         if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException(AppText.duplicate_detector_check);
     }
@@ -225,6 +331,7 @@ public final class Store extends SQLiteOpenHelper {
                 db.execSQL("DELETE FROM duplicate_lookup");
                 db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT uri FROM files");
                 db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT 'history:'||history_id FROM download_history");
+                db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT 'reference:'||uri FROM reference_files");
                 db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('duplicateLookupVersion','1')");
                 db.setTransactionSuccessful();
             } finally { db.endTransaction(); }
@@ -254,6 +361,10 @@ public final class Store extends SQLiteOpenHelper {
         }
     }
     synchronized DuplicateDetector.Evidence duplicateEvidence(String ref) {
+        if (referenceRef(ref)) {
+            AudioFile file = referenceAudio(ref);
+            return file == null ? null : new DuplicateDetector.Evidence(file, null);
+        }
         if (ref.startsWith("history:")) {
             DownloadHistory h = historyRecord(ref);
             if (h == null) return null;
@@ -697,6 +808,12 @@ public final class Store extends SQLiteOpenHelper {
 
     private DuplicateLog duplicateSnapshot(Song song, String uri, String kind, String reason, String origin) {
         String name = "", metadataJson = "{}";
+        if (referenceRef(uri)) {
+            AudioFile file = referenceAudio(uri);
+            if (file != null) return new DuplicateLog(0,song,referencePath(uri),file.name,file.metadata.toJson().toString(),
+                    kind == null || kind.isEmpty() ? "metadata" : kind,AppText.reference_duplicate_reason,
+                    System.currentTimeMillis(),origin,"skipped","");
+        }
         DownloadHistory historical = historyRecord(uri);
         if (historical != null) {
             try {

@@ -116,7 +116,7 @@ public final class Scheduler {
         catch (RuntimeException unavailable) { android.util.Log.w("MusicUpdater", "Legacy request cleanup unavailable", unavailable); }
     }
     public static void enqueue(Context context, String mode, String id) {
-        if (!java.util.Arrays.asList("sync", "refresh", "download", "index", "search").contains(mode))
+        if (!java.util.Arrays.asList("sync", "refresh", "download", "index", "referenceIndex", "search").contains(mode))
             throw new UserMessage.Input(AppText.sync_invalid_action);
         if (!ManualUpdateService.start(context, mode, id))
             throw new UserMessage.State(AppText.scheduler_illegal_state_exception);
