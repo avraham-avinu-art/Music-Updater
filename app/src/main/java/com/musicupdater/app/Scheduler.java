@@ -27,12 +27,12 @@ public final class Scheduler {
         AppSettings settings = AppSettings.load(app);
         try {
             WorkManager manager = WorkManager.getInstance(app);
-            if (!settings.autoEnabled || settings.treeUri.isEmpty()) {
+            if (!settings.autoEnabled || settings.treeUri.isEmpty() || settings.updateDays == 0) {
                 manager.cancelUniqueWork(PERIODIC);
                 Store.get(app).state("schedulerError", "");
                 return;
             }
-            PeriodicWorkRequest work = new PeriodicWorkRequest.Builder(SyncWorker.class, 15, TimeUnit.MINUTES)
+            PeriodicWorkRequest work = new PeriodicWorkRequest.Builder(SyncWorker.class, settings.scanIntervalMinutes, TimeUnit.MINUTES)
                     .setConstraints(constraints(settings, false))
                     .setInputData(new Data.Builder().putString("mode", "auto").build())
                     .setInitialDelay(1, TimeUnit.MINUTES)

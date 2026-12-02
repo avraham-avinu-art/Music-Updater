@@ -42,6 +42,7 @@ public final class DuplicateReview {
         synchronized (LOCK) {
             if (current != null) throw new UserMessage.State(AppText.duplicate_review_await_decision);
             current = pending;
+            Store.uiChanged();
         }
         try {
             while (true) {
@@ -53,7 +54,10 @@ public final class DuplicateReview {
                 }
             }
         } finally {
-            synchronized (LOCK) { if (current == pending) current = null; LOCK.notifyAll(); }
+            synchronized (LOCK) {
+                if (current == pending) { current = null; Store.uiChanged(); }
+                LOCK.notifyAll();
+            }
         }
     }
 }

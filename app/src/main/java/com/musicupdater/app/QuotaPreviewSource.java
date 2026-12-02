@@ -42,7 +42,10 @@ final class QuotaPreviewSource extends MediaDataSource {
         input = NetClient.responseBody(connection);
         reader = new TransferReader(input, new NetClient.Budget() {
             Store.Reservation reservation;
-            public int reserve(int count) { reservation = store.reserve(count, AppSettings.load(context)); return reservation.amount; }
+            public int reserve(int count) {
+                reservation = store.reserve(count, AppSettings.load(context), NetworkUsage.PREVIEW, "");
+                return reservation.amount;
+            }
             public void refund(int count) { store.refund(reservation, count); }
         }, expected, AppText.quota_preview_source_refund);
         opened = true;

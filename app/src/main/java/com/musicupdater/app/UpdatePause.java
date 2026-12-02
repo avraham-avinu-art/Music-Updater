@@ -50,6 +50,7 @@ public final class UpdatePause extends BroadcastReceiver {
             if (PAUSE.equals(action) && !paused) { paused = true; serial++; }
             else if (RESUME.equals(action) && paused) { paused = false; UpdatePause.class.notifyAll(); }
             else return;
+            Store.uiChanged();
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             if (manager != null) manager.notify(notificationId, ManualUpdateService.progressNotification(context, lastMessage, progress, cancel, notificationId));
         }

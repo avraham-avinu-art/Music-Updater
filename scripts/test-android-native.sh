@@ -19,7 +19,7 @@ trap collect_evidence EXIT
 # After this update check, the separately signed instrumentation build gets
 # its own clean install for the storage and download suites below.
 python3 - <<'PY'
-import hashlib, json, re, subprocess
+import hashlib, json, re, statistics, subprocess, time
 from pathlib import Path
 
 release = json.loads(Path('releases/manifest.json').read_text())
@@ -28,6 +28,23 @@ component = package + '/.MainActivity'
 evidence = Path('evidence/android')
 def adb(*args):
     return subprocess.check_output(['adb', *args], text=True).strip().replace('\r', '')
+
+def idle_memory(version, stage):
+    time.sleep(4)
+    samples, reports = [], []
+    for _ in range(3):
+        report = adb('shell', 'dumpsys', 'meminfo', package)
+        reports.append(report)
+        pss = re.search(r'TOTAL PSS:\s+(\d+)', report)
+        swap = re.search(r'TOTAL SWAP PSS:\s+(\d+)', report)
+        if pss:
+            samples.append({'pssKiB': int(pss[1]), 'swapPssKiB': int(swap[1]) if swap else None})
+        time.sleep(1)
+    (evidence / f'idle-memory-{version}-{stage}.txt').write_text('\n\n'.join(reports) + '\n')
+    return {'samples': samples, **{key: statistics.median(s[key] for s in samples)
+            for key in ('pssKiB', 'swapPssKiB') if samples and all(s[key] is not None for s in samples)}}
+
+memory = {'sdk': 30, 'scope': 'App process from dumpsys meminfo; excludes the separate WebView renderer', 'versions': {}}
 assert adb('shell', 'pm', 'list', 'packages', package) == '', 'Expected a clean test emulator'
 for build, upgrade in [(release['previousRelease'], False), (release, True)]:
     apk = Path(build['apkPath'])
@@ -40,8 +57,13 @@ for build, upgrade in [(release['previousRelease'], False), (release, True)]:
     launch = adb('shell', 'am', 'start', '-W', '-n', component)
     assert re.search(r'^Status: ok$', launch, re.M) and adb('shell', 'pidof', package), launch
     (evidence / ('signed-' + build['versionName'] + '-launch.txt')).write_text(install + '\n' + launch + '\n')
+    foreground = idle_memory(build['versionName'], 'foreground')
+    adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+    background = idle_memory(build['versionName'], 'background')
+    memory['versions'][build['versionName']] = {'foreground': foreground, 'background': background}
     adb('shell', 'am', 'force-stop', package)
 assert adb('uninstall', package) == 'Success'
+(evidence / 'idle-memory.json').write_text(json.dumps(memory, indent=2) + '\n')
 PY
 
 adb install -r qa-apks/production/music-updater-qa-debug.apk
@@ -171,9 +193,9 @@ from pathlib import Path
 import re
 text = Path('evidence/android/database-tests.txt').read_text()
 passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
-assert passed == 27, f'Expected 27 SQLite checks including Hebrew-month download history, observed {passed}; see database-tests.txt'
+assert passed == 28, f'Expected 28 SQLite checks including billing history and categorized traffic, observed {passed}; see database-tests.txt'
 assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
-assert re.search(r'OK \(27 tests\)', text), 'No successful SQLite runner result'
+assert re.search(r'OK \(28 tests\)', text), 'No successful SQLite runner result'
 PY
 
 # Policy and migration assertions run against their own real SQLite databases.
@@ -224,7 +246,7 @@ def counts(filename, expected):
     assert re.search(r'OK \(\d+ tests?\)', text), f'No successful runner result in {filename}'
     return passed, ignored
 storage, storage_ignored = counts('storage-tests.txt', int(os.environ['MUSIC_UPDATER_STORAGE_EXPECTED']))
-database, database_ignored = counts('database-tests.txt', 27)
+database, database_ignored = counts('database-tests.txt', 28)
 policy, policy_ignored = counts('policy-migration-tests.txt', 16)
 acoustic, acoustic_ignored = counts('acoustic-duplicate-tests.txt', 8)
 updates, updates_ignored = counts('update-tests.txt', 11)

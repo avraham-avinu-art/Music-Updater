@@ -302,21 +302,30 @@ test("ordinary save acknowledgement still clears the unsaved state", () => {
   assert.equal(app.element("save-settings").classList.contains("dirty"), false);
 });
 
-test("a valid explicit range saves despite an unfinished hidden days field", () => {
+test("the date and day inputs save one start date and reject unfinished edits", () => {
   const app = application();
   app.edit("lookbackDays", ""); app.dateMode("range");
   app.edit("dateFrom", "2026-01-01"); app.edit("dateTo", "2026-01-31");
   app.click("save-settings");
   const saved = app.savedPayload();
   assert.equal(saved.dateMode, "range");
-  assert.equal(saved.lookbackDays, 30);
+  assert.equal(String(saved.lookbackDays), app.element("lookbackDays").value);
+  assert.ok(saved.lookbackDays > 0);
   assert.equal(saved.dateFrom, "2026-01-01");
   assert.equal(saved.dateTo, "2026-01-31");
   app.publish({settings: saved});
   assert.equal(app.element("save-settings").classList.contains("dirty"), false);
   const saves = app.commands.filter(command => command.action === "saveSettings").length;
-  app.dateMode("recent"); app.edit("lookbackDays", ""); app.click("save-settings");
+  app.edit("lookbackDays", ""); app.click("save-settings");
   assert.equal(app.commands.filter(command => command.action === "saveSettings").length, saves);
+  app.edit("lookbackDays", "7");
+  const start = app.element("dateFrom").value;
+  assert.match(start, /^\d{4}-\d{2}-\d{2}$/);
+  app.edit("dateFrom", start);
+  assert.equal(app.element("lookbackDays").value, "7");
+  app.click("save-settings");
+  assert.equal(app.savedPayload().dateMode, "range");
+  assert.equal(app.savedPayload().dateFrom, start);
 });
 
 test("native unavailable reason blocks retry, while saved and manually selected dates remain usable", () => {
@@ -565,10 +574,10 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
     assert.match(drawable, /<bitmap\b[^>]*android:src="@drawable\/brand_icon"/);
     assert.doesNotMatch(drawable, /<vector\b|https?:\/\/(?!schemas\.android\.com)/);
   }
-  // Adaptive visible viewport is 72 of 108 units, with no tiny pre-padded bitmap.
+  // The original art slightly overscans the adaptive icon's visible viewport.
   const foreground = fs.readFileSync(path.join(resources,"drawable/launcher_foreground.xml"),"utf8");
   assert.match(foreground, /android:drawable="@drawable\/brand_icon"/);
-  assert.match(foreground, /android:inset="16\.6667%"/);
+  assert.match(foreground, /android:inset="14\.8%"/);
   assert.equal(fs.existsSync(path.join(resources,"drawable-nodpi/launcher_foreground.png")),false);
   assert.equal(fs.existsSync(path.join(resources, "mipmap-anydpi/ic_launcher.xml")), false);
   for (const [density, size] of [["mdpi", 48], ["hdpi", 72], ["xhdpi", 96], ["xxhdpi", 144], ["xxxhdpi", 192]]) {
@@ -1237,6 +1246,7 @@ test("an unfinished Hebrew endpoint blocks dispatch and survives edits to the ot
 
 test("the existing update range opens on the current month, with Hebrew years and no separate preset", () => {
   const app = application(null, {calendar: calendarBridgeFixture()});
+  app.publish({settings: {dateMode: "new"}});
   app.navigate("settings"); app.dateMode("range");
   assert.equal(app.element("settings-current-hebrew-month"), null);
   assert.equal(app.element("dateFrom-hebrew-year").value, "5787");

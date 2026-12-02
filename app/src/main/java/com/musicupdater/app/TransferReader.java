@@ -11,7 +11,7 @@ import java.io.InterruptedIOException;
  * consumed. On ordinary failure/close the known unused reservation is refunded.
  * Abrupt process death can conservatively overcount at most one reservation block (64 KiB for catalogues, 256 KiB for audio).
  */
-final class TransferReader implements AutoCloseable {
+final class TransferReader extends InputStream {
     static final int BLOCK_BYTES = 65536;
     static final class QuotaExceededException extends DownloadFailurePolicy.ControlException {
         QuotaExceededException(String message) { super(message); }
@@ -33,8 +33,16 @@ final class TransferReader implements AutoCloseable {
         this.input = input; this.budget = budget; this.expected = expected; this.quotaMessage = quotaMessage; this.reservationBlock = reservationBlock;
     }
     int read(byte[] buffer, int maximumRead) throws IOException {
+        return read(buffer, 0, maximumRead);
+    }
+    @Override public int read() throws IOException {
+        byte[] single = new byte[1];
+        return read(single, 0, 1) < 0 ? -1 : single[0] & 255;
+    }
+    @Override public int read(byte[] buffer, int offset, int maximumRead) throws IOException {
         if (closed) throw new IOException("Transfer reader is closed");
-        if (maximumRead <= 0 || maximumRead > buffer.length) throw new IllegalArgumentException("Invalid read length");
+        if (offset < 0 || maximumRead < 0 || offset > buffer.length - maximumRead) throw new IndexOutOfBoundsException("Invalid read length");
+        if (maximumRead == 0) return 0;
         if (ended || (expected >= 0 && received == expected)) return -1;
         if (remaining == 0) {
             int requested = (int)Math.min(reservationBlock, expected < 0 ? reservationBlock : expected - received);
@@ -43,7 +51,7 @@ final class TransferReader implements AutoCloseable {
             if (remaining > requested) throw new IOException("Invalid transfer reservation");
         }
         int limit = Math.min(maximumRead, remaining), count;
-        try { count = input.read(buffer, 0, limit); }
+        try { count = input.read(buffer, offset, limit); }
         catch (InterruptedIOException failure) {
             // Some streams report bytes delivered before interruption. Preserve
             // their charge even though the incomplete transfer will be discarded.
@@ -55,6 +63,10 @@ final class TransferReader implements AutoCloseable {
         consume(count); return count;
     }
     private void consume(int count) { received += count; remaining -= count; }
+    long received() { return received; }
+    @Override public int available() throws IOException {
+        return expected >= 0 ? (int)Math.min(Integer.MAX_VALUE, expected - received) : input.available();
+    }
     @Override public void close() {
         if (closed) return;
         closed = true; int unused = remaining; remaining = 0;

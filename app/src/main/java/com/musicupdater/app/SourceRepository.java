@@ -114,7 +114,7 @@ public final class SourceRepository {
         this.cancelled = cancelled;
         history = context.getApplicationContext().getSharedPreferences("source_status", Context.MODE_PRIVATE);
         observationStore = Store.get(context);
-        textFetcher = NetClient::getText;
+        textFetcher = new CatalogCache(new java.io.File(context.getCacheDir(), "catalog-responses"))::get;
         searchKey = "";
         botMonthBounds = (year, month) -> BotArchive.monthBounds(year, month, ZoneId.systemDefault());
     }
@@ -255,7 +255,7 @@ public final class SourceRepository {
         while (!next.isEmpty() && pages.size() < MAX_HISTORY_PAGES && pages.add(next)) {
             NetClient.checkCancelled(cancelled);
             Document page = Jsoup.parse(fetch(next, HTML_LIMIT), next);
-            List<Song> songs = parseNigun(page.outerHtml(), next);
+            List<Song> songs = parseNigun(page);
             if (songs.isEmpty() && page.select("article.song, button.pp").isEmpty()) {
                 throw new UserMessage.Io(AppText.source_repository_ioexception);
             }
@@ -276,7 +276,10 @@ public final class SourceRepository {
     }
 
     public static List<Song> parseNigun(String html, String baseUrl) {
-        Document document = Jsoup.parse(html, baseUrl);
+        return parseNigun(Jsoup.parse(html, baseUrl));
+    }
+
+    private static List<Song> parseNigun(Document document) {
         LinkedHashMap<String, Song> output = new LinkedHashMap<>();
         for (Element button : document.select("button.pp[data-pid]")) {
             Element card = button.closest("article.song");
@@ -284,24 +287,29 @@ public final class SourceRepository {
             if (card == null) card = button.parent() == null ? button : button.parent().parent();
             if (card == null) continue;
             String url = "";
+            Element audioLink = null;
             for (Element link : card.select("a[href]")) {
                 String candidate = link.absUrl("href");
-                if (hasAudioExtension(candidate) && publicHttps(candidate) && !videoLink(link, candidate)) { url = candidate; break; }
+                if (hasAudioExtension(candidate) && publicHttps(candidate) && !videoLink(link, candidate)) {
+                    url = candidate; audioLink = link; break;
+                }
             }
             if (url.isEmpty()) continue;
             Song song = new Song();
             song.id = "n:" + button.attr("data-pid"); song.source = "nigun";
             song.title = button.attr("data-title").trim();
             if (song.title.isEmpty()) song.title = card.attr("data-title").trim();
-            if (song.title.isEmpty()) continue;
             song.artist = card.attr("data-artist").trim();
+            song.fileName = audioFilename(url);
+            readTrackDetails(song, card, button, audioLink);
+            if (song.title.isEmpty()) continue;
             song.url = url; song.mime = guessMime(url, "audio/mpeg");
             Element date = card.selectFirst(".d-greg");
             song.date = date == null ? parseDate(card.attr("data-date")) : parseDate(date.text());
             song.dateKind = song.date > 0 ? "publication" : "unknown";
             String cover = button.attr("data-cover");
             if (!cover.isEmpty()) {
-                try { String resolved = new URL(new URL(baseUrl), cover).toString(); if (publicHttps(resolved)) song.cover = resolved; }
+                try { String resolved = new URL(new URL(document.baseUri()), cover).toString(); if (publicHttps(resolved)) song.cover = resolved; }
                 catch (Exception ignored) { /* artwork is optional */ }
             }
             fillArtist(song);
@@ -375,6 +383,7 @@ public final class SourceRepository {
             for (Map.Entry<String, Element> entry : audio.entrySet()) {
                 Song song = new Song();
                 song.source = "news"; song.title = postTitle; song.url = entry.getKey();
+                song.fileName = hasAudioExtension(song.url) ? audioFilename(song.url) : "";
                 song.driveId = driveFileId(song.url);
                 if (!song.driveId.isEmpty()) {
                     song.resourceKey = queryValue(song.url, "resourcekey");
@@ -386,6 +395,7 @@ public final class SourceRepository {
                 song.id = "h:" + shortHash(song.driveId.isEmpty() ? song.url : "drive:" + song.driveId);
                 song.mime = guessMime(entry.getKey(), "audio/mpeg");
                 song.date = date; song.dateKind = date > 0 ? "publication" : "unknown"; song.cover = cover;
+                readTrackDetails(song, post, entry.getValue(), entry.getValue());
                 fillArtist(song);
                 output.putIfAbsent(song.id, song);
             }
@@ -639,7 +649,7 @@ public final class SourceRepository {
                     String query = "'" + folder.id + "' in parents and trashed = false";
                     String url = "https://www.googleapis.com/drive/v3/files?q=" + encode(query)
                             + "&supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000&orderBy=modifiedTime%20desc"
-                            + "&fields=" + encode("nextPageToken,incompleteSearch,files(id,name,mimeType,size,md5Checksum,createdTime,modifiedTime,resourceKey,capabilities(canDownload))")
+                            + "&fields=" + encode("nextPageToken,incompleteSearch,files(id,name,mimeType,size,md5Checksum,createdTime,modifiedTime,resourceKey,capabilities(canDownload),properties)")
                             + (token.isEmpty() ? "" : "&pageToken=" + encode(token));
                     JSONObject response = new JSONObject(textFetcher.get(url, headers, JSON_LIMIT, cancelled));
                     NetClient.checkCancelled(cancelled);
@@ -679,7 +689,15 @@ public final class SourceRepository {
         JSONObject capabilities = value.optJSONObject("capabilities");
         if (capabilities != null && capabilities.has("canDownload") && !capabilities.optBoolean("canDownload")) return null;
         Song song = new Song();
-        song.source = "drive"; song.driveId = id; song.title = stripExtension(name);
+        song.source = "drive"; song.driveId = id; song.fileName = name; song.title = stripExtension(name);
+        JSONObject properties = value.optJSONObject("properties");
+        if (properties != null) {
+            String title = properties.optString("title", "").trim();
+            if (!title.isEmpty()) song.title = title;
+            song.artist = properties.optString("artist", "").trim();
+            song.album = properties.optString("album", "").trim();
+            song.durationMs = trackDuration(properties.optString("duration", ""));
+        }
         song.resourceKey = value.optString("resourceKey", "");
         String md5 = value.optString("md5Checksum", "").toLowerCase(Locale.ROOT);
         if (md5.matches("[a-f0-9]{32}")) song.md5 = md5;
@@ -874,6 +892,41 @@ public final class SourceRepository {
     private static void fillArtist(Song song) {
         int separator = song.title.indexOf(" - ");
         if (song.artist.isEmpty() && separator > 0) song.artist = song.title.substring(0, separator).trim();
+    }
+
+    private static void readTrackDetails(Song song, Element container, Element track, Element audio) {
+        String title = track == null ? "" : track.attr("data-title").trim();
+        if (!title.isEmpty()) song.title = title;
+        else if (song.title.isEmpty()) song.title = detail(container, track, audio, "title", ".song-title, .track-title, [itemprop=name]");
+        if (song.artist.isEmpty()) song.artist = detail(container, track, audio, "artist",
+                "[itemprop=byArtist], .song-artist, .track-artist, .song-singer");
+        if (song.album.isEmpty()) song.album = detail(container, track, audio, "album", "[itemprop=inAlbum], .track-album");
+        if (song.durationMs <= 0) song.durationMs = trackDuration(detail(container, track, audio, "duration", "[itemprop=duration], .track-duration"));
+    }
+
+    private static String detail(Element container, Element track, Element audio, String name, String selector) {
+        for (Element element : new Element[]{track, audio, container}) {
+            String value = element == null ? "" : element.attr("data-" + name).trim();
+            if (!value.isEmpty()) return value;
+        }
+        Element field = container.selectFirst(selector);
+        if (field == null) return "";
+        if (field.hasAttr("content")) return field.attr("content").trim();
+        if (field.hasAttr("datetime")) return field.attr("datetime").trim();
+        Element nested = field.selectFirst("[itemprop=name]");
+        return nested == null ? field.text().trim() : (nested.hasAttr("content") ? nested.attr("content").trim() : nested.text().trim());
+    }
+
+    private static long trackDuration(String value) {
+        try {
+            double seconds;
+            if (value.startsWith("PT")) seconds = java.time.Duration.parse(value).toMillis() / 1000.0;
+            else {
+                seconds = 0;
+                for (String part : value.split(":")) seconds = seconds * 60 + Double.parseDouble(part.trim());
+            }
+            return seconds > 0 && seconds <= 86400 ? Math.round(seconds * 1000) : 0;
+        } catch (RuntimeException invalid) { return 0; }
     }
 
     static boolean isAudio(String name, String mime) {

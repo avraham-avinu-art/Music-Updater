@@ -84,6 +84,32 @@ public final class StoreInstrumentedTest {
         assertEquals(0, store.reserve(50, 500, 750, day.plusDays(2), 11).amount);
     }
 
+    @Test public void trafficBreakdownPreservesLegacyUsageRefundsAndTransferOutcomes() throws Exception {
+        AppSettings settings = new AppSettings();
+        assertEquals(25, store.reserve(25, Long.MAX_VALUE).amount);
+        Store.Reservation scan = store.reserve(600, settings, NetworkUsage.SCAN, "");
+        store.refund(scan, 100);
+        store.reserve(200, settings, NetworkUsage.TRANSFER, "saved");
+        Song saved = new Song(); saved.id = "traffic:saved"; saved.title = "Test audio"; saved.size = 200;
+        store.merge(Collections.singletonList(saved));
+        store.completeSaved(saved, "content://fixture/saved", "saved");
+        store.reserve(90, settings, NetworkUsage.TRANSFER, "failed");
+        store.finishNetworkTransfer("failed", NetworkUsage.FAILED);
+        store.reserve(120, settings, NetworkUsage.TRANSFER, "loss");
+        store.finishNetworkTransfer("", NetworkUsage.INTERRUPTED);
+        for (String period : new String[]{"today", "cycle"}) {
+            JSONObject report = store.networkUsage(settings).getJSONObject(period);
+            JSONObject categories = report.getJSONObject("breakdown");
+            assertEquals(935, report.getLong("total"));
+            assertEquals(500, categories.getLong(NetworkUsage.SCAN));
+            assertEquals(200, categories.getLong(NetworkUsage.SAVED));
+            assertEquals(90, categories.getLong(NetworkUsage.FAILED));
+            assertEquals(120, categories.getLong(NetworkUsage.INTERRUPTED));
+            assertEquals(25, categories.getLong(NetworkUsage.UNCLASSIFIED));
+            assertFalse(categories.has(NetworkUsage.TRANSFER));
+        }
+    }
+
     @Test public void reservesStrictLimitAndRefundsOnlyUnusedBytes() {
         Store.Reservation first = store.reserve(700, 1000);
         assertEquals(700, first.amount);

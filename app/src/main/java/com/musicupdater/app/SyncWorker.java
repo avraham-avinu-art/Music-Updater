@@ -6,7 +6,6 @@ import android.app.NotificationManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import androidx.work.ForegroundInfo;
-import java.time.LocalTime;
 import java.util.concurrent.ExecutionException;
 import androidx.annotation.NonNull;
 import androidx.work.Worker;
@@ -21,6 +20,9 @@ public final class SyncWorker extends Worker {
         Context context = getApplicationContext();
         AppSettings settings = AppSettings.load(context);
         if (!settings.autoEnabled || !settings.automaticAllowed(java.time.LocalDateTime.now()))
+            return Result.success();
+        if (!UpdateConditions.blockedReason(context, settings, false).isEmpty()
+                || settings.treeUri.isEmpty() || Store.get(context).remainingBytes(settings) <= 0)
             return Result.success();
         if (App.running || ManualUpdateService.isRequested()) return Result.retry();
         Notification notification = ManualUpdateService.progressNotification(context, AppText.sync_worker_sync_worker, 0, null, NOTIFICATION_ID);

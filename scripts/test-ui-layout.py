@@ -111,20 +111,33 @@ def exercise(browser, generated, width, height):
         assert page.locator("#music-search-list article").count() == 80
     assert page.locator("#music-search-list input[type=checkbox]").first.is_checked()
     page.locator(".bottom-nav [data-tab=settings]").click()
-    assert page.locator("[data-settings-open]").count() == 4
+    assert page.locator("[data-settings-open]").count() == 5
     page.locator("[data-settings-open=quotas]").click()
-    assert page.locator("#settings-title").text_content() == "מכסות וסינון"
+    assert page.locator("#settings-title").text_content() == "מכסות ונפח גלישה"
     assert not page.locator(".topbar").is_visible()
     quota_page = page.locator("[data-settings-page=quotas]")
     assert quota_page.is_visible() and page.locator("#settings-back").is_visible()
+    page.evaluate("window.onNativeState", {"stats": {"networkUsage": {
+        "today": {"total": 2048, "breakdown": {"scan": 1024, "failed": 1024}},
+        "cycle": {"total": 8192, "breakdown": {"scan": 4096, "saved": 4096}},
+    }}})
+    assert page.locator("#traffic-total").text_content() == "8 KB"
+    page.locator("[data-traffic-period=today]").click()
+    assert page.locator("#traffic-total").text_content() == "2 KB"
+    assert page.locator("#traffic-scan").text_content() == "1 KB"
+    assert page.locator("#traffic-failed").text_content() == "1 KB"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height)
+    capture(page, "traffic-quotas", width)
+    page.locator(".bottom-nav [data-tab=settings]").click()
+    assert page.locator("#settings-menu").is_visible()
     page.locator(".bottom-nav [data-tab=sources]").click()
     page.locator(".source-priority-card > summary").click()
     assert not page.locator("#deferFileMb").is_visible()
     assert not page.locator(".topbar").is_visible()
     page.locator(".bottom-nav [data-tab=settings]").click()
     page.locator("[data-settings-open=schedule]").click()
-    assert page.locator("#deferFileMb").is_visible()
+    assert page.locator("#autoEnabled").is_visible()
+    assert page.locator("#scanIntervalMinutes-trigger").is_visible()
     assert page.locator("#freshUpdatesPolicy-trigger").is_visible()
     assert not page.locator(".topbar").is_visible()
     page.locator("[data-date-mode=range]").click()
@@ -133,6 +146,7 @@ def exercise(browser, generated, width, height):
     assert page.locator("#dateTo-gregorian").count() == 0
     for card in page.locator("[data-settings-page=schedule] .settings-card:visible").all():
         assert card.locator(".setting-card-heading h2").count() == 1
+    capture(page, "update-scheduling", width)
     page.locator(".bottom-nav [data-tab=journal]").click()
     title = "שם ארוך של יצירה " * 25
     rows = [{"eventId": i + 1, "song": {"title": text, "artist": "אמן", "source": "nigun"},

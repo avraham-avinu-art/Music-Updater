@@ -215,6 +215,10 @@ public final class Storage {
     }
     public String save(File source, Song song, AudioHasher.Hashes hashes, BooleanSupplier cancelled,
                        AudioMetadata.Value metadata, AcousticFingerprint.Result acoustic) throws Exception {
+        return save(source, song, hashes, cancelled, metadata, acoustic, "");
+    }
+    String save(File source, Song song, AudioHasher.Hashes hashes, BooleanSupplier cancelled,
+                AudioMetadata.Value metadata, AcousticFingerprint.Result acoustic, String transfer) throws Exception {
         DocumentFile folder = root(); String month = searchDownload ? "" : monthFolder(song.date);
         if (searchDownload) folder = directory(folder, SEARCH_FOLDER, AppText.storage_save);
         AlbumGrouping.Group album = settings.driveAlbums ? AlbumGrouping.identify(song, metadata) : new AlbumGrouping.Group("", "");
@@ -271,7 +275,7 @@ public final class Storage {
             if (metadata != null) store.recordMetadata(uri, metadata);
             if (acoustic != null) store.recordFingerprint(uri, acoustic);
             if (album.present()) store.state(albumKey, new JSONObject().put("month", month).put("name", albumName).toString());
-            store.complete(song, uri, false); saved = true;
+            store.completeSaved(song, uri, transfer); saved = true;
             // Completion is the commit point. A later cleanup failure must never delete
             // a successfully committed file or its durable download-history evidence.
             // The completion transaction already removed all pending rows for this song.

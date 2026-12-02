@@ -23,7 +23,7 @@ public final class SyncSession {
     private final long generation;
     private final Object lifecycle = new Object();
     private long nextConditionsCheck, nextFreshCheck;
-    private static final long FRESH_CHECK_INTERVAL_MS = TimeUnit.MINUTES.toMillis(10);
+    private static final long PREPARED_CATALOG_MAX_AGE_MS = TimeUnit.MINUTES.toMillis(10);
     private static final long NOTIFICATION_INTERVAL_MS = TimeUnit.SECONDS.toMillis(5);
     private long lastNotificationAt = -1;
     private String lastNotificationMessage = "";
@@ -172,9 +172,13 @@ public final class SyncSession {
                 state("quota", AppText.sync_session_state_6, 0, false);
                 completed = true; return Outcome.SUCCESS;
             }
+            String catalogPurpose = "search".equals(mode) ? NetworkUsage.SEARCH : NetworkUsage.SCAN;
             NetClient.setBudget(new NetClient.Budget() {
                 private Store.Reservation reservation;
-                @Override public int reserve(int requested) { reservation = store.reserve(requested, settings); return reservation.amount; }
+                @Override public int reserve(int requested) {
+                    reservation = store.reserve(requested, settings, catalogPurpose, "");
+                    return reservation.amount;
+                }
                 @Override public void refund(int unused) { store.refund(reservation, unused); }
             });
             if ("search".equals(mode)) {
@@ -202,28 +206,38 @@ public final class SyncSession {
                 state(sourceErrors > 0 ? "partial" : "done", summary, 100, false);
                 completed = true; return Outcome.SUCCESS;
             }
+            Storage.IndexResult indexed = null;
+            if (!settings.treeUri.isEmpty()) {
+                state("indexing", AppText.sync_index_duplicates, 0, true);
+                indexed = storage.index(this::cancelled, message -> state("indexing", message, 0, true));
+                check();
+                if (indexed.incomplete && !"refresh".equals(mode)) throw new UserMessage.Io(AppText.sync_session_check_2);
+                store.state("indexWarning", indexed.failed > 0 ? AppText.format(AppText.sync_index_warning, indexed.failed) : "");
+            } else if (!"refresh".equals(mode)) {
+                storage.root();
+            }
+            DuplicateDetector detector = new DuplicateDetector(store, storage, settings, this::cancelled);
             // A completed explicit scan already prepared the current catalog.
             // Reuse it for an immediate manual update instead of requesting every
             // source twice. A policy change or a stale/failed scan invalidates it.
             boolean reusePrepared = "sync".equals(mode) && preparedCatalogIsFresh(store, settings, System.currentTimeMillis());
             if (reusePrepared) {
                 long age = System.currentTimeMillis() - Long.parseLong(store.readState("preparedCatalogAt", "0"));
-                nextFreshCheck = android.os.SystemClock.elapsedRealtime() + Math.max(0, FRESH_CHECK_INTERVAL_MS - age);
+                nextFreshCheck = android.os.SystemClock.elapsedRealtime() + Math.max(0, settings.scanIntervalMillis() - age);
             }
             // Explicit selections never refresh providers.
             if (selectedIds.isEmpty() && journalSong == null && !reusePrepared) {
                 store.state("preparedCatalogAt", "0");
                 state("catalog", AppText.sync_session_state_14, 0, true);
                 SourceRepository.Result catalog = new SourceRepository(ctx, settings, this::cancelled).load();
-                synchronized (store) {
-                    // A previous folder's response must not reactivate its rows
-                    // after settings changed and invalidated that catalog.
+                store.updateCatalog(() -> {
                     check();
                     if (settings.newOnly() || settings.continuousUpdates) store.mergeIncremental(catalog.songs, catalog.botArchiveSnapshots, settings.newSince);
                     else store.mergeCatalog(catalog.songs, catalog.statuses, catalog.botArchiveSnapshots);
+                    precheckDuplicates(storage, detector, store.candidates(settings, ""));
                     store.state("sources", catalog.statuses.toString());
-                    SourceRepository.commitCheckpoints(ctx, catalog);
-                }
+                });
+                SourceRepository.commitCheckpoints(ctx, catalog);
                 int usable = 0, enabled = 0;
                 for (int i = 0; i < catalog.statuses.length(); i++) {
                     String status = catalog.statuses.getJSONObject(i).optString("status");
@@ -238,19 +252,9 @@ public final class SyncSession {
                 if (enabled == 0) throw new UserMessage.Io(AppText.sync_session_state_8);
                 if (usable == 0) throw new UserMessage.Io(AppText.sync_session_state_16);
                 store.state("lastRefresh", Long.toString(System.currentTimeMillis()));
-                nextFreshCheck = android.os.SystemClock.elapsedRealtime() + FRESH_CHECK_INTERVAL_MS;
+                nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
                 if ("refresh".equals(mode)) {
-                    // Refresh must inspect the current storage, not just the
-                    // index left by a previous session. This permits all known
-                    // identity/metadata/checksum duplicates to be rejected now.
-                    boolean prepared = sourceErrors == 0 && !settings.treeUri.isEmpty();
-                    if (!settings.treeUri.isEmpty()) {
-                        state("indexing", AppText.sync_index_duplicates, 0, true);
-                        Storage.IndexResult local = storage.index(this::cancelled, message -> state("indexing", message, 0, true));
-                        check();
-                        prepared &= !local.incomplete && local.failed == 0;
-                        precheckDuplicates(storage);
-                    }
+                    boolean prepared = sourceErrors == 0 && indexed != null && !indexed.incomplete && indexed.failed == 0;
                     resolveSizes(store.candidates(settings, ""), "catalog");
                     if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                     check();
@@ -266,16 +270,9 @@ public final class SyncSession {
                     completed = true; return Outcome.SUCCESS;
                 }
             }
-            storage.root();
-            state("indexing", AppText.sync_index_duplicates, 0, true);
-            Storage.IndexResult index = storage.index(this::cancelled, message -> state("indexing", message, 0, true));
-            check();
-            if (index.incomplete) throw new UserMessage.Io(AppText.sync_session_check_2);
-            if (index.failed > 0) store.state("indexWarning", AppText.format(AppText.sync_index_warning, index.failed));
-            else store.state("indexWarning", "");
             if (selectedIds.isEmpty() && journalSong == null) {
-                precheckDuplicates(storage);
-                if (!reusePrepared) resolveSizes(store.candidates(settings, ""), "catalog");
+                if (reusePrepared) precheckDuplicates(storage, detector, store.candidates(settings, ""));
+                else resolveSizes(store.candidates(settings, ""), "catalog");
             }
             if (("auto".equals(mode) || "sync".equals(mode)) && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0)) {
                 check(); store.recordFilteredSkips(settings, origin); check();
@@ -288,9 +285,8 @@ public final class SyncSession {
             java.util.Iterator<Song> selection = queue.iterator();
             boolean checkFresh = updates != null && ("sync".equals(mode) || "auto".equals(mode))
                     && "newFirst".equals(settings.freshUpdatesPolicy);
-            if (nextFreshCheck == 0) nextFreshCheck = android.os.SystemClock.elapsedRealtime() + FRESH_CHECK_INTERVAL_MS;
+            if (nextFreshCheck == 0) nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
             engine = new DownloadEngine(ctx, store, settings, this::cancelled, scheduled);
-            DuplicateDetector detector = new DuplicateDetector(store, storage, settings, this::cancelled);
             while (true) {
                 UpdatePause.await(this::cancelled);
                 check();
@@ -299,20 +295,18 @@ public final class SyncSession {
                     if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                     state("catalog", AppText.sync_session_state_17, 0, true);
                     SourceRepository.Result recent = new SourceRepository(ctx, settings, this::cancelled).loadRecent();
-                    synchronized (store) {
-                        check();
-                        store.mergeIncremental(recent.songs, recent.botArchiveSnapshots, (settings.newOnly() || settings.continuousUpdates) ? settings.newSince : 0);
-                        store.state("sources", recent.statuses.toString());
-                        SourceRepository.commitCheckpoints(ctx, recent);
-                    }
-                    // Only inspect newly scanned arrivals here; the existing
-                    // queue was already checked. Do not repeatedly probe old
-                    // unavailable sizes or recheck every pending song.
                     java.util.Set<String> recentIds = new java.util.HashSet<>();
                     for (Song item : recent.songs) recentIds.add(item.id);
                     List<Song> arrivals = new ArrayList<>();
-                    for (Song item : store.candidates(settings, "")) if (recentIds.contains(item.id)) arrivals.add(item);
-                    precheckDuplicates(storage, arrivals);
+                    store.updateCatalog(() -> {
+                        check();
+                        store.mergeIncremental(recent.songs, recent.botArchiveSnapshots, (settings.newOnly() || settings.continuousUpdates) ? settings.newSince : 0);
+                        for (Song item : store.candidates(settings, "")) if (recentIds.contains(item.id)) arrivals.add(item);
+                        precheckDuplicates(storage, detector, arrivals);
+                        arrivals.removeIf(item -> "duplicate".equals(store.statusForSong(item.id)));
+                        store.state("sources", recent.statuses.toString());
+                    });
+                    SourceRepository.commitCheckpoints(ctx, recent);
                     resolveSizes(arrivals, "catalog");
                     synchronized (store) {
                         check();
@@ -323,7 +317,7 @@ public final class SyncSession {
                         String status = recent.statuses.getJSONObject(i).optString("status");
                         if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                     }
-                    nextFreshCheck = android.os.SystemClock.elapsedRealtime() + FRESH_CHECK_INTERVAL_MS;
+                    nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
                     total = done + updates.size();
                     if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                 }
@@ -396,7 +390,7 @@ public final class SyncSession {
             String summary = saved + (duplicates > 0 ? AppText.format(AppText.sync_duplicates_skipped, duplicates) : "")
                     + (errors > 0 ? AppText.format(AppText.sync_download_failures, errors) : "")
                     + (quota ? AppText.sync_session_unfinished_7 : "");
-            if (index.failed > 0) summary += AppText.format(AppText.sync_duplicate_files_unreadable, index.failed);
+            if (indexed != null && indexed.failed > 0) summary += AppText.format(AppText.sync_duplicate_files_unreadable, indexed.failed);
             if (total == 0) {
                 saved = selectedIds.isEmpty() ? AppText.sync_session_unfinished_9
                         : AppText.sync_session_unfinished_10;
@@ -508,7 +502,7 @@ public final class SyncSession {
         long scanned;
         try { scanned = Long.parseLong(store.readState("preparedCatalogAt", "0")); }
         catch (NumberFormatException invalid) { return false; }
-        return scanned > 0 && now >= scanned && now - scanned < FRESH_CHECK_INTERVAL_MS
+        return scanned > 0 && now >= scanned && now - scanned < PREPARED_CATALOG_MAX_AGE_MS
                 && (settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(store, settings)).equals(store.readState("preparedCatalogKey", ""));
     }
     private void resolveSizes(List<Song> songs, String phase) throws Exception {
@@ -533,11 +527,7 @@ public final class SyncSession {
         }
     }
     // Cheap local metadata/history preflight. Acoustic matching still follows download.
-    private void precheckDuplicates(Storage storage) throws Exception {
-        precheckDuplicates(storage, store.candidates(settings, ""));
-    }
-    private void precheckDuplicates(Storage storage, List<Song> candidates) throws Exception {
-        DuplicateDetector detector = new DuplicateDetector(store, storage, settings, this::cancelled);
+    private void precheckDuplicates(Storage storage, DuplicateDetector detector, List<Song> candidates) throws Exception {
         for (Song item : candidates) {
             check();
             String uri = store.historicalUri(item);
@@ -588,12 +578,14 @@ public final class SyncSession {
             if (match.found() && skipDuplicate(song, match.uri, match.kind, match.reason, approved))
                 return new TransferResult(false, match.uri);
         }
+        String trafficId = java.util.UUID.randomUUID().toString();
+        String usageResult = NetworkUsage.FAILED;
         File file = null;
         try {
             store.status(song.id, "downloading", "");
             state("downloading", AppText.format(AppText.sync_current_download, song.title), 0, true);
             file = engine.download(song, (received, length) -> state("downloading", AppText.format(AppText.sync_current_download, song.title),
-                    length > 0 ? (int)Math.min(99, received * 100 / length) : 0, true), filteredRetryId <= 0);
+                    length > 0 ? (int)Math.min(99, received * 100 / length) : 0, true), filteredRetryId <= 0, trafficId);
             check(); state("checking", AppText.sync_session_check_5, 100, true);
             AudioContent.validate(file);
             AudioHasher.Hashes hashes = AudioHasher.hash(file, this::cancelled);
@@ -604,11 +596,15 @@ public final class SyncSession {
             while (!duplicate.isEmpty() && !storage.unchanged(store.audioFile(duplicate))) {
                 store.forgetUnavailableFile(duplicate); duplicate = store.duplicateUri(hashes);
             }
-            if (!duplicate.isEmpty() && skipDuplicate(song, duplicate, "exact", AppText.sync_session_check_7, approved))
+            if (!duplicate.isEmpty() && skipDuplicate(song, duplicate, "exact", AppText.sync_session_check_7, approved)) {
+                usageResult = NetworkUsage.DUPLICATE;
                 return new TransferResult(false, duplicate);
+            }
             String historical = approved[0] ? "" : store.historicalDuplicateUri(hashes);
-            if (!historical.isEmpty() && skipDuplicate(song, historical, "exact", AppText.sync_session_transfer_result, approved))
+            if (!historical.isEmpty() && skipDuplicate(song, historical, "exact", AppText.sync_session_transfer_result, approved)) {
+                usageResult = NetworkUsage.DUPLICATE;
                 return new TransferResult(false, historical);
+            }
             AudioMetadata.Value metadata = AudioMetadata.read(file, this::cancelled).fallback(song);
             if (metadata.durationMs > 0) song.durationMs = metadata.durationMs;
             AcousticFingerprint.Result acoustic = null;
@@ -621,8 +617,10 @@ public final class SyncSession {
                     if (metadata.durationMs > 0) song.durationMs = metadata.durationMs;
                     match = detector.acousticMatch(acoustic);
                 }
-                if (match.found() && skipDuplicate(song, match.uri, match.kind, match.reason, approved))
+                if (match.found() && skipDuplicate(song, match.uri, match.kind, match.reason, approved)) {
+                    usageResult = NetworkUsage.DUPLICATE;
                     return new TransferResult(false, match.uri);
+                }
             }
             if (acoustic == null) {
                 // Save bounded, local acoustic evidence at delivery time so deletion or
@@ -636,10 +634,25 @@ public final class SyncSession {
             if (hashes.size > store.remainingDownloadBytes(settings, java.time.LocalDate.now()))
                 throw new DownloadEngine.QuotaException(AppText.download_engine_check_12);
             state("saving", AppText.sync_session_state_27, 100, true);
-            String savedUri = storage.save(file, song, hashes, this::cancelled, metadata, acoustic);
+            String savedUri = storage.save(file, song, hashes, this::cancelled, metadata, acoustic, trafficId);
+            usageResult = NetworkUsage.SAVED;
             detector.saved(song, savedUri, acoustic);
             return new TransferResult(true, savedUri);
-        } finally { if (file != null) file.delete(); }
+        } catch (DownloadEngine.SizeBlockedException filtered) {
+            usageResult = NetworkUsage.FILTERED;
+            throw filtered;
+        } catch (InterruptedException | DownloadFailurePolicy.ControlException interrupted) {
+            usageResult = NetworkUsage.INTERRUPTED;
+            throw interrupted;
+        } finally {
+            if (file != null) file.delete();
+            if (!NetworkUsage.SAVED.equals(usageResult)) {
+                try { store.finishNetworkTransfer(trafficId, usageResult); }
+                catch (android.database.sqlite.SQLiteException unavailable) {
+                    android.util.Log.w("MusicUpdater", "Transfer usage will be reconciled on restart", unavailable);
+                }
+            }
+        }
     }
     private boolean skipDuplicate(Song song, String existingUri, String kind, String reason, boolean[] approved) throws Exception {
         if (approved[0]) return false;

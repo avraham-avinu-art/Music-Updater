@@ -6,6 +6,7 @@ import org.json.JSONObject;
 /** A source item. A zero date means that the source did not provide a usable date. */
 public final class Song {
     public String id = "", source = "", title = "", artist = "", album = "";
+    public String fileName = "";
     public String url = "", mime = "audio/mpeg", driveId = "", resourceKey = "", md5 = "";
     public String revision = "", cover = "", dateKind = "unknown";
     /** Source-provided month precision is distinct from an exact publication day. */
@@ -20,6 +21,7 @@ public final class Song {
         JSONObject value = new JSONObject();
         try {
             value.put("id", id).put("source", source).put("title", title).put("artist", artist)
+                    .put("fileName", fileName)
                     .put("album", album).put("url", url).put("mime", mime).put("driveId", driveId)
                     .put("resourceKey", resourceKey).put("md5", md5).put("revision", revision)
                     .put("cover", cover).put("dateKind", dateKind).put("date", date).put("dateEnd", dateEnd)
@@ -36,6 +38,7 @@ public final class Song {
         Song song = new Song();
         song.id = text(value, "id"); song.source = text(value, "source");
         song.title = text(value, "title"); song.artist = text(value, "artist");
+        song.fileName = text(value, "fileName");
         song.album = text(value, "album"); song.url = text(value, "url");
         song.mime = value.optString("mime", "audio/mpeg");
         song.driveId = text(value, "driveId"); song.resourceKey = text(value, "resourceKey");
@@ -56,6 +59,8 @@ public final class Song {
         song.albumArtist = text(value, "albumArtist");
         return song;
     }
+
+    String identityFilename() { return fileName.isEmpty() ? title : fileName; }
 
     private static String text(JSONObject object, String key) {
         return object.isNull(key) ? "" : object.optString(key, "");

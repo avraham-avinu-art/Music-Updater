@@ -96,6 +96,37 @@ public class NetClientTest {
         assertTrue(connection.disconnected);
     }
 
+    @Test public void compressedCatalogCountsWireBodyAndAnUnchangedResponseUsesNoBodyBytes() throws Exception {
+        String url = "https://example.test/catalog-cached";
+        String catalog = "<article data-title=\"שיר עם פרטים\">artist, duration, album</article>".repeat(400);
+        java.io.ByteArrayOutputStream compressed = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.GZIPOutputStream stream = new java.util.zip.GZIPOutputStream(compressed)) {
+            stream.write(catalog.getBytes(StandardCharsets.UTF_8));
+        }
+        byte[] compressedBytes = compressed.toByteArray();
+        java.io.File directory = java.nio.file.Files.createTempDirectory("catalog-cache-test").toFile();
+        try {
+            CatalogCache cache = new CatalogCache(directory);
+            FakeConnection first = new FakeConnection(new URL(url), compressedBytes, compressedBytes.length);
+            first.contentEncoding = "gzip"; first.tag = "\"catalog-version-one\"";
+            ROUTES.put(url, first);
+            RecordingBudget budget = budget(compressedBytes.length);
+            assertEquals(catalog, cache.get(url, Collections.emptyMap(), 100_000, () -> false));
+            assertEquals("gzip", first.header("Accept-Encoding"));
+            assertEquals(compressedBytes.length, budget.used);
+
+            FakeConnection unchanged = response(url, "unread", 6);
+            unchanged.status = 304;
+            assertEquals(catalog, cache.get(url, Collections.emptyMap(), 100_000, () -> false));
+            assertEquals(first.tag, unchanged.header("If-None-Match"));
+            assertFalse(unchanged.inputOpened);
+            assertEquals(compressedBytes.length, budget.used);
+        } finally {
+            for (java.io.File file : directory.listFiles()) file.delete();
+            directory.delete();
+        }
+    }
+
     @Test public void unknownLengthKeepsReservationUntilEofAndRefundsRemainderOnce() throws Exception {
         FakeConnection connection = response("https://example.test/unknown", "catalog", -1);
         RecordingBudget budget = budget(40_000);
@@ -382,7 +413,7 @@ public class NetClientTest {
         boolean closed;
         Runnable afterRead;
         InterruptedIOException interruptedRead;
-        ProbeInput(String content) { data = content.getBytes(StandardCharsets.UTF_8); }
+        ProbeInput(byte[] data) { this.data = data; }
         @Override public int read() throws IOException {
             byte[] one = new byte[1]; return read(one, 0, 1) < 0 ? -1 : one[0] & 255;
         }
@@ -411,11 +442,14 @@ public class NetClientTest {
         final long declaredLength;
         final Map<String, String> sentHeaders = new ConcurrentHashMap<>();
         int status = 200;
-        String location, contentType, contentRange, contentEncoding;
+        String location, contentType, contentRange, contentEncoding, tag;
         volatile boolean disconnected, inputOpened;
         Runnable onHeaders;
         CountDownLatch headersEntered, headersReleased;
         FakeConnection(URL url, String content, long length) {
+            this(url, content.getBytes(StandardCharsets.UTF_8), length);
+        }
+        FakeConnection(URL url, byte[] content, long length) {
             super(url); body = new ProbeInput(content); declaredLength = length;
         }
         String header(String name) { return sentHeaders.get(name.toLowerCase(Locale.ROOT)); }
@@ -437,7 +471,8 @@ public class NetClientTest {
         @Override public String getHeaderField(String name) {
             return "Location".equalsIgnoreCase(name) ? location
                     : "Content-Range".equalsIgnoreCase(name) ? contentRange
-                    : "Content-Encoding".equalsIgnoreCase(name) ? contentEncoding : null;
+                    : "Content-Encoding".equalsIgnoreCase(name) ? contentEncoding
+                    : "ETag".equalsIgnoreCase(name) ? tag : null;
         }
         @Override public long getContentLengthLong() { return declaredLength; }
         @Override public InputStream getInputStream() throws IOException {
