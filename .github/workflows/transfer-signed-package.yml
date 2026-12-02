@@ -1,0 +1,52 @@
+name: Transfer locally signed release package
+on:
+  push:
+    branches: ['package-transfer/1.0.26-b4a30c0']
+    paths: ['.release-transfer/patch.b64']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Music-Updater-1.0.26-unsigned-candidate
+          path: candidate
+          run-id: 46996144392
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: official-android-apksigner
+          path: signer
+          run-id: 46996144392
+          github-token: ${{ github.token }}
+      - name: Reconstruct exact public APK from unsigned candidate and offline signature delta
+        run: |
+          python3 - <<'PY'
+          import base64,gzip,json,hashlib
+          from pathlib import Path
+          payload=json.loads(gzip.decompress(base64.b64decode(Path('.release-transfer/patch.b64').read_text())))
+          unsigned=Path('candidate/Music-Updater-unsigned.apk').read_bytes()
+          assert hashlib.sha256(unsigned).hexdigest()==payload['unsignedSha256']
+          binary=b''.join(unsigned[s[0]:s[0]+s[1]] if isinstance(s,list) else base64.b64decode(s) for s in payload['segments'])
+          assert len(binary)==payload['signedSize']==1399532
+          assert hashlib.sha256(binary).hexdigest()==payload['signedSha256']=='0c386113d28623ad6767af5f9a4b35c894d3d1fc26751d6b6358b52660ac874f'
+          assert hashlib.sha1(f'blob {len(binary)}\0'.encode()+binary).hexdigest()=='4f55846f07f04912c3ce7d3eec86291ef6799665'
+          Path('releases/1.0.26/Music-Updater-1.0.26.apk').write_bytes(binary)
+          PY
+          (cd signer && sha256sum -c SHA256SUMS)
+          java -jar signer/apksigner.jar verify --min-sdk-version 23 --verbose --print-certs releases/1.0.26/Music-Updater-1.0.26.apk > signer-verification.txt
+          grep -E 'Verified using v[123] scheme.*: true' signer-verification.txt
+          test "$(grep -Ec 'Verified using v[123] scheme.*: true' signer-verification.txt)" = 3
+          grep -F 'Signer #1 certificate SHA-256 digest: bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4' signer-verification.txt
+      - name: Store verified public APK for final release tree
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/1.0.26/Music-Updater-1.0.26.apk
+          git commit -m "Store verified offline-signed Music Updater 1.0.26 package"
+          git push origin HEAD:refs/heads/package-transfer/1.0.26-b4a30c0
