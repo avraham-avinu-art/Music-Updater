@@ -152,11 +152,11 @@
       <header class="topbar">
         <a class="brand" href="#home" aria-label="{{text:brand_home_accessibility}}"
           ><span class="brand-mark" aria-hidden="true"
-            ><img src="brand-logo.png" alt="" width="48" height="48" /></span
+            ><img class="brand-fallback-image" src="brand-logo.png" alt="" width="48" height="48" /></span
           ><span class="brand-word" dir="rtl"
             ><span class="brand-hebrew">{{text:brand_hebrew}}</span>
             <bdi class="brand-latin" dir="ltr">{{text:brand_latin}}</bdi></span
-          ><img id="home-brand-banner" class="brand-banner" src="brand-wordmark-spaced.webp" alt="" aria-hidden="true" width="438" height="141" /></a
+          ><span id="home-brand-banner" class="brand-banner" aria-hidden="true"><span class="brand-part brand-part-word"><img class="brand-word-image" src="brand-wordmark.webp" alt="" width="420" height="141" /></span><span class="brand-part brand-part-logo"><img class="brand-logo-image" src="brand-wordmark.webp" alt="" width="420" height="141" /></span></span></a
         >
         <div class="home-status-row"><span class="connection-pill"><span class="status-dot"></span><span id="top-status">{{text:home_standby}}</span></span><button class="icon-button home-refresh" type="button" data-action="refresh" aria-label="{{text:home_refresh_accessibility}}"><svg aria-hidden="true"><use href="#i-refresh"></use></svg></button></div>
       </header>
@@ -1089,9 +1089,9 @@
           </button>
           <p class="save-note" id="settings-save-note" hidden role="alert"></p>
           <footer class="app-footer" id="settings-brand-footer">
-            <img class="app-logo" src="brand-logo.png" alt="" aria-hidden="true" width="42" height="42" />
+            <img class="app-logo brand-fallback-image" src="brand-logo.png" alt="" aria-hidden="true" width="42" height="42" />
             <span class="footer-wordmark" dir="rtl"><span class="brand-hebrew">{{text:brand_hebrew}}</span><bdi class="brand-latin" dir="ltr">{{text:brand_latin}}</bdi></span>
-            <img id="settings-brand-banner" class="brand-banner" src="brand-wordmark-spaced.webp" alt="{{text:brand_hebrew}} {{text:brand_latin}}" width="438" height="141" />
+            <span id="settings-brand-banner" class="brand-banner" role="img" aria-label="{{text:brand_hebrew}} {{text:brand_latin}}"><span class="brand-part brand-part-word"><img class="brand-word-image" src="brand-wordmark.webp" alt="" width="420" height="141" /></span><span class="brand-part brand-part-logo"><img class="brand-logo-image" src="brand-wordmark.webp" alt="" width="420" height="141" /></span></span>
             <span class="app-version" id="app-version"></span>
           </footer>
         </section>

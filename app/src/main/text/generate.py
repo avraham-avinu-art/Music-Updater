@@ -53,52 +53,13 @@ def write_web(strings, output):
     if "{{text:" in html:
         raise ValueError("Malformed text reference in the HTML template")
     output.mkdir(parents=True, exist_ok=True)
+    # Clean obsolete derived artwork when rebuilding an existing local workspace.
+    (output / "brand-wordmark-spaced.webp").unlink(missing_ok=True)
     (output / "index.html").write_text(html, encoding="utf-8")
     (output / "texts.js").write_text(
         "window.appTexts = Object.freeze(" + json.dumps(web, ensure_ascii=True) + ");\n",
         encoding="utf-8",
     )
-
-
-def generate_brand(web_output, res_output=None):
-    # Keep the approved master files untouched; derive only the displayed spacing
-    # and a full-bleed adaptive launcher layer.
-    from PIL import Image
-    original = Image.open(MAIN / "assets/brand-wordmark.webp").convert("RGB")
-    width, height = original.size
-    split, gap = 308, 18
-    spaced = Image.new("RGB", (width + gap, height))
-    spaced.paste(original.crop((0, 0, split, height)), (0, 0))
-    spaced.paste(original.crop((split, 0, width, height)), (split + gap, 0))
-    for y in range(height):
-        a, b = original.getpixel((0, y)), original.getpixel((width - 1, y))
-        for x in range(gap):
-            spaced.putpixel((split+x,y), tuple(round(v+(w-v)*x/(gap-1)) for v,w in zip(a,b)))
-    spaced.save(web_output / "brand-wordmark-spaced.webp", lossless=True)
-    if res_output is None:
-        return
-    logo = Image.open(MAIN / "assets/brand-logo.png").convert("RGBA")
-    w,h = logo.size
-    opaque = Image.new("RGB",(w+96,h+96))
-    # Android adaptive icons show the middle 2/3 of the foreground. Extend the
-    # existing edge colors, instead of shrinking the artwork into a second mask.
-    for y in range(opaque.height):
-        for x in range(opaque.width):
-            sx,sy = min(w-1,max(0,x-48)), min(h-1,max(0,y-48))
-            r,g,b,a = logo.getpixel((sx,sy))
-            if a < 255:
-                px,py=float(sx),float(sy)
-                while True:
-                    edge=logo.getpixel((round(px),round(py)))
-                    if edge[3]>=250 or (abs(px-(w-1)/2)<1 and abs(py-(h-1)/2)<1):
-                        break
-                    px += ((w-1)/2-px)*0.10
-                    py += ((h-1)/2-py)*0.10
-                r,g,b=tuple(round(v*a/255+q*(255-a)/255) for v,q in zip((r,g,b),edge[:3]))
-            opaque.putpixel((x,y),(r,g,b))
-    folder=res_output / "drawable-nodpi"
-    folder.mkdir(parents=True,exist_ok=True)
-    opaque.save(folder / "launcher_fullbleed.png")
 
 
 def java_literal(value):
@@ -142,10 +103,8 @@ if __name__ == "__main__":
     parser.add_argument("--strings", type=Path, default=MAIN / "res/values/strings.xml")
     parser.add_argument("--web-output", type=Path, required=True)
     parser.add_argument("--java-output", type=Path)
-    parser.add_argument("--res-output", type=Path)
     args = parser.parse_args()
     values = read_strings(args.strings)
     write_web(values, args.web_output)
-    generate_brand(args.web_output,args.res_output)
     if args.java_output:
         write_java(values, args.java_output)

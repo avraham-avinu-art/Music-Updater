@@ -2789,11 +2789,20 @@
   // an unexpected replacement; leave the original text/logo as the fallback.
   document.querySelectorAll(".brand-banner").forEach(banner => {
     const parent = banner.parentNode;
+    const images = [banner.querySelector(".brand-word-image"), banner.querySelector(".brand-logo-image")];
     const ready = () => parent.classList.toggle("brand-art-ready",
-      banner.naturalWidth === 438 && banner.naturalHeight === 141);
-    banner.addEventListener("load", ready);
-    banner.addEventListener("error", () => parent.classList.remove("brand-art-ready"));
-    if (banner.complete) ready();
+      images.every(image => image.naturalWidth === 420 && image.naturalHeight === 141));
+    images.forEach(image => {
+      image.addEventListener("load", ready);
+      image.addEventListener("error", () => parent.classList.remove("brand-art-ready"));
+      if (image.complete) ready();
+    });
+  });
+  document.querySelectorAll(".brand-fallback-image").forEach(image => {
+    const check = () => image.classList.toggle("brand-image-invalid", image.naturalWidth !== 192 || image.naturalHeight !== 192);
+    image.addEventListener("load", check);
+    image.addEventListener("error", () => image.classList.add("brand-image-invalid"));
+    if(image.complete)check();
   });
   document.querySelector(".brand").addEventListener("click", (event) => {
     event.preventDefault();

@@ -21,7 +21,7 @@ SONGS = [dict(id=f"layout-{n}", title=f"שיר לבדיקה {n}", artist="אמן
 
 def serve(route, generated):
     name = urlparse(route.request.url).path.lstrip("/") or "index.html"
-    root = generated if name in ("index.html", "texts.js", "brand-wordmark-spaced.webp") else ASSETS
+    root = generated if name in ("index.html", "texts.js") else ASSETS
     path = (root / name).resolve()
     if not path.is_relative_to(root) or not path.is_file():
         route.fulfill(status=404)
@@ -68,8 +68,14 @@ def check_panels(page):
 def verify_wordmark(page, selector):
     image = page.locator(selector)
     image.wait_for(state="visible")
-    assert image.evaluate("""e => e.complete && e.naturalWidth === 438 &&
-        e.naturalHeight === 141 && new URL(e.src).origin === location.origin""")
+    assert image.evaluate("""e => [...e.querySelectorAll('img')].length===2 &&
+        [...e.querySelectorAll('img')].every(i=>i.complete && i.naturalWidth===420 &&
+        i.naturalHeight===141 && new URL(i.src).origin===location.origin &&
+        new URL(i.src).pathname==='/brand-wordmark.webp')""")
+    assert image.evaluate("""e=>{
+        const a=e.querySelector('.brand-part-word').getBoundingClientRect(),b=e.querySelector('.brand-part-logo').getBoundingClientRect();
+        return b.left>a.right && Math.abs(a.height-b.height)<1;
+    }""")
     assert image.evaluate("""e => {
         const r=e.getBoundingClientRect();
         return r.width>0 && r.height>0 && r.left>=-1 && r.right<=innerWidth+1;
@@ -151,9 +157,9 @@ def verify_panel_themes(browser, generated):
 def verify_wordmark_fallback(browser, generated):
     page = browser.new_page(viewport={"width": 360, "height": 640})
     page.route(ORIGIN + "/**", lambda request: serve(request, generated))
-    page.route(ORIGIN + "/brand-wordmark-spaced.webp", lambda route: route.abort())
+    page.route(ORIGIN + "/brand-wordmark.webp", lambda route: route.fulfill(status=200,content_type="text/html",body="<html>Image unavailable</html>"))
     page.goto(ORIGIN + "/index.html")
-    assert page.locator("#home-brand-banner").evaluate("e => e.complete && e.naturalWidth === 0")
+    assert page.locator("#home-brand-banner .brand-word-image").evaluate("e => e.complete && e.naturalWidth === 0")
     assert not page.locator("#home-brand-banner").is_visible()
     assert page.locator(".brand-word").first.is_visible()
     page.locator(".bottom-nav [data-tab=settings]").click()

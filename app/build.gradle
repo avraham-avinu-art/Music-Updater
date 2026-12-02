@@ -1,17 +1,15 @@
 plugins { id 'com.android.application' }
 
 def generatedTextAssets = layout.buildDirectory.dir('generated/app-text/assets')
-def generatedBrandRes = layout.buildDirectory.dir('generated/app-text/res')
 def generatedTextJava = layout.buildDirectory.dir('generated/app-text/java')
 def generateAppText = tasks.register('generateAppText', Exec) {
     inputs.files('src/main/text/generate.py', 'src/main/text/index.html',
             'src/main/res/values/strings.xml', 'src/main/assets/app.js',
             'src/main/assets/brand-logo.png', 'src/main/assets/brand-wordmark.webp')
-    outputs.dirs(generatedTextAssets, generatedTextJava, generatedBrandRes)
+    outputs.dirs(generatedTextAssets, generatedTextJava)
     commandLine 'python3', file('src/main/text/generate.py').absolutePath,
             '--web-output', generatedTextAssets.get().asFile.absolutePath,
-            '--java-output', generatedTextJava.get().asFile.absolutePath,
-            '--res-output', generatedBrandRes.get().asFile.absolutePath
+            '--java-output', generatedTextJava.get().asFile.absolutePath
 }
 
 def generatedQaAssets = layout.buildDirectory.dir('generated/qa-assets')
@@ -35,8 +33,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 25
-        versionName '1.0.24'
+        versionCode 26
+        versionName '1.0.25'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -86,7 +84,6 @@ android {
     sourceSets {
         main {
             assets.srcDir generatedTextAssets
-            res.srcDir generatedBrandRes
             java.srcDir generatedTextJava
         }
         androidTest {

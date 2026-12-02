@@ -4738,3 +4738,21 @@ html[data-theme] .settings-menu-item .end-icon,html[data-theme] .folder-banner .
 
 .music-search-card > .setting-card-heading {margin:0 0 .875rem;align-items:center;}
 .music-search-card > .setting-card-heading h2 {margin:0;}
+
+/* 1.0.25: render the unchanged approved artwork as two layout regions.
+ * No re-encoding, resampling or creation of a new image resource. */
+.brand-art-ready > .brand-banner,
+.topbar .brand.brand-art-ready > .brand-banner,
+.app-footer.brand-art-ready > .brand-banner {
+  display:grid;grid-template-columns:minmax(0,308fr) minmax(0,18fr) minmax(0,112fr);
+  direction:ltr;aspect-ratio:438/141;position:relative;overflow:hidden;
+  background:#08042e;align-items:stretch;gap:0;flex-shrink:1;
+}
+.brand-banner .brand-part {display:block;position:relative;min-width:0;overflow:hidden;height:100%;}
+.brand-part-word {grid-column:1;}
+.brand-part-logo {grid-column:3;}
+.brand-banner .brand-part img {position:absolute;display:block;height:100%;max-width:none;border-radius:0;object-fit:fill;}
+.brand-part-word img {left:0;width:136.3636364%;}
+.brand-part-logo img {right:0;width:375%;}
+.brand-image-invalid {visibility:hidden!important;}
+.topbar .brand:not(.brand-art-ready),.app-footer:not(.brand-art-ready) {gap:.875rem;}

@@ -37,8 +37,32 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://music-updater.local";
     private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103, PICK_REFERENCE = 104;
     private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
-    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "texts.js", "app.js", "brand-logo.png", "brand-wordmark.webp", "brand-wordmark-spaced.webp",
+    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "texts.js", "app.js", "brand-logo.png", "brand-wordmark.webp",
             "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf", "fonts/GveretLevin-Regular.ttf"));
+    private static String brandHash(String name) {
+        if ("brand-logo.png".equals(name)) return "f19b47bc5f453dce0368b4a05ea9f0f7849e9d7bbfaa01f11623dedf2e4ab97f";
+        if ("brand-wordmark.webp".equals(name)) return "e1f567c367b8dee5418d7adaff0984d9db3e98be0917b1454c002a86e4cce82a";
+        return "";
+    }
+    // Reject corrupted or substituted local artwork; the WebView keeps its text fallback.
+    private java.io.InputStream openPackagedAsset(String name) throws Exception {
+        String expected = brandHash(name);
+        if (expected.isEmpty()) return getAssets().open(name);
+        try (java.io.InputStream input = getAssets().open(name);
+             java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream()) {
+            byte[] chunk = new byte[4096]; int n;
+            while ((n = input.read(chunk)) != -1) {
+                if (bytes.size() + n > 65536) throw new java.io.IOException("Invalid brand asset size");
+                bytes.write(chunk, 0, n);
+            }
+            byte[] data = bytes.toByteArray();
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(data);
+            StringBuilder hex = new StringBuilder(64);
+            for (byte value : digest) hex.append(String.format(java.util.Locale.ROOT, "%02x", value & 255));
+            if (!expected.equals(hex.toString())) throw new java.io.IOException("Invalid brand asset");
+            return new ByteArrayInputStream(data);
+        }
+    }
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
     private WebView web; private volatile boolean destroyed, uiVisible;
     private FrameLayout content;
@@ -70,7 +94,7 @@ public final class MainActivity extends Activity {
                     if (ASSETS.contains(name)) {
                         try {
                             String mime = name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : name.endsWith(".ttf") ? "font/ttf" : name.endsWith(".css") ? "text/css" : name.endsWith(".js") ? "application/javascript" : "text/html";
-                            WebResourceResponse response = new WebResourceResponse(mime, name.endsWith(".png") || name.endsWith(".webp") || name.endsWith(".ttf") ? null : "UTF-8", getAssets().open(name));
+                            WebResourceResponse response = new WebResourceResponse(mime, name.endsWith(".png") || name.endsWith(".webp") || name.endsWith(".ttf") ? null : "UTF-8", openPackagedAsset(name));
                             response.setResponseHeaders(Collections.singletonMap("Cache-Control", "no-store")); return response;
                         } catch (Exception ignored) { }
                     }

@@ -592,10 +592,10 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
     assert.match(drawable, /<bitmap\b[^>]*android:src="@drawable\/brand_icon"/);
     assert.doesNotMatch(drawable, /<vector\b|https?:\/\/(?!schemas\.android\.com)/);
   }
-  // Full-bleed layer derives from the unchanged master; the launcher supplies the mask.
+  // Scale the original bitmap using Android resource layout, not a regenerated bitmap.
   const foreground = fs.readFileSync(path.join(resources,"drawable/launcher_foreground.xml"),"utf8");
-  assert.match(foreground, /android:drawable="@drawable\/launcher_fullbleed"/);
-  assert.match(foreground, /android:inset="0dp"/);
+  assert.match(foreground, /android:drawable="@drawable\/brand_icon"/);
+  assert.match(foreground, /android:inset="10%"/);
   assert.equal(fs.existsSync(path.join(resources,"drawable-nodpi/launcher_foreground.png")),false);
   assert.equal(fs.existsSync(path.join(resources, "mipmap-anydpi/ic_launcher.xml")), false);
   for (const [density, size] of [["mdpi", 48], ["hdpi", 72], ["xhdpi", 96], ["xxhdpi", 144], ["xxxhdpi", 192]]) {
@@ -618,21 +618,26 @@ test("approved local wordmark is used twice and fails closed to original brandin
   const wordmark = fs.readFileSync(path.join(assets, "brand-wordmark.webp"));
   assert.equal(crypto.createHash("sha256").update(wordmark).digest("hex"),
     "e1f567c367b8dee5418d7adaff0984d9db3e98be0917b1454c002a86e4cce82a");
-  assert.equal((html.match(/<img\b[^>]*src="brand-wordmark-spaced\.webp"/g) || []).length, 2);
+  assert.equal((html.match(/<img\b[^>]*src="brand-wordmark\.webp"/g) || []).length, 4);
+  assert.doesNotMatch(html, /brand-wordmark-spaced\.webp/);
   const activity = fs.readFileSync(path.join(assets, "../java/com/musicupdater/app/MainActivity.java"), "utf8");
   assert.match(activity, /ASSETS\s*=.*"brand-wordmark\.webp"/);
   assert.match(activity, /name\.endsWith\("\.webp"\)\s*\?\s*"image\/webp"/);
   const app = application();
   for (const id of ["home-brand-banner", "settings-brand-banner"]) {
-    const image = app.element(id);
-    const parent = image.parentNode;
+    const banner = app.element(id);
+    const parent = banner.parentNode;
+    const word = banner.querySelector(".brand-word-image");
+    const logo = banner.querySelector(".brand-logo-image");
     assert.equal(parent.classList.contains("brand-art-ready"), false);
-    image.naturalWidth = 438; image.naturalHeight = 141; image.dispatch("load");
+    word.naturalWidth=420;word.naturalHeight=141;word.dispatch("load");
+    assert.equal(parent.classList.contains("brand-art-ready"), false);
+    logo.naturalWidth=420;logo.naturalHeight=141;logo.dispatch("load");
     assert.equal(parent.classList.contains("brand-art-ready"), true);
-    image.naturalWidth = 1; image.naturalHeight = 1; image.dispatch("load");
+    logo.naturalWidth=1;logo.naturalHeight=1;logo.dispatch("load");
     assert.equal(parent.classList.contains("brand-art-ready"), false);
-    image.naturalWidth = 438; image.naturalHeight = 141; image.dispatch("load");
-    image.dispatch("error");
+    logo.naturalWidth=420;logo.naturalHeight=141;logo.dispatch("load");
+    word.dispatch("error");
     assert.equal(parent.classList.contains("brand-art-ready"), false);
   }
 });

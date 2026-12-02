@@ -8,7 +8,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1] / "app/src/main"
 # RGBA digests of the approved original artwork.
@@ -115,20 +115,12 @@ def verify_apk(apk, aapt2):
             raise ValueError(f"Corrupt APK entry {bad}")
         names = archive.namelist()
         verify_wordmark(archive.read(WORDMARK))
-        master = Image.open(io.BytesIO(archive.read(WORDMARK))).convert("RGB")
-        spaced = Image.open(io.BytesIO(archive.read("assets/brand-wordmark-spaced.webp"))).convert("RGB")
-        if spaced.size != (438,141) or ImageChops.difference(spaced.crop((0,0,308,141)), master.crop((0,0,308,141))).getbbox() or ImageChops.difference(spaced.crop((326,0,438,141)),master.crop((308,0,420,141))).getbbox():
-            raise ValueError("Spaced wordmark changed the approved artwork")
-        fullbleed=path_for("drawable/launcher_fullbleed","nodpi",".png")
-        layer=Image.open(io.BytesIO(archive.read(fullbleed))).convert("RGBA")
-        logo=Image.open(io.BytesIO(archive.read("assets/brand-logo.png"))).convert("RGBA")
-        if layer.size!=(288,288) or layer.getchannel("A").getextrema()!=(255,255):
-            raise ValueError("Adaptive launcher layer is not fully filled")
-        for y in range(192):
-            for x in range(192):
-                pixel=logo.getpixel((x,y))
-                if pixel[3]==255 and layer.getpixel((x+48,y+48))!=pixel:
-                    raise ValueError("Launcher changed opaque artwork pixels")
+        if "assets/brand-wordmark-spaced.webp" in names or "drawable/launcher_fullbleed" in ids:
+            raise ValueError("Unexpected regenerated branding asset")
+        verify_original_source("assets/brand-logo.png", archive.read("assets/brand-logo.png"))
+        html = archive.read("assets/index.html").decode("utf-8")
+        if html.count('src="brand-wordmark.webp"') != 4 or 'brand-wordmark-spaced.webp' in html:
+            raise ValueError("Packaged header/footer must use the original wordmark")
         if len(set(names)) != len(names):
             raise ValueError("Duplicate ZIP entries in APK")
         images = {p: pixels(archive.read(p), p) for p in names if p.lower().endswith(".png")}
@@ -149,7 +141,7 @@ def verify_apk(apk, aapt2):
             raise ValueError(f"Unexpected launcher configurations: {files[launcher]}")
         reference(adaptive, "foreground", "drawable", "drawable/launcher_foreground")
         reference(adaptive, "background", "drawable", "drawable/launcher_background")
-        reference(path_for("drawable/launcher_foreground", "", ".xml"), "inset", "drawable", "drawable/launcher_fullbleed")
+        reference(path_for("drawable/launcher_foreground", "", ".xml"), "inset", "drawable", "drawable/brand_icon")
         reference(path_for("drawable/ic_launcher", "", ".xml"), "bitmap", "src", "drawable/brand_icon")
         print(f"Decoded {len(images)} PNGs and verified all brand resource mappings")
 
