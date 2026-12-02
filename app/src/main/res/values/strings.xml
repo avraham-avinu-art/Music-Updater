@@ -1115,4 +1115,8 @@
     <string name="reference_duplicate_reason">השיר תואם לקובץ שנשמר בזיכרון סריקה חיצונית</string>
     <string name="home_waiting_title">העדכון ממתין</string>
     <string name="home_error_title">העדכון לא הושלם</string>
+    <string name="graphic_volume_comparison">השוואה יחסית בין נפח ההורדות היום ובחודש, ללא קשר למכסות.</string>
+    <string name="graphic_song_comparison">השוואה בין מספר השירים בספרייה למספר ההורדות בחודש.</string>
+    <string name="graphic_source_ratio">שירים זמינים להורדה מתוך השירים בטווח העדכון.</string>
+    <string name="graphic_traffic_ratio">חלק יחסי מנפח הגלישה הכולל בתקופה שנבחרה.</string>
 </resources>

@@ -211,14 +211,14 @@
                 </p>
               </article>
               <div class="stat-grid">
-                <article class="stat-card quota-stat usage-card">
+                <article class="stat-card quota-stat usage-card" title="{{text:graphic_volume_comparison}}">
                   <div class="stat-heading"><span>{{text:home_quota_downloads}}</span><svg><use href="#i-down"></use></svg></div>
                   <div class="stat-metric"><span>{{text:today}}</span><div class="stat-value" dir="ltr"><span id="today-amount">0</span><span id="today-unit">{{text:unit_mb}}</span></div><span class="metric-rail" aria-hidden="true"><i id="today-graphic-fill"></i></span></div>
                   <div id="daily-quota-warning" class="quota-warning" hidden><div class="quota-track"><div id="quota-fill"></div></div><p id="quota-caption"></p></div>
                   <div class="stat-metric"><span>{{text:this_month}}</span><div class="stat-value" dir="ltr"><span id="month-amount">0</span><span id="month-unit">{{text:unit_mb}}</span></div><span class="metric-rail" aria-hidden="true"><i id="month-graphic-fill"></i></span></div>
                   <div id="monthly-usage" class="quota-warning" hidden><div class="quota-track"><div id="monthly-quota-fill"></div></div><p id="monthly-usage-caption"></p></div>
                 </article>
-                <article class="stat-card library-stat usage-card">
+                <article class="stat-card library-stat usage-card" title="{{text:graphic_song_comparison}}">
                   <div class="stat-heading"><span>{{text:home_span}}</span><svg><use href="#i-music"></use></svg></div>
                   <div class="stat-metric"><span>{{text:home_span_2}}</span><div class="stat-value"><span id="downloaded-count">0</span><span>{{text:home_span}}</span></div><span class="metric-rail" aria-hidden="true"><i id="library-graphic-fill"></i></span></div>
                   <div class="stat-metric"><span>{{text:home_span_3}}</span><div class="stat-value"><span id="downloaded-month-count">0</span><span>{{text:home_span}}</span></div><span class="metric-rail" aria-hidden="true"><i id="library-month-graphic-fill"></i></span></div>
@@ -392,7 +392,7 @@
               <div>
                 <span class="library-total" id="library-total">0</span
                 ><span>{{text:library_files_panel}}</span>
-                <div class="library-month-graphic"><span class="graphic-caption"><span>{{text:home_span_3}}</span><strong id="library-month-value">0</strong></span><span class="metric-rail" aria-hidden="true"><i id="library-summary-month-fill"></i></span></div>
+                <div class="library-month-graphic" title="{{text:graphic_song_comparison}}"><span class="metric-rail" aria-hidden="true"><i id="library-summary-total-fill"></i></span><span class="graphic-caption"><span>{{text:home_span_3}}</span><strong id="library-month-value">0</strong></span><span class="metric-rail" aria-hidden="true"><i id="library-summary-month-fill"></i></span></div>
               </div>
               <span id="library-summary-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-library"></use></svg></span>
             </div>
@@ -523,7 +523,7 @@
                 <div class="source-status">
                   <span class="source-status-dot"></span
                   ><span data-source-status="nigun">{{text:home_never_updated}}</span>
-                </div><div class="source-graphic" id="source-graphic-nigun" hidden aria-hidden="true"><span class="metric-rail" aria-hidden="true"><i id="source-fill-nigun"></i></span></div>
+                </div><div class="source-graphic" id="source-graphic-nigun" hidden aria-hidden="true" title="{{text:graphic_source_ratio}}"><span class="metric-rail" aria-hidden="true"><i id="source-fill-nigun"></i></span></div>
               </div>
               <div class="source-card" data-source-id="news">
                 <div class="source-top">
@@ -544,7 +544,7 @@
                 <div class="source-status">
                   <span class="source-status-dot"></span
                   ><span data-source-status="news">{{text:home_never_updated}}</span>
-                </div><div class="source-graphic" id="source-graphic-news" hidden aria-hidden="true"><span class="metric-rail" aria-hidden="true"><i id="source-fill-news"></i></span></div>
+                </div><div class="source-graphic" id="source-graphic-news" hidden aria-hidden="true" title="{{text:graphic_source_ratio}}"><span class="metric-rail" aria-hidden="true"><i id="source-fill-news"></i></span></div>
               </div>
               <div class="source-card" data-source-id="bot">
                 <div class="source-top">
@@ -565,7 +565,7 @@
                 <div class="source-status">
                   <span class="source-status-dot"></span
                   ><span data-source-status="bot">{{text:home_never_updated}}</span>
-                </div><div class="source-graphic" id="source-graphic-bot" hidden aria-hidden="true"><span class="metric-rail" aria-hidden="true"><i id="source-fill-bot"></i></span></div>
+                </div><div class="source-graphic" id="source-graphic-bot" hidden aria-hidden="true" title="{{text:graphic_source_ratio}}"><span class="metric-rail" aria-hidden="true"><i id="source-fill-bot"></i></span></div>
               </div>
               <div class="source-card" data-source-id="shmil">
                 <div class="source-top">
@@ -586,7 +586,7 @@
                 <div class="source-status">
                   <span class="source-status-dot"></span
                   ><span data-source-status="shmil">{{text:home_never_updated}}</span>
-                </div><div class="source-graphic" id="source-graphic-shmil" hidden aria-hidden="true"><span class="metric-rail" aria-hidden="true"><i id="source-fill-shmil"></i></span></div>
+                </div><div class="source-graphic" id="source-graphic-shmil" hidden aria-hidden="true" title="{{text:graphic_source_ratio}}"><span class="metric-rail" aria-hidden="true"><i id="source-fill-shmil"></i></span></div>
               </div>
             </div>
             <div class="source-drive">
@@ -656,7 +656,7 @@
                 <div class="source-status">
                   <span class="source-status-dot"></span
                   ><span data-source-status="drive">{{text:sources_drive_none}}</span>
-                </div><div class="source-graphic" id="source-graphic-drive" hidden aria-hidden="true"><span class="metric-rail" aria-hidden="true"><i id="source-fill-drive"></i></span></div>
+                </div><div class="source-graphic" id="source-graphic-drive" hidden aria-hidden="true" title="{{text:graphic_source_ratio}}"><span class="metric-rail" aria-hidden="true"><i id="source-fill-drive"></i></span></div>
               </div>
             </div>
           </div>
@@ -884,7 +884,7 @@
                 <p id="traffic-cycle-dates" class="field-help"></p>
                 <div class="traffic-total"><span>{{text:traffic_total}}</span><strong dir="ltr" id="traffic-total"></strong></div>
                 <p id="traffic-remaining" class="field-help" hidden></p>
-                <dl class="traffic-rows">
+                <dl class="traffic-rows" title="{{text:graphic_traffic_ratio}}">
                   <div class="traffic-graphic-row" data-traffic-category="saved"><dt>{{text:traffic_saved}}</dt><dd id="traffic-saved" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-saved-graphic"></i></span></div>
                   <div class="traffic-graphic-row" data-traffic-category="scan"><dt>{{text:traffic_scan}}</dt><dd id="traffic-scan" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-scan-graphic"></i></span></div>
                   <div class="traffic-graphic-row" data-traffic-category="search"><dt>{{text:traffic_search}}</dt><dd id="traffic-search" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-search-graphic"></i></span></div>

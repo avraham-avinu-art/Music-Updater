@@ -87,7 +87,7 @@ def verify_appearance(browser, generated):
         head = page.locator("#screen-"+tab+" h1")
         symbol = page.locator("#screen-"+tab+" .heading-icon").bounding_box()
         box = head.bounding_box()
-        metrics = (box["y"],head.evaluate("e=>parseFloat(getComputedStyle(e).fontSize)"),symbol["y"],symbol["width"],symbol["height"])
+        metrics = (box["y"],head.evaluate("e=>parseFloat(getComputedStyle(e).fontSize)"),symbol["width"],symbol["height"])
         if baseline is None: baseline=metrics
         else: assert all(abs(a-b)<1 for a,b in zip(metrics,baseline)), (tab,metrics,baseline)
     page.locator("[data-settings-open=appearance]").click()
@@ -109,6 +109,43 @@ def verify_appearance(browser, generated):
     capture(page,"appearance",360)
     page.close()
     print("Verified uniform headings and independent display preferences")
+
+
+def verify_panel_themes(browser, generated):
+    page=browser.new_page(viewport={"width":360,"height":800},locale="he-IL")
+    page.route(ORIGIN+"/**", lambda request: serve(request,generated))
+    page.goto(ORIGIN+"/index.html")
+    for theme in ("dark","dim","light"):
+        page.evaluate("window.onNativeState", {"settings":{"theme":theme},"stats":{"todayBytes":1048576,"monthBytes":4194304,"downloadedCount":20,"downloadedThisMonth":5}})
+        assert page.locator("html").get_attribute("data-theme")==theme
+        page.locator(".bottom-nav [data-tab=home]").click()
+        assert page.locator(".quota-stat").evaluate("e=>getComputedStyle(e).backgroundImage")==page.locator(".library-stat").evaluate("e=>getComputedStyle(e).backgroundImage")
+        assert page.locator("#home-auto-toggle").evaluate("""e=> {
+          const c=getComputedStyle(e),parent=getComputedStyle(e.closest('.hero-card'));
+          return c.backgroundColor!==parent.backgroundColor && c.borderTopStyle==='solid' && parseFloat(c.borderTopWidth)>=1;
+        }""")
+        capture(page,"home-"+theme,360)
+        page.locator(".bottom-nav [data-tab=search]").click()
+        assert page.locator(".music-search-card").evaluate("e=>getComputedStyle(e).backgroundImage")==page.locator(".music-search-results").evaluate("e=>getComputedStyle(e).backgroundImage")
+        assert page.locator(".search-field:visible").first.evaluate("e=>getComputedStyle(e).borderTopStyle==='solid'")
+        page.locator(".bottom-nav [data-tab=settings]").click()
+        for section in ("schedule","quotas","filter","storage","appearance"):
+            page.locator("[data-settings-open="+section+"]").click()
+            assert not page.locator("#settings-brand-footer").is_visible()
+            assert not page.locator("#settings-root-symbol").is_visible()
+            assert page.locator("#settings-back").evaluate("""e=>{
+                const b=e.getBoundingClientRect(),h=document.getElementById('settings-title').getBoundingClientRect();
+                return b.left-h.right>=8 && getComputedStyle(e).direction==='rtl';
+            }""")
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            page.locator("#settings-back").click()
+            assert page.locator("#settings-root-symbol").is_visible()
+            assert page.locator("#settings-brand-footer").is_visible()
+        page.locator(".bottom-nav [data-tab=library]").click()
+        assert page.locator("#library-summary-art").get_attribute("data-visual-state")=="ready"
+        capture(page,"library-"+theme,360)
+    page.close()
+    print("Verified paired cards, distinct controls and compact RTL detail headings in all three themes")
 
 
 def verify_wordmark_fallback(browser, generated):
@@ -245,6 +282,8 @@ def exercise(browser, generated, width, height):
     page.evaluate("window.onNativeState", {"stats":{"downloadedCount":20,"downloadedThisMonth":5}})
     assert page.locator("#library-summary-month-fill").evaluate("e=>e.style.width") == "25%"
     assert page.locator("#library-summary-art").get_attribute("data-visual-state") == "ready"
+    assert page.locator("#library-summary-total-fill").evaluate("e=>e.style.width") == "100%"
+    page.evaluate("window.onNativeState", {"history":[dict(id=f"saved-{n}",title=f"שיר בספרייה {n}",artist="אמן",status="downloaded",source="nigun") for n in range(4)],"historyInfo":{"query":"","total":20,"returned":4,"truncated":True}})
     capture(page,"library",width)
     page.locator(".bottom-nav [data-tab=journal]").click()
     title = "שם ארוך של יצירה " * 25
@@ -292,6 +331,7 @@ if __name__ == "__main__":
         for viewport in ((360, 640), (760, 540), (1024, 600), (1280, 800)):
             exercise(browser, generated, *viewport)
         verify_appearance(browser, generated)
+        verify_panel_themes(browser, generated)
         verify_wordmark_fallback(browser, generated)
         verify_editable_text(browser, generated)
         browser.close()

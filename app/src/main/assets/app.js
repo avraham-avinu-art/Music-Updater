@@ -1406,7 +1406,7 @@
     $("reference-last-result").hidden=!ref.lastResult;
     $("reference-pick").disabled=running;$("reference-scan").disabled=running||!ref.selected;
     $("reference-reset").disabled=running||!Number(ref.count);
-    setGraphicState("reference-art",running&&sync.phase==="indexing"?"busy":Number(ref.count)>0?"ready":"idle");
+    setGraphicState("reference-art",Number(ref.count)>0?"ready":"idle");
     const canDismiss = !running && ["waiting","error","stopped","partial","quota"].includes(sync.phase);
     $("cancel-waiting").hidden = !canDismiss;
     const rangePending = catalogSavePending(), catalog = state.catalogInfo || {};
@@ -1518,6 +1518,7 @@
     setGraphicRatio("library-graphic-fill",savedCount,countMax);
     setGraphicRatio("library-month-graphic-fill",monthCount,countMax);
     $("library-month-value").textContent=monthCount.toLocaleString("he-IL");
+    setGraphicRatio("library-summary-total-fill",savedCount,countMax);
     setGraphicRatio("library-summary-month-fill",monthCount,countMax);
     setGraphicState("library-summary-art",savedCount>0?"ready":"idle");
     $("folder-banner-title").textContent = folderSet

@@ -1854,6 +1854,7 @@ test("data graphics reflect the actual numbers and settings details hide the roo
   assert.equal(app.element("month-graphic-fill").style.width,"100%");
   assert.equal(app.element("library-month-graphic-fill").style.width,"25%");
   assert.equal(app.element("library-summary-month-fill").style.width,"25%");
+  assert.equal(app.element("library-summary-total-fill").style.width,"100%");
   app.publish({stats:{todayBytes:0,monthBytes:0,downloadedCount:0,downloadedThisMonth:0}});
   assert.equal(app.element("today-graphic-fill").style.width,"0%");
   app.navigate("settings");
