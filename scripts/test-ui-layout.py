@@ -82,7 +82,7 @@ def verify_appearance(browser, generated):
     page.route(ORIGIN + "/**", lambda request: serve(request, generated))
     page.goto(ORIGIN + "/index.html")
     baseline = None
-    for tab in ("home","search","library","journal","sources","settings"):
+    for tab in ("search","library","journal","sources","settings"):
         page.locator(".bottom-nav [data-tab="+tab+"]").click()
         head = page.locator("#screen-"+tab+" h1")
         symbol = page.locator("#screen-"+tab+" .heading-icon").bounding_box()
@@ -91,6 +91,9 @@ def verify_appearance(browser, generated):
         if baseline is None: baseline=metrics
         else: assert all(abs(a-b)<1 for a,b in zip(metrics,baseline)), (tab,metrics,baseline)
     page.locator("[data-settings-open=appearance]").click()
+    assert not page.locator("#settings-root-symbol").is_visible()
+    assert not page.locator("#settings-brand-footer").is_visible()
+    assert page.locator("#settings-back").bounding_box()["x"] > page.locator("#settings-title").bounding_box()["x"]
     for key in ("textScale","displayScale","listDensity"):
         assert page.locator("#"+key+"-trigger").is_visible()
     for settings in ({"textScale":"120","displayScale":"90","listDensity":"compact"},
@@ -136,6 +139,9 @@ def exercise(browser, generated, width, height):
     assert page.locator("#catalog-list article").count() == 40
     assert page.locator(".home-catalog h2").text_content() == "שירים חדשים להורדה"
     verify_wordmark(page, "#home-brand-banner")
+    assert page.locator("#screen-home .heading-icon").count() == 0
+    assert page.locator("#screen-home .home-refresh").is_visible()
+    assert page.locator("#home-title").evaluate("e=>e.getBoundingClientRect().width<=1")
     assert not page.locator(".brand-word").first.is_visible()
     capture(page, "home", width)
     if wide:
@@ -146,8 +152,13 @@ def exercise(browser, generated, width, height):
         assert page.locator("#catalog-filter-downloaded").count() == 0
         check_scroll(page, ".catalog-scroll", "#catalog-more")
         assert page.locator("#catalog-list article").count() == 80
+    page.evaluate("window.onNativeState", {"stats":{"todayBytes":1024,"monthBytes":4096,"downloadedCount":20,"downloadedThisMonth":5}})
+    assert page.locator("#today-graphic-fill").evaluate("e=>e.style.width") == "25%"
+    assert page.locator("#month-graphic-fill").evaluate("e=>e.style.width") == "100%"
+    assert page.locator("#library-month-graphic-fill").evaluate("e=>e.style.width") == "25%"
     cards = page.locator(".stat-grid > *")
     assert cards.count() == 2
+    assert cards.nth(0).evaluate("e=>getComputedStyle(e).backgroundImage") == cards.nth(1).evaluate("e=>getComputedStyle(e).backgroundImage")
     assert abs(cards.nth(0).bounding_box()["height"] - cards.nth(1).bounding_box()["height"]) <= 1
     page.locator(".bottom-nav [data-tab=search]").click()
     assert not page.locator(".topbar").is_visible()
@@ -159,10 +170,12 @@ def exercise(browser, generated, width, height):
     assert not page.locator("#music-search-query-clear").is_visible()
     if wide:
         check_panels(page)
+    assert page.locator(".music-search-card").evaluate("e=>getComputedStyle(e).backgroundImage") == page.locator(".music-search-results").evaluate("e=>getComputedStyle(e).backgroundImage")
     page.evaluate("window.onNativeState", {"searchSongs": SONGS, "searchInfo": {
         "mode": "name", "query": "אמן", "requestKey": "layout-search", "status": "complete",
         "total": len(SONGS), "returned": len(SONGS), "truncated": False}})
     assert page.locator("#music-search-list article").count() == 40
+    assert page.locator("#search-results-art").get_attribute("data-visual-state") == "ready"
     capture(page, "search", width)
     page.locator("#music-search-list .song-select").first.click()
     if wide:
@@ -181,6 +194,9 @@ def exercise(browser, generated, width, height):
     assert not page.locator(".topbar").is_visible()
     quota_page = page.locator("[data-settings-page=quotas]")
     assert quota_page.is_visible() and page.locator("#settings-back").is_visible()
+    assert not page.locator("#settings-brand-footer").is_visible()
+    assert not page.locator("#settings-root-symbol").is_visible()
+    assert page.locator("#settings-back").bounding_box()["x"] > page.locator("#settings-title").bounding_box()["x"]
     page.evaluate("window.onNativeState", {"stats": {"networkUsage": {
         "today": {"total": 2048, "breakdown": {"scan": 1024, "failed": 1024}},
         "cycle": {"total": 8192, "breakdown": {"scan": 4096, "saved": 4096}},
@@ -190,6 +206,8 @@ def exercise(browser, generated, width, height):
     assert page.locator("#traffic-total").text_content() == "2 KB"
     assert page.locator("#traffic-scan").text_content() == "1 KB"
     assert page.locator("#traffic-failed").text_content() == "1 KB"
+    assert page.locator("#traffic-scan-graphic").evaluate("e=>e.style.width") == "50%"
+    assert page.locator("#traffic-failed-graphic").evaluate("e=>e.style.width") == "50%"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height)
     capture(page, "traffic-quotas", width)
     page.locator(".bottom-nav [data-tab=settings]").click()
@@ -224,6 +242,10 @@ def exercise(browser, generated, width, height):
     assert page.locator("#driveRecursive").is_visible()
     page.locator(".bottom-nav [data-tab=library]").click()
     assert page.locator("#library-index").evaluate("e => !!e.closest(\".note-panel\")")
+    page.evaluate("window.onNativeState", {"stats":{"downloadedCount":20,"downloadedThisMonth":5}})
+    assert page.locator("#library-summary-month-fill").evaluate("e=>e.style.width") == "25%"
+    assert page.locator("#library-summary-art").get_attribute("data-visual-state") == "ready"
+    capture(page,"library",width)
     page.locator(".bottom-nav [data-tab=journal]").click()
     title = "שם ארוך של יצירה " * 25
     rows = [{"eventId": i + 1, "song": {"title": text, "artist": "אמן", "source": "nigun"},

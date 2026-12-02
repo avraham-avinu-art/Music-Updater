@@ -148,18 +148,7 @@
           class="screen active"
           aria-labelledby="home-title"
         >
-          <div class="page-heading">
-            <div>
-              <h1 id="home-title">{{text:home_title}}</h1>
-            </div>
-            <div class="heading-actions"><button
-              class="icon-button"
-              data-action="refresh"
-              aria-label="{{text:home_refresh_accessibility}}"
-            >
-              <svg><use href="#i-refresh"></use></svg>
-            </button><span class="heading-icon" aria-hidden="true"><svg><use href="#i-home"></use></svg></span></div>
-          </div>
+          <h1 id="home-title" class="visually-hidden">{{text:home_title}}</h1>
       <header class="topbar">
         <a class="brand" href="#home" aria-label="{{text:brand_home_accessibility}}"
           ><span class="brand-mark" aria-hidden="true"
@@ -169,10 +158,7 @@
             <bdi class="brand-latin" dir="ltr">{{text:brand_latin}}</bdi></span
           ><img id="home-brand-banner" class="brand-banner" src="brand-wordmark-spaced.webp" alt="" aria-hidden="true" width="438" height="141" /></a
         >
-        <span class="connection-pill"
-          ><span class="status-dot"></span
-          ><span id="top-status">{{text:home_standby}}</span></span
-        >
+        <div class="home-status-row"><span class="connection-pill"><span class="status-dot"></span><span id="top-status">{{text:home_standby}}</span></span><button class="icon-button home-refresh" type="button" data-action="refresh" aria-label="{{text:home_refresh_accessibility}}"><svg aria-hidden="true"><use href="#i-refresh"></use></svg></button></div>
       </header>
 
           <div class="responsive-columns home-layout">
@@ -227,15 +213,15 @@
               <div class="stat-grid">
                 <article class="stat-card quota-stat usage-card">
                   <div class="stat-heading"><span>{{text:home_quota_downloads}}</span><svg><use href="#i-down"></use></svg></div>
-                  <div class="stat-metric"><span>{{text:today}}</span><div class="stat-value" dir="ltr"><span id="today-amount">0</span><span id="today-unit">{{text:unit_mb}}</span></div></div>
+                  <div class="stat-metric"><span>{{text:today}}</span><div class="stat-value" dir="ltr"><span id="today-amount">0</span><span id="today-unit">{{text:unit_mb}}</span></div><span class="metric-rail" aria-hidden="true"><i id="today-graphic-fill"></i></span></div>
                   <div id="daily-quota-warning" class="quota-warning" hidden><div class="quota-track"><div id="quota-fill"></div></div><p id="quota-caption"></p></div>
-                  <div class="stat-metric"><span>{{text:this_month}}</span><div class="stat-value" dir="ltr"><span id="month-amount">0</span><span id="month-unit">{{text:unit_mb}}</span></div></div>
+                  <div class="stat-metric"><span>{{text:this_month}}</span><div class="stat-value" dir="ltr"><span id="month-amount">0</span><span id="month-unit">{{text:unit_mb}}</span></div><span class="metric-rail" aria-hidden="true"><i id="month-graphic-fill"></i></span></div>
                   <div id="monthly-usage" class="quota-warning" hidden><div class="quota-track"><div id="monthly-quota-fill"></div></div><p id="monthly-usage-caption"></p></div>
                 </article>
                 <article class="stat-card library-stat usage-card">
                   <div class="stat-heading"><span>{{text:home_span}}</span><svg><use href="#i-music"></use></svg></div>
-                  <div class="stat-metric"><span>{{text:home_span_2}}</span><div class="stat-value"><span id="downloaded-count">0</span><span>{{text:home_span}}</span></div></div>
-                  <div class="stat-metric"><span>{{text:home_span_3}}</span><div class="stat-value"><span id="downloaded-month-count">0</span><span>{{text:home_span}}</span></div></div>
+                  <div class="stat-metric"><span>{{text:home_span_2}}</span><div class="stat-value"><span id="downloaded-count">0</span><span>{{text:home_span}}</span></div><span class="metric-rail" aria-hidden="true"><i id="library-graphic-fill"></i></span></div>
+                  <div class="stat-metric"><span>{{text:home_span_3}}</span><div class="stat-value"><span id="downloaded-month-count">0</span><span>{{text:home_span}}</span></div><span class="metric-rail" aria-hidden="true"><i id="library-month-graphic-fill"></i></span></div>
                 </article>
               </div>
               <button
@@ -255,10 +241,11 @@
               </button>
             </div>
             <div class="home-catalog">
-              <div class="section-heading">
+              <div class="graphic-panel-heading"><div class="section-heading">
                 <h2>{{text:home_catalog_title}}</h2>
                 <span id="catalog-count" class="counter-pill">{{text:home_catalog_count}}</span><span id="catalog-pending-size" class="field-help pending-volume"></span>
               </div>
+              <span id="catalog-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-down"></use></svg></span></div>
               <p class="catalog-range-note" id="catalog-range-note"></p>
               <p class="catalog-undated-note" id="catalog-undated-note" hidden=""></p>
               <p class="field-help" id="catalog-list-note" role="status" hidden=""></p>
@@ -361,7 +348,7 @@
               </details>
             </div>
             <div class="music-search-results settings-card">
-              <div class="section-heading"><h2>{{text:search_results_title}}</h2><span class="counter-pill" id="music-search-count">{{text:home_catalog_count}}</span></div>
+              <div class="graphic-panel-heading"><div class="section-heading"><h2>{{text:search_results_title}}</h2><span class="counter-pill" id="music-search-count">{{text:home_catalog_count}}</span></div><span id="search-results-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-search"></use></svg></span></div>
               <div class="search-results-scroll list-scroll">
               <p class="field-help" id="music-search-summary"></p>
               <div class="catalog-selection-tools" id="search-selection-tools" hidden="">
@@ -401,14 +388,13 @@
           </div>
           <div id="library-files-panel">
           <div class="library-overview">
-            <div class="library-summary">
+            <div class="library-summary" id="library-summary-graphic">
               <div>
                 <span class="library-total" id="library-total">0</span
                 ><span>{{text:library_files_panel}}</span>
+                <div class="library-month-graphic"><span class="graphic-caption"><span>{{text:home_span_3}}</span><strong id="library-month-value">0</strong></span><span class="metric-rail" aria-hidden="true"><i id="library-summary-month-fill"></i></span></div>
               </div>
-              <span class="library-summary-art" aria-hidden="true"
-                ><svg><use href="#i-wave"></use></svg
-              ></span>
+              <span id="library-summary-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-library"></use></svg></span>
             </div>
             <div class="search-field">
               <svg><use href="#i-search"></use></svg
@@ -423,7 +409,7 @@
           </div>
 
           <div class="library-results">
-          <div class="section-heading">
+          <div class="graphic-panel-heading"><div class="section-heading">
             <h2>{{text:library_recent}}</h2>
             <div class="library-actions" role="group" aria-label="{{text:library_files_panel_aria_label}}">
 
@@ -432,6 +418,7 @@
               </button>
             </div>
           </div>
+          <span id="library-history-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-clock"></use></svg></span></div>
           <p class="field-help library-action-note" id="library-action-note" hidden="">
             {{text:library_action_note}}
           </p>
@@ -469,10 +456,11 @@
               <button type="button" id="activity-failures-tab" class="filter-chip" data-log-kind="failures" aria-pressed="false">{{text:journal_failures}}</button>
               <button type="button" id="activity-filtered-tab" class="filter-chip" data-log-kind="filtered" aria-pressed="false">{{text:journal_filtered}}</button>
             </div>
-            <div class="section-heading">
+            <div class="graphic-panel-heading"><div class="section-heading">
               <h2 id="activity-log-title">{{text:journal_duplicates_title}}</h2>
               <span class="counter-pill" id="activity-log-count">{{text:journal_activity_log_count}}</span>
             </div>
+            <span id="journal-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-journal"></use></svg></span></div>
             <details class="activity-log-help">
               <summary>{{text:journal_activity_log_panel}}</summary>
               <p class="field-help activity-log-intro" id="activity-log-intro">{{text:journal_activity_log_intro}}</p>
@@ -535,7 +523,7 @@
                 <div class="source-status">
                   <span class="source-status-dot"></span
                   ><span data-source-status="nigun">{{text:home_never_updated}}</span>
-                </div>
+                </div><div class="source-graphic" id="source-graphic-nigun" hidden aria-hidden="true"><span class="metric-rail" aria-hidden="true"><i id="source-fill-nigun"></i></span></div>
               </div>
               <div class="source-card" data-source-id="news">
                 <div class="source-top">
@@ -556,7 +544,7 @@
                 <div class="source-status">
                   <span class="source-status-dot"></span
                   ><span data-source-status="news">{{text:home_never_updated}}</span>
-                </div>
+                </div><div class="source-graphic" id="source-graphic-news" hidden aria-hidden="true"><span class="metric-rail" aria-hidden="true"><i id="source-fill-news"></i></span></div>
               </div>
               <div class="source-card" data-source-id="bot">
                 <div class="source-top">
@@ -577,7 +565,7 @@
                 <div class="source-status">
                   <span class="source-status-dot"></span
                   ><span data-source-status="bot">{{text:home_never_updated}}</span>
-                </div>
+                </div><div class="source-graphic" id="source-graphic-bot" hidden aria-hidden="true"><span class="metric-rail" aria-hidden="true"><i id="source-fill-bot"></i></span></div>
               </div>
               <div class="source-card" data-source-id="shmil">
                 <div class="source-top">
@@ -598,7 +586,7 @@
                 <div class="source-status">
                   <span class="source-status-dot"></span
                   ><span data-source-status="shmil">{{text:home_never_updated}}</span>
-                </div>
+                </div><div class="source-graphic" id="source-graphic-shmil" hidden aria-hidden="true"><span class="metric-rail" aria-hidden="true"><i id="source-fill-shmil"></i></span></div>
               </div>
             </div>
             <div class="source-drive">
@@ -668,7 +656,7 @@
                 <div class="source-status">
                   <span class="source-status-dot"></span
                   ><span data-source-status="drive">{{text:sources_drive_none}}</span>
-                </div>
+                </div><div class="source-graphic" id="source-graphic-drive" hidden aria-hidden="true"><span class="metric-rail" aria-hidden="true"><i id="source-fill-drive"></i></span></div>
               </div>
             </div>
           </div>
@@ -690,8 +678,9 @@
           hidden=""
         >
           <div class="page-heading settings-heading">
-            <div><h1 id="settings-title">{{text:settings_title}}</h1></div>
-            <div class="heading-actions"><button id="settings-back" type="button" class="icon-button settings-back-button" hidden aria-label="{{text:settings_back_aria_label}}"><svg aria-hidden="true"><use href="#i-arrow"></use></svg></button><span class="heading-icon" aria-hidden="true"><svg><use href="#i-settings"></use></svg></span></div>
+            <button id="settings-back" type="button" class="icon-button settings-back-button" hidden aria-label="{{text:settings_back_aria_label}}"><svg aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+            <div class="settings-title-wrap"><h1 id="settings-title">{{text:settings_title}}</h1></div>
+            <span id="settings-root-symbol" class="heading-icon" aria-hidden="true"><svg><use href="#i-settings"></use></svg></span>
           </div>
           <div id="settings-menu" class="settings-menu"><button type="button" class="settings-menu-item" data-settings-open="schedule"><span class="setting-symbol"><svg><use href="#i-refresh"></use></svg></span><span><strong>{{text:settings_schedule_title}}</strong><small>{{text:settings_schedule}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="quotas"><span class="setting-symbol"><svg><use href="#i-down"></use></svg></span><span><strong>{{text:traffic_settings_title}}</strong><small>{{text:traffic_settings_menu}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="filter"><span class="setting-symbol"><svg><use href="#i-shield"></use></svg></span><span><strong>{{text:filters_settings_title}}</strong><small>{{text:filters_settings_menu}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="storage"><span class="setting-symbol"><svg><use href="#i-folder"></use></svg></span><span><strong>{{text:settings_storage_title}}</strong><small>{{text:settings_storage}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="appearance"><span class="setting-symbol"><svg><use href="#i-settings"></use></svg></span><span><strong>{{text:settings_appearance_title}}</strong><small>{{text:settings_appearance}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button></div>
 <section data-settings-page="schedule" class="settings-subpage" hidden>
@@ -896,17 +885,17 @@
                 <div class="traffic-total"><span>{{text:traffic_total}}</span><strong dir="ltr" id="traffic-total"></strong></div>
                 <p id="traffic-remaining" class="field-help" hidden></p>
                 <dl class="traffic-rows">
-                  <div><dt>{{text:traffic_saved}}</dt><dd id="traffic-saved" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_scan}}</dt><dd id="traffic-scan" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_search}}</dt><dd id="traffic-search" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_metadata}}</dt><dd id="traffic-metadata" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_preview}}</dt><dd id="traffic-preview" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_failed}}</dt><dd id="traffic-failed" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_duplicate}}</dt><dd id="traffic-duplicate" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_interrupted}}</dt><dd id="traffic-interrupted" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_filtered}}</dt><dd id="traffic-filtered" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_transfer}}</dt><dd id="traffic-transfer" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_unclassified}}</dt><dd id="traffic-unclassified" dir="ltr"></dd></div>
+                  <div class="traffic-graphic-row" data-traffic-category="saved"><dt>{{text:traffic_saved}}</dt><dd id="traffic-saved" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-saved-graphic"></i></span></div>
+                  <div class="traffic-graphic-row" data-traffic-category="scan"><dt>{{text:traffic_scan}}</dt><dd id="traffic-scan" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-scan-graphic"></i></span></div>
+                  <div class="traffic-graphic-row" data-traffic-category="search"><dt>{{text:traffic_search}}</dt><dd id="traffic-search" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-search-graphic"></i></span></div>
+                  <div class="traffic-graphic-row" data-traffic-category="metadata"><dt>{{text:traffic_metadata}}</dt><dd id="traffic-metadata" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-metadata-graphic"></i></span></div>
+                  <div class="traffic-graphic-row" data-traffic-category="preview"><dt>{{text:traffic_preview}}</dt><dd id="traffic-preview" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-preview-graphic"></i></span></div>
+                  <div class="traffic-graphic-row" data-traffic-category="failed"><dt>{{text:traffic_failed}}</dt><dd id="traffic-failed" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-failed-graphic"></i></span></div>
+                  <div class="traffic-graphic-row" data-traffic-category="duplicate"><dt>{{text:traffic_duplicate}}</dt><dd id="traffic-duplicate" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-duplicate-graphic"></i></span></div>
+                  <div class="traffic-graphic-row" data-traffic-category="interrupted"><dt>{{text:traffic_interrupted}}</dt><dd id="traffic-interrupted" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-interrupted-graphic"></i></span></div>
+                  <div class="traffic-graphic-row" data-traffic-category="filtered"><dt>{{text:traffic_filtered}}</dt><dd id="traffic-filtered" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-filtered-graphic"></i></span></div>
+                  <div class="traffic-graphic-row" data-traffic-category="transfer"><dt>{{text:traffic_transfer}}</dt><dd id="traffic-transfer" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-transfer-graphic"></i></span></div>
+                  <div class="traffic-graphic-row" data-traffic-category="unclassified"><dt>{{text:traffic_unclassified}}</dt><dd id="traffic-unclassified" dir="ltr"></dd><span class="metric-rail" aria-hidden="true"><i id="traffic-unclassified-graphic"></i></span></div>
                 </dl>
                 <p class="field-help">{{text:traffic_measurement_help}}</p>
               </section>
@@ -915,7 +904,7 @@
 <section data-settings-page="filter" class="settings-subpage" hidden>
               <section class="settings-card reference-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol"><svg><use href="#i-library"></use></svg></span><div><h2>{{text:reference_scan_title}}</h2></div></div>
               <p class="field-help">{{text:reference_help}}</p>
-              <div class="reference-status"><span>{{text:reference_count_label}}</span><strong id="reference-count">0</strong></div>
+              <div class="reference-status"><div><span>{{text:reference_count_label}}</span><strong id="reference-count">0</strong></div><span id="reference-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-shield"></use></svg></span></div>
               <p id="reference-folder-name" class="field-help">{{text:reference_no_folder}}</p>
               <p id="reference-last-result" class="field-help" hidden></p>
               <div class="reference-actions"><button type="button" class="secondary-button" data-action="pickReferenceFolder" id="reference-pick">{{text:reference_choose}}</button>
@@ -1097,7 +1086,7 @@
             <svg><use href="#i-check"></use></svg><span>{{text:settings_save_settings}}</span>
           </button>
           <p class="save-note" id="settings-save-note" hidden role="alert"></p>
-          <footer class="app-footer">
+          <footer class="app-footer" id="settings-brand-footer">
             <img class="app-logo" src="brand-logo.png" alt="" aria-hidden="true" width="42" height="42" />
             <span class="footer-wordmark" dir="rtl"><span class="brand-hebrew">{{text:brand_hebrew}}</span><bdi class="brand-latin" dir="ltr">{{text:brand_latin}}</bdi></span>
             <img id="settings-brand-banner" class="brand-banner" src="brand-wordmark-spaced.webp" alt="{{text:brand_hebrew}} {{text:brand_latin}}" width="438" height="141" />

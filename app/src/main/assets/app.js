@@ -1090,6 +1090,7 @@
       '<p>' + escape(source.message || (source.status === "disabled" ? uiText("search_music_search_8") : uiText("search_music_search_9"))) + '</p></article>').join("");
     if ($("music-search-sources").innerHTML !== sourceHtml) $("music-search-sources").innerHTML = sourceHtml;
     $("music-search-more").hidden = rows.length <= musicSearchLimit;
+    setGraphicState("search-results-art",searching?"busy":status==="error"?"error":sameQuery&&Number(info.total)>0?"ready":"idle");
     const signature = JSON.stringify([visible, musicSearchRequest, searching, status, state.sync.running, state.settings.treeUri]);
     if (!force && signature === lastMusicSearchSignature) return;
     lastMusicSearchSignature = signature;
@@ -1132,6 +1133,7 @@
     const loading = !!(state.sync && state.sync.running && state.sync.phase !== "searching");
     $("catalog-count").textContent = pending ? uiText("home_catalog_pending") : songCount(info.total == null ? rows.length : info.total);
     $("catalog-more").hidden = pending || rows.length <= catalogLimit;
+    setGraphicState("catalog-art",pending||loading?"busy":Number(info.total==null?rows.length:info.total)>0?"ready":"idle");
     const note = !pending && info.truncated
       ? uiText("search_info_3") + Number(info.returned || rows.length).toLocaleString("he-IL") + uiText("search_info_4") +
         songCount(info.total) + uiText("home_catalog_truncated")
@@ -1170,6 +1172,7 @@
     $("library-total").textContent = (
       Number(state.stats.downloadedCount) || history.filter(isSaved).length
     ).toLocaleString("he-IL");
+    setGraphicState("library-history-art",search.pending?"busy":list.length?"ready":"idle");
     if (!force && signature === lastLibrarySignature) return;
     lastLibrarySignature = signature;
     $("library-list").innerHTML = visible.length
@@ -1285,6 +1288,7 @@
       : filtered ? uiText("journal_activity_log_2")
       : uiText("journal_activity_log_intro");
     const total = matches ? Number(data.info.total) || 0 : rows.length;
+    setGraphicState("journal-art",pending?"busy":total>0?(failure?"error":filtered?"filtered":"ready"):"idle");
     $("activity-log-count").textContent = pending ? uiText("music_search_count") : total.toLocaleString("he-IL") + (total === 1 ? uiText("activity_log_count") : uiText("activity_log_count_2"));
     const note = pending ? uiText("journal_activity_log_note")
       : matches && data.info.truncated ? uiText("search_info_3") + Number(data.info.returned || data.rows.length).toLocaleString("he-IL") + uiText("search_info_4") + total.toLocaleString("he-IL") + uiText("journal_activity_log_3")
@@ -1379,6 +1383,15 @@
     if (sync.running || !["done", "partial", "quota"].includes(sync.phase)) return message;
     return message.split(/\.\s+/u, 1)[0];
   }
+  // Graphic indicators are derived only from the actual count/volume or operation state.
+  function setGraphicRatio(id,value,maximum) {
+    const node=$(id); if(!node)return;
+    const n=Math.max(0,Number(value)||0),d=Math.max(0,Number(maximum)||0);
+    node.style.width=(d ? Math.max(0,Math.min(100,n/d*100)) : 0)+"%";
+  }
+  function setGraphicState(id,mode) {
+    const node=$(id); if(node)node.setAttribute("data-visual-state",mode);
+  }
   function renderSummary() {
     const sync = state.sync || {},
       settings = state.settings || defaults,
@@ -1393,6 +1406,7 @@
     $("reference-last-result").hidden=!ref.lastResult;
     $("reference-pick").disabled=running;$("reference-scan").disabled=running||!ref.selected;
     $("reference-reset").disabled=running||!Number(ref.count);
+    setGraphicState("reference-art",running&&sync.phase==="indexing"?"busy":Number(ref.count)>0?"ready":"idle");
     const canDismiss = !running && ["waiting","error","stopped","partial","quota"].includes(sync.phase);
     $("cancel-waiting").hidden = !canDismiss;
     const rangePending = catalogSavePending(), catalog = state.catalogInfo || {};
@@ -1496,6 +1510,16 @@
     $("monthly-usage-caption").textContent = uiText("quota_percent_used", Math.floor(monthRatio), formatBytes(monthlyLimit));
     $("downloaded-count").textContent = (Number(stats.downloadedCount) || 0).toLocaleString("he-IL");
     $("downloaded-month-count").textContent = (Number(stats.downloadedThisMonth) || 0).toLocaleString("he-IL");
+    const volumeMax=Math.max(dailyUsed,monthUsed);
+    setGraphicRatio("today-graphic-fill",dailyUsed,volumeMax);
+    setGraphicRatio("month-graphic-fill",monthUsed,volumeMax);
+    const savedCount=Number(stats.downloadedCount)||0,monthCount=Number(stats.downloadedThisMonth)||0;
+    const countMax=Math.max(savedCount,monthCount);
+    setGraphicRatio("library-graphic-fill",savedCount,countMax);
+    setGraphicRatio("library-month-graphic-fill",monthCount,countMax);
+    $("library-month-value").textContent=monthCount.toLocaleString("he-IL");
+    setGraphicRatio("library-summary-month-fill",monthCount,countMax);
+    setGraphicState("library-summary-art",savedCount>0?"ready":"idle");
     $("folder-banner-title").textContent = folderSet
       ? uiText("home_destination", settings.treeName || uiText("home_summary_18"))
       : gesher
@@ -1674,6 +1698,9 @@
         ];
       const status = String((source && source.status) || "");
       const hasCounts = source && typeof source.matchingCount === "number";
+      const graph=$("source-graphic-"+id);
+      graph.hidden=!enabled||!hasCounts||!(Number(source.matchingCount)>0);
+      setGraphicRatio("source-fill-"+id,source&&source.eligibleCount,source&&source.matchingCount);
       counts.hidden = !enabled || !hasCounts;
       counts.textContent = "";
       if (enabled && hasCounts) counts.textContent = sourceCountsText(source);
@@ -1682,7 +1709,7 @@
         card.classList.add("disabled");
         el.textContent = uiText("sources_disabled");
       } else if (id === "drive" && !driveSourcesFrom(state.settings).some(row => row.enabled)) {
-        card.classList.add("disabled"); counts.hidden = true;
+        card.classList.add("disabled"); counts.hidden = true; graph.hidden=true;
         el.textContent = uiText("sources_sources");
       } else if (
         source &&
@@ -1771,6 +1798,7 @@
     if (!remaining.hidden) remaining.textContent = uiText("traffic_remaining", volume(Math.max(0, limit - (Number(period.total) || 0))), volume(limit));
     for (const category of ["saved", "scan", "search", "metadata", "preview", "failed", "duplicate", "interrupted", "filtered", "transfer", "unclassified"]) {
       $("traffic-" + category).textContent = volume(breakdown[category]);
+      setGraphicRatio("traffic-"+category+"-graphic",breakdown[category],period.total);
     }
   }
   function renderStorageAccess() {
@@ -2382,6 +2410,8 @@
     document.body.classList.toggle("settings-detail", !!settingsPage);
     $("settings-menu").hidden = !!settingsPage;
     $("settings-back").hidden = !settingsPage;
+    $("settings-root-symbol").hidden = !!settingsPage;
+    $("settings-brand-footer").hidden = !!settingsPage;
     document.querySelectorAll("[data-settings-page]").forEach(s => { s.hidden = s.dataset.settingsPage !== settingsPage; });
     if (settingsPage === "quotas") renderTraffic();
     closeSelectMenu(false);

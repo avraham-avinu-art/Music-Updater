@@ -1846,3 +1846,16 @@ test("all search boxes can be cleared with one click", () => {
     app.click(id + "-clear"); assert.equal(app.element(id).value, "");
   }
 });
+
+test("data graphics reflect the actual numbers and settings details hide the root branding", () => {
+  const app=application();
+  app.publish({stats:{todayBytes:100,monthBytes:400,downloadedCount:20,downloadedThisMonth:5}});
+  assert.equal(app.element("today-graphic-fill").style.width,"25%");
+  assert.equal(app.element("month-graphic-fill").style.width,"100%");
+  assert.equal(app.element("library-month-graphic-fill").style.width,"25%");
+  assert.equal(app.element("library-summary-month-fill").style.width,"25%");
+  app.publish({stats:{todayBytes:0,monthBytes:0,downloadedCount:0,downloadedThisMonth:0}});
+  assert.equal(app.element("today-graphic-fill").style.width,"0%");
+  app.navigate("settings");
+  assert.equal(app.element("settings-brand-footer").hidden,false);
+});
