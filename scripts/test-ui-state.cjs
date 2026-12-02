@@ -592,10 +592,10 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
     assert.match(drawable, /<bitmap\b[^>]*android:src="@drawable\/brand_icon"/);
     assert.doesNotMatch(drawable, /<vector\b|https?:\/\/(?!schemas\.android\.com)/);
   }
-  // The original art slightly overscans the adaptive icon's visible viewport.
+  // Full-bleed layer derives from the unchanged master; the launcher supplies the mask.
   const foreground = fs.readFileSync(path.join(resources,"drawable/launcher_foreground.xml"),"utf8");
-  assert.match(foreground, /android:drawable="@drawable\/brand_icon"/);
-  assert.match(foreground, /android:inset="14\.8%"/);
+  assert.match(foreground, /android:drawable="@drawable\/launcher_fullbleed"/);
+  assert.match(foreground, /android:inset="0dp"/);
   assert.equal(fs.existsSync(path.join(resources,"drawable-nodpi/launcher_foreground.png")),false);
   assert.equal(fs.existsSync(path.join(resources, "mipmap-anydpi/ic_launcher.xml")), false);
   for (const [density, size] of [["mdpi", 48], ["hdpi", 72], ["xhdpi", 96], ["xxhdpi", 144], ["xxxhdpi", 192]]) {
