@@ -202,6 +202,85 @@ public final class MusicIdentity {
         return Collections.unmodifiableSet(keys);
     }
 
+    /**
+     * Source fields, embedded tags and filename are independent identity clues.
+     * An informative artist/title filename may contradict structured metadata.
+     * An arbitrary title-only rename is not a contradictory complete identity.
+     */
+    static List<Profile> evidenceProfiles(String sourceTitle, String sourceArtist, String sourceAlbum,
+                                          String tagTitle, String tagArtist, String tagAlbum, String filename) {
+        List<Profile> evidence = new ArrayList<>();
+        Profile source = profile(sourceTitle, sourceArtist, sourceAlbum, "");
+        Profile tags = profile(tagTitle, tagArtist, tagAlbum, "");
+        Profile name = profile("", "", "", filename);
+        evidence.add(source); evidence.add(tags); evidence.add(name);
+        // If actual title metadata is missing, a title-only filename may
+        // complement an available artist. Do not blend a contradictory name
+        // with an unrelated artist to fabricate a complete identity.
+        if (!hasSearchableTitle(source) && !hasSearchableTitle(tags) && !name.meaningfulArtist) {
+            if (!bounded(sourceArtist).trim().isEmpty()) evidence.add(profile("", sourceArtist, sourceAlbum, filename));
+            if (!bounded(tagArtist).trim().isEmpty()) evidence.add(profile("", tagArtist, tagAlbum, filename));
+        }
+        return evidence;
+    }
+    private static boolean searchableTitle(Field title) {
+        String bare = DIGITS.matcher(title.normalized).replaceAll("").trim();
+        return title.letters >= 2 && !GENERIC_TITLE.contains(bare) && !GENERIC_ARTIST.contains(bare);
+    }
+    private static boolean hasSearchableTitle(Profile p) {
+        for (Candidate c : p.candidates) if (searchableTitle(c.title)) return true;
+        return false;
+    }
+    static Set<String> evidenceArtistKeys(List<Profile> evidence) {
+        Set<String> keys = new LinkedHashSet<>();
+        for (Profile p : evidence) keys.addAll(candidateArtistKeys(p));
+        return keys;
+    }
+    /** Retrieval hints, never automatic duplicate decisions. */
+    static Set<String> evidenceTitleKeys(List<Profile> evidence) {
+        Set<String> keys = new LinkedHashSet<>();
+        for (Profile p : evidence) for (Candidate c : p.candidates) {
+            Field t = c.title;
+            if (!searchableTitle(t)) continue;
+            keys.add("t:c:" + t.compact);
+            for (String phonetic : t.phonetic) if (phonetic.replace(" ", "").length() >= 4) keys.add("t:p:" + phonetic);
+            int n = t.compact.length() <= 8 ? 2 : 3;
+            for (int i = 0; i + n <= t.compact.length(); i++) keys.add("t:g" + n + ":" + t.compact.substring(i, i + n));
+        }
+        return keys;
+    }
+    private static boolean completeEvidence(Profile p) { return p.meaningfulTitle && p.meaningfulArtist && !p.inputLimited; }
+    private static boolean conflictingEvidence(List<Profile> evidence) {
+        for (int i = 0; i < evidence.size(); i++) {
+            Profile a = evidence.get(i);
+            if (!a.versions.isEmpty()) return true;
+            if (!completeEvidence(a)) continue;
+            for (int j = i + 1; j < evidence.size(); j++) {
+                Profile b = evidence.get(j);
+                if (completeEvidence(b) && compare(a, b).decision == Decision.DIFFERENT) return true;
+            }
+        }
+        return false;
+    }
+    /** A contradictory full identity requires audio; no field wins merely by origin. */
+    static boolean strongEvidenceMatch(List<Profile> a, List<Profile> b) {
+        if (conflictingEvidence(a) || conflictingEvidence(b)) return false;
+        for (Profile left : a) for (Profile right : b) if (compare(left, right).automaticMatch()) return true;
+        return false;
+    }
+    static boolean suspectedEvidenceMatch(List<Profile> a, List<Profile> b) {
+        for (Profile x : a) for (Profile y : b)
+            for (Candidate left : x.candidates) for (Candidate right : y.candidates) {
+                if (!searchableTitle(left.title) || !searchableTitle(right.title)) continue;
+                if (similar(left.title, right.title, false).score >= .70) return true;
+                if (!left.title.numbers.equals(right.title.numbers)) continue;
+                String l = left.title.compact, r = right.title.compact;
+                String shorter = l.length() <= r.length() ? l : r, longer = l.length() <= r.length() ? r : l;
+                if (shorter.length() >= 6 && shorter.length() * 5 >= longer.length() * 3 && longer.contains(shorter)) return true;
+            }
+        return false;
+    }
+
     public static Match compare(Profile left, Profile right) {
         if (left == null || right == null) return result(Decision.DIFFERENT, 0, "missing_identity");
         Match best = result(Decision.DIFFERENT, 0, "title_or_artist_conflict");
