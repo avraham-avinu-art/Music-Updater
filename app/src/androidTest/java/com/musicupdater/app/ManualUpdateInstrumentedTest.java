@@ -291,7 +291,6 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals(probe.server.dateWave.length, probe.server.audioBytesWritten.get());
                 assertEquals(before + probe.server.dateWave.length, isolatedStore.downloadTodayBytes());
                 File delivered = output(probe.server.dateSongId);
-                owned.add(delivered);
                 assertEquals(probe.server.dateSha256, AudioHasher.hash(delivered, () -> false).fullSha256);
                 assertEquals(0, isolatedStore.songPage(false, settings, "", "new").rows.length());
                 assertEquals(2, isolatedStore.songPage(true, settings, "").rows.length());
@@ -304,9 +303,7 @@ public final class ManualUpdateInstrumentedTest {
                 return new JSONObject().put("status", "PASS").put("duplicateAudioRequests", 0)
                         .put("catalogRequestsForRefreshAndUpdate", 1).put("newAudioRequests", 1)
                         .put("newDownloadBytes", probe.server.dateWave.length).put("failedRefreshInvalidatesPreparation", true);
-            } finally {
-                for (File file : owned) if (file.exists()) assertTrue(file.delete());
-            }
+            } finally { removeOwned(owned); }
         });
     }
     @Test public void cancellingTransferCleansPartialAndAllowsNextManualUpdate() throws Exception {
