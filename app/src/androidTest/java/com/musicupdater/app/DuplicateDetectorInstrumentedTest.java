@@ -57,7 +57,7 @@ public final class DuplicateDetectorInstrumentedTest {
             Storage storage = new Storage(context, store, settings); String token = UUID.randomUUID().toString();
             File source = AcousticFingerprintInstrumentedTest.wave(fixture.directory, "original.wav", 16,
                     t -> AcousticFingerprintInstrumentedTest.sound(t, 1));
-            Song existing = song("Morning Waves " + token, "Daniel Moran", 16000);
+            Song existing = song("Daniel Moran - Morning Waves " + token, "Daniel Moran", 16000);
             store.merge(Collections.singletonList(existing)); AudioHasher.Hashes hash = AudioHasher.hash(source, () -> false);
             String saved = storage.save(source, existing, hash, () -> false);
             assertFalse("Saved metadata must be recovered by the real index", store.metadataCurrent(saved));
@@ -66,7 +66,14 @@ public final class DuplicateDetectorInstrumentedTest {
             Store.AudioFile candidate = store.audioFile(saved); assertNotNull(candidate);
             assertEquals(existing.artist, candidate.metadata.artist); assertEquals(existing.title, candidate.metadata.title);
             assertTrue(candidate.metadata.durationMs > 0);
-            Song incoming = song("Morning, Waves " + token + " (Official Audio)", "DANIEL MORAN", candidate.metadata.durationMs);
+            assertTrue(candidate.name.contains("Daniel Moran"));
+            Song incoming = SourceRepository.parseNigun(
+                    "<article class='song'><button class='pp' data-pid='metadata-preflight' data-title='Morning, Waves "
+                            + token + " (Official Audio)' data-artist='DANIEL MORAN'></button>"
+                            + "<a href='/audio/Morning-Waves.mp3'>Audio</a></article>", "https://nigun.pages.dev/").get(0);
+            assertEquals("Morning-Waves", incoming.fileName);
+            assertEquals("DANIEL MORAN", incoming.artist);
+            incoming.durationMs = candidate.metadata.durationMs;
             assertEquals("", store.knownUri(incoming)); assertEquals("", incoming.md5);
             DuplicateDetector detector = new DuplicateDetector(store, storage, settings, () -> false);
             DuplicateDetector.Match matched = detector.beforeDownload(incoming);
@@ -120,6 +127,7 @@ public final class DuplicateDetectorInstrumentedTest {
             assertEquals(2, musicFiles(context, settings));
             assertEquals(hash.fullSha256, AudioHasher.hash(new File(Uri.parse(saved).getPath()), () -> false).fullSha256);
             report("metadata-index", new JSONObject().put("nativeIndex", true).put("metadataPreflight", true)
+                    .put("sourceArtistWithTitleOnlyFilename", true)
                     .put("artistConflictRejected", true).put("durationConflictRejected", true).put("legacyContentModeKeepsMetadataProtection", true)
                     .put("laterCommitIndexed", true).put("changedCandidateRemoved", true).put("staleIndexNotResurrected", true)
                     .put("successfulHistoryRetained", true).put("originalPreserved", true).put("duplicateCopyCreated", false));

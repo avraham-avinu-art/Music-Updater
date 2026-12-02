@@ -141,17 +141,39 @@ public final class NetClient {
 
     public static String getText(String address, Map<String, String> headers, int maxBytes,
                                  BooleanSupplier cancelled) throws IOException {
+        return getCatalog(address, headers, maxBytes, cancelled, false).text;
+    }
+    static final class CatalogResponse {
+        final String text, tag, modified;
+        final boolean cacheable;
+        CatalogResponse(String text, String tag, String modified, boolean cacheable) {
+            this.text = text;
+            this.tag = tag == null ? "" : tag;
+            this.modified = modified == null ? "" : modified;
+            this.cacheable = cacheable;
+        }
+    }
+    static CatalogResponse getCatalog(String address, Map<String, String> headers, int maxBytes,
+                                      BooleanSupplier cancelled, boolean compress) throws IOException {
         if (maxBytes <= 0) throw new IllegalArgumentException("maxBytes must be positive");
         checkCancelled(cancelled);
-        HttpURLConnection connection = open(address, headers, cancelled);
+        Map<String, String> request = new HashMap<>(headers == null ? Collections.emptyMap() : headers);
+        if (compress) request.put("Accept-Encoding", "gzip");
+        HttpURLConnection connection = open(address, request, cancelled);
         try {
             int status = responseCode(connection);
+            if (status == 304 && (request.containsKey("If-None-Match") || request.containsKey("If-Modified-Since")))
+                return new CatalogResponse(null, null, null, true);
             if (status < 200 || status >= 300) throw new HttpFailure(status);
             if (connection.getContentLengthLong() > maxBytes) throw new DownloadFailurePolicy.TechnicalException("response_size", "Response exceeds catalog limit");
             long expected = connection.getContentLengthLong();
+            String encoding = connection.getHeaderField("Content-Encoding");
+            boolean gzip = compress && "gzip".equalsIgnoreCase(encoding);
             try (InputStream input = responseBody(connection);
                  TransferReader reader = new TransferReader(input, BUDGET.get(), expected,
                          AppText.net_client_check_cancelled);
+                 InputStream decoded = gzip ? new java.util.zip.GZIPInputStream(
+                         new java.io.BufferedInputStream(reader, TransferReader.BLOCK_BYTES), TransferReader.BLOCK_BYTES) : reader;
                  ByteArrayOutputStream output = new ByteArrayOutputStream(Math.min(maxBytes, 32_768))) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 int count;
@@ -161,15 +183,20 @@ public final class NetClient {
                     // At most one byte beyond the parser limit is needed to
                     // reject an unknown-length oversized response.
                     int requested = (int)Math.min(buffer.length, (long)maxBytes - output.size() + 1);
-                    count = reader.read(buffer, requested);
+                    count = decoded.read(buffer, 0, requested);
                     if (count < 0) break;
                     if (count > maxBytes - output.size()) throw new DownloadFailurePolicy.TechnicalException("response_size", "Response exceeds catalog limit");
                     output.write(buffer, 0, count);
                 }
                 checkCancelled(cancelled);
-                if (expected >= 0 && output.size() != expected)
+                if (expected >= 0 && reader.received() != expected)
                     throw new DownloadFailurePolicy.NetworkException("Incomplete catalog response", new EOFException("Response ended before Content-Length"));
-                return new String(output.toByteArray(), StandardCharsets.UTF_8);
+                String control = connection.getHeaderField("Cache-Control");
+                String vary = connection.getHeaderField("Vary");
+                return new CatalogResponse(output.toString("UTF-8"), connection.getHeaderField("ETag"),
+                        connection.getHeaderField("Last-Modified"),
+                        (control == null || !control.toLowerCase(Locale.ROOT).contains("no-store"))
+                                && (vary == null || !vary.contains("*")));
             }
         } finally { connection.disconnect(); if (currentConnection == connection) currentConnection = null; }
     }

@@ -45,7 +45,7 @@ final class UpdateQueue {
         java.util.Map<String,List<List<Song>>> artistGroups = new java.util.HashMap<>();
         java.util.Map<String,List<Song>> exact = new java.util.HashMap<>();
         for (Song item : ordered) {
-            MusicIdentity.Profile profile = MusicIdentity.profile(item.title, item.artist, item.album, item.title);
+            MusicIdentity.Profile profile = MusicIdentity.profile(item.title, item.artist, item.album, item.identityFilename());
             java.util.Set<List<Song>> possible = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             for (String key : MusicIdentity.candidateArtistKeys(profile)) possible.addAll(artistGroups.getOrDefault(key, java.util.Collections.emptyList()));
             List<Song> group = !item.driveId.isEmpty() ? exact.get("drive:" + item.driveId) : null;
@@ -53,7 +53,7 @@ final class UpdateQueue {
             if (group == null) for (List<Song> candidate : possible) {
                 Song first = candidate.get(0);
                 if (DuplicateDetector.compatibleDuration(item.durationMs, first.durationMs)
-                        && MusicIdentity.compare(profile, MusicIdentity.profile(first.title, first.artist, first.album, first.title)).automaticMatch()) {
+                        && MusicIdentity.compare(profile, MusicIdentity.profile(first.title, first.artist, first.album, first.identityFilename())).automaticMatch()) {
                     group = candidate; break;
                 }
             }

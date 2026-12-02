@@ -25,6 +25,7 @@ import java.util.Set;
 /** Durable catalog, successful-file identities and conservative byte reservations. */
 public final class Store extends SQLiteOpenHelper {
     private static Store instance;
+    private static final java.util.concurrent.atomic.AtomicLong UI_REVISION = new java.util.concurrent.atomic.AtomicLong();
     private static final int SONG_PAGE_LIMIT = 1500;
     private long songRevision;
     private PageCache catalogPage, historyPage, searchPageCache;
@@ -56,12 +57,29 @@ public final class Store extends SQLiteOpenHelper {
             } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
         }
     }
-    private void songsChanged() { songRevision++; catalogPage = null; historyPage = null; searchPageCache = null; }
+    private void songsChanged() {
+        songRevision++;
+        catalogPage = null;
+        historyPage = null;
+        searchPageCache = null;
+        UI_REVISION.incrementAndGet();
+    }
+    static long uiRevision() { return UI_REVISION.get(); }
+    static void uiChanged() { UI_REVISION.incrementAndGet(); }
+    synchronized void releaseUiPages() {
+        catalogPage = null;
+        historyPage = null;
+        searchPageCache = null;
+        duplicatePageCache = null;
+        failurePageCache = null;
+        filteredPageCache = null;
+        cachedSummary = null;
+    }
     public static synchronized Store get(Context ctx) {
         if (instance == null) instance = new Store(ctx.getApplicationContext());
         return instance;
     }
-    private Store(Context ctx) { super(ctx, "music-updater.db", null, 4); setWriteAheadLoggingEnabled(true); }
+    private Store(Context ctx) { super(ctx, "music-updater.db", null, 5); setWriteAheadLoggingEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE songs(id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, published_end INTEGER NOT NULL DEFAULT 0, archive_month TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', local_uri TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, downloaded_at INTEGER NOT NULL DEFAULT 0, duplicate_of TEXT NOT NULL DEFAULT '', duplicate_kind TEXT NOT NULL DEFAULT '', duplicate_reason TEXT NOT NULL DEFAULT '', catalog_active INTEGER NOT NULL DEFAULT 1, library_visible INTEGER NOT NULL DEFAULT 1, technical_failures INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE INDEX songs_status ON songs(status, published)");
@@ -70,6 +88,7 @@ public final class Store extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX files_full ON files(full_hash)"); db.execSQL("CREATE INDEX files_audio ON files(audio_hash)"); db.execSQL("CREATE INDEX files_md5 ON files(md5)");
         db.execSQL("CREATE INDEX files_duration ON files(duration_ms)");
         db.execSQL("CREATE TABLE usage(day TEXT PRIMARY KEY, bytes INTEGER NOT NULL DEFAULT 0, download_bytes INTEGER NOT NULL DEFAULT 0)");
+        createUsageBreakdown(db);
         db.execSQL("CREATE TABLE state(key TEXT PRIMARY KEY, value TEXT NOT NULL)");
         db.execSQL("CREATE TABLE pending(uri TEXT PRIMARY KEY, song_id TEXT NOT NULL, tree_uri TEXT NOT NULL, expected_size INTEGER NOT NULL)");
         createSearchTable(db);
@@ -109,8 +128,13 @@ public final class Store extends SQLiteOpenHelper {
             db.execSQL("DROP INDEX IF EXISTS filtered_events_unresolved");
             db.execSQL("CREATE UNIQUE INDEX filtered_events_unresolved ON filtered_events(song_id,filter_kind,normalized_word) WHERE resolution='blocked'");
         }
+        if (oldVersion < 5) createUsageBreakdown(db);
     }
 
+    private static void createUsageBreakdown(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS network_usage(day TEXT NOT NULL, purpose TEXT NOT NULL, transfer TEXT NOT NULL DEFAULT '', bytes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,purpose,transfer))");
+        db.execSQL("CREATE INDEX IF NOT EXISTS network_usage_transfer ON network_usage(transfer)");
+    }
     @Override public void onOpen(SQLiteDatabase db) {
         super.onOpen(db);
         if (db.isReadOnly()) return;
@@ -207,6 +231,20 @@ public final class Store extends SQLiteOpenHelper {
     private static void createFilteredTable(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE filtered_events(event_id INTEGER PRIMARY KEY AUTOINCREMENT, song_json TEXT NOT NULL, song_id TEXT NOT NULL, created_at INTEGER NOT NULL, word TEXT NOT NULL, normalized_word TEXT NOT NULL, filter_kind TEXT NOT NULL DEFAULT 'word', reason TEXT NOT NULL, origin TEXT NOT NULL, resolution TEXT NOT NULL DEFAULT 'blocked', retry_uri TEXT NOT NULL DEFAULT '', search_text TEXT NOT NULL)");
         db.execSQL("CREATE UNIQUE INDEX filtered_events_unresolved ON filtered_events(song_id,filter_kind,normalized_word) WHERE resolution='blocked'");
+    }
+
+    interface CatalogMutation { void run() throws Exception; }
+
+    synchronized void updateCatalog(CatalogMutation mutation) throws Exception {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            mutation.run();
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+            songsChanged();
+        }
     }
 
     public synchronized void merge(List<Song> songs) {
@@ -598,7 +636,7 @@ public final class Store extends SQLiteOpenHelper {
         duplicatePageRevision = duplicateRevision; duplicatePageKey = key; return duplicatePageCache;
     }
 
-    private void duplicateChanged() { duplicateRevision++; duplicatePageCache = null; }
+    private void duplicateChanged() { duplicateRevision++; duplicatePageCache = null; UI_REVISION.incrementAndGet(); }
 
     /** Recover a private journal snapshot without activating it in ordinary updates or replacing a live row. */
     public synchronized void ensureRetrySong(Song song) {
@@ -706,7 +744,7 @@ public final class Store extends SQLiteOpenHelper {
         failurePageCache = new FailureLog.Page(events, original, total);
         failurePageRevision = failureRevision; failurePageKey = key; return failurePageCache;
     }
-    private void failureChanged() { failureRevision++; failurePageCache = null; }
+    private void failureChanged() { failureRevision++; failurePageCache = null; UI_REVISION.incrementAndGet(); }
 
     /** Only a real ordinary update calls this: discovery/search does not create skipped-download events. */
     public synchronized int recordFilteredSkips(AppSettings settings, String origin) {
@@ -816,7 +854,7 @@ public final class Store extends SQLiteOpenHelper {
         filteredPageCache = new FilteredLog.Page(events, original, total);
         filteredPageRevision = filteredRevision; filteredPageKey = key; return filteredPageCache;
     }
-    private void filteredChanged() { filteredRevision++; filteredPageCache = null; }
+    private void filteredChanged() { filteredRevision++; filteredPageCache = null; UI_REVISION.incrementAndGet(); }
 
     public synchronized List<Song> candidates(AppSettings settings, String requestedId) {
         List<Song> list = new ArrayList<>();
@@ -1627,6 +1665,12 @@ public final class Store extends SQLiteOpenHelper {
         complete(song, uri, duplicate, duplicate ? "exact" : "", "");
     }
     public synchronized void complete(Song song, String uri, boolean duplicate, String kind, String reason) {
+        complete(song, uri, duplicate, kind, reason, "");
+    }
+    synchronized void completeSaved(Song song, String uri, String transfer) {
+        complete(song, uri, false, "", "", transfer);
+    }
+    private void complete(Song song, String uri, boolean duplicate, String kind, String reason, String transfer) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         boolean resolvedFailure = false, resolvedDuplicate = false, resolvedFilter = false;
         try {
@@ -1657,7 +1701,9 @@ public final class Store extends SQLiteOpenHelper {
                 ContentValues i = new ContentValues(); i.put("identity", identity); i.put("song_id", song.id); i.put("uri", uri);
                 db.insertWithOnConflict("identities", null, i, SQLiteDatabase.CONFLICT_REPLACE);
             }
-            db.delete("pending", "song_id=?", new String[]{song.id}); db.setTransactionSuccessful();
+            db.delete("pending", "song_id=?", new String[]{song.id});
+            if (!transfer.isEmpty()) reclassifyTransfer(db, transfer, NetworkUsage.SAVED);
+            db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         songsChanged();
         if (resolvedFailure) failureChanged();
@@ -1719,6 +1765,27 @@ public final class Store extends SQLiteOpenHelper {
         LocalDate day = LocalDate.now(); return savedBytes(AppSettings.quotaCycleStart(day, settings.quotaResetDay), day, java.time.ZoneId.systemDefault());
     }
     public synchronized long generalMonthBytes(AppSettings settings) { return monthColumn(LocalDate.now(), settings.generalQuotaResetDay, false); }
+    public synchronized JSONObject networkUsage(AppSettings settings) throws org.json.JSONException {
+        LocalDate today = LocalDate.now(), first = AppSettings.quotaCycleStart(today, settings.generalQuotaResetDay);
+        return new JSONObject().put("from", first.toString()).put("through", today.toString())
+                .put("today", usagePeriod(today, today, todayBytes()))
+                .put("cycle", usagePeriod(first, today, generalMonthBytes(settings)));
+    }
+    private JSONObject usagePeriod(LocalDate first, LocalDate last, long total) throws org.json.JSONException {
+        JSONObject breakdown = new JSONObject();
+        long allocated = 0;
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT purpose,SUM(bytes) FROM network_usage WHERE day BETWEEN ? AND ? GROUP BY purpose",
+                new String[]{first.toString(), last.toString()})) {
+            while (c.moveToNext()) {
+                long bytes = c.getLong(1);
+                breakdown.put(c.getString(0), bytes);
+                allocated += bytes;
+            }
+        }
+        breakdown.put(NetworkUsage.UNCLASSIFIED, Math.max(0, total - allocated));
+        return new JSONObject().put("total", total).put("breakdown", breakdown);
+    }
     public synchronized long remainingGeneralBytes(AppSettings settings) {
         return remainingBytes(LocalDate.now(), settings.generalDailyLimit(), settings.generalMonthlyLimit(), settings.generalQuotaResetDay);
     }
@@ -1751,13 +1818,19 @@ public final class Store extends SQLiteOpenHelper {
     }
     public static final class Reservation {
         public final String day; public final int amount;
-        final boolean download;
-        Reservation(String day, int amount) { this(day, amount, false); }
-        Reservation(String day, int amount, boolean download) { this.day = day; this.amount = amount; this.download = download; }
+        final String purpose, transfer;
+        Reservation(String day, int amount) { this(day, amount, "", ""); }
+        Reservation(String day, int amount, String purpose, String transfer) {
+            this.day = day; this.amount = amount; this.purpose = purpose; this.transfer = transfer;
+        }
     }
     /** Reserve before reading. A killed process may overcount one block but never undercounts it. */
     public synchronized Reservation reserve(int requested, AppSettings settings) {
         return reserve(requested, settings.generalDailyLimit(), settings.generalMonthlyLimit(), LocalDate.now(), settings.generalQuotaResetDay);
+    }
+    synchronized Reservation reserve(int requested, AppSettings settings, String purpose, String transfer) {
+        return reserve(requested, settings.generalDailyLimit(), settings.generalMonthlyLimit(), LocalDate.now(),
+                settings.generalQuotaResetDay, purpose, transfer);
     }
     public synchronized Reservation reserveDownload(int requested, AppSettings settings) {
         // Only general usage is charged during a transfer; successful bytes
@@ -1771,23 +1844,63 @@ public final class Store extends SQLiteOpenHelper {
         return reserve(requested, dailyLimit, monthlyLimit, date, 1);
     }
     synchronized Reservation reserve(int requested, long dailyLimit, long monthlyLimit, LocalDate date, int resetDay) {
+        return reserve(requested, dailyLimit, monthlyLimit, date, resetDay, "", "");
+    }
+    private Reservation reserve(int requested, long dailyLimit, long monthlyLimit, LocalDate date, int resetDay, String purpose, String transfer) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
-            String day = date.toString(); int n = (int)Math.min(requested, remainingBytes(date, dailyLimit, monthlyLimit, resetDay));
-            db.execSQL("INSERT OR IGNORE INTO usage(day,bytes) VALUES(?,0)", new Object[]{day});
-            if (n > 0) db.execSQL("UPDATE usage SET bytes=bytes+? WHERE day=?", new Object[]{n,day});
-            db.setTransactionSuccessful(); return new Reservation(day, n);
+            String day = date.toString();
+            int n = (int)Math.max(0, Math.min(requested, remainingBytes(date, dailyLimit, monthlyLimit, resetDay)));
+            if (n > 0) {
+                db.execSQL("INSERT OR IGNORE INTO usage(day,bytes) VALUES(?,0)", new Object[]{day});
+                db.execSQL("UPDATE usage SET bytes=bytes+? WHERE day=?", new Object[]{n, day});
+                if (!purpose.isEmpty()) assignUsage(db, day, purpose, transfer, n);
+                UI_REVISION.incrementAndGet();
+            }
+            db.setTransactionSuccessful(); return new Reservation(day, n, purpose, transfer);
         } finally { db.endTransaction(); }
     }
     public synchronized void refund(Reservation r, int unused) {
-        if (unused > 0 && unused <= r.amount) {
-            if (r.download) getWritableDatabase().execSQL("UPDATE usage SET bytes=MAX(0,bytes-?),download_bytes=MAX(0,download_bytes-?) WHERE day=?", new Object[]{unused,unused,r.day});
-            else getWritableDatabase().execSQL("UPDATE usage SET bytes=MAX(0,bytes-?) WHERE day=?", new Object[]{unused,r.day});
+        if (r == null || unused <= 0 || unused > r.amount) return;
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
+        try {
+            db.execSQL("UPDATE usage SET bytes=MAX(0,bytes-?) WHERE day=?", new Object[]{unused, r.day});
+            if (!r.purpose.isEmpty())
+                db.execSQL("UPDATE network_usage SET bytes=MAX(0,bytes-?) WHERE day=? AND purpose=? AND transfer=?",
+                        new Object[]{unused, r.day, r.purpose, r.transfer});
+            db.setTransactionSuccessful();
+            UI_REVISION.incrementAndGet();
+        } finally { db.endTransaction(); }
+    }
+    private static void assignUsage(SQLiteDatabase db, String day, String purpose, String transfer, long bytes) {
+        db.execSQL("INSERT OR IGNORE INTO network_usage(day,purpose,transfer,bytes) VALUES(?,?,?,0)",
+                new Object[]{day, purpose, transfer});
+        db.execSQL("UPDATE network_usage SET bytes=bytes+? WHERE day=? AND purpose=? AND transfer=?",
+                new Object[]{bytes, day, purpose, transfer});
+    }
+    synchronized void finishNetworkTransfer(String transfer, String purpose) {
+        SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
+        try {
+            reclassifyTransfer(db, transfer, purpose);
+            db.setTransactionSuccessful();
+            UI_REVISION.incrementAndGet();
+        } finally { db.endTransaction(); }
+    }
+    private static void reclassifyTransfer(SQLiteDatabase db, String transfer, String purpose) {
+        String condition = transfer.isEmpty() ? "purpose=?" : "purpose=? AND transfer=?";
+        String[] args = transfer.isEmpty() ? new String[]{NetworkUsage.TRANSFER} : new String[]{NetworkUsage.TRANSFER, transfer};
+        try (Cursor rows = db.rawQuery("SELECT day,SUM(bytes) FROM network_usage WHERE " + condition + " GROUP BY day", args)) {
+            while (rows.moveToNext()) {
+                long bytes = rows.getLong(1);
+                if (bytes > 0) assignUsage(db, rows.getString(0), purpose, "", bytes);
+            }
         }
+        db.delete("network_usage", condition, args);
     }
     public synchronized void state(String key, String value) {
         ContentValues v = new ContentValues(); v.put("key", key); v.put("value", value);
         getWritableDatabase().insertWithOnConflict("state", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        UI_REVISION.incrementAndGet();
     }
     public synchronized String readState(String key, String fallback) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT value FROM state WHERE key=?", new String[]{key})) { return c.moveToFirst() ? c.getString(0) : fallback; }

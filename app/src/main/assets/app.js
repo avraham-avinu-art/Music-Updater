@@ -6,6 +6,7 @@
   const defaults = {
     theme: "dark",
     autoEnabled: false,
+    autoEverEnabled: false,
     wifiOnly: false,
     chargingOnly: false,
     windowStart: "01:00",
@@ -17,6 +18,7 @@
     generalQuotaMode: "monthly", generalMonthlyLimitMb: 5120, generalQuotaResetDay: 1,
     maxFileMb: 0, deferFileMb: 0, updateDays: 127, preferSmaller: false, duplicatePriority: "hebrew",
     lookbackDays: 30,
+    scanIntervalMinutes: 60,
     dateMode: "new",
     dateCalendar: "hebrew",
     dateFrom: "",
@@ -55,8 +57,8 @@
     journalKind = "duplicates",
     dirty = false,
     hydrated = false,
-    dateMode = "new", updateRangeSeeded = false;
-  let updateDaysDraft = 127, settingsPage = "", autoSaveTimer = 0;
+    dateMode = "new", updateRangeSeeded = false, lookbackEdited = false;
+  let updateDaysDraft = 127, settingsPage = "", autoSaveTimer = 0, trafficPeriod = "cycle";
   let catalogLimit = 40,
     libraryLimit = 40,
     journalLimit = 20,
@@ -901,6 +903,7 @@
       calendarError(scope,calendarDrafts[id].error);return;
     }
     $(id).value=String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+    if (scope === "settings") useCalendarStart();
     drawCalendarEndpoint(id,true);renderCalendarRange(scope);
   }
   function drawCalendarEndpoint(id, force) {
@@ -988,6 +991,7 @@
       calendarError(scope, text); return;
     }
     calendarInfoCache.set(info.iso, info); $(id).value = info.iso;
+    if (scope === "settings") useCalendarStart();
     drawCalendarEndpoint(id, true); renderCalendarRange(scope);
 
   }
@@ -1332,8 +1336,8 @@
       reviewReturnFocus = document.activeElement;
       reviewBodyOverflow = document.body.style.overflow || "";
       closeSelectMenu(false);
-      if ($("journal-detail-dialog").open) { $("journal-detail-dialog").close(); return true; }
-    if ($("confirm-dialog").open) { $("confirm-dialog").close(); confirmCallback = null; }
+      if ($("journal-detail-dialog").open) closeAppDialog($("journal-detail-dialog"));
+      if ($("confirm-dialog").open) { closeAppDialog($("confirm-dialog")); confirmCallback = null; }
     }
     if (changed) { reviewToken = token; reviewPending = false; reviewStopping = false; }
     $("duplicate-review-overlay").hidden = false;
@@ -1402,7 +1406,14 @@
         ? uiText("home_summary_5")
         : sync.phase === "error"
           ? uiText("home_status_stopped")
-          : uiText("ready");
+          : uiText("home_standby");
+    $("top-status").setAttribute("title", running ? "" : uiText("home_standby_help"));
+    $("home-auto-toggle").querySelector("span").textContent = settings.autoEnabled ? uiText("auto_pause")
+      : settings.autoEverEnabled ? uiText("auto_resume") : uiText("auto_enable");
+    $("autoEnabled").checked = !!settings.autoEnabled;
+    $("automatic-state").textContent = settings.autoEnabled ? (settings.updateDays ? uiText("auto_enabled") : uiText("auto_no_days"))
+      : settings.autoEverEnabled ? uiText("auto_paused") : uiText("auto_disabled");
+    if (activeTab === "settings" && settingsPage === "quotas") renderTraffic();
     $("hero-label").textContent = running
       ? sync.phase === "starting" ? uiText("home_summary_6") : sync.phase === "searching" ? uiText("home_summary_7") : uiText("home_summary_8")
       : settings.autoEnabled
@@ -1417,6 +1428,8 @@
       ? sync.message || uiText("home_summary_12")
       : settings.autoEnabled && state.schedulerError
         ? state.schedulerError
+        : settings.autoEnabled && !settings.updateDays
+          ? uiText("auto_no_days")
         : sync.message && sync.phase && sync.phase !== "idle"
           ? homeSyncMessage(sync)
           : folderSet
@@ -1433,6 +1446,7 @@
     $("sync-progress-label").textContent =
       sync.phase === "downloading"
         ? uiText("home_summary_14")
+        : sync.phase === "checking" ? uiText("sync_session_check_5")
         : sync.phase === "indexing"
           ? uiText("home_summary_15")
           : sync.phase === "searching" ? uiText("home_summary_16") : uiText("home_summary_17");
@@ -1688,16 +1702,66 @@
     renderDriveSourceHealth(lookup.drive);
   }
   function updateDateMode() {
+    const historical = dateMode !== "new";
     document.querySelectorAll("[data-date-mode]").forEach((button) => {
-      const selected = button.dataset.dateMode === dateMode;
+      const selected = button.dataset.dateMode === (historical ? "range" : "new");
       button.classList.toggle("selected", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
     $("new-updates-help").hidden = false;
-    $("new-updates-help").textContent = dateMode === "new" ? uiText("new_updates_help") : dateMode === "recent" ? uiText("new_updates_help_2") : uiText("new_updates_help_3");
-    $("lookback-field").hidden = dateMode !== "recent";
-    $("date-range-fields").hidden = dateMode !== "range";
-    if (dateMode === "range") renderCalendarRange("settings");
+    $("new-updates-help").textContent = historical ? uiText("range_historical_help") : uiText("new_updates_help");
+    $("lookback-field").hidden = !historical;
+    $("date-range-fields").hidden = !historical;
+    if (historical) renderCalendarRange("settings");
+  }
+  function startDateFromDays(days, anchor = new Date()) {
+    return localDateValue(new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - (days - 1)));
+  }
+  function daysSinceStart(iso, anchor = new Date()) {
+    const date = parseDate(iso);
+    if (!date) return "";
+    const utcDay = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    const days = (utcDay(anchor) - utcDay(date)) / 86400000 + 1;
+    return days >= 1 && days <= 36500 ? String(days) : "";
+  }
+  function useCalendarStart() {
+    if (dateMode === "new") return;
+    dateMode = "range";
+    lookbackEdited = false;
+    $("lookbackDays").value = daysSinceStart($("dateFrom").value);
+    updateRangeSeeded = true;
+  }
+  function useLookbackDays() {
+    if (dateMode === "new") dateMode = "range";
+    lookbackEdited = true;
+    const days = Number($("lookbackDays").value);
+    if (!Number.isInteger(days) || days < 1 || days > 36500) return;
+    dateMode = "range";
+    $("dateFrom").value = startDateFromDays(days);
+    updateRangeSeeded = true;
+    renderCalendarRange("settings", true);
+  }
+  function renderTraffic() {
+    const stats = state.stats || {};
+    const report = stats.networkUsage || {};
+    const period = report[trafficPeriod] || {};
+    const breakdown = period.breakdown || {};
+    const volume = value => {
+      const bytes = Math.max(0, Number(value) || 0);
+      return bytes >= 1048576 ? formatBytes(bytes)
+        : (bytes / 1024).toLocaleString("he-IL", {maximumFractionDigits: 2}) + " " + uiText("traffic_unit_kb");
+    };
+    $("traffic-total").textContent = volume(period.total);
+    $("traffic-cycle-dates").textContent = report.through ? trafficPeriod === "today"
+      ? dateLabel(report.through)
+      : uiText("traffic_cycle_dates", dateLabel(report.from), dateLabel(report.through)) : "";
+    const limit = Number(state.settings.generalMonthlyLimitMb) * 1048576;
+    const remaining = $("traffic-remaining");
+    remaining.hidden = state.settings.generalQuotaMode !== "monthly" || !limit || trafficPeriod !== "cycle";
+    if (!remaining.hidden) remaining.textContent = uiText("traffic_remaining", volume(Math.max(0, limit - (Number(period.total) || 0))), volume(limit));
+    for (const category of ["saved", "scan", "search", "metadata", "preview", "failed", "duplicate", "interrupted", "filtered", "transfer", "unclassified"]) {
+      $("traffic-" + category).textContent = volume(breakdown[category]);
+    }
   }
   function renderStorageAccess() {
     const platform = state.platform || {};
@@ -1945,6 +2009,7 @@
   }
   function hydrateSettings() {
     const settings = Object.assign({}, defaults, state.settings);
+    lookbackEdited = false;
     document.querySelectorAll("[data-setting]").forEach((input) => {
       const value = input.id === "generalQuotaMode" ? (settings.generalQuotaMode === "none" ? "none" : "monthly") : settings[input.dataset.setting];
       if (input.type === "checkbox") input.checked = !!value;
@@ -1975,6 +2040,14 @@
       else if (!$("dateFrom").value || !$("dateTo").value) {
         const today = new Date(); $("dateFrom").value = localDateValue(new Date(today.getFullYear(), today.getMonth(), 1)); $("dateTo").value = localDateValue(today); updateRangeSeeded = true;
       }
+    }
+    if (dateMode === "recent") {
+      const anchor = settings.continuousUpdates && parseDate(Number(settings.newSince)) || new Date();
+      $("dateFrom").value = startDateFromDays(Number(settings.lookbackDays), anchor);
+      $("lookbackDays").value = daysSinceStart($("dateFrom").value) || settings.lookbackDays;
+      updateRangeSeeded = true;
+    } else if (dateMode === "range") {
+      $("lookbackDays").value = daysSinceStart($("dateFrom").value);
     }
     updateDateMode();
     highlightQuota();
@@ -2121,7 +2194,8 @@
     renderDuplicateReview();
   }
   window.onNativeState = receive;
-  function poll() {
+  let lastNativeRevision = -1, lastNativeDay = "";
+  function poll(changesOnly = false) {
     if (
       document.hidden ||
       !window.Native ||
@@ -2131,12 +2205,17 @@
     clearTimeout(searchTimer);
     searchTimer = 0;
     try {
+      const revision = typeof window.Native.uiRevision === "function" ? Number(window.Native.uiRevision()) : null;
+      const now = new Date(), day = localDateValue(now) + "/" + now.getTimezoneOffset();
+      if (changesOnly && revision !== null && revision === lastNativeRevision && day === lastNativeDay) return;
       const libraryQuery = activeTab === "library" ? searchValue("library") : "";
       const journalQuery = activeTab === "journal" ? searchValue("activity-log") : "";
       const requestedCatalogFilter = "new";
       receive(typeof window.Native.snapshotWithAllQueries === "function"
         ? window.Native.snapshotWithAllQueries("", libraryQuery, requestedCatalogFilter, journalQuery)
         : nativeSearchAvailable() ? window.Native.snapshotWithQueries("", libraryQuery, requestedCatalogFilter) : window.Native.snapshot());
+      lastNativeRevision = revision;
+      lastNativeDay = day;
     } catch (_) {
       /* A subsequent native snapshot can recover. */
     }
@@ -2145,7 +2224,7 @@
     automatic = automatic === true;
     clearTimeout(autoSaveTimer);
     if (automatic && pendingSave) return;
-    if (dateMode === "range" && !calendarDraftValid("settings")) { if (!automatic) navigate("settings"); return; }
+    if (dateMode !== "new" && !calendarDraftValid("settings")) { if (!automatic) navigate("settings"); return; }
     if (!automatic && $("excluded-word-input").value.trim() && !addExcludedWord()) { navigate("settings"); $("excluded-word-input").focus(); return; }
     const settings = Object.assign({}, state.settings);
     delete settings.repairWarning;
@@ -2161,9 +2240,9 @@
           value > Number(input.max) ||
           (!/monthlyLimitMb/i.test(input.id) && !Number.isInteger(value)) || (input.value === "")
         ) {
-          // An unfinished value in the inactive mode must not block a valid
-          // explicit range. Keep its saved value for the next mode switch.
-          if ((input.id === "lookbackDays" && dateMode !== "recent") ||
+          // A date chosen in the calendar is authoritative when the day
+          // count was derived from it or is outside the day field's range.
+          if ((input.id === "lookbackDays" && (dateMode === "new" || !lookbackEdited)) ||
               (input.id === "dailyLimitMb" && !["daily","both"].includes($("quotaMode").value)) ||
               (["monthlyLimitMb", "quotaResetDay"].includes(input.id) && !["monthly","both"].includes($("quotaMode").value)) ||
               (["generalMonthlyLimitMb","generalQuotaResetDay"].includes(input.id) && $("generalQuotaMode").value !== "monthly")) {
@@ -2173,9 +2252,12 @@
           invalid = input;
         }
         settings[input.dataset.setting] = /monthlyLimitMb/i.test(input.id) ? Math.round(value * 1024) : value;
-      } else settings[input.dataset.setting] = input.value.trim();
+      } else settings[input.dataset.setting] = input.id === "scanIntervalMinutes" ? Number(input.value) : input.value.trim();
     });
     settings.dateMode = dateMode;
+    // The count on screen reflects today's distance from the chosen start.
+    // The persisted count is only used for old settings still in recent mode.
+    settings.lookbackDays = state.settings.lookbackDays;
     if (settings.continuousUpdates) settings.includeUndated = false;
     settings.updateDays = updateDaysDraft;
     settings.duplicateMode = "smart";
@@ -2249,21 +2331,22 @@
     });
   }
   function showSettingsPage(page) {
-    const aliases = {dates: "schedule", filter: "quotas", duplicates: "quotas"};
+    const aliases = {dates: "schedule", duplicates: "filter"};
     settingsPage = aliases[page] || page || "";
-    const titles = {schedule: uiText("settings_schedule_title"), quotas: uiText("settings_quotas_title"), storage: uiText("settings_storage_title"), appearance: uiText("settings_appearance_title")};
+    const titles = {schedule: uiText("settings_schedule_title"), quotas: uiText("traffic_settings_title"), filter: uiText("filters_settings_title"), storage: uiText("settings_storage_title"), appearance: uiText("settings_appearance_title")};
     $("settings-title").textContent = titles[settingsPage] || uiText("settings_title");
     document.body.classList.toggle("settings-detail", !!settingsPage);
     $("settings-menu").hidden = !!settingsPage;
     $("settings-back").hidden = !settingsPage;
     document.querySelectorAll("[data-settings-page]").forEach(s => { s.hidden = s.dataset.settingsPage !== settingsPage; });
+    if (settingsPage === "quotas") renderTraffic();
     closeSelectMenu(false);
     resetScreenScroll("settings");
   }
   function navigate(tab) {
     closeSelectMenu(false);
     if (!["home", "search", "library", "journal", "sources", "settings"].includes(tab)) tab = "home";
-    if (tab === "settings" && activeTab !== tab) showSettingsPage("");
+    if (tab === "settings") showSettingsPage("");
     activeTab = tab;
     document.body.classList.toggle("settings-active", tab === "settings");
     document.body.classList.toggle("non-home", tab !== "home");
@@ -2296,19 +2379,44 @@
     document.querySelector(".app-shell").scrollTop = 0;
     $("screen-" + tab).scrollTop = 0;
   }
+  let fallbackDialogFocus;
+  function showAppDialog(dialog) {
+    if (dialog.open) return;
+    if (typeof dialog.showModal === "function") {
+      dialog.showModal();
+      return;
+    }
+    fallbackDialogFocus = document.activeElement;
+    dialog.open = true;
+    dialog.setAttribute("open", "");
+    dialog.classList.add("fallback-dialog");
+    $("dialog-scrim").hidden = false;
+    document.querySelector(".app-shell").setAttribute("aria-hidden", "true");
+    dialog.querySelector("button").focus();
+  }
+  function closeAppDialog(dialog) {
+    if (typeof dialog.close === "function") {
+      dialog.close();
+      return;
+    }
+    dialog.open = false;
+    dialog.removeAttribute("open");
+    dialog.classList.remove("fallback-dialog");
+    $("dialog-scrim").hidden = true;
+    document.querySelector(".app-shell").removeAttribute("aria-hidden");
+    if (fallbackDialogFocus && document.documentElement.contains(fallbackDialogFocus)) fallbackDialogFocus.focus();
+  }
   function confirm(title, detail, label, callback) {
     $("dialog-title").textContent = title;
     $("dialog-message").textContent = detail;
     $("dialog-confirm").textContent = label;
     confirmCallback = callback;
-    if (typeof $("confirm-dialog").showModal === "function")
-      $("confirm-dialog").showModal();
-    else {
-      if (window.confirm(title + "\n" + detail)) callback();
-    }
+    showAppDialog($("confirm-dialog"));
   }
   function action(actionName, payload) {
-    if (actionName === "sync") {
+    if (actionName === "toggleAutomatic") {
+      toggleAutomatic(!state.settings.autoEnabled);
+    } else if (actionName === "sync") {
       if (pendingSave) { message(uiText("dialog_action"), false); return; }
       if (dirty) {
         confirm(
@@ -2356,6 +2464,18 @@
       );
     else command(actionName, payload);
   }
+  function toggleAutomatic(enabled) {
+    if (enabled && !state.settings.treeUri) {
+      $("autoEnabled").checked = false;
+      command("pickFolder");
+      message(uiText("dialog_action_5"), false);
+      return;
+    }
+    $("autoEnabled").checked = !!state.settings.autoEnabled;
+    command("toggleAutomatic", {enabled});
+  }
+  $("autoEnabled").addEventListener("change", () => toggleAutomatic($("autoEnabled").checked));
+  $("lookbackDays").addEventListener("input", useLookbackDays);
   document.addEventListener("click", (event) => {
     if (reviewToken && !$("duplicate-review-dialog").contains(event.target)) {
       event.preventDefault(); $("duplicate-review-dialog").focus(); return;
@@ -2367,9 +2487,7 @@
         .map(field => field.textContent.trim()).filter(Boolean);
       $("journal-detail-title").textContent = details.textContent;
       $("journal-detail-text").textContent = lines.join("\n");
-      const dialog = $("journal-detail-dialog");
-      if (typeof dialog.showModal === "function") dialog.showModal();
-      else window.alert([details.textContent].concat(lines).join("\n"));
+      showAppDialog($("journal-detail-dialog"));
       return;
     }
     const settingPage = event.target.closest("[data-settings-open]");
@@ -2426,11 +2544,28 @@
       if (dateButton.dataset.dateMode === "range" && !updateRangeSeeded) {
         const range = currentCalendarDefaults();
         if (range) { $("dateFrom").value = range.hebrewMonthStart; $("dateTo").value = range.today; }
+        else {
+          const today = new Date();
+          $("dateFrom").value = localDateValue(new Date(today.getFullYear(), today.getMonth(), 1));
+          $("dateTo").value = localDateValue(today);
+        }
         updateRangeSeeded = true;
       }
-      dateMode = dateButton.dataset.dateMode;
+      if (dateButton.dataset.dateMode === "new") dateMode = "new";
+      else if (dateMode === "new") { dateMode = "range"; useCalendarStart(); }
       updateDateMode();
       markDirty(true);
+      return;
+    }
+    const trafficButton = event.target.closest("[data-traffic-period]");
+    if (trafficButton) {
+      trafficPeriod = trafficButton.dataset.trafficPeriod === "today" ? "today" : "cycle";
+      document.querySelectorAll("[data-traffic-period]").forEach(button => {
+        const selected = button.dataset.trafficPeriod === trafficPeriod;
+        button.classList.toggle("selected", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+      renderTraffic();
       return;
     }
     const calendarButton = event.target.closest("[data-range-calendar]");
@@ -2525,6 +2660,7 @@
   Object.keys(calendarEndpoints).forEach(scope => calendarEndpoints[scope].forEach(id => {
     $(id).addEventListener("input", () => {
       if (scope === "search") { dateSearchSeeded = true; dateSearchEdited = true; }
+      else useCalendarStart();
       drawCalendarEndpoint(id, true); renderCalendarRange(scope);
     });
   }));
@@ -2542,11 +2678,11 @@
       $("toast").hidden = true;
     });
   $("dialog-cancel").addEventListener("click", () => {
-    $("confirm-dialog").close();
+    closeAppDialog($("confirm-dialog"));
     confirmCallback = null;
   });
   $("dialog-confirm").addEventListener("click", () => {
-    $("confirm-dialog").close();
+    closeAppDialog($("confirm-dialog"));
     const cb = confirmCallback;
     confirmCallback = null;
     if (cb) cb();
@@ -2560,9 +2696,11 @@
         event.clientY < r.top ||
         event.clientY > r.bottom
       )
-        $("confirm-dialog").close();
+        closeAppDialog($("confirm-dialog"));
     }
   });
+  $("journal-detail-close").addEventListener("click", () => closeAppDialog($("journal-detail-dialog")));
+  $("dialog-scrim").addEventListener("click", () => window.goBack());
   document.querySelector(".brand").addEventListener("click", (event) => {
     event.preventDefault();
     navigate("home");
@@ -2574,9 +2712,10 @@
   window.goBack = function () {
     if (reviewToken) { stopDuplicateReview(); return true; }
     if (closeSelectMenu(true)) return true;
-    if ($("journal-detail-dialog").open) { $("journal-detail-dialog").close(); return true; }
+    if ($("journal-detail-dialog").open) { closeAppDialog($("journal-detail-dialog")); return true; }
     if ($("confirm-dialog").open) {
-      $("confirm-dialog").close();
+      closeAppDialog($("confirm-dialog"));
+      confirmCallback = null;
       return true;
     }
     if (activeTab === "settings" && settingsPage) { showSettingsPage(""); return true; }
@@ -2599,6 +2738,7 @@
   function pointerInput() { document.documentElement.setAttribute("data-input-mode", "pointer"); }
   ["pointerdown", "mousedown", "touchstart"].forEach(name => document.addEventListener(name, pointerInput, true));
   document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !$("dialog-scrim").hidden && window.goBack()) event.preventDefault();
     if (["Tab", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "Enter", " ", "Escape"].indexOf(event.key) !== -1)
       document.documentElement.setAttribute("data-input-mode", "keyboard");
   }, true);
@@ -2606,6 +2746,6 @@
   receive(state);
   poll();
   setInterval(() => {
-    if (!searchTimer) poll();
+    if (!searchTimer) poll(true);
   }, 2000);
 })();

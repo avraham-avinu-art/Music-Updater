@@ -35,6 +35,9 @@
         <item name="android:timePickerDialogTheme">@style/AppPickerDialogThemeDim</item>
     </style>
     <style name="AppDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_surface</item>
+        <item name="android:backgroundDimAmount">0.56</item>
+        <item name="android:layoutDirection">rtl</item>
         <item name="android:colorBackground">#0B1017</item>
         <item name="android:colorBackgroundFloating">#151C26</item>
         <item name="android:textColorPrimary">#F4F5FA</item>
@@ -71,6 +74,9 @@
         <item name="android:timePickerDialogTheme">@style/AppPickerDialogThemeLight</item>
     </style>
     <style name="AppDialogThemeLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_surface</item>
+        <item name="android:backgroundDimAmount">0.42</item>
+        <item name="android:layoutDirection">rtl</item>
         <item name="android:colorBackground">#F5F6FA</item>
         <item name="android:colorBackgroundFloating">#FFFFFF</item>
         <item name="android:textColorPrimary">#1B2434</item>
@@ -80,7 +86,7 @@
         <item name="android:colorControlActivated">#6844B3</item>
     </style>
 
-    <!-- Scope RTL to opened date/time controls; ordinary message dialogs keep their layout. -->
+    <!-- Date and time controls use the same app dialog surface and theme. -->
     <style name="AppPickerDialogTheme" parent="AppDialogTheme">
         <item name="android:layoutDirection">rtl</item>
         <item name="android:datePickerStyle">@style/AppDatePicker</item>

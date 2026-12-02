@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/launcher_background" />
-    <!-- The artwork fills the visible 72-unit viewport of the 108-unit adaptive layer. -->
+    <!-- Extend the artwork slightly past the adaptive viewport to fill each launcher mask. -->
     <foreground android:drawable="@drawable/launcher_foreground" />
 </adaptive-icon>

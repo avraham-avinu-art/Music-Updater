@@ -70,7 +70,7 @@ public final class DuplicateDetector {
     public Match metadataMatch(Song song, AudioMetadata.Value metadata) throws InterruptedException {
         check(); // Both conservative metadata and audio comparison are always active.
         AudioMetadata.Value details = metadata.fallback(song);
-        MusicIdentity.Profile incoming = MusicIdentity.profile(details.title, details.artist, details.album, song.title);
+        MusicIdentity.Profile incoming = MusicIdentity.profile(details.title, details.artist, details.album, song.identityFilename());
         if (!canMatchMetadata(incoming)) return NONE;
         for (Candidate candidate : artistCandidates(incoming)) {
             check();

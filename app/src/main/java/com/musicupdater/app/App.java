@@ -21,6 +21,7 @@ public final class App extends Application {
             channel.setDescription(getString(R.string.sync_channel_description)); manager.createNotificationChannel(channel);
         }
         Store store = Store.get(this); store.recoverInterrupted();
+        store.finishNetworkTransfer("", NetworkUsage.INTERRUPTED);
         // Old refresh summaries counted the entire fetched catalog. Recalculate the screen on upgrade.
         boolean catalogPolicyChanged = !"2".equals(store.readState("catalogPolicyVersion", ""));
         store.state("catalogPolicyVersion", "2");

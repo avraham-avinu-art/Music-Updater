@@ -10,6 +10,7 @@ import java.util.Arrays;
 
 public final class AppSettings {
     public boolean autoEnabled = false, wifiOnly = false, chargingOnly = false;
+    public boolean autoEverEnabled;
     public boolean sourceNigun = true, sourceNews = true, sourceBot = true, sourceShmil = true;
     public boolean driveEnabled = false, driveRecursive = false, includeUndated = false;
     public boolean driveAlbums = true;
@@ -26,7 +27,7 @@ public final class AppSettings {
     public int dailyLimitMb = 500, monthlyLimitMb = 5120, lookbackDays = 30, quotaResetDay = 1;
     public String generalQuotaMode = "monthly", duplicatePriority = "hebrew";
     public int generalDailyLimitMb = 500, generalMonthlyLimitMb = 5120, generalQuotaResetDay = 1;
-    public int maxFileMb = 0, deferFileMb = 0, updateDays = 127;
+    public int maxFileMb = 0, deferFileMb = 0, updateDays = 127, scanIntervalMinutes = 60;
     public boolean preferSmaller = false;
     // Stored automatic-update policies are continuous. A bounded policy is
     // still used by the independent manual date search and legacy fixtures.
@@ -39,6 +40,7 @@ public final class AppSettings {
         return (updateDays & (1 << (now.getDayOfWeek().getValue() % 7))) != 0
                 && CoreRules.inWindow(now.toLocalTime(), windowStart, windowEnd);
     }
+    long scanIntervalMillis() { return java.util.concurrent.TimeUnit.MINUTES.toMillis(scanIntervalMinutes); }
     public long maxFileBytes() { return maxFileMb == 0 ? Long.MAX_VALUE : maxFileMb * 1048576L; }
     public long deferFileBytes() { return deferFileMb == 0 ? Long.MAX_VALUE : deferFileMb * 1048576L; }
     public boolean sizeBlocked(Song song) { return Math.max(song.size, song.sizeLowerBound) > maxFileBytes(); }
@@ -253,6 +255,7 @@ public final class AppSettings {
 
     public void apply(JSONObject j) {
         autoEnabled = j.optBoolean("autoEnabled", autoEnabled);
+        autoEverEnabled = autoEnabled || j.optBoolean("autoEverEnabled", autoEverEnabled);
         wifiOnly = j.optBoolean("wifiOnly", wifiOnly); chargingOnly = j.optBoolean("chargingOnly", chargingOnly);
         sourceNigun = j.optBoolean("sourceNigun", sourceNigun); sourceNews = j.optBoolean("sourceNews", sourceNews);
         sourceBot = j.optBoolean("sourceBot", sourceBot); sourceShmil = j.optBoolean("sourceShmil", sourceShmil);
@@ -277,6 +280,7 @@ public final class AppSettings {
         generalQuotaResetDay = j.optInt("generalQuotaResetDay", generalQuotaResetDay);
         maxFileMb = j.optInt("maxFileMb", maxFileMb); deferFileMb = j.optInt("deferFileMb", deferFileMb);
         updateDays = j.optInt("updateDays", updateDays);
+        scanIntervalMinutes = j.optInt("scanIntervalMinutes", scanIntervalMinutes);
         preferSmaller = j.optBoolean("preferSmaller", preferSmaller);
         duplicatePriority = j.optString("duplicatePriority", duplicatePriority);
         continuousUpdates = j.optBoolean("continuousUpdates", continuousUpdates);
@@ -315,6 +319,8 @@ public final class AppSettings {
         if (maxFileMb < 0 || maxFileMb > 1024 || deferFileMb < 0 || deferFileMb > 1024)
             throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_2);
         if (updateDays < 0 || updateDays > 127) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_3);
+        if (scanIntervalMinutes != 30 && scanIntervalMinutes != 60 && scanIntervalMinutes != 120 && scanIntervalMinutes != 240)
+            throw new UserMessage.Input(AppText.schedule_interval_invalid);
         if (!Arrays.asList("hebrew", "size").contains(duplicatePriority)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_4);
         if (quotaResetDay < 1 || quotaResetDay > 31) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_5);
         if (monthlyLimitMb < 1 || monthlyLimitMb > 1024000) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_6);
@@ -352,6 +358,7 @@ public final class AppSettings {
         JSONObject j = new JSONObject();
         try {
             j.put("autoEnabled", autoEnabled).put("wifiOnly", wifiOnly).put("chargingOnly", chargingOnly)
+                    .put("autoEverEnabled", autoEverEnabled)
                     .put("sourceNigun", sourceNigun).put("sourceNews", sourceNews).put("sourceBot", sourceBot).put("sourceShmil", sourceShmil)
                     .put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
                     .put("driveAlbums", driveAlbums)
@@ -364,6 +371,7 @@ public final class AppSettings {
                     .put("generalQuotaMode", generalQuotaMode).put("generalDailyLimitMb", generalDailyLimitMb)
                     .put("generalMonthlyLimitMb", generalMonthlyLimitMb).put("generalQuotaResetDay", generalQuotaResetDay)
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
+                    .put("scanIntervalMinutes", scanIntervalMinutes)
                     .put("preferSmaller", preferSmaller).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
                     .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)

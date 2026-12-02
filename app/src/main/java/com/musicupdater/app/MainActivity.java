@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -59,6 +60,7 @@ public final class MainActivity extends Activity {
         s.setTextZoom(Math.round(getResources().getConfiguration().fontScale * 100));
         s.setBuiltInZoomControls(false); s.setSafeBrowsingEnabled(true);
         web.setVerticalScrollBarEnabled(false); web.addJavascriptInterface(new Bridge(), "Native");
+        web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true);
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl(); String path = uri.getPath();
@@ -79,6 +81,15 @@ public final class MainActivity extends Activity {
                 return !("https".equals(uri.getScheme()) && "music-updater.local".equals(uri.getHost()) && "/index.html".equals(uri.getPath()));
             }
             @Override public void onPageFinished(WebView view, String url) { publish(); }
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (content != null) content.removeView(view);
+                view.destroy();
+                if (web == view) {
+                    web = null;
+                    if (!destroyed && !isFinishing()) recreate();
+                }
+                return true;
+            }
         });
         // WebView padding does not reliably inset its HTML viewport. Let a native
         // parent own the safe area, so fixed web navigation and the wordmark stay
@@ -114,7 +125,7 @@ public final class MainActivity extends Activity {
         int flags = decor.getSystemUiVisibility();
         decor.setSystemUiVisibility(light ? flags | lightBars : flags & ~lightBars);
     }
-    @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); publish(); } }
+    @Override protected void onResume() { super.onResume(); if (web != null) { web.resumeTimers(); web.onResume(); publish(); } }
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         if (localPicker != null) localPicker.close();
@@ -125,6 +136,11 @@ public final class MainActivity extends Activity {
         if (content != null) content.requestApplyInsets();
     }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+    @Override protected void onStop() {
+        if (web != null) web.pauseTimers();
+        commands.execute(() -> Store.get(this).releaseUiPages());
+        super.onStop();
+    }
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putInt("pendingBrowse", pendingBrowse); super.onSaveInstanceState(state);
     }
@@ -145,6 +161,7 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("Boolean(window.onNativeBack && window.onNativeBack())", result -> { if (!"true".equals(result)) MainActivity.super.onBackPressed(); });
     }
     private final class Bridge {
+        @JavascriptInterface public long uiRevision() { return Store.uiRevision(); }
         @JavascriptInterface public String snapshot() { return buildSnapshot().toString(); }
         @JavascriptInterface public String calendarDate(String iso) { return NativeCalendar.calendarDate(iso).toString(); }
         @JavascriptInterface public String resolveHebrewDate(int year, int month, int day) {
@@ -208,6 +225,7 @@ public final class MainActivity extends Activity {
                             .put("sharedFoldersAvailable", !SharedMusicDirectory.sharedRoots(this).isEmpty()))
                     .put("stats", new JSONObject().put("todayBytes", store.downloadTodayBytes()).put("dailyLimitBytes", settings.limitBytes())
                             .put("generalTodayBytes", store.todayBytes()).put("generalMonthBytes", store.generalMonthBytes(settings))
+                            .put("networkUsage", store.networkUsage(settings))
                             .put("monthBytes", store.downloadMonthBytes(settings)).put("monthlyLimitBytes", settings.monthlyLimitBytes())
                             .put("downloadedCount", store.visibleLibrarySavedCount()).put("downloadedThisMonth", store.downloadedThisMonth(System.currentTimeMillis(), java.time.ZoneId.systemDefault())).put("duplicateCount", store.count("duplicate")))
                     .put("songs", catalog.rows).put("history", history.rows)
@@ -247,9 +265,23 @@ public final class MainActivity extends Activity {
     private void execute(String action, JSONObject payload) throws Exception {
         Store store = Store.get(this);
         switch (action) {
+            case "toggleAutomatic": {
+                boolean enabled = payload.getBoolean("enabled");
+                synchronized (App.SETTINGS_LOCK) {
+                    AppSettings settings = AppSettings.load(this);
+                    settings.autoEnabled = enabled;
+                    settings.autoEverEnabled |= enabled;
+                    settings.validate();
+                    settings.save(this);
+                }
+                Scheduler.configure(this);
+                publish();
+                break;
+            }
             case "saveSettings": {
                 // Destinations are accepted only by the native folder selection flows, never by text fields.
                 payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince"); payload.remove("continuousUpdates"); payload.remove("dateTo");
+                payload.remove("autoEnabled"); payload.remove("autoEverEnabled");
                 AppSettings settings;
                 boolean updateChanged, interrupted;
                 synchronized (App.SETTINGS_LOCK) {

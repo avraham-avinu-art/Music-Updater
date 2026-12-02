@@ -54,8 +54,8 @@ public final class DownloadEngine {
             lastEnvironmentCheck = now;
         }
     }
-    public File download(Song song, Progress progress) throws Exception { return download(song, progress, true); }
-    public File download(Song song, Progress progress, boolean enforceSize) throws Exception {
+    public File download(Song song, Progress progress) throws Exception { return download(song, progress, true, ""); }
+    File download(Song song, Progress progress, boolean enforceSize, String transfer) throws Exception {
         check(true);
         if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.size, song.sizeLowerBound), song.size > 0); File dir = new File(ctx.getCacheDir(), "staging");
         if (!dir.exists() && !dir.mkdirs()) throw new UserMessage.Io(AppText.download_engine_check_2);
@@ -87,7 +87,11 @@ public final class DownloadEngine {
             check(true); // Headers may have taken time: recheck before the first body byte.
             NetClient.Budget transferBudget = new NetClient.Budget() {
                 private Store.Reservation reservation;
-                @Override public int reserve(int requested) { reservation = store.reserveDownload(requested, settings); return reservation.amount; }
+                @Override public int reserve(int requested) {
+                    reservation = transfer.isEmpty() ? store.reserveDownload(requested, settings)
+                            : store.reserve(requested, settings, NetworkUsage.TRANSFER, transfer);
+                    return reservation.amount;
+                }
                 @Override public void refund(int unused) { store.refund(reservation, unused); }
             };
             try (InputStream in = NetClient.responseBody(connection);

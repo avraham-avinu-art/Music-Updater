@@ -175,7 +175,8 @@ public final class DownloadHistoryInstrumentedTest {
                             new AudioMetadata.Value("Replacement title", "Replacement artist", "", 16000).toJson().toString(), originalUri});
             preview.execSQL("DROP TABLE download_history");
 
-            store = fixture.open(); assertEquals(4, store.getReadableDatabase().getVersion());
+            int schemaVersion = preview.getVersion();
+            store = fixture.open(); assertEquals(schemaVersion, store.getReadableDatabase().getVersion());
             assertEquals("Only the two proven successful app saves are backfilled", 2, store.downloadedAudioHistory().size());
             String oldRef = store.historicalUri(old), verifiedRef = store.historicalUri(verified);
             DownloadHistory migrated = store.historyRecord(oldRef); assertTrue(migrated.legacy);

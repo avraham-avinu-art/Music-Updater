@@ -146,7 +146,7 @@
         >
         <span class="connection-pill"
           ><span class="status-dot"></span
-          ><span id="top-status">{{text:ready}}</span></span
+          ><span id="top-status">{{text:home_standby}}</span></span
         >
       </header>
       <aside id="settings-repair-notice" class="note-panel settings-repair-notice" role="status" hidden="">
@@ -214,6 +214,10 @@
                 >
                   <svg><use href="#i-down"></use></svg><span>{{text:home_update_now}}</span
                   ><svg class="button-chevron"><use href="#i-arrow"></use></svg>
+                </button>
+                <button type="button" id="home-auto-toggle" class="hero-auto-control" data-action="toggleAutomatic">
+                  <svg aria-hidden="true"><use href="#i-clock"></use></svg>
+                  <span>{{text:auto_enable}}</span>
                 </button>
                 <p class="hero-footnote" id="last-sync-text">
                   <svg><use href="#i-clock"></use></svg>{{text:home_never_updated}}
@@ -673,107 +677,57 @@
             <button id="settings-back" type="button" class="icon-button settings-back-button" hidden aria-label="{{text:settings_back_aria_label}}"><svg aria-hidden="true"><use href="#i-arrow"></use></svg></button>
             <h1 id="settings-title">{{text:settings_title}}</h1>
           </div>
-          <div id="settings-menu" class="settings-menu"><button type="button" class="settings-menu-item" data-settings-open="schedule"><span class="setting-symbol"><svg><use href="#i-refresh"></use></svg></span><span><strong>{{text:settings_schedule_title}}</strong><small>{{text:settings_schedule}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="quotas"><span class="setting-symbol"><svg><use href="#i-down"></use></svg></span><span><strong>{{text:settings_quotas_title}}</strong><small>{{text:settings_quotas}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="storage"><span class="setting-symbol"><svg><use href="#i-folder"></use></svg></span><span><strong>{{text:settings_storage_title}}</strong><small>{{text:settings_storage}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="appearance"><span class="setting-symbol"><svg><use href="#i-settings"></use></svg></span><span><strong>{{text:settings_appearance_title}}</strong><small>{{text:settings_appearance}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button></div>
+          <div id="settings-menu" class="settings-menu"><button type="button" class="settings-menu-item" data-settings-open="schedule"><span class="setting-symbol"><svg><use href="#i-refresh"></use></svg></span><span><strong>{{text:settings_schedule_title}}</strong><small>{{text:settings_schedule}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="quotas"><span class="setting-symbol"><svg><use href="#i-down"></use></svg></span><span><strong>{{text:traffic_settings_title}}</strong><small>{{text:traffic_settings_menu}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="filter"><span class="setting-symbol"><svg><use href="#i-shield"></use></svg></span><span><strong>{{text:filters_settings_title}}</strong><small>{{text:filters_settings_menu}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="storage"><span class="setting-symbol"><svg><use href="#i-folder"></use></svg></span><span><strong>{{text:settings_storage_title}}</strong><small>{{text:settings_storage}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button><button type="button" class="settings-menu-item" data-settings-open="appearance"><span class="setting-symbol"><svg><use href="#i-settings"></use></svg></span><span><strong>{{text:settings_appearance_title}}</strong><small>{{text:settings_appearance}}</small></span><svg class="end-icon"><use href="#i-arrow"></use></svg></button></div>
 <section data-settings-page="schedule" class="settings-subpage" hidden>
-              <div class="settings-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-clock"></use></svg></span><div><h2>{{text:schedule_h2}}</h2></div></div>
-                <label class="setting-row"
-                  ><span class="setting-symbol lavender"
-                    ><svg><use href="#i-refresh"></use></svg></span
-                  ><span class="setting-text"
-                    ><strong>{{text:schedule_strong}}</strong
-                    ><small>{{text:schedule_small}}</small></span
-                  ><span class="switch"
-                    ><input
-                      type="checkbox"
-                      id="autoEnabled"
-                      data-setting="autoEnabled" /><span></span></span
-                ></label>
-                <div class="setting-divider"></div>
-                <div class="field">
-                  <label>{{text:settings_weekdays}}</label><div class="weekday-picker" role="group" aria-label="{{text:settings_weekdays}}"><button type="button" data-update-day="0" aria-pressed="true">{{text:schedule_button}}</button><button type="button" data-update-day="1" aria-pressed="true">{{text:schedule_button_2}}</button><button type="button" data-update-day="2" aria-pressed="true">{{text:schedule_button_3}}</button><button type="button" data-update-day="3" aria-pressed="true">{{text:schedule_button_4}}</button><button type="button" data-update-day="4" aria-pressed="true">{{text:schedule_button_5}}</button><button type="button" data-update-day="5" aria-pressed="true">{{text:schedule_button_6}}</button><button type="button" data-update-day="6" aria-pressed="true">{{text:schedule_button_7}}</button></div><p class="field-help">{{text:schedule_p}}</p><label>{{text:schedule_label}}</label>
-                  <div class="time-range">
-                    <div>
-                      <label for="windowStart">{{text:schedule_window_start}}</label
-                      ><input
-                        type="time"
-                        id="windowStart"
-                        data-setting="windowStart"
-                        value="01:00"
-                      />
-                    </div>
-                    <span class="range-dash">—</span>
-                    <div>
-                      <label for="windowEnd">{{text:schedule_window_end}}</label
-                      ><input
-                        type="time"
-                        id="windowEnd"
-                        data-setting="windowEnd"
-                        value="07:00"
-                      />
-                    </div>
+              <section class="settings-card automatic-card" aria-labelledby="automatic-title">
+                <div class="setting-card-heading unified-card-heading">
+                  <span class="setting-symbol" aria-hidden="true"><svg><use href="#i-clock"></use></svg></span>
+                  <h2 id="automatic-title">{{text:schedule_strong}}</h2>
+                </div>
+                <label class="setting-row automatic-control">
+                  <span class="setting-text"><strong>{{text:auto_toggle_label}}</strong><small id="automatic-state">{{text:auto_disabled}}</small></span>
+                  <span class="switch"><input type="checkbox" id="autoEnabled" /><span></span></span>
+                </label>
+                <fieldset class="automatic-timing">
+                  <legend>{{text:auto_when}}</legend>
+                  <div class="weekday-picker" role="group" aria-label="{{text:settings_weekdays}}">
+                    <button type="button" data-update-day="0" aria-pressed="true">{{text:schedule_button}}</button>
+                    <button type="button" data-update-day="1" aria-pressed="true">{{text:schedule_button_2}}</button>
+                    <button type="button" data-update-day="2" aria-pressed="true">{{text:schedule_button_3}}</button>
+                    <button type="button" data-update-day="3" aria-pressed="true">{{text:schedule_button_4}}</button>
+                    <button type="button" data-update-day="4" aria-pressed="true">{{text:schedule_button_5}}</button>
+                    <button type="button" data-update-day="5" aria-pressed="true">{{text:schedule_button_6}}</button>
+                    <button type="button" data-update-day="6" aria-pressed="true">{{text:schedule_button_7}}</button>
                   </div>
-                  <p class="field-help">
-                    {{text:schedule_p_2}}
-                  </p>
-                </div>
-                <div class="setting-divider"></div>
-                <label class="setting-row"
-                  ><span class="setting-symbol"
-                    ><svg><use href="#i-wifi"></use></svg></span
-                  ><span class="setting-text"
-                    ><strong>{{text:schedule_strong_2}}</strong
-                    ><small>{{text:schedule_small_2}}</small></span
-                  ><span class="switch"
-                    ><input
-                      type="checkbox"
-                      id="wifiOnly"
-                      data-setting="wifiOnly" /><span></span></span
-                ></label>
-                <div class="setting-divider"></div>
-                <label class="setting-row"
-                  ><span class="setting-symbol"
-                    ><svg><use href="#i-battery"></use></svg></span
-                  ><span class="setting-text"
-                    ><strong>{{text:schedule_strong_3}}</strong
-                    ><small>{{text:schedule_small_3}}</small></span
-                  ><span class="switch"
-                    ><input
-                      type="checkbox"
-                      id="chargingOnly"
-                      data-setting="chargingOnly" /><span></span></span
-                ></label>
-              </div>
-              <aside
-                class="settings-card background-updates-card"
-                id="background-updates-card"
-                aria-labelledby="background-updates-title"
-                hidden=""
-              >
-                <div class="setting-card-heading">
-                  <span class="setting-symbol teal" aria-hidden="true"
-                    ><svg><use href="#i-battery"></use></svg></span
-                  >
-                  <div><h2 id="background-updates-title">{{text:schedule_background_updates_title}}</h2></div>
-                </div>
-                <p class="field-help">
-                  {{text:schedule_background_updates_card}}
-                </p>
-                <button
-                  type="button"
-                  class="secondary-button wide"
-                  id="open-battery-settings"
-                  data-action="openBatterySettings"
-                >
-                  <span>{{text:schedule_open_battery_settings}}</span>
-                  <svg class="button-chevron" aria-hidden="true"><use href="#i-arrow"></use></svg>
-                </button>
-                <details class="advanced-details background-updates-details">
-                  <summary>{{text:schedule_background_updates_card_2}}<svg aria-hidden="true"><use href="#i-arrow"></use></svg></summary>
-                  <p class="field-help">
-                    {{text:schedule_background_updates_card_3}}<span class="brand-inline" dir="rtl"><span class="brand-hebrew">{{text:brand_hebrew}}</span><bdi class="brand-latin" dir="ltr">{{text:brand_latin}}</bdi></span>{{text:schedule_background_updates_card_4}}
-                  </p>
+                  <div class="time-range">
+                    <label><span>{{text:schedule_window_start}}</span><input type="time" id="windowStart" data-setting="windowStart" value="01:00" /></label>
+                    <label><span>{{text:schedule_window_end}}</span><input type="time" id="windowEnd" data-setting="windowEnd" value="07:00" /></label>
+                  </div>
+                  <div class="field">
+                    <label for="scanIntervalMinutes" id="scanIntervalMinutes-label">{{text:auto_interval}}</label>
+                    <div id="scanIntervalMinutes-control" class="select-wrap"><select id="scanIntervalMinutes" data-setting="scanIntervalMinutes">
+                      <option value="30">{{text:auto_interval_30}}</option><option value="60" selected>{{text:auto_interval_60}}</option>
+                      <option value="120">{{text:auto_interval_120}}</option><option value="240">{{text:auto_interval_240}}</option>
+                    </select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div>
+                  </div>
+                </fieldset>
+                <fieldset class="automatic-conditions">
+                  <legend>{{text:auto_conditions}}</legend>
+                  <label class="setting-row">
+                    <span class="setting-text"><strong>{{text:schedule_strong_2}}</strong></span>
+                    <span class="switch"><input type="checkbox" id="wifiOnly" data-setting="wifiOnly" /><span></span></span>
+                  </label>
+                  <label class="setting-row">
+                    <span class="setting-text"><strong>{{text:schedule_strong_3}}</strong></span>
+                    <span class="switch"><input type="checkbox" id="chargingOnly" data-setting="chargingOnly" /><span></span></span>
+                  </label>
+                </fieldset>
+                <details id="background-updates-card" class="advanced-details automatic-system">
+                  <summary>{{text:auto_system_settings}}<svg aria-hidden="true"><use href="#i-arrow"></use></svg></summary>
+                  <p class="field-help">{{text:auto_system_help}}</p>
+                  <button type="button" class="secondary-button" id="open-battery-settings" data-action="openBatterySettings">{{text:schedule_open_battery_settings}}</button>
                 </details>
-              </aside>
+              </section>
               <div class="settings-card">
                 <div class="setting-card-heading">
                   <span class="setting-symbol lavender"
@@ -786,11 +740,11 @@
                 </div>
                 <div class="date-mode-options" id="date-mode" role="group" aria-label="{{text:schedule_date_mode_aria_label}}">
                   <button type="button" data-date-mode="new" aria-pressed="true" class="selected">{{text:schedule_new}}</button>
-                  <button type="button" data-date-mode="recent" aria-pressed="false">{{text:schedule_recent}}</button>
-                  <button type="button" data-date-mode="range" aria-pressed="false">{{text:schedule_range}}</button>
+                  <button type="button" data-date-mode="range" aria-pressed="false">{{text:range_include_earlier}}</button>
                 </div>
                 <p class="field-help" id="new-updates-help">{{text:schedule_new_updates_help}}</p><div id="lookback-field" class="field" hidden="">
-                  <label for="lookbackDays">{{text:schedule_lookback_days}}</label>
+                  <label for="lookbackDays">{{text:range_days_label}}</label>
+                  <p class="field-help">{{text:range_days_help}}</p>
                   <div class="unit-input">
                     <input
                       type="number"
@@ -868,6 +822,31 @@
 </div>
               </section>
 <section data-settings-page="quotas" class="settings-subpage" hidden>
+              <section class="settings-card traffic-dashboard" aria-labelledby="traffic-dashboard-title">
+                <div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-wifi"></use></svg></span><h2 id="traffic-dashboard-title">{{text:traffic_dashboard_title}}</h2></div>
+                <div class="segmented" role="group" aria-label="{{text:traffic_period_label}}">
+                  <button type="button" data-traffic-period="today" aria-pressed="false">{{text:today}}</button>
+                  <button type="button" data-traffic-period="cycle" class="selected" aria-pressed="true">{{text:traffic_cycle}}</button>
+                </div>
+                <p id="traffic-cycle-dates" class="field-help"></p>
+                <div class="traffic-total"><span>{{text:traffic_total}}</span><strong dir="ltr" id="traffic-total"></strong></div>
+                <p id="traffic-remaining" class="field-help" hidden></p>
+                <dl class="traffic-rows">
+                  <div><dt>{{text:traffic_saved}}</dt><dd id="traffic-saved" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_scan}}</dt><dd id="traffic-scan" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_search}}</dt><dd id="traffic-search" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_metadata}}</dt><dd id="traffic-metadata" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_preview}}</dt><dd id="traffic-preview" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_failed}}</dt><dd id="traffic-failed" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_duplicate}}</dt><dd id="traffic-duplicate" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_interrupted}}</dt><dd id="traffic-interrupted" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_filtered}}</dt><dd id="traffic-filtered" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_transfer}}</dt><dd id="traffic-transfer" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_unclassified}}</dt><dd id="traffic-unclassified" dir="ltr"></dd></div>
+                </dl>
+                <p class="field-help">{{text:traffic_measurement_help}}</p>
+              </section>
+
               <div class="settings-card">
                 <div class="setting-card-heading">
                   <span class="setting-symbol teal"
@@ -939,6 +918,8 @@
               <div class="settings-card general-quota-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-wifi"></use></svg></span><div><h2>{{text:quotas_h2_2}}</h2></div></div><p class="field-help">{{text:quotas_p_3}}</p>
               <div class="field"><label for="generalQuotaMode" id="generalQuotaMode-label">{{text:quotas_general_quota_mode}}</label><div class="select-wrap" id="generalQuotaMode-control"><select id="generalQuotaMode" data-setting="generalQuotaMode"><option value="none">{{text:settings_quota_none}}</option><option value="monthly">{{text:settings_quota_monthly}}</option></select><svg><use href="#i-arrow"></use></svg></div></div>
               <div id="general-monthly-fields"><div class="field"><label for="generalMonthlyLimitMb">{{text:quotas_monthly_limit_mb}}</label><div class="unit-input"><input id="generalMonthlyLimitMb" data-setting="generalMonthlyLimitMb" type="number" min="0.0009765625" max="1000" step="any" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">{{text:unit_gb}}</span></div></div><p class="field-help">{{text:quotas_general_monthly_fields}}</p><div class="field"><label for="generalQuotaResetDay">{{text:quotas_general_quota_reset_day}}</label><input id="generalQuotaResetDay" data-setting="generalQuotaResetDay" type="number" min="1" max="31" step="1" inputmode="numeric" dir="ltr"></div><p class="field-help">{{text:quotas_general_monthly_fields_2}}</p></div><p class="field-help" id="general-usage-caption"></p></div>
+</section>
+<section data-settings-page="filter" class="settings-subpage" hidden>
               <div class="settings-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-file"></use></svg></span><div><h2>{{text:quotas_h2_3}}</h2></div></div><div class="field"><label for="maxFileMb">{{text:quotas_max_file_mb}}</label><div class="unit-input"><input id="maxFileMb" data-setting="maxFileMb" type="number" min="0" max="1024" step="1" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">{{text:unit_mb}}</span></div></div><p class="field-help">{{text:quotas_p_4}}</p></div><section class="settings-card excluded-words-card" aria-labelledby="excluded-words-title">
                 <div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-shield"></use></svg></span><div><h2 id="excluded-words-title">{{text:settings_download_title_filter}}</h2></div></div>
                 <p class="field-help">{{text:quotas_p_5}}</p>
@@ -1150,12 +1131,13 @@
         <button type="button" id="duplicate-review-stop" class="text-button duplicate-review-stop">{{text:dialog_duplicate_review_stop}}</button>
       </section>
     </div>
-    <dialog id="journal-detail-dialog" class="confirm-dialog" aria-labelledby="journal-detail-title">
+    <div id="dialog-scrim" hidden></div>
+    <dialog id="journal-detail-dialog" class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="journal-detail-title">
       <h2 id="journal-detail-title" dir="auto"></h2>
       <p id="journal-detail-text"></p>
-      <form method="dialog"><button class="secondary-button">{{text:close}}</button></form>
+      <button type="button" id="journal-detail-close" class="secondary-button">{{text:close}}</button>
     </dialog>
-    <dialog id="confirm-dialog" class="confirm-dialog">
+    <dialog id="confirm-dialog" class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-message">
       <div class="dialog-icon">
         <svg><use href="#i-info"></use></svg>
       </div>
