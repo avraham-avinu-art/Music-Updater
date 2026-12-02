@@ -178,6 +178,24 @@ public final class ManualUpdateProbe implements AutoCloseable {
         memory.put("waitingForCatalog", memorySample());
         server.releaseCatalog(); awaitProgress();
         memory.put("partialAudioTransfer", memorySample());
+        // Sample real Android notifications while the synthetic server holds this transfer.
+        if ("manual".equalsIgnoreCase(dispatchName) || ManualUpdateService.isRequested()) {
+            android.app.NotificationManager manager = context.getSystemService(android.app.NotificationManager.class);
+            String key = null;
+            for (int sample = 0; sample < 12; sample++) {
+                android.service.notification.StatusBarNotification active = null;
+                for (android.service.notification.StatusBarNotification n : manager.getActiveNotifications()) {
+                    if (n.getId() == 43) active = n;
+                }
+                require(active != null, "Foreground notification disappeared during transfer");
+                if (key == null) key = active.getKey();
+                require(key.equals(active.getKey()), "Notification identity changed during transfer");
+                require((active.getNotification().flags & android.app.Notification.FLAG_ONLY_ALERT_ONCE) != 0,
+                        "An update may re-alert");
+                android.os.SystemClock.sleep(150);
+            }
+            memory.put("stableNotificationSamples",12);
+        }
         server.releaseAudio(); awaitTerminal("done");
         memory.put("afterVerifiedSave", memorySample());
         require(!orphan.exists(), "A new actual session must clean its interrupted staging download");

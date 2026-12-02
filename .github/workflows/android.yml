@@ -167,7 +167,7 @@ jobs:
     name: Android 30 update and storage
     needs: verify-and-build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -211,7 +211,7 @@ jobs:
     name: Android 35 actual update pipeline
     needs: verify-and-build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:

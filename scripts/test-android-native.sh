@@ -75,6 +75,7 @@ for build, upgrade in [(release['previousRelease'], False), (release, True)]:
     background = idle_memory(build['versionName'], 'background')
     memory['versions'][build['versionName']] = {'foreground': foreground, 'background': background}
     adb('shell', 'am', 'force-stop', package)
+    subprocess.run(['python3','scripts/test-upgrade-data.py','verify' if upgrade else 'seed'],check=True)
 assert adb('uninstall', package) == 'Success'
 (evidence / 'idle-memory.json').write_text(json.dumps(memory, indent=2) + '\n')
 PY
@@ -273,3 +274,15 @@ Path('evidence/android/counts.json').write_text(json.dumps({
     'note': 'The legacy permission-denial case has maxSdkVersion29; all applicable cases must pass.'
 }, indent=2))
 PY
+
+# Audit on a real Android SQLite engine and a real audio-file index.
+adb shell am instrument -w -r -e class com.musicupdater.app.ReleaseAuditInstrumentedTest \
+  com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee evidence/android/release-audit.txt
+python3 - evidence/android/release-audit.txt <<'PY'
+import re, sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+assert len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text)) == 4, text[-1200:]
+assert 'OK (4 tests)' in text and 'FAILURES!!!' not in text, text[-1200:]
+PY
+adb logcat -d -s MusicAudit:I | tee evidence/android/history-benchmark.txt

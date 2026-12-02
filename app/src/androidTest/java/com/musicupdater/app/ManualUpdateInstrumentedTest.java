@@ -171,7 +171,7 @@ public final class ManualUpdateInstrumentedTest {
         bridgeCommand(action, new JSONObject());
     }
     private void bridgeCommand(String action, JSONObject payload) throws Exception {
-        assertTrue(action.equals("sync") || action.equals("refresh") || action.equals("stop") || action.equals("saveSettings")
+        assertTrue(action.equals("sync") || action.equals("refresh") || action.equals("stop") || action.equals("cancelWaiting") || action.equals("saveSettings")
                 || action.equals("download") || action.equals("downloadSelected")
                 || action.equals("searchSongs") || action.equals("downloadSearchSelected")
                 || action.equals("resolveDuplicate") || action.equals("retryDuplicate")
@@ -958,6 +958,11 @@ public final class ManualUpdateInstrumentedTest {
             assertEquals(1, isolatedStore.failureLogPage(settings, "").info.getInt("total"));
             assertEquals(successfulSync, Long.parseLong(isolatedStore.readState("lastSync", "0")));
             assertEquals(0, isolatedStore.pendingFiles().length());
+            bridgeCommand("cancelWaiting",new JSONObject());
+            awaitActivityCommandCompletion();
+            assertEquals("idle",terminal().getString("phase"));
+            assertEquals(catalogs,probe.server.catalogRequests.get());
+            assertEquals(settings.autoEnabled,AppSettings.load(context).autoEnabled);
             probe.server.truncateTone = false;
             runCommand("retryFailure", new JSONObject().put("eventId", failureId));
             assertEquals("downloaded", isolatedStore.statusForSong(probe.server.songId));
