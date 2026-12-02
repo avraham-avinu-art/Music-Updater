@@ -1,0 +1,50 @@
+name: Audit centralized application text
+on:
+  push:
+    branches: [audit/1.0.26-text-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate packaged resource text and inventory non-resource UI literals
+        run: |
+          mkdir -p evidence
+          python3 app/src/main/text/generate.py --web-output evidence/generated-web --java-output evidence/generated-java
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json,xml.etree.ElementTree as ET
+          main=Path("app/src/main")
+          resources=main/"res/values/strings.xml"
+          keys={x.get("name") for x in ET.parse(resources).getroot().findall("string")}
+          hebrew=re.compile(r"[\u0590-\u05ff]")
+          quoted=re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
+          ui=re.compile(r'\b(?:UserMessage\.(?:Input|Io)|set(?:Title|Message|Text|ContentTitle|ContentText|PositiveButton|NegativeButton|NeutralButton)|Toast\.makeText|alert|confirm)\s*\(\s*(?:"|\')|\.textContent\s*=\s*["\']')
+          results=[]; count=0
+          for p in sorted(main.rglob("*")):
+              if not p.is_file() or p==resources or p.suffix not in (".java",".js",".html",".xml",".css"): continue
+              count+=1
+              text=p.read_text(encoding="utf-8")
+              for n,line in enumerate(text.splitlines(),1):
+                  if line.lstrip().startswith(("//","*","<!--")):continue
+                  if p.suffix in (".html",".xml"):
+                      if hebrew.search(line): results.append({"path":str(p),"line":n,"kind":"Hebrew outside resources","excerpt":line.strip()[:300]})
+                  else:
+                      for match in quoted.finditer(line):
+                          if hebrew.search(match.group()):results.append({"path":str(p),"line":n,"kind":"Hebrew literal","literal":match.group()[:220]})
+                      if ui.search(line):results.append({"path":str(p),"line":n,"kind":"Possible direct UI literal","excerpt":line.strip()[:300]})
+          report={"sourceFiles":count,"centralResourceKeys":len(keys),"generationSucceeded":True,"candidatesForHumanReview":results}
+          Path("evidence/text-review.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
+          print("Files:",count,"Resource keys:",len(keys),"Candidate non-resource literals:",len(results))
+          for entry in results:print(json.dumps(entry,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Application-Text-Audit
+          path: evidence/text-review.json
+          if-no-files-found: error
+          retention-days: 30
