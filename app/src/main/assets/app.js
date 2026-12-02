@@ -2393,10 +2393,10 @@
     if (tab === "settings") showSettingsPage("");
     activeTab = tab;
     if(window.Native && typeof window.Native.snapshotForScreen==="function"){
-      if(tab!=="home") { state.songs=[]; $("catalog-list").innerHTML=""; }
-      if(tab!=="library") { state.history=[]; $("library-list").innerHTML=""; }
-      if(tab!=="search") { state.searchSongs=[]; $("music-search-results").innerHTML=""; }
-      if(tab!=="journal") { state.duplicateLog=[];state.failureLog=[];state.filteredLog=[];$("activity-log-list").innerHTML=""; }
+      if(tab!=="home") { state.songs=[]; $("catalog-list").innerHTML=""; lastCatalogSignature=""; }
+      if(tab!=="library") { state.history=[]; $("library-list").innerHTML=""; lastLibrarySignature=""; }
+      if(tab!=="search") { state.searchSongs=[]; selections.search.rows=[]; $("music-search-list").innerHTML=""; lastMusicSearchSignature=""; }
+      if(tab!=="journal") { state.duplicateLog=[];state.failureLog=[];state.filteredLog=[];$("activity-log-list").innerHTML=""; lastActivitySignature=""; }
     }
     document.body.classList.toggle("settings-active", tab === "settings");
     document.body.classList.toggle("non-home", tab !== "home");
