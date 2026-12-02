@@ -15,6 +15,7 @@ public class KislevSourceAudit {
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private static final LocalDate START = LocalDate.parse("2026-11-11"), END = LocalDate.parse("2026-12-01");
     private static final Pattern DRIVE = Pattern.compile("https://drive\\.google\\.com/(?:file/d/|(?:open|uc)\\?(?:[^#]*?&)?id=)([A-Za-z0-9_-]{10,})");
+    private static String read(Path path) throws java.io.IOException { return new String(Files.readAllBytes(path),java.nio.charset.StandardCharsets.UTF_8); }
     private void add(Song s) {
         if (s == null) return;
         if (!s.source.equals("bot")) {
@@ -25,22 +26,22 @@ public class KislevSourceAudit {
     }
     private static List<Song> bot(Path path) throws Exception {
         BotArchive.Month m = new BotArchive.Month("5787-2","כסלו תשפז","https://shir-bot.ze-kal.top/archive/כסלו-תשפז/",5787,2,1,2);
-        return BotArchive.parseSongs(Files.readString(path),m);
+        return BotArchive.parseSongs(read(path),m);
     }
     @Test public void count() throws Exception {
         org.junit.Assume.assumeNotNull(System.getenv("MUSIC_AUDIT"));
-        Path root = Path.of(System.getenv("MUSIC_AUDIT"));
+        Path root = Paths.get(System.getenv("MUSIC_AUDIT"));
         for (String s: Arrays.asList("nigun","news","shmil","bot")) catalog.put(s,new LinkedHashMap<>());
         try (DirectoryStream<Path> pages = Files.newDirectoryStream(root,"nigun-*.json")) {
             for (Path page:pages) {
-                JSONObject obj = new JSONObject(Files.readString(page));
+                JSONObject obj = new JSONObject(read(page));
                 assertEquals(obj.getInt("count"),Jsoup.parseBodyFragment(obj.getString("html")).select("article.song").size());
                 for (Song s:SourceRepository.parseNigun(obj.getString("html"),"https://nigun.pages.dev/")) add(s);
             }
         }
         for (String month: Arrays.asList("11","12")) {
             String url = "https://newsmusic.blogspot.com/2026/"+month+"/";
-            org.jsoup.nodes.Document doc = Jsoup.parse(Files.readString(root.resolve("news-"+month+".html")),url);
+            org.jsoup.nodes.Document doc = Jsoup.parse(read(root.resolve("news-"+month+".html")),url);
             List<LocalDate> days = new ArrayList<>();
             for (Element post:doc.select(".post-outer")) {
                 Element published=post.selectFirst("[itemprop=datePublished]");
@@ -61,7 +62,7 @@ public class KislevSourceAudit {
             LocalDate first=month.equals("11")?START:END;
             assertTrue("Month page must reach the start of its requested interval: "+days, !Collections.min(days).isAfter(first) || doc.select("a.blog-pager-older-link").isEmpty());
         }
-        JSONArray data=MusicShmil.parseCatalog(Files.readString(root.resolve("shmil.html")),()->false);
+        JSONArray data=MusicShmil.parseCatalog(read(root.resolve("shmil.html")),()->false);
         for(int i=0;i<data.length();i++)add(MusicShmil.song(data.getJSONObject(i)));
         List<Song> present=bot(root.resolve("bot.html"));
         Set<String> previous=new HashSet<>();
@@ -96,6 +97,6 @@ public class KislevSourceAudit {
             for(Song s:songs.values())if(!matches.get(s.id).isEmpty())overlap++;
             sites.put(site,new JSONObject().put("eligibleAudio",songs.size()).put("matchedElsewhere",overlap).put("noRecognizedMatch",songs.size()-overlap));
         }
-        Files.writeString(root.resolve("result.json"),result.put("sites",sites).put("pairs",pairs).toString(2)+"\n");
+        Files.write(root.resolve("result.json"),(result.put("sites",sites).put("pairs",pairs).toString(2)+"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 }
