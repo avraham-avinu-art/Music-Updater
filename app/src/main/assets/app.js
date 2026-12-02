@@ -1411,7 +1411,7 @@
     $("home-auto-toggle").querySelector("span").textContent = settings.autoEnabled ? uiText("auto_pause")
       : settings.autoEverEnabled ? uiText("auto_resume") : uiText("auto_enable");
     $("autoEnabled").checked = !!settings.autoEnabled;
-    $("automatic-state").textContent = settings.autoEnabled ? uiText(settings.updateDays ? "auto_enabled" : "auto_no_days")
+    $("automatic-state").textContent = settings.autoEnabled ? (settings.updateDays ? uiText("auto_enabled") : uiText("auto_no_days"))
       : settings.autoEverEnabled ? uiText("auto_paused") : uiText("auto_disabled");
     if (activeTab === "settings" && settingsPage === "quotas") renderTraffic();
     $("hero-label").textContent = running

@@ -290,6 +290,10 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals("Only the pending track may reach the audio endpoint", 1, probe.server.dateAudioRequests.get());
                 assertEquals(probe.server.dateWave.length, probe.server.audioBytesWritten.get());
                 assertEquals(before + probe.server.dateWave.length, isolatedStore.downloadTodayBytes());
+                JSONObject traffic = isolatedStore.networkUsage(settings).getJSONObject("today").getJSONObject("breakdown");
+                assertEquals(probe.server.catalog.length, traffic.getLong(NetworkUsage.SCAN));
+                assertEquals(probe.server.dateWave.length, traffic.getLong(NetworkUsage.SAVED));
+                assertEquals(0, traffic.optLong(NetworkUsage.DUPLICATE));
                 File delivered = output(probe.server.dateSongId);
                 assertEquals(probe.server.dateSha256, AudioHasher.hash(delivered, () -> false).fullSha256);
                 assertEquals(0, isolatedStore.songPage(false, settings, "", "new").rows.length());
@@ -302,7 +306,8 @@ public final class ManualUpdateInstrumentedTest {
                 assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
                 return new JSONObject().put("status", "PASS").put("duplicateAudioRequests", 0)
                         .put("catalogRequestsForRefreshAndUpdate", 1).put("newAudioRequests", 1)
-                        .put("newDownloadBytes", probe.server.dateWave.length).put("failedRefreshInvalidatesPreparation", true);
+                        .put("newDownloadBytes", probe.server.dateWave.length).put("catalogBytes", probe.server.catalog.length)
+                        .put("failedRefreshInvalidatesPreparation", true);
             } finally { removeOwned(owned); }
         });
     }

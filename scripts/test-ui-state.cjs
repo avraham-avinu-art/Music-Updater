@@ -302,6 +302,24 @@ test("ordinary save acknowledgement still clears the unsaved state", () => {
   assert.equal(app.element("save-settings").classList.contains("dirty"), false);
 });
 
+test("automatic updates start disabled and both controls reflect pause and resume", () => {
+  const app = application();
+  const home = app.element("home-auto-toggle").querySelector("span");
+  assert.equal(home.textContent, "הפעלת עדכון אוטומטי");
+  assert.equal(app.element("autoEnabled").checked, false);
+  app.click("home-auto-toggle");
+  assert.deepEqual(app.commands.at(-1), {action: "toggleAutomatic", payload: {enabled: true}});
+  app.publish({settings: {autoEnabled: true, autoEverEnabled: true, treeUri: "content://fixture/music"}});
+  assert.equal(home.textContent, "השהיית עדכון אוטומטי");
+  assert.equal(app.element("autoEnabled").checked, true);
+  app.navigate("settings");
+  app.toggle("autoEnabled", false);
+  assert.deepEqual(app.commands.at(-1), {action: "toggleAutomatic", payload: {enabled: false}});
+  app.publish({settings: {autoEnabled: false, autoEverEnabled: true, treeUri: "content://fixture/music"}});
+  assert.equal(home.textContent, "חידוש עדכון אוטומטי");
+  assert.equal(app.element("autoEnabled").checked, false);
+});
+
 test("the date and day inputs save one start date and reject unfinished edits", () => {
   const app = application();
   app.edit("lookbackDays", ""); app.dateMode("range");
