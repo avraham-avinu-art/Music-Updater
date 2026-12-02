@@ -151,9 +151,12 @@ def exercise(browser, generated, width, height):
     assert abs(cards.nth(0).bounding_box()["height"] - cards.nth(1).bounding_box()["height"]) <= 1
     page.locator(".bottom-nav [data-tab=search]").click()
     assert not page.locator(".topbar").is_visible()
+    assert not page.locator("#music-search-query-clear").is_visible()
     page.locator("#music-search-query").fill("test")
+    assert page.locator("#music-search-query-clear").is_visible()
     page.locator("#music-search-query-clear").click()
     assert page.locator("#music-search-query").input_value() == ""
+    assert not page.locator("#music-search-query-clear").is_visible()
     if wide:
         check_panels(page)
     page.evaluate("window.onNativeState", {"searchSongs": SONGS, "searchInfo": {
@@ -199,7 +202,12 @@ def exercise(browser, generated, width, height):
     page.locator("[data-settings-open=schedule]").click()
     assert page.locator("#autoEnabled").is_visible()
     assert page.locator("#scanIntervalMinutes-trigger").is_visible()
-    assert page.locator("#freshUpdatesPolicy-trigger").is_visible()
+    assert not page.locator("#freshUpdatesPolicy-trigger").is_visible()
+    assert page.locator("#windowStart-hour-trigger").is_visible()
+    page.locator("#windowStart-hour-trigger").click()
+    assert page.locator("#windowStart-hour-option-12").is_visible()
+    page.locator("#windowStart-hour-option-12").click()
+    assert page.locator("#windowStart").input_value().startswith("12:")
     assert not page.locator(".topbar").is_visible()
     page.locator("[data-date-mode=range]").click()
     assert page.locator("#dateFrom-hebrew").is_visible() or page.locator("#dateFrom-gregorian").is_visible()
@@ -208,6 +216,14 @@ def exercise(browser, generated, width, height):
     for card in page.locator("[data-settings-page=schedule] .settings-card:visible").all():
         assert card.locator(".setting-card-heading h2").count() == 1
     capture(page, "update-scheduling", width)
+    page.locator(".bottom-nav [data-tab=settings]").click()
+    page.locator("[data-settings-open=filter]").click()
+    assert page.locator("#freshUpdatesPolicy-trigger").is_visible()
+    assert page.locator("#deferFileMb").is_visible()
+    page.locator(".bottom-nav [data-tab=sources]").click()
+    assert page.locator("#driveRecursive").is_visible()
+    page.locator(".bottom-nav [data-tab=library]").click()
+    assert page.locator("#library-index").evaluate("e => !!e.closest(\".note-panel\")")
     page.locator(".bottom-nav [data-tab=journal]").click()
     title = "שם ארוך של יצירה " * 25
     rows = [{"eventId": i + 1, "song": {"title": text, "artist": "אמן", "source": "nigun"},

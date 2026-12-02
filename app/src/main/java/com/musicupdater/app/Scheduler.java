@@ -136,6 +136,25 @@ public final class Scheduler {
         if (!ManualUpdateService.startJournalRetry(context, mode, id))
             throw new UserMessage.State(AppText.scheduler_illegal_state_exception);
     }
+    /** Dismiss a finished/waiting attempt without changing the automatic preference.
+     * Replace an outstanding retry with the next ordinary scheduled occurrence. */
+    static void cancelWaiting(Context context) {
+        synchronized (App.SETTINGS_LOCK) {
+            if (App.running || ManualUpdateService.isRequested()) {
+                stop(context);
+                return;
+            }
+            App.CANCEL_GENERATION.incrementAndGet();
+            cancelLegacyManual(context);
+            AppSettings settings = AppSettings.load(context);
+            WorkManager manager = WorkManager.getInstance(context);
+            if (enabled(settings)) manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+                    request(settings, System.currentTimeMillis()+settings.scanIntervalMillis()).build());
+            else manager.cancelUniqueWork(PERIODIC);
+            setError(context,"");
+            SyncSession.writeState(context,"idle",AppText.home_standby,0,false,0,0);
+        }
+    }
     public static void stop(Context context) {
         App.CANCEL_GENERATION.incrementAndGet();
         NetClient.cancelActive();

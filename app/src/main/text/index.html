@@ -215,6 +215,7 @@
                   <svg><use href="#i-down"></use></svg><span>{{text:home_update_now}}</span
                   ><svg class="button-chevron"><use href="#i-arrow"></use></svg>
                 </button>
+                <button type="button" id="cancel-waiting" class="secondary-button cancel-waiting" data-action="cancelWaiting" hidden><svg aria-hidden="true"><use href="#i-stop"></use></svg><span>{{text:home_cancel_waiting}}</span></button>
                 <button type="button" id="home-auto-toggle" class="hero-auto-control" data-action="toggleAutomatic">
                   <svg aria-hidden="true"><use href="#i-clock"></use></svg>
                   <span>{{text:auto_enable}}</span>
@@ -285,7 +286,7 @@
                   <label for="music-search-query">{{text:search_query_label}}</label>
                   <div class="search-field">
                   <svg aria-hidden="true"><use href="#i-search"></use></svg>
-                    <input type="search" id="music-search-query" maxlength="256" placeholder="{{text:search_query_placeholder}}" autocomplete="off" dir="rtl" /><button type="button" class="search-clear-button" id="music-search-query-clear" aria-label="{{text:search_clear}}"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
+                    <input type="search" id="music-search-query" maxlength="256" placeholder="{{text:search_query_placeholder}}" autocomplete="off" dir="rtl" /><button type="button" class="search-clear-button" hidden id="music-search-query-clear" aria-label="{{text:search_clear}}"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
                   </div>
                   
                 </div>
@@ -417,7 +418,7 @@
                 aria-label="{{text:library_find}}"
                 placeholder="{{text:library_find}}"
                 autocomplete="off"
-              /><button type="button" class="search-clear-button" id="library-search-clear" aria-label="{{text:search_clear}}"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
+              /><button type="button" class="search-clear-button" hidden id="library-search-clear" aria-label="{{text:search_clear}}"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
             </div>
           </div>
 
@@ -425,9 +426,7 @@
           <div class="section-heading">
             <h2>{{text:library_recent}}</h2>
             <div class="library-actions" role="group" aria-label="{{text:library_files_panel_aria_label}}">
-              <button type="button" class="text-button" id="library-index" data-action="indexFolder">
-                {{text:library_index}}
-              </button>
+
               <button type="button" class="text-button library-reset" id="library-reset" data-action="resetLibrary">
                 {{text:library_reset}}
               </button>
@@ -450,6 +449,9 @@
             <p>
               {{text:library_files_panel_2}}
             </p>
+            <button type="button" class="secondary-button" id="library-index" data-action="indexFolder">
+                {{text:library_index}}
+              </button>
           </div>
           </div>
         </section>
@@ -477,7 +479,7 @@
             </details>
             <div class="search-field">
               <svg aria-hidden="true"><use href="#i-search"></use></svg>
-              <input type="search" id="activity-log-search" aria-label="{{text:journal_query_label}}" placeholder="{{text:journal_query_placeholder}}" autocomplete="off" /><button type="button" class="search-clear-button" id="activity-log-search-clear" aria-label="{{text:search_clear}}"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
+              <input type="search" id="activity-log-search" aria-label="{{text:journal_query_label}}" placeholder="{{text:journal_query_placeholder}}" autocomplete="off" /><button type="button" class="search-clear-button" hidden id="activity-log-search-clear" aria-label="{{text:search_clear}}"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
             </div>
             <p class="field-help" id="activity-log-search-note" role="status"></p>
             <div id="activity-log-list" class="activity-log-list" aria-live="polite"></div>
@@ -630,6 +632,18 @@
                   </button>
                   <span id="drive-source-limit" class="field-help">{{text:sources_drive_source_limit}}</span>
                 </div>
+                <label class="setting-row slim"
+                  ><span
+                    ><strong>{{text:storage_strong_2}}</strong
+                    ><small
+                      >{{text:storage_small_2}}</small
+                    ></span
+                  ><span class="switch"
+                    ><input
+                      type="checkbox"
+                      id="driveRecursive"
+                      data-setting="driveRecursive" /><span></span></span
+                ></label>
                 <details class="advanced-details">
                   <summary>
                     {{text:sources_summary}}<svg><use href="#i-arrow"></use></svg>
@@ -702,8 +716,8 @@
                     <button type="button" data-update-day="6" aria-pressed="true">{{text:schedule_button_7}}</button>
                   </div>
                   <div class="time-range">
-                    <label><span>{{text:schedule_window_start}}</span><input type="time" id="windowStart" data-setting="windowStart" value="01:00" /></label>
-                    <label><span>{{text:schedule_window_end}}</span><input type="time" id="windowEnd" data-setting="windowEnd" value="07:00" /></label>
+                    <div class="time-choice"><span class="time-choice-label">{{text:schedule_window_start}}</span><input type="hidden" id="windowStart" data-setting="windowStart" value="01:00" /><div class="time-choice-parts" dir="ltr"><div class="time-part"><label class="time-part-label" id="windowStart-hour-label" for="windowStart-hour">{{text:time_hour}}</label><div class="select-wrap" id="windowStart-hour-control"><select id="windowStart-hour" data-time-part="hour" data-time-target="windowStart"><option value="00">00</option><option value="01" selected>01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div></div><span aria-hidden="true" class="time-colon">:</span><div class="time-part"><label class="time-part-label" id="windowStart-minute-label" for="windowStart-minute">{{text:time_minute}}</label><div class="select-wrap" id="windowStart-minute-control"><select id="windowStart-minute" data-time-part="minute" data-time-target="windowStart"><option value="00" selected>00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div></div></div></div>
+                    <div class="time-choice"><span class="time-choice-label">{{text:schedule_window_end}}</span><input type="hidden" id="windowEnd" data-setting="windowEnd" value="07:00" /><div class="time-choice-parts" dir="ltr"><div class="time-part"><label class="time-part-label" id="windowEnd-hour-label" for="windowEnd-hour">{{text:time_hour}}</label><div class="select-wrap" id="windowEnd-hour-control"><select id="windowEnd-hour" data-time-part="hour" data-time-target="windowEnd"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07" selected>07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div></div><span aria-hidden="true" class="time-colon">:</span><div class="time-part"><label class="time-part-label" id="windowEnd-minute-label" for="windowEnd-minute">{{text:time_minute}}</label><div class="select-wrap" id="windowEnd-minute-control"><select id="windowEnd-minute" data-time-part="minute" data-time-target="windowEnd"><option value="00" selected>00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div></div></div></div>
                   </div>
                   <div class="field">
                     <label for="scanIntervalMinutes" id="scanIntervalMinutes-label">{{text:auto_interval}}</label>
@@ -799,56 +813,8 @@
                 <input type="checkbox" id="includeUndated" data-setting="includeUndated" hidden aria-hidden="true" />
                 <p class="field-help">{{text:schedule_p_4}}</p>
               </div>
-              <div class="settings-card download-preferences-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-down"></use></svg></span><div><h2>{{text:settings_download_preferences}}</h2></div></div>              <div class="field">
-                <label for="freshUpdatesPolicy" id="freshUpdatesPolicy-label">{{text:schedule_fresh_updates_policy}}</label>
-                <div class="select-wrap" id="freshUpdatesPolicy-control">
-                  <select id="freshUpdatesPolicy" data-setting="freshUpdatesPolicy">
-                    <option value="continue">{{text:schedule_fresh_updates_policy_continue}}</option>
-                    <option value="newFirst" selected>{{text:schedule_fresh_updates_policy_new_first}}</option>
-                  </select>
-                  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
-                </div>
-                <p class="field-help">
-                  {{text:schedule_p_5}}
-                </p>
-              </div>
-              <section class="download-preference-group">
-                <h3>{{text:schedule_h3}}</h3>
-                <label class="setting-row"><span class="setting-text"><strong>{{text:schedule_strong_4}}</strong><small>{{text:schedule_small_4}}</small></span><span class="switch"><input type="checkbox" id="preferSmaller" data-setting="preferSmaller"><span></span></span></label>
-                <div class="field" id="duplicate-priority-field"><label for="duplicatePriority" id="duplicatePriority-label">{{text:schedule_duplicate_priority}}</label><div class="select-wrap" id="duplicatePriority-control"><select id="duplicatePriority" data-setting="duplicatePriority"><option value="hebrew">{{text:schedule_duplicate_priority_hebrew}}</option><option value="size">{{text:schedule_strong_4}}</option></select><svg><use href="#i-arrow"></use></svg></div></div>
-              </section>
-              <section class="download-preference-group">
-                <h3>{{text:schedule_h3_2}}</h3>
-                <div class="field"><label for="deferFileMb">{{text:schedule_defer_file_mb}}</label><div class="unit-input"><input id="deferFileMb" data-setting="deferFileMb" type="number" min="0" max="1024" step="1" inputmode="numeric" dir="ltr"><span class="quota-unit" dir="ltr">{{text:unit_mb}}</span></div></div><p class="field-help">{{text:schedule_p_6}}</p>
-              </section>
-</div>
               </section>
 <section data-settings-page="quotas" class="settings-subpage" hidden>
-              <section class="settings-card traffic-dashboard" aria-labelledby="traffic-dashboard-title">
-                <div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-wifi"></use></svg></span><h2 id="traffic-dashboard-title">{{text:traffic_dashboard_title}}</h2></div>
-                <div class="segmented" role="group" aria-label="{{text:traffic_period_label}}">
-                  <button type="button" data-traffic-period="today" aria-pressed="false">{{text:today}}</button>
-                  <button type="button" data-traffic-period="cycle" class="selected" aria-pressed="true">{{text:traffic_cycle}}</button>
-                </div>
-                <p id="traffic-cycle-dates" class="field-help"></p>
-                <div class="traffic-total"><span>{{text:traffic_total}}</span><strong dir="ltr" id="traffic-total"></strong></div>
-                <p id="traffic-remaining" class="field-help" hidden></p>
-                <dl class="traffic-rows">
-                  <div><dt>{{text:traffic_saved}}</dt><dd id="traffic-saved" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_scan}}</dt><dd id="traffic-scan" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_search}}</dt><dd id="traffic-search" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_metadata}}</dt><dd id="traffic-metadata" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_preview}}</dt><dd id="traffic-preview" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_failed}}</dt><dd id="traffic-failed" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_duplicate}}</dt><dd id="traffic-duplicate" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_interrupted}}</dt><dd id="traffic-interrupted" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_filtered}}</dt><dd id="traffic-filtered" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_transfer}}</dt><dd id="traffic-transfer" dir="ltr"></dd></div>
-                  <div><dt>{{text:traffic_unclassified}}</dt><dd id="traffic-unclassified" dir="ltr"></dd></div>
-                </dl>
-                <p class="field-help">{{text:traffic_measurement_help}}</p>
-              </section>
-
               <div class="settings-card">
                 <div class="setting-card-heading">
                   <span class="setting-symbol teal"
@@ -920,8 +886,56 @@
               <div class="settings-card general-quota-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-wifi"></use></svg></span><div><h2>{{text:quotas_h2_2}}</h2></div></div><p class="field-help">{{text:quotas_p_3}}</p>
               <div class="field"><label for="generalQuotaMode" id="generalQuotaMode-label">{{text:quotas_general_quota_mode}}</label><div class="select-wrap" id="generalQuotaMode-control"><select id="generalQuotaMode" data-setting="generalQuotaMode"><option value="none">{{text:settings_quota_none}}</option><option value="monthly">{{text:settings_quota_monthly}}</option></select><svg><use href="#i-arrow"></use></svg></div></div>
               <div id="general-monthly-fields"><div class="field"><label for="generalMonthlyLimitMb">{{text:quotas_monthly_limit_mb}}</label><div class="unit-input"><input id="generalMonthlyLimitMb" data-setting="generalMonthlyLimitMb" type="number" min="0.0009765625" max="1000" step="any" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">{{text:unit_gb}}</span></div></div><p class="field-help">{{text:quotas_general_monthly_fields}}</p><div class="field"><label for="generalQuotaResetDay">{{text:quotas_general_quota_reset_day}}</label><input id="generalQuotaResetDay" data-setting="generalQuotaResetDay" type="number" min="1" max="31" step="1" inputmode="numeric" dir="ltr"></div><p class="field-help">{{text:quotas_general_monthly_fields_2}}</p></div><p class="field-help" id="general-usage-caption"></p></div>
+              <section class="settings-card traffic-dashboard" aria-labelledby="traffic-dashboard-title">
+                <div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-wifi"></use></svg></span><h2 id="traffic-dashboard-title">{{text:traffic_dashboard_title}}</h2></div>
+                <div class="segmented" role="group" aria-label="{{text:traffic_period_label}}">
+                  <button type="button" data-traffic-period="today" aria-pressed="false">{{text:today}}</button>
+                  <button type="button" data-traffic-period="cycle" class="selected" aria-pressed="true">{{text:traffic_cycle}}</button>
+                </div>
+                <p id="traffic-cycle-dates" class="field-help"></p>
+                <div class="traffic-total"><span>{{text:traffic_total}}</span><strong dir="ltr" id="traffic-total"></strong></div>
+                <p id="traffic-remaining" class="field-help" hidden></p>
+                <dl class="traffic-rows">
+                  <div><dt>{{text:traffic_saved}}</dt><dd id="traffic-saved" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_scan}}</dt><dd id="traffic-scan" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_search}}</dt><dd id="traffic-search" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_metadata}}</dt><dd id="traffic-metadata" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_preview}}</dt><dd id="traffic-preview" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_failed}}</dt><dd id="traffic-failed" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_duplicate}}</dt><dd id="traffic-duplicate" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_interrupted}}</dt><dd id="traffic-interrupted" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_filtered}}</dt><dd id="traffic-filtered" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_transfer}}</dt><dd id="traffic-transfer" dir="ltr"></dd></div>
+                  <div><dt>{{text:traffic_unclassified}}</dt><dd id="traffic-unclassified" dir="ltr"></dd></div>
+                </dl>
+                <p class="field-help">{{text:traffic_measurement_help}}</p>
+              </section>
+
 </section>
 <section data-settings-page="filter" class="settings-subpage" hidden>
+              <div class="settings-card download-preferences-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-down"></use></svg></span><div><h2>{{text:settings_download_preferences}}</h2></div></div>              <div class="field">
+                <label for="freshUpdatesPolicy" id="freshUpdatesPolicy-label">{{text:schedule_fresh_updates_policy}}</label>
+                <div class="select-wrap" id="freshUpdatesPolicy-control">
+                  <select id="freshUpdatesPolicy" data-setting="freshUpdatesPolicy">
+                    <option value="continue">{{text:schedule_fresh_updates_policy_continue}}</option>
+                    <option value="newFirst" selected>{{text:schedule_fresh_updates_policy_new_first}}</option>
+                  </select>
+                  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+                </div>
+                <p class="field-help">
+                  {{text:schedule_p_5}}
+                </p>
+              </div>
+              <section class="download-preference-group">
+                <h3>{{text:schedule_h3}}</h3>
+                <label class="setting-row"><span class="setting-text"><strong>{{text:schedule_strong_4}}</strong><small>{{text:schedule_small_4}}</small></span><span class="switch"><input type="checkbox" id="preferSmaller" data-setting="preferSmaller"><span></span></span></label>
+                <div class="field" id="duplicate-priority-field"><label for="duplicatePriority" id="duplicatePriority-label">{{text:schedule_duplicate_priority}}</label><div class="select-wrap" id="duplicatePriority-control"><select id="duplicatePriority" data-setting="duplicatePriority"><option value="hebrew">{{text:schedule_duplicate_priority_hebrew}}</option><option value="size">{{text:schedule_strong_4}}</option></select><svg><use href="#i-arrow"></use></svg></div></div>
+              </section>
+              <section class="download-preference-group">
+                <h3>{{text:schedule_h3_2}}</h3>
+                <div class="field"><label for="deferFileMb">{{text:schedule_defer_file_mb}}</label><div class="unit-input"><input id="deferFileMb" data-setting="deferFileMb" type="number" min="0" max="1024" step="1" inputmode="numeric" dir="ltr"><span class="quota-unit" dir="ltr">{{text:unit_mb}}</span></div></div><p class="field-help">{{text:schedule_p_6}}</p>
+              </section>
+</div>
               <div class="settings-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-file"></use></svg></span><div><h2>{{text:quotas_h2_3}}</h2></div></div><div class="field"><label for="maxFileMb">{{text:quotas_max_file_mb}}</label><div class="unit-input"><input id="maxFileMb" data-setting="maxFileMb" type="number" min="0" max="1024" step="1" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">{{text:unit_mb}}</span></div></div><p class="field-help">{{text:quotas_p_4}}</p></div><section class="settings-card excluded-words-card" aria-labelledby="excluded-words-title">
                 <div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-shield"></use></svg></span><div><h2 id="excluded-words-title">{{text:settings_download_title_filter}}</h2></div></div>
                 <p class="field-help">{{text:quotas_p_5}}</p>
@@ -1044,18 +1058,7 @@
                       id="driveAlbums"
                       data-setting="driveAlbums" /><span></span></span
                 ></label>
-                <label class="setting-row slim"
-                  ><span
-                    ><strong>{{text:storage_strong_2}}</strong
-                    ><small
-                      >{{text:storage_small_2}}</small
-                    ></span
-                  ><span class="switch"
-                    ><input
-                      type="checkbox"
-                      id="driveRecursive"
-                      data-setting="driveRecursive" /><span></span></span
-                ></label>
+
 </div>
               </section>
 <section data-settings-page="appearance" class="settings-subpage" hidden>          <section class="appearance-section" aria-labelledby="appearance-title">

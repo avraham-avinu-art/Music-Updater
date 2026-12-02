@@ -1386,6 +1386,8 @@
     const gesher = state.platform && state.platform.gesher === true;
     const running = !!sync.running,
       folderSet = !!settings.treeUri;
+    const canDismiss = !running && ["waiting","error","stopped","partial","quota"].includes(sync.phase);
+    $("cancel-waiting").hidden = !canDismiss;
     const rangePending = catalogSavePending(), catalog = state.catalogInfo || {};
     const catalogCount = catalog.eligibleCount != null ? catalog.eligibleCount
       : catalog.byStatus && catalog.byStatus.new != null ? catalog.byStatus.new
@@ -1922,7 +1924,7 @@
     });
   }
   function setupSelectControls() {
-    Array.from(document.querySelectorAll("select[data-setting]")).concat(Array.from(document.querySelectorAll("select[data-calendar-part]"))).forEach(select => {
+    Array.from(document.querySelectorAll("select[data-setting]")).concat(Array.from(document.querySelectorAll("select[data-calendar-part]")),Array.from(document.querySelectorAll("select[data-time-part]"))).forEach(select => {
       const wrapper = $(select.id + "-control"), label = $(select.id + "-label");
       if (!wrapper || !label) return;
       const trigger = document.createElement("button");
@@ -1990,6 +1992,22 @@
       meta.setAttribute("content", theme === "light" ? "#f5f6fa" : theme === "dim" ? "#242D3D" : "#0b1017");
     if ((previous !== theme || forceNative) && nativeAvailable())
       command("previewTheme", { theme: theme });
+  }
+  function refreshTimeChoices() {
+    ["windowStart","windowEnd"].forEach(id => {
+      const value = $(id).value;
+      if (!/^\d{2}:\d{2}$/.test(value)) return;
+      const parts = value.split(":");
+      ["hour","minute"].forEach((part,i) => {
+        const select = $(id+"-"+part);
+        select.value = parts[i]; refreshSelectControl(select.id);
+      });
+    });
+  }
+  function refreshSearchClear() {
+    ["music-search-query","library-search","activity-log-search"].forEach(id => {
+      $(id+"-clear").hidden = !$(id).value;
+    });
   }
   function applyDisplayPreferences() {
     const text = $("textScale").value, display = $("displayScale").value, density = $("listDensity").value;
@@ -2061,6 +2079,7 @@
     folderExample();
     applyTheme($("theme").value);
     applyDisplayPreferences();
+    refreshTimeChoices();
     hydrated = true;
   }
   function scheduleAutoSave() {
@@ -2201,6 +2220,7 @@
     if (activeTab === "library") renderLibrary();
     if (activeTab === "journal") renderActivityLog();
     renderDuplicateReview();
+    refreshSearchClear();
   }
   window.onNativeState = receive;
   let lastNativeRevision = -1, lastNativeDay = "";
@@ -2464,6 +2484,7 @@
       // Native owns the confirmation and rechecks the update/index lock when
       // accepted. Leave the visible rows intact until its confirmed snapshot.
       command("resetLibrary");
+    } else if (actionName === "cancelWaiting") { command("cancelWaiting");
     } else if (actionName === "stop")
       confirm(
         state.sync.phase === "searching" ? uiText("dialog_action_9") : uiText("dialog_action_10"),
@@ -2624,8 +2645,9 @@
   });
   ["music-search-query", "library-search", "activity-log-search"].forEach(id => {
     const input = $(id), clear = $(id + "-clear");
+    input.addEventListener("input", refreshSearchClear);
     clear.addEventListener("click", () => {
-      input.value = "";
+      input.value = ""; refreshSearchClear();
       if (id === "library-search") { libraryLimit = 40; renderLibrary(); scheduleSearch(); }
       else if (id === "activity-log-search") { journalLimit = 20; renderActivityLog(); scheduleSearch(); }
       input.focus();
@@ -2763,7 +2785,15 @@
       document.documentElement.setAttribute("data-input-mode", "keyboard");
   }, true);
   setupSelectControls();
+  document.querySelectorAll("select[data-time-part]").forEach(select => {
+    select.addEventListener("change", () => {
+      const id = select.dataset.timeTarget;
+      $(id).value = $(id+"-hour").value+":"+$(id+"-minute").value;
+      markDirty(true);
+    });
+  });
   receive(state);
+  refreshSearchClear();
   poll();
   setInterval(() => {
     if (!searchTimer) poll(true);

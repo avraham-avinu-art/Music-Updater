@@ -4543,3 +4543,28 @@ html[data-theme] #activity-log-list .activity-row-actions {padding-top:var(--jou
 @media(max-width:420px) {.heading-actions {gap:.25rem}}
 :root[data-font-scale="120"] .select-trigger,:root[data-font-scale="120"] .primary-button,:root[data-font-scale="120"] .secondary-button {height:auto;min-height:3rem;white-space:normal}
 :root[data-font-scale="120"] .setting-row {height:auto;min-height:3rem}
+
+/* 1.0.23: consistent compact back action, accessible custom time choices. */
+#screen-settings .heading-actions { gap:.875rem; }
+#screen-settings #settings-back {
+  width:2.125rem; min-width:2.125rem; height:2.125rem; min-height:2.125rem;
+  flex:0 0 2.125rem; padding:.25rem; margin-inline-start:.25rem;
+}
+#screen-settings #settings-back svg { width:1.0625rem;height:1.0625rem; }
+#screen-settings .settings-heading { column-gap:1.25rem; }
+.automatic-card .time-range {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.875rem;}
+.automatic-card .time-range .time-choice {min-width:0;width:100%;margin:0;}
+.time-choice-label {font-size:var(--fs-setting);display:block;margin-bottom:.5rem;}
+.time-choice-parts {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.25rem;align-items:end;}
+.time-part {min-width:0;}
+.time-part-label {font-size:var(--fs-info);text-align:center;color:var(--muted);}
+.time-part .select-wrap {width:100%;min-width:0;}
+.time-part .select-trigger {min-width:0;min-height:2.75rem;padding:.375rem;text-align:center;justify-content:center;font-variant-numeric:tabular-nums;direction:ltr;}
+.time-part .select-trigger > span {min-width:0;text-align:center;}
+.time-colon {align-self:end;line-height:2.75rem;}
+@media(max-width:460px) {.automatic-card .time-range {grid-template-columns:minmax(0,1fr)}}
+#library-index {flex:0 0 auto;margin-inline-start:auto;min-height:2.75rem;}
+#library-files-panel > .note-panel {flex-wrap:wrap;align-items:center;}
+#library-files-panel > .note-panel p {flex:1 1 12rem;margin:0;}
+#cancel-waiting {width:100%;margin-top:.625rem;}
+@media(min-width:760px) {.traffic-dashboard {grid-column:1/-1;}}

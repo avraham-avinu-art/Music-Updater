@@ -409,14 +409,14 @@ public final class SyncSession {
         } catch (DownloadEngine.WindowException e) {
             state("waiting", e.getMessage(), 0, false); completed = true; return Outcome.SUCCESS;
         } catch (InterruptedException e) {
-            if (!conditionReason.isEmpty()) {
+            if (generation == App.CANCEL_GENERATION.get() && !conditionReason.isEmpty()) {
                 state("waiting", conditionReason, 0, false); completed = true; return Outcome.RETRY;
             }
             state("stopped", AppText.sync_session_state_21, 0, false); return Outcome.SUCCESS;
         } catch (Exception e) {
             failed = true;
             if (cancelled()) {
-                if (!conditionReason.isEmpty()) {
+                if (generation == App.CANCEL_GENERATION.get() && !conditionReason.isEmpty()) {
                     state("waiting", conditionReason, 0, false); completed = true; return Outcome.RETRY;
                 }
                 state("stopped", AppText.sync_stopped, 0, false); return Outcome.SUCCESS;

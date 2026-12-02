@@ -386,6 +386,7 @@ public final class MainActivity extends Activity {
             case "retryFiltered": enqueueJournalRetry(eventId(payload), "filtered"); break;
             case "indexFolder": enqueue("index", ""); break;
             case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
+            case "cancelWaiting": Scheduler.cancelWaiting(this); publish(); break;
             case "stop": Scheduler.stop(this); message(AppText.main_activity_run_on_ui_thread, false); publish(); break;
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);
