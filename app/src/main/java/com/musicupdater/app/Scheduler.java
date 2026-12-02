@@ -58,7 +58,7 @@ public final class Scheduler {
     private static PeriodicWorkRequest.Builder request(AppSettings settings, long earliest) {
         return new PeriodicWorkRequest.Builder(SyncWorker.class, settings.scanIntervalMinutes, TimeUnit.MINUTES)
                 .setConstraints(constraints(settings, false))
-                .setInputData(new Data.Builder().putString("mode", "auto").build())
+                .setInputData(new Data.Builder().putString("mode", "auto").putBoolean("managedSchedule", true).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
                 .setNextScheduleTimeOverride(AutomaticSchedule.nextAllowedAt(settings, earliest, ZoneId.systemDefault()))
                 .addTag("music-update");
@@ -89,11 +89,18 @@ public final class Scheduler {
     }
     /** Update only the running periodic request. Do not create a new job if
      * the user disabled it while the current run was finishing. */
-    static void scheduleNext(Context context, UUID id, long earliest) {
-        AppSettings settings = AppSettings.load(context);
-        if (!enabled(settings) || Thread.currentThread().isInterrupted()) return;
+    static void scheduleNext(Context context, UUID id, long earliest, AppSettings previous) {
+        if (Thread.currentThread().isInterrupted()) return;
         try {
-            WorkManager.getInstance(context).updateWork(request(settings, earliest).setId(id).build()).get();
+            com.google.common.util.concurrent.ListenableFuture<WorkManager.UpdateResult> update;
+            synchronized (App.SETTINGS_LOCK) {
+                AppSettings settings = AppSettings.load(context);
+                // A settings change schedules its own next run. Never overwrite
+                // a newly selected time window with an old session's quota delay.
+                if (!enabled(settings) || !settings.sameUpdateConfiguration(previous)) return;
+                update = WorkManager.getInstance(context).updateWork(request(settings, earliest).setId(id).build());
+            }
+            update.get();
             setError(context, "");
         } catch (InterruptedException stopped) {
             Thread.currentThread().interrupt();

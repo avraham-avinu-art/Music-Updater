@@ -42,7 +42,8 @@ public final class SyncWorker extends Worker {
                 next = Math.max(next, store.nextQuotaOpening(settings));
             return result;
         } finally {
-            if (!isStopped()) Scheduler.scheduleNext(context, getId(), next);
+            if (!isStopped() && getInputData().getBoolean("managedSchedule", false))
+                Scheduler.scheduleNext(context, getId(), next, settings);
         }
     }
     private Result runEligible(Context context) {
