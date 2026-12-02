@@ -141,7 +141,7 @@ public final class SourceRepository {
     /** A short discovery pass uses a private settings snapshot; historical selection remains untouched. */
     public Result loadRecent() throws Exception {
         AppSettings recent = copySettings();
-        if (!recent.newOnly()) { recent.dateMode = "recent"; recent.lookbackDays = 2; }
+        if (!recent.newOnly() && !recent.continuousUpdates) { recent.dateMode = "recent"; recent.lookbackDays = 2; }
         return new SourceRepository(this, recent, "").load();
     }
 
@@ -149,6 +149,7 @@ public final class SourceRepository {
     public Result search(String requestKey) throws Exception {
         String key = SongSearch.validateRequestKey(requestKey);
         AppSettings searched = copySettings();
+        searched.continuousUpdates = false;
         if (SongSearch.isDateRequest(key)) {
             searched.dateMode = "range"; searched.dateFrom = SongSearch.dateFrom(key); searched.dateTo = SongSearch.dateTo(key);
             searched.includeUndated = false;
@@ -171,12 +172,12 @@ public final class SourceRepository {
         Result result = new Result();
         for (String id : settings.sourceOrder) {
             switch (id) {
-                case "nigun": loadOne(result, id, "שיר חדש", settings.sourceNigun, this::loadNigun); break;
-                case "news": loadOne(result, id, "חדשות המוזיקה", settings.sourceNews, this::loadNews); break;
-                case "bot": loadOne(result, id, "שיר בוט", settings.sourceBot, this::loadBot); break;
-                case "shmil": loadOne(result, id, "מיוזיק שמיל", settings.sourceShmil, this::loadShmil); break;
-                case "drive": loadOne(result, id, "תיקיות Google Drive", settings.driveEnabled, this::loadDrive); break;
-                default: throw new IllegalArgumentException("סדר המקורות לא תקין. צריך לשמור שוב את ההגדרות");
+                case "nigun": loadOne(result, id, AppText.source_nigun, settings.sourceNigun, this::loadNigun); break;
+                case "news": loadOne(result, id, AppText.source_news, settings.sourceNews, this::loadNews); break;
+                case "bot": loadOne(result, id, AppText.source_bot, settings.sourceBot, this::loadBot); break;
+                case "shmil": loadOne(result, id, AppText.source_shmil, settings.sourceShmil, this::loadShmil); break;
+                case "drive": loadOne(result, id, AppText.source_repository_load, settings.driveEnabled, this::loadDrive); break;
+                default: throw new UserMessage.Input(AppText.source_repository_load_2);
             }
         }
         return result;
@@ -186,14 +187,15 @@ public final class SourceRepository {
         NetClient.checkCancelled(cancelled);
         Batch batch = newBatch();
         String status = enabled ? "ok" : "disabled";
-        String message = enabled ? "המקור זמין" : "המקור כבוי";
+        String message = enabled ? AppText.sources_available : AppText.sources_disabled;
         long lastSuccess = lastSuccess(id);
         if (enabled) {
-            String checkpoint = "new-scan:" + settings.newSince + ":" + id;
-            boolean incremental = settings.newOnly() && searchKey.isEmpty();
+            String checkpoint = "continuous-scan:" + settings.newSince + ":" + settings.dateMode + ":"
+                    + settings.dateFrom + ":" + settings.dateTo + ":" + settings.lookbackDays + ":" + id;
+            boolean incremental = (settings.newOnly() || settings.continuousUpdates) && searchKey.isEmpty() && !"drive".equals(id);
             if (incremental) {
                 long last = history == null ? 0 : history.getLong(checkpoint, 0);
-                settings.fetchSince = last > 0 ? Math.max(settings.newSince, last - 86400000L) : settings.newSince;
+                settings.fetchSince = last > 0 ? Math.max(settings.earliestDate(), last - 86400000L) : 0;
             }
             try {
                 loader.load(batch);
@@ -205,7 +207,7 @@ public final class SourceRepository {
             } catch (InterruptedIOException interrupted) {
                 NetClient.checkCancelled(cancelled);
                 status = batch.songs.isEmpty() ? "error" : "partial";
-                message = "המקור לא ענה בזמן. ננסה שוב בעדכון הבא";
+                message = AppText.source_repository_message;
             } catch (Exception error) {
                 status = batch.songs.isEmpty() ? "error" : "partial";
                 message = friendlyError(error);
@@ -214,8 +216,8 @@ public final class SourceRepository {
         if (batch.songs.size() >= MAX_SOURCE_ITEMS) {
             status = "partial";
             message = "drive".equals(id) ? driveLimitMessage()
-                    : searchKey.isEmpty() ? "הגענו ל־5,000 שירים במקור הזה. אפשר לבחור טווח תאריכים קצר יותר"
-                    : "הגענו ל־5,000 תוצאות במקור הזה. אפשר לצמצם את החיפוש";
+                    : searchKey.isEmpty() ? AppText.source_repository_load_one
+                    : AppText.source_repository_load_one_2;
         }
         result.songs.addAll(batch.songs.values());
         result.botArchiveSnapshots.addAll(batch.botArchiveSnapshots);
@@ -255,7 +257,7 @@ public final class SourceRepository {
             Document page = Jsoup.parse(fetch(next, HTML_LIMIT), next);
             List<Song> songs = parseNigun(page.outerHtml(), next);
             if (songs.isEmpty() && page.select("article.song, button.pp").isEmpty()) {
-                throw new IOException("רשימת השירים באתר שיר חדש השתנתה, ואי אפשר לקרוא אותה כרגע");
+                throw new UserMessage.Io(AppText.source_repository_ioexception);
             }
             for (Song song : songs) {
                 batch.add(song);
@@ -263,14 +265,14 @@ public final class SourceRepository {
             }
             // Follow only pagination actually advertised by the source; do not guess private APIs.
             next = nextPage(page, "a[rel=next], a.next[href], .pagination a[aria-label*=Next]", "nigun.pages.dev");
-            if (!nameSearch() && earliestSeen <= settings.earliestDate()) break;
+            if (!nameSearch() && earliestSeen <= settings.scanEarliestDate()) break;
         }
         if (nameSearch()) {
-            batch.warn("החיפוש נעשה ברשימה ובעמודים שהאתר מציג. האתר לא מספק כאן ארכיון מלא של כל השירים");
-        } else if (earliestSeen > settings.earliestDate() && settings.earliestDate() < System.currentTimeMillis() - 86_400_000L) {
-            batch.warn("האתר מציג רק את השירים האחרונים. ייתכן ששירים ישנים יותר בטווח שבחרת חסרים ברשימה");
+            batch.warn(AppText.source_repository_ioexception_2);
+        } else if (earliestSeen > settings.scanEarliestDate() && settings.scanEarliestDate() < System.currentTimeMillis() - 86_400_000L) {
+            batch.warn(AppText.source_repository_ioexception_3);
         }
-        if (!next.isEmpty() && pages.size() >= MAX_HISTORY_PAGES) batch.warn("חלק מהעמודים הישנים לא נסרקו. אפשר לבחור טווח תאריכים קצר יותר");
+        if (!next.isEmpty() && pages.size() >= MAX_HISTORY_PAGES) batch.warn(AppText.source_repository_ioexception_4);
     }
 
     public static List<Song> parseNigun(String html, String baseUrl) {
@@ -325,28 +327,32 @@ public final class SourceRepository {
             if (posts.isEmpty() && !page.select(".blog-posts, #Blog1").isEmpty()) {
                 // A valid empty month: its previous-month link is still useful.
             } else if (posts.isEmpty()) {
-                throw new IOException("רשימת השירים באתר חדשות המוזיקה השתנתה, ואי אפשר לקרוא אותה כרגע");
+                throw new UserMessage.Io(AppText.source_repository_ioexception_5);
             }
-            for (Song song : parseNews(page.outerHtml(), next)) batch.add(song);
+            for (Song song : parseNewsPosts(posts)) batch.add(song);
             long earliest = Long.MAX_VALUE;
             for (Element post : posts) {
                 long date = postDate(post);
                 if (date > 0) earliest = Math.min(earliest, date);
             }
-            if (!nameSearch() && earliest <= settings.earliestDate()) { reachedStart = true; break; }
+            if (!nameSearch() && earliest <= settings.scanEarliestDate()) { reachedStart = true; break; }
             next = nextPage(page, "a.blog-pager-older-link[href], a[rel=next]", "newsmusic.blogspot.com");
             if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
         }
         if (!next.isEmpty() && !reachedStart) batch.warn(nameSearch()
-                ? "נסרק רק חלק מעמודי תוצאות החיפוש באתר. אפשר לצמצם את החיפוש"
-                : "נסרק רק חלק מהארכיון. אפשר לבחור טווח תאריכים קצר יותר");
-        else if (nameSearch()) batch.note = "החיפוש נערך בתוצאות שהחיפוש הציבורי של האתר החזיר; ייתכן שאינו כולל את כל הארכיון";
+                ? AppText.source_repository_ioexception_6
+                : AppText.source_repository_ioexception_7);
+        else if (nameSearch()) batch.note = AppText.source_repository_note;
     }
 
     public static List<Song> parseNews(String html, String baseUrl) {
         Document document = Jsoup.parse(html, baseUrl);
         Elements posts = document.select(".post-outer");
         if (posts.isEmpty()) posts = document.select(".post");
+        return parseNewsPosts(posts);
+    }
+
+    private static List<Song> parseNewsPosts(Elements posts) {
         LinkedHashMap<String, Song> output = new LinkedHashMap<>();
         for (Element post : posts) {
             Element titleElement = post.selectFirst(".post-title, h3.entry-title, h2.entry-title");
@@ -361,6 +367,11 @@ public final class SourceRepository {
                 else if (!driveFileId(url).isEmpty()) drive.putIfAbsent(url, link);
             }
             if (audio.isEmpty()) audio.putAll(drive);
+            if (audio.isEmpty()) continue;
+            long date = postDate(post);
+            Element image = post.selectFirst(".post-body img[src]");
+            String cover = image == null ? "" : image.absUrl("src");
+            if (!publicHttps(cover)) cover = "";
             for (Map.Entry<String, Element> entry : audio.entrySet()) {
                 Song song = new Song();
                 song.source = "news"; song.title = postTitle; song.url = entry.getKey();
@@ -374,9 +385,7 @@ public final class SourceRepository {
                 }
                 song.id = "h:" + shortHash(song.driveId.isEmpty() ? song.url : "drive:" + song.driveId);
                 song.mime = guessMime(entry.getKey(), "audio/mpeg");
-                song.date = postDate(post); song.dateKind = song.date > 0 ? "publication" : "unknown";
-                Element image = post.selectFirst(".post-body img[src]");
-                if (image != null && publicHttps(image.absUrl("src"))) song.cover = image.absUrl("src");
+                song.date = date; song.dateKind = date > 0 ? "publication" : "unknown"; song.cover = cover;
                 fillArtist(song);
                 output.putIfAbsent(song.id, song);
             }
@@ -397,8 +406,8 @@ public final class SourceRepository {
                 if (matchedFiles.contains(song.driveId)) { batch.scanned++; continue; }
                 if (batch.add(song)) matchedFiles.add(song.driveId);
             }
-            if (catalog.length() > 0 && valid == 0) throw new IOException("הרשימה של שיר בוט השתנתה, ואי אפשר לקרוא אותה כרגע");
-            batch.note = "נבדק המאגר הציבורי לפי שם. חיפוש זה אינו מוגבל לחודשי העדכון";
+            if (catalog.length() > 0 && valid == 0) throw new UserMessage.Io(AppText.source_repository_load_bot);
+            batch.note = AppText.source_repository_note_2;
             return;
         }
         // The source's public archive assigns real Hebrew months. Fetch only months
@@ -407,14 +416,12 @@ public final class SourceRepository {
         batch.recordSuccess = false;
         List<BotArchive.Month> archive = BotArchive.parseIndex(fetch(BotArchive.INDEX_URL, HTML_LIMIT), botMonthBounds);
         List<BotArchive.Month> wanted = new ArrayList<>();
-        long from = settings.earliestDate();
-        if (settings.newOnly() && settings.fetchSince <= settings.newSince)
-            from = CoreRules.startOfDay(NativeCalendar.monthStart(java.time.LocalDate.now(), ZoneId.systemDefault()).toString(), ZoneId.systemDefault());
+        long from = settings.scanEarliestDate();
         for (BotArchive.Month month : archive)
             if (month.overlaps(from, settings.latestDate())) wanted.add(month);
         if (wanted.isEmpty()) {
             batch.recordSuccess = true;
-            batch.note = "בארכיון הציבורי של שיר בוט אין חודשים שחופפים לטווח שנבחר. המאגר המלא זמין בחיפוש לפי שם";
+            batch.note = AppText.source_repository_note_3;
             return;
         }
         Set<String> files = new HashSet<>();
@@ -422,7 +429,7 @@ public final class SourceRepository {
         boolean capped = false;
         int uncertainExcluded = 0;
         for (BotArchive.Month month : wanted) {
-            int precision = settings.newOnly() || observationStore == null ? BotRangePolicy.FULL : BotRangePolicy.classification(observationStore, month.start, month.end, settings.earliestDate(), settings.latestDate());
+            int precision = settings.newOnly() || settings.continuousUpdates || observationStore == null ? BotRangePolicy.FULL : BotRangePolicy.classification(observationStore, month.start, month.end, settings.earliestDate(), settings.latestDate());
             if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore, settings))) { uncertainExcluded++; continue; }
             if (attempted >= MAX_BOT_MONTHS || batch.songs.size() >= MAX_SOURCE_ITEMS) { capped = true; break; }
             NetClient.checkCancelled(cancelled); attempted++;
@@ -449,11 +456,11 @@ public final class SourceRepository {
             }
         }
         if (batch.successfulPages == 0 && batch.failures > 0)
-            throw new IOException("לא הצלחנו לקרוא את חודשי הארכיון של שיר בוט. ננסה שוב בעדכון הבא");
-        batch.note = "נבדקו " + batch.successfulPages + " חודשי ארכיון. התאריכים במקור הם ברמת חודש בלבד";
-        if (uncertainExcluded > 0) batch.note += ". " + uncertainExcluded + " חודשים חלקיים לא נכללו ללא אישור המשתמש";
-        if (batch.failures > 0) batch.warn(batch.note + ". " + batch.failures + " חודשים לא נטענו במלואם; הסריקות הקודמות שלהם נשמרו");
-        if (capped) batch.warn(batch.note + ". חלק מהארכיון לא נסרק בגלל מגבלת הרשימה; אפשר לבחור טווח קצר יותר");
+            throw new UserMessage.Io(AppText.source_repository_ioexception_8);
+        batch.note = AppText.format(AppText.source_bot_scanned_months, batch.successfulPages);
+        if (uncertainExcluded > 0) batch.note += AppText.format(AppText.source_bot_excluded_months, uncertainExcluded);
+        if (batch.failures > 0) batch.warn(batch.note + AppText.format(AppText.source_bot_failed_months, batch.failures));
+        if (capped) batch.warn(batch.note + AppText.source_repository_ioexception_12);
     }
 
     public static List<Song> parseBot(JSONArray array) {
@@ -492,26 +499,26 @@ public final class SourceRepository {
             if (song == null) continue;
             // The complete public list is available in one response. Filter it before
             // the shared result cap, including ordinary updates with a saved date range.
-            if (!nameSearch() && !CoreRules.inDateRange(song, settings.earliestDate(), settings.latestDate(),
-                    searchKey.isEmpty() && settings.includeUndated)) { batch.scanned++; continue; }
+            if (!nameSearch() && !CoreRules.inDateRange(song, settings.scanEarliestDate(), settings.latestDate(),
+                    searchKey.isEmpty() && settings.includeUndated && !settings.continuousUpdates)) { batch.scanned++; continue; }
             String identity = MusicShmil.fileIdentity(song);
             if (files.contains(identity)) { batch.scanned++; continue; }
             if (batch.add(song)) files.add(identity);
         }
-        batch.note = "נבדקה הרשימה הציבורית המלאה של מיוזיק שמיל. התאריכים הם ימי ההעלאה למקור; רשומות ללא קובץ שמע לא נכללות";
+        batch.note = AppText.source_repository_note_5;
     }
 
     private void loadDrive(Batch batch) throws Exception {
         batch.recordSuccess = false;
         List<DriveSource> sources = settings.effectiveDriveSources();
-        if (sources.isEmpty()) throw new IOException("צריך להוסיף לפחות תיקייה אחת ב־Google Drive");
+        if (sources.isEmpty()) throw new UserMessage.Io(AppText.app_settings_illegal_argument_exception_17);
         DriveBudget budget = new DriveBudget(batch);
         int enabled = 0, usable = 0;
         for (int index = 0; index < sources.size(); index++) {
             NetClient.checkCancelled(cancelled);
             DriveSource source = sources.get(index);
             Batch own = newBatch();
-            String status = "disabled", message = "התיקייה כבויה";
+            String status = "disabled", message = AppText.source_repository_message_2;
             long lastSuccess = lastSuccess(source.id);
             if (source.enabled) {
                 enabled++;
@@ -529,25 +536,25 @@ public final class SourceRepository {
                     usable++;
                     lastSuccess = recordSuccess(source.id);
                 }
-                message = own.note.isEmpty() ? "התיקייה נסרקה. התאריכים הם תאריכי העדכון של הקבצים ב־Drive" : own.note;
+                message = own.note.isEmpty() ? AppText.source_repository_load_drive_api : own.note;
                 if (!"ok".equals(status)) batch.partial = true;
             }
             batch.folders.put(new JSONObject().put("id", source.id)
-                    .put("label", source.name.isEmpty() ? "תיקיית Drive " + (index + 1) : source.name)
+                    .put("label", source.name.isEmpty() ? AppText.format(AppText.source_drive_indexed_folder, index + 1) : source.name)
                     .put("status", status).put("message", message).put("count", own.songs.size())
                     .put("lastSuccess", lastSuccess));
         }
         batch.recordSuccess = usable > 0;
         if (enabled == 0) {
             batch.statusOverride = "disabled";
-            batch.note = "כל תיקיות Drive כבויות. אפשר להפעיל תיקייה בהגדרות";
+            batch.note = AppText.source_repository_note_6;
         } else if (usable == 0) {
             batch.statusOverride = "error";
-            batch.note = "לא הצלחנו לקרוא את תיקיות Drive. פרטי התקלה מופיעים ליד כל תיקייה";
+            batch.note = AppText.source_repository_note_7;
         } else if (batch.partial) {
-            batch.note = "נסרק רק חלק מהתיקיות או מהקבצים ב־Drive. הפרטים מופיעים ליד כל תיקייה";
+            batch.note = AppText.source_repository_note_8;
         } else {
-            batch.note = "תיקיות Drive נסרקו. התאריכים הם תאריכי העדכון של הקבצים";
+            batch.note = AppText.source_repository_note_9;
         }
     }
 
@@ -563,7 +570,7 @@ public final class SourceRepository {
         try {
             DriveSource source = new DriveSource(value, "", true);
             return new Folder(source.folderId(), source.resourceKey(), "", 0);
-        } catch (IllegalArgumentException invalid) { throw new IOException(invalid.getMessage()); }
+        } catch (UserMessage.Input invalid) { throw new UserMessage.Io(invalid.getMessage()); }
     }
 
     private static final class DriveBudget {
@@ -586,7 +593,7 @@ public final class SourceRepository {
     }
 
     private static String driveLimitMessage() {
-        return "הגענו למגבלת הסריקה המשותפת לתיקיות Drive. חלק מהקבצים לא נסרקו; אפשר לכבות תיקיות או לבחור תיקיות קטנות יותר";
+        return AppText.source_repository_drive_limit_message;
     }
 
     private void enqueueChild(Folder parent, String id, String key, String name, ArrayDeque<Folder> queue,
@@ -606,7 +613,7 @@ public final class SourceRepository {
         NetClient.checkCancelled(cancelled);
         batch.failures++;
         batch.warn(failure instanceof InterruptedIOException
-                ? "Drive לא ענה בזמן. הקבצים שכבר התקבלו נשארו ברשימה; ננסה שוב בעדכון הבא"
+                ? AppText.source_repository_drive_failure
                 : friendlyError(failure));
     }
 
@@ -637,7 +644,7 @@ public final class SourceRepository {
                     JSONObject response = new JSONObject(textFetcher.get(url, headers, JSON_LIMIT, cancelled));
                     NetClient.checkCancelled(cancelled);
                     JSONArray files = response.optJSONArray("files");
-                    if (files == null) throw new IOException("אי אפשר לקרוא את הרשימה שהתקבלה מ־Drive");
+                    if (files == null) throw new UserMessage.Io(AppText.source_repository_load_drive_api_3);
                     batch.successfulPages++;
                     for (int index = 0; index < files.length(); index++) {
                         if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
@@ -656,13 +663,13 @@ public final class SourceRepository {
                         }
                         if (budget.all.songs.size() >= MAX_SOURCE_ITEMS) { batch.warn(driveLimitMessage()); return; }
                     }
-                    if (response.optBoolean("incompleteSearch")) batch.warn("Drive החזיר רק חלק מהקבצים. ייתכן שחסרים שירים ברשימה");
+                    if (response.optBoolean("incompleteSearch")) batch.warn(AppText.source_repository_attach_drive_context);
                     token = response.optString("nextPageToken", "");
-                    if (!token.isEmpty() && !tokens.add(token)) throw new IOException("Drive החזיר שוב את אותו עמוד, ולכן הסריקה לא הושלמה");
+                    if (!token.isEmpty() && !tokens.add(token)) throw new UserMessage.Io(AppText.source_repository_attach_drive_context_2);
                 } while (!token.isEmpty());
             } catch (Exception failure) { driveFailure(batch, failure); }
         }
-        if (batch.note.isEmpty()) batch.note = "התיקייה נסרקה. התאריכים הם תאריכי העדכון של הקבצים ב־Drive";
+        if (batch.note.isEmpty()) batch.note = AppText.source_repository_load_drive_api;
     }
 
     public static Song driveSong(JSONObject value) {
@@ -707,7 +714,7 @@ public final class SourceRepository {
                 JSONArray data = parsePublicDriveFolder(fetch(url, HTML_LIMIT));
                 NetClient.checkCancelled(cancelled);
                 JSONArray rows = data.optJSONArray(0);
-                if (rows == null) throw new IOException("אי אפשר לקרוא את התיקייה. צריך לבדוק שהיא פתוחה לכל מי שיש לו קישור. לתיקייה ציבורית אפשר גם להוסיף מפתח Drive API");
+                if (rows == null) throw new UserMessage.Io(AppText.source_repository_load_public_drive);
                 batch.successfulPages++;
                 // Public HTML is not a stable API and may contain just one page.
                 if (rows.length() >= 50 || (data.length() > 1 && !data.isNull(1))) truncated = true;
@@ -740,15 +747,15 @@ public final class SourceRepository {
         }
         // Preserve actionable errors and budget notes instead of replacing them with a generic success note.
         if (batch.note.isEmpty()) batch.warn(truncated
-                ? "הרשימה עשויה לכלול רק חלק מהקבצים. לסריקה של תיקייה גדולה אפשר להוסיף מפתח Drive API"
-                : "התאריכים הם תאריכי העדכון ב־Drive. הרשימה הציבורית עשויה להיות חלקית; מפתח API מאפשר לעבור גם לעמודים הבאים");
+                ? AppText.source_repository_attach_drive_context_3
+                : AppText.source_repository_attach_drive_context_4);
         else batch.partial = true;
     }
 
     /** Parses a public Drive page's data, without executing its scripts or accessing private folders. */
     public static JSONArray parsePublicDriveFolder(String html) throws Exception {
         Matcher match = DRIVE_DATA.matcher(html);
-        if (!match.find()) throw new IOException("אי אפשר לראות את הקבצים בתיקייה. צריך לבדוק את השיתוף, או להוסיף מפתח Drive API לתיקייה ציבורית");
+        if (!match.find()) throw new UserMessage.Io(AppText.source_repository_parse_public_drive_folder);
         int start = match.end();
         // A character scanner avoids regex recursion/stack overflows on real multi-kilobyte Drive payloads.
         for (int index = start; index < html.length(); index++) {
@@ -756,7 +763,7 @@ public final class SourceRepository {
             if (value == '\\') { index++; continue; }
             if (value == '\'') return new JSONArray(unescapeJavascriptString(html.substring(start, index)));
         }
-        throw new IOException("הרשימה מ־Drive נקטעה. אפשר לנסות שוב או להוסיף מפתח API");
+        throw new UserMessage.Io(AppText.source_repository_ioexception_13);
     }
 
     static String unescapeJavascriptString(String value) throws IOException {
@@ -932,15 +939,14 @@ public final class SourceRepository {
     private static String friendlyError(Exception error) {
         if (error instanceof NetClient.HttpFailure) {
             int code = ((NetClient.HttpFailure) error).status;
-            if (code == 401 || code == 403) return "המקור חסם את הגישה. צריך לבדוק את השיתוף ואת מפתח ה־API, אם הוגדר";
-            if (code == 404) return "המקור או התיקייה לא נמצאו. צריך לבדוק את הקישור";
-            if (code == 429) return "המקור מגביל כרגע את הגישה. ננסה שוב בעדכון הבא";
-            return "המקור לא זמין כרגע (שגיאה " + code + ")";
+            if (code == 401 || code == 403) return AppText.source_repository_friendly_error;
+            if (code == 404) return AppText.source_repository_friendly_error_2;
+            if (code == 429) return AppText.source_repository_friendly_error_3;
+            return AppText.format(AppText.source_http_unavailable, code);
         }
-        if (error instanceof JSONException) return "אי אפשר לקרוא את הרשימה שהמקור החזיר";
-        String message = error.getMessage();
-        // Only our Hebrew actionable messages are exposed. Transport errors may contain URLs or credentials.
-        if (message != null && message.matches("(?s).*[֐-׿].*") && !message.contains("http")) return message;
-        return "אי אפשר לקרוא את המקור כרגע. צריך לבדוק שהאינטרנט עובד ולנסות שוב";
+        if (error instanceof JSONException) return AppText.source_repository_friendly_error_5;
+        // Transport failures can contain URLs and credentials.
+        if (error instanceof UserMessage && error.getMessage() != null) return error.getMessage();
+        return AppText.source_repository_friendly_error_6;
     }
 }

@@ -172,9 +172,17 @@ public final class StoreMigrationInstrumentedTest {
         java.util.Iterator<String> keys = expectedSettings.keys();
         while (keys.hasNext()) {
             String key = keys.next();
-            assertEquals("Setting changed during migration: " + key, expectedSettings.get(key), actualSettings.get(key));
+            if ("includeUndated".equals(key)) assertFalse("Unverified dates are intentionally excluded from continuous updates", actualSettings.getBoolean(key));
+            else if ("dateTo".equals(key)) {
+                // The legacy bounded end is now the day immediately before
+                // the migrated continuous anchor, not a user-visible setting.
+                assertEquals("2026-11-21", actualSettings.getString(key));
+            } else assertEquals("Setting changed during migration: " + key, expectedSettings.get(key), actualSettings.get(key));
         }
         assertEquals("smart", settings.duplicateMode);
+        assertTrue("Legacy policies must continue after their selected end", settings.continuousUpdates);
+        assertTrue(settings.newSince > 0);
+        assertEquals(settings.newSince, AppSettings.load(fixture.context).newSince);
         assertEquals(legacySettings, fixture.context.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("json", ""));
         assertEquals("An upgrade keeps saved and local files visible", 2,
                 upgraded.songPage(true, settings, "").info.getInt("total"));

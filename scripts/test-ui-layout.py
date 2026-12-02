@@ -3,21 +3,27 @@
 import mimetypes
 import os
 import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 from urllib.parse import urlparse
+import xml.etree.ElementTree as ET
 
 from playwright.sync_api import sync_playwright
 
 ASSETS = Path(__file__).resolve().parents[1] / "app/src/main/assets"
+GENERATE_TEXT = ASSETS.parent / "text/generate.py"
+STRINGS = ASSETS.parent / "res/values/strings.xml"
 ORIGIN = "https://music-updater.local"
 SONGS = [dict(id=f"layout-{n}", title=f"שיר לבדיקה {n}", artist="אמן לבדיקה", source="nigun",
               status="new", selectionEligible=True) for n in range(95)]
 
 
-def serve(route):
+def serve(route, generated):
     name = urlparse(route.request.url).path.lstrip("/") or "index.html"
-    path = (ASSETS / name).resolve()
-    if not path.is_relative_to(ASSETS) or not path.is_file():
+    root = generated if name in ("index.html", "texts.js") else ASSETS
+    path = (root / name).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
         route.fulfill(status=404)
         return
     route.fulfill(body=path.read_bytes(), content_type=mimetypes.guess_type(name)[0] or "application/octet-stream")
@@ -59,34 +65,38 @@ def check_panels(page):
         assert abs(form[key] - results[key]) <= 1, (key, form, results)
 
 
-def exercise(browser, width, height):
+def exercise(browser, generated, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, locale="he-IL")
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
-    page.route(ORIGIN + "/**", serve)
+    page.route(ORIGIN + "/**", lambda request: serve(request, generated))
     page.goto(ORIGIN + "/index.html")
     page.evaluate("document.fonts.ready")
     page.evaluate("window.onNativeState", {"songs": SONGS, "catalogInfo": {
-        "query": "", "filter": "all", "total": 95, "returned": 95, "matchingCount": 95, "eligibleCount": 95}})
+        "query": "", "filter": "new", "total": 95, "returned": 95, "matchingCount": 95, "eligibleCount": 95}})
     wide = width >= 760
     assert page.locator("#catalog-list article").count() == 40
+    assert page.locator(".home-catalog h2").text_content() == "שירים חדשים להורדה"
     assert page.evaluate("""() => ['Gveret Levin','Yellowtail'].every(name => Array.from(document.fonts)
         .some(f => f.family.replace(/["']/g,'') === name && f.status === 'loaded'))""")
     assert page.locator(".brand-word").first.evaluate("e => e.children[0].offsetLeft >= e.children[1].offsetLeft")
     capture(page, "home", width)
     if wide:
-        assert page.locator("#catalog-filters").evaluate("""e => {
-            const r=e.getBoundingClientRect();
-            return Array.from(e.querySelectorAll('button')).every(b => {
-                const c=b.getBoundingClientRect(); return c.height>=32 && c.top>=r.top-1 && c.bottom<=r.bottom+1;
-            });
-        }"""), "Catalog filter buttons must remain fully visible above the scrollable list"
+        right = page.locator(".home-overview").bounding_box()
+        left = page.locator(".home-catalog").bounding_box()
+        for key in ("height", "width", "y"):
+            assert abs(right[key]-left[key]) <= 1, (key,right,left)
+        assert page.locator("#catalog-filter-downloaded").count() == 0
         check_scroll(page, ".catalog-scroll", "#catalog-more")
         assert page.locator("#catalog-list article").count() == 80
     cards = page.locator(".stat-grid > *")
     assert cards.count() == 2
     assert abs(cards.nth(0).bounding_box()["height"] - cards.nth(1).bounding_box()["height"]) <= 1
     page.locator(".bottom-nav [data-tab=search]").click()
+    assert not page.locator(".topbar").is_visible()
+    page.locator("#music-search-query").fill("test")
+    page.locator("#music-search-query-clear").click()
+    assert page.locator("#music-search-query").input_value() == ""
     if wide:
         check_panels(page)
     page.evaluate("window.onNativeState", {"searchSongs": SONGS, "searchInfo": {
@@ -101,13 +111,28 @@ def exercise(browser, width, height):
         assert page.locator("#music-search-list article").count() == 80
     assert page.locator("#music-search-list input[type=checkbox]").first.is_checked()
     page.locator(".bottom-nav [data-tab=settings]").click()
+    assert page.locator("[data-settings-open]").count() == 4
     page.locator("[data-settings-open=quotas]").click()
+    assert page.locator("#settings-title").text_content() == "מכסות וסינון"
+    assert not page.locator(".topbar").is_visible()
     quota_page = page.locator("[data-settings-page=quotas]")
     assert quota_page.is_visible() and page.locator("#settings-back").is_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height)
     page.locator(".bottom-nav [data-tab=sources]").click()
     page.locator(".source-priority-card > summary").click()
+    assert not page.locator("#deferFileMb").is_visible()
+    assert not page.locator(".topbar").is_visible()
+    page.locator(".bottom-nav [data-tab=settings]").click()
+    page.locator("[data-settings-open=schedule]").click()
     assert page.locator("#deferFileMb").is_visible()
+    assert page.locator("#freshUpdatesPolicy-trigger").is_visible()
+    assert not page.locator(".topbar").is_visible()
+    page.locator("[data-date-mode=range]").click()
+    assert page.locator("#dateFrom-hebrew").is_visible() or page.locator("#dateFrom-gregorian").is_visible()
+    assert page.locator("#dateTo-hebrew").count() == 0
+    assert page.locator("#dateTo-gregorian").count() == 0
+    for card in page.locator("[data-settings-page=schedule] .settings-card:visible").all():
+        assert card.locator(".setting-card-heading h2").count() == 1
     page.locator(".bottom-nav [data-tab=journal]").click()
     title = "שם ארוך של יצירה " * 25
     rows = [{"eventId": i + 1, "song": {"title": text, "artist": "אמן", "source": "nigun"},
@@ -127,10 +152,31 @@ def exercise(browser, width, height):
     page.close()
 
 
+def verify_editable_text(browser, directory):
+    tree = ET.parse(STRINGS)
+    changed = "נוסח חדש <b>לטקסט</b> & מוזיקה"
+    tree.find("./string[@name='home_update_now']").text = changed
+    # Edit the file used by both the static template and the dynamic buttons.
+    edited = directory / "strings.xml"
+    tree.write(edited, encoding="utf-8", xml_declaration=True)
+    generated = directory / "edited"
+    subprocess.run(["python3", GENERATE_TEXT, "--strings", edited, "--web-output", generated], check=True)
+    assert "&lt;b&gt;" in (generated / "index.html").read_text(encoding="utf-8")
+    page = browser.new_page()
+    page.route(ORIGIN + "/**", lambda request: serve(request, generated))
+    page.goto(ORIGIN + "/index.html")
+    assert page.locator("#main-sync-button span").text_content() == changed
+    assert page.locator("#main-sync-button b").count() == 0
+    page.close()
+
+
 if __name__ == "__main__":
-    with sync_playwright() as playwright:
+    with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright:
+        generated = Path(directory)
+        subprocess.run(["python3", GENERATE_TEXT, "--web-output", generated], check=True)
         chrome = shutil.which("google-chrome") or shutil.which("chromium")
         browser = playwright.chromium.launch(executable_path=chrome)
         for viewport in ((360, 640), (760, 540), (1024, 600), (1280, 800)):
-            exercise(browser, *viewport)
+            exercise(browser, generated, *viewport)
+        verify_editable_text(browser, generated)
         browser.close()

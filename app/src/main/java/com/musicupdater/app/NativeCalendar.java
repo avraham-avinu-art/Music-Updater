@@ -17,7 +17,7 @@ import java.util.Locale;
 final class NativeCalendar {
     static final int MIN_YEAR = 5500, MAX_YEAR = 6200;
     private static final String[] MONTH_NAMES = {
-            "תשרי", "חשוון", "כסלו", "טבת", "שבט", "אדר א", "אדר", "ניסן", "אייר", "סיוון", "תמוז", "אב", "אלול"
+            AppText.calendar_month_tishrei, AppText.calendar_month_cheshvan, AppText.calendar_month_kislev, AppText.calendar_month_tevet, AppText.calendar_month_shevat, AppText.calendar_month_adar_first, AppText.calendar_month_adar, AppText.calendar_month_nisan, AppText.calendar_month_iyar, AppText.calendar_month_sivan, AppText.calendar_month_tammuz, AppText.calendar_month_av, AppText.calendar_month_elul
     };
 
     private NativeCalendar() {}
@@ -28,17 +28,17 @@ final class NativeCalendar {
         JSONObject result = base();
         try {
             if (iso == null || !iso.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))
-                return error(result, "צריך לבחור תאריך תקין");
+                return error(result, AppText.native_calendar_error);
             LocalDate date = LocalDate.parse(iso);
             ZonedDateTime noon = date.atTime(12, 0).atZone(zone);
-            if (!noon.toLocalDate().equals(date)) return error(result, "התאריך אינו קיים באזור הזמן של המכשיר");
+            if (!noon.toLocalDate().equals(date)) return error(result, AppText.native_calendar_error_2);
             HebrewCalendar calendar = calendar(zone);
             calendar.setTimeInMillis(noon.toInstant().toEpochMilli());
             int year = calendar.get(Calendar.YEAR);
             if (!supportedYear(year)) return error(result, yearError());
             putYear(result, year, zone);
             return describe(result, iso, year, calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH));
-        } catch (Exception invalid) { return error(result, "צריך לבחור תאריך תקין"); }
+        } catch (Exception invalid) { return error(result, AppText.native_calendar_error); }
     }
 
     static JSONObject resolveHebrewDate(int year, int month, int day) {
@@ -51,18 +51,18 @@ final class NativeCalendar {
             if (!supportedYear(year)) return error(result, yearError());
             putYear(result, year, zone);
             int length = monthLength(result.getJSONArray("months"), month);
-            if (length == 0) return error(result, "החודש שנבחר אינו קיים בשנה הזאת");
+            if (length == 0) return error(result, AppText.native_calendar_put_year);
             result.put("month", month).put("monthLength", length);
-            if (day < 1 || day > length) return error(result, "בחודש שנבחר יש " + length + " ימים. צריך לבחור יום מתאים");
+            if (day < 1 || day > length) return error(result, AppText.format(AppText.calendar_invalid_day, length));
             HebrewCalendar calendar = calendar(zone);
             calendar.clear(); calendar.set(year, month, day, 12, 0, 0);
             long timestamp = calendar.getTimeInMillis();
             if (calendar.get(Calendar.YEAR) != year || calendar.get(Calendar.MONTH) != month
                     || calendar.get(Calendar.DAY_OF_MONTH) != day)
-                return error(result, "התאריך העברי שנבחר אינו תקין");
+                return error(result, AppText.native_calendar_error_3);
             String iso = Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate().toString();
             return describe(result, iso, year, month, day);
-        } catch (Exception invalid) { return error(result, "התאריך העברי שנבחר אינו תקין"); }
+        } catch (Exception invalid) { return error(result, AppText.native_calendar_error_3); }
     }
 
     /** A new date search starts in the current Hebrew month, independent of saved update settings. */
@@ -72,11 +72,11 @@ final class NativeCalendar {
             String today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().toString();
             JSONObject info = calendarDate(today, zone);
             result.put("defaultCalendar", "hebrew").put("today", today).put("todayInfo", info);
-            if (!info.optBoolean("ok")) return error(result, info.optString("error", "לא ניתן להציג את התאריך העברי"));
+            if (!info.optBoolean("ok")) return error(result, info.optString("error", AppText.native_calendar_defaults));
             JSONObject start = resolveHebrewDate(info.getInt("year"), info.getInt("month"), 1, zone);
-            if (!start.optBoolean("ok")) return error(result, start.optString("error", "לא ניתן לזהות את ראש החודש"));
+            if (!start.optBoolean("ok")) return error(result, start.optString("error", AppText.native_calendar_defaults_2));
             return result.put("ok", true).put("hebrewMonthStart", start.getString("iso"));
-        } catch (Exception invalid) { return error(result, "לא ניתן להציג כרגע את התאריך העברי"); }
+        } catch (Exception invalid) { return error(result, AppText.native_calendar_defaults_3); }
     }
 
     static LocalDate monthStart(LocalDate day, ZoneId zone) {
@@ -124,10 +124,10 @@ final class NativeCalendar {
         return 0;
     }
     private static String monthLabel(int year, int month) {
-        return month == HebrewCalendar.ADAR && Storage.isHebrewLeapYear(year) ? "אדר ב" : MONTH_NAMES[month];
+        return month == HebrewCalendar.ADAR && Storage.isHebrewLeapYear(year) ? AppText.calendar_month_adar_second : MONTH_NAMES[month];
     }
     private static boolean supportedYear(int year) { return year >= MIN_YEAR && year <= MAX_YEAR; }
-    private static String yearError() { return "אפשר לבחור שנים עבריות בין " + MIN_YEAR + " ל־" + MAX_YEAR; }
+    private static String yearError() { return AppText.format(AppText.calendar_invalid_year, MIN_YEAR, MAX_YEAR); }
     private static JSONObject base() {
         try { return new JSONObject().put("ok", false).put("minYear", MIN_YEAR).put("maxYear", MAX_YEAR); }
         catch (JSONException impossible) { throw new IllegalStateException(impossible); }

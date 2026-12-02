@@ -13,10 +13,10 @@ public final class SongSearch {
 
     /** Date searches are selected by an explicit payload mode, never guessed from a typed name. */
     public static String parseRequest(JSONObject payload) {
-        if (payload == null) throw new IllegalArgumentException("צריך לבחור מה לחפש");
+        if (payload == null) throw new UserMessage.Input(AppText.song_search_parse_request);
         String mode = payload.optString("mode", "name");
         if ("name".equals(mode)) return validateQuery(payload.optString("query", ""));
-        if (!"dates".equals(mode)) throw new IllegalArgumentException("צריך לבחור חיפוש לפי שם או לפי תאריכים");
+        if (!"dates".equals(mode)) throw new UserMessage.Input(AppText.song_search_parse_request_2);
         return validateRequestKey(DATE_PREFIX + payload.optString("dateFrom", "") + ":" + payload.optString("dateTo", ""));
     }
 
@@ -24,12 +24,12 @@ public final class SongSearch {
         if (value != null && value.startsWith(DATE_PREFIX)) {
             String dates = value.substring(DATE_PREFIX.length());
             if (!dates.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}:[0-9]{4}-[0-9]{2}-[0-9]{2}"))
-                throw new IllegalArgumentException("צריך לבחור תאריכים תקינים לחיפוש");
+                throw new UserMessage.Input(AppText.song_search_illegal_argument_exception);
             try {
                 LocalDate from = LocalDate.parse(dates.substring(0, 10)), to = LocalDate.parse(dates.substring(11));
                 if (from.isAfter(to)) throw new IllegalArgumentException();
             } catch (RuntimeException invalid) {
-                throw new IllegalArgumentException("צריך לבחור תאריכים תקינים. תאריך הסיום לא יכול להיות לפני תאריך ההתחלה");
+                throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_13);
             }
             return value;
         }
@@ -46,16 +46,16 @@ public final class SongSearch {
     public static String displayQuery(String value) { return isDateRequest(value) ? "" : value == null ? "" : value; }
 
     public static String validateQuery(String value) {
-        if (value == null) throw new IllegalArgumentException("צריך לכתוב שם של שיר או אמן לחיפוש");
+        if (value == null) throw new UserMessage.Input(AppText.song_search_validate_query);
         // Check before trim: the internal date prefix must never become a normal query.
         for (int i = 0; i < value.length(); i++)
             if (Character.isISOControl(value.charAt(i)))
-                throw new IllegalArgumentException("החיפוש מכיל תווים שאי אפשר לחפש. אפשר להקליד אותו שוב");
+                throw new UserMessage.Input(AppText.song_search_illegal_argument_exception_2);
         String query = value.trim();
         if (query.isEmpty() || query.length() > MAX_QUERY_CHARS)
-            throw new IllegalArgumentException("צריך לכתוב חיפוש באורך של 1 עד 256 תווים");
+            throw new UserMessage.Input(AppText.song_search_illegal_argument_exception_3);
         if (normalize(query).isEmpty())
-            throw new IllegalArgumentException("צריך לכתוב שם של שיר או אמן לחיפוש");
+            throw new UserMessage.Input(AppText.song_search_validate_query);
         return query;
     }
 

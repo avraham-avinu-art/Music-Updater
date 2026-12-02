@@ -40,8 +40,8 @@ public final class UpdatePause extends BroadcastReceiver {
         Intent intent = new Intent(context, UpdatePause.class).setAction(action)
                 .setData(Uri.parse("music-updater://update-control/" + token + "/" + action)).putExtra("token", token);
         PendingIntent click = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if (paused) builder.setContentText("העדכון מושהה");
-        builder.addAction(new Notification.Action.Builder(R.drawable.ic_notification, paused ? "הפעלה מחדש" : "השהיה", click).build());
+        if (paused) builder.setContentText(AppText.sync_paused);
+        builder.addAction(new Notification.Action.Builder(R.drawable.ic_notification, paused ? AppText.update_pause_decorate : AppText.inline_player_show_2, click).build());
     }
     @Override public void onReceive(Context context, Intent intent) {
         synchronized (UpdatePause.class) {

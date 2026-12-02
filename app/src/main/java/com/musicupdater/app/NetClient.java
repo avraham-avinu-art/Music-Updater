@@ -26,20 +26,26 @@ public final class NetClient {
 
     public static final class HttpFailure extends DownloadFailurePolicy.TechnicalException {
         public final int status;
-        public HttpFailure(int status) { this(status, "HTTP " + status); }
-        public HttpFailure(int status, String message) { super("http", message); this.status = status; }
+        final boolean displayMessage;
+        public HttpFailure(int status) { this(status, "HTTP " + status, false); }
+        public HttpFailure(int status, String message) { this(status, message, true); }
+        private HttpFailure(int status, String message, boolean displayMessage) {
+            super("http", message);
+            this.status = status;
+            this.displayMessage = displayMessage;
+        }
     }
 
     public static HttpURLConnection open(String address, Map<String, String> requestHeaders) throws IOException {
         return open(address, requestHeaders, () -> false);
     }
     public static HttpURLConnection open(String address, Map<String, String> requestHeaders, BooleanSupplier cancelled) throws IOException {
-        return openInternal(address, requestHeaders, cancelled, true);
+        return openInternal(address, requestHeaders, cancelled, true, "GET", false);
     }
     static HttpURLConnection openDetached(String address, Map<String,String> headers, BooleanSupplier cancelled) throws IOException {
-        return openInternal(address, headers, cancelled, false);
+        return openInternal(address, headers, cancelled, false, "GET", false);
     }
-    private static HttpURLConnection openInternal(String address, Map<String,String> requestHeaders, BooleanSupplier cancelled, boolean tracked) throws IOException {
+    private static HttpURLConnection openInternal(String address, Map<String,String> requestHeaders, BooleanSupplier cancelled, boolean tracked, String method, boolean metadataOnly) throws IOException {
         URL url = validatedUrl(address);
         Map<String, String> headers = new HashMap<>(requestHeaders == null ? Collections.emptyMap() : requestHeaders);
         for (int redirect = 0; redirect <= 8; redirect++) {
@@ -50,8 +56,9 @@ public final class NetClient {
             catch (IOException failure) { throw networkFailure(failure); }
             if (tracked) currentConnection = connection;
             connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(15_000);
-            connection.setReadTimeout(30_000);
+            connection.setRequestMethod(method);
+            connection.setConnectTimeout(metadataOnly ? 8_000 : 15_000);
+            connection.setReadTimeout(metadataOnly ? 8_000 : 30_000);
             connection.setUseCaches(false);
             connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0");
             connection.setRequestProperty("Accept-Encoding", "identity");
@@ -81,6 +88,57 @@ public final class NetClient {
         throw new DownloadFailurePolicy.TechnicalException("redirect", "Too many redirects");
     }
 
+    /** Resolve the exact file length from headers only. Never read the audio body.
+     * A 206 response's Content-Length is the requested slice, not the file size.
+     * The bounded Range fallback handles hosts that do not implement HEAD.
+     */
+    static long probeAudioSize(String address, BooleanSupplier cancelled) throws IOException {
+        checkCancelled(cancelled);
+        HttpURLConnection response = null;
+        try {
+            response = openInternal(address, Collections.emptyMap(), cancelled, true, "HEAD", true);
+            int code = responseCode(response);
+            long length = audioLength(response, code);
+            if (length > 0) return length;
+            // Avoid retrying rate limits, missing files and known non-audio pages.
+            if (code == 404 || code == 410 || code == 429 || code >= 500 && code != 501) return 0;
+            if (code >= 200 && code < 300 && response.getContentType() != null && !response.getContentType().trim().isEmpty() && !possibleAudio(response.getContentType())) return 0;
+        } catch (IOException failure) {
+            checkCancelled(cancelled);
+        } finally {
+            if (response != null) { response.disconnect(); if (currentConnection == response) currentConnection = null; }
+        }
+        checkCancelled(cancelled);
+        response = null;
+        try {
+            response = openInternal(address, Collections.singletonMap("Range", "bytes=0-0"), cancelled, true, "GET", true);
+            return audioLength(response, responseCode(response));
+        } finally {
+            if (response != null) { response.disconnect(); if (currentConnection == response) currentConnection = null; }
+        }
+    }
+    private static boolean possibleAudio(String type) {
+        if (type == null || type.trim().isEmpty()) return false;
+        String mime = type.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        return mime.startsWith("audio/") || mime.equals("application/octet-stream")
+                || mime.equals("application/ogg") || mime.equals("application/x-flac");
+    }
+    static long audioLength(HttpURLConnection connection, int status) {
+        if (!possibleAudio(connection.getContentType())) return 0;
+        String encoding = connection.getHeaderField("Content-Encoding");
+        if (encoding != null && !encoding.trim().isEmpty() && !"identity".equalsIgnoreCase(encoding.trim())) return 0;
+        if (status == 200) return Math.max(0, connection.getContentLengthLong());
+        if (status != 206) return 0;
+        String range = connection.getHeaderField("Content-Range");
+        if (range == null) return 0;
+        java.util.regex.Matcher match = java.util.regex.Pattern.compile("(?i)^bytes\\s+([0-9]+)-([0-9]+)/([0-9]+)$").matcher(range.trim());
+        if (!match.matches()) return 0;
+        try {
+            long first = Long.parseLong(match.group(1)), last = Long.parseLong(match.group(2)), total = Long.parseLong(match.group(3));
+            return first == 0 && last >= first && last < total ? total : 0;
+        } catch (NumberFormatException invalid) { return 0; }
+    }
+
     public static String getText(String address, Map<String, String> headers, int maxBytes,
                                  BooleanSupplier cancelled) throws IOException {
         if (maxBytes <= 0) throw new IllegalArgumentException("maxBytes must be positive");
@@ -93,7 +151,7 @@ public final class NetClient {
             long expected = connection.getContentLengthLong();
             try (InputStream input = responseBody(connection);
                  TransferReader reader = new TransferReader(input, BUDGET.get(), expected,
-                         "המכסה שנבחרה נוצלה בזמן טעינת רשימת השירים");
+                         AppText.net_client_check_cancelled);
                  ByteArrayOutputStream output = new ByteArrayOutputStream(Math.min(maxBytes, 32_768))) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 int count;

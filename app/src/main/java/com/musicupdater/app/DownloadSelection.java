@@ -18,7 +18,7 @@ public final class DownloadSelection {
         if (payload == null) throw invalid();
         String encoded = payload.toString();
         if (encoded == null || encoded.length() > MAX_PAYLOAD_CHARS)
-            throw new IllegalArgumentException("הבחירה גדולה מדי. אפשר לבחור פחות שירים");
+            throw new UserMessage.Input(AppText.download_selection_illegal_argument_exception);
         JSONArray ids = payload.optJSONArray("ids");
         if (ids == null) throw invalid();
         checkCount(ids.length());
@@ -55,10 +55,10 @@ public final class DownloadSelection {
     }
 
     private static void checkCount(int count) {
-        if (count == 0) throw new IllegalArgumentException("צריך לבחור לפחות שיר אחד להורדה");
-        if (count > MAX_IDS) throw new IllegalArgumentException("אפשר לבחור עד 5,000 שירים בכל הורדה");
+        if (count == 0) throw new UserMessage.Input(AppText.download_selection_check_count);
+        if (count > MAX_IDS) throw new UserMessage.Input(AppText.download_selection_check_count_2);
     }
     private static IllegalArgumentException invalid() {
-        return new IllegalArgumentException("בחירת השירים לא תקינה. אפשר לרענן את הרשימה ולסמן אותם שוב");
+        return new UserMessage.Input(AppText.download_selection_illegal_argument_exception_2);
     }
 }

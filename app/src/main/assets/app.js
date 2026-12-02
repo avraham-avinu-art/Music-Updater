@@ -1,6 +1,8 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  const uiText = (key, ...args) => window.appTexts[key].replace(/\{(\d+)\}/g,
+    (placeholder, index) => index < args.length ? String(args[index]) : placeholder);
   const defaults = {
     theme: "dark",
     autoEnabled: false,
@@ -26,7 +28,7 @@
     sourceNews: true,
     sourceBot: true,
     sourceShmil: true,
-    sourceOrder: ["nigun", "news", "bot", "drive", "shmil"],
+    sourceOrder: ["nigun", "news", "shmil", "bot", "drive"],
     freshUpdatesPolicy: "newFirst",
     excludedTitleWords: [],
     driveEnabled: false,
@@ -50,7 +52,6 @@
     platform: {},
   };
   let activeTab = "home",
-    catalogFilter = "all",
     journalKind = "duplicates",
     dirty = false,
     hydrated = false,
@@ -80,7 +81,7 @@
   let dateSearchEdited = false, dateSearchDefaultKey = "";
   let searchCalendar = "hebrew";
   const calendarEndpoints = {
-    settings: ["dateFrom", "dateTo"],
+    settings: ["dateFrom"],
     search: ["music-search-date-from", "music-search-date-to"],
   };
   const calendarDrafts = {}, calendarInfoCache = new Map();
@@ -94,12 +95,12 @@
     lastCatalogSignature = "",
     lastLibrarySignature = "";
   const sourceLabels = {
-    nigun: "שיר חדש",
-    news: "חדשות המוזיקה",
-    bot: "שיר בוט",
-    shmil: "מיוזיק שמיל",
-    drive: "Google Drive",
-    local: "קיים בספרייה",
+    nigun: uiText("source_nigun"),
+    news: uiText("source_news"),
+    bot: uiText("source_bot"),
+    shmil: uiText("source_shmil"),
+    drive: uiText("source_drive"),
+    local: uiText("source_local"),
   };
   const downloadStates = new Set([
     "downloaded",
@@ -129,6 +130,7 @@
           "'": "&#39;",
         })[ch],
     );
+  const htmlText = (key, ...args) => escape(uiText(key, ...args));
   const normalize = (s) =>
     String(s || "")
       .normalize("NFKD")
@@ -140,11 +142,11 @@
     if (n >= 1073741824)
       return {
         number: (n / 1073741824).toFixed(n >= 10737418240 ? 0 : 1),
-        unit: "GB",
+        unit: uiText("unit_gb"),
       };
     return {
       number: n === 0 ? "0" : (n / 1048576).toFixed(n < 10485760 ? 1 : 0),
-      unit: "MB",
+      unit: uiText("unit_mb"),
     };
   }
   function formatBytes(value) {
@@ -153,7 +155,8 @@
   }
   function songCount(value) {
     const count = Math.max(0, Number(value) || 0);
-    return count.toLocaleString("he-IL") + (count === 1 ? " שיר" : " שירים");
+    return count === 1 ? uiText("song_count_one", count.toLocaleString("he-IL"))
+      : uiText("song_count_many", count.toLocaleString("he-IL"));
   }
   function driveSourcesFrom(settings) {
     const rows = Array.isArray(settings.driveSources)
@@ -175,7 +178,7 @@
     })));
   }
   function sourceOrderFrom(settings) {
-    const known = ["nigun", "news", "bot", "drive", "shmil"], result = [];
+    const known = ["nigun", "news", "shmil", "bot", "drive"], result = [];
     (Array.isArray(settings.sourceOrder) ? settings.sourceOrder : known).concat(known).forEach(id => {
       if (known.indexOf(id) !== -1 && result.indexOf(id) === -1) result.push(id);
     });
@@ -207,7 +210,7 @@
       const text = item.appendChild(driveNode("bdi", "", term)); text.setAttribute("dir", "auto");
       const remove = item.appendChild(driveNode("button", "excluded-word-remove"));
       remove.id = "excluded-word-remove-" + index; remove.type = "button";
-      remove.setAttribute("aria-label", "הסרת ״" + term + "״ מהסינון"); remove.innerHTML = icon("close");
+      remove.setAttribute("aria-label", uiText("filter_remove_word_accessibility", term)); remove.innerHTML = icon("close");
       remove.addEventListener("click", () => {
         excludedWordsDraft.splice(index, 1); markDirty(true); excludedWordError(""); renderExcludedWords();
         ($("excluded-word-remove-" + Math.min(index, excludedWordsDraft.length - 1)) || $("excluded-word-input")).focus();
@@ -216,16 +219,16 @@
     });
     $("excluded-words-empty").hidden = excludedWordsDraft.length > 0;
     $("excluded-word-count").textContent = excludedWordsDraft.length
-      ? excludedWordsDraft.length + " מתוך 100 מילים או ביטויים." : "עד 100 מילים או ביטויים.";
+      ? uiText("filter_word_count", excludedWordsDraft.length) : uiText("quotas_excluded_word_count");
     $("excluded-word-add").disabled = excludedWordsDraft.length >= 100;
   }
   function addExcludedWord() {
     const term = $("excluded-word-input").value.trim(), canonical = canonicalExcludedWord(term);
-    if (!term || !canonical) { excludedWordError("הזינו מילה או ביטוי עם אותיות או ספרות."); return false; }
-    if (term.length > 64) { excludedWordError("אפשר להזין עד 64 תווים בכל מילה או ביטוי."); return false; }
-    if (excludedWordsDraft.length >= 100) { excludedWordError("אפשר להגדיר עד 100 מילים או ביטויים. הסירו אחד כדי להוסיף אחר."); return false; }
+    if (!term || !canonical) { excludedWordError(uiText("quotas_add_excluded_word")); return false; }
+    if (term.length > 64) { excludedWordError(uiText("quotas_add_excluded_word_2")); return false; }
+    if (excludedWordsDraft.length >= 100) { excludedWordError(uiText("quotas_add_excluded_word_3")); return false; }
     if (excludedWordsDraft.some(value => canonicalExcludedWord(value) === canonical)) {
-      excludedWordError("המילה או הביטוי כבר נמצאים ברשימה."); return false;
+      excludedWordError(uiText("quotas_add_excluded_word_4")); return false;
     }
     excludedWordsDraft.push(term); $("excluded-word-input").value = "";
     markDirty(true); excludedWordError(""); renderExcludedWords(); $("excluded-word-input").focus(); return true;
@@ -239,11 +242,11 @@
       number.setAttribute("aria-hidden", "true");
       row.appendChild(driveNode("strong", "source-order-name", sourceLabels[id]));
       const actions = row.appendChild(driveNode("span", "source-order-actions"));
-      [{direction: "up", delta: -1, label: "למעלה"}, {direction: "down", delta: 1, label: "למטה"}].forEach(item => {
+      [{direction: "up", delta: -1, label: uiText("sources_source_order")}, {direction: "down", delta: 1, label: uiText("sources_source_order_2")}].forEach(item => {
         const button = actions.appendChild(driveNode("button", "source-order-button"));
         button.id = "source-order-" + item.direction + "-" + id;
         button.type = "button";
-        button.setAttribute("aria-label", "הזזת " + sourceLabels[id] + " " + item.label);
+        button.setAttribute("aria-label", uiText("source_move_accessibility", sourceLabels[id], item.label));
         button.disabled = index + item.delta < 0 || index + item.delta >= sourceOrderDraft.length;
         button.innerHTML = icon("chevron-" + item.direction);
         button.addEventListener("click", () => {
@@ -279,14 +282,14 @@
   function command(action, payload) {
     if (!nativeAvailable()) {
       if (action !== "refresh")
-        message("הפעולה הזו זמינה רק באפליקציה.", false);
+        message(uiText("dialog_command"), false);
       return false;
     }
     try {
       window.Native.command(action, JSON.stringify(payload || {}));
       return true;
     } catch (error) {
-      message("הפעולה לא הושלמה. נסו שוב.", true);
+      message(uiText("dialog_command_2"), true);
       return false;
     }
   }
@@ -336,7 +339,7 @@
   }
   function dateLabel(value) {
     const d = parseDate(value);
-    if (!d) return "ללא תאריך";
+    if (!d) return uiText("home_date_label");
     try {
       return d.toLocaleDateString("he-IL", {
         day: "numeric",
@@ -349,18 +352,18 @@
   }
   function songDateLabel(song) {
     if (song.dateKind === "archive-month" && song.archiveMonthLabel) {
-      return "חודש הארכיון: " + song.archiveMonthLabel +
-        (song.observedNew && song.firstSeenAt ? " · תוספת שזוהתה ב־" + dateLabel(song.firstSeenAt) : "");
+      return uiText("song_archive_month_label", song.archiveMonthLabel) +
+        (song.observedNew && song.firstSeenAt ? uiText("song_archive_arrival_label", dateLabel(song.firstSeenAt)) : "");
     }
-    if (song.source === "bot" && !song.date) return "חודש הארכיון לא זמין";
-    if (song.dateKind === "source-upload" && song.date) return "הועלה למקור: " + dateLabel(song.date);
+    if (song.source === "bot" && !song.date) return uiText("home_song_date_label_3");
+    if (song.dateKind === "source-upload" && song.date) return uiText("song_upload_date_label", dateLabel(song.date));
     return dateLabel(song.date);
   }
   function syncLabel(value) {
     const d = parseDate(value);
-    if (!d) return "עדיין לא בוצע עדכון";
+    if (!d) return uiText("home_never_updated");
     return (
-      "עדכון אחרון: " +
+      uiText("home_sync_label") +
       dateLabel(value) +
       ", " +
       d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })
@@ -404,10 +407,10 @@
       : musicSearchRequest ? musicSearchRequest.mode : songMode;
   }
   function searchDestinationText() {
-    if (resultSearchMode() !== "dates") return "תוצאות החיפוש לפי שם יישמרו בתיקיית ״שירים מחיפוש״, בתוך תיקיית השמירה.";
+    if (resultSearchMode() !== "dates") return uiText("search_destination_text_2");
     return state.settings.folderMode === "none"
-      ? "תוצאות החיפוש לפי תאריכים יישמרו בתיקיית המוזיקה, לפי סידור התיקיות שנשמר לעדכונים."
-      : "תוצאות החיפוש לפי תאריכים יישמרו בתיקיות החודשים של העדכונים, לפי התאריך של כל שיר וסידור האלבומים שנשמר.";
+      ? uiText("search_destination_text_3")
+      : uiText("search_destination_text_4");
   }
   function reconcileSelection(rows, completedIds, scope) {
     const selected = selectionGroup(scope).items;
@@ -446,7 +449,7 @@
     const tools = $("search-selection-tools");
     tools.hidden = !count && !eligible.length;
     tools.classList.toggle("has-selection", count > 0);
-    const countText = count === 0 ? "בחירת שירים" : count === 1 ? "נבחר שיר אחד" : "נבחרו " + songCount(count);
+    const countText = count === 0 ? uiText("search_selection") : count === 1 ? uiText("search_selection_controls_count_text") : uiText("search_selected_songs", songCount(count));
     if (node("selection-count").textContent !== countText) node("selection-count").textContent = countText;
     node("select-visible").disabled = count >= selectionLimit || !eligible.some(song => !selected.has(String(song.id)));
     node("clear-selection").hidden = count === 0;
@@ -456,15 +459,13 @@
     const shownIds = new Set(group.rows.map(song => String(song.id)));
     let outside = 0;
     selected.forEach((song, id) => { if (!shownIds.has(id)) outside++; });
-    const destination = resultSearchMode() === "dates"
-      ? "יירדו רק השירים שנבחרו, לפי סידור התיקיות שנשמר לעדכונים."
-      : "יירדו רק השירים שנבחרו לתיקיית ״שירים מחיפוש״.";
+    const destination = "";
     $("search-download-label").textContent = resultSearchMode() === "dates"
-      ? "הורדת השירים שנבחרו" : "הורדה לתיקיית שירים מחיפוש";
+      ? uiText("search_download_selected") : uiText("search_download_name_folder");
     $("search-destination-text").textContent = searchDestinationText();
-    const help = group.pending ? "הבקשה נשלחה. ממתינים לתחילת ההורדה…"
-      : busy ? "הבחירה נשמרת. אפשר להוריד אותה אחרי שהפעולה הנוכחית תסתיים."
-      : (outside ? (outside === 1 ? "שיר אחד לא מוצג ברשימה הנוכחית. " : songCount(outside) + " לא מוצגים ברשימה הנוכחית. ") : "") + destination;
+    const help = group.pending ? uiText("search_selection_controls_help")
+      : busy ? uiText("search_selection_controls")
+      : (outside ? (outside === 1 ? uiText("search_selection_controls_2") : uiText("search_selected_outside_view", songCount(outside))) : "") + destination;
     if (node("selection-help").textContent !== help) node("selection-help").textContent = help;
     const byId = new Map(group.rows.map(song => [String(song.id), song]));
     document.querySelectorAll("[data-" + scope + "-select]").forEach(input => {
@@ -480,7 +481,7 @@
     if (!checked) group.items.delete(id);
     else if (song && selectionEligible(song)) {
       if (!group.items.has(id) && group.items.size >= selectionLimit)
-        message("אפשר לבחור עד 5,000 שירים בכל פעם.", false);
+        message(uiText("dialog_select_song"), false);
       else group.items.set(id, {id: id, source: song.source, driveSourceId: song.driveSourceId});
     }
     renderSelectionControls(scope);
@@ -494,7 +495,7 @@
       if (group.items.size >= selectionLimit) { limited = true; return; }
       group.items.set(id, {id: id, source: song.source, driveSourceId: song.driveSourceId});
     });
-    if (limited) message("נבחרו עד 5,000 שירים. אפשר להוריד עוד שירים בבחירה נוספת.", false);
+    if (limited) message(uiText("dialog_select_visible_songs"), false);
     renderSelectionControls(scope);
   }
   function finishSelectionDispatch(scope) {
@@ -509,12 +510,12 @@
     reconcileSelection(state.searchSongs || [], null, scope);
     renderSelectionControls(scope);
     const ids = singleId ? [singleId] : Array.from(group.items.keys());
-    if (!ids.length) { message("סמנו לפחות שיר אחד להורדה.", false); return; }
+    if (!ids.length) { message(uiText("dialog_download_selected"), false); return; }
     if (group.pending || state.sync && state.sync.running || scope === "search" && musicSearchPending) {
-      message("אפשר להוריד את הבחירה אחרי שהפעולה הנוכחית תסתיים.", false); return;
+      message(uiText("dialog_download_selected_2"), false); return;
     }
     if (!searchRequestMatches(state.searchInfo) || !state.searchInfo.requestKey) {
-      message("צריך להשלים חיפוש לפני שמורידים מהתוצאות.", false); return;
+      message(uiText("dialog_download_selected_3"), false); return;
     }
     if (singleId) {
       const song = group.rows.find(item => String(item.id) === singleId);
@@ -523,7 +524,7 @@
     if (!state.settings.treeUri) {
       if (singleId) selectSong(scope, singleId, true);
       command("pickFolder");
-      message("בחרו תיקיית שמירה. הבחירה בשירים תישמר.", false);
+      message(uiText("dialog_download_selected_4"), false);
       return;
     }
     group.pending = true;
@@ -543,7 +544,7 @@
         "</span>"
       );
     if (song.autoBlocked && !isSaved(song)) return '<span class="song-meta error">' + icon("info") +
-      escape("נעצר אחרי " + (Number(song.technicalFailures) || 3) + " ניסיונות · אפשר לנסות שוב") + '</span>';
+      escape(uiText("song_retries_exhausted", Number(song.technicalFailures) || 3)) + '</span>';
     if (
       (song.error && status !== "excluded" && status !== "deferred_quota") ||
       status === "failed" ||
@@ -557,7 +558,7 @@
         escape(
           song.error
             ? String(song.error).slice(0, 90)
-            : "ההורדה לא הסתיימה. אפשר לנסות שוב",
+            : uiText("dialog_status_markup_3"),
         ) +
         "</span>"
       );
@@ -566,49 +567,45 @@
         '<span class="song-meta">' +
         icon("date") +
         (song.date
-          ? "מחוץ לטווח · אפשר להוריד ידנית"
-          : song.source === "bot" ? "חודש הארכיון לא זמין · אפשר להוריד ידנית" : "ללא תאריך · אפשר להוריד ידנית") +
+          ? uiText("dialog_status_markup_4")
+          : song.source === "bot" ? htmlText("dialog_status_markup_5") : htmlText("dialog_status_markup_6")) +
         "</span>"
       );
     if (status === "deferred_quota")
       return (
         '<span class="song-meta">' +
         icon("clock") +
-        "ממתין לחידוש המכסה</span>"
+        (htmlText("dialog_status_markup_7") + "</span>")
       );
     if (isDuplicate(song))
       return (
         '<span class="song-meta duplicate">' +
         icon("shield") +
-        "דולג ככפול · פרטים ביומן</span>"
+        (htmlText("dialog_status_markup_8") + "</span>")
       );
     if (isSaved(song))
       return (
         '<span class="song-meta success">' +
         icon("check") +
-        "נשמר" +
-        (song.size ? " · " + escape(formatBytes(song.size)) : "") +
+        htmlText("dialog_status_markup_9") +
         "</span>"
       );
     if (busyStates.has(status))
       return (
         '<span class="song-meta">' +
         icon("clock") +
-        (status === "downloading" ? "ההורדה מתבצעת…" : "ממתין להורדה") +
+        (status === "downloading" ? htmlText("dialog_status_markup_10") : htmlText("dialog_status_markup_11")) +
         "</span>"
       );
     return (
       '<span class="song-meta">' +
       escape(songDateLabel(song)) +
-      (song.size
-        ? " · <bdi>" + escape(formatBytes(song.size)) + "</bdi>"
-        : "") +
       "</span>"
     );
   }
   function songRow(song, index, scope) {
     const blockedReason = song.downloadBlockedReason || (scope === "search" &&
-      (musicSearchPending || state.sync && state.sync.running) ? "הפעולה הנוכחית עדיין מתבצעת." : "");
+      (musicSearchPending || state.sync && state.sync.running) ? uiText("search_song_row") : "");
     const saved = isSaved(song),
       busy = busyStates.has(statusOf(song)),
       duplicate = isDuplicate(song),
@@ -635,7 +632,7 @@
     const artwork = selectable
       ? '<label class="song-select"><input type="checkbox" id="' + scope + '-choice-' + index +
         '" data-' + scope + '-select="' + escape(song.id) + '" aria-label="' +
-        escape("בחירת " + (song.title || "קובץ מוזיקה") + (artist ? " · " + artist : "")) + '"' +
+        escape(uiText("song_select_accessibility", song.title || uiText("song_fallback_title"), artist ? " · " + artist : "")) + '"' +
         (selected ? " checked" : selection.items.size >= selectionLimit ? " disabled" : "") +
         '><span class="selection-box" aria-hidden="true">' + icon("check") + "</span></label>"
       : '<span class="song-art tone-' + (index % 5) + '">' + icon("music") + '</span>';
@@ -645,17 +642,17 @@
       '<div class="song-copy"><h3 class="song-title" title="' +
       escape(song.title) +
       '" dir="auto">' +
-      escape(song.title || "קובץ מוזיקה") +
+      escape(song.title || uiText("song_fallback_title")) +
       "</h3>" +
       (artist ? '<p class="song-subtitle" dir="auto">' + escape(artist) + "</p>" : "") +
       '<div class="song-detail-row"><span class="song-source" dir="rtl">' +
-      (song.source === "local" ? "" : "מקור: ") +
+      (song.source === "local" ? "" : htmlText("song_provider_prefix")) +
       "<bdi>" + escape(provider) + "</bdi></span>" +
       statusMarkup(song) +
-      (selecting ? '<span class="song-meta song-size">' + escape(Number(song.size)>0 ? formatBytes(Number(song.size)) : "נפח לא ידוע") + "</span>" : "") +
+      (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : uiText("search_song_row_4")) + "</bdi></span>" : "") +
       (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
-        escape("מסונן מעדכונים: " + song.updateBlockedByWord) + '</span>' : "") +
-      '</div></div>' + (selecting && !saved && !blocked ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+'" aria-label="השמעה מקדימה">'+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +
+        escape(uiText("song_filter_status", song.updateBlockedByWord)) + '</span>' : "") +
+      '</div></div>' + (selecting && !saved && !blocked ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+("\" aria-label=\"" + htmlText("search_preview_accessibility") + "\">")+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +
       (saved
         ? "open"
         : busy
@@ -675,7 +672,7 @@
       escape(
         !saved && blocked
           ? blockedReason
-          : (saved ? "השמעת " : "הורדת ") + (song.title || "השיר"),
+          : (saved ? uiText("search_song_row_6") : uiText("search_song_row_7")) + (song.title || uiText("search_song_row_8")),
       ) +
       '">' +
       icon(actionIcon) +
@@ -715,24 +712,24 @@
     }
     if (pending)
       note.textContent =
-        scope === "library" ? "מחפש בכל הספרייה…" : "מחפש בכל רשימת השירים…";
+        scope === "library" ? uiText("search_info") : uiText("search_info_2");
     else if (matches && info.truncated)
       note.textContent =
-        "נטענו " +
+        uiText("search_info_3") +
         Number(info.returned || 0).toLocaleString("he-IL") +
-        " מתוך " +
+        uiText("search_info_4") +
         Number(info.total || 0).toLocaleString("he-IL") +
         (query
-          ? " תוצאות. אפשר לצמצם את החיפוש."
+          ? uiText("search_info_5")
           : scope === "catalog"
-            ? " שירים. החיפוש בודק את כל הטווח שנבחר."
-            : " שירים. החיפוש בודק את כל הספרייה.");
+            ? uiText("search_info_6")
+            : uiText("search_info_7"));
     else if (matches && query)
       note.textContent =
         Number(info.total || 0).toLocaleString("he-IL") +
-        (scope === "library" ? " תוצאות בחיפוש בספרייה." : " תוצאות בחיפוש בטווח שנבחר.");
+        (scope === "library" ? uiText("search_info_8") : uiText("search_info_9"));
     else if (!nativeSearchAvailable() && loaded >= 1500)
-      note.textContent = "החיפוש זמין בשירים שנטענו לרשימה הזו.";
+      note.textContent = uiText("search_info_10");
     else note.textContent = "";
     note.hidden = !note.textContent;
     return { pending: pending, total: matches ? Number(info.total || 0) : loaded };
@@ -745,34 +742,45 @@
       driveSourcesComparable(pendingSettings) !== driveSourcesComparable(state.settings) ||
       excludedWordsComparable(pendingSettings) !== excludedWordsComparable(state.settings));
   }
+  function formatMb(value) { return (Math.max(0, Number(value) || 0) / 1048576).toLocaleString("he-IL", {maximumFractionDigits: 2}) + " " + uiText("unit_mb"); }
   function renderCatalogRange(pending) {
     const info = state.catalogInfo || {};
     const range = $("catalog-range-note");
     const undated = $("catalog-undated-note");
     if (pending) {
-      range.textContent = "מעדכן את הנתונים לפי ההגדרות שנשמרו…";
+      range.textContent = uiText("home_catalog_range");
       undated.hidden = true;
+      return;
+    }
+    if (state.settings.continuousUpdates) {
+      const settings = state.settings;
+      let wording = settings.dateMode === "new" ? uiText("home_catalog_range_2")
+        : settings.dateMode === "recent" ? uiText("home_update_range_recent", settings.lookbackDays)
+        : uiText("home_update_range_since", rangeDateLabel(settings.dateFrom, settings.dateCalendar));
+      if (Number(info.wordFilteredCount) > 0) wording += " " + songCount(info.wordFilteredCount) + uiText("home_catalog_range_7");
+      range.textContent = wording;
+      undated.textContent = ""; undated.hidden = true;
       return;
     }
     if (info.rangeStart && info.rangeEnd) {
       range.textContent =
-        "טווח העדכון השמור: " + rangeDateLabel(info.rangeStart, state.settings.dateCalendar) + " עד " + rangeDateLabel(info.rangeEnd, state.settings.dateCalendar) + "." +
+        uiText("home_update_range_dates", rangeDateLabel(info.rangeStart, state.settings.dateCalendar), rangeDateLabel(info.rangeEnd, state.settings.dateCalendar)) +
         (Number(info.wordFilteredCount) > 0 ? " " + songCount(info.wordFilteredCount) +
-          (Number(info.wordFilteredCount) === 1 ? " סונן" : " סוננו") + " לפי המילים שהוגדרו." : "");
-    } else range.textContent = "העדכונים יפעלו לפי טווח התאריכים שנשמר בהגדרות.";
+          (Number(info.wordFilteredCount) === 1 ? uiText("home_catalog_range_10") : uiText("home_catalog_range_11")) + uiText("home_catalog_range_12") : "");
+    } else range.textContent = uiText("home_catalog_range_13");
     const bot = (state.sources || []).find(source => source.id === "bot");
     const legacyBot = state.settings.sourceBot && bot ? Number(bot.undatedCount) || 0 : 0;
     const unknown = Math.max(0, (Number(info.undatedCount) || 0) - legacyBot);
     const included = Number(info.includedUndatedCount) || 0;
     if (info.includeUndated === true && included > 0) {
-      undated.textContent = songCount(included) + " ללא תאריך ממקורות אחרים " + (included === 1 ? "נכלל" : "נכללים") +
-          " ברשימה. אי אפשר לדעת אם התאריך מתאים לתקופה שבחרתם.";
+      undated.textContent = songCount(included) + uiText("home_catalog_range_14") + (included === 1 ? uiText("home_catalog_range_15") : uiText("home_catalog_range_16")) +
+          uiText("home_catalog_range_17");
       if (unknown > included) undated.textContent += " " + songCount(unknown - included) +
-        " ללא תאריך לא נכללים כי אין להם שיוך לטווח העדכון.";
+        uiText("home_catalog_range_18");
       undated.hidden = false;
     } else if (unknown > 0) {
-      undated.textContent = songCount(unknown) + " ללא תאריך " +
-        (unknown === 1 ? "לא נכלל" : "לא נכללים") + " ברשימה. האפשרות לפריטים ללא תאריך ממקורות אחרים נמצאת בהגדרות.";
+      undated.textContent = songCount(unknown) + uiText("home_catalog_range_19") +
+        (unknown === 1 ? uiText("home_catalog_range_20") : uiText("home_catalog_range_21")) + uiText("home_catalog_range_22");
       undated.hidden = false;
     } else {
       undated.textContent = "";
@@ -806,7 +814,7 @@
         : window.Native.resolveHebrewDate(values[0], values[1], values[2]);
       const result = JSON.parse(reply);
       return result && typeof result === "object" ? result : {ok: false};
-    } catch (_) { return {ok: false, error: "לא ניתן להמיר את התאריך כרגע. נסו שוב."}; }
+    } catch (_) { return {ok: false, error: uiText("schedule_calendar_call")}; }
   }
   function calendarInfo(iso) {
     if (!iso || !calendarAvailable()) return null;
@@ -854,20 +862,62 @@
     }
     select.value = String(value); refreshSelectControl(id);
   }
+  function hebrewYearLabel(year) {
+    let n = year % 1000, out = "";
+    if (!n) return (year === 6000 ? "ו׳" : "ה׳");
+    const vals = [400,300,200,100,90,80,70,60,50,40,30,20,10,9,8,7,6,5,4,3,2,1], letters = "תשרקצפעסנמלכיטחזוהדגבא";
+    for (let i=0;i<vals.length;i++) {
+      if (n === 15 || n === 16) { out += n === 15 ? "טו" : "טז"; n=0; break; }
+      while (n >= vals[i]) { out += letters[i]; n -= vals[i]; }
+    }
+    return out.length > 1 ? out.slice(0,-1) + "״" + out.slice(-1) : out + "׳";
+  }
+  function calendarYears(current, selected, hebrew) {
+    const min = hebrew ? 5500 : 1739, max = hebrew ? 6200 : 2441;
+    const lower = Math.max(min, Math.min(current - 120, selected || current));
+    const upper = Math.min(max, Math.max(current + 10, selected || current));
+    return [{value:"",label:uiText("year")}].concat(Array.from({length:upper-lower+1}, (_,i) => {
+      const value=upper-i; return {value,label:hebrew ? hebrewYearLabel(value) : String(value)};
+    }));
+  }
+  function drawGregorianEndpoint(id, iso) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    const year = match ? Number(match[1]) : 0, month = match ? Number(match[2]) : 0, day = match ? Number(match[3]) : 0;
+    const count = year && month ? new Date(year, month, 0).getDate() : 31;
+    fillCalendarSelect(id+"-gregorian-year", calendarYears(new Date().getFullYear(),year,false),year || "");
+    fillCalendarSelect(id+"-gregorian-month", [{value:"",label:uiText("month")}].concat(Array.from({length:12},(_,i)=>({value:i+1,label:String(i+1)}))),month || "");
+    fillCalendarSelect(id+"-gregorian-day", [{value:"",label:uiText("day")}].concat(Array.from({length:count},(_,i)=>({value:i+1,label:String(i+1)}))),day || "");
+  }
+  function editedGregorianDate(input) {
+    const id=input.dataset.calendarDate, scope=calendarScope(id);
+    if (scope==="settings") markDirty(true); else {dateSearchSeeded=true;dateSearchEdited=true;}
+    const year=Number($(id+"-gregorian-year").value),month=Number($(id+"-gregorian-month").value);
+    let day=Number($(id+"-gregorian-day").value);
+    const maxDay=year && month>=1 && month<=12 ? new Date(year,month,0).getDate() : 31;
+    if (day>maxDay) day=maxDay;
+    fillCalendarSelect(id+"-gregorian-day",[{value:"",label:uiText("day")}].concat(Array.from({length:maxDay},(_,i)=>({value:i+1,label:String(i+1)}))),day||"");
+    if (!year||!month||!day) {
+      calendarDrafts[id]={iso:$(id).value,info:null,error:uiText("schedule_edited_gregorian_date"),invalidPart:!year?"year":!month?"month":"day"};
+      calendarError(scope,calendarDrafts[id].error);return;
+    }
+    $(id).value=String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+    drawCalendarEndpoint(id,true);renderCalendarRange(scope);
+  }
   function drawCalendarEndpoint(id, force) {
     const iso = $(id).value, prior = calendarDrafts[id];
     if (!force && prior && prior.iso === iso) return;
     const info = calendarInfo(iso);
-    calendarDrafts[id] = {iso, info, error: !iso && calendarAvailable() ? "בחרו יום, חודש ושנה." : info && !info.ok ? info.error || "בחרו תאריך תקין." : ""};
+    drawGregorianEndpoint(id, iso);
+    const current = currentCalendarDefaults(), currentYear = current && current.todayInfo && current.todayInfo.year || new Date().getFullYear()+3760;
+    fillCalendarSelect(id+"-hebrew-year",calendarYears(currentYear,info&&info.ok?info.year:0,true),info&&info.ok?info.year:"");
+    calendarDrafts[id] = {iso, info, error: !iso && calendarAvailable() ? uiText("schedule_edited_gregorian_date") : info && !info.ok ? info.error || uiText("schedule_draw_calendar_endpoint") : ""};
     if (!iso && calendarAvailable()) {
       const current = currentCalendarDefaults(), months = current && current.todayInfo && current.todayInfo.months || [];
-      $(id + "-hebrew-year").value = "";
-      fillCalendarSelect(id + "-hebrew-month", [{value: "", label: "חודש"}].concat(months), "");
-      fillCalendarSelect(id + "-hebrew-day", [{value: "", label: "יום"}].concat(hebrewDays.map((label, index) => ({value: index + 1, label}))), "");
+      fillCalendarSelect(id + "-hebrew-month", [{value: "", label: uiText("month")}].concat(months), "");
+      fillCalendarSelect(id + "-hebrew-day", [{value: "", label: uiText("day")}].concat(hebrewDays.map((label, index) => ({value: index + 1, label}))), "");
     }
     if (info && info.ok) {
       ["day", "month", "year"].forEach(part => $(id + "-hebrew-" + part).removeAttribute("aria-invalid"));
-      $(id + "-hebrew-year").value = info.yearLabel || String(info.year);
       fillCalendarSelect(id + "-hebrew-month", info.months, info.month);
       fillCalendarSelect(id + "-hebrew-day", hebrewDays.slice(0, info.monthLength).map((label, index) => ({value: index + 1, label})), info.day);
     }
@@ -884,11 +934,10 @@
       $(id + "-hebrew").hidden = !hebrew;
       $(id + "-gregorian").hidden = hebrew;
       const draft = calendarDrafts[id], info = draft && draft.info;
-      $(id + "-caption").textContent = info && info.ok
-        ? (hebrew ? info.label + " · " + dateLabel(info.iso) : info.label) : "";
+      $(id + "-caption").textContent = info && info.ok ? (hebrew ? dateLabel(info.iso) : info.label) : "";
     });
-    const error = hebrew && calendarEndpoints[scope].map(id => calendarDrafts[id] && calendarDrafts[id].error).find(Boolean);
-    calendarError(scope, error || (!available ? "בחירת תאריך עברי אינה זמינה כרגע. אפשר לבחור טווח לועזי." : ""));
+    const error = calendarEndpoints[scope].map(id => calendarDrafts[id] && calendarDrafts[id].error).find(Boolean);
+    calendarError(scope, error || (!available ? uiText("schedule_calendar_range") : ""));
   }
   function parseHebrewYear(raw) {
     const value = String(raw || "").trim();
@@ -906,21 +955,22 @@
   function editedCalendarDate(input) {
     const id = input.dataset.calendarDate, scope = calendarScope(id), part = input.dataset.calendarPart;
     if (scope === "settings") markDirty(true); else { dateSearchSeeded = true; dateSearchEdited = true; }
+    if (input.dataset.calendarSystem === "gregorian") { editedGregorianDate(input); return; }
     const year = parseHebrewYear($(id + "-hebrew-year").value);
     const rawMonth = $(id + "-hebrew-month").value, rawDay = $(id + "-hebrew-day").value;
     let month = Number(rawMonth), day = Number(rawDay);
     if (Number.isInteger(year) && year >= 5500 && year <= 6200 && (rawMonth === "" || rawDay === "")) {
       const partial = calendarCall("resolveHebrewDate", [year, rawMonth === "" ? 0 : month, rawDay === "" ? 1 : day]);
       if (Array.isArray(partial.months)) {
-        fillCalendarSelect(id + "-hebrew-month", [{value: "", label: "חודש"}].concat(partial.months), rawMonth);
+        fillCalendarSelect(id + "-hebrew-month", [{value: "", label: uiText("month")}].concat(partial.months), rawMonth);
         const days = rawMonth !== "" && partial.monthLength ? partial.monthLength : 30;
-        fillCalendarSelect(id + "-hebrew-day", [{value: "", label: "יום"}].concat(hebrewDays.slice(0, days).map((label, index) => ({value: index + 1, label}))), rawDay);
+        fillCalendarSelect(id + "-hebrew-day", [{value: "", label: uiText("day")}].concat(hebrewDays.slice(0, days).map((label, index) => ({value: index + 1, label}))), rawDay);
       }
-      calendarDrafts[id] = {iso: $(id).value, info: null, error: "בחרו יום, חודש ושנה.", invalidPart: rawMonth === "" ? "month" : "day"};
+      calendarDrafts[id] = {iso: $(id).value, info: null, error: uiText("schedule_edited_gregorian_date"), invalidPart: rawMonth === "" ? "month" : "day"};
       calendarError(scope, calendarDrafts[id].error); return;
     }
     let info = !Number.isInteger(year) || year < 5500 || year > 6200
-      ? {ok: false, error: "הזינו שנה עברית באותיות, למשל תשפ״ז."}
+      ? {ok: false, error: uiText("schedule_edited_calendar_date")}
       : calendarCall("resolveHebrewDate", [year, month, day]);
     let adjusted = false;
     if (!info.ok && part === "year" && Array.isArray(info.months) && month === 5 && !info.months.some(item => item.value === 5)) {
@@ -932,21 +982,21 @@
       info = calendarCall("resolveHebrewDate", [year, month, day]);
     }
     if (!info.ok) {
-      const text = info.error || "בחרו יום, חודש ושנה עבריים תקינים.";
+      const text = info.error || uiText("schedule_edited_calendar_date_text");
       calendarDrafts[id] = {iso: $(id).value, info: calendarDrafts[id] && calendarDrafts[id].info, error: text, invalidPart: part};
       input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", scope + "-calendar-error");
       calendarError(scope, text); return;
     }
     calendarInfoCache.set(info.iso, info); $(id).value = info.iso;
     drawCalendarEndpoint(id, true); renderCalendarRange(scope);
-    if (adjusted) message("התאריך הותאם לחודש שנבחר: " + info.label + ".", false);
+
   }
   function calendarDraftValid(scope) {
-    if (rangeCalendar(scope) !== "hebrew" || !calendarAvailable()) return true;
+    const system = calendarAvailable() && rangeCalendar(scope) === "hebrew" ? "hebrew" : "gregorian";
     const invalid = calendarEndpoints[scope].find(id => calendarDrafts[id] && calendarDrafts[id].error);
     if (!invalid) return true;
     calendarError(scope, calendarDrafts[invalid].error);
-    const focusId = invalid + "-hebrew-" + (calendarDrafts[invalid].invalidPart || "year");
+    const focusId = invalid + "-" + system + "-" + (calendarDrafts[invalid].invalidPart || "year");
     ($(focusId + "-trigger") || $(focusId)).focus(); return false;
   }
   function seedSearchDates() {
@@ -975,20 +1025,20 @@
       if (!calendarDraftValid("search")) return;
       const from = $("music-search-date-from").value, to = $("music-search-date-to").value;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
-        message("בחרו תאריך התחלה ותאריך סיום מאוחר ממנו או זהה לו.", false);
+        message(uiText("search_submit_music_search"), false);
         $("music-search-date-from").focus(); return;
       }
       request = {mode: "dates", dateFrom: from, dateTo: to};
     } else {
       const query = $("music-search-query").value.trim();
       if (!query || query.length > 256 || /[\u0000-\u001f\u007f]/.test(query)) {
-        message("הקלידו שם שיר או אמן, עד 256 תווים.", false);
+        message(uiText("search_submit_music_search_2"), false);
         $("music-search-query").focus(); return;
       }
       request = {mode: "name", query: query};
     }
     if (musicSearchPending || state.sync && state.sync.running) {
-      message("אפשר להתחיל חיפוש אחרי שהפעולה הנוכחית תסתיים.", false); return;
+      message(uiText("search_submit_music_search_3"), false); return;
     }
     if (request.mode === "dates") dateSearchEdited = true;
     if (JSON.stringify(request) !== JSON.stringify(musicSearchRequest)) {
@@ -1012,17 +1062,18 @@
     renderSelectionControls("search");
     $("music-search-submit").disabled = musicSearchPending || !!(state.sync && state.sync.running);
     $("music-search-stop").hidden = !(state.sync && state.sync.running && state.sync.phase === "searching");
-    $("music-search-count").textContent = searching && !sameQuery ? "מחפש…" : songCount(sameQuery ? info.total : 0);
-    const notice = searching ? (sameQuery && info.message || "מחפש במקורות הפעילים…")
+    $("music-search-count").textContent = searching && !sameQuery ? uiText("music_search_count") : songCount(sameQuery ? info.total : 0);
+    const notice = searching ? (sameQuery && info.message || uiText("search_music_search_notice"))
       : sameQuery && info.message ? info.message
-      : state.sync && state.sync.running ? "אפשר להתחיל חיפוש אחרי שהפעולה הנוכחית תסתיים."
-      : "החיפוש משתמש במקורות ובהגדרות החיבור והנפח שנשמרו.";
+      : state.sync && state.sync.running ? uiText("search_submit_music_search_3")
+      : "";
     if ($("music-search-status").textContent !== notice) $("music-search-status").textContent = notice;
+    $("music-search-status").hidden = !notice;
     const summary = sameQuery
-      ? (info.mode === "dates" ? "תוצאות מ־" + rangeDateLabel(info.dateFrom, searchCalendar) + " עד " + rangeDateLabel(info.dateTo, searchCalendar) + "."
-        : "תוצאות עבור ״" + info.query + "״.") + (info.truncated
-        ? " מוצגים עד " + Number(info.returned || rows.length).toLocaleString("he-IL") + " מתוך " + songCount(info.total) +
-          (info.mode === "dates" ? ". אפשר לקצר את טווח התאריכים כדי לצמצם את התוצאות." : ". אפשר לדייק את השם כדי לצמצם את התוצאות.")
+      ? (info.mode === "dates" ? uiText("search_result_dates", rangeDateLabel(info.dateFrom, searchCalendar), rangeDateLabel(info.dateTo, searchCalendar))
+        : uiText("search_result_name", info.query)) + (info.truncated
+        ? uiText("search_music_search_4") + Number(info.returned || rows.length).toLocaleString("he-IL") + uiText("search_info_4") + songCount(info.total) +
+          (info.mode === "dates" ? uiText("search_music_search_5") : uiText("search_music_search_6"))
         : "")
       : "";
     if ($("music-search-summary").textContent !== summary) $("music-search-summary").textContent = summary;
@@ -1030,9 +1081,9 @@
     const sources = sameQuery && Array.isArray(state.searchSources) ? state.searchSources : [];
     $("music-search-source-details").hidden = !sources.length;
     const sourceHtml = sources.map(source => '<article class="search-source-result"><strong>' +
-      escape(source.label || sourceLabels[source.id] || "מקור") + '</strong>' +
+      escape(source.label || sourceLabels[source.id] || uiText("search_music_search_7")) + '</strong>' +
       (source.count == null ? "" : '<span>' + escape(songCount(source.count)) + '</span>') +
-      '<p>' + escape(source.message || (source.status === "disabled" ? "המקור כבוי." : "הבדיקה הסתיימה.")) + '</p></article>').join("");
+      '<p>' + escape(source.message || (source.status === "disabled" ? uiText("search_music_search_8") : uiText("search_music_search_9"))) + '</p></article>').join("");
     if ($("music-search-sources").innerHTML !== sourceHtml) $("music-search-sources").innerHTML = sourceHtml;
     $("music-search-more").hidden = rows.length <= musicSearchLimit;
     const signature = JSON.stringify([visible, musicSearchRequest, searching, status, state.sync.running, state.settings.treeUri]);
@@ -1041,11 +1092,11 @@
     const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.searchSelect;
     $("music-search-list").innerHTML = visible.length
       ? visible.map((song, index) => songRow(song, index, "search")).join("")
-      : empty(searching ? "מחפש שירים…" : !musicSearchRequest ? "מה תרצו להוריד?" : status === "error" ? "החיפוש לא הושלם" : status === "cancelled" ? "החיפוש נעצר" : "לא נמצאו שירים",
-        searching ? "תוצאות יופיעו כאן כשהבדיקה תסתיים."
-        : !musicSearchRequest ? "בחרו חיפוש לפי שם או לפי תאריכים ולחצו על ״חיפוש במקורות״."
-        : status === "error" ? "אפשר לבדוק את ההודעה מעל ולנסות שוב."
-        : "אפשר לנסות שם אחר או לבדוק אילו מקורות פעילים.", "search");
+      : empty(searching ? uiText("search_music_search_10") : !musicSearchRequest ? uiText("search_music_search_11") : status === "error" ? uiText("search_music_search_12") : status === "cancelled" ? uiText("search_music_search_13") : uiText("search_music_search_14"),
+        searching ? uiText("search_music_search_15")
+        : !musicSearchRequest ? uiText("search_music_search_16")
+        : status === "error" ? uiText("search_music_search_17")
+        : uiText("search_music_search_18"), "search");
     renderSelectionControls("search");
     if (focused) {
       const input = Array.from(document.querySelectorAll("[data-search-select]")).find(item => item.dataset.searchSelect === focused);
@@ -1070,31 +1121,28 @@
     }
   }
   function renderCatalog(force) {
-    // Home keeps the original status views. Native applies the chosen status
-    // before its response cap; manual search and selection stay on Search.
+    // The native pending list is filtered before the response cap.
     const info = state.catalogInfo || {};
-    const pending = catalogSavePending() || !!nativeSearchAvailable() && (info.query !== "" || info.filter !== catalogFilter);
-    const rows = pending ? [] : (state.songs || []).filter(song => !isDuplicate(song) && statusOf(song) !== "existing"), visible = rows.slice(0, catalogLimit);
+    const pending = catalogSavePending() || !!nativeSearchAvailable() && (info.query !== "" || info.filter !== "new");
+    const rows = pending ? [] : (state.songs || []).filter(song => !isDuplicate(song) && !["existing", "downloaded"].includes(statusOf(song)) && !song.autoBlocked && Number(song.technicalFailures || 0) < 3), visible = rows.slice(0, catalogLimit);
     const loading = !!(state.sync && state.sync.running && state.sync.phase !== "searching");
-    $("catalog-count").textContent = pending ? "מעדכן את הנתונים…" : songCount(info.total == null ? rows.length : info.total);
+    $("catalog-count").textContent = pending ? uiText("home_catalog_pending") : songCount(info.total == null ? rows.length : info.total);
     $("catalog-more").hidden = pending || rows.length <= catalogLimit;
     const note = !pending && info.truncated
-      ? "נטענו " + Number(info.returned || rows.length).toLocaleString("he-IL") + " מתוך " +
-        songCount(info.total) + " בתצוגה הזו. העדכון עצמו בודק את כל הרשימה המתאימה להגדרות."
+      ? uiText("search_info_3") + Number(info.returned || rows.length).toLocaleString("he-IL") + uiText("search_info_4") +
+        songCount(info.total) + uiText("home_catalog_truncated")
       : "";
     $("catalog-list-note").textContent = note; $("catalog-list-note").hidden = !note;
-    const signature = JSON.stringify([visible, catalogFilter, pending, loading]);
+    const signature = JSON.stringify([visible, pending, loading]);
     if (!force && signature === lastCatalogSignature) return;
     lastCatalogSignature = signature;
     $("catalog-list").classList.toggle("screen-loading", pending || loading && !visible.length);
     $("catalog-list").innerHTML = visible.length
       ? visible.map((song, index) => songRow(song, index, "catalog")).join("")
-      : empty(pending ? "מעדכן את רשימת השירים…" : loading ? "בודק שירים חדשים…"
-        : catalogFilter === "new" ? "אין כרגע שירים שממתינים להורדה"
-        : catalogFilter === "downloaded" ? "אין שירים שכבר הורדו בטווח הזה" : "אין שירים בטווח העדכון",
-        pending ? "הרשימה תתעדכן לפי ההגדרות שנשמרו."
-        : loading ? "השירים יופיעו כאן כשהבדיקה תסתיים."
-        : "הרשימה מציגה שירים לפי טווח העדכון שנשמר בהגדרות ולפי המצב שנבחר.", "music");
+      : empty(pending ? uiText("home_catalog_refreshing") : loading ? uiText("home_catalog_loading") : uiText("home_catalog_empty"),
+        pending ? uiText("home_catalog_wait_for_saved_settings")
+        : loading ? uiText("home_catalog_wait_for_scan")
+        : uiText("home_catalog_empty_hint"), "music");
   }
   function renderLibrary(force) {
     const query = normalize(searchValue("library"));
@@ -1124,68 +1172,68 @@
       ? visible.map((song, index) => songRow(song, index, "library")).join("")
       : empty(
           search.pending
-            ? "מחפש בספרייה…"
+            ? uiText("library_library")
             : query
-              ? "אין תוצאות לחיפוש"
-              : "הרשימה ריקה",
+              ? uiText("library_library_2")
+              : uiText("library_library_3"),
           search.pending
-            ? "החיפוש כולל גם שירים שעוד לא נטענו למסך."
+            ? uiText("library_library_4")
             : query
-              ? "נסו שם אחר של שיר או אמן."
-              : "כאן יופיעו השירים שהורדו. אם כבר יש שירים בתיקייה, אפשר לסרוק אותה.",
+              ? uiText("library_library_5")
+              : uiText("library_library_6"),
           search.pending || query ? "search" : "library",
           search.pending || query ? "" : "indexFolder",
-          "סריקת תיקיית המוזיקה",
+          uiText("library_library_7"),
         );
   }
   function providerLabel(song) {
     return song.source === "drive" && song.driveSourceName
       ? "Google Drive · " + song.driveSourceName
-      : sourceLabels[song.source] || "מקור לא ידוע";
+      : sourceLabels[song.source] || uiText("dialog_provider_label");
   }
   function comparisonCard(item, existing) {
     item = item || {};
     const historical = existing && item.evidence === "history";
     const name = String(item.name || item.fileName || "");
-    const title = String(item.title || name || (historical ? "שיר שהורד בעבר" : existing ? "קובץ שנמצא בבדיקה" : "קובץ מוזיקה"));
+    const title = String(item.title || name || (historical ? htmlText("journal_comparison_card_title") : existing ? htmlText("journal_comparison_card_title_2") : uiText("song_fallback_title")));
     let content = '<section class="duplicate-comparison-card' + (existing ? ' existing' : '') + '"><span class="comparison-label">' +
-      (historical ? "הורדה קודמת" : existing ? "הקובץ שנמצא בבדיקה" : "השיר שביקשתם להוריד") + '</span><h3 dir="auto">' + escape(title) + '</h3>';
+      (historical ? htmlText("journal_comparison_card") : existing ? htmlText("journal_comparison_card_2") : htmlText("journal_comparison_card_3")) + '</span><h3 dir="auto">' + escape(title) + '</h3>';
     if (item.artist) content += '<p class="comparison-artist" dir="auto">' + escape(item.artist) + '</p>';
-    if (item.album) content += '<p class="comparison-detail">אלבום: <bdi>' + escape(item.album) + '</bdi></p>';
-    if (existing || name) content += '<p class="comparison-detail">קובץ: <bdi>' + escape(name || "שם הקובץ לא זמין") + '</bdi></p>';
-    if (!existing) content += '<p class="comparison-detail">מקור: <bdi>' + escape(providerLabel(item)) + '</bdi></p>';
+    if (item.album) content += ("<p class=\"comparison-detail\">" + htmlText("journal_album_label") + "<bdi>") + escape(item.album) + '</bdi></p>';
+    if (existing || name) content += ("<p class=\"comparison-detail\">" + htmlText("journal_filename_label") + "<bdi>") + escape(name || uiText("journal_comparison_card_4")) + '</bdi></p>';
+    if (!existing) content += ("<p class=\"comparison-detail\">" + htmlText("song_provider_prefix") + "<bdi>") + escape(providerLabel(item)) + '</bdi></p>';
     if (historical) {
       content += '<p class="comparison-detail">' + (Number(item.downloadedAt) > 0 && parseDate(item.downloadedAt)
-        ? 'מועד ההורדה: <bdi>' + escape(logTimestamp(item.downloadedAt)) + '</bdi>' : 'מועד ההורדה הקודמת לא ידוע') + '</p>' +
-        '<p class="comparison-detail">הרישום מתעד הורדה קודמת. הוא לא מעיד שהקובץ עדיין נמצא בתיקייה.</p>';
+        ? (htmlText("journal_comparison_card_5") + "<bdi>") + escape(logTimestamp(item.downloadedAt)) + '</bdi>' : uiText("journal_comparison_card_6")) + '</p>' +
+        ("<p class=\"comparison-detail\">" + htmlText("journal_comparison_card_7") + "</p>");
     }
     // Only a meaningful native displayPath is shown; opaque document URIs are
     // not presented as a filesystem path.
-    if (existing && !historical && item.displayPath) content += '<p class="comparison-path"><span>מיקום בבדיקה: </span><bdi>' + escape(item.displayPath) + '</bdi></p>';
+    if (existing && !historical && item.displayPath) content += ("<p class=\"comparison-path\"><span>" + htmlText("journal_comparison_card_8") + "</span><bdi>") + escape(item.displayPath) + '</bdi></p>';
     return content + '</section>';
   }
   function logTimestamp(value) {
     const date = parseDate(value);
-    return date ? dateLabel(value) + " · " + date.toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"}) : "מועד לא זמין";
+    return date ? dateLabel(value) + " · " + date.toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"}) : uiText("journal_log_timestamp");
   }
   function activityRow(row) {
     const failure = journalKind === "failures", filtered = journalKind === "filtered", song = row.song || row;
     const existingResolution = (failure || filtered) && row.resolution === "existing";
     const done = row.resolution === "downloaded" || existingResolution, busy = !!(state.sync && state.sync.running);
     const allowed = row.retryAvailable === true && !done && !busy;
-    const blocked = done ? "" : busy ? "אפשר לנסות שוב אחרי שהפעולה הנוכחית תסתיים." : row.retryBlockedReason || "";
+    const blocked = done ? "" : busy ? uiText("journal_activity_row_blocked") : row.retryBlockedReason || "";
     const attempts = Math.max(1, Number(row.attempts) || 3);
     const historical = row.existing && row.existing.evidence === "history";
-    const status = existingResolution ? "דולג לאחר בדיקת כפילות" : done ? (failure ? "הורד לאחר ניסיון נוסף" : "הורד בכל זאת")
-      : failure ? "נעצר אחרי " + attempts + " ניסיונות" : filtered ? "נחסם בסינון" : historical ? "דולג לפי היסטוריית ההורדות" : "דולג ככפול";
+    const status = existingResolution ? uiText("journal_activity_row_status") : done ? (failure ? uiText("journal_activity_row_status_2") : uiText("journal_activity_row_status_3"))
+      : failure ? uiText("journal_failed_attempts", attempts) : filtered ? uiText("journal_activity_row_2") : historical ? uiText("journal_activity_row_3") : uiText("journal_duplicate_title");
     const rowKey = journalKind + ":" + row.eventId;
     const context = [song.artist, providerLabel(song)].filter(Boolean).join(" · ");
     const duplicate = !failure && !filtered;
     const fileName = String(song.name || song.fileName || "");
-    const songTitle = song.title || (duplicate && fileName) || "קובץ מוזיקה";
+    const songTitle = song.title || (duplicate && fileName) || uiText("song_fallback_title");
     // Each journal entry shows its song and comparison immediately, without disclosure controls.
-    const extra = duplicate ? [song.album ? 'אלבום: <bdi>' + escape(song.album) + '</bdi>' : "",
-      fileName && fileName !== songTitle ? 'קובץ: <bdi>' + escape(fileName) + '</bdi>' : ""].filter(Boolean).join(" · ") : "";
+    const extra = duplicate ? [song.album ? (htmlText("journal_album_label") + "<bdi>") + escape(song.album) + '</bdi>' : "",
+      fileName && fileName !== songTitle ? (htmlText("journal_filename_label") + "<bdi>") + escape(fileName) + '</bdi>' : ""].filter(Boolean).join(" · ") : "";
     let body = '<article class="activity-log-row' + (done ? ' resolved' : '') + '" data-log-row="' + escape(rowKey) + '" tabindex="-1">' +
       '<header class="activity-row-summary"><div class="activity-summary-text">' +
       '<button type="button" class="activity-song-title journal-song-details" dir="auto" data-journal-details>' + escape(songTitle) + '</button>' +
@@ -1198,15 +1246,15 @@
     if (failure || filtered) {
       if (filtered) {
         if (song.date) body += '<p class="comparison-detail"><bdi>' + escape(songDateLabel(song)) + '</bdi></p>';
-        body += '<p class="activity-filter-word">' + (row.filterKind === "size" ? "מגבלת נפח: " : "מילת הסינון: ") + '<bdi>' + escape(row.word || row.updateBlockedByWord || "לא זמינה") + '</bdi></p>';
+        body += '<p class="activity-filter-word">' + (row.filterKind === "size" ? htmlText("journal_activity_row_4") : htmlText("journal_activity_row_5")) + '<bdi>' + escape(row.word || row.updateBlockedByWord || htmlText("journal_activity_row_6")) + '</bdi></p>';
       }
     } else body += '<div class="journal-comparison">' + comparisonCard(row.existing, true) + '</div>';
     // Keep actual technical failure information, but omit duplicate/filter explanations
     // that repeat the matching file or blocked word. Origin remains in the stored record.
-    if (failure) body += '<p class="activity-reason">' + escape(row.reason || "לא היה אפשר להשלים את ההורדה.") + '</p>';
+    if (failure) body += '<p class="activity-reason">' + escape(row.reason || uiText("journal_activity_row_7")) + '</p>';
     if (!done) body += '<div class="activity-row-actions"><button type="button" class="secondary-button" data-log-action="' +
       (failure ? 'failure' : filtered ? 'filtered' : 'duplicate') + '" data-log-event="' + escape(row.eventId) + '" data-log-key="' + escape(rowKey) + '"' + (allowed ? '' : ' disabled') + '>' +
-      (failure ? 'ניסיון נוסף' : 'להוריד בכל זאת') + '</button>' + (blocked ? '<p class="field-help">' + escape(blocked) + '</p>' : '') + '</div>';
+      (failure ? htmlText("journal_retry") : htmlText("journal_download_anyway")) + '</button>' + (blocked ? '<p class="field-help">' + escape(blocked) + '</p>' : '') + '</div>';
     return body + '</div></article>';
   }
   function journalData() {
@@ -1227,15 +1275,15 @@
       row.reason, row.word, row.updateBlockedByWord,
     ].join(" ")).includes(normalized)));
     const visible = rows.slice(0, journalLimit), failure = journalKind === "failures", filtered = journalKind === "filtered";
-    $("activity-log-title").textContent = failure ? "הורדות שלא הושלמו" : filtered ? "שירים שנחסמו בסינון" : "שירים שדולגו ככפולים";
+    $("activity-log-title").textContent = failure ? uiText("journal_failures_title") : filtered ? uiText("journal_filtered_title") : uiText("journal_duplicates_title");
     $("activity-log-intro").textContent = failure
-      ? "כאן מופיעות הורדות שנעצרו אחרי 3 ניסיונות בגלל תקלה. העדכון ממשיך לשיר הבא, ואפשר לנסות שוב ידנית. ניתוק רשת או עצירה שלכם לא נחשבים לכישלון כזה."
-      : filtered ? "כאן מופיעים שירים שנחסמו בעדכון בגלל מילים ברשימת הסינון. אפשר להוריד שיר בכל זאת: המילה נשארת בהגדרות, ובדיקת הכפילויות עדיין חלה."
-      : "כאן מופיעים שירים שדולגו בעדכונים ובחיפוש ידני, בעקבות התאמה לקובץ שנמצא או להורדה קודמת. אפשר לבדוק את ההשוואה ולהוריד בכל זאת.";
+      ? uiText("journal_activity_log")
+      : filtered ? uiText("journal_activity_log_2")
+      : uiText("journal_activity_log_intro");
     const total = matches ? Number(data.info.total) || 0 : rows.length;
-    $("activity-log-count").textContent = pending ? "מחפש…" : total.toLocaleString("he-IL") + (total === 1 ? " רשומה" : " רשומות");
-    const note = pending ? "מחפש בכל הרשומות שבקטגוריה הזו…"
-      : matches && data.info.truncated ? "נטענו " + Number(data.info.returned || data.rows.length).toLocaleString("he-IL") + " מתוך " + total.toLocaleString("he-IL") + " רשומות. אפשר לדייק את החיפוש."
+    $("activity-log-count").textContent = pending ? uiText("music_search_count") : total.toLocaleString("he-IL") + (total === 1 ? uiText("activity_log_count") : uiText("activity_log_count_2"));
+    const note = pending ? uiText("journal_activity_log_note")
+      : matches && data.info.truncated ? uiText("search_info_3") + Number(data.info.returned || data.rows.length).toLocaleString("he-IL") + uiText("search_info_4") + total.toLocaleString("he-IL") + uiText("journal_activity_log_3")
       : "";
     $("activity-log-search-note").textContent = note; $("activity-log-search-note").hidden = !note;
     $("activity-log-more").hidden = rows.length <= journalLimit;
@@ -1246,9 +1294,9 @@
     const focusedKey = active.logKey || active.logRow;
     // Keep keyboard focus on the same record, including when retry becomes unavailable.
     $("activity-log-list").innerHTML = visible.length ? visible.map(activityRow).join("") : empty(
-      pending ? "מחפש ביומן…" : query ? "לא נמצאו רשומות" : failure ? "אין הורדות שנעצרו בגלל תקלה" : filtered ? "עדיין אין שירים שנחסמו בסינון" : "עדיין אין שירים שדולגו ככפולים",
-      pending ? "החיפוש כולל גם רשומות שעוד לא נטענו למסך." : query ? "אפשר לנסות שם אחר של שיר, אמן או קובץ."
-      : failure ? "אם הורדה תיכשל אחרי כמה ניסיונות, הפרטים יופיעו כאן." : filtered ? "אם שיר ייחסם בזמן עדכון, הוא יופיע כאן עם המילה שבגללה נחסם." : "דילוגים על שירים כפולים יופיעו כאן עם פרטי הקובץ או ההורדה הקודמת.", failure || filtered ? "info" : "shield");
+      pending ? uiText("journal_activity_log_4") : query ? uiText("journal_activity_log_5") : failure ? uiText("journal_activity_log_6") : filtered ? uiText("journal_activity_log_7") : uiText("journal_activity_log_8"),
+      pending ? uiText("journal_activity_log_9") : query ? uiText("journal_activity_log_10")
+      : failure ? uiText("journal_activity_log_11") : filtered ? uiText("journal_activity_log_12") : uiText("journal_activity_log_13"), failure || filtered ? "info" : "shield");
     if (focusedKey) {
       const button = active.logKey && Array.from(document.querySelectorAll("[data-log-key]")).find(item => item.dataset.logKey === focusedKey);
       if (button && !button.disabled) button.focus();
@@ -1295,19 +1343,19 @@
     if (signature !== lastReviewSignature) {
       lastReviewSignature = signature;
       const historical = review.existing && review.existing.evidence === "history";
-      $("duplicate-review-title").textContent = historical ? "נמצאה התאמה להורדה קודמת" : "נמצא קובץ שעשוי להתאים";
-      $("duplicate-review-description").textContent = historical ? "בדקו את פרטי השיר וההורדה הקודמת לפני שממשיכים." : "בדקו את שני השירים לפני שממשיכים.";
+      $("duplicate-review-title").textContent = historical ? uiText("duplicate_review_title") : uiText("dialog_duplicate_review_title");
+      $("duplicate-review-description").textContent = historical ? uiText("duplicate_review_description") : uiText("dialog_duplicate_review_description");
       $("duplicate-review-reason").textContent = review.reason || (historical
-        ? "הבדיקה מצאה התאמה בהיסטוריית ההורדות. אפשר לדלג או להוריד שוב."
-        : "הבדיקה מצאה התאמה לקובץ שנמצא בתיקייה. אפשר לדלג או לשמור עותק נוסף.");
+        ? uiText("journal_duplicate_review")
+        : uiText("journal_duplicate_review_2"));
       $("duplicate-review-comparison").innerHTML = comparisonCard(review.song, false) + comparisonCard(review.existing, true);
     }
     $("duplicate-review-skip").disabled = reviewPending;
     $("duplicate-review-download").disabled = reviewPending;
     $("duplicate-review-stop").disabled = reviewStopping;
     $("duplicate-review-status").textContent = reviewPending
-      ? reviewStopping ? "עוצר את ההורדה…" : "הבחירה נשלחה. ממתינים להמשך…"
-      : "הבחירה חלה רק על השיר הזה.";
+      ? reviewStopping ? uiText("journal_duplicate_review_3") : uiText("journal_duplicate_review_4")
+      : uiText("journal_duplicate_review_5");
     if (opening || changed) $("duplicate-review-dialog").focus();
   }
   function resolveDuplicate(decision) {
@@ -1322,16 +1370,10 @@
     if (!command("stop")) { reviewPending = false; reviewStopping = false; renderDuplicateReview(); }
   }
   function homeSyncMessage(sync) {
+    if (!sync.running && typeof sync.homeMessage === "string") return sync.homeMessage;
     const message = String(sync.message || "");
     if (sync.running || !["done", "partial", "quota"].includes(sync.phase)) return message;
-    const first = message.split(/\.\s+/u, 1)[0];
-    if (sync.phase === "quota" && /^נשמרו |^לא נמצאו שירים/.test(first))
-      return first + ". אין מספיק נפח במכסה להמשך ההורדה.";
-    if (sync.phase === "partial" && /הורדות לא הצליחו/.test(message))
-      return first + ". פרטי הכשל ביומן הפעילות.";
-    if (sync.phase === "partial" && /חלק מהמקורות לא נבדקו/.test(message))
-      return first + ". חלק מהמקורות לא נבדקו.";
-    return first;
+    return message.split(/\.\s+/u, 1)[0];
   }
   function renderSummary() {
     const sync = state.sync || {},
@@ -1341,42 +1383,46 @@
     const running = !!sync.running,
       folderSet = !!settings.treeUri;
     const rangePending = catalogSavePending(), catalog = state.catalogInfo || {};
-    const catalogCount = catalog.filter === catalogFilter && catalog.total != null ? catalog.total
-      : catalog.byStatus && catalog.byStatus[catalogFilter] != null ? catalog.byStatus[catalogFilter]
-      : catalogFilter === "new" ? catalog.eligibleCount : catalogFilter === "all" ? catalog.matchingCount : 0;
-    $("catalog-count").textContent = rangePending ? "מעדכן את הנתונים…" : songCount(catalogCount);
-    $("catalog-pending-size").textContent = rangePending ? "" : "להורדה: " + formatBytes(Number(catalog.eligibleBytes) || 0) + (Number(catalog.unknownSizeCount)>0 ? " + " + Number(catalog.unknownSizeCount) + " ללא נפח ידוע" : "");
-    $("general-usage-caption").textContent = "שימוש החודש: " + formatBytes(Number(stats.generalMonthBytes)||0);
+    const catalogCount = catalog.eligibleCount != null ? catalog.eligibleCount
+      : catalog.byStatus && catalog.byStatus.new != null ? catalog.byStatus.new
+      : catalog.filter === "new" ? catalog.total : 0;
+    $("catalog-count").textContent = rangePending ? uiText("home_catalog_pending") : songCount(catalogCount);
+    const unknownSizes = Number(catalog.unknownSizeCount) || 0, knownBytes = Number(catalog.eligibleBytes) || 0;
+    $("catalog-pending-size").textContent = rangePending ? "" : unknownSizes > 0
+      ? (knownBytes > 0 ? uiText("home_catalog_size_measured", formatMb(knownBytes)) : "") + uiText("home_catalog_size_unknown", unknownSizes.toLocaleString("he-IL"))
+      : uiText("home_catalog_size", formatMb(knownBytes));
+    $("general-usage-caption").textContent = uiText("quota_general_usage", formatBytes(Number(stats.generalMonthBytes) || 0));
     renderCatalogRange(rangePending);
     $("library-reset").disabled = running;
     $("library-action-note").hidden = !running;
     document.body.classList.toggle("is-running", running);
     $("top-status").textContent = running
-      ? sync.phase === "searching" ? "מחפש" : "מעדכן"
+      ? sync.phase === "searching" ? uiText("home_summary_4") : uiText("brand_hebrew")
       : sync.phase === "waiting"
-        ? "ממתין"
+        ? uiText("home_summary_5")
         : sync.phase === "error"
-          ? "העדכון לא הושלם"
-          : "מוכן";
+          ? uiText("home_status_stopped")
+          : uiText("ready");
     $("hero-label").textContent = running
-      ? sync.phase === "starting" ? "מתחיל עדכון" : sync.phase === "searching" ? "חיפוש שירים" : "העדכון פועל"
+      ? sync.phase === "starting" ? uiText("home_summary_6") : sync.phase === "searching" ? uiText("home_summary_7") : uiText("home_summary_8")
       : settings.autoEnabled
-        ? "עדכון אוטומטי פעיל"
-        : "עדכון ידני";
-    $("hero-title").innerHTML = running
-      ? sync.phase === "starting" ? "מתחילים…" : sync.phase === "searching" ? "החיפוש מתבצע" : "העדכון מתבצע"
+        ? uiText("home_update_auto_on")
+        : uiText("home_update_manual");
+    $("hero-title").textContent = running
+      ? sync.phase === "starting" ? uiText("home_summary_9") : sync.phase === "searching" ? uiText("home_summary_10") : uiText("home_summary_11")
       : folderSet
-        ? "בדיקת שירים חדשים"
-        : "צריך לבחור תיקייה";
+        ? uiText("home_updates_check")
+        : uiText("home_folder_required");
     $("hero-message").textContent = running
-      ? sync.message || "בודק את המקורות…"
+      ? sync.message || uiText("home_summary_12")
       : settings.autoEnabled && state.schedulerError
         ? state.schedulerError
         : sync.message && sync.phase && sync.phase !== "idle"
           ? homeSyncMessage(sync)
           : folderSet
-          ? "לחצו על ״עדכון עכשיו״ כדי לבדוק ולהוריד שירים חדשים."
-          : "בחרו איפה לשמור את השירים. אחר כך אפשר להתחיל להוריד.";
+          ? uiText("home_summary_13")
+          : uiText("home_hero_message");
+    $("app-version").textContent = state.version ? uiText("app_version", state.version) : "";
     $("sync-progress-wrap").hidden = !running;
     const progress = Math.max(0, Math.min(100, Number(sync.progress) || 0));
     $("sync-progress").style.width = progress + "%";
@@ -1386,10 +1432,10 @@
     );
     $("sync-progress-label").textContent =
       sync.phase === "downloading"
-        ? "שומר את הקבצים"
+        ? uiText("home_summary_14")
         : sync.phase === "indexing"
-          ? "סורק קבצים קיימים"
-          : sync.phase === "searching" ? "מחפש במקורות" : "בודק עדכונים";
+          ? uiText("home_summary_15")
+          : sync.phase === "searching" ? uiText("home_summary_16") : uiText("home_summary_17");
     $("sync-progress-value").textContent = sync.total
       ? (Number(sync.done) || 0) + " / " + sync.total
       : progress
@@ -1401,12 +1447,12 @@
       .querySelector("svg:first-child use")
       .setAttribute("href", running ? "#i-stop" : "#i-down");
     button.querySelector("span").textContent = running
-      ? sync.phase === "searching" ? "עצירת החיפוש" : "עצירת העדכון"
-      : "עדכון עכשיו";
+      ? sync.phase === "searching" ? uiText("search_stop") : uiText("home_update_stop")
+      : uiText("home_update_now");
     $("last-sync-text").innerHTML =
       icon("clock") +
       escape(
-        sync.lastSync ? syncLabel(sync.lastSync) : "עדיין לא בוצע עדכון",
+        sync.lastSync ? syncLabel(sync.lastSync) : uiText("home_never_updated"),
       );
     const dailyUsed = Number(stats.todayBytes) || 0, monthUsed = Number(stats.monthBytes) || 0;
     const dailyLimit = Number(stats.dailyLimitBytes) || settings.dailyLimitMb * 1048576;
@@ -1420,46 +1466,51 @@
     $("monthly-usage").hidden = !["monthly","both"].includes(settings.quotaMode) || monthRatio <= 75;
     $("quota-fill").style.width = Math.min(100, dailyRatio) + "%";
     $("quota-fill").classList.toggle("full", dailyRatio >= 100);
-    $("quota-caption").textContent = Math.floor(dailyRatio) + "% מתוך " + formatBytes(dailyLimit);
+    $("quota-caption").textContent = uiText("quota_percent_used", Math.floor(dailyRatio), formatBytes(dailyLimit));
     $("monthly-quota-fill").style.width = Math.min(100, monthRatio) + "%";
     $("monthly-quota-fill").classList.toggle("full", monthRatio >= 100);
-    $("monthly-usage-caption").textContent = Math.floor(monthRatio) + "% מתוך " + formatBytes(monthlyLimit);
+    $("monthly-usage-caption").textContent = uiText("quota_percent_used", Math.floor(monthRatio), formatBytes(monthlyLimit));
     $("downloaded-count").textContent = (Number(stats.downloadedCount) || 0).toLocaleString("he-IL");
     $("downloaded-month-count").textContent = (Number(stats.downloadedThisMonth) || 0).toLocaleString("he-IL");
     $("folder-banner-title").textContent = folderSet
-      ? settings.treeName || "תיקיית המוזיקה נבחרה"
+      ? uiText("home_destination", settings.treeName || uiText("home_summary_18"))
       : gesher
-        ? "בחירת תיקייה ב־Windows"
-        : "בחירת תיקייה לשמירה";
+        ? uiText("settings_storage_windows_select")
+        : uiText("home_folder_select");
     $("folder-banner-subtitle").textContent = folderSet
-      ? "לחצו כדי לשנות את תיקיית השמירה"
+      ? uiText("home_summary_19")
       : gesher
-        ? "פתיחת בורר התיקיות של Windows"
-        : "במכשיר או בכרטיס הזיכרון";
+        ? uiText("home_summary_20")
+        : uiText("home_folder_help");
     $("settings-folder").textContent = folderSet
-      ? settings.treeName || "תיקייה נבחרה"
-      : "עדיין לא נבחרה תיקייה";
+      ? settings.treeName || uiText("home_summary_21")
+      : uiText("storage_settings_folder");
   }
   function sourceCountsText(source) {
     const matching = Number(source.matchingCount) || 0;
     const eligible = Number(source.eligibleCount) || 0;
     const undated = Number(source.undatedCount) || 0;
-    let text = songCount(matching) + " בטווח שנבחר" +
+    if (state.settings.continuousUpdates) {
+      return songCount(matching) + (state.settings.dateMode === "new" ? uiText("sources_source_counts_text") : uiText("sources_source_counts_text_2"))
+        + " · " + songCount(eligible) + uiText("sources_source_counts_text_3")
+        + (Number(source.wordFilteredCount) > 0 ? " " + songCount(source.wordFilteredCount) + uiText("sources_source_counts_text_4") : "");
+    }
+    let text = songCount(matching) + uiText("sources_source_counts_text_5") +
       " · " + eligible.toLocaleString("he-IL") +
-      (eligible === 1 ? " שעדיין לא נשמר." : " שעדיין לא נשמרו.");
+      (eligible === 1 ? uiText("sources_source_counts_text_6") : uiText("sources_source_counts_text_7"));
     if (source.id === "bot") {
-      text = songCount(matching) + " מחודשי הארכיון שבטווח · " + eligible.toLocaleString("he-IL") +
-        (eligible === 1 ? " שעדיין לא נשמר." : " שעדיין לא נשמרו.");
-      if (undated > 0) text += " רשומות ישנות שטרם שויכו לחודש אינן נכללות בעדכון.";
+      text = songCount(matching) + uiText("sources_source_counts_text_8") + eligible.toLocaleString("he-IL") +
+        (eligible === 1 ? uiText("sources_source_counts_text_6") : uiText("sources_source_counts_text_7"));
+      if (undated > 0) text += uiText("sources_source_counts_text_9");
     }
     const included = source.id === "bot" ? 0 : Number.isFinite(Number(source.includedUndatedCount))
       ? Number(source.includedUndatedCount)
       : state.settings.includeUndated && source.id !== "bot" ? undated : 0;
-    if (included > 0) text += " כולל " + songCount(included) + " ללא תאריך.";
-    if (source.id !== "bot" && undated > included) text += " " + songCount(undated - included) + " ללא תאריך " +
-      (undated - included === 1 ? "לא נכלל." : "לא נכללים.");
+    if (included > 0) text += uiText("sources_source_counts_text_10") + songCount(included) + uiText("sources_source_counts_text_11");
+    if (source.id !== "bot" && undated > included) text += " " + songCount(undated - included) + uiText("home_catalog_range_19") +
+      (undated - included === 1 ? uiText("sources_source_counts_text_12") : uiText("sources_source_counts_text_13"));
     if (Number(source.wordFilteredCount) > 0) text += " " + songCount(source.wordFilteredCount) +
-      (Number(source.wordFilteredCount) === 1 ? " סונן" : " סוננו") + " לפי המילים שהוגדרו.";
+      (Number(source.wordFilteredCount) === 1 ? uiText("home_catalog_range_10") : uiText("home_catalog_range_11")) + uiText("home_catalog_range_12");
     return text;
   }
   function driveNode(tag, className, text) {
@@ -1469,10 +1520,10 @@
     return element;
   }
   function driveEntryHeading(index) {
-    const row = driveSourcesDraft[index], label = row.name.trim() || "תיקייה " + (index + 1);
+    const row = driveSourcesDraft[index], label = row.name.trim() || uiText("drive_folder_number", index + 1);
     $("drive-source-heading-" + index).textContent = label;
-    $("drive-source-remove-" + index).setAttribute("aria-label", "הסרת " + label + " מהמקורות");
-    $("drive-source-enabled-" + index).setAttribute("aria-label", "עדכון מהתיקייה " + label);
+    $("drive-source-remove-" + index).setAttribute("aria-label", uiText("drive_folder_remove_accessibility", label));
+    $("drive-source-enabled-" + index).setAttribute("aria-label", uiText("drive_folder_enable_accessibility", label));
   }
   function renderDriveEditor() {
     const list = $("drive-source-list");
@@ -1484,7 +1535,7 @@
       const heading = card.appendChild(driveNode("div", "drive-source-heading"));
       const title = heading.appendChild(driveNode("h3"));
       title.id = "drive-source-heading-" + index; title.setAttribute("dir", "auto");
-      const remove = heading.appendChild(driveNode("button", "drive-source-remove", "הסרה"));
+      const remove = heading.appendChild(driveNode("button", "drive-source-remove", uiText("sources_drive_editor_remove")));
       remove.id = "drive-source-remove-" + index; remove.type = "button";
       remove.addEventListener("click", () => {
         driveSourcesDraft.splice(index, 1);
@@ -1496,13 +1547,13 @@
       ["name", "url"].forEach((field) => {
         const group = card.appendChild(driveNode("div", "field"));
         const inputId = "drive-source-" + field + "-" + index;
-        const label = group.appendChild(driveNode("label", "", field === "name" ? "שם לתיקייה (לא חובה)" : "קישור לתיקייה"));
+        const label = group.appendChild(driveNode("label", "", field === "name" ? uiText("sources_drive_editor_label") : uiText("sources_drive_editor_label_2")));
         label.setAttribute("for", inputId);
         const input = group.appendChild(driveNode("input"));
         input.id = inputId; input.type = field === "url" ? "url" : "text";
         input.value = row[field]; input.setAttribute("dir", "rtl");
         input.setAttribute("autocomplete", "off");
-        input.setAttribute("placeholder", field === "url" ? "https://drive.google.com/drive/folders/…" : "למשל: אלבומים חדשים");
+        input.setAttribute("placeholder", field === "url" ? uiText("sources_drive_editor") : uiText("sources_drive_editor_2"));
         if (field === "url") { input.setAttribute("inputmode", "url"); input.setAttribute("spellcheck", "false"); }
         const edited = () => {
           row[field] = input.value;
@@ -1513,7 +1564,7 @@
       });
       const toggle = card.appendChild(driveNode("label", "setting-row drive-source-toggle"));
       const toggleText = toggle.appendChild(driveNode("span"));
-      toggleText.appendChild(driveNode("strong", "", "עדכון מהתיקייה"));
+      toggleText.appendChild(driveNode("strong", "", uiText("sources_drive_editor_3")));
       const toggleSwitch = toggle.appendChild(driveNode("span", "switch"));
       const enabled = toggleSwitch.appendChild(driveNode("input"));
       enabled.id = "drive-source-enabled-" + index; enabled.type = "checkbox"; enabled.checked = row.enabled;
@@ -1531,8 +1582,8 @@
     $("drive-sources-empty").hidden = driveSourcesDraft.length > 0;
     $("add-drive-source").disabled = driveSourcesDraft.length >= 20;
     $("drive-source-limit").textContent = driveSourcesDraft.length >= 20
-      ? "נוספו 20 תיקיות. אפשר להסיר תיקייה כדי להוסיף אחרת."
-      : driveSourcesDraft.length ? driveSourcesDraft.length + " מתוך 20 תיקיות" : "עד 20 תיקיות";
+      ? uiText("sources_drive_editor_4")
+      : driveSourcesDraft.length ? uiText("drive_folder_count", driveSourcesDraft.length) : uiText("sources_drive_source_limit");
     driveEditorRendered = true;
     renderDriveSourceHealth();
   }
@@ -1551,21 +1602,21 @@
       counts.hidden = true; counts.textContent = "";
       if (!row.enabled || !$("driveEnabled").checked) {
         card.classList.add("disabled");
-        status.textContent = row.enabled ? "העדכון מ־Drive כבוי." : "התיקייה כבויה.";
+        status.textContent = row.enabled ? uiText("sources_drive_disabled") : uiText("sources_drive_folder_disabled");
       } else if (!savedRow || !savedRow.enabled || !state.settings.driveEnabled) {
-        status.textContent = "התיקייה תיבדק אחרי שמירת המקורות והפעלת עדכון.";
+        status.textContent = uiText("sources_drive_source_health");
       } else if (!health) {
-        status.textContent = "עדיין לא נבדקה התיקייה.";
+        status.textContent = uiText("sources_drive_unchecked");
       } else {
         if (health.status === "error" || health.error) {
-          card.classList.add("bad"); status.textContent = health.message || health.error || "לא הצלחנו לבדוק את התיקייה.";
+          card.classList.add("bad"); status.textContent = health.message || health.error || uiText("sources_drive_source_health_2");
         } else if (health.status === "partial") {
-          card.classList.add("partial"); status.textContent = health.message || "רק חלק מתוכן התיקייה נטען.";
+          card.classList.add("partial"); status.textContent = health.message || uiText("sources_drive_source_health_3");
         } else if (health.status === "disabled") {
-          status.textContent = "התיקייה תיבדק בעדכון הבא.";
+          status.textContent = uiText("sources_drive_source_health_4");
         } else if (health.status === "ok" || health.lastSuccess) {
-          card.classList.add("good"); status.textContent = "התיקייה זמינה.";
-        } else status.textContent = health.message || "עדיין לא נבדקה התיקייה.";
+          card.classList.add("good"); status.textContent = uiText("sources_drive_available");
+        } else status.textContent = health.message || uiText("sources_drive_unchecked");
         if (typeof health.matchingCount === "number") {
           counts.hidden = false; counts.textContent = sourceCountsText(health);
         }
@@ -1580,7 +1631,7 @@
     ).forEach((source) => {
       if (source && source.id) lookup[source.id] = source;
     });
-    ["nigun", "news", "bot", "drive", "shmil"].forEach((id) => {
+    ["nigun", "news", "shmil", "bot", "drive"].forEach((id) => {
       const card = document.querySelector('[data-source-id="' + id + '"]');
       const el = document.querySelector('[data-source-status="' + id + '"]');
       const source = lookup[id];
@@ -1605,34 +1656,34 @@
       card.classList.remove("good", "bad", "partial", "disabled");
       if (!enabled) {
         card.classList.add("disabled");
-        el.textContent = "המקור כבוי";
+        el.textContent = uiText("sources_disabled");
       } else if (id === "drive" && !driveSourcesFrom(state.settings).some(row => row.enabled)) {
         card.classList.add("disabled"); counts.hidden = true;
-        el.textContent = "אין כרגע תיקיית Drive פעילה.";
+        el.textContent = uiText("sources_sources");
       } else if (
         source &&
         (status === "error" || status === "failed" || source.error)
       ) {
         card.classList.add("bad");
-        el.textContent = source.message || source.error || "המקור לא זמין כרגע";
+        el.textContent = source.message || source.error || uiText("sources_sources_2");
       } else if (source && status === "partial") {
         card.classList.add("partial");
-        el.textContent = source.message || "רק חלק מהרשימה נטען";
+        el.textContent = source.message || uiText("sources_sources_3");
       } else if (
         source &&
         (status === "ok" || status === "success" || source.lastSuccess)
       ) {
         card.classList.add("good");
-        el.textContent = hasCounts ? "המקור זמין" :
+        el.textContent = hasCounts ? uiText("sources_available") :
           source.message ||
           (Number(source.count) || 0).toLocaleString("he-IL") +
-            " שירים במאגר המקור, לפני סינון תאריכים";
+            uiText("sources_sources_4");
       } else
         el.textContent =
           (source && source.message) ||
           (id === "drive" && !driveSourcesFrom(state.settings).length
-            ? "עדיין לא נוספו תיקיות"
-            : "עדיין לא בוצע עדכון");
+            ? uiText("sources_drive_none")
+            : uiText("home_never_updated"));
     });
     renderDriveSourceHealth(lookup.drive);
   }
@@ -1642,7 +1693,8 @@
       button.classList.toggle("selected", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
-    $("new-updates-help").hidden = dateMode !== "new";
+    $("new-updates-help").hidden = false;
+    $("new-updates-help").textContent = dateMode === "new" ? uiText("new_updates_help") : dateMode === "recent" ? uiText("new_updates_help_2") : uiText("new_updates_help_3");
     $("lookback-field").hidden = dateMode !== "recent";
     $("date-range-fields").hidden = dateMode !== "range";
     if (dateMode === "range") renderCalendarRange("settings");
@@ -1655,61 +1707,61 @@
     const granted = access.granted === true;
     const gesher = state.platform && state.platform.gesher === true;
     $("pick-folder-label").textContent = gesher
-      ? "בחירת תיקייה ב־Windows"
-      : "בחירת תיקייה";
+      ? uiText("settings_storage_windows_select")
+      : uiText("settings_storage_select");
     // Gesher 0.3.0 has no Android Doze allowlist; its battery-list intent opens
     // the generic Control Center. Keep this Android troubleshooting help local
     // to ordinary Android, including its emulators, until a capability is exposed.
     $("background-updates-card").hidden = gesher;
     $("storage-access-title").textContent =
-      access.permissionKind === "allFiles" ? "ניהול כל הקבצים" : "גישה לקבצים";
+      access.permissionKind === "allFiles" ? uiText("storage_access") : uiText("storage_access_title");
     $("storage-access-panel").classList.toggle("granted", granted);
     $("storage-access-status").textContent =
       access.supported === false
-        ? "גישה רחבה לקבצים אינה זמינה במכשיר הזה."
+        ? uiText("storage_access_2")
         : granted
-          ? "ההרשאה פעילה. הגישה לתיקיות עדיין כפופה להגבלות Android."
+          ? uiText("storage_access_3")
           : access.granted === false
-            ? "נדרשת הרשאה כדי לדפדף באחסון המשותף ובכרטיס הזיכרון."
-            : "אפשר לבדוק כאן את הגישה לאחסון המשותף ולכרטיס הזיכרון.";
+            ? uiText("storage_access_4")
+            : uiText("storage_access_5");
     $("storage-access-button").textContent = granted
-      ? "ניהול ההרשאה"
-      : "הגדרת גישה";
+      ? uiText("storage_access_6")
+      : uiText("storage_access_button");
     $("storage-access-button").disabled = access.supported === false;
     $("shared-folder-title").textContent = gesher
-      ? "תיקיות Windows"
-      : "תיקייה משותפת עם Windows";
+      ? uiText("storage_access_7")
+      : uiText("settings_storage_shared");
     $("shared-folder-help").textContent = gesher
-      ? "״בחירת תיקייה ב־Windows״ פותחת את בורר התיקיות של Windows. ב־Gesher 0.3.0 בחרו תיקייה באותו כונן שבו Gesher מותקן, למשל תיקיית Music. בחירה בכונן אחר עלולה לא להישמר. בגרסאות עם PC Storage אפשר להגדיר גישה לכוננים במרכז הבקרה של Gesher, ואז לעיין בהם כאן."
-      : "אם משתמשים באמולטור, צריך קודם להגדיר בו תיקייה משותפת עם Windows. כאן אפשר לבחור רק תיקיות שהאמולטור חשף ל־Android.";
+      ? uiText("storage_access_8")
+      : uiText("storage_shared_folder_help");
     if (gesher) {
       $("shared-folder-status").textContent =
         access.pcVolumesAvailable === true
-          ? "כונני מחשב זמינים לעיון מתוך האפליקציה."
+          ? uiText("storage_access_9")
           : access.pcVolumesAvailable === false
-            ? "לא זוהו כונני מחשב זמינים. אפשר לבחור תיקייה דרך בורר Windows גם בלי PC Storage."
-            : "הזמינות תלויה בהגדרת PC Storage ב־Gesher.";
-      $("shared-folder-action-label").textContent = "עיון בתיקיות המחשב";
+            ? uiText("storage_access_10")
+            : uiText("storage_access_11");
+      $("shared-folder-action-label").textContent = uiText("shared_folder_action_label");
     } else {
       $("shared-folder-status").textContent =
         access.sharedFoldersAvailable === true
-          ? "נמצאה תיקייה משותפת שאפשר לבחור."
+          ? uiText("storage_access_12")
           : access.sharedFoldersAvailable === false
-            ? "לא נמצאה כרגע תיקייה משותפת. אפשר לבדוק שוב אחרי ההגדרה באמולטור."
-            : "נבדוק אם יש תיקייה משותפת זמינה.";
+            ? uiText("storage_access_13")
+            : uiText("storage_shared_folder_status");
       $("shared-folder-action-label").textContent =
         access.sharedFoldersAvailable === true
-          ? "בחירת תיקייה משותפת"
-          : "בדיקת תיקיות משותפות";
+          ? uiText("storage_access_14")
+          : uiText("storage_shared_folder_action_label");
     }
   }
   function folderExample() {
     const mode = $("folderMode").value;
     const label = state.folderExamples && state.folderExamples[mode];
-    let text = "שם תיקיית החודש יופיע כשהנתונים ייטענו.";
-    if (mode === "none") text = "המוזיקה שלי / שם השיר.mp3";
+    let text = uiText("storage_folder_example");
+    if (mode === "none") text = uiText("storage_folder_example_2");
     else if (typeof label === "string" && label.trim())
-      text = "המוזיקה שלי / " + label + " / שם השיר.mp3";
+      text = uiText("storage_example_month", label);
     $("folder-example").querySelector("span").textContent = text;
   }
   function closeSelectMenu(restoreFocus) {
@@ -1939,19 +1991,11 @@
     dirty = value;
     if (value) { editRevision++; if (schedule) scheduleAutoSave(); }
     else clearTimeout(autoSaveTimer);
-    document.querySelector(".unsaved-dot").hidden = !dirty;
+    document.querySelector(".unsaved-dot").hidden = true;
     ["save-settings", "save-sources"].forEach((id) =>
       $(id).classList.toggle("dirty", dirty),
     );
-    $("settings-save-note").textContent = dirty
-      ? "ממתין לסיום העריכה ולשמירה אוטומטית."
-      : "העדכון הבא יפעל לפי ההגדרות שנשמרו.";
-    $("sources-save-note").textContent = dirty
-      ? "ממתין לסיום העריכה ולשמירה אוטומטית."
-      : "העדכון הבא יבדוק את המקורות שבחרתם.";
-    ["settings-save-note", "sources-save-note"].forEach((id) =>
-      $(id).classList.toggle("dirty", dirty),
-    );
+    ["settings-save-note", "sources-save-note"].forEach(id => { $(id).textContent = ""; $(id).hidden = true; });
   }
   function receive(next) {
     if (typeof next === "string") {
@@ -1970,7 +2014,7 @@
     if (nativeSearchAvailable()) {
       next = Object.assign({}, next);
       let staleQuery = false;
-      if (activeTab === "home" && next.catalogInfo && (next.catalogInfo.query !== "" || next.catalogInfo.filter !== catalogFilter)) {
+      if (activeTab === "home" && next.catalogInfo && (next.catalogInfo.query !== "" || next.catalogInfo.filter !== "new")) {
         // Saving a different range can acknowledge settings with the default
         // all-status page. Keep its fresh summary, but wait for the pending
         // status page instead of briefly reviving rows from the previous range.
@@ -2055,7 +2099,7 @@
         pendingSave = false;
         pendingSettings = null;
         markDirty(true, false);
-        message("לא התקבל אישור לשמירה. שנו שוב את הערך כדי לנסות מחדש.", true);
+        message(uiText("dialog_receive"), true);
       }
     }
     if (!hydrated || !dirty) hydrateSettings();
@@ -2089,7 +2133,7 @@
     try {
       const libraryQuery = activeTab === "library" ? searchValue("library") : "";
       const journalQuery = activeTab === "journal" ? searchValue("activity-log") : "";
-      const requestedCatalogFilter = activeTab === "home" ? catalogFilter : "all";
+      const requestedCatalogFilter = "new";
       receive(typeof window.Native.snapshotWithAllQueries === "function"
         ? window.Native.snapshotWithAllQueries("", libraryQuery, requestedCatalogFilter, journalQuery)
         : nativeSearchAvailable() ? window.Native.snapshotWithQueries("", libraryQuery, requestedCatalogFilter) : window.Native.snapshot());
@@ -2132,6 +2176,7 @@
       } else settings[input.dataset.setting] = input.value.trim();
     });
     settings.dateMode = dateMode;
+    if (settings.continuousUpdates) settings.includeUndated = false;
     settings.updateDays = updateDaysDraft;
     settings.duplicateMode = "smart";
     settings.sourceOrder = sourceOrderDraft.slice();
@@ -2139,9 +2184,9 @@
     settings.driveSources = driveSourcesFrom({ driveSources: driveSourcesDraft });
     settings.driveFolderUrl = settings.driveSources.length ? settings.driveSources[0].url : "";
     if (invalid) {
-      if (automatic) { $("settings-save-note").textContent = "יש להשלים ערך תקין כדי לשמור."; return; }
+      if (automatic) { $("settings-save-note").textContent = uiText("settings_save_note"); $("settings-save-note").hidden = false; return; }
       message(
-        invalid.id === "quotaResetDay" ? "הזינו יום חידוש בין 1 ל־31." : invalid.id === "monthlyLimitMb" ? "הזינו מכסה חודשית תקינה ב־GB, עד 1000." : invalid.id !== "lookbackDays" ? "הזינו מכסה יומית תקינה ב־MB." : "הזינו מספר ימים בין 1 ל־36,500.",
+        invalid.id === "quotaResetDay" ? uiText("settings_save_settings_2") : invalid.id === "monthlyLimitMb" ? uiText("settings_save_settings_3") : invalid.id !== "lookbackDays" ? uiText("settings_save_settings_4") : uiText("settings_save_settings_5"),
         true,
       );
       invalid.focus();
@@ -2151,33 +2196,28 @@
       !/^\d{2}:\d{2}$/.test(settings.windowStart) ||
       !/^\d{2}:\d{2}$/.test(settings.windowEnd)
     ) {
-      message("בחרו שעת התחלה ושעת סיום.", true);
+      message(uiText("settings_save_settings_6"), true);
       return;
     }
-    if (
-      dateMode === "range" &&
-      (!settings.dateFrom ||
-        !settings.dateTo ||
-        settings.dateFrom > settings.dateTo)
-    ) {
-      message("תאריך הסיום לא יכול להיות לפני תאריך ההתחלה.", true);
+    if (dateMode === "range" && (!settings.dateFrom || settings.dateFrom > localDateValue(new Date()))) {
+      message(uiText("settings_save_settings_7"), true);
       return;
     }
     if (settings.driveSources.length > 20) {
-      message("אפשר להוסיף עד 20 תיקיות Drive.", true);
+      message(uiText("settings_save_settings_8"), true);
       navigate("sources"); return;
     }
     const emptyFolder = settings.driveSources.findIndex(row => !row.url);
     if (emptyFolder !== -1) {
       if (automatic) return;
-      message("צריך להוסיף קישור לתיקייה " + (emptyFolder + 1) + ", או להסיר אותה מהרשימה.", true);
+      message(uiText("drive_folder_missing_link", emptyFolder + 1), true);
       navigate("sources");
       $("drive-source-url-" + emptyFolder).focus();
       return;
     }
     if (settings.driveEnabled && !settings.driveSources.length) {
       if (automatic) return;
-      message("צריך להוסיף תיקייה לפני שמפעילים את Drive.", true);
+      message(uiText("settings_save_settings_11"), true);
       navigate("sources"); $("add-drive-source").focus();
       return;
     }
@@ -2188,12 +2228,12 @@
       !settings.sourceShmil &&
       !settings.driveEnabled
     ) {
-      message("בחרו לפחות מקור אחד להורדה.", true);
+      message(uiText("settings_save_settings_12"), true);
       navigate("sources");
       return;
     }
     if (!nativeAvailable()) {
-      message("אפשר לשמור הגדרות רק מתוך האפליקציה.", false);
+      message(uiText("settings_save_settings_13"), false);
       return;
     }
     pendingSettings = settings;
@@ -2209,7 +2249,11 @@
     });
   }
   function showSettingsPage(page) {
-    settingsPage = page || "";
+    const aliases = {dates: "schedule", filter: "quotas", duplicates: "quotas"};
+    settingsPage = aliases[page] || page || "";
+    const titles = {schedule: uiText("settings_schedule_title"), quotas: uiText("settings_quotas_title"), storage: uiText("settings_storage_title"), appearance: uiText("settings_appearance_title")};
+    $("settings-title").textContent = titles[settingsPage] || uiText("settings_title");
+    document.body.classList.toggle("settings-detail", !!settingsPage);
     $("settings-menu").hidden = !!settingsPage;
     $("settings-back").hidden = !settingsPage;
     document.querySelectorAll("[data-settings-page]").forEach(s => { s.hidden = s.dataset.settingsPage !== settingsPage; });
@@ -2221,6 +2265,8 @@
     if (!["home", "search", "library", "journal", "sources", "settings"].includes(tab)) tab = "home";
     if (tab === "settings" && activeTab !== tab) showSettingsPage("");
     activeTab = tab;
+    document.body.classList.toggle("settings-active", tab === "settings");
+    document.body.classList.toggle("non-home", tab !== "home");
     document.querySelectorAll(".screen").forEach((screen) => {
       const active = screen.id === "screen-" + tab;
       screen.hidden = !active;
@@ -2263,12 +2309,12 @@
   }
   function action(actionName, payload) {
     if (actionName === "sync") {
-      if (pendingSave) { message("ממתין לשמירה אוטומטית של ההגדרות.", false); return; }
+      if (pendingSave) { message(uiText("dialog_action"), false); return; }
       if (dirty) {
         confirm(
-          "להתחיל בלי לשמור?",
-          "השינויים בהגדרות עוד לא נשמרו. העדכון יפעל לפי ההגדרות השמורות.",
-          "התחלת עדכון",
+          uiText("dialog_action_2"),
+          uiText("dialog_action_3"),
+          uiText("dialog_action_4"),
           () => {
             if (!state.settings.treeUri) command("pickFolder");
             else command("sync");
@@ -2278,7 +2324,7 @@
       }
       if (!state.settings.treeUri) {
         command("pickFolder");
-        message("בחרו איפה לשמור את השירים. אחר כך אפשר להתחיל לעדכן.", false);
+        message(uiText("dialog_action_5"), false);
         return;
       }
       command("sync");
@@ -2288,14 +2334,14 @@
         return;
       }
       confirm(
-        "לסרוק את התיקייה?",
-        "נבדוק אילו שירים כבר נמצאים בתיקייה כדי לא להוריד שוב את אותו קובץ. קבצים שנמצאו יופיעו בספרייה, גם אחרי איפוס הרשימה. הסריקה לא משנה את הקבצים.",
-        "סריקת התיקייה",
+        uiText("dialog_action_6"),
+        uiText("dialog_action_7"),
+        uiText("dialog_action_8"),
         () => command("indexFolder"),
       );
     } else if (actionName === "resetLibrary") {
       if (state.sync && state.sync.running) {
-        message("אפשר לאפס את הרשימה אחרי שהעדכון או הסריקה יסתיימו.", false);
+        message(uiText("library_action_note"), false);
         return;
       }
       // Native owns the confirmation and rechecks the update/index lock when
@@ -2303,9 +2349,9 @@
       command("resetLibrary");
     } else if (actionName === "stop")
       confirm(
-        state.sync.phase === "searching" ? "לעצור את החיפוש?" : "לעצור את העדכון?",
-        state.sync.phase === "searching" ? "החיפוש ייפסק. אפשר לחפש שוב בכל עת." : "הקבצים שכבר נשמרו יישארו בתיקייה. אפשר להפעיל את העדכון שוב מאוחר יותר.",
-        state.sync.phase === "searching" ? "עצירת החיפוש" : "עצירת העדכון",
+        state.sync.phase === "searching" ? uiText("dialog_action_9") : uiText("dialog_action_10"),
+        state.sync.phase === "searching" ? uiText("dialog_action_11") : uiText("dialog_action_12"),
+        state.sync.phase === "searching" ? uiText("search_stop") : uiText("home_update_stop"),
         () => command("stop"),
       );
     else command(actionName, payload);
@@ -2338,15 +2384,6 @@
     }
     const mode = event.target.closest("[data-song-mode]");
     if (mode) { setSongMode(mode.dataset.songMode, true); return; }
-    const chip = event.target.closest("[data-filter]");
-    if (chip && ["all", "new", "downloaded"].includes(chip.dataset.filter)) {
-      catalogFilter = chip.dataset.filter; catalogLimit = 40;
-      document.querySelectorAll("[data-filter]").forEach(button => {
-        const selected = button.dataset.filter === catalogFilter;
-        button.classList.toggle("selected", selected); button.setAttribute("aria-pressed", String(selected));
-      });
-      renderCatalog(true); poll(); return;
-    }
     const logTab = event.target.closest("[data-log-kind]");
     if (logTab) {
       journalKind = ["failures", "filtered"].includes(logTab.dataset.logKind) ? logTab.dataset.logKind : "duplicates";
@@ -2440,6 +2477,15 @@
     markDirty(true); renderDriveEditor();
     $("drive-source-url-" + (driveSourcesDraft.length - 1)).focus();
   });
+  ["music-search-query", "library-search", "activity-log-search"].forEach(id => {
+    const input = $(id), clear = $(id + "-clear");
+    clear.addEventListener("click", () => {
+      input.value = "";
+      if (id === "library-search") { libraryLimit = 40; renderLibrary(); scheduleSearch(); }
+      else if (id === "activity-log-search") { journalLimit = 20; renderActivityLog(); scheduleSearch(); }
+      input.focus();
+    });
+  });
   $("catalog-more").addEventListener("click", () => { catalogLimit += 40; renderCatalog(true); });
   $("library-search").addEventListener("input", () => {
     libraryLimit = 40;
@@ -2474,7 +2520,7 @@
     if (reviewToken && !$("duplicate-review-dialog").contains(event.target)) $("duplicate-review-dialog").focus();
   });
   document.querySelectorAll("[data-calendar-part]").forEach(input => {
-    input.addEventListener(input.dataset.calendarPart === "year" ? "input" : "change", () => editedCalendarDate(input));
+    input.addEventListener("change", () => editedCalendarDate(input));
   });
   Object.keys(calendarEndpoints).forEach(scope => calendarEndpoints[scope].forEach(id => {
     $(id).addEventListener("input", () => {

@@ -64,7 +64,7 @@ final class LocalFolderPicker {
         content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         TextView hint = label(15);
-        hint.setText(sharedOnly ? (RuntimePlatform.isGesher() ? "בחרו תיקייה במחשב לשמירת המוזיקה" : "בחרו תיקייה משותפת שהוגדרה באמולטור") : "בחרו תיקייה לשמירת המוזיקה");
+        hint.setText(sharedOnly ? (RuntimePlatform.isGesher() ? AppText.local_folder_picker_show : AppText.local_folder_picker_show_2) : AppText.local_folder_picker_show_3);
         content.addView(hint);
         path = label(13); path.setTextDirection(View.TEXT_DIRECTION_LTR);
         path.setGravity(Gravity.START); path.setMaxLines(2); path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
@@ -73,8 +73,8 @@ final class LocalFolderPicker {
 
         LinearLayout navigation = new LinearLayout(activity);
         navigation.setOrientation(LinearLayout.HORIZONTAL);
-        locations = new Button(activity); locations.setText("מיקומים"); locations.setTextSize(14);
-        up = new Button(activity); up.setText("תיקייה קודמת"); up.setTextSize(14);
+        locations = new Button(activity); locations.setText(AppText.local_folder_picker_show_4); locations.setTextSize(14);
+        up = new Button(activity); up.setText(AppText.local_folder_picker_show_5); up.setTextSize(14);
         navigation.addView(locations, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         navigation.addView(up, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         content.addView(navigation);
@@ -92,9 +92,9 @@ final class LocalFolderPicker {
             if (!busy && position >= 0 && position < entries.size()) load(entries.get(position));
         });
 
-        dialog = new AlertDialog.Builder(activity).setTitle("בחירת תיקייה")
-                .setView(content).setPositiveButton("שמירה כאן", null)
-                .setNegativeButton("ביטול", null).setNeutralButton("תיקייה חדשה", null).create();
+        dialog = new AlertDialog.Builder(activity).setTitle(AppText.settings_storage_select)
+                .setView(content).setPositiveButton(AppText.local_folder_picker_show_6, null)
+                .setNegativeButton(AppText.cancel, null).setNeutralButton(AppText.local_folder_picker_show_7, null).create();
         dialog.setOnDismissListener(ignored -> {
             closed = true; generation++; io.shutdownNow();
             if (createDialog != null) createDialog.dismiss();
@@ -122,21 +122,21 @@ final class LocalFolderPicker {
 
     private void load(File directory) {
         if (closed || busy) return;
-        setBusy(true); status.setText("טוען תיקיות…");
+        setBusy(true); status.setText(AppText.local_folder_picker_set_busy);
         final int request = ++generation;
         io.execute(() -> {
             List<File> found = new ArrayList<>();
             List<String> names = new ArrayList<>();
             File checked = null; String error = null;
             try {
-                if (!SharedMusicDirectory.hasAccess(activity)) throw new IOException("הרשאת הגישה לקבצים כבויה. אפשר להפעיל אותה בהגדרות האפליקציה");
+                if (!SharedMusicDirectory.hasAccess(activity)) throw new UserMessage.Io(AppText.local_folder_picker_set_busy_2);
                 if (directory == null) {
                     found.addAll(sharedOnly ? SharedMusicDirectory.sharedRoots(activity) : SharedMusicDirectory.roots(activity));
                     for (File root : found) names.add(locationName(root));
                 } else {
                     checked = SharedMusicDirectory.requireBrowsable(activity, directory);
                     File[] children = checked.listFiles();
-                    if (children == null) throw new IOException("לא הצלחנו לקרוא את התיקייה. בחרו תיקייה אחרת");
+                    if (children == null) throw new UserMessage.Io(AppText.local_folder_picker_set_busy_3);
                     Arrays.sort(children, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
                     for (File child : children) {
                         if (!child.isDirectory()) continue;
@@ -166,8 +166,8 @@ final class LocalFolderPicker {
                     }
                 };
                 list.setAdapter(adapter);
-                path.setText(current == null ? (sharedOnly ? (RuntimePlatform.isGesher() ? "תיקיות המחשב" : "תיקיות משותפות") : "מיקומי שמירה") : displayPath(current));
-                status.setText(found.isEmpty() ? (current == null ? "לא נמצאו תיקיות זמינות" : "אין כאן תיקיות נוספות. אפשר לשמור כאן או ליצור תיקייה") : "");
+                path.setText(current == null ? (sharedOnly ? (RuntimePlatform.isGesher() ? AppText.local_folder_picker_set_busy_4 : AppText.local_folder_picker_set_busy_5) : AppText.local_folder_picker_set_busy_6) : displayPath(current));
+                status.setText(found.isEmpty() ? (current == null ? AppText.local_folder_picker_set_busy_7 : AppText.local_folder_picker_set_busy_8) : "");
                 setBusy(false);
             });
         });
@@ -176,15 +176,15 @@ final class LocalFolderPicker {
     private String locationName(File file) {
         if (RuntimePlatform.isGesher() && SharedMusicDirectory.pcRoots(activity).contains(file)) {
             String volume = file.getName();
-            if ("PC-USER".equals(volume)) return "תיקיית המשתמש ב־Windows";
-            if (volume.matches("PC-[A-Z]")) return "כונן " + volume.substring(3) + ":";
-            return "אחסון המחשב\n" + displayPath(file);
+            if ("PC-USER".equals(volume)) return AppText.local_folder_picker_location_name;
+            if (volume.matches("PC-[A-Z]")) return AppText.format(AppText.folder_picker_windows_drive, volume.substring(3));
+            return AppText.format(AppText.folder_picker_windows_path, displayPath(file));
         }
         try {
-            if (file.equals(Environment.getExternalStorageDirectory().getCanonicalFile())) return "אחסון משותף\n" + file.getPath();
+            if (file.equals(Environment.getExternalStorageDirectory().getCanonicalFile())) return AppText.format(AppText.folder_picker_shared_storage_path, file.getPath());
         } catch (IOException ignored) { }
-        if (SharedMusicDirectory.sharedRoots(activity).contains(file)) return "תיקייה משותפת עם Windows\n" + file.getPath();
-        return "אחסון נוסף\n" + file.getPath();
+        if (SharedMusicDirectory.sharedRoots(activity).contains(file)) return AppText.format(AppText.folder_picker_shared_windows_path, file.getPath());
+        return AppText.format(AppText.folder_picker_storage_volume_path, file.getPath());
     }
 
     private String displayPath(File file) {
@@ -194,7 +194,7 @@ final class LocalFolderPicker {
             return drive + ":\\" + (value.length() > 13 ? value.substring(14).replace('/', '\\') : "");
         }
         if (RuntimePlatform.isGesher() && (value.equals("/storage/PC-USER") || value.startsWith("/storage/PC-USER/")))
-            return "Windows · " + (value.length() > 16 ? value.substring(17).replace('/', '\\') : "תיקיית המשתמש");
+            return AppText.local_folder_picker_display_path + (value.length() > 16 ? value.substring(17).replace('/', '\\') : AppText.local_folder_picker_display_path_2);
         return value;
     }
 
@@ -209,7 +209,7 @@ final class LocalFolderPicker {
 
     private void select() {
         if (closed || busy || current == null) return;
-        File destination = current; setBusy(true); status.setText("בודק שאפשר לשמור בתיקייה…");
+        File destination = current; setBusy(true); status.setText(AppText.local_folder_picker_select);
         io.execute(() -> {
             try {
                 File allowed = SharedMusicDirectory.select(activity, destination);
@@ -225,30 +225,30 @@ final class LocalFolderPicker {
 
     private void newDirectory() {
         if (closed || busy || current == null) return;
-        EditText name = new EditText(activity); name.setSingleLine(true); name.setTextSize(16); name.setHint("שם התיקייה");
+        EditText name = new EditText(activity); name.setSingleLine(true); name.setTextSize(16); name.setHint(AppText.local_folder_picker_new_directory);
         name.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         name.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
         name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         name.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         LinearLayout box = new LinearLayout(activity); box.setPadding(dp(20), dp(4), dp(20), 0);
         box.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog create = new AlertDialog.Builder(activity).setTitle("תיקייה חדשה").setView(box)
-                .setPositiveButton("יצירה", null).setNegativeButton("ביטול", null).create();
+        AlertDialog create = new AlertDialog.Builder(activity).setTitle(AppText.local_folder_picker_show_7).setView(box)
+                .setPositiveButton(AppText.local_folder_picker_new_directory_2, null).setNegativeButton(AppText.cancel, null).create();
         createDialog = create;
         create.setOnDismissListener(ignored -> { if (createDialog == create) createDialog = null; });
         create.setOnShowListener(ignored -> create.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             String value = name.getText().toString().trim();
             if (value.isEmpty() || value.length() > 100 || value.equals(".") || value.equals("..") || value.matches(".*[\\\\/:*?\"<>|\\p{Cntrl}].*")
                     || value.endsWith(".") || CoreRules.windowsDeviceName(value)) {
-                name.setError("בחרו שם תיקייה אחר, בלי תווים מיוחדים כמו קו נטוי או נקודתיים"); return;
+                name.setError(AppText.local_folder_picker_new_directory_3); return;
             }
             File parent = current; create.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
             io.execute(() -> {
                 try {
-                    if (!SharedMusicDirectory.hasAccess(activity)) throw new IOException("אין הרשאה ליצור תיקייה כאן");
+                    if (!SharedMusicDirectory.hasAccess(activity)) throw new UserMessage.Io(AppText.local_folder_picker_new_directory_4);
                     File directory = SharedMusicDirectory.requireBrowsable(activity, new File(parent, value));
-                    if (directory.exists()) throw new IOException("כבר קיימת תיקייה בשם הזה");
-                    if (!directory.mkdir()) throw new IOException("לא הצלחנו ליצור תיקייה במיקום הזה");
+                    if (directory.exists()) throw new UserMessage.Io(AppText.local_folder_picker_new_directory_5);
+                    if (!directory.mkdir()) throw new UserMessage.Io(AppText.local_folder_picker_new_directory_6);
                     activity.runOnUiThread(() -> { if (!closed) { create.dismiss(); load(directory); } });
                 } catch (Exception error) {
                     activity.runOnUiThread(() -> {

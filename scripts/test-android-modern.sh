@@ -32,9 +32,9 @@ import json, re
 text = Path('evidence/android35/update-tests.txt').read_text()
 passed = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$', text))
 ignored = len(re.findall(r'(?m)^INSTRUMENTATION_STATUS_CODE: -3\s*$', text))
-assert passed == 10 and ignored == 0, f'Expected 10 executed API35 update cases, observed {passed} passes / {ignored} ignored'
+assert passed == 11 and ignored == 0, f'Expected 11 executed API35 update cases, observed {passed} passes / {ignored} ignored'
 assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
-assert re.search(r'OK \(10 tests\)', text), 'No successful modern Android runner result'
+assert re.search(r'OK \(11 tests\)', text), 'No successful modern Android runner result'
 PY
 
 # The modern codec implementation must independently pass the cross-format
@@ -53,7 +53,7 @@ def counts(filename, expected):
     assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
     assert re.search(r'OK \(\d+ tests?\)', text), f'No successful runner result in {filename}'
     return passed, ignored
-updates, updates_ignored = counts('update-tests.txt', 10)
+updates, updates_ignored = counts('update-tests.txt', 11)
 acoustic, acoustic_ignored = counts('acoustic-duplicate-tests.txt', 8)
 Path('evidence/android35/counts.json').write_text(json.dumps({
     'sdk': 35, 'actualUpdatePipelinePassed': updates, 'acousticFingerprintPassed': 4, 'duplicateIntegrationPassed': 3, 'audioOnlyContainerPassed': 1,

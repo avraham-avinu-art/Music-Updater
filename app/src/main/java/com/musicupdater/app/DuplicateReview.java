@@ -40,13 +40,13 @@ public final class DuplicateReview {
         try { pending = new Pending(new JSONObject(comparison.toString())); }
         catch (org.json.JSONException impossible) { throw new IllegalArgumentException(impossible); }
         synchronized (LOCK) {
-            if (current != null) throw new IllegalStateException("כבר ממתינה החלטה על שיר אחר");
+            if (current != null) throw new UserMessage.State(AppText.duplicate_review_await_decision);
             current = pending;
         }
         try {
             while (true) {
                 if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean())
-                    throw new InterruptedException("ההורדה נעצרה לפני ההחלטה על הכפילות");
+                    throw new InterruptedException(AppText.duplicate_review_interrupted_exception);
                 synchronized (LOCK) {
                     if (pending.download != null) return pending.download;
                     LOCK.wait(250);

@@ -52,7 +52,7 @@ final class AlbumGrouping {
             MusicIdentity.Profile profile = MusicIdentity.profile(value.title, value.artist, value.album, song.title);
             if (profile.meaningfulArtist) artist = profile.displayArtist;
         }
-        if (artist.isEmpty()) artist = "אמן לא ידוע";
+        if (artist.isEmpty()) artist = AppText.album_unknown_artist;
         String key = folderAlbum ? "drive-folder:" + song.parentFolderId
                 : "drive-tags:" + song.driveSourceId + ":" + song.parentFolderId + ":"
                     + MusicIdentity.normalize(artist) + ":" + MusicIdentity.normalize(album);

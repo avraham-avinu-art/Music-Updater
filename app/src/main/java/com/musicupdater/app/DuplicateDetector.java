@@ -58,7 +58,7 @@ public final class DuplicateDetector {
         for (Store.HistoricalAudio previous : store.downloadedAudioHistory()) { check(); addHistory(previous); }
     }
     private void check() throws InterruptedException {
-        if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException("בדיקת הכפילויות נעצרה");
+        if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException(AppText.duplicate_detector_check);
     }
     static boolean compatibleDuration(long a, long b) {
         // Retrieval guard only; the acoustic comparator applies its stricter independent threshold.
@@ -79,7 +79,7 @@ public final class DuplicateDetector {
             if (!match.automaticMatch()) continue;
             if (!candidate.historical && !storage.unchanged(candidate.file)) { forget(null, candidate); continue; }
             return new Match(candidate.file.uri, "metadata", candidate.historical
-                    ? "כבר הורד בעבר שיר עם שם ואמן תואמים" : "כבר קיים שיר עם שם ואמן תואמים");
+                    ? AppText.duplicate_detector_match : AppText.duplicate_detector_match_2);
         }
         return NONE;
     }
@@ -145,8 +145,8 @@ public final class DuplicateDetector {
             }
             if (!signature.isEmpty() && AcousticSignature.compare(incoming.signature, signature).sameRecording)
                 return new Match(candidate.file.uri, "acoustic", candidate.historical
-                        ? "השמע תואם לשיר שהורד בעבר דרך האפליקציה"
-                        : "לא נשמר עותק נוסף: השמע תואם להקלטה שכבר קיימת");
+                        ? AppText.duplicate_detector_match_3
+                        : AppText.duplicate_detector_match_4);
         }
         return NONE;
     }

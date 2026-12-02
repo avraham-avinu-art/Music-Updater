@@ -104,3 +104,10 @@
   .hebrew-date-parts .select-trigger { padding-right: 7px; padding-left: 23px; font-size: 14px; }
   .hebrew-date-parts .select-control::after { left: 9px; }
 }
+
+/* Identical date widgets for both calendar systems and both screens. */
+.calendar-range .hebrew-date-parts,.music-search-card .hebrew-date-parts {grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1fr);gap:8px;}
+.hebrew-date-parts .select-trigger {min-height:48px;height:48px;font-size:15px;max-width:100%;text-overflow:ellipsis;overflow:hidden;}
+.hebrew-date-parts .select-control::after {top:20px;}
+.calendar-date-caption:empty {display:none;}
+@media(min-width:760px){.hebrew-date-parts .select-trigger {font-size:17px;}.hebrew-date-parts .field > label,.calendar-date-caption {font-size:15px;}}

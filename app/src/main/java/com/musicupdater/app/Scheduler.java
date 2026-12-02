@@ -47,7 +47,7 @@ public final class Scheduler {
     }
     private static void schedulingFailed(Context context, Exception failure) {
         android.util.Log.w("MusicUpdater", "Automatic update scheduling failed", failure);
-        Store.get(context).state("schedulerError", "לא הצלחנו להפעיל עדכון אוטומטי. אפשר לשמור שוב את ההגדרות או ללחוץ על עדכון עכשיו");
+        Store.get(context).state("schedulerError", AppText.scheduler_scheduling_failed);
     }
     /** Remove legacy pending manual WorkManager requests after upgrading. */
     static void cancelLegacyManual(Context context) {
@@ -56,24 +56,24 @@ public final class Scheduler {
     }
     public static void enqueue(Context context, String mode, String id) {
         if (!java.util.Arrays.asList("sync", "refresh", "download", "index", "search").contains(mode))
-            throw new IllegalArgumentException("פעולת העדכון אינה תקינה");
+            throw new UserMessage.Input(AppText.sync_invalid_action);
         if (!ManualUpdateService.start(context, mode, id))
-            throw new IllegalStateException("כבר יש עדכון פעיל. אפשר להמתין לסיום או לעצור אותו");
+            throw new UserMessage.State(AppText.scheduler_illegal_state_exception);
     }
     public static void enqueueSelected(Context context, java.util.List<String> ids) {
         if (!ManualUpdateService.startSelected(context, ids))
-            throw new IllegalStateException("כבר יש עדכון פעיל. אפשר להמתין לסיום או לעצור אותו");
+            throw new UserMessage.State(AppText.scheduler_illegal_state_exception);
     }
     public static void enqueueSearchSelected(Context context, java.util.List<String> ids, String requestKey) {
         if (!ManualUpdateService.startSearchSelected(context, ids, requestKey))
-            throw new IllegalStateException("כבר יש עדכון פעיל. אפשר להמתין לסיום או לעצור אותו");
+            throw new UserMessage.State(AppText.scheduler_illegal_state_exception);
     }
     public static void enqueueDuplicateRetry(Context context, long id) { enqueueJournalRetry(context, "duplicateRetry", id); }
     public static void enqueueFailureRetry(Context context, long id) { enqueueJournalRetry(context, "failureRetry", id); }
     public static void enqueueFilteredRetry(Context context, long id) { enqueueJournalRetry(context, "filteredRetry", id); }
     private static void enqueueJournalRetry(Context context, String mode, long id) {
         if (!ManualUpdateService.startJournalRetry(context, mode, id))
-            throw new IllegalStateException("כבר יש עדכון פעיל. אפשר להמתין לסיום או לעצור אותו");
+            throw new UserMessage.State(AppText.scheduler_illegal_state_exception);
     }
     public static void stop(Context context) {
         App.CANCEL_GENERATION.incrementAndGet();
@@ -81,6 +81,6 @@ public final class Scheduler {
         ManualUpdateService.cancel(context);
         cancelLegacyManual(context);
         // Automatic work observes the generation too; its later scheduled run remains enabled.
-        if (!App.running) SyncSession.writeState(context, "stopped", "העדכון נעצר", 0, false, 0, 0);
+        if (!App.running) SyncSession.writeState(context, "stopped", AppText.sync_stopped, 0, false, 0, 0);
     }
 }

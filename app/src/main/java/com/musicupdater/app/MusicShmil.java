@@ -50,7 +50,7 @@ final class MusicShmil {
                 if (next >= source.length() || source.charAt(next) != ';') throw schemaError(null);
                 try { result = new JSONArray(source.substring(start, end)); }
                 catch (JSONException invalid) { throw schemaError(invalid); }
-                if (result.length() > MAX_RECORDS) throw new IOException("הרשימה של מיוזיק שמיל גדולה ממגבלת הסריקה. ננסה שוב בעדכון הבא");
+                if (result.length() > MAX_RECORDS) throw new UserMessage.Io(AppText.music_shmil_parse_catalog);
             }
         }
         if (result == null) throw schemaError(null);
@@ -160,6 +160,6 @@ final class MusicShmil {
     }
     private static String displayText(String value) { return value.replaceAll("_+", " ").replaceAll("\\s+", " ").trim(); }
     private static IOException schemaError(Exception cause) {
-        return new IOException("הרשימה של מיוזיק שמיל השתנתה או לא נטענה במלואה. ננסה שוב בעדכון הבא", cause);
+        return new UserMessage.Io(AppText.music_shmil_ioexception, cause);
     }
 }

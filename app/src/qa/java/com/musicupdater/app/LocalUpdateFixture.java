@@ -68,6 +68,7 @@ public final class LocalUpdateFixture implements AutoCloseable {
     public final byte[] catalog;
     public final AtomicInteger catalogRequests = new AtomicInteger();
     public final AtomicInteger audioRequests = new AtomicInteger();
+    public final AtomicInteger audioMetadataRequests = new AtomicInteger();
     public final AtomicInteger alternateAudioRequests = new AtomicInteger();
     public final AtomicInteger dateAudioRequests = new AtomicInteger();
     public final AtomicLong audioBytesWritten = new AtomicLong();
@@ -185,6 +186,15 @@ public final class LocalUpdateFixture implements AutoCloseable {
                     catalogRequests.incrementAndGet(); await(catalogGate);
                     if (catalogStatus == 200) respond(output, 200, "text/html; charset=utf-8", catalog, false);
                     else respond(output, catalogStatus, "text/plain", "Synthetic source failure".getBytes(StandardCharsets.US_ASCII), false);
+                } else if (AUDIO_HOST.equals(host) && request.startsWith("HEAD ")) {
+                    byte[] audio = "HEAD /tone.wav HTTP/1.1".equals(request) ? wave
+                            : "HEAD /alternate.wav HTTP/1.1".equals(request) ? alternateWave
+                            : "HEAD /date-only.wav HTTP/1.1".equals(request) ? dateWave : null;
+                    if (audio == null) throw new IOException("Unknown fixture metadata path");
+                    audioMetadataRequests.incrementAndGet();
+                    output.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nContent-Length: " + audio.length
+                            + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                    output.flush();
                 } else if (AUDIO_HOST.equals(host) && "GET /tone.wav HTTP/1.1".equals(request)) {
                     audioRequestPaths.add("/tone.wav");
                     audioRequests.incrementAndGet();

@@ -135,7 +135,7 @@ final class SharedMusicDirectory {
             try { root.validate(requested, false); return root; }
             catch (IOException outside) { /* A different currently exposed root may contain it. */ }
         }
-        throw new IOException("התיקייה או הקובץ נמצאים מחוץ למיקום שנבחר או שאינם זמינים");
+        throw new UserMessage.Io(AppText.shared_music_directory_ioexception);
     }
     static File requireBrowsable(Context context, File directory) throws IOException {
         requireAccess(context);
@@ -143,16 +143,16 @@ final class SharedMusicDirectory {
         File checked = volume.validate(directory, false);
         // A prospective child is allowed so the native browser can validate before mkdir.
         if (checked.exists() && (!checked.isDirectory() || !checked.canRead()))
-            throw new IOException("לא הצלחנו לקרוא את התיקייה. בדקו שהיא זמינה ושיש הרשאה");
+            throw new UserMessage.Io(AppText.shared_music_directory_ioexception_2);
         return checked;
     }
 
     static File select(Context context, File directory) throws IOException {
         File checked = requireBrowsable(context, directory);
-        if (!checked.isDirectory()) throw new IOException("התיקייה אינה זמינה כרגע");
+        if (!checked.isDirectory()) throw new UserMessage.Io(AppText.shared_music_directory_select);
         for (Root volume : volumeRoots(context)) if (checked.equals(volume.path))
-            throw new IOException("בחרו או צרו תיקייה בתוך האחסון, למשל Music");
-        if (!checked.canWrite()) throw new IOException("אין הרשאה לשמור קבצים בתיקייה הזו");
+            throw new UserMessage.Io(AppText.shared_music_directory_ioexception_3);
+        if (!checked.canWrite()) throw new UserMessage.Io(AppText.shared_music_directory_ioexception_4);
         Root volume = containing(checked, discovered(context));
         Root selected = new Root(checked, checked.getCanonicalFile());
         File probe = null;
@@ -161,10 +161,10 @@ final class SharedMusicDirectory {
             selected.validate(probe, false);
             try (FileOutputStream output = new FileOutputStream(probe)) { output.write(1); output.flush(); }
             try (FileInputStream input = new FileInputStream(probe)) {
-                if (input.read() != 1) throw new IOException("לא הצלחנו לקרוא בחזרה קובץ מהתיקייה");
+                if (input.read() != 1) throw new UserMessage.Io(AppText.shared_music_directory_ioexception_5);
             }
         } catch (IOException | SecurityException denied) {
-            throw new IOException("לא הצלחנו לקרוא ולשמור בתיקייה. בדקו את הרשאות התיקייה ואת חיבור האחסון", denied);
+            throw new UserMessage.Io(AppText.shared_music_directory_ioexception_6, denied);
         } finally {
             if (probe != null) try { File own = selected.validate(probe, false); if (own.exists()) own.delete(); }
             catch (IOException changed) { /* Never follow a changed mount or link to clean a probe. */ }
@@ -172,7 +172,7 @@ final class SharedMusicDirectory {
         requireAccess(context);
         Grant grant = new Grant(selected, volume);
         File confirmed = validateGrant(grant, checked, true, discovered(context));
-        if (!confirmed.isDirectory() || !confirmed.canWrite()) throw new IOException("התיקייה אינה זמינה כרגע לשמירה");
+        if (!confirmed.isDirectory() || !confirmed.canWrite()) throw new UserMessage.Io(AppText.shared_music_directory_require_access);
         register(context, grant);
         return confirmed;
     }
@@ -181,13 +181,13 @@ final class SharedMusicDirectory {
         requireAccess(context);
         if (uri == null || !"file".equals(uri.getScheme()) || (uri.getAuthority() != null && !uri.getAuthority().isEmpty())
                 || uri.getQuery() != null || uri.getFragment() != null || uri.getPath() == null)
-            throw new IOException("כתובת הקובץ או התיקייה אינה תקינה");
+            throw new UserMessage.Io(AppText.shared_music_directory_ioexception_7);
         File requested = new File(uri.getPath()); List<Root> current = discovered(context);
         for (Grant grant : selectedRoots(context)) {
             try { return validateGrant(grant, requested, rootOnly, current); }
             catch (IOException outside) { /* Another explicit selection may contain this file. */ }
         }
-        throw new IOException("התיקייה או הקובץ אינם זמינים במיקום שנבחר. בחרו את התיקייה מחדש");
+        throw new UserMessage.Io(AppText.shared_music_directory_ioexception_8);
     }
     private static File validateGrant(Grant grant, File requested, boolean rootOnly, List<Root> current) throws IOException {
         File checked = grant.selected.validate(requested, rootOnly);
@@ -197,11 +197,11 @@ final class SharedMusicDirectory {
                 grant.volume.validate(checked, false); return checked;
             }
         }
-        throw new IOException("האחסון אינו זמין או שהגישה אליו השתנתה");
+        throw new UserMessage.Io(AppText.shared_music_directory_ioexception_9);
     }
 
     private static void requireAccess(Context context) throws IOException {
-        if (!hasAccess(context)) throw new IOException("הרשאת הגישה לקבצים לא פעילה. פתחו את הגדרות השמירה ואשרו גישה");
+        if (!hasAccess(context)) throw new UserMessage.Io(AppText.shared_music_directory_require_access_2);
     }
     private static List<Grant> selectedRoots(Context context) {
         List<Grant> result = new ArrayList<>();
@@ -232,8 +232,8 @@ final class SharedMusicDirectory {
                 if (updated.length() >= MAX_SELECTED_ROOTS) break;
                 if (!previous.selected.path.equals(grant.selected.path)) updated.put(previous.json());
             }
-        } catch (org.json.JSONException invalid) { throw new IOException("לא הצלחנו לשמור את בחירת התיקייה", invalid); }
+        } catch (org.json.JSONException invalid) { throw new UserMessage.Io(AppText.shared_music_directory_register, invalid); }
         SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
-        if (!preferences.edit().putString(ROOTS_KEY, updated.toString()).commit()) throw new IOException("לא הצלחנו לשמור את בחירת התיקייה");
+        if (!preferences.edit().putString(ROOTS_KEY, updated.toString()).commit()) throw new UserMessage.Io(AppText.shared_music_directory_register);
     }
 }

@@ -61,6 +61,26 @@ public class NetClientTest {
         ROUTES.clear(); OPENED.clear();
     }
 
+    @Test public void exactAudioLengthUsesOnlyHeadersAndRejectsSliceSizeOrHtml() throws Exception {
+        FakeConnection head = response("https://example.test/song.wav", "never read", 987654);
+        head.contentType = "audio/wav";
+        RecordingBudget budget = budget(100);
+        assertEquals(987654, NetClient.probeAudioSize(head.getURL().toString(), () -> false));
+        assertEquals("HEAD", head.getRequestMethod());
+        assertFalse(head.inputOpened); assertEquals(0, head.body.bytesRead); assertEquals(0, budget.used);
+        assertTrue(head.disconnected);
+        FakeConnection partial = response("https://example.test/range", "x", 1);
+        partial.status = 206; partial.contentType = "application/octet-stream";
+        partial.contentRange = "bytes 0-0/12345678";
+        assertEquals(12345678, NetClient.audioLength(partial, 206));
+        partial.contentRange = "bytes 0-0/*";
+        assertEquals(0, NetClient.audioLength(partial, 206));
+        partial.contentType = "text/html";
+        assertEquals(0, NetClient.audioLength(partial, 200));
+        partial.contentType = "audio/mpeg"; partial.contentEncoding = "gzip";
+        assertEquals(0, NetClient.audioLength(partial, 200));
+    }
+
     @Test public void knownLengthChargesOnlyReceivedBytesAndNeedsNoEofReservation() throws Exception {
         FakeConnection connection = response("https://example.test/catalog", "abcdefg", 7);
         connection.body.chunkSize = 3;
@@ -391,7 +411,7 @@ public class NetClientTest {
         final long declaredLength;
         final Map<String, String> sentHeaders = new ConcurrentHashMap<>();
         int status = 200;
-        String location;
+        String location, contentType, contentRange, contentEncoding;
         volatile boolean disconnected, inputOpened;
         Runnable onHeaders;
         CountDownLatch headersEntered, headersReleased;
@@ -413,7 +433,12 @@ public class NetClientTest {
             if (disconnected) throw new IOException("Synthetic connection aborted");
             return status;
         }
-        @Override public String getHeaderField(String name) { return "Location".equalsIgnoreCase(name) ? location : null; }
+        @Override public String getContentType() { return contentType; }
+        @Override public String getHeaderField(String name) {
+            return "Location".equalsIgnoreCase(name) ? location
+                    : "Content-Range".equalsIgnoreCase(name) ? contentRange
+                    : "Content-Encoding".equalsIgnoreCase(name) ? contentEncoding : null;
+        }
         @Override public long getContentLengthLong() { return declaredLength; }
         @Override public InputStream getInputStream() throws IOException {
             if (disconnected) throw new IOException("Synthetic connection aborted");

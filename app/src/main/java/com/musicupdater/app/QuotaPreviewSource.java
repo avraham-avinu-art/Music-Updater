@@ -32,19 +32,19 @@ final class QuotaPreviewSource extends MediaDataSource {
         connection = NetClient.openDetached(url, Collections.emptyMap(), () -> closed);
         if (closed) { connection.disconnect(); throw new IOException("Preview closed"); }
         int code = NetClient.responseCode(connection);
-        if (code < 200 || code >= 300) throw new IOException("המקור לא מאפשר השמעה ישירה");
+        if (code < 200 || code >= 300) throw new UserMessage.Io(AppText.quota_preview_source_open);
         String type = connection.getContentType();
         if (type != null && (type.toLowerCase(Locale.ROOT).contains("text/html") || type.toLowerCase(Locale.ROOT).contains("json") || type.toLowerCase(Locale.ROOT).startsWith("video/")))
-            throw new IOException("המקור לא החזיר קובץ שמע");
+            throw new UserMessage.Io(AppText.quota_preview_source_ioexception);
         expected = connection.getContentLengthLong();
-        if (expected > MAX) throw new IOException("קובץ השמע גדול מדי");
+        if (expected > MAX) throw new UserMessage.Io(AppText.quota_preview_source_ioexception_2);
         Store store = Store.get(context);
         input = NetClient.responseBody(connection);
         reader = new TransferReader(input, new NetClient.Budget() {
             Store.Reservation reservation;
             public int reserve(int count) { reservation = store.reserve(count, AppSettings.load(context)); return reservation.amount; }
             public void refund(int count) { store.refund(reservation, count); }
-        }, expected, "מכסת השימוש הכללית נוצלה");
+        }, expected, AppText.quota_preview_source_refund);
         opened = true;
     }
     @Override public synchronized long getSize() throws IOException { open(); return expected; }

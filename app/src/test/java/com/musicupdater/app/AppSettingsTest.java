@@ -9,6 +9,31 @@ import static org.junit.Assert.*;
 
 public final class AppSettingsTest {
     @Test public void defaultsAndUpgradeUseTheRequestedMonthFoldersPriorityAndQuotas() throws Exception {
+        // Continuous policy tests are independent of the actual current date.
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.LocalDate today = java.time.LocalDate.now(zone);
+        AppSettings continuous = new AppSettings();
+        continuous.continuousUpdates = true;
+        continuous.newSince = CoreRules.startOfDay(today.minusDays(6).toString(), zone);
+        Song missed = new Song(); missed.source = "news";
+        missed.date = CoreRules.startOfDay(today.minusDays(4).toString(), zone);
+        Song oldSong = new Song(); oldSong.source = "news";
+        oldSong.date = CoreRules.startOfDay(today.minusDays(15).toString(), zone);
+        continuous.fetchSince = CoreRules.startOfDay(today.minusDays(1).toString(), zone);
+        assertTrue(continuous.matchesUpdate(missed));
+        assertFalse(continuous.matchesUpdate(oldSong));
+        assertTrue(continuous.scanEarliestDate() > continuous.earliestDate());
+        continuous.dateMode = "range"; continuous.dateFrom = today.minusDays(16).toString();
+        continuous.dateTo = today.minusDays(14).toString();
+        assertTrue(continuous.matchesUpdate(oldSong)); assertTrue(continuous.matchesUpdate(missed));
+        Song gap = new Song(); gap.source = "news"; gap.date = CoreRules.startOfDay(today.minusDays(10).toString(), zone);
+        assertTrue("A continuous start date never leaves a gap before future updates", continuous.matchesUpdate(gap));
+        continuous.dateMode = "recent"; continuous.lookbackDays = 3;
+        assertEquals(today.minusDays(8), continuous.rangeStart(today, zone));
+        assertTrue(continuous.matchesUpdate(missed));
+        assertTrue(AppSettings.fromPersistedJson(continuous.toJson()).continuousUpdates);
+        Song unknown = new Song(); unknown.source = "drive"; continuous.includeUndated = true;
+        assertFalse("Unverified dates never silently join continuous updates", continuous.matchesUpdate(unknown));
         AppSettings fresh = AppSettings.fromPersistedJson(new JSONObject());
         assertEquals("new", fresh.dateMode); assertEquals("hebrew", fresh.dateCalendar);
         assertEquals("hebrew", fresh.folderMode); assertEquals("newFirst", fresh.freshUpdatesPolicy);
@@ -147,9 +172,16 @@ public final class AppSettingsTest {
         assertTrue("An unrelated settings update must not reset the saved network policy", restored.wifiOnly);
     }
 
+    @Test public void previousDefaultSourceOrderPutsShmilAheadOfBotOnUpgrade() throws Exception {
+        JSONObject old = new JSONObject().put("sourceOrder",
+                new JSONArray(Arrays.asList("nigun", "news", "bot", "drive", "shmil")));
+        assertEquals(Arrays.asList("nigun", "news", "shmil", "bot", "drive"),
+                AppSettings.fromPersistedJson(old).sourceOrder);
+    }
+
     @Test public void sourceOrderAndNewArrivalPreferenceRoundTripWithoutResettingOtherSettings() throws Exception {
         AppSettings settings = new AppSettings();
-        assertEquals(Arrays.asList("nigun", "news", "bot", "drive", "shmil"), settings.sourceOrder);
+        assertEquals(Arrays.asList("nigun", "news", "shmil", "bot", "drive"), settings.sourceOrder);
         assertEquals("newFirst", settings.freshUpdatesPolicy);
         settings.wifiOnly = true; settings.dailyLimitMb = 123;
         settings.apply(new JSONObject().put("sourceOrder", new JSONArray(Arrays.asList("drive", "news", "bot", "nigun", "shmil")))
@@ -201,7 +233,7 @@ public final class AppSettingsTest {
                 .put("dailyLimitMb", 777).put("treeUri", "content://fixture/existing");
         AppSettings repaired = AppSettings.fromPersistedJson(stored);
         repaired.validate();
-        assertEquals(Arrays.asList("nigun", "news", "bot", "drive", "shmil"), repaired.sourceOrder);
+        assertEquals(Arrays.asList("nigun", "news", "shmil", "bot", "drive"), repaired.sourceOrder);
         assertEquals("newFirst", repaired.freshUpdatesPolicy);
         assertEquals("dim", repaired.theme); assertTrue(repaired.wifiOnly);
         assertEquals(777, repaired.dailyLimitMb);

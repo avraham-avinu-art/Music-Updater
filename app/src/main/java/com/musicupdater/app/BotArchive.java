@@ -74,7 +74,7 @@ public final class BotArchive {
     static Month parseMonth(String label, String url, MonthBounds resolver) {
         String display = spaces(label), plain = unquoted(display);
         int split = plain.lastIndexOf(' ');
-        if (split < 1) throw new IllegalArgumentException("חודש הארכיון אינו מוכר");
+        if (split < 1) throw new UserMessage.Input(AppText.bot_archive_parse_month);
         int year = hebrewYear(plain.substring(split + 1));
         String name = plain.substring(0, split);
         boolean leap = (7 * year + 1) % 19 < 7;
@@ -100,11 +100,11 @@ public final class BotArchive {
             case "תמוז": month = 10; break;
             case "אב": month = 11; break;
             case "אלול": month = 12; break;
-            default: throw new IllegalArgumentException("חודש הארכיון אינו מוכר");
+            default: throw new UserMessage.Input(AppText.bot_archive_parse_month);
         }
         long[] bounds = resolver.resolve(year, month);
         if (bounds == null || bounds.length != 2 || bounds[0] <= 0 || bounds[1] < bounds[0])
-            throw new IllegalArgumentException("לא ניתן לזהות את תקופת הארכיון");
+            throw new UserMessage.Input(AppText.bot_archive_illegal_argument_exception);
         String id = String.format(Locale.ROOT, "%d-%02d", year, month + 1);
         return new Month(id, display, url, year, month, bounds[0], bounds[1]);
     }
@@ -115,23 +115,23 @@ public final class BotArchive {
         try {
             for (Element group : document.select(".archive-year-group")) {
                 Element heading = group.selectFirst("h2");
-                if (heading == null) throw new IllegalArgumentException("חסרה שנת ארכיון");
+                if (heading == null) throw new UserMessage.Input(AppText.bot_archive_parse_index);
                 int year = hebrewYear(unquoted(heading.text()));
                 for (Element link : group.select("a[href]")) {
                     String url = monthUrl(link.attr("href"));
                     Month month = parseMonth(link.text(), url, resolver);
-                    if (month.hebrewYear != year) throw new IllegalArgumentException("שנת החודש אינה תואמת לארכיון");
+                    if (month.hebrewYear != year) throw new UserMessage.Input(AppText.bot_archive_parse_index_2);
                     String path = URLDecoder.decode(new URL(url).getPath(), StandardCharsets.UTF_8.name());
                     String slug = path.substring("/archive/".length(), path.length() - 1).replace('-', ' ');
                     if (!month.id.equals(parseMonth(slug, url, resolver).id))
-                        throw new IllegalArgumentException("קישור החודש אינו תואם לכותרת שלו");
+                        throw new UserMessage.Input(AppText.bot_archive_illegal_argument_exception_2);
                     months.putIfAbsent(month.id, month);
                 }
             }
         } catch (Exception invalid) {
-            throw new IOException("מבנה ארכיון שיר בוט השתנה, ואי אפשר לזהות את החודשים בבטחה", invalid);
+            throw new UserMessage.Io(AppText.bot_archive_ioexception, invalid);
         }
-        if (months.isEmpty()) throw new IOException("לא נמצאו חודשי ארכיון של שיר בוט. הרשימה הקודמת נשמרה לבדיקה הבאה");
+        if (months.isEmpty()) throw new UserMessage.Io(AppText.bot_archive_ioexception_2);
         List<Month> result = new ArrayList<>(months.values());
         result.sort((a, b) -> Long.compare(b.start, a.start));
         return result;
@@ -143,9 +143,9 @@ public final class BotArchive {
         Element heading = document.selectFirst("h1"), list = document.selectFirst("tbody.songs-list");
         if (heading == null || !unquoted(heading.text()).contains(unquoted(month.label)) || list == null
                 || document.select("tbody.songs-list").size() != 1)
-            throw new IOException("עמוד החודש של שיר בוט לא מכיל רשימת שירים מזוהה");
+            throw new UserMessage.Io(AppText.bot_archive_ioexception_3);
         if (!document.select("a[rel=next], button.load-more, #load-more, #loadMore").isEmpty())
-            throw new IOException("עמוד החודש של שיר בוט כולל המשך שלא ניתן לקרוא במלואו");
+            throw new UserMessage.Io(AppText.bot_archive_ioexception_4);
         LinkedHashMap<String, Song> songs = new LinkedHashMap<>();
         int records = 0;
         for (Element row : list.children()) {
@@ -155,7 +155,7 @@ public final class BotArchive {
             if (!SERIAL.matcher(serial).matches() || !DRIVE_ID.matcher(driveId).matches()
                     || name == null || name.text().trim().isEmpty() || artist == null || album == null
                     || !unquoted(album.attr("data-album-name")).equals(unquoted(month.label)))
-                throw new IOException("לא ניתן לקרוא את כל השירים בעמוד החודש של שיר בוט");
+                throw new UserMessage.Io(AppText.bot_archive_ioexception_5);
             records++;
             try {
                 JSONObject value = new JSONObject().put("serial", serial).put("driveId", driveId)
@@ -167,10 +167,10 @@ public final class BotArchive {
                 song.date = month.start; song.dateEnd = month.end; song.dateKind = "archive-month";
                 song.archiveMonthId = month.id; song.archiveMonthLabel = month.label;
                 songs.putIfAbsent(driveId, song);
-            } catch (org.json.JSONException invalid) { throw new IOException("לא ניתן לקרוא שיר מארכיון שיר בוט", invalid); }
+            } catch (org.json.JSONException invalid) { throw new UserMessage.Io(AppText.bot_archive_ioexception_6, invalid); }
         }
         // An empty client-rendered/error page is not evidence that a previously known month was emptied.
-        if (records == 0) throw new IOException("רשימת החודש של שיר בוט לא נטענה במלואה. ננסה שוב בעדכון הבא");
+        if (records == 0) throw new UserMessage.Io(AppText.bot_archive_ioexception_7);
         return new ArrayList<>(songs.values());
     }
 
@@ -179,26 +179,26 @@ public final class BotArchive {
         if (!"https".equals(url.getProtocol()) || !HOST.equalsIgnoreCase(url.getHost())
                 || url.getUserInfo() != null || (url.getPort() != -1 && url.getPort() != 443)
                 || url.getQuery() != null || url.getRef() != null)
-            throw new IllegalArgumentException("קישור ארכיון לא תקין");
+            throw new UserMessage.Input(AppText.bot_archive_illegal_argument_exception_3);
         String path = URLDecoder.decode(url.getPath(), StandardCharsets.UTF_8.name());
-        if (!path.matches("/archive/[^/]+/")) throw new IllegalArgumentException("קישור חודש לא תקין");
+        if (!path.matches("/archive/[^/]+/")) throw new UserMessage.Input(AppText.bot_archive_illegal_argument_exception_4);
         return new URI("https", null, HOST, -1, path, null, null).toASCIIString();
     }
 
     private static int hebrewYear(String value) {
         String digits = unquoted(value);
-        if (!digits.matches("[א-ת]{2,5}")) throw new IllegalArgumentException("שנת ארכיון לא מוכרת");
+        if (!digits.matches("[א-ת]{2,5}")) throw new UserMessage.Input(AppText.bot_archive_hebrew_year);
         int amount = 0;
-        String letters = "אבגדהוזחטיכלמנסעפצקרשת";
+        String letters = AppText.bot_archive_letters;
         int[] values = {1,2,3,4,5,6,7,8,9,10,20,30,40,50,60,70,80,90,100,200,300,400};
         for (int i = 0; i < digits.length(); i++) {
             int index = letters.indexOf(digits.charAt(i));
-            if (index < 0) throw new IllegalArgumentException("שנת ארכיון לא מוכרת");
+            if (index < 0) throw new UserMessage.Input(AppText.bot_archive_hebrew_year);
             amount += values[index];
         }
         int year = 5000 + amount;
         if (amount < 700 || amount > 999 || !unquoted(HebrewYearFormatter.format(year)).equals(digits))
-            throw new IllegalArgumentException("שנת ארכיון לא מוכרת");
+            throw new UserMessage.Input(AppText.bot_archive_hebrew_year);
         return year;
     }
 

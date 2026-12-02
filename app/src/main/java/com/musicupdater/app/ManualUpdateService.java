@@ -72,7 +72,7 @@ public final class ManualUpdateService extends Service {
     /** Call only for an explicit action while an Activity is visible. */
     public static boolean start(Context context, String mode, String songId) {
         if (!java.util.Arrays.asList("sync", "refresh", "download", "index", "search").contains(mode))
-            throw new IllegalArgumentException("פעולת העדכון אינה תקינה");
+            throw new UserMessage.Input(AppText.sync_invalid_action);
         if ("download".equals(mode)) DownloadSelection.validate(Collections.singletonList(songId));
         if ("search".equals(mode)) songId = SongSearch.validateRequestKey(songId);
         return startRequest(context, mode, songId, Collections.emptyList());
@@ -86,7 +86,7 @@ public final class ManualUpdateService extends Service {
     }
     public static boolean startJournalRetry(Context context, String mode, long id) {
         if (!("duplicateRetry".equals(mode) || "failureRetry".equals(mode) || "filteredRetry".equals(mode)) || id <= 0)
-            throw new IllegalArgumentException("צריך לבחור רשומה תקינה מתוך היומן");
+            throw new UserMessage.Input(AppText.manual_update_service_illegal_argument_exception);
         return startRequest(context, mode, Long.toString(id), Collections.emptyList());
     }
 
@@ -104,7 +104,7 @@ public final class ManualUpdateService extends Service {
                         request.cancelled = true;
                         requested = null;
                         if (!App.running) SyncSession.startupError(app,
-                                "מערכת ההפעלה לא התחילה את העדכון. אפשר ללחוץ שוב על עדכון עכשיו");
+                                AppText.manual_update_service_start_request);
                     }
                     abort(request);
                     ManualUpdateService service = request.service;
@@ -117,15 +117,15 @@ public final class ManualUpdateService extends Service {
                 if (requested != request || request.cancelled()) return true;
                 // Accepted requests are visible and cancellable immediately.
                 // The watchdog bounds this state if the OS never delivers start.
-                SyncSession.writeState(app, "starting", "מתחיל את העדכון", 0, true, 0, 0);
+                SyncSession.writeState(app, "starting", AppText.sync_start, 0, true, 0, 0);
             }
             Intent intent = new Intent(context, ManualUpdateService.class)
                     .setAction(ACTION_RUN).putExtra(EXTRA_TOKEN, request.token);
             ComponentName component = context.startForegroundService(intent);
-            if (component == null) throw new IllegalStateException("מערכת ההפעלה לא התחילה את שירות העדכון");
+            if (component == null) throw new UserMessage.State(AppText.manual_update_service_abort);
             return true;
         } catch (RuntimeException failure) {
-            failStartup(app, request, "לא הצלחנו להתחיל את העדכון. כדאי להשאיר את האפליקציה פתוחה ולנסות שוב");
+            failStartup(app, request, AppText.manual_update_service_fail_startup);
             throw failure;
         }
     }
@@ -237,7 +237,7 @@ public final class ManualUpdateService extends Service {
             if (request.cancelled()) { abort(request); finish(request); }
         } catch (RuntimeException failure) {
             Log.e(TAG, "Manual foreground update could not start", failure);
-            failStartup(this, request, "לא הצלחנו להפעיל את שירות העדכון. כדאי להשאיר את האפליקציה פתוחה ולנסות שוב");
+            failStartup(this, request, AppText.manual_update_service_fail_startup_2);
         }
         return START_NOT_STICKY;
     }
@@ -266,10 +266,11 @@ public final class ManualUpdateService extends Service {
         Notification.Builder builder = new Notification.Builder(context, App.CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification).setContentTitle(context.getString(R.string.app_name))
                 .setContentText(message).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
+                .setWhen(0).setShowWhen(false)
                 .setCategory(Notification.CATEGORY_PROGRESS)
                 .setProgress(100, Math.max(0, Math.min(100, progress)), progress <= 0);
         UpdatePause.decorate(context, builder, message, progress, cancel, id);
-        if (cancel != null) builder.addAction(new Notification.Action.Builder(R.drawable.ic_notification, "עצירה", cancel).build());
+        if (cancel != null) builder.addAction(new Notification.Action.Builder(R.drawable.ic_notification, AppText.manual_update_service_progress_notification, cancel).build());
         if (Build.VERSION.SDK_INT >= 31)
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return builder.build();
@@ -308,7 +309,7 @@ public final class ManualUpdateService extends Service {
         Request request = owned;
         if (request != null) {
             if (!request.started && !request.cancelled)
-                failStartup(this, request, "שירות העדכון נסגר לפני שהתחיל. אפשר לפתוח את האפליקציה ולנסות שוב");
+                failStartup(this, request, AppText.manual_update_service_fail_startup_3);
             else {
                 abort(request);
                 finish(request);

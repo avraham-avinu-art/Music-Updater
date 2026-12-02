@@ -16,7 +16,7 @@ public final class AppSettings {
     public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
     public String windowStart = "01:00", windowEnd = "07:00", dateMode = "new", folderMode = "hebrew";
     public String theme = "dark", duplicateMode = "smart", dateCalendar = "hebrew";
-    public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "bot", "drive", "shmil"));
+    public java.util.List<String> sourceOrder = new java.util.ArrayList<>(Arrays.asList("nigun", "news", "shmil", "bot", "drive"));
     public String freshUpdatesPolicy = "newFirst", quotaMode = "daily";
     public java.util.List<String> excludedTitleWords = new java.util.ArrayList<>();
     public String dateFrom = LocalDate.now().minusDays(29).toString(), dateTo = LocalDate.now().toString();
@@ -28,6 +28,9 @@ public final class AppSettings {
     public int generalDailyLimitMb = 500, generalMonthlyLimitMb = 5120, generalQuotaResetDay = 1;
     public int maxFileMb = 0, deferFileMb = 0, updateDays = 127;
     public boolean preferSmaller = false;
+    // Stored automatic-update policies are continuous. A bounded policy is
+    // still used by the independent manual date search and legacy fixtures.
+    public boolean continuousUpdates = false;
     public long newSince = 0;
     transient long fetchSince = 0;
     transient String botChoice = BotRangePolicy.ASK;
@@ -41,17 +44,71 @@ public final class AppSettings {
     public boolean sizeBlocked(Song song) { return Math.max(song.size, song.sizeLowerBound) > maxFileBytes(); }
     public boolean newOnly() { return "new".equals(dateMode); }
     public boolean matchesUpdate(Song song) {
+        if (continuousUpdates) {
+            if (song == null || song.date <= 0) return false;
+            if ("bot".equals(song.source) && "archive-month".equals(song.dateKind))
+                return matchesFutureBot(song) || matchesHistory(song);
+            // A selected start date is an open interval, with no gap between
+            // historical completion and the future update anchor.
+            return CoreRules.inDateRange(song, earliestDate(), latestDate(), false);
+        }
         if (!newOnly()) return CoreRules.inDateRange(song, earliestDate(), latestDate(), includeUndated);
         if ("bot".equals(song.source) && "archive-month".equals(song.dateKind))
             return song.observedNew && song.firstSeenAt >= newSince && song.firstSeenAt > 0;
         return CoreRules.inDateRange(song, earliestDate(), latestDate(), false);
     }
+    boolean hasHistoryRange() { return !newOnly(); }
+    long futureStart() {
+        ZoneId zone = ZoneId.systemDefault();
+        return CoreRules.startOfDay(anchorDate(LocalDate.now(zone), zone).toString(), zone);
+    }
+    LocalDate anchorDate(LocalDate today, ZoneId zone) {
+        return newSince > 0 ? java.time.Instant.ofEpochMilli(newSince).atZone(zone).toLocalDate() : today;
+    }
+    long historyStart() {
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(zone);
+        LocalDate anchor = anchorDate(today, zone);
+        LocalDate first = "range".equals(dateMode) ? LocalDate.parse(dateFrom)
+                : "hebrewMonth".equals(dateMode) ? NativeCalendar.monthStart(anchor, zone)
+                : anchor.minusDays(lookbackDays - 1L);
+        return CoreRules.startOfDay(first.toString(), zone);
+    }
+    long historyEnd() {
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(zone);
+        LocalDate last = "range".equals(dateMode) && !continuousUpdates ? LocalDate.parse(dateTo) : anchorDate(today, zone);
+        if (last.isAfter(today)) last = today;
+        return CoreRules.endOfDay(last.toString(), zone);
+    }
+    boolean matchesHistory(Song song) {
+        return hasHistoryRange() && CoreRules.inDateRange(song, historyStart(), historyEnd(), false);
+    }
+    boolean matchesFutureBot(Song song) {
+        // Entire archive months starting on/after the activation date are
+        // eligible even if the device was offline for their first scan.
+        // For an initial partial month, don't invent a publication day.
+        return song.date > 0 && song.date <= latestDate() && (song.date >= futureStart()
+                || (Math.max(song.date, song.dateEnd) >= futureStart()
+                && song.observedNew && song.firstSeenAt >= futureStart() && song.firstSeenAt <= latestDate()));
+    }
+    long scanEarliestDate() {
+        if (fetchSince <= 0) return earliestDate();
+        ZoneId zone = ZoneId.systemDefault();
+        return Math.max(earliestDate(), CoreRules.startOfDay(
+                java.time.Instant.ofEpochMilli(fetchSince).atZone(zone).toLocalDate().toString(), zone));
+    }
 
     public static AppSettings load(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE);
         AppSettings s = new AppSettings();
-        try { s = fromPersistedJson(new JSONObject(p.getString("json", "{}"))); }
-        catch (Exception ignored) { s.repairWarning = "לא הצלחנו לקרוא את ההגדרות השמורות. צריך לבדוק אותן לפני העדכון הבא"; }
+        boolean migratePolicy = false;
+        try {
+            JSONObject persisted = new JSONObject(p.getString("json", "{}"));
+            s = fromPersistedJson(persisted);
+            migratePolicy = !persisted.has("continuousUpdates");
+        }
+        catch (Exception ignored) { s.repairWarning = AppText.app_settings_repair_warning; }
         if ("hebrewMonth".equals(s.dateMode)) {
             ZoneId zone = ZoneId.systemDefault();
             LocalDate today = LocalDate.now(zone);
@@ -59,12 +116,40 @@ public final class AppSettings {
             // Legacy rolling-month setting becomes the editable range.
             s.dateMode = "range";
         }
-        if (s.newOnly() && s.newSince <= 0) {
+        if (migratePolicy) {
+            // Existing installations have no activation timestamp for a
+            // bounded range. Continue from its saved end rather than leave
+            // a gap between that range and the upgrade date.
+            s.continuousUpdates = true;
+            s.includeUndated = false;
+            if (!s.newOnly()) {
+                long anchor = p.getLong("continuousPolicyAnchor", 0);
+                if (anchor <= 0) {
+                    LocalDate today = LocalDate.now();
+                    LocalDate from = today;
+                    if ("range".equals(s.dateMode)) {
+                        try {
+                            LocalDate end = LocalDate.parse(s.dateTo).plusDays(1);
+                            if (end.isBefore(today)) from = end;
+                        } catch (RuntimeException ignored) { }
+                    }
+                    anchor = CoreRules.startOfDay(from.toString(), ZoneId.systemDefault());
+                    p.edit().putLong("continuousPolicyAnchor", anchor).commit();
+                }
+                s.newSince = anchor;
+            }
+        }
+        if ((s.newOnly() || s.continuousUpdates) && s.newSince <= 0) {
             s.newSince = p.getLong("newModeInitialAnchor", 0);
             if (s.newSince <= 0) {
                 s.newSince = System.currentTimeMillis();
                 p.edit().putLong("newModeInitialAnchor", s.newSince).commit();
             }
+        }
+        if (s.continuousUpdates) {
+            s.includeUndated = false;
+            // Preserve the legacy end field for serialized compatibility only.
+            if ("range".equals(s.dateMode)) s.dateTo = s.anchorDate(LocalDate.now(), ZoneId.systemDefault()).toString();
         }
         try { s.driveApiKey = Secrets.decrypt(p.getString("driveKey", "")); } catch (Exception ignored) { s.driveApiKey = ""; }
         return s;
@@ -123,6 +208,9 @@ public final class AppSettings {
                 for (int i = 0; i < previous.length(); i++) legacy.remove(previous.opt(i));
                 if (legacy.isEmpty()) previous.put("shmil");
             }
+            // Upgrade only the unchanged previous default; preserve customized orders.
+            if (previous != null && previous.toString().equals(new org.json.JSONArray(Arrays.asList("nigun", "news", "bot", "drive", "shmil")).toString()))
+                recovered.put("sourceOrder", new org.json.JSONArray(Arrays.asList("nigun", "news", "shmil", "bot", "drive")));
             try { parseSourceOrder(recovered.optJSONArray("sourceOrder")); }
             catch (IllegalArgumentException invalid) { recovered.remove("sourceOrder"); orderRepaired = true; }
         }
@@ -155,11 +243,11 @@ public final class AppSettings {
         if (settings.driveEnabled && settings.effectiveDriveSources().isEmpty()) {
             settings.driveEnabled = false; repaired = true;
         }
-        if (repaired) settings.repairWarning = "חלק מפרטי תיקיות Drive שנשמרו לא היו תקינים. צריך לבדוק את רשימת התיקיות במסך המקורות ולשמור שוב";
+        if (repaired) settings.repairWarning = AppText.app_settings_repair_warning_2;
         if (orderRepaired) settings.repairWarning += (settings.repairWarning.isEmpty() ? "" : ". ")
-                + "סדר העדכונים שנשמר לא היה תקין וחזר לברירת המחדל. אפשר לשנות אותו במסך המקורות";
+                + AppText.app_settings_from_persisted_json;
         if (wordsRepaired) settings.repairWarning += (settings.repairWarning.isEmpty() ? "" : ". ")
-                + "חלק מהמילים לסינון לא נשמרו בצורה תקינה. העדכון האוטומטי נעצר עד לבדיקת הרשימה בהגדרות והפעלתו מחדש";
+                + AppText.app_settings_from_persisted_json_2;
         return settings;
     }
 
@@ -175,7 +263,7 @@ public final class AppSettings {
         dateMode = j.optString("dateMode", dateMode); folderMode = j.optString("folderMode", folderMode);
         theme = j.optString("theme", theme); duplicateMode = "smart";
         if (j.has("dateCalendar")) {
-            if (!(j.opt("dateCalendar") instanceof String)) throw new IllegalArgumentException("צריך לבחור לוח שנה עברי או לועזי");
+            if (!(j.opt("dateCalendar") instanceof String)) throw new UserMessage.Input(AppText.app_settings_apply);
             dateCalendar = (String) j.opt("dateCalendar");
         }
         if (j.has("sourceOrder")) sourceOrder = parseSourceOrder(j.optJSONArray("sourceOrder"));
@@ -191,6 +279,7 @@ public final class AppSettings {
         updateDays = j.optInt("updateDays", updateDays);
         preferSmaller = j.optBoolean("preferSmaller", preferSmaller);
         duplicatePriority = j.optString("duplicatePriority", duplicatePriority);
+        continuousUpdates = j.optBoolean("continuousUpdates", continuousUpdates);
         newSince = Math.max(0L, j.optLong("newSince", newSince));
         monthlyLimitMb = j.optInt("monthlyLimitMb", monthlyLimitMb);
         quotaResetDay = j.optInt("quotaResetDay", quotaResetDay);
@@ -198,11 +287,11 @@ public final class AppSettings {
         driveFolderUrl = j.optString("driveFolderUrl", driveFolderUrl).trim(); driveApiKey = j.optString("driveApiKey", driveApiKey).trim();
         if (j.has("driveSources")) {
             org.json.JSONArray sources = j.optJSONArray("driveSources");
-            if (sources == null || sources.length() > 20) throw new IllegalArgumentException("אפשר להוסיף עד 20 תיקיות Google Drive");
+            if (sources == null || sources.length() > 20) throw new UserMessage.Input(AppText.app_settings_apply_2);
             java.util.List<DriveSource> updated = new java.util.ArrayList<>();
             for (int i = 0; i < sources.length(); i++) {
                 JSONObject source = sources.optJSONObject(i);
-                if (source == null) throw new IllegalArgumentException("צריך לבדוק את פרטי תיקיית Google Drive");
+                if (source == null) throw new UserMessage.Input(AppText.app_settings_apply_3);
                 updated.add(DriveSource.fromJson(source));
             }
             driveSources = updated;
@@ -216,47 +305,47 @@ public final class AppSettings {
 
     public void validate() {
         try { LocalTime.parse(windowStart); LocalTime.parse(windowEnd); }
-        catch (Exception e) { throw new IllegalArgumentException("צריך להזין שעה תקינה, למשל 08:30"); }
-        if (dailyLimitMb < 1 || dailyLimitMb > 1024000) throw new IllegalArgumentException("המכסה היומית צריכה להיות בין 1 ל־1,024,000 MB");
-        if (!Arrays.asList("none", "daily", "monthly", "both").contains(quotaMode)) throw new IllegalArgumentException("צריך לבחור תקופה למכסה");
+        catch (Exception e) { throw new UserMessage.Input(AppText.app_settings_validate); }
+        if (dailyLimitMb < 1 || dailyLimitMb > 1024000) throw new UserMessage.Input(AppText.app_settings_validate_2);
+        if (!Arrays.asList("none", "daily", "monthly", "both").contains(quotaMode)) throw new UserMessage.Input(AppText.app_settings_validate_3);
         if (!Arrays.asList("none", "monthly").contains(generalQuotaMode)
                 || generalMonthlyLimitMb < 1 || generalMonthlyLimitMb > 1024000
                 || generalQuotaResetDay < 1 || generalQuotaResetDay > 31)
-            throw new IllegalArgumentException("צריך לבחור מכסת שימוש כללית תקינה");
+            throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception);
         if (maxFileMb < 0 || maxFileMb > 1024 || deferFileMb < 0 || deferFileMb > 1024)
-            throw new IllegalArgumentException("מגבלת גודל קובץ צריכה להיות בין 0 ל־1024 MB");
-        if (updateDays < 0 || updateDays > 127) throw new IllegalArgumentException("ימי העדכון אינם תקינים");
-        if (!Arrays.asList("hebrew", "size").contains(duplicatePriority)) throw new IllegalArgumentException("צריך לבחור סדר עדיפויות לכפילויות");
-        if (quotaResetDay < 1 || quotaResetDay > 31) throw new IllegalArgumentException("צריך לבחור יום חידוש בחודש הלועזי בין 1 ל־31");
-        if (monthlyLimitMb < 1 || monthlyLimitMb > 1024000) throw new IllegalArgumentException("המכסה החודשית צריכה להיות בין 1 ל־1,024,000 MB");
-        if (lookbackDays < 1 || lookbackDays > 36500) throw new IllegalArgumentException("אפשר לבחור בין יום אחד ל־36,500 ימים אחורה");
-        if (!Arrays.asList("new", "hebrewMonth", "recent", "range").contains(dateMode)) throw new IllegalArgumentException("צריך לבחור איך לקבוע את טווח התאריכים");
-        if (!Arrays.asList("hebrew", "gregorian").contains(dateCalendar)) throw new IllegalArgumentException("צריך לבחור לוח שנה עברי או לועזי");
-        if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new IllegalArgumentException("צריך לבחור איך לסדר את התיקיות");
-        if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new IllegalArgumentException("צריך לבחור תצוגה כהה, אפור כהה או בהירה");
-        if (!Arrays.asList("smart", "content").contains(duplicateMode)) throw new IllegalArgumentException("צריך לבחור איך למנוע הורדות כפולות");
+            throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_2);
+        if (updateDays < 0 || updateDays > 127) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_3);
+        if (!Arrays.asList("hebrew", "size").contains(duplicatePriority)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_4);
+        if (quotaResetDay < 1 || quotaResetDay > 31) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_5);
+        if (monthlyLimitMb < 1 || monthlyLimitMb > 1024000) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_6);
+        if (lookbackDays < 1 || lookbackDays > 36500) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_7);
+        if (!Arrays.asList("new", "hebrewMonth", "recent", "range").contains(dateMode)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_8);
+        if (!Arrays.asList("hebrew", "gregorian").contains(dateCalendar)) throw new UserMessage.Input(AppText.app_settings_apply);
+        if (!Arrays.asList("none", "gregorian", "hebrew").contains(folderMode)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_9);
+        if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_10);
+        if (!Arrays.asList("smart", "content").contains(duplicateMode)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_11);
         parseSourceOrder(new org.json.JSONArray(sourceOrder));
         if (!Arrays.asList("continue", "newFirst").contains(freshUpdatesPolicy))
-            throw new IllegalArgumentException("צריך לבחור מה להוריד כשמגיעים שירים חדשים במהלך עדכון");
+            throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_12);
         TitleFilter.parse(new org.json.JSONArray(excludedTitleWords));
         if ("range".equals(dateMode)) {
             try {
-                if (LocalDate.parse(dateFrom).isAfter(LocalDate.parse(dateTo))) throw new IllegalArgumentException();
-            } catch (Exception e) { throw new IllegalArgumentException("צריך לבחור תאריכים תקינים. תאריך הסיום לא יכול להיות לפני תאריך ההתחלה"); }
+                if (LocalDate.parse(dateFrom).isAfter(continuousUpdates ? LocalDate.now() : LocalDate.parse(dateTo))) throw new IllegalArgumentException();
+            } catch (Exception e) { throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_13); }
         }
         if (!driveFolderUrl.isEmpty() && !driveFolderUrl.matches("[A-Za-z0-9_-]{10,}")) {
             try {
                 java.net.URI u = new java.net.URI(driveFolderUrl);
                 if (!"https".equalsIgnoreCase(u.getScheme()) || !"drive.google.com".equalsIgnoreCase(u.getHost())) throw new Exception();
-            } catch (Exception e) { throw new IllegalArgumentException("צריך להדביק קישור שמתחיל ב־https:// לתיקייה ב־Google Drive"); }
+            } catch (Exception e) { throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_14); }
         }
-        if (autoEnabled && treeUri.isEmpty()) throw new IllegalArgumentException("צריך לבחור איפה לשמור את השירים לפני שמפעילים עדכון אוטומטי");
+        if (autoEnabled && treeUri.isEmpty()) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_15);
         java.util.List<DriveSource> sources = effectiveDriveSources();
-        if (sources.size() > 20) throw new IllegalArgumentException("אפשר להוסיף עד 20 תיקיות Google Drive");
+        if (sources.size() > 20) throw new UserMessage.Input(AppText.app_settings_apply_2);
         java.util.Set<String> ids = new java.util.HashSet<>();
         for (DriveSource source : sources)
-            if (!ids.add(source.id)) throw new IllegalArgumentException("אותה תיקיית Google Drive מופיעה יותר מפעם אחת");
-        if (driveEnabled && sources.isEmpty()) throw new IllegalArgumentException("צריך להוסיף לפחות תיקייה אחת ב־Google Drive");
+            if (!ids.add(source.id)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_16);
+        if (driveEnabled && sources.isEmpty()) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_17);
     }
 
     public JSONObject toJson() {
@@ -276,6 +365,7 @@ public final class AppSettings {
                     .put("generalMonthlyLimitMb", generalMonthlyLimitMb).put("generalQuotaResetDay", generalQuotaResetDay)
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
                     .put("preferSmaller", preferSmaller).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
+                    .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey)
                     .put("repairWarning", repairWarning);
@@ -290,8 +380,22 @@ public final class AppSettings {
         validate(); JSONObject j = toJson(); j.remove("driveApiKey"); j.remove("repairWarning");
         if (!ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
                 .putString("json", j.toString()).putString("driveKey", Secrets.encrypt(driveApiKey)).commit()) {
-            throw new java.io.IOException("ההגדרות לא נשמרו. אפשר לנסות שוב");
+            throw new UserMessage.Io(AppText.app_settings_validate_4);
         }
+    }
+    /** A prepared catalog is reusable only for the identical update policy and day.
+     * The digest avoids putting a Drive API key in the database.
+     */
+    String catalogPreparationKey() {
+        JSONObject value = toJson();
+        for (String displayOnly : new String[]{"theme", "treeName", "dateCalendar", "repairWarning"}) value.remove(displayOnly);
+        String input = value.toString() + "|" + earliestDate() + "|" + latestDate();
+        try {
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder key = new StringBuilder();
+            for (byte b : hash) key.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
+            return key.toString();
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
     /** Appearance and a destination's display name do not change an active update. */
     public boolean sameUpdateConfiguration(AppSettings other) {
@@ -306,10 +410,15 @@ public final class AppSettings {
         return CoreRules.startOfDay(rangeStart(LocalDate.now(), ZoneId.systemDefault()).toString(), ZoneId.systemDefault());
     }
     LocalDate rangeStart(LocalDate today, ZoneId zone) {
-        if (newOnly()) {
-            long start = Math.max(newSince, fetchSince);
-            return start > 0 ? java.time.Instant.ofEpochMilli(start).atZone(zone).toLocalDate() : today;
+        if (continuousUpdates) {
+            LocalDate anchor = anchorDate(today, zone);
+            if (newOnly()) return anchor;
+            LocalDate historical = "range".equals(dateMode) ? LocalDate.parse(dateFrom)
+                    : "hebrewMonth".equals(dateMode) ? NativeCalendar.monthStart(anchor, zone)
+                    : anchor.minusDays(lookbackDays - 1L);
+            return historical.isBefore(anchor) ? historical : anchor;
         }
+        if (newOnly()) return anchorDate(today, zone);
         if ("range".equals(dateMode)) return LocalDate.parse(dateFrom);
         if ("hebrewMonth".equals(dateMode)) return NativeCalendar.monthStart(today, zone);
         return today.minusDays(lookbackDays - 1L);
@@ -328,17 +437,17 @@ public final class AppSettings {
     long generalDailyLimit() { return Long.MAX_VALUE; }
     long generalMonthlyLimit() { return "monthly".equals(generalQuotaMode) ? generalMonthlyLimitMb * 1048576L : Long.MAX_VALUE; }
     public long monthlyLimitBytes() { return monthlyLimitMb * 1024L * 1024L; }
-    public long latestDate() { return CoreRules.endOfDay("range".equals(dateMode) ? dateTo : LocalDate.now().toString(), ZoneId.systemDefault()); }
+    public long latestDate() { return CoreRules.endOfDay(!continuousUpdates && "range".equals(dateMode) ? dateTo : LocalDate.now().toString(), ZoneId.systemDefault()); }
     public long limitBytes() { return dailyLimitMb * 1024L * 1024L; }
     private static java.util.List<String> parseSourceOrder(org.json.JSONArray value) {
         java.util.List<String> known = Arrays.asList("nigun", "news", "bot", "drive", "shmil");
         if (value == null || value.length() != known.size())
-            throw new IllegalArgumentException("צריך לסדר את כל המקורות ברשימה");
+            throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_18);
         java.util.List<String> order = new java.util.ArrayList<>();
         for (int i = 0; i < value.length(); i++) {
             Object item = value.opt(i);
             if (!(item instanceof String) || !known.contains(item) || order.contains(item))
-                throw new IllegalArgumentException("כל מקור צריך להופיע פעם אחת בסדר העדכונים");
+                throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_19);
             order.add((String) item);
         }
         return order;

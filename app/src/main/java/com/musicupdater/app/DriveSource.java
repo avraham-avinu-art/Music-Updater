@@ -20,11 +20,11 @@ public final class DriveSource {
         this.name = name == null ? "" : name.trim();
         this.enabled = enabled;
         if (this.name.codePointCount(0, this.name.length()) > 80)
-            throw new IllegalArgumentException("שם תיקיית Drive יכול להכיל עד 80 תווים");
+            throw new UserMessage.Input(AppText.drive_source_illegal_argument_exception);
         for (int offset = 0; offset < this.name.length();) {
             int codePoint = this.name.codePointAt(offset);
             if (Character.isISOControl(codePoint))
-                throw new IllegalArgumentException("שם תיקיית Drive צריך להיות בשורה אחת");
+                throw new UserMessage.Input(AppText.drive_source_illegal_argument_exception_2);
             offset += Character.charCount(codePoint);
         }
         if (ID.matcher(this.url).matches()) {
@@ -58,7 +58,7 @@ public final class DriveSource {
                 folderId = folder.group(1);
                 resourceKey = key;
             } catch (Exception invalid) {
-                throw new IllegalArgumentException("צריך להדביק קישור https לתיקייה ב־Google Drive, או את מזהה התיקייה");
+                throw new UserMessage.Input(AppText.drive_source_illegal_argument_exception_3);
             }
         }
         id = "drive:" + folderId;
@@ -68,7 +68,7 @@ public final class DriveSource {
     String resourceKey() { return resourceKey; }
 
     public static DriveSource fromJson(JSONObject value) {
-        if (value == null) throw new IllegalArgumentException("צריך לבדוק את פרטי תיקיית Google Drive");
+        if (value == null) throw new UserMessage.Input(AppText.app_settings_apply_3);
         // Ignore supplied ids: aliases or edited JSON cannot create a second identity for one folder.
         return new DriveSource(value.optString("url", ""), value.optString("name", ""),
                 value.optBoolean("enabled", true));
