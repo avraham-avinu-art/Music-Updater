@@ -207,12 +207,35 @@ public final class MusicIdentity {
      * An informative artist/title filename may contradict structured metadata.
      * An arbitrary title-only rename is not a contradictory complete identity.
      */
+    private static final Set<String> SITE_CREDITS = set(
+            "שיר חדש", "חדשות המוזיקה", "חדשות מוזיקה", "שיר בוט", "שירבוט",
+            "מיוזיק שמיל", "מוזיק שמיל", "music shmil", "shir bot", "shirbot",
+            "newsmusic", "music news updates", "google drive", "music updater", "מעדכן music");
+    private static final Pattern WEBSITE_CREDIT = Pattern.compile(
+            "(?iu)^(?:(?:https?://|www\\.)\\S+|(?:[\\p{L}\\p{N}][\\p{L}\\p{N}-]*\\.)+(?:com|net|org|co|il|dev|top|click|info|me|io|app|site|online|xyz|biz|tv|fm)(?:[/?:#]\\S*)?)$");
+    /** Ignore clearly identified site attribution, not merely unfamiliar artists. */
+    static boolean websiteCredit(String value) {
+        String text = bounded(value).trim().replaceAll("(?iu)^(?:downloaded from|download from|source:|website:|הורד מאתר|הורדה מאתר|מקור:|אתר:)\\s*", "");
+        text = text.replaceAll("^\\s*[(\\[]|[)\\]]\\s*$", "").trim();
+        return WEBSITE_CREDIT.matcher(text).matches() || SITE_CREDITS.contains(normalize(text));
+    }
+    private static String creditFree(String field) { return websiteCredit(field) ? "" : field; }
+
     static List<Profile> evidenceProfiles(String sourceTitle, String sourceArtist, String sourceAlbum,
                                           String tagTitle, String tagArtist, String tagAlbum, String filename) {
         List<Profile> evidence = new ArrayList<>();
+        sourceArtist = creditFree(sourceArtist); sourceAlbum = creditFree(sourceAlbum);
+        tagArtist = creditFree(tagArtist); tagAlbum = creditFree(tagAlbum);
         Profile source = profile(sourceTitle, sourceArtist, sourceAlbum, "");
         Profile tags = profile(tagTitle, tagArtist, tagAlbum, "");
-        Profile name = profile("", "", "", filename);
+        Profile parsedName = profile("", "", "", filename);
+        List<Candidate> filenameCandidates = new ArrayList<>();
+        for (Candidate c : parsedName.candidates) {
+            if (websiteCredit(c.title.display)) continue;
+            if (websiteCredit(c.artist.display)) filenameCandidates.add(new Candidate(c.title.display, "", false));
+            else filenameCandidates.add(c);
+        }
+        Profile name = new Profile(filenameCandidates, parsedName.versions, parsedName.inputLimited);
         evidence.add(source); evidence.add(tags); evidence.add(name);
         // If actual title metadata is missing, a title-only filename may
         // complement an available artist. Do not blend a contradictory name
@@ -244,12 +267,16 @@ public final class MusicIdentity {
             if (!searchableTitle(t)) continue;
             keys.add("t:c:" + t.compact);
             for (String phonetic : t.phonetic) if (phonetic.replace(" ", "").length() >= 4) keys.add("t:p:" + phonetic);
-            int n = t.compact.length() <= 8 ? 2 : 3;
-            for (int i = 0; i + n <= t.compact.length(); i++) keys.add("t:g" + n + ":" + t.compact.substring(i, i + n));
+            for (int n : new int[]{2, 3}) for (int i = 0; i + n <= t.compact.length(); i++)
+                keys.add("t:g" + n + ":" + t.compact.substring(i, i + n));
         }
         return keys;
     }
-    private static boolean completeEvidence(Profile p) { return p.meaningfulTitle && p.meaningfulArtist && !p.inputLimited; }
+    private static boolean completeEvidence(Profile p) {
+        if (p.inputLimited) return false;
+        for (Candidate c : p.candidates) if (c.title.meaningful(false) && c.artist.meaningful(true)) return true;
+        return false;
+    }
     private static boolean conflictingEvidence(List<Profile> evidence) {
         for (int i = 0; i < evidence.size(); i++) {
             Profile a = evidence.get(i);

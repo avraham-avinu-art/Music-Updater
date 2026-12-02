@@ -55,6 +55,18 @@ public final class MusicIdentityTest {
                 evidence("Morning Waves", "Daniel Moran", "", "", "renamed-file.wav")));
     }
 
+    @Test public void knownWebsiteCreditsDoNotOverrideRealSongInformation() {
+        for (String attribution : new String[]{"שיר בוט", "חדשות המוזיקה", "מיוזיק שמיל", "https://nigun.pages.dev/", "www.example.com", "downloaded from music.newsupdates.click", "אתר: שיר חדש"}) {
+            assertTrue(attribution, MusicIdentity.websiteCredit(attribution));
+            assertTrue(attribution, MusicIdentity.strongEvidenceMatch(
+                    MusicIdentity.evidenceProfiles("Morning Waves", "Daniel Moran", "", "Morning Waves", attribution, attribution, "Daniel Moran - Morning Waves.mp3"),
+                    evidence("Morning Waves", "Daniel Moran", "", "", "renamed-file.wav")));
+        }
+        assertFalse(MusicIdentity.websiteCredit("Daniel Moran"));
+        assertFalse(MusicIdentity.websiteCredit("Morning Music Ensemble"));
+        assertFalse(MusicIdentity.websiteCredit("חדשות המוזיקה והצלילים"));
+    }
+
     @Test public void exactTitleArtistIgnoreCasePunctuationAndExtension() {
         strong(match("Morning, Waves!.mp3", "Daniel Moran", "MORNING WAVES", "daniel moran"));
     }
