@@ -48,7 +48,8 @@ public final class CatalogPolicyInstrumentedTest {
         store.complete(upload, "content://fixture/shmil-saved", false);
         assertTrue(candidateIds(settings).isEmpty());
         assertEquals(0, store.catalogSummary(settings).getInt("eligibleCount"));
-        assertEquals(1, store.catalogSummary(settings).getInt("matchingCount"));
+        assertEquals(0, store.catalogSummary(settings).getInt("matchingCount"));
+        assertEquals(set(upload.id), ids(store.songPage(true, settings, "").rows));
         settings.sourceShmil = false;
         assertEquals(0, store.songPage(false, settings, "", "all").rows.length());
         assertEquals(0, store.catalogSummary(settings).getInt("matchingCount"));
@@ -151,16 +152,17 @@ public final class CatalogPolicyInstrumentedTest {
         store.complete(duplicate, "content://fixture/saved", true);
         Store.SongPage all = store.songPage(false, settings, "", "all");
         assertEquals(1500, all.rows.length());
-        assertEquals(1506, all.info.getInt("total"));
-        assertEquals(1506, all.info.getInt("matchingCount"));
-        assertEquals(1506, all.info.getJSONObject("byStatus").getInt("all"));
+        assertEquals(1505, all.info.getInt("total"));
+        assertEquals(1505, all.info.getInt("matchingCount"));
+        assertEquals(1505, all.info.getJSONObject("byStatus").getInt("all"));
         assertFalse(ids(all.rows).contains(saved.id));
         assertEquals(1505, all.info.getJSONObject("byStatus").getInt("new"));
-        assertEquals(1, all.info.getJSONObject("byStatus").getInt("downloaded"));
+        assertEquals(0, all.info.getJSONObject("byStatus").getInt("downloaded"));
 
         Store.SongPage completed = store.songPage(false, settings, "", "downloaded");
-        assertEquals(set(saved.id), ids(completed.rows));
-        assertEquals(1, completed.info.getInt("total"));
+        assertTrue(ids(completed.rows).isEmpty());
+        assertEquals(0, completed.info.getInt("total"));
+        assertEquals(set(saved.id), ids(store.songPage(true, settings, "").rows));
         assertEquals("downloaded", completed.info.getString("filter"));
         assertFalse(completed.info.getBoolean("truncated"));
         Store.SongPage fresh = store.songPage(false, settings, "", "new");
@@ -171,7 +173,8 @@ public final class CatalogPolicyInstrumentedTest {
 
         store.complete(songs.get(0), "content://fixture/second-saved", false);
         assertEquals(1504, store.songPage(false, settings, "", "new").info.getInt("total"));
-        assertEquals(2, store.songPage(false, settings, "", "downloaded").info.getInt("total"));
+        assertEquals(0, store.songPage(false, settings, "", "downloaded").info.getInt("total"));
+        assertEquals(set(saved.id, songs.get(0).id), ids(store.songPage(true, settings, "").rows));
         assertEquals(1504, store.catalogSummary(settings).getInt("eligibleCount"));
     }
 
@@ -186,14 +189,15 @@ public final class CatalogPolicyInstrumentedTest {
         songs.add(song("needle-disabled", "news", day(0)));
         store.merge(songs); store.complete(saved, "content://fixture/needle", false);
         Store.SongPage result = store.songPage(false, settings, "needle", "all");
-        assertEquals(set(current.id, saved.id), ids(result.rows));
-        assertEquals(2, result.info.getInt("total"));
-        assertEquals(3, result.info.getInt("matchingCount"));
-        assertEquals(2, result.info.getJSONObject("byStatus").getInt("all"));
+        assertEquals(set(current.id), ids(result.rows));
+        assertEquals(1, result.info.getInt("total"));
+        assertEquals(2, result.info.getInt("matchingCount"));
+        assertEquals(1, result.info.getJSONObject("byStatus").getInt("all"));
         assertEquals(1, result.info.getJSONObject("byStatus").getInt("new"));
-        assertEquals(1, result.info.getJSONObject("byStatus").getInt("downloaded"));
+        assertEquals(0, result.info.getJSONObject("byStatus").getInt("downloaded"));
         assertEquals(set(current.id), ids(store.songPage(false, settings, "needle", "new").rows));
-        assertEquals(set(saved.id), ids(store.songPage(false, settings, "needle", "downloaded").rows));
+        assertTrue(ids(store.songPage(false, settings, "needle", "downloaded").rows).isEmpty());
+        assertEquals(set(saved.id), ids(store.songPage(true, settings, "needle").rows));
         settings.lookbackDays = 1;
         assertEquals(1, store.songPage(false, settings, "needle", "all").info.getInt("total"));
         settings.includeUndated = true;
@@ -227,7 +231,8 @@ public final class CatalogPolicyInstrumentedTest {
         assertEquals(set(current.id), candidateIds(settings));
         store.complete(current, "content://fixture/current", false);
         JSONObject afterDownload = source(store.sourceStates(settings), "bot");
-        assertEquals(1, afterDownload.getInt("matchingCount"));
+        assertEquals(0, afterDownload.getInt("matchingCount"));
+        assertEquals(set(current.id), ids(store.songPage(true, settings, "").rows));
         assertEquals(0, afterDownload.getInt("eligibleCount"));
         assertEquals(0, afterDownload.getInt("includedUndatedCount"));
         assertTrue(candidateIds(settings).isEmpty());
@@ -265,42 +270,43 @@ public final class CatalogPolicyInstrumentedTest {
 
         settings.lookbackDays = 30;
         JSONObject month = source(store.sourceStates(settings), "drive");
-        assertCounts(source(month.getJSONArray("folders"), first.id), 5, 3, 2, 1, 0);
-        assertCounts(source(month.getJSONArray("folders"), second.id), 6, 3, 3, 2, 0);
+        assertCounts(source(month.getJSONArray("folders"), first.id), 4, 2, 2, 1, 0);
+        assertCounts(source(month.getJSONArray("folders"), second.id), 5, 3, 3, 1, 0);
         assertEquals(600, source(month.getJSONArray("folders"), first.id).getInt("count"));
         assertEquals(700, source(month.getJSONArray("folders"), second.id).getInt("count"));
         assertEquals(1300, month.getInt("count"));
-        assertCounts(month, 11, 6, 5, 3, 0);
+        assertCounts(month, 9, 5, 5, 2, 0);
         JSONObject initialSummary = store.catalogSummary(settings).getJSONObject("byDriveSource");
         assertEquals(2, initialSummary.length());
-        assertEquals(5, initialSummary.getJSONObject(first.id).getInt("totalAvailable"));
-        assertEquals(6, initialSummary.getJSONObject(second.id).getInt("totalAvailable"));
+        assertEquals(4, initialSummary.getJSONObject(first.id).getInt("totalAvailable"));
+        assertEquals(5, initialSummary.getJSONObject(second.id).getInt("totalAvailable"));
+        assertEquals(set(firstSaved.id, secondUnknownSaved.id), ids(store.songPage(true, settings, "").rows));
 
         settings.lookbackDays = 1;
         JSONObject oneDay = source(store.sourceStates(settings), "drive");
-        assertCounts(source(oneDay.getJSONArray("folders"), first.id), 5, 2, 1, 1, 0);
-        assertCounts(source(oneDay.getJSONArray("folders"), second.id), 6, 1, 1, 2, 0);
-        assertCounts(oneDay, 11, 3, 2, 3, 0);
+        assertCounts(source(oneDay.getJSONArray("folders"), first.id), 4, 1, 1, 1, 0);
+        assertCounts(source(oneDay.getJSONArray("folders"), second.id), 5, 1, 1, 1, 0);
+        assertCounts(oneDay, 9, 2, 2, 2, 0);
 
         settings.includeUndated = true;
         JSONObject withUnknown = source(store.sourceStates(settings), "drive");
-        assertCounts(source(withUnknown.getJSONArray("folders"), first.id), 5, 3, 2, 1, 1);
-        assertCounts(source(withUnknown.getJSONArray("folders"), second.id), 6, 3, 2, 2, 2);
-        assertCounts(withUnknown, 11, 6, 4, 3, 3);
+        assertCounts(source(withUnknown.getJSONArray("folders"), first.id), 4, 2, 2, 1, 1);
+        assertCounts(source(withUnknown.getJSONArray("folders"), second.id), 5, 2, 2, 1, 1);
+        assertCounts(withUnknown, 9, 4, 4, 2, 2);
         assertEquals(set("first-today", "first-unknown", "second-today", "second-unknown"), candidateIds(settings));
 
         store.complete(firstToday, "content://fixture/first-saved", true);
         JSONObject completed = source(store.sourceStates(settings), "drive");
-        assertCounts(source(completed.getJSONArray("folders"), first.id), 4, 2, 1, 1, 1);
-        assertCounts(source(completed.getJSONArray("folders"), second.id), 6, 3, 2, 2, 2);
-        assertCounts(completed, 10, 5, 3, 3, 3);
+        assertCounts(source(completed.getJSONArray("folders"), first.id), 3, 1, 1, 1, 1);
+        assertCounts(source(completed.getJSONArray("folders"), second.id), 5, 2, 2, 1, 1);
+        assertCounts(completed, 8, 3, 3, 2, 2);
         assertEquals(set("first-unknown", "second-today", "second-unknown"), candidateIds(settings));
 
         settings.lookbackDays = 30; settings.includeUndated = false;
         JSONObject restoredMonth = source(store.sourceStates(settings), "drive");
-        assertCounts(source(restoredMonth.getJSONArray("folders"), first.id), 4, 2, 1, 1, 0);
-        assertCounts(source(restoredMonth.getJSONArray("folders"), second.id), 6, 3, 3, 2, 0);
-        assertCounts(restoredMonth, 10, 5, 4, 3, 0);
+        assertCounts(source(restoredMonth.getJSONArray("folders"), first.id), 3, 1, 1, 1, 0);
+        assertCounts(source(restoredMonth.getJSONArray("folders"), second.id), 5, 3, 3, 1, 0);
+        assertCounts(restoredMonth, 8, 4, 4, 2, 0);
     }
 
     @Test public void incrementalPollPreservesBacklogRetiresRevisedDriveFilesAndKeepsTheOriginalDatePolicy() throws Exception {
