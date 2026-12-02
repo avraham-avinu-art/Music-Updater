@@ -32,19 +32,32 @@ def adb(*args):
 def idle_memory(version, stage):
     time.sleep(4)
     samples, reports = [], []
+    services = adb('shell', 'dumpsys', 'activity', 'services')
+    renderers = set()
+    for service in re.split(r'(?m)(?=^\s*\* ServiceRecord\{)', services):
+        renderer = re.search(r'app=ProcessRecord\{[^}\n]* (\d+):[^\s/}]+:sandboxed_process', service)
+        if renderer and re.search(r'\b' + re.escape(package) + r'(?=[/:}\s])', service):
+            renderers.add(renderer[1])
     for _ in range(3):
         report = adb('shell', 'dumpsys', 'meminfo', package)
         reports.append(report)
         pss = re.search(r'TOTAL PSS:\s+(\d+)', report)
-        swap = re.search(r'TOTAL SWAP PSS:\s+(\d+)', report)
+        swap = re.search(r'TOTAL SWAP(?: PSS| \(KB\)):\s+(\d+)', report)
         if pss:
-            samples.append({'pssKiB': int(pss[1]), 'swapPssKiB': int(swap[1]) if swap else None})
+            sample = {'pssKiB': int(pss[1]), 'swapPssKiB': int(swap[1]) if swap else None}
+            if renderers:
+                parts = [adb('shell', 'dumpsys', 'meminfo', pid) for pid in sorted(renderers)]
+                reports.extend(parts)
+                sizes = [re.search(r'TOTAL PSS:\s+(\d+)', part) for part in parts]
+                if all(sizes):
+                    sample['pssWithRendererKiB'] = sample['pssKiB'] + sum(int(size[1]) for size in sizes)
+            samples.append(sample)
         time.sleep(1)
     (evidence / f'idle-memory-{version}-{stage}.txt').write_text('\n\n'.join(reports) + '\n')
     return {'samples': samples, **{key: statistics.median(s[key] for s in samples)
-            for key in ('pssKiB', 'swapPssKiB') if samples and all(s[key] is not None for s in samples)}}
+            for key in ('pssKiB', 'swapPssKiB', 'pssWithRendererKiB') if samples and all(s.get(key) is not None for s in samples)}}
 
-memory = {'sdk': 30, 'scope': 'App process from dumpsys meminfo; excludes the separate WebView renderer', 'versions': {}}
+memory = {'sdk': 30, 'scope': 'App process from dumpsys meminfo; combined PSS reported when the WebView renderer is identified', 'versions': {}}
 assert adb('shell', 'pm', 'list', 'packages', package) == '', 'Expected a clean test emulator'
 for build, upgrade in [(release['previousRelease'], False), (release, True)]:
     apk = Path(build['apkPath'])

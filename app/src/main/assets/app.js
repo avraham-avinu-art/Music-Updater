@@ -2194,7 +2194,7 @@
     renderDuplicateReview();
   }
   window.onNativeState = receive;
-  let lastNativeRevision = -1;
+  let lastNativeRevision = -1, lastNativeDay = "";
   function poll(changesOnly = false) {
     if (
       document.hidden ||
@@ -2206,7 +2206,8 @@
     searchTimer = 0;
     try {
       const revision = typeof window.Native.uiRevision === "function" ? Number(window.Native.uiRevision()) : null;
-      if (changesOnly && revision !== null && revision === lastNativeRevision) return;
+      const now = new Date(), day = localDateValue(now) + "/" + now.getTimezoneOffset();
+      if (changesOnly && revision !== null && revision === lastNativeRevision && day === lastNativeDay) return;
       const libraryQuery = activeTab === "library" ? searchValue("library") : "";
       const journalQuery = activeTab === "journal" ? searchValue("activity-log") : "";
       const requestedCatalogFilter = "new";
@@ -2214,6 +2215,7 @@
         ? window.Native.snapshotWithAllQueries("", libraryQuery, requestedCatalogFilter, journalQuery)
         : nativeSearchAvailable() ? window.Native.snapshotWithQueries("", libraryQuery, requestedCatalogFilter) : window.Native.snapshot());
       lastNativeRevision = revision;
+      lastNativeDay = day;
     } catch (_) {
       /* A subsequent native snapshot can recover. */
     }
@@ -2253,7 +2255,9 @@
       } else settings[input.dataset.setting] = input.id === "scanIntervalMinutes" ? Number(input.value) : input.value.trim();
     });
     settings.dateMode = dateMode;
-    if (dateMode === "recent") settings.lookbackDays = state.settings.lookbackDays;
+    // The count on screen reflects today's distance from the chosen start.
+    // The persisted count is only used for old settings still in recent mode.
+    settings.lookbackDays = state.settings.lookbackDays;
     if (settings.continuousUpdates) settings.includeUndated = false;
     settings.updateDays = updateDaysDraft;
     settings.duplicateMode = "smart";

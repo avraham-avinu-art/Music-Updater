@@ -57,7 +57,7 @@ public final class DuplicateDetectorInstrumentedTest {
             Storage storage = new Storage(context, store, settings); String token = UUID.randomUUID().toString();
             File source = AcousticFingerprintInstrumentedTest.wave(fixture.directory, "original.wav", 16,
                     t -> AcousticFingerprintInstrumentedTest.sound(t, 1));
-            Song existing = song("Morning Waves " + token, "Daniel Moran", 16000);
+            Song existing = song("Daniel Moran - Morning Waves " + token, "Daniel Moran", 16000);
             store.merge(Collections.singletonList(existing)); AudioHasher.Hashes hash = AudioHasher.hash(source, () -> false);
             String saved = storage.save(source, existing, hash, () -> false);
             assertFalse("Saved metadata must be recovered by the real index", store.metadataCurrent(saved));

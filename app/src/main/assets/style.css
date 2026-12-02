@@ -4407,7 +4407,7 @@ html[data-theme] #catalog-list .song-row { padding: 7px 10px; gap: 8px; min-heig
 #dialog-scrim { position:fixed; inset:0; z-index:110; background:rgba(0,0,0,.6); }
 .confirm-dialog.fallback-dialog { position:fixed; z-index:111; inset:50% auto auto 50%; margin:0; transform:translate(-50%,-50%); max-height:calc(100% - 32px); overflow:auto; }
 .settings-subpage > .section-kicker { font-weight:700; }
-#date-mode.date-mode-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0 8px;border:0;background:none;padding:0;}
+#date-mode.date-mode-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:14px 0 8px;border:0;background:none;padding:0;}
 #date-mode.date-mode-options button {width:100%;min-height:52px;padding:8px 6px;border:1px solid var(--card-border);border-radius:var(--radius-control);background:var(--surface-raised);color:var(--text);font-weight:600;font-size:14px;line-height:1.35;white-space:normal;}
 #date-mode.date-mode-options button.selected {color:var(--purple);background:var(--accent-soft);border-color:var(--purple);}
 #screen-settings .field input:not([type=checkbox]):not([type=hidden]),#screen-settings .field .select-trigger,#screen-sources .field input:not([type=checkbox]),#screen-sources .field .select-trigger { min-height:48px;border-radius:var(--radius-control); }
