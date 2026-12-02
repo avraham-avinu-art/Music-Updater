@@ -75,6 +75,13 @@ public final class Store extends SQLiteOpenHelper {
         filteredPageCache = null;
         cachedSummary = null;
     }
+    /** Release only reconstructible caches; never open the database to trim it. */
+    static void trimIdleMemory() {
+        Store existing;
+        synchronized (Store.class) { existing = instance; }
+        if (existing != null) existing.releaseUiPages();
+        SQLiteDatabase.releaseMemory();
+    }
     public static synchronized Store get(Context ctx) {
         if (instance == null) instance = new Store(ctx.getApplicationContext());
         return instance;
@@ -138,11 +145,20 @@ public final class Store extends SQLiteOpenHelper {
     @Override public void onOpen(SQLiteDatabase db) {
         super.onOpen(db);
         if (db.isReadOnly()) return;
-        // Preserve the additive history repair for databases created by an earlier v2 preview.
+        // Only repair a legacy or missing delivery table, not the entire
+        // successful-download history at every process startup.
+        boolean exists;
+        try (Cursor row = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='download_history'", null)) {
+            exists = row.moveToFirst();
+        }
+        if (exists) try (Cursor row = db.rawQuery("SELECT value FROM state WHERE key='historyRepairVersion'", null)) {
+            if (row.moveToFirst() && "1".equals(row.getString(0))) return;
+        }
         db.beginTransaction();
         try {
             createDownloadHistoryTable(db);
             backfillDownloadedHistory(db, null);
+            db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('historyRepairVersion','1')");
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
     }
@@ -1792,6 +1808,15 @@ public final class Store extends SQLiteOpenHelper {
     }
     public synchronized long remainingBytes(AppSettings settings) {
         return Math.min(remainingGeneralBytes(settings), remainingDownloadBytes(settings, LocalDate.now()));
+    }
+    /** If a quota is exhausted, the next useful automatic check is at
+     * the latest applicable reset, not every scan interval until then. */
+    synchronized long nextQuotaOpening(AppSettings settings) {
+        LocalDate today = LocalDate.now();
+        return AutomaticSchedule.quotaOpening(settings, today, java.time.ZoneId.systemDefault(),
+                settings.activeDailyLimit() == Long.MAX_VALUE ? 0 : downloadTodayBytes(),
+                settings.activeMonthlyLimit() == Long.MAX_VALUE ? 0 : downloadMonthBytes(settings),
+                settings.generalMonthlyLimit() == Long.MAX_VALUE ? 0 : generalMonthBytes(settings));
     }
     synchronized long remainingDownloadBytes(AppSettings settings, LocalDate day) {
         java.time.ZoneId zone = java.time.ZoneId.systemDefault();

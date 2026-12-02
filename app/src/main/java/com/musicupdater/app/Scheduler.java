@@ -1,6 +1,13 @@
 package com.musicupdater.app;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
+import android.os.Build;
+import androidx.work.NetworkType;
+import java.time.ZoneId;
+import java.util.UUID;
 import androidx.work.BackoffPolicy;
 import androidx.work.Constraints;
 import androidx.work.Data;
@@ -14,40 +21,87 @@ import java.util.concurrent.TimeUnit;
 public final class Scheduler {
     static final String PERIODIC = "automatic-music-update", MANUAL = "manual-music-update";
     private Scheduler() {}
+    private static final int SCHEDULE_POLICY = 2;
+    private static SharedPreferences preferences(Context context) {
+        return context.getSharedPreferences("automatic-scheduler", Context.MODE_PRIVATE);
+    }
+    static String error(Context context) { return preferences(context).getString("error", ""); }
+    private static void setError(Context context, String error) {
+        SharedPreferences preferences = preferences(context);
+        if (!error.equals(preferences.getString("error", ""))) {
+            preferences.edit().putString("error", error).apply();
+            Store.uiChanged();
+        }
+    }
     static Constraints constraints(AppSettings settings, boolean indexOnly) {
         Constraints.Builder builder = new Constraints.Builder().setRequiresStorageNotLow(true);
-        if (!indexOnly) builder.setRequiresCharging(settings.chargingOnly);
-        // The shared session checks the actual route/cost and user policy. A
-        // failed system Internet-validation probe must not strand reachable
-        // sources in WorkManager's CONNECTED constraint indefinitely.
+        if (!indexOnly) {
+            builder.setRequiresCharging(settings.chargingOnly);
+            NetworkType fallback = settings.wifiOnly ? NetworkType.UNMETERED : NetworkType.CONNECTED;
+            // Ask Android to wait for an Internet-capable route, not an external
+            // validation probe. Filtered networks may deliberately block that probe.
+            if (Build.VERSION.SDK_INT >= 28) {
+                NetworkRequest.Builder network = new NetworkRequest.Builder()
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                        .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN);
+                if (settings.wifiOnly) network.addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                        .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                        .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET);
+                builder.setRequiredNetworkRequest(network.build(), fallback);
+            } else builder.setRequiredNetworkType(fallback);
+        }
         return builder.build();
+    }
+    private static boolean enabled(AppSettings settings) {
+        return settings.autoEnabled && !settings.treeUri.isEmpty() && settings.updateDays != 0;
+    }
+    private static PeriodicWorkRequest.Builder request(AppSettings settings, long earliest) {
+        return new PeriodicWorkRequest.Builder(SyncWorker.class, settings.scanIntervalMinutes, TimeUnit.MINUTES)
+                .setConstraints(constraints(settings, false))
+                .setInputData(new Data.Builder().putString("mode", "auto").build())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+                .setNextScheduleTimeOverride(AutomaticSchedule.nextAllowedAt(settings, earliest, ZoneId.systemDefault()))
+                .addTag("music-update");
+    }
+    /** WorkManager persists work across process death and reboot. Migrate old
+     * scheduling once, without reopening the music database on an idle wake. */
+    static void restore(Context context) {
+        if (preferences(context).getInt("policy", 0) == SCHEDULE_POLICY) return;
+        cancelLegacyManual(context);
+        configure(context);
     }
     public static void configure(Context context) {
         Context app = context.getApplicationContext();
         AppSettings settings = AppSettings.load(app);
         try {
             WorkManager manager = WorkManager.getInstance(app);
-            if (!settings.autoEnabled || settings.treeUri.isEmpty() || settings.updateDays == 0) {
-                manager.cancelUniqueWork(PERIODIC);
-                Store.get(app).state("schedulerError", "");
-                return;
-            }
-            PeriodicWorkRequest work = new PeriodicWorkRequest.Builder(SyncWorker.class, settings.scanIntervalMinutes, TimeUnit.MINUTES)
-                    .setConstraints(constraints(settings, false))
-                    .setInputData(new Data.Builder().putString("mode", "auto").build())
-                    .setInitialDelay(1, TimeUnit.MINUTES)
-                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
-                    .addTag("music-update").build();
-            Operation operation = manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, work);
+            Operation operation = !enabled(settings) ? manager.cancelUniqueWork(PERIODIC)
+                    : manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
+                            request(settings, System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(1)).build());
             operation.getResult().addListener(() -> {
-                try { operation.getResult().get(); Store.get(app).state("schedulerError", ""); }
-                catch (Exception failure) { schedulingFailed(app, failure); }
+                try {
+                    operation.getResult().get();
+                    preferences(app).edit().putInt("policy", SCHEDULE_POLICY).apply();
+                    setError(app, "");
+                } catch (Exception failure) { schedulingFailed(app, failure); }
             }, Runnable::run);
         } catch (RuntimeException failure) { schedulingFailed(app, failure); }
     }
+    /** Update only the running periodic request. Do not create a new job if
+     * the user disabled it while the current run was finishing. */
+    static void scheduleNext(Context context, UUID id, long earliest) {
+        AppSettings settings = AppSettings.load(context);
+        if (!enabled(settings) || Thread.currentThread().isInterrupted()) return;
+        try {
+            WorkManager.getInstance(context).updateWork(request(settings, earliest).setId(id).build()).get();
+            setError(context, "");
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+        } catch (Exception failure) { schedulingFailed(context, failure); }
+    }
     private static void schedulingFailed(Context context, Exception failure) {
         android.util.Log.w("MusicUpdater", "Automatic update scheduling failed", failure);
-        Store.get(context).state("schedulerError", AppText.scheduler_scheduling_failed);
+        setError(context, AppText.scheduler_scheduling_failed);
     }
     /** Remove legacy pending manual WorkManager requests after upgrading. */
     static void cancelLegacyManual(Context context) {

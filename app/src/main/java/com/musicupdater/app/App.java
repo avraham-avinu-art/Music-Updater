@@ -13,6 +13,7 @@ public final class App extends Application {
     public static final Object SETTINGS_LOCK = new Object();
     public static final AtomicLong CANCEL_GENERATION = new AtomicLong();
     public static volatile boolean running;
+    private static boolean dataPrepared;
     @Override public void onCreate() {
         super.onCreate();
         NotificationManager manager = getSystemService(NotificationManager.class);
@@ -20,7 +21,13 @@ public final class App extends Application {
             NotificationChannel channel = new NotificationChannel(CHANNEL, getString(R.string.sync_channel), NotificationManager.IMPORTANCE_LOW);
             channel.setDescription(getString(R.string.sync_channel_description)); manager.createNotificationChannel(channel);
         }
-        Store store = Store.get(this); store.recoverInterrupted();
+        Scheduler.restore(this);
+    }
+    /** A process started solely for a system scheduling check does not open
+     * SQLite, scan the library or recover old transfers until data is needed. */
+    static synchronized void prepareData(android.content.Context context) {
+        if (dataPrepared) return;
+        Store store = Store.get(context); store.recoverInterrupted();
         store.finishNetworkTransfer("", NetworkUsage.INTERRUPTED);
         // Old refresh summaries counted the entire fetched catalog. Recalculate the screen on upgrade.
         boolean catalogPolicyChanged = !"2".equals(store.readState("catalogPolicyVersion", ""));
@@ -29,12 +36,12 @@ public final class App extends Application {
             org.json.JSONObject previous = new org.json.JSONObject(store.readState("sync", "{}"));
             if (previous.optBoolean("running") || "queued".equals(previous.optString("phase"))
                     || "starting".equals(previous.optString("phase"))) {
-                SyncSession.writeState(this, "stopped", AppText.app_app, 0, false, 0, 0);
+                SyncSession.writeState(context, "stopped", AppText.app_app, 0, false, 0, 0);
             } else if (!previous.has("phase") || catalogPolicyChanged) {
-                SyncSession.writeState(this, "idle", AppText.sync_idle, 0, false, 0, 0);
+                SyncSession.writeState(context, "idle", AppText.sync_idle, 0, false, 0, 0);
             }
         } catch (org.json.JSONException invalidState) {
-            SyncSession.writeState(this, "idle", AppText.sync_idle, 0, false, 0, 0);
+            SyncSession.writeState(context, "idle", AppText.sync_idle, 0, false, 0, 0);
         }
         try {
             org.json.JSONObject previousSearch = new org.json.JSONObject(store.readState("search", "{}"));
@@ -43,7 +50,15 @@ public final class App extends Application {
         } catch (org.json.JSONException | IllegalArgumentException invalidSearchState) {
             store.state("search", "{}");
         }
-        Scheduler.cancelLegacyManual(this);
-        Scheduler.configure(this);
+        dataPrepared = true;
+    }
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (!running && level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
+            Store.trimIdleMemory();
+    }
+    @Override public void onLowMemory() {
+        super.onLowMemory();
+        if (!running) Store.trimIdleMemory();
     }
 }

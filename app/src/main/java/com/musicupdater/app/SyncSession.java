@@ -110,7 +110,9 @@ public final class SyncSession {
                 settings.dateFrom = settings.rangeStart(today, java.time.ZoneId.systemDefault()).toString();
                 settings.dateTo = today.toString(); settings.dateMode = "range";
             }
-            if (scheduled && (!settings.autoEnabled || !settings.automaticAllowed(java.time.LocalDateTime.now()))) return Outcome.SUCCESS;
+            if (scheduled && (!settings.autoEnabled || !settings.automaticAllowed(java.time.LocalDateTime.now())
+                    || !UpdateConditions.blockedReason(ctx, settings, false).isEmpty())) return Outcome.SUCCESS;
+            App.prepareData(ctx);
             // A reserved manual request has priority until its service acquires
             // the session lock; it must not silently lose a dispatch race.
             if (scheduled && ManualUpdateService.isRequested()) return Outcome.RETRY;
@@ -433,6 +435,7 @@ public final class SyncSession {
                 synchronized (lifecycle) {
                     UpdatePause.finish(); App.running = false; ownsLock = false; App.SYNC_LOCK.unlock();
                 }
+                Store.trimIdleMemory();
             }
         }
     }

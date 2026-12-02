@@ -40,13 +40,14 @@ public final class MainActivity extends Activity {
     private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "texts.js", "app.js", "brand-logo.png", "brand-wordmark.webp",
             "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf", "fonts/GveretLevin-Regular.ttf"));
     private final ExecutorService commands = Executors.newSingleThreadExecutor();
-    private WebView web; private volatile boolean destroyed;
+    private WebView web; private volatile boolean destroyed, uiVisible;
     private FrameLayout content;
     private LocalFolderPicker localPicker;
     private InlinePlayer inlinePlayer;
     private boolean duplicateRetryDialogOpen;
     private int pendingBrowse;
     @Override protected void onCreate(Bundle state) {
+        App.prepareData(this);
         AppSettings appearance = AppSettings.load(this);
         setTheme(themeResource(appearance.theme));
         super.onCreate(state);
@@ -125,7 +126,7 @@ public final class MainActivity extends Activity {
         int flags = decor.getSystemUiVisibility();
         decor.setSystemUiVisibility(light ? flags | lightBars : flags & ~lightBars);
     }
-    @Override protected void onResume() { super.onResume(); if (web != null) { web.resumeTimers(); web.onResume(); publish(); } }
+    @Override protected void onResume() { super.onResume(); uiVisible = true; if (web != null) { web.resumeTimers(); web.onResume(); publish(); } }
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         if (localPicker != null) localPicker.close();
@@ -137,8 +138,9 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onStop() {
+        uiVisible = false;
         if (web != null) web.pauseTimers();
-        commands.execute(() -> Store.get(this).releaseUiPages());
+        commands.execute(Store::trimIdleMemory);
         super.onStop();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -207,7 +209,7 @@ public final class MainActivity extends Activity {
             if (UpdatePause.isPaused()) sync.put("phase", "paused").put("message", AppText.sync_paused).put("paused", true);
             sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
                     .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
-            out.put("schedulerError", store.readState("schedulerError", ""));
+            out.put("schedulerError", Scheduler.error(this));
             Store.SongPage catalog = store.songPage(false, settings, catalogQuery, catalogFilter);
             Store.SongPage history = store.songPage(true, settings, libraryQuery);
             Store.SongPage search = store.searchPage(settings);
@@ -253,10 +255,11 @@ public final class MainActivity extends Activity {
         } catch (Exception invalidSelection) { return new org.json.JSONArray(); }
     }
     private void publish() {
-        if (destroyed) return;
+        if (destroyed || !uiVisible) return;
         commands.execute(() -> {
+            if (destroyed || !uiVisible) return;
             String json = buildSnapshot().toString();
-            runOnUiThread(() -> { if (!destroyed && web != null) web.evaluateJavascript("window.onNativeState && window.onNativeState(" + json + ")", null); });
+            runOnUiThread(() -> { if (!destroyed && uiVisible && web != null) web.evaluateJavascript("window.onNativeState && window.onNativeState(" + json + ")", null); });
         });
     }
     private void message(String message, boolean error) {
