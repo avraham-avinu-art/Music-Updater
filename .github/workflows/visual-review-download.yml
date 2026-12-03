@@ -1,0 +1,53 @@
+name: Downloadable visual comparison package
+on:
+  push:
+    branches: [audit/visual-review-download]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Recover original screenshot evidence and package the same comparison selection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for item in before:46999860386 after:47000457335 final:47000888195; do
+            stage="${item%%:*}"
+            run="${item#*:}"
+            gh run download "$run" --repo "${{ github.repository }}" -D "evidence/$stage" -p 'Visual-Audit-*'
+          done
+          mkdir -p output
+          python3 - <<'PY'
+          import pathlib,zipfile
+          groups={
+            "narrow":["280x568-dark-t100-d100-normal","393x852-light-t100-d100-normal"],
+            "middle":["760x600-dark-t100-d100-normal","844x390-dim-t100-d100-normal"],
+            "wide":["1440x900-light-t100-d100-normal","1920x1080-dark-t100-d100-normal"],
+            "stress":["320x568-dark-t120-d110-spacious","760x600-light-t90-d90-compact"],
+          }
+          path=pathlib.Path("output/Music-Updater-visual-review.zip")
+          with zipfile.ZipFile(path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
+            for group,cases in groups.items():
+              for stage in ["before","after","final"]:
+                root=pathlib.Path("evidence")/stage/("Visual-Audit-"+group)
+                z.write(root/"report.json",f"measurements/{stage}-{group}.json")
+                if stage=="after":continue
+                for case in cases:
+                  imgs=sorted((root/case).glob("*.jpg"))
+                  assert len(imgs)==(23 if stage=="before" else 26),(stage,group,case,len(imgs))
+                  for img in imgs:z.write(img,f"{stage}/{group}/{case}/{img.name}")
+            z.writestr("README.txt","Music Updater visual audit: before=1.0.26, final=corrected layout. 8 representative viewport configurations, 23 before and 26 after screen states each. Full measurements from all 62 configurations. Synthetic test data, no private user files.\n")
+          with zipfile.ZipFile(path) as z:
+            assert len(z.namelist())==405 and z.testzip() is None
+            print("Verified",len(z.namelist()),"entries; archive bytes",path.stat().st_size)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Music-Updater-visual-review
+          path: output/Music-Updater-visual-review.zip
+          if-no-files-found: error
+          retention-days: 30
