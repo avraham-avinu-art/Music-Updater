@@ -257,7 +257,8 @@ public final class MainActivity extends Activity {
             }
             if(all || "search".equals(screen)){
                 Store.SongPage page=store.searchPage(settings);
-                out.put("searchSongs",page.rows).put("searchInfo",page.info).put("searchSources",store.searchSourceStates());
+                out.put("searchSongs",page.rows).put("searchInfo",page.info).put("searchSources",store.searchSourceStates())
+                        .put("searchSizes",SearchSizeResolver.info(store.searchQuery()));
             }
             if(all || ("journal".equals(screen)&&"duplicates".equals(journal))){
                 DuplicateLog.Page page=store.duplicateLogPage(settings,logQuery);
@@ -438,7 +439,9 @@ public final class MainActivity extends Activity {
             case "indexFolder": enqueue("index", ""); break;
             case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
             case "cancelWaiting": Scheduler.cancelWaiting(this); publish(); break;
-            case "stopSearch": ManualUpdateService.cancelSearch(this); publish(); break;
+            case "stopSearch":
+                if (!ManualUpdateService.cancelSearch(this)) SearchSizeResolver.cancelCurrent();
+                publish(); break;
             case "stop":
                 if (!ManualUpdateService.isSearchRequested()) {
                     Scheduler.stop(this); message(AppText.main_activity_run_on_ui_thread, false);

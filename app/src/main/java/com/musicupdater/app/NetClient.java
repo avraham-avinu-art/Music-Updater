@@ -46,36 +46,47 @@ public final class NetClient {
         return openInternal(address, headers, cancelled, false, "GET", false);
     }
     private static HttpURLConnection openInternal(String address, Map<String,String> requestHeaders, BooleanSupplier cancelled, boolean tracked, String method, boolean metadataOnly) throws IOException {
+        return openInternal(address, requestHeaders, cancelled, tracked, method, metadataOnly, null, Long.MAX_VALUE);
+    }
+    private static HttpURLConnection openInternal(String address, Map<String,String> requestHeaders, BooleanSupplier cancelled, boolean tracked, String method, boolean metadataOnly, SizeProbeScope scope, long deadline) throws IOException {
         URL url = validatedUrl(address);
         Map<String, String> headers = new HashMap<>(requestHeaders == null ? Collections.emptyMap() : requestHeaders);
         for (int redirect = 0; redirect <= 8; redirect++) {
             if (tracked) UpdatePause.await(cancelled);
             checkCancelled(cancelled);
+            int timeout = metadataOnly ? 8_000 : 15_000;
+            if (scope != null) {
+                long remaining = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
+                if (remaining <= 0 || scope.closed || scope.limitedHosts.contains(url.getHost())) throw new InterruptedIOException("Metadata request unavailable");
+                timeout = (int)Math.min(5_000, remaining);
+            }
             final HttpURLConnection connection;
             try { connection = (HttpURLConnection) url.openConnection(); }
             catch (IOException failure) { throw networkFailure(failure); }
             if (tracked) currentConnection = connection;
+            if (scope != null) scope.track(connection);
             connection.setInstanceFollowRedirects(false);
             connection.setRequestMethod(method);
-            connection.setConnectTimeout(metadataOnly ? 8_000 : 15_000);
-            connection.setReadTimeout(metadataOnly ? 8_000 : 30_000);
+            connection.setConnectTimeout(timeout);
+            connection.setReadTimeout(scope != null ? timeout : metadataOnly ? 8_000 : 30_000);
             connection.setUseCaches(false);
             connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0");
             connection.setRequestProperty("Accept-Encoding", "identity");
             for (Map.Entry<String, String> entry : headers.entrySet()) {
                 if (entry.getKey().contains("\r") || entry.getKey().contains("\n")
                         || entry.getValue().contains("\r") || entry.getValue().contains("\n")) {
-                    connection.disconnect();
+                    connection.disconnect(); if (scope != null) scope.release(connection);
                     throw new DownloadFailurePolicy.TechnicalException("request", "Invalid request header");
                 }
                 connection.setRequestProperty(entry.getKey(), entry.getValue());
             }
             final int code;
             try { code = responseCode(connection); }
-            catch (IOException failure) { connection.disconnect(); throw failure; }
+            catch (IOException failure) { connection.disconnect(); if (scope != null) scope.release(connection); throw failure; }
+            if (scope != null && code == 429) scope.limitedHosts.add(url.getHost());
             if (code != 301 && code != 302 && code != 303 && code != 307 && code != 308) return connection;
             String location = connection.getHeaderField("Location");
-            connection.disconnect();
+            connection.disconnect(); if (scope != null) scope.release(connection);
             if (location == null || redirect == 8) throw new DownloadFailurePolicy.TechnicalException("redirect", "Too many or invalid redirects");
             final URL next;
             try { next = validatedUrl(new URL(url, location).toString()); }
@@ -115,6 +126,49 @@ public final class NetClient {
             return audioLength(response, responseCode(response));
         } finally {
             if (response != null) { response.disconnect(); if (currentConnection == response) currentConnection = null; }
+        }
+    }
+    /** Metadata requests have independent cancellation ownership. They never touch
+     * the active catalog/download connection or the shared update pause state. */
+    static final class SizeProbeScope {
+        private final java.util.Set<HttpURLConnection> connections = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        private final java.util.Set<String> limitedHosts = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        private volatile boolean closed;
+        void track(HttpURLConnection connection) throws IOException {
+            connections.add(connection);
+            if (closed) { connections.remove(connection); connection.disconnect(); throw new InterruptedIOException("Size checks cancelled"); }
+        }
+        void release(HttpURLConnection connection) { connections.remove(connection); }
+        void close() {
+            closed = true;
+            for (HttpURLConnection connection : connections) connection.disconnect();
+            connections.clear();
+        }
+    }
+    static long probeSearchSize(String address, BooleanSupplier cancelled, SizeProbeScope scope) throws IOException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(7);
+        BooleanSupplier stopped = () -> scope.closed || cancelled.getAsBoolean();
+        HttpURLConnection response = null;
+        boolean rangeFallback = false;
+        try {
+            response = openInternal(address, Collections.emptyMap(), stopped, false, "HEAD", true, scope, deadline);
+            int code = responseCode(response);
+            long length = audioLength(response, code);
+            if (length > 0) return length;
+            // Do not double the cost of timeouts, rate limits, missing files or non-audio responses.
+            rangeFallback = code == 405 || code == 501 || (code >= 200 && code < 300
+                    && (response.getContentType() == null || response.getContentType().isEmpty() || possibleAudio(response.getContentType())));
+        } finally {
+            if (response != null) { response.disconnect(); scope.release(response); }
+        }
+        checkCancelled(stopped);
+        if (!rangeFallback || System.nanoTime() >= deadline) return 0;
+        response = null;
+        try {
+            response = openInternal(address, Collections.singletonMap("Range", "bytes=0-0"), stopped, false, "GET", true, scope, deadline);
+            return audioLength(response, responseCode(response));
+        } finally {
+            if (response != null) { response.disconnect(); scope.release(response); }
         }
     }
     private static boolean possibleAudio(String type) {

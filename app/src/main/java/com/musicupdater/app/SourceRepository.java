@@ -81,6 +81,7 @@ public final class SourceRepository {
 
     private static final class Batch {
         final LinkedHashMap<String, Song> songs = new LinkedHashMap<>();
+        java.util.function.Consumer<Song> onDiscovered;
         boolean partial;
         String note = "";
         String statusOverride = "";
@@ -102,7 +103,12 @@ public final class SourceRepository {
             scanned++;
             if (!matches(song)) return false;
             if (songs.size() >= MAX_SOURCE_ITEMS) { partial = true; return false; }
-            return songs.putIfAbsent(song.id, song) == null;
+            return insert(song);
+        }
+        boolean insert(Song song) {
+            if (songs.putIfAbsent(song.id, song) != null) return false;
+            if (onDiscovered != null) onDiscovered.accept(song);
+            return true;
         }
         void warn(String message) { partial = true; note = message; }
     }
@@ -147,7 +153,7 @@ public final class SourceRepository {
 
     /** A user search never imports results into the automatic catalog or changes the saved date range. */
     interface SearchProgress {
-        void update(List<Song> added, JSONArray statuses, String activeLabel) throws Exception;
+        void update(List<Song> added, JSONArray statuses, String activeLabel);
     }
     public Result search(String requestKey) throws Exception {
         return search(requestKey, null);
@@ -178,31 +184,31 @@ public final class SourceRepository {
     private Result load(SearchProgress progress) throws Exception {
         Result result = new Result();
         for (String id : settings.sourceOrder) {
-            int start = result.songs.size();
             if (progress != null && settings.sourceEnabled(id)) {
                 String label = "nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
                         : "bot".equals(id) ? AppText.source_bot : "shmil".equals(id) ? AppText.source_shmil : AppText.source_drive;
                 progress.update(java.util.Collections.emptyList(), result.statuses, label);
             }
             switch (id) {
-                case "nigun": loadOne(result, id, AppText.source_nigun, settings.sourceNigun, this::loadNigun); break;
-                case "news": loadOne(result, id, AppText.source_news, settings.sourceNews, this::loadNews); break;
-                case "bot": loadOne(result, id, AppText.source_bot, settings.sourceBot, this::loadBot); break;
-                case "shmil": loadOne(result, id, AppText.source_shmil, settings.sourceShmil, this::loadShmil); break;
-                case "drive": loadOne(result, id, AppText.source_repository_load, settings.driveEnabled, this::loadDrive); break;
+                case "nigun": loadOne(result, id, AppText.source_nigun, settings.sourceNigun, this::loadNigun, progress); break;
+                case "news": loadOne(result, id, AppText.source_news, settings.sourceNews, this::loadNews, progress); break;
+                case "bot": loadOne(result, id, AppText.source_bot, settings.sourceBot, this::loadBot, progress); break;
+                case "shmil": loadOne(result, id, AppText.source_shmil, settings.sourceShmil, this::loadShmil, progress); break;
+                case "drive": loadOne(result, id, AppText.source_repository_load, settings.driveEnabled, this::loadDrive, progress); break;
                 default: throw new UserMessage.Input(AppText.source_repository_load_2);
             }
             if (progress != null) {
                 NetClient.checkCancelled(cancelled);
-                progress.update(new ArrayList<>(result.songs.subList(start, result.songs.size())), result.statuses, "");
+                progress.update(java.util.Collections.emptyList(), result.statuses, "");
             }
         }
         return result;
     }
 
-    private void loadOne(Result result, String id, String label, boolean enabled, Loader loader) throws Exception {
+    private void loadOne(Result result, String id, String label, boolean enabled, Loader loader, SearchProgress progress) throws Exception {
         NetClient.checkCancelled(cancelled);
         Batch batch = newBatch();
+        if (progress != null) batch.onDiscovered = song -> progress.update(java.util.Collections.singletonList(song), null, label);
         String status = enabled ? "ok" : "disabled";
         String message = enabled ? AppText.sources_available : AppText.sources_disabled;
         long lastSuccess = lastSuccess(id);
@@ -647,7 +653,7 @@ public final class SourceRepository {
             }
             own.songs.putIfAbsent(song.id, song);
             // The first configured root supplies context for a file also listed in another root.
-            all.songs.putIfAbsent(song.id, song);
+            all.insert(song);
         }
     }
 

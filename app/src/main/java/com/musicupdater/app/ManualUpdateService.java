@@ -118,6 +118,7 @@ public final class ManualUpdateService extends Service {
                 // The watchdog bounds this state if the OS never delivers start.
                 if ("search".equals(request.mode)) {
                     App.prepareData(app);
+                    SearchSizeResolver.cancelCurrent();
                     Store.get(app).beginSearch(request.songId);
                 } else SyncSession.writeState(app, "starting", AppText.sync_start, 0, true, 0, 0);
             }
@@ -157,7 +158,10 @@ public final class ManualUpdateService extends Service {
             request.cancelled = true;
             requested = null;
             cancelWatchdog(request);
-            if ("search".equals(request.mode)) Store.get(context).finishSearch(request.songId, "cancelled", AppText.search_cancelled);
+            if ("search".equals(request.mode)) {
+                SearchSizeResolver.cancelCurrent();
+                Store.get(context).finishSearch(request.songId, "cancelled", AppText.search_cancelled);
+            }
         }
         abort(request);
         ManualUpdateService service = request.service;

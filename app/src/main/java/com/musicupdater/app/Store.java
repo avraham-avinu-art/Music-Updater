@@ -787,7 +787,7 @@ public final class Store extends SQLiteOpenHelper {
         String key = song.url + "\n" + song.revision;
         long[] probe = recentProbes.get(key);
         if (probe == null) return null;
-        if (now >= probe[0] && now - probe[0] < PROBE_TTL_MS) return probe[1];
+        if (now >= probe[0] && now - probe[0] < (probe[1] > 0 ? PROBE_TTL_MS : 5L * 60 * 1000)) return probe[1];
         recentProbes.remove(key);
         return null;
     }
@@ -1305,6 +1305,8 @@ public final class Store extends SQLiteOpenHelper {
                 member.put("query", validated); member.put("position", position++);
                 db.insertWithOnConflict("search_results", null, member, SQLiteDatabase.CONFLICT_IGNORE);
             }
+            // Row arrivals do not rewrite source progress or invalidate the ordinary catalog.
+            if (statuses != null || finalResult) {
             JSONArray sourceStates = statuses == null ? new JSONArray() : statuses;
             state("searchSources", sourceStates.toString());
             boolean usable = false, partial = false, enabled = false;
@@ -1321,9 +1323,29 @@ public final class Store extends SQLiteOpenHelper {
                     : partial ? AppText.store_state_3
                     : position == 0 ? AppText.store_state_4 : AppText.store_state_5;
             state("search", searchState(validated, status, message).toString());
+            }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
-        songsChanged();
+        if (finalResult) songsChanged(); else { searchPageCache = null; UI_REVISION.incrementAndGet(); }
+    }
+
+    // Read the exact search membership, not the possibly different automatic catalog record.
+    synchronized Song searchSizeCandidate(String query, String id) {
+        if (!query.equals(searchQuery())) return null;
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT json FROM search_results WHERE query=? AND id=?", new String[]{query,id})) {
+            return c.moveToFirst() ? Song.fromJson(new JSONObject(c.getString(0))) : null;
+        } catch (org.json.JSONException invalid) { return null; }
+    }
+
+    synchronized void applySearchSize(String query, Song probed, long length, java.util.function.BooleanSupplier current) {
+        if (length <= 0 || !current.getAsBoolean()) return;
+        Song member = searchSizeCandidate(query, probed.id);
+        if (member == null || member.size > 0 || !member.url.equals(probed.url) || !member.revision.equals(probed.revision)) return;
+        member.size = length;
+        ContentValues value = new ContentValues(); value.put("json", member.toJson().toString());
+        if (getWritableDatabase().update("search_results", value, "query=? AND id=?", new String[]{query,member.id}) > 0) {
+            searchPageCache = null; UI_REVISION.incrementAndGet();
+        }
     }
 
     public synchronized SongPage searchPage(AppSettings settings) {
