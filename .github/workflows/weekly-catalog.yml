@@ -1,0 +1,56 @@
+name: Weekly public catalog candidate
+on:
+  push:
+    branches: [feature/weekly-catalog-distribution]
+  schedule:
+    - cron: '30 2 * * 3'
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Refresh live public source metadata (false = offline build from retained input)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: weekly-catalog-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Offline package validation fixtures
+        run: python3 scripts/package-weekly-catalog.py --self-test
+      - name: Restore last verified snapshot
+        run: gzip -dc catalog-seed/verified-live.json.gz > catalog-seed/verified-live.json
+      - name: Refresh public sources on schedule or explicit request
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh)
+        run: ./gradlew --no-daemon :app:refreshWeeklyCatalog
+      - name: Continue bounded public file metadata inventory
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh)
+        run: python3 scripts/enrich-catalog-file-info.py --per-source 64 --seconds 180
+      - name: Verify refresh logic and build indexed SQLite database
+        run: |
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:generateHistoricalCatalog
+      - name: Package and verify transport
+        run: |
+          python3 scripts/package-weekly-catalog.py --db app/build/generated/catalog/assets/catalog-ready-20261203.db --snapshot catalog-seed/verified-live.json --output weekly
+          gzip -n -c -9 catalog-seed/verified-live.json > weekly/verified-live.json.gz
+          cp catalog-seed/file-details-20261203.json.gz weekly/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weekly-catalog-candidate
+          path: weekly/
+          if-no-files-found: error
+          retention-days: 90
