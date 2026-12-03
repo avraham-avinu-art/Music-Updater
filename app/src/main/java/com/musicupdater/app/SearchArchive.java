@@ -158,7 +158,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         }
                         // Legacy archives may have file information only inside
                         // their item JSON. Keep it only for the identical file.
-                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE n.item<>o.item AND (instr(o.item,'\"size\":0')=0 OR instr(o.item,'\"durationMs\":0')=0 OR instr(o.item,'\"sizeEstimate\":0')=0)",null)){
+                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE n.item<>o.item AND ((instr(o.item,'\"size\":')>0 AND instr(o.item,'\"size\":0')=0) OR (instr(o.item,'\"durationMs\":')>0 AND instr(o.item,'\"durationMs\":0')=0) OR (instr(o.item,'\"sizeEstimate\":')>0 AND instr(o.item,'\"sizeEstimate\":0')=0))",null)){
                             while(rows.moveToNext()){
                                 Song n=Song.fromJson(new JSONObject(rows.getString(0))),o=Song.fromJson(new JSONObject(rows.getString(1)));
                                 if(!n.url.equals(o.url)||!n.revision.equals(o.revision))continue;
@@ -301,7 +301,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         ContentValues row=new ContentValues();
         row.put("source",source); row.put("id",song.id); row.put("start",song.date);
         row.put("end",Math.max(song.date,song.dateEnd));
-        JSONObject item=song.toJson();item.remove("catalogAnalysis");
+        JSONObject item=CatalogAnalysis.archiveItem(song);
         row.put("item",item.toString()); row.put("words",words(song));
         db.insertWithOnConflict("items",null,row,SQLiteDatabase.CONFLICT_REPLACE);
     }

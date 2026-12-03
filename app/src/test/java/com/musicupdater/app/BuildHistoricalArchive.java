@@ -132,7 +132,7 @@ public final class BuildHistoricalArchive {
         // An existing dated source identity is not replaced by an undated alias.
         try(PreparedStatement s=db.prepareStatement("INSERT INTO items VALUES(?,?,?,?,?,?) ON CONFLICT(source,id) DO UPDATE SET start=excluded.start,end=excluded.end,item=excluded.item,words=excluded.words WHERE items.start=0 AND excluded.start>0")) {
             s.setString(1,song.source);s.setString(2,song.id);s.setLong(3,song.date);
-            s.setLong(4,Math.max(song.date,song.dateEnd));s.setString(5,song.toJson().toString());
+            s.setLong(4,Math.max(song.date,song.dateEnd));s.setString(5,CatalogAnalysis.archiveItem(song).toString());
             s.setString(6,SongSearch.normalize(song.title+" "+song.artist));s.executeUpdate();
         }
     }

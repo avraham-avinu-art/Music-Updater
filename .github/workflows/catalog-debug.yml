@@ -92,7 +92,11 @@ jobs:
         timeout-minutes: 10
         run: |
           if test ! -f catalog-seed/file-details-20261203.json.gz || test "$ENRICH" = "true" || test "$GITHUB_EVENT_NAME" = "push"; then
-            python3 scripts/enrich-catalog-file-info.py --per-source "${FILE_LIMIT:-320}" --seconds 480
+            # Keep routine APK verification bounded; longer daily/explicit
+            # inventory runs are independent of UI regression builds.
+            budget=120
+            if test "$ENRICH" = "true"; then budget=480; fi
+            python3 scripts/enrich-catalog-file-info.py --per-source "${FILE_LIMIT:-320}" --seconds "$budget"
           fi
       - uses: actions/upload-artifact@v4
         with:

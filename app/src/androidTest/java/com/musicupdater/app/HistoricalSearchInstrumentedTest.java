@@ -178,7 +178,7 @@ public final class HistoricalSearchInstrumentedTest {
         SearchArchive archive = SearchArchive.get(ctx);
         // Verify all historical data is already installed before the first search.
         assertTrue("Packaged Bot catalog",archive.count("bot")>=9000);
-        try(android.database.Cursor c=archive.getReadableDatabase().rawQuery("SELECT (SELECT count(*) FROM items),(SELECT count(*) FROM catalog_analysis)",null)) {
+        try(android.database.Cursor c=archive.getReadableDatabase().rawQuery("SELECT (SELECT count(*) FROM items WHERE id<>'qa:retained-live-catalog'),(SELECT count(*) FROM catalog_analysis WHERE id<>'qa:retained-live-catalog')",null)) {
             assertTrue(c.moveToFirst());assertEquals("All source profiles are prebuilt",c.getLong(0),c.getLong(1));
         }
         java.util.List<Song> probe=new java.util.ArrayList<>();

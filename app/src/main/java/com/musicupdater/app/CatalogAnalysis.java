@@ -18,6 +18,22 @@ final class CatalogAnalysis {
     static final String CHECKSUM_INDEX="CREATE INDEX IF NOT EXISTS catalog_observed_md5 ON catalog_file_info(observed_md5) WHERE observed_md5<>''";
     private static final Pattern ESTIMATE=Pattern.compile("(?iu)^\\s*(?:גודל\\s+הקובץ\\s*:\\s*)?([0-9]+(?:[.,][0-9]+)?)\\s*(B|KB|MB|GB|KiB|MiB|GiB|ק\\s*[\"״']?\\s*ב|מ\\s*[\"״']?\\s*ב|ג\\s*[\"״']?\\s*ב)\\s*$");
     private CatalogAnalysis(){}
+    /** The archive is a compact transport/storage representation. The
+     * complete Song JSON contract remains unchanged for the app and history. */
+    static JSONObject archiveItem(Song song) {
+        JSONObject item=song.toJson();
+        java.util.ArrayList<String> remove=new java.util.ArrayList<>();
+        java.util.Iterator<String> keys=item.keys();
+        while(keys.hasNext()){
+            String key=keys.next();Object value=item.opt(key);
+            if("catalogAnalysis".equals(key)||"".equals(value)||Boolean.FALSE.equals(value)
+                    ||value instanceof Number&&((Number)value).longValue()==0
+                    ||"mime".equals(key)&&"audio/mpeg".equals(value)
+                    ||"dateKind".equals(key)&&"unknown".equals(value))remove.add(key);
+        }
+        for(String key:remove)item.remove(key);
+        return item;
+    }
     static boolean publicSource(String s) {
         return "bot".equals(s)||"news".equals(s)||"nigun".equals(s)||"shmil".equals(s);
     }

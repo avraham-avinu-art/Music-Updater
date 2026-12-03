@@ -172,7 +172,8 @@ class Client:
                     # Never read it when requesting a header range.
                     if not range_length(response.headers,status):return status,response.headers,None
                     data=response.read(RANGE_BYTES+1)
-                    if len(data)>RANGE_BYTES:raise ValueError("range-too-large")
+                    expected=int(re.fullmatch(r"bytes 0-(\d+)/(\d+)",response.headers.get("Content-Range","").strip(),re.I).group(1))+1
+                    if len(data)!=expected or len(data)>RANGE_BYTES:raise ValueError("range-length-mismatch")
                     return status,response.headers,data
                 if status!=200:return status,response.headers,None
                 # GET is used solely for Archive.org's JSON metadata endpoint.
