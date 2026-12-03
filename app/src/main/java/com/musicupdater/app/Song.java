@@ -14,6 +14,8 @@ public final class Song {
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
     public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
+    public long sizeEstimate, sizeCheckedAt;
+    JSONObject catalogAnalysis;
     /** True only for a new stable identity observed after its month's initial baseline. */
     public boolean observedNew;
 
@@ -46,9 +48,11 @@ public final class Song {
                     .put("cover", cover).put("dateKind", dateKind).put("date", date).put("dateEnd", dateEnd)
                     .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
                     .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("sizeLowerBound", sizeLowerBound).put("durationMs", durationMs)
+                    .put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt)
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
+            if(catalogAnalysis!=null)value.put("catalogAnalysis",catalogAnalysis);
         } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
         return value;
     }
@@ -72,6 +76,9 @@ public final class Song {
         song.size = Math.max(0, value.optLong("size", 0));
         song.sizeLowerBound = Math.max(0, value.optLong("sizeLowerBound", 0));
         song.durationMs = Math.max(0, value.optLong("durationMs", 0));
+        song.sizeEstimate = Math.max(0,value.optLong("sizeEstimate",0));
+        song.sizeCheckedAt = Math.max(0,value.optLong("sizeCheckedAt",0));
+        song.catalogAnalysis=value.optJSONObject("catalogAnalysis");
         song.driveSourceId = text(value, "driveSourceId"); song.driveSourceName = text(value, "driveSourceName");
         song.parentFolderId = text(value, "parentFolderId"); song.parentFolderName = text(value, "parentFolderName");
         song.parentFolderDepth = Math.max(0, Math.min(100, value.optInt("parentFolderDepth")));

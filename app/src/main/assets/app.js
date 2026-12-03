@@ -663,7 +663,7 @@
       (song.source === "local" ? "" : htmlText("song_provider_prefix")) +
       "<bdi>" + escape(provider) + "</bdi></span>" +
       statusMarkup(song) +
-      (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : (scope === "search" ? uiText("search_size_unknown") : uiText("search_song_row_4"))) + "</bdi></span>" : "") +
+      (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : Number(song.sizeEstimate)>0 ? uiText("search_estimated_size",formatMb(Number(song.sizeEstimate))) : (scope === "search" ? uiText("search_size_unknown") : uiText("search_song_row_4"))) + "</bdi></span>" : "") +
       (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
         escape(uiText("song_filter_status", song.updateBlockedByWord)) + '</span>' : "") +
       '</div></div>' + (selecting && !saved && !blocked ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+("\" aria-label=\"" + htmlText("search_preview_accessibility") + "\">")+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +
@@ -1070,6 +1070,28 @@
     if (!command("searchSongs", payload)) finishSearchRequest();
     schedulePoll();
   }
+  // Group only precomputed conservative naming matches in the visible page.
+  // Every source stays independently visible/selectable; never suppress a
+  // recording on the strength of a title/artist match alone.
+  function groupedSearchRows(rows) {
+    const groups = new Map(), emitted = new Set();
+    rows.forEach((song,index) => {
+      const key=String(song.catalogGroup||"");
+      if(key) {
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push({song,index});
+      }
+    });
+    return rows.map((song,index) => {
+      const key=String(song.catalogGroup||""), matches=groups.get(key)||[];
+      if(matches.length<2 || new Set(matches.map(item=>item.song.source)).size<2)return songRow(song,index,"search");
+      if(emitted.has(key))return "";
+      emitted.add(key);
+      return '<div class="search-match-group"><p class="field-help search-match-label">'+
+        escape(uiText("search_catalog_match"))+'</p>'+
+        matches.map(item=>songRow(item.song,item.index,"search")).join("")+'</div>';
+    }).join("");
+  }
   function renderMusicSearch(force) {
     const info = state.searchInfo || {}, sameQuery = searchRequestMatches(info);
     const status = sameQuery ? info.status || "idle" : "idle";
@@ -1118,7 +1140,7 @@
     lastMusicSearchSignature = signature;
     const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.searchSelect;
     $("music-search-list").innerHTML = visible.length
-      ? visible.map((song, index) => songRow(song, index, "search")).join("")
+      ? groupedSearchRows(visible)
       : empty(searching ? uiText("search_music_search_10") : !musicSearchRequest ? uiText("search_music_search_11") : status === "error" ? uiText("search_music_search_12") : status === "cancelled" ? uiText("search_music_search_13") : uiText("search_music_search_14"),
         searching ? uiText("search_music_search_15")
         : !musicSearchRequest ? uiText("search_music_search_16")

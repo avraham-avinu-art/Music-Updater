@@ -54,8 +54,7 @@ final class UpdateQueue {
             Group group = exact.get("drive:" + item.driveId);
             if (group == null) group = exact.get("md5:" + item.md5.toLowerCase(Locale.ROOT));
             if (group == null) {
-                MusicIdentity.Profile profile = MusicIdentity.profile(item.title,
-                        MusicIdentity.websiteCredit(item.artist) ? "" : item.artist, item.album, item.identityFilename());
+                MusicIdentity.Profile profile = CatalogAnalysis.profile(item);
                 Set<String> keys = MusicIdentity.candidateArtistKeys(profile);
                 Set<Group> possible = new LinkedHashSet<>();
                 if (!"content".equals(settings.duplicateMode)) {

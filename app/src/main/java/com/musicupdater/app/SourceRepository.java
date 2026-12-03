@@ -105,7 +105,7 @@ public final class SourceRepository {
         }
         boolean matches(Song song) {
             return (earliest < 0 || CoreRules.inDateRange(song, earliest, latest, false))
-                    && (query == null || query.matches(song.title, song.artist));
+                    && (query == null || query.matches(song));
         }
         boolean add(Song song) {
             scanned++;
@@ -1134,6 +1134,15 @@ public final class SourceRepository {
                 "[itemprop=byArtist], .song-artist, .track-artist, .song-singer");
         if (song.album.isEmpty()) song.album = Song.albumLabel(detail(container, track, audio, "album", "[itemprop=inAlbum], .track-album"));
         if (song.durationMs <= 0) song.durationMs = trackDuration(detail(container, track, audio, "duration", "[itemprop=duration], .track-duration"));
+        // Only explicitly byte-valued fields can supply an exact file length.
+        for(Element element:new Element[]{track,audio,container}) {
+            if(element==null)continue;
+            for(String attr:new String[]{"data-size-bytes","data-file-size-bytes"}) {
+                String size=element.attr(attr).trim();
+                if(song.size==0&&size.matches("[0-9]{1,15}"))try{song.size=Long.parseLong(size);}catch(NumberFormatException ignored){}
+            }
+        }
+        if(song.sizeEstimate==0)song.sizeEstimate=CatalogAnalysis.estimate(detail(container,track,audio,"file-size","[itemprop=contentSize], .file-size"));
     }
 
     private static String detail(Element container, Element track, Element audio, String name, String selector) {

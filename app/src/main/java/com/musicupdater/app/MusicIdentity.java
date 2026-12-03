@@ -309,6 +309,36 @@ public final class MusicIdentity {
         return false;
     }
 
+    /** Conservative exact primary group; versions and ambiguous names stay separate. */
+    static String preparedPrimaryKey(Profile p) {
+        if(p==null||p.inputLimited||!p.versions.isEmpty()||p.candidates.isEmpty())return "";
+        Candidate c=p.candidates.get(0);
+        if(!c.anchoredArtist||!c.title.meaningful(false)||!c.artist.meaningful(true))return "";
+        return c.artist.compact+"\u0000"+c.title.compact;
+    }
+
+    static org.json.JSONObject encodePrepared(Profile p) throws org.json.JSONException {
+        org.json.JSONArray candidates=new org.json.JSONArray();
+        for(Candidate c:p.candidates)candidates.put(new org.json.JSONArray().put(c.title.display).put(c.artist.display).put(c.anchoredArtist));
+        return new org.json.JSONObject().put("candidates",candidates)
+                .put("versions",new org.json.JSONArray(p.versions)).put("limited",p.inputLimited);
+    }
+
+    static Profile decodePrepared(org.json.JSONObject stored) throws org.json.JSONException {
+        org.json.JSONArray rows=stored.getJSONArray("candidates"), labels=stored.getJSONArray("versions");
+        if(rows.length()>MAX_CANDIDATES||labels.length()>VARIANTS.length)throw new IllegalArgumentException("Invalid prepared identity");
+        List<Candidate> candidates=new ArrayList<>();
+        for(int i=0;i<rows.length();i++) {
+            org.json.JSONArray c=rows.getJSONArray(i);
+            String title=c.getString(0),artist=c.getString(1);
+            if(tooLong(title)||tooLong(artist))throw new IllegalArgumentException("Invalid prepared identity");
+            candidates.add(new Candidate(title,artist,c.getBoolean(2)));
+        }
+        Set<String> versions=new LinkedHashSet<>();
+        for(int i=0;i<labels.length();i++)versions.add(labels.getString(i));
+        return new Profile(candidates,versions,stored.getBoolean("limited"));
+    }
+
     public static Match compare(Profile left, Profile right) {
         if (left == null || right == null) return result(Decision.DIFFERENT, 0, "missing_identity");
         Match best = result(Decision.DIFFERENT, 0, "title_or_artist_conflict");

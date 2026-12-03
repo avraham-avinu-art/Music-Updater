@@ -127,7 +127,10 @@ final class SearchSizeResolver {
                 members=new ArrayList<>(job.members);
             }
             if (current() && length>0)
-                for (Song song:members) store.applySearchSize(query,song,length,this::current);
+                for (Song song:members) {
+                    SearchArchive.rememberSize(context,song,length);
+                    store.applySearchSize(query,song,length,this::current);
+                }
             checked.incrementAndGet(); Store.uiChanged();
         }
     }

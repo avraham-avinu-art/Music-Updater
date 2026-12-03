@@ -1344,7 +1344,7 @@ public final class Store extends SQLiteOpenHelper {
         if (length <= 0 || !current.getAsBoolean()) return;
         Song member = searchSizeCandidate(query, probed.id);
         if (member == null || member.size > 0 || !member.url.equals(probed.url) || !member.revision.equals(probed.revision)) return;
-        member.size = length;
+        member.size = length; member.sizeCheckedAt=System.currentTimeMillis();
         ContentValues value = new ContentValues(); value.put("json", member.toJson().toString());
         if (getWritableDatabase().update("search_results", value, "query=? AND id=?", new String[]{query,member.id}) > 0) {
             searchPageCache = null; UI_REVISION.incrementAndGet();
@@ -1383,6 +1383,10 @@ public final class Store extends SQLiteOpenHelper {
                             song.optString("url", ""), song.optString("driveSourceId", ""), settings);
                     String reason = blockedReason(c.getString(2), newStatus(status) ? status : "new", true, song.optString("url", ""), settings);
                     if (reason.isEmpty() && !canSelect) reason = AppText.store_reason;
+                    JSONObject analysis=song.optJSONObject("catalogAnalysis");
+                    if(analysis!=null)song.put("catalogGroup",analysis.optString("group"))
+                            .put("catalogTitle",analysis.optString("title")).put("catalogArtist",analysis.optString("artist"));
+                    song.remove("catalogAnalysis");
                     song.remove("url"); song.remove("resourceKey");
                     song.put("status", status).put("localUri", c.getString(4)).put("error", c.getString(5))
                             .put("downloadedAt", c.getLong(6)).put("duplicateReason", c.getString(7))
@@ -1678,6 +1682,7 @@ public final class Store extends SQLiteOpenHelper {
                     boolean canSelect = c.getString(0).equals(j.optString("id")) && c.getString(6).equals(j.optString("source"))
                             && selectionEligible(c.getString(6), status, c.getInt(7) != 0, j.optString("url", ""),
                                     j.optString("driveSourceId", ""), settings);
+                    j.remove("catalogAnalysis");
                     j.remove("url"); j.remove("resourceKey");
                     j.put("status", status).put("localUri", c.getString(3)).put("error", c.getString(4))
                             .put("downloadedAt", c.getLong(5)).put("downloadBlockedReason", reason).put("duplicateReason", c.getString(8))

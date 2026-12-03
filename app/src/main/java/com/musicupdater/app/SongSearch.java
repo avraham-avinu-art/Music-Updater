@@ -68,8 +68,9 @@ public final class SongSearch {
     static final class Query {
         private final String[] tokens;
         Query(String query) { tokens = normalize(validateQuery(query)).split(" +"); }
-        boolean matches(String title, String artist) {
-            String text = normalize(title + " " + artist);
+        boolean matches(String title, String artist) { return matchesWords(normalize(title+" "+artist)); }
+        boolean matches(Song song) { return matchesWords(CatalogAnalysis.words(song)); }
+        private boolean matchesWords(String text) {
             for (String token : tokens) if (!text.contains(token)) return false;
             return true;
         }

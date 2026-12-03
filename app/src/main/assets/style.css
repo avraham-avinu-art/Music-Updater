@@ -4862,3 +4862,5 @@ html[data-theme] .search-row .song-action {width:44px;min-width:44px;height:44px
  .duplicate-review-heading {margin-bottom:.625rem;}
  .duplicate-review-reason {margin-bottom:.625rem;padding:.625rem;}
 }
+
+.search-match-group{border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 17%,transparent);border-radius:12px;padding:5px 6px;margin:3px 0}.search-match-label{margin:4px 7px;font-size:.8em;opacity:.8}

@@ -370,6 +370,8 @@
     <string name="sync_index_duplicates">מעדכן את אינדקס הקבצים שבתיקיית השמירה</string>
     <string name="sync_search_active">מחפש שירים במקורות שבחרת</string>
     <string name="search_scanning_source">מחפש במקור: {0}</string>
+    <string name="search_catalog_match">התאמת שם ואמן — מקורות חלופיים לבדיקה</string>
+    <string name="search_estimated_size">כ־{0} (משוער)</string>
     <string name="search_cancelled">החיפוש נעצר. התוצאות שכבר נמצאו נשמרו.</string>
     <string name="search_local_archive">התוצאות התקבלו מהארכיון השמור במכשיר</string>
     <string name="search_local_archive_only">התוצאות מהארכיון המקומי בלבד. {0}</string>

@@ -24,6 +24,21 @@ public final class HistoricalSearchInstrumentedTest {
         SearchArchive archive = SearchArchive.get(ctx);
         // Verify all historical data is already installed before the first search.
         assertTrue("Packaged Bot catalog",archive.count("bot")>=9000);
+        try(android.database.Cursor c=archive.getReadableDatabase().rawQuery("SELECT (SELECT count(*) FROM items),(SELECT count(*) FROM catalog_analysis)",null)) {
+            assertTrue(c.moveToFirst());assertEquals("All source profiles are prebuilt",c.getLong(0),c.getLong(1));
+        }
+        java.util.List<Song> probe=new java.util.ArrayList<>();
+        archive.read("news",0,Long.MAX_VALUE,"ניגון",()->false,probe::add,()->probe.size()>=1);
+        assertFalse(probe.isEmpty());
+        Song observed=probe.get(0);
+        assertNotNull("Profile available without runtime parsing",CatalogAnalysis.cached(observed));
+        long originalSize=observed.size;
+        long testSize=originalSize>0?originalSize:1234567L;
+        archive.recordSize(observed,testSize);
+        probe.clear();
+        archive.read("news",0,Long.MAX_VALUE,"ניגון",()->false,probe::add,()->probe.size()>=1);
+        assertEquals("Same identity retains an exact observed size",testSize,probe.get(0).size);
+        assertTrue(probe.get(0).sizeCheckedAt>0);
         assertTrue("Packaged News catalog",archive.count("news")>=5131);
         assertTrue("News snapshot name coverage",archive.coversName("news","snapshot-qa",false));
         java.time.ZoneId israel=java.time.ZoneId.of("Asia/Jerusalem");

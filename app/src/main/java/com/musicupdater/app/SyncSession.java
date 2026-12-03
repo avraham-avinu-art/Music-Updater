@@ -576,7 +576,7 @@ public final class SyncSession {
                 Long cachedLength = store.cachedProbe(song, now);
                 if (cachedLength != null) {
                     song.size = cachedLength;
-                    if (song.size > 0) store.recordProbedSize(song);
+                    if (song.size > 0) {store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,song.size);}
                     continue;
                 }
                 if (store.remainingGeneralBytes(settings) <= 0) break;
@@ -588,7 +588,7 @@ public final class SyncSession {
                 store.cacheProbe(song, now);
             }
             check(); checked++;
-            if (song.size > 0) store.recordProbedSize(song);
+            if (song.size > 0) {store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,song.size);}
         }
     }
     // Cheap local metadata/history preflight. Acoustic matching still follows download.
@@ -661,6 +661,7 @@ public final class SyncSession {
             AudioContent.validate(file);
             AudioHasher.Hashes hashes = AudioHasher.hash(file, this::cancelled);
             song.mime = hashes.mime; song.size = hashes.size;
+            SearchArchive.rememberSize(ctx,song,song.size);
             if (!song.md5.isEmpty() && !song.md5.equalsIgnoreCase(hashes.md5))
                 throw new UserMessage.Technical("checksum", AppText.sync_session_check_6);
             String duplicate = approved[0] ? "" : store.duplicateUri(hashes);

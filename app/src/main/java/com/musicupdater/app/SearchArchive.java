@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * This database never owns or deletes download history, selections, or the active queue.
  */
 final class SearchArchive extends SQLiteOpenHelper {
-    private static final String SEED = "20261203-ready-v5";
+    private static final String SEED = "20261203-ready-v6";
     private static final String ASSET = "catalog-ready-20261203.db";
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;
@@ -45,7 +45,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     private SearchArchive(Context context) {
-        super(context, "search-archive.db", null, 2);
+        super(context, "search-archive.db", null, 3);
         this.context = context;
         // ATTACH is used only for an upgrade from an earlier snapshot.
     }
@@ -77,13 +77,17 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     private static void createMeta(SQLiteDatabase db) {
+        db.execSQL(CatalogAnalysis.CREATE);
+        db.execSQL(CatalogAnalysis.INDEX);
+        db.execSQL(CatalogAnalysis.FILES);
         db.execSQL("CREATE TABLE IF NOT EXISTS seed_imports(source TEXT PRIMARY KEY,version TEXT NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS full_catalog(source TEXT PRIMARY KEY,checked_at INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS query_coverage(source TEXT,query TEXT,checked_at INTEGER NOT NULL,PRIMARY KEY(source,query))");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db,int before,int after) {
-        if (before != 1 || after != 2) throw new IllegalStateException("Unknown archive schema");
+        if (before==2 && after==3) {createMeta(db);return;}
+        if (before != 1 || after != 3) throw new IllegalStateException("Unknown archive schema");
         db.execSQL("ALTER TABLE items ADD COLUMN words TEXT NOT NULL DEFAULT ''");
         db.execSQL("CREATE INDEX item_words ON items(source,words)");
         // v1 could claim coverage from a capped or incomplete response.
@@ -147,16 +151,74 @@ final class SearchArchive extends SQLiteOpenHelper {
                             song.date=old.date; song.dateEnd=old.dateEnd; song.dateKind=old.dateKind;
                             song.archiveMonthId=old.archiveMonthId; song.archiveMonthLabel=old.archiveMonthLabel;
                         }
-                        if(song.size<=0 && old.size>0 && song.url.equals(old.url) && song.revision.equals(old.revision))
-                            song.size=old.size;
+                        if(song.url.equals(old.url) && song.revision.equals(old.revision)) {
+                            if(song.size<=0 && old.size>0){song.size=old.size;song.sizeCheckedAt=old.sizeCheckedAt;}
+                            if(song.sizeEstimate<=0)song.sizeEstimate=old.sizeEstimate;
+                            if(song.durationMs<=0)song.durationMs=old.durationMs;
+                            if(song.md5.isEmpty())song.md5=old.md5;
+                            if(song.catalogAnalysis==null)song.catalogAnalysis=old.catalogAnalysis;
+                        }
                     }
                 } catch(org.json.JSONException invalid) { /* Replace a corrupt observation with a valid one. */ }
             }
         }
+        enrichFileInfo(db,song);
+        JSONObject analysis=CatalogAnalysis.prepare(song);
+        db.execSQL("INSERT OR REPLACE INTO catalog_analysis VALUES(?,?,?,?)",
+                new Object[]{source,song.id,analysis.optString("group"),analysis.toString()});
+        storeFileInfo(db,song);
         ContentValues row=new ContentValues();
         row.put("source",source); row.put("id",song.id); row.put("start",song.date);
-        row.put("end",Math.max(song.date,song.dateEnd)); row.put("item",song.toJson().toString()); row.put("words",words(song));
+        row.put("end",Math.max(song.date,song.dateEnd));
+        JSONObject item=song.toJson();item.remove("catalogAnalysis");
+        row.put("item",item.toString()); row.put("words",words(song));
         db.insertWithOnConflict("items",null,row,SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    private static void applyFileInfo(Song song,String url,String revision,long size,long estimate,long checked) {
+        if(!song.url.equals(url)||!song.revision.equals(revision))return;
+        if(song.size<=0&&size>0){song.size=size;song.sizeCheckedAt=checked;}
+        if(song.sizeEstimate<=0)song.sizeEstimate=estimate;
+    }
+
+    private static void enrichFileInfo(SQLiteDatabase db,Song song) {
+        try(Cursor row=db.rawQuery("SELECT url,revision,size,estimate,checked_at FROM catalog_file_info WHERE source=? AND id=?",new String[]{song.source,song.id})) {
+            if(row.moveToFirst())applyFileInfo(song,row.getString(0),row.getString(1),row.getLong(2),row.getLong(3),row.getLong(4));
+        }
+    }
+
+    private static void storeFileInfo(SQLiteDatabase db,Song song) {
+        if(song.size<=0&&song.sizeEstimate<=0)return;
+        db.execSQL("INSERT OR REPLACE INTO catalog_file_info VALUES(?,?,?,?,?,?,?)",
+                new Object[]{song.source,song.id,song.url,song.revision,song.size,song.sizeEstimate,song.sizeCheckedAt});
+    }
+
+    /** A confirmed response belongs to the exact current source URL and revision.
+     * Its persistence is independent of a particular search or process lifetime. */
+    static void rememberSize(Context context,Song observed,long exact) {
+        if(exact<=0||observed==null||!CatalogAnalysis.publicSource(observed.source))return;
+        try {
+            SearchArchive archive=get(context);
+            archive.recordSize(observed,exact);
+        } catch(Exception unavailable){android.util.Log.w("MusicUpdater","Could not persist catalog size",unavailable);}
+    }
+
+    void recordSize(Song observed,long exact) throws Exception {
+        if(exact<=0||!CatalogAnalysis.publicSource(observed.source))return;
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try {
+            try(Cursor row=db.rawQuery("SELECT item FROM items WHERE source=? AND id=?",new String[]{observed.source,observed.id})) {
+                if(row.moveToFirst()) {
+                    Song saved=Song.fromJson(new JSONObject(row.getString(0)));
+                    if(saved.url.equals(observed.url)&&saved.revision.equals(observed.revision)) {
+                        enrichFileInfo(db,saved);
+                        saved.size=exact;saved.sizeCheckedAt=System.currentTimeMillis();
+                        storeFileInfo(db,saved);
+                    }
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {db.endTransaction();}
     }
 
     /** Fresh APKs already contain every seed row and marker. Only an upgrade
@@ -176,7 +238,21 @@ final class SearchArchive extends SQLiteOpenHelper {
                     db.execSQL("INSERT OR IGNORE INTO items SELECT * FROM packaged.items");
                     // Earlier name-only entries may have no date. Enrich them from
                     // verified dated seed records without deleting live-only rows.
-                    db.execSQL("INSERT OR REPLACE INTO items SELECT p.* FROM packaged.items p JOIN items i ON i.source=p.source AND i.id=p.id WHERE i.start=0 AND p.start>0");
+                    // Copy dates without replacing a newer URL or observed metadata.
+                    ArrayList<Song> dated=new ArrayList<>();
+                    try(Cursor rows=db.rawQuery("SELECT i.item,p.item FROM items i JOIN packaged.items p ON i.source=p.source AND i.id=p.id WHERE i.start=0 AND p.start>0",null)) {
+                        while(rows.moveToNext()) {
+                            NetClient.checkCancelled(cancelled);
+                            Song old=Song.fromJson(new JSONObject(rows.getString(0))),fresh=Song.fromJson(new JSONObject(rows.getString(1)));
+                            old.date=fresh.date;old.dateEnd=fresh.dateEnd;old.dateKind=fresh.dateKind;
+                            old.archiveMonthId=fresh.archiveMonthId;old.archiveMonthLabel=fresh.archiveMonthLabel;
+                            dated.add(old);
+                        }
+                    }
+                    for(Song old:dated)put(db,old.source,old,false);
+                    db.execSQL("INSERT OR IGNORE INTO catalog_analysis SELECT * FROM packaged.catalog_analysis");
+                    db.execSQL("INSERT OR IGNORE INTO catalog_file_info SELECT * FROM packaged.catalog_file_info");
+                    db.execSQL("INSERT OR REPLACE INTO catalog_file_info SELECT p.* FROM packaged.catalog_file_info p JOIN catalog_file_info i ON i.source=p.source AND i.id=p.id AND i.url=p.url AND i.revision=p.revision WHERE i.size=0 AND p.size>0");
                     // Repair only previously untitled News items; keep their dates,
                     // live URL metadata and any existing file-size observations.
                     ArrayList<Song> repairs=new ArrayList<>();
@@ -255,7 +331,7 @@ final class SearchArchive extends SQLiteOpenHelper {
 
     void read(String source,long from,long to,String query,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
         List<String> args=new ArrayList<>();args.add(source);
-        StringBuilder sql=new StringBuilder("SELECT item FROM items WHERE source=?");
+        StringBuilder sql=new StringBuilder("SELECT i.item,a.analysis,f.url,f.revision,f.size,f.estimate,f.checked_at FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id WHERE i.source=?");
         if(query==null || query.isEmpty()) {
             sql.append(" AND start>0 AND end>=? AND start<=?");
             args.add(Long.toString(from));args.add(Long.toString(to));
@@ -264,11 +340,14 @@ final class SearchArchive extends SQLiteOpenHelper {
                 sql.append(" AND instr(words,?)>0");args.add(token);
             }
         }
-        sql.append(" ORDER BY start DESC,id");
+        sql.append(" ORDER BY i.start DESC,i.id");
         try(Cursor rows=getReadableDatabase().rawQuery(sql.toString(),args.toArray(new String[0]))) {
             while(!full.getAsBoolean() && rows.moveToNext()) {
                 NetClient.checkCancelled(cancelled);
-                accept.accept(Song.fromJson(new JSONObject(rows.getString(0))));
+                Song song=Song.fromJson(new JSONObject(rows.getString(0)));
+                CatalogAnalysis.attach(song,rows.getString(1));
+                if(!rows.isNull(2))applyFileInfo(song,rows.getString(2),rows.getString(3),rows.getLong(4),rows.getLong(5),rows.getLong(6));
+                accept.accept(song);
             }
         }
     }
