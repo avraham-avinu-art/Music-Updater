@@ -390,6 +390,33 @@ public final class MusicIdentity {
     }
     private static Match result(Decision decision, int confidence, String reason) { return new Match(decision, confidence, reason, false); }
 
+    /** Search shares identity comparison, but a discovery hit never means a
+     * duplicate or permission to hide an alternative recording. Inputs are
+     * normalized phrases. Short ambiguous words stay literal. */
+    static boolean searchVariant(String left,String right) {
+        if(left.equals(right))return true;
+        if(left.length()<4||right.length()<4)return false;
+        int ls=script(left),rs=script(right);
+        if(ls==0||rs==0)return false;
+        if(ls==rs) {
+            if(left.charAt(0)!=right.charAt(0)||Math.abs(left.length()-right.length())>3)return false;
+        } else if(ls*rs!=2)return false;
+        Field a=new Field(left),b=new Field(right);
+        if(a.normalized.isEmpty()||b.normalized.isEmpty()||!a.numbers.equals(b.numbers))return false;
+        if(ls!=rs)return phoneticAnchors(a)>=4&&phoneticAnchors(b)>=4&&similar(a,b,false).strong;
+        if(similar(a,b,false).strong||similar(a,b,true).strong)return true;
+        // An isolated Hebrew word lacks the context required for automatic
+        // duplicate suppression. A single internal mater-lectionis edit is
+        // nevertheless useful for discovery, with a four-letter minimum.
+        if(ls==1&&a.words.length==1&&b.words.length==1&&
+                Math.min(a.compact.length(),b.compact.length())>=4&&
+                Math.max(a.compact.length(),b.compact.length())<=48&&
+                weakSkeleton(a.compact).equals(weakSkeleton(b.compact))&&
+                editDistance(a.compact,b.compact,false)==1&&
+                editDistance(a.compact,b.compact,true)<=.45)return true;
+        return false;
+    }
+
     private static Similarity similar(Field a, Field b, boolean artist) {
         if (a.normalized.isEmpty() || b.normalized.isEmpty() || !a.numbers.equals(b.numbers)) return new Similarity(0, false, "different");
         if (a.compact.equals(b.compact)) return new Similarity(1, true, "exact");

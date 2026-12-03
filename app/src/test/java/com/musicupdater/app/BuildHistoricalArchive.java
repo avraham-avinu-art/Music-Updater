@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Build-host-only tool. Uses the production parsers, never runs in the APK. */
 public final class BuildHistoricalArchive {
-    private static final String VERSION = "20261203-ready-v7";
+    private static final String VERSION = "20261203-ready-v8";
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;
@@ -250,6 +250,7 @@ public final class BuildHistoricalArchive {
         try(Statement query=db.createStatement();
             ResultSet rows=query.executeQuery("SELECT source,id,item FROM items ORDER BY source,id");
             PreparedStatement identity=db.prepareStatement("INSERT INTO catalog_analysis VALUES(?,?,?,?)");
+            PreparedStatement search=db.prepareStatement("UPDATE items SET words=? WHERE source=? AND id=?");
             PreparedStatement info=db.prepareStatement("INSERT INTO catalog_file_info VALUES(?,?,?,?,?,?,?,?,?,?)")) {
             while(rows.next()) {
                 Song song=Song.fromJson(new JSONObject(rows.getString(3)));
@@ -263,6 +264,7 @@ public final class BuildHistoricalArchive {
                     if(song.durationMs<=0)song.durationMs=Math.max(0,detail.optLong("durationMs"));
                 }
                 JSONObject analysis=CatalogAnalysis.prepare(song);
+                search.setString(1,SongSearch.document(song));search.setString(2,song.source);search.setString(3,song.id);search.addBatch();
                 String group=analysis.optString("group");
                 identity.setString(1,song.source);identity.setString(2,song.id);
                 identity.setString(3,group);identity.setString(4,analysis.toString());identity.addBatch();
@@ -276,9 +278,9 @@ public final class BuildHistoricalArchive {
                     info.setLong(5,song.size);info.setLong(6,song.sizeEstimate);info.setLong(7,song.sizeCheckedAt);
                     info.setLong(8,song.durationMs);info.setString(9,song.observedMd5);info.setString(10,song.fileInfoMethod);info.addBatch();
                 }
-                if(total%256==0){identity.executeBatch();info.executeBatch();}
+                if(total%256==0){identity.executeBatch();info.executeBatch();search.executeBatch();}
             }
-            identity.executeBatch();info.executeBatch();
+            identity.executeBatch();info.executeBatch();search.executeBatch();
         }
         try(Statement s=db.createStatement();ResultSet rows=s.executeQuery("SELECT count(*) FROM (SELECT match_key FROM catalog_analysis WHERE match_key<>'' GROUP BY match_key HAVING count(DISTINCT source)>1)")) {
             rows.next();

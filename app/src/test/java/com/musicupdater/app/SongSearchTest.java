@@ -18,6 +18,21 @@ public final class SongSearchTest {
         assertTrue(new SongSearch.Query("TRACK ARTIST").matches("Track", "Artist"));
     }
 
+    @Test public void alternateSpellingsUseTheIdentityRulesWithoutSuppressingResults() {
+        assertTrue(new SongSearch.Query("ציפורים קטנות").matches("צפורים קטנות","נועם ארבל"));
+        assertTrue(new SongSearch.Query("אוריאל רוזנברג").matches("צפורים קטנות","אוריאל רזנברג"));
+        assertTrue(new SongSearch.Query("רוזנברג ציפורים").matches("צפורים קטנות","אוריאל רזנברג"));
+        assertTrue(new SongSearch.Query("Morning Lanterns").matches("Morning Lantens","Daniel Moran"));
+        assertTrue(new SongSearch.Query("Daneil Moran").matches("Morning Lanterns","Daniel Moran"));
+        assertTrue(new SongSearch.Query("Kokhav Katan Noam Arbel").matches("כוכב קטן","נועם ארבל"));
+        assertTrue(new SongSearch.Query("כוכב קטן").matches("Kokhav Katan","Noam Arbel"));
+        assertTrue(new SongSearch.Query("Noam Arbel").matches("כוכב קטן","נועם ארבל (Noam Arbel)"));
+        assertFalse(new SongSearch.Query("אלון כהן").matches("ציפור קטנה","אילן כהן"));
+        assertFalse(new SongSearch.Query("יום חדש").matches("ים חדש","נועם ארבל"));
+        assertFalse(new SongSearch.Query("Small Star").matches("כוכב קטן","נועם ארבל"));
+        assertFalse(new SongSearch.Query("רוזנברג ציפורים").matches("צפורים קטנות","נועם ארבל"));
+    }
+
     @Test public void malformedNameInputNeverStartsABroadSearch() {
         for (String value : new String[]{null, "", "  ", "!!!", "x".repeat(257), "abc\nname", "\u001edates:2010-01-01:2010-01-31"}) {
             try { SongSearch.validateQuery(value); fail("Invalid query accepted"); }

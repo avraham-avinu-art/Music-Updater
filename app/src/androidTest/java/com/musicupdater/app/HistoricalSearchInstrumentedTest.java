@@ -12,6 +12,26 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class HistoricalSearchInstrumentedTest {
+    @Test public void preparedAndLegacyArchiveRowsFindAlternateSpellingsOffline() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SearchArchive archive=SearchArchive.get(ctx);
+        Song song=new Song();song.source="bot";song.id="qa:alternate-spelling";
+        song.title="צפורים קטנות";song.artist="אוריאל רזנברג";
+        try {
+            archive.save("bot",java.util.Collections.singletonList(song),0,0,false,()->false);
+            for(boolean legacy:new boolean[]{false,true}) {
+                if(legacy)archive.getWritableDatabase().execSQL("UPDATE items SET words=? WHERE source=? AND id=?",
+                        new Object[]{SongSearch.normalize(song.title+" "+song.artist),song.source,song.id});
+                java.util.List<Song> matches=new java.util.ArrayList<>();
+                archive.read("bot",0,Long.MAX_VALUE,"ציפורים רוזנברג",()->false,matches::add,()->false);
+                assertEquals(1,matches.stream().filter(s->song.id.equals(s.id)).count());
+            }
+        } finally {
+            for(String table:new String[]{"items","catalog_analysis","catalog_file_info"})
+                archive.getWritableDatabase().delete(table,"source=? AND id=?",new String[]{song.source,song.id});
+        }
+    }
+
     @Test public void offlineMonthReturnsFourSourcesTwiceWithoutChangingDownloadHistory() throws Exception {
         Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
         AppSettings settings = new AppSettings();

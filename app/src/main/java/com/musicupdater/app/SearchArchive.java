@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * This database never owns or deletes download history, selections, or the active queue.
  */
 final class SearchArchive extends SQLiteOpenHelper {
-    private static final String SEED = "20261203-ready-v7";
+    private static final String SEED = "20261203-ready-v8";
     private static final String ASSET = "catalog-ready-20261203.db";
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;
@@ -115,7 +115,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     private static String words(Song song) {
-        return SongSearch.normalize(song.title + " " + song.artist);
+        return SongSearch.document(song);
     }
 
     private static void coverage(SQLiteDatabase db,String source,long from,long to,long checked) {
@@ -280,7 +280,12 @@ final class SearchArchive extends SQLiteOpenHelper {
                         }
                     }
                     for(Song old:dated)put(db,old.source,old,false);
+                    // Copy precomputed name documents only when the original
+                    // identity profile is unchanged. Retain newer live metadata.
+                    db.execSQL("UPDATE items SET words=(SELECT p.words FROM packaged.items p WHERE p.source=items.source AND p.id=items.id) WHERE EXISTS (SELECT 1 FROM catalog_analysis a JOIN packaged.catalog_analysis b ON a.source=b.source AND a.id=b.id JOIN packaged.items p ON p.source=b.source AND p.id=b.id WHERE a.source=items.source AND a.id=items.id AND a.analysis=b.analysis)");
                     db.execSQL("INSERT OR REPLACE INTO catalog_analysis SELECT * FROM packaged.catalog_analysis");
+                    // A legacy literal query did not prove coverage of alternative spellings.
+                    db.execSQL("DELETE FROM query_coverage");
                     db.execSQL("INSERT OR IGNORE INTO catalog_file_info SELECT * FROM packaged.catalog_file_info");
                     db.execSQL("INSERT OR REPLACE INTO catalog_file_info SELECT p.* FROM packaged.catalog_file_info p JOIN catalog_file_info i ON i.source=p.source AND i.id=p.id AND i.url=p.url AND i.revision=p.revision WHERE (i.size=0 AND p.size>0) OR (p.checked_at>i.checked_at AND p.size>0)");
                     // Repair only previously untitled News items; keep their dates,
@@ -365,21 +370,38 @@ final class SearchArchive extends SQLiteOpenHelper {
 
     void read(String source,long from,long to,String query,boolean includeUndated,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
         List<String> args=new ArrayList<>();args.add(source);
-        StringBuilder sql=new StringBuilder("SELECT i.item,a.analysis,f.url,f.revision,f.size,f.estimate,f.checked_at,f.duration_ms,f.observed_md5,f.method FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id WHERE i.source=?");
+        String base="SELECT i.item,a.analysis,f.url,f.revision,f.size,f.estimate,f.checked_at,f.duration_ms,f.observed_md5,f.method,i.words FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id WHERE i.source=?";
         if(query==null || query.isEmpty()) {
-            sql.append(includeUndated?" AND ((i.start>0 AND i.end>=? AND i.start<=?) OR i.start=0)":" AND i.start>0 AND i.end>=? AND i.start<=?");
+            String range=includeUndated?" AND ((i.start>0 AND i.end>=? AND i.start<=?) OR i.start=0)":" AND i.start>0 AND i.end>=? AND i.start<=?";
             args.add(Long.toString(from));args.add(Long.toString(to));
+            readRows(base+range,args,null,cancelled,accept,full);
         } else {
-            for(String token:SongSearch.normalize(query).split(" +")) {
-                sql.append(" AND instr(words,?)>0");args.add(token);
+            SongSearch.Query matcher=new SongSearch.Query(query);
+            StringBuilder exact=new StringBuilder();
+            for(String token:matcher.exactTokens()) {
+                if(exact.length()>0)exact.append(" AND ");
+                exact.append("instr(i.words,?)>0");args.add(token);
             }
+            // Publish literal hits immediately. A second, disjoint streaming
+            // pass applies the shared spelling matcher to prebuilt name fields.
+            // Nonmatching rows never deserialize song/profile JSON.
+            readRows(base+" AND ("+exact+")",args,matcher,cancelled,accept,full);
+            if(!full.getAsBoolean())
+                readRows(base+" AND NOT ("+exact+")",args,matcher,cancelled,accept,full);
         }
-        sql.append(" ORDER BY i.start DESC,i.id");
-        try(Cursor rows=getReadableDatabase().rawQuery(sql.toString(),args.toArray(new String[0]))) {
+    }
+
+    private void readRows(String sql,List<String> args,SongSearch.Query matcher,
+                          BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
+        try(Cursor rows=getReadableDatabase().rawQuery(sql+" ORDER BY i.start DESC,i.id",args.toArray(new String[0]))) {
             while(!full.getAsBoolean() && rows.moveToNext()) {
                 NetClient.checkCancelled(cancelled);
+                String names=rows.getString(10);
+                boolean prepared=SongSearch.preparedDocument(names);
+                if(matcher!=null&&prepared&&!matcher.matchesDocument(names))continue;
                 Song song=Song.fromJson(new JSONObject(rows.getString(0)));
                 CatalogAnalysis.attach(song,rows.getString(1));
+                if(matcher!=null&&!prepared&&!matcher.matches(song))continue;
                 if(CatalogAnalysis.cached(song)==null)CatalogAnalysis.prepare(song);
                 if(!rows.isNull(2))applyFileInfo(song,rows.getString(2),rows.getString(3),rows.getLong(4),rows.getLong(5),rows.getLong(6),rows.getLong(7),rows.getString(8),rows.getString(9),true);
                 accept.accept(song);

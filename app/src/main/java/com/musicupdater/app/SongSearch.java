@@ -4,6 +4,9 @@ import org.json.JSONObject;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.Locale;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import org.json.JSONArray;
 
 /** Independent name/artist or date-range search. Input is never used as a file or directory name. */
 public final class SongSearch {
@@ -65,14 +68,80 @@ public final class SongSearch {
                 .replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 
+    // Keep the legacy normalization of log and coverage keys independent of
+    // name matching. Fold final letters exactly as the identity matcher does.
+    private static String searchText(String text) {
+        return normalize(text).replace('ך','כ').replace('ם','מ').replace('ן','נ').replace('ף','פ').replace('ץ','צ');
+    }
+
+    // A newline prefix distinguishes the prebuilt search document from legacy
+    // literal-only rows. Original metadata and alternative parsed names coexist.
+    static boolean preparedDocument(String text) { return text != null && text.startsWith("\n"); }
+    static String document(Song song) {
+        JSONObject a=CatalogAnalysis.prepare(song);
+        Set<String> fields=new LinkedHashSet<>();
+        fields.add(searchText(song.title+" "+song.artist));
+        for(String key:new String[]{"titleAliases","artistAliases"}) {
+            JSONArray aliases=a.optJSONArray(key);
+            if(aliases!=null) for(int i=0;i<aliases.length();i++) {
+                String alias=searchText(aliases.optString(i));
+                if(!alias.isEmpty())fields.add(alias);
+            }
+        }
+        return "\n"+String.join("\n",fields);
+    }
+
     static final class Query {
         private final String[] tokens;
-        Query(String query) { tokens = normalize(validateQuery(query)).split(" +"); }
-        boolean matches(String title, String artist) { return matchesWords(normalize(title+" "+artist)); }
-        boolean matches(Song song) { return matchesWords(CatalogAnalysis.words(song)); }
-        private boolean matchesWords(String text) {
-            for (String token : tokens) if (!text.contains(token)) return false;
+        Query(String query) { tokens = searchText(validateQuery(query)).split(" +"); }
+        String[] exactTokens() { return tokens.clone(); }
+        boolean matches(String title, String artist) {
+            Song song=new Song();song.title=title;song.artist=artist;return matches(song);
+        }
+        boolean matches(Song song) {
+            return exact(searchText(song.title+" "+song.artist)) || matchesDocument(document(song));
+        }
+        private boolean exact(String text) {
+            for(String token:tokens)if(!text.contains(token))return false;
             return true;
+        }
+        boolean matchesDocument(String text) {
+            if(exact(text))return true;
+            String[][] fields=java.util.Arrays.stream(text.split("\\n"))
+                    .filter(s->!s.isEmpty()).map(s->s.split(" +")).toArray(String[][]::new);
+            // Each input word must be accounted for. Permit a consecutive
+            // phrase to match one alias/window (important for transliteration,
+            // reordered names and spacing), or separate words across fields.
+            boolean[] reachable=new boolean[tokens.length+1];reachable[0]=true;
+            for(int i=0;i<tokens.length;i++) {
+                if(!reachable[i])continue;
+                if(text.contains(tokens[i]))reachable[i+1]=true;
+                StringBuilder phrase=new StringBuilder();
+                for(int end=i;end<tokens.length&&end<i+12;end++) {
+                    if(end>i)phrase.append(' ');
+                    phrase.append(tokens[end]);
+                    if(reachable[end+1])continue;
+                    if(phrase.length()<4)continue;
+                    String input=phrase.toString();
+                    int count=end-i+1;
+                    boolean found=false;
+                    for(String[] field:fields) {
+                        for(int start=0;start<field.length&&!found;start++) {
+                            StringBuilder window=new StringBuilder();
+                            for(int n=1;n<=Math.min(count+1,field.length-start);n++) {
+                                if(n>1)window.append(' ');
+                                window.append(field[start+n-1]);
+                                if(n<Math.max(1,count-1))continue;
+                                if(MusicIdentity.searchVariant(input,window.toString())) {found=true;break;}
+                            }
+                        }
+                        if(found)break;
+                    }
+                    if(found)reachable[end+1]=true;
+                }
+                if(reachable[tokens.length])return true;
+            }
+            return reachable[tokens.length];
         }
     }
 }
