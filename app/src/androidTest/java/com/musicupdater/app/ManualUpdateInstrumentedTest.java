@@ -322,6 +322,9 @@ public final class ManualUpdateInstrumentedTest {
             probe.server.releaseAudio();
             AppSettings settings = AppSettings.load(context);
             settings.duplicateMode = "smart";
+            // This scenario specifically verifies that a size-dependent
+            // preference pre-resolves the missing length and reuses it.
+            settings.preferSmaller=true;
             settings.freshUpdatesPolicy = "newFirst";
             settings.save(context);
             List<File> owned = new ArrayList<>();
@@ -347,6 +350,7 @@ public final class ManualUpdateInstrumentedTest {
                 assertFalse(SyncSession.preparedCatalogIsFresh(isolatedStore, changed, preparedAt));
                 int probes = probe.server.audioMetadataRequests.get();
                 assertTrue("The new track was sized without an audio transfer", probes > 0);
+                assertEquals(probe.server.dateWave.length,isolatedStore.song(probe.server.dateSongId).size);
                 runCommand("sync", new JSONObject());
                 assertEquals("done", terminal().getString("phase"));
                 assertEquals("An immediate update must reuse the catalog", 1, probe.server.catalogRequests.get());
