@@ -27,6 +27,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;
     private final Context context;
+    private final String packagedVersion;
     private final ZoneId zone = ZoneId.systemDefault();
 
     static synchronized SearchArchive get(Context context) {
@@ -47,7 +48,18 @@ final class SearchArchive extends SQLiteOpenHelper {
     private SearchArchive(Context context) {
         super(context, "search-archive.db", null, 4);
         this.context = context;
+        this.packagedVersion=readPackagedVersion(context);
         // ATTACH is used only for an upgrade from an earlier snapshot.
+    }
+
+    private static String readPackagedVersion(Context context) {
+        try(java.io.InputStream in=context.getAssets().open("catalog-version.txt");
+            java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8))) {
+            String value=reader.readLine();
+            if(value!=null&&value.matches("20261203-ready-v9-[0-9a-f]{64}"))return value;
+            throw new IllegalStateException("Invalid packaged catalog version");
+        } catch(java.io.FileNotFoundException legacy) {return SEED;}
+        catch(java.io.IOException failure){throw new IllegalStateException("Cannot read catalog version",failure);}
     }
 
     private static void installAsset(Context context,java.io.File target) throws java.io.IOException {
@@ -129,9 +141,9 @@ final class SearchArchive extends SQLiteOpenHelper {
         coverage(db,source,from,to,checked);
     }
 
-    private static boolean marker(SQLiteDatabase db,String source) {
+    private boolean marker(SQLiteDatabase db,String source) {
         try(Cursor c=db.rawQuery("SELECT version FROM seed_imports WHERE source=?",new String[]{source})) {
-            return c.moveToFirst() && SEED.equals(c.getString(0));
+            return c.moveToFirst() && packagedVersion.equals(c.getString(0));
         }
     }
 

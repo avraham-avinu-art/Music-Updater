@@ -105,16 +105,21 @@ public final class RefreshHistoricalCatalog {
         JSONObject fresh=prior.optJSONObject("weeklySourceCheckedAt");
         if(fresh==null)fresh=new JSONObject();
         JSONObject report=new JSONObject();int successes=0,totalRequests=0;
+        // Daily incremental scans, with a global audit each Wednesday or
+        // whenever a source's last complete scan is older than seven days.
+        long sevenDays=7L*24*60*60*1000;
         for(String source:new String[]{"bot","shmil","nigun","news"}) {
             RefreshHistoricalCatalog staged=new RefreshHistoricalCatalog();
             staged.outputPath=Files.createTempFile(output.toAbsolutePath().getParent(),"weekly-stage-",".json");
             staged.checked=now;
             JSONObject result=new JSONObject();
+            boolean fullAudit=LocalDate.now(ZONE).getDayOfWeek()==java.time.DayOfWeek.WEDNESDAY ||
+                    now-completeAt.optLong(source,0)>=sevenDays;
             try {
                 switch(source) {
-                    case "bot":staged.bot(result);break;
+                    case "bot":staged.bot(result,!fullAudit);break;
                     case "shmil":staged.shmil(result);break;
-                    case "nigun":staged.nigun(result,true);break;
+                    case "nigun":if(fullAudit)staged.nigun(result,true);else staged.nigunRecent(result);break;
                     case "news":staged.newsWeekly(result);break;
                     default:throw new IllegalStateException(source);
                 }
@@ -133,7 +138,7 @@ public final class RefreshHistoricalCatalog {
                     String name=staged.full.getString(i);complete.add(name);completeAt.put(name,now);
                 }
                 fresh.put(source,now);successes++;
-                result.put("status","verified").put("rowsObserved",staged.songs.size()).put("checkedAt",now);
+                result.put("status","verified").put("rowsObserved",staged.songs.size()).put("checkedAt",now).put("mode",fullAudit?"wide":"recent");
             } catch(Exception failure) {
                 result.put("status","retained").put("error",failure.getClass().getSimpleName()+": "+String.valueOf(failure.getMessage()));
             } finally {Files.deleteIfExists(staged.outputPath);}
@@ -296,9 +301,15 @@ public final class RefreshHistoricalCatalog {
         return new long[]{start,c.getTimeInMillis()-1};
     }
 
-    private void bot(JSONObject result) throws Exception {
-        List<BotArchive.Month> months=BotArchive.parseIndex(get(BOT+"archive/"),RefreshHistoricalCatalog::bounds);
+    private void bot(JSONObject result) throws Exception {bot(result,false);}
+    private void bot(JSONObject result,boolean recentOnly) throws Exception {
+        List<BotArchive.Month> months=new ArrayList<>(BotArchive.parseIndex(get(BOT+"archive/"),RefreshHistoricalCatalog::bounds));
         result.put("advertisedMonths",months.size());
+        if(recentOnly) {
+            months.sort((a,b)->Long.compare(b.start,a.start));
+            if(months.size()>2)months=new ArrayList<>(months.subList(0,2));
+        }
+        result.put("requestedMonths",months.size());
         Map<String,Song> dated=new HashMap<>();
         JSONArray completed=new JSONArray();
         List<String> failures=new ArrayList<>();
@@ -339,8 +350,10 @@ public final class RefreshHistoricalCatalog {
         }
         undated.removeAll(dated.keySet());
         result.put("feedAudioDriveIds",ids.size()).put("feedWithoutKnownMonth",undated.size()).put("feedFields",new java.util.TreeSet<>(fields));
-        markFull("bot");
-        if(!failures.isEmpty()||completed.length()!=months.size())throw new java.io.IOException("At least one advertised archive month was not verified");
+        // The global feed has names even when the older archive months were
+        // not rechecked. Retain the older full-coverage timestamp on daily runs.
+        if(!recentOnly)markFull("bot");
+        if(!failures.isEmpty()||completed.length()!=months.size())throw new java.io.IOException("At least one requested archive month was not verified");
     }
 
     private List<Song> scanNigun(String filter) throws Exception {
@@ -377,6 +390,22 @@ public final class RefreshHistoricalCatalog {
             offset+=count;
         }
         throw new java.io.IOException("Pagination safety limit");
+    }
+    private void nigunRecent(JSONObject result) throws Exception {
+        YearMonth latest=YearMonth.now(ZONE);
+        JSONArray months=new JSONArray();
+        for(YearMonth month=latest.minusMonths(1);!month.isAfter(latest);month=month.plusMonths(1)) {
+            List<Song> rows=scanNigun("&from="+month.atDay(1)+"&to="+month.atEndOfMonth());
+            for(Song song:rows) {
+                if(song.date<=0 || !YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)).equals(month))
+                    throw new java.io.IOException("Invalid dated daily observation");
+            }
+            // The date-filtered terminal page was observed; only closed
+            // months gain dated coverage, never full global name coverage.
+            closedMonth("nigun",month);
+            months.put(new JSONObject().put("month",month.toString()).put("items",rows.size()));
+        }
+        result.put("verifiedMonths",months);
     }
     private void nigun(JSONObject result) throws Exception {nigun(result,false);}
     private void nigun(JSONObject result,boolean recentOnly) throws Exception {

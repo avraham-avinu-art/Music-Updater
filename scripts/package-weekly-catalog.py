@@ -80,7 +80,10 @@ def checked_snapshot(db_path, snapshot_path, minimum=MINIMUM):
         details = {}
         for source,n,size,duration in db.execute("SELECT source,count(*),sum(size>0),sum(duration_ms>0) FROM catalog_file_info GROUP BY source"):
             details[source] = {"observations": n, "exactSize": size, "duration": duration}
-        return {"counts": counts, "details": details, "sourceCheckedAt":last,
+        versions = {v for (v,) in db.execute("SELECT version FROM seed_imports")}
+        if len(versions)!=1 or not next(iter(versions)).startswith("20261203-ready-v9"):
+            raise ValueError("Invalid packaged snapshot marker")
+        return {"catalogVersion":next(iter(versions)), "counts": counts, "details": details, "sourceCheckedAt":last,
                 "fullCatalogCheckedAt": dict(db.execute("SELECT source,checked_at FROM full_catalog")),
                 "weeklyCheckedAt":checked,
                 "sourceStatus":{s: audit.get(s,{}).get("status","historical") for s in sorted(SOURCES)}}
@@ -121,7 +124,8 @@ class OfflineTests(unittest.TestCase):
             db.execute("CREATE TABLE items(source,id,start,end,item,words,PRIMARY KEY(source,id))")
             db.execute("CREATE TABLE coverage(source,start,end,checked_at,PRIMARY KEY(source,start,end))")
             db.execute("CREATE TABLE full_catalog(source PRIMARY KEY,checked_at)")
-            for table in ("seed_imports","query_coverage","catalog_analysis"):
+            db.execute("CREATE TABLE seed_imports(source,version)")
+            for table in ("query_coverage","catalog_analysis"):
                 db.execute("CREATE TABLE "+table+"(source)")
             db.execute("CREATE TABLE catalog_file_info(source,size,duration_ms)")
             rows=[]
@@ -130,6 +134,7 @@ class OfflineTests(unittest.TestCase):
                 db.execute("INSERT INTO items VALUES(?,?,1,2,?,'fixture')",(s,row["id"],json.dumps(row)))
                 db.execute("INSERT INTO coverage VALUES(?,1,2,10)",(s,))
                 db.execute("INSERT INTO full_catalog VALUES(?,10)",(s,))
+                db.execute("INSERT INTO seed_imports VALUES(?,?)",(s,"20261203-ready-v9-fixture"))
                 rows.append(row)
         snap.write_text(json.dumps({"checkedAt":10,"items":rows,"coverage":[{"source":s,"from":1,"to":2} for s in SOURCES],"fullCatalog":sorted(SOURCES)}),encoding="utf-8")
         return db_path,snap
