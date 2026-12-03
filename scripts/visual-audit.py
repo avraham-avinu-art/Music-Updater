@@ -34,7 +34,9 @@ METRICS="""() => {
   if(e.matches('button, [role=combobox]')&&!e.disabled&&e.getAttribute('aria-hidden')!=='true'&&r.width>8&&r.height>8&&(r.width<36||r.height<36))tiny.push({el:desc(e),w:Math.round(r.width),h:Math.round(r.height),text:e.textContent.trim().slice(0,60)});
  }
  const row=Array.from(document.querySelectorAll('.bottom-nav .nav-item')).map(e=>{const t=e.querySelector('span:last-of-type')||e,r=t.getBoundingClientRect(),s=getComputedStyle(t);return {text:t.textContent,w:Math.round(r.width),h:Math.round(r.height),line:parseFloat(s.lineHeight)}});
- return {width:innerWidth,height:innerHeight,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,navWidth:nv.width,navHeight:nv.height,overflow:over.slice(0,25),clipped:clipped.slice(0,25),tiny:tiny.slice(0,40),nav:row};}"""
+ const songCopyWidths=Array.from(document.querySelectorAll('.search-row .song-copy')).filter(visible).map(e=>Math.round(e.getBoundingClientRect().width));
+ const reviewButtons=Array.from(document.querySelectorAll('#duplicate-review-footer button,.duplicate-review-footer button')).filter(visible).map(e=>{const r=e.getBoundingClientRect();return {id:e.id,visible:r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1,w:r.width,h:r.height}});
+ return {songCopyWidths,reviewButtons,width:innerWidth,height:innerHeight,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,navWidth:nv.width,navHeight:nv.height,overflow:over.slice(0,25),clipped:clipped.slice(0,25),tiny:tiny.slice(0,40),nav:row};}"""
 def audit(browser,generated,w,h,theme,ts,ds,density):
     key=f"{w}x{h}-{theme}-t{ts}-d{ds}-{density}"; folder=OUT/key;folder.mkdir(exist_ok=True)
     page=browser.new_page(viewport={"width":w,"height":h},device_scale_factor=1,locale="he-IL",reduced_motion="reduce")
@@ -49,13 +51,24 @@ def audit(browser,generated,w,h,theme,ts,ds,density):
     def capture(name,viewport=False):
         page.screenshot(path=folder/(name+".jpg"),type="jpeg",quality=82,full_page=not viewport,animations="disabled",timeout=15000)
         m=page.evaluate(METRICS);m.update(screen=name,case=key);results.append(m)
+        assert m["scrollWidth"]<=w+1, f"Horizontal page overflow: {name}"
+        assert all(n["h"]<=n["line"]+2 for n in m["nav"]), f"Navigation labels wrap: {name}"
+        assert not any("year-trigger" in x["el"] for x in m["clipped"]), f"Clipped year: {name}"
+        if name=="02-search-results":
+            assert len(m["songCopyWidths"])>=5 and min(m["songCopyWidths"])>=100, f"Search rows lack usable text width: {m['songCopyWidths']}"
+        if name=="20-duplicate-review":
+            assert len(m["reviewButtons"])==3 and all(x["visible"] and x["h"]>=43 for x in m["reviewButtons"]), f"Review action not accessible: {m['reviewButtons']}"
     def attempt(n,f,viewport=False):
         try:f();capture(n,viewport)
         except Exception as e:errors.append(n+": "+str(e)[:450])
     def search():
         tab("search")
         page.evaluate("x=>window.onNativeState(x)",dict(searchSongs=songs,searchInfo=dict(mode="name",query="שיר",requestKey="audit-name",status="complete",total=len(songs),returned=len(songs))))
-    attempt("01-home",lambda:tab("home"));attempt("02-search-results",search);attempt("03-search-dates",lambda:click("[data-song-mode=dates]"));attempt("04-search-gregorian",lambda:click("#search-calendar-gregorian"));attempt("05-library",lambda:tab("library"))
+    attempt("01-home",lambda:tab("home"));attempt("02-search-results",search)
+    attempt("24-search-selected",lambda:click("#search-select-visible"))
+    attempt("03-search-dates",lambda:click("[data-song-mode=dates]"));attempt("04-search-gregorian",lambda:click("#search-calendar-gregorian"));attempt("05-library",lambda:tab("library"))
+    attempt("25-library-reset-confirm",lambda:click("#library-reset"),True)
+    if page.locator("#confirm-dialog").evaluate("e=>e.open"):page.keyboard.press("Escape")
     attempt("06-journal-duplicates",lambda:tab("journal"));attempt("07-journal-details",lambda:click("[data-journal-details]"),True)
     if page.locator("#journal-detail-dialog").evaluate("e=>e.open"):click("#journal-detail-close")
     attempt("08-journal-failures",lambda:click("#activity-failures-tab"));attempt("09-journal-filtered",lambda:click("#activity-filtered-tab"))
@@ -73,6 +86,10 @@ def audit(browser,generated,w,h,theme,ts,ds,density):
     def waiting():tab("home");page.evaluate('window.onNativeState({sync:{running:false,phase:"waiting",message:"העדכון מושהה עד לחידוש החיבור לרשת"}})')
     def running():tab("home");page.evaluate('window.onNativeState({sync:{running:true,phase:"downloading",message:"מוריד קובץ שמע לבדיקה",progress:47,done:3,total:237}})')
     attempt("21-home-waiting",waiting);attempt("22-home-downloading",running);attempt("23-confirm-stop",lambda:click("#main-sync-button"),True)
+    if page.locator("#confirm-dialog").evaluate("e=>e.open"):page.keyboard.press("Escape")
+    def empty_home():
+        tab("home");page.evaluate('window.onNativeState({sync:{running:false,phase:"idle"},songs:[],catalogInfo:{total:0,returned:0,matchingCount:0,eligibleCount:0}})')
+    attempt("26-home-empty",empty_home)
     page.close();return dict(case=key,results=results,errors=errors)
 def contact_sheets(report):
     # Full-size screenshots remain in their own folders; contact sheets are for fast comparison.
@@ -98,4 +115,4 @@ if __name__=="__main__":
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     contact_sheets(report)
     print("Captured",sum(len(c["results"]) for c in report),"screen states in",len(report),"configurations")
-    if any(c["errors"] or len(c["results"]) != 23 for c in report): raise SystemExit("Incomplete visual evidence; review report.json")
+    if any(c["errors"] or len(c["results"]) != 26 for c in report): raise SystemExit("Incomplete visual evidence; review report.json")

@@ -4866,3 +4866,25 @@ html[data-theme] .search-row .song-action {width:44px;min-width:44px;height:44px
   .duplicate-review-footer {padding-top:.375rem;}
   .duplicate-review-stop {margin-top:0;}
 }
+
+/* Keep the journal compact without clipping file paths out of their containers. */
+.home-status-row .home-refresh {width:44px;height:44px;min-width:44px;min-height:44px;}
+.journal-song-details {min-height:44px;}
+.journal-comparison .comparison-path,.journal-comparison .comparison-detail {display:flex;align-items:baseline;gap:.25rem;}
+.journal-comparison .comparison-path span {flex-shrink:0;}
+.journal-comparison .comparison-detail bdi,.journal-comparison .comparison-path bdi {
+  display:block;flex:1 1 0;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.weekday-picker button {min-height:44px;}
+@media(max-width:430px), (min-width:760px) and (max-width:1099px) {
+  .weekday-picker {grid-template-columns:repeat(12,minmax(0,1fr));}
+  .weekday-picker button {grid-column:span 3;}
+  .weekday-picker button:nth-child(n+5) {grid-column:span 4;}
+}
+.duplicate-review-scroll {scrollbar-width:thin;scrollbar-color:var(--muted) transparent;}
+@media(max-width:390px) {
+ .duplicate-review-heading h2 {font-size:var(--fs-setting);line-height:1.35;}
+ .duplicate-review-heading p,.duplicate-review-reason {font-size:var(--fs-help);}
+ .duplicate-review-heading {margin-bottom:.625rem;}
+ .duplicate-review-reason {margin-bottom:.625rem;padding:.625rem;}
+}
