@@ -525,11 +525,14 @@ public final class Store extends SQLiteOpenHelper {
             deactivateBotAliases(db, songs);
             for (Song incoming : songs) {
                 Song song = withSourceObservation(db, incoming);
-                if (song.size == 0) {
-                    Song old = song(song.id);
-                    if (old != null && old.url.equals(song.url) && old.revision.equals(song.revision)) {
-                        song.size = old.size; song.sizeLowerBound = old.sizeLowerBound;
-                    }
+                Song old = song(song.id);
+                if(old!=null && old.url.equals(song.url) && old.revision.equals(song.revision)) {
+                    if(song.size==0){song.size=old.size;song.sizeLowerBound=old.sizeLowerBound;song.sizeCheckedAt=old.sizeCheckedAt;}
+                    if(song.sizeEstimate==0)song.sizeEstimate=old.sizeEstimate;
+                    if(song.durationMs==0)song.durationMs=old.durationMs;
+                    if(song.observedMd5.isEmpty())song.observedMd5=old.observedMd5;
+                    if(song.fileInfoMethod.isEmpty())song.fileInfoMethod=old.fileInfoMethod;
+                    if(song.catalogAnalysis==null)song.catalogAnalysis=old.catalogAnalysis;
                 }
                 ContentValues v = new ContentValues(); v.put("source", song.source); v.put("json", song.toJson().toString());
                 v.put("published", song.date); v.put("published_end", song.dateEnd); v.put("archive_month", song.archiveMonthId);
@@ -542,6 +545,32 @@ public final class Store extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
         songsChanged();
     }
+    /** A local archive provides candidates, not confirmation that a link is live.
+     * Keep already-observed current rows and user history; never deactivate a
+     * source because an offline archive is incomplete. */
+    synchronized void mergeLocalCatalog(List<Song> local) {
+        SQLiteDatabase db=getReadableDatabase();
+        List<Song> merged=new ArrayList<>();
+        for(Song archived:local) {
+            Song existing=song(archived.id);
+            if(existing==null||!existing.source.equals(archived.source)){merged.add(archived);continue;}
+            if(existing.url.equals(archived.url)&&existing.revision.equals(archived.revision)) {
+                if(archived.size>0&&(existing.size==0||archived.sizeCheckedAt>existing.sizeCheckedAt)){
+                    existing.size=archived.size;existing.sizeCheckedAt=archived.sizeCheckedAt;existing.fileInfoMethod=archived.fileInfoMethod;
+                }
+                if(existing.durationMs==0)existing.durationMs=archived.durationMs;
+                if(existing.sizeEstimate==0)existing.sizeEstimate=archived.sizeEstimate;
+                if(existing.catalogAnalysis==null)existing.catalogAnalysis=archived.catalogAnalysis;
+            }
+            if(existing.date<=0&&archived.date>0){
+                existing.date=archived.date;existing.dateEnd=archived.dateEnd;existing.dateKind=archived.dateKind;
+                existing.archiveMonthId=archived.archiveMonthId;existing.archiveMonthLabel=archived.archiveMonthLabel;
+            }
+            merged.add(existing);
+        }
+        merge(merged);
+    }
+
     public synchronized void mergeCatalog(List<Song> songs, JSONArray sourceStates) {
         mergeCatalog(songs, sourceStates, Collections.emptyList());
     }
@@ -688,7 +717,7 @@ public final class Store extends SQLiteOpenHelper {
         return true;
     }
     synchronized Song observedBotSong(Song song) { return withSourceObservation(getReadableDatabase(), song); }
-    private boolean matchesSettingsDate(AppSettings settings, Song song) {
+    boolean matchesSettingsDate(AppSettings settings, Song song) {
         if (!settings.matchesUpdate(song)) return false;
         if (!"bot".equals(song.source) || !"archive-month".equals(song.dateKind)) return true;
         if (settings.continuousUpdates && settings.matchesFutureBot(song)) return true;
@@ -1682,6 +1711,8 @@ public final class Store extends SQLiteOpenHelper {
                     boolean canSelect = c.getString(0).equals(j.optString("id")) && c.getString(6).equals(j.optString("source"))
                             && selectionEligible(c.getString(6), status, c.getInt(7) != 0, j.optString("url", ""),
                                     j.optString("driveSourceId", ""), settings);
+                    JSONObject analysis=j.optJSONObject("catalogAnalysis");
+                    if(!history&&analysis!=null)j.put("catalogTitle",analysis.optString("title")).put("catalogArtist",analysis.optString("artist"));
                     j.remove("catalogAnalysis");
                     j.remove("url"); j.remove("resourceKey");
                     j.put("status", status).put("localUri", c.getString(3)).put("error", c.getString(4))

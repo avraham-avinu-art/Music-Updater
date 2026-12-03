@@ -985,6 +985,9 @@
     <string name="sync_index_complete">הסריקה הסתיימה. נמצאו {0} קובצי שמע</string>
     <string name="sync_index_unreadable">. {0} קבצים לא נפתחו לבדיקה</string>
     <string name="sync_search_found">נמצאו {0} שירים. אפשר לבחור מה להוריד במסך החיפוש</string>
+    <string name="sync_local_catalog_progress">נמצאו {0} שירים בארכיון המקומי. בודק אם יש תוספות ברשת</string>
+    <string name="sync_local_catalog_waiting">נמצאו {0} שירים לפי הנתונים השמורים במכשיר. לא ניתן לבדוק תוספות או להוריד כעת: {1}</string>
+    <string name="song_duration_label">משך השמע</string>
     <string name="sync_refresh_complete">הרשימה עודכנה: {0} שירים לפי ההגדרות שבחרת</string>
     <string name="sync_index_warning">לא היה אפשר לבדוק {0} קבצים קיימים</string>
     <string name="sync_retry_progress">ההורדה של {0} לא הצליחה. ניסיון {1} מתוך 3</string>

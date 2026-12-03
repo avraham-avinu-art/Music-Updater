@@ -1,0 +1,46 @@
+package com.musicupdater.app;
+
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+/** Offline manual home refresh and update must prepare the eligible list
+ * before evaluating the conditions required for a network transfer. */
+@RunWith(AndroidJUnit4.class)
+public final class OfflineHomeInstrumentedTest {
+    @Test public void localHomeCatalogSurvivesOfflineAndExhaustedQuota() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ConnectivityManager cm=context.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());
+        assertTrue(caps==null||!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET));
+        AppSettings previous=AppSettings.load(context),s=new AppSettings();
+        s.apply(previous.toJson());s.sourceNigun=s.sourceNews=s.sourceShmil=true;s.sourceBot=s.driveEnabled=false;
+        s.autoEnabled=false;s.chargingOnly=true;s.wifiOnly=true;s.continuousUpdates=false;
+        s.dateMode="range";s.dateFrom="2026-10-12";s.dateTo="2026-11-10";s.includeUndated=false;
+        s.generalQuotaMode="monthly";s.generalMonthlyLimitMb=1;s.excludedTitleWords.clear();s.maxFileMb=0;
+        s.save(context);
+        Store store=Store.get(context);
+        Store.Reservation reserved=store.reserve(Integer.MAX_VALUE,s);
+        try {
+            assertEquals(0L,store.remainingGeneralBytes(s));
+            String oldRefresh=store.readState("lastRefresh","0");
+            for(String mode:new String[]{"refresh","sync"}) {
+                assertEquals(SyncSession.Outcome.SUCCESS,new SyncSession(context,mode,"",()->false,null).run());
+                JSONObject info=store.catalogSummary(s),state=new JSONObject(store.readState("sync","{}"));
+                assertEquals(state.toString(),"waiting",state.optString("phase"));
+                assertTrue(state.toString(),state.optString("message").contains(UpdateConditions.blockedReason(context,s,false)));
+                assertTrue("Expected visible eligible home rows",info.optInt("eligibleCount")>0);
+                assertEquals("Offline work never reports a live refresh",oldRefresh,store.readState("lastRefresh","0"));
+                assertEquals("Offline catalog must not be marked freshly checked","0",store.readState("preparedCatalogAt","0"));
+                assertEquals("No network consumed",0L,store.remainingGeneralBytes(s));
+                android.util.Log.i("CatalogQA","HOME offline "+mode+" eligible="+info.optInt("eligibleCount")+" status="+state.optString("phase"));
+            }
+        } finally {store.refund(reserved,reserved.amount);previous.save(context);}
+    }
+}

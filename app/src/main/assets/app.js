@@ -638,8 +638,8 @@
           : blocked
             ? "info"
             : "down";
-    const artist = scope === "search" && song.catalogArtist ? song.catalogArtist : song.artist || "";
-    const displayTitle = scope === "search" && song.catalogTitle ? song.catalogTitle : song.title;
+    const artist = scope !== "library" && song.catalogArtist ? song.catalogArtist : song.artist || "";
+    const displayTitle = scope !== "library" && song.catalogTitle ? song.catalogTitle : song.title;
     const seconds = Math.floor(Math.max(0,Number(song.durationMs)||0)/1000);
     const duration = seconds>0 ? Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0") : "";
     const provider = providerLabel(song);
@@ -667,7 +667,7 @@
       "<bdi>" + escape(provider) + "</bdi></span>" +
       statusMarkup(song) +
       (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : Number(song.sizeEstimate)>0 ? uiText("search_estimated_size",formatMb(Number(song.sizeEstimate))) : (scope === "search" ? uiText("search_size_unknown") : uiText("search_song_row_4"))) + "</bdi></span>" : "") +
-      (selecting && duration ? '<span class="song-meta"><bdi>'+escape(duration)+'</bdi></span>' : "") +
+      (duration ? '<span class="song-meta song-duration" title="'+htmlText("song_duration_label")+'"><bdi>'+escape(duration)+'</bdi></span>' : "") +
       (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
         escape(uiText("song_filter_status", song.updateBlockedByWord)) + '</span>' : "") +
       '</div></div>' + (selecting && !saved && !blocked ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+("\" aria-label=\"" + htmlText("search_preview_accessibility") + "\">")+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +

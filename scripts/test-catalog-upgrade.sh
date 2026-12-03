@@ -22,7 +22,8 @@ failures=0
 for method in \
   "$pkg.OfflineSearchUiInstrumentedTest#searchButtonWorksOfflineWithNetworkChargingAndQuotaRestrictions" \
   "$pkg.OfflineSearchUiInstrumentedTest#foregroundServiceWorksOfflineWithNetworkChargingAndQuotaRestrictions" \
-  "$pkg.HistoricalSearchInstrumentedTest"; do
+  "$pkg.HistoricalSearchInstrumentedTest" \
+  "$pkg.OfflineHomeInstrumentedTest"; do
   adb shell am force-stop "$pkg"
   if result=$(adb shell am instrument -w -e class "$method" "$pkg.test/androidx.test.runner.AndroidJUnitRunner"); then
     echo "$result"

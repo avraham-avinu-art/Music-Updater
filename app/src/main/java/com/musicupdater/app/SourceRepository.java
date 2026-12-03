@@ -83,6 +83,7 @@ public final class SourceRepository {
         public final JSONArray statuses = new JSONArray();
         public final List<BotArchive.Snapshot> botArchiveSnapshots = new ArrayList<>();
         final Map<String,Long> checkpoints = new java.util.LinkedHashMap<>();
+        String networkBlockedReason = "";
     }
 
     private static final class Batch {
@@ -207,15 +208,19 @@ public final class SourceRepository {
         return new Batch(nameSearch() ? new SongSearch.Query(searchKey) : null,
                 SongSearch.isDateRequest(searchKey) ? queryStart(source,false) : -1,
                 SongSearch.isDateRequest(searchKey) ? queryEnd(source) : Long.MAX_VALUE,
-                appContext != null && !searchKey.isEmpty() && !"drive".equals(source) ? MAX_PUBLIC_SEARCH_ITEMS : MAX_SOURCE_ITEMS);
+                appContext != null && !"drive".equals(source) ? MAX_PUBLIC_SEARCH_ITEMS : MAX_SOURCE_ITEMS);
     }
 
-    public Result load() throws Exception { return load(null); }
-    private Result load(SearchProgress progress) throws Exception {
+    interface LocalCatalogReady { void publish(List<Song> songs) throws Exception; }
+    public Result load() throws Exception { return load(null,null); }
+    Result loadForUpdate(LocalCatalogReady localReady) throws Exception { return load(null,localReady); }
+    private Result load(SearchProgress progress) throws Exception { return load(progress,null); }
+    private Result load(SearchProgress progress,LocalCatalogReady localReady) throws Exception {
         Result result = new Result();
         Map<String,Batch> local = new HashMap<>();
-        // Read all enabled public sources locally before the first network request.
-        if (appContext != null && !searchKey.isEmpty()) {
+        boolean updating=searchKey.isEmpty();
+        // All enabled public sources are read before any network request.
+        if (appContext != null) {
             for (String id : settings.sourceOrder) {
                 if (!settings.sourceEnabled(id) || "drive".equals(id)) continue;
                 NetClient.checkCancelled(cancelled);
@@ -223,13 +228,19 @@ public final class SourceRepository {
                 String label = "nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
                         : "bot".equals(id) ? AppText.source_bot : AppText.source_shmil;
                 if (progress != null) batch.onDiscovered = song -> progress.update(Collections.singletonList(song), null, label);
-                try { readLocal(id,batch); }
+                try { readLocal(id,batch,queryStart(id,false),queryEnd(id),updating); }
                 catch (Exception failure) {
                     NetClient.checkCancelled(cancelled);
                     batch.warn(AppText.search_local_archive_unavailable);
                     android.util.Log.w("MusicUpdater","Local catalog unavailable: "+id,failure);
                 }
                 local.put(id,batch);
+            }
+            if(localReady!=null) {
+                List<Song> ready=new ArrayList<>();
+                for(String id:settings.sourceOrder)if(local.containsKey(id))ready.addAll(local.get(id).songs.values());
+                NetClient.checkCancelled(cancelled);
+                localReady.publish(ready);
             }
         }
         for (String id : settings.sourceOrder) {
@@ -251,6 +262,7 @@ public final class SourceRepository {
                 progress.update(java.util.Collections.emptyList(), result.statuses, "");
             }
         }
+        if(appContext!=null)result.networkBlockedReason=searchNetworkBlockedReason();
         return result;
     }
 
@@ -274,23 +286,18 @@ public final class SourceRepository {
                 SearchArchive archive = archive(id);
                 long from = queryStart(id,true), to = queryEnd(id);
                 boolean search = !searchKey.isEmpty();
-                String onlineBlock = search ? searchNetworkBlockedReason() : "";
-                boolean offline = appContext != null && (search ? !onlineBlock.isEmpty() : !networkAvailable());
+                String onlineBlock = searchNetworkBlockedReason();
+                boolean offline = appContext != null && !onlineBlock.isEmpty();
                 boolean name = nameSearch();
-                boolean localHistory = archive != null && !search && !settings.newOnly()
-                        && (!settings.includeUndated || settings.continuousUpdates);
-                if(localHistory) {
-                    try { readLocal(id,local,from,to,true); }
-                    catch(Exception unavailable) {
-                        NetClient.checkCancelled(cancelled);
-                        localHistory=false;
-                        android.util.Log.w("MusicUpdater","Local update archive unavailable: "+id,unavailable);
-                    }
-                }
-                boolean covered = archive != null && (search || localHistory) && (name
-                        ? archive.coversName(id, searchKey, !offline)
+                boolean localHistory = archive != null && !search;
+                boolean covered = archive != null && (search || localHistory) && !local.partial
+                        && (name ? archive.coversName(id, searchKey, !offline)
                         : archive.covers(id, from, to, false));
-                if (search && offline && archive == null) {
+                // A name-only/undated feed cannot establish a complete update range.
+                // Retain the existing online policy for new-only and undated updates.
+                if(!search && (settings.newOnly() || settings.includeUndated && !settings.continuousUpdates))
+                    covered=false;
+                if (offline && archive == null) {
                     // Private Drive sources have no packaged public catalog.
                     // Report that this source was not checked; never cancel other sources.
                     batch.recordSuccess = false;
@@ -300,13 +307,13 @@ public final class SourceRepository {
                     for (Song saved : local.songs.values()) batch.insert(saved,false);
                     batch.recordSuccess = false;
                     if (!covered || local.partial) batch.partial = true;
-                    if(search) {
-                        if(local.partial) batch.note = local.note.isEmpty()?AppText.search_local_archive_unavailable:local.note;
-                        else if(offline && !covered) batch.note = AppText.format(AppText.search_local_archive_only,onlineBlock);
-                        else batch.note = AppText.search_local_archive;
-                    }
+                    if(local.partial) batch.note = local.note.isEmpty()?AppText.search_local_archive_unavailable:local.note;
+                    else if(offline && (!covered || !search)) batch.note = AppText.format(AppText.search_local_archive_only,onlineBlock);
+                    else batch.note = AppText.search_local_archive;
+                    if(offline&&!search)batch.partial=true;
                 } else {
-                    if(archive!=null && (publicDateSearch(id) || localHistory)) {
+                    if(archive!=null && (publicDateSearch(id) || (localHistory && !settings.newOnly()
+                            && (!settings.includeUndated || settings.continuousUpdates)))) {
                         // Only request the uncovered suffix. The previously read local
                         // rows still represent the user's entire selected date range.
                         activeSearchFrom=archive.firstMissing(id,from,to);
@@ -325,7 +332,7 @@ public final class SourceRepository {
                 if (batch.recordSuccess) lastSuccess = recordSuccess(id);
                 status = batch.statusOverride.isEmpty() ? batch.partial ? "partial" : "ok" : batch.statusOverride;
                 if (!batch.note.isEmpty()) message = batch.note;
-                if (incremental && "ok".equals(status) && history != null && !batch.partial && batch.songs.size() < batch.limit) result.checkpoints.put(checkpoint, System.currentTimeMillis());
+                if (incremental && batch.recordSuccess && "ok".equals(status) && history != null && !batch.partial && batch.songs.size() < batch.limit) result.checkpoints.put(checkpoint, System.currentTimeMillis());
             } catch (InterruptedIOException interrupted) {
                 NetClient.checkCancelled(cancelled);
                 status = batch.songs.isEmpty() ? "error" : "partial";
@@ -385,7 +392,7 @@ public final class SourceRepository {
      * state while consuming a response. No policy checks run per local row.
      */
     private String searchNetworkBlockedReason() {
-        if(appContext==null || searchKey.isEmpty())return "";
+        if(appContext==null)return "";
         long now=android.os.SystemClock.elapsedRealtime();
         if(nextSearchNetworkCheck==0 || now>=nextSearchNetworkCheck) {
             nextSearchNetworkCheck=now+2000;
@@ -397,7 +404,7 @@ public final class SourceRepository {
     }
 
     private String getText(String url, Map<String,String> headers, int limit) throws IOException {
-        if(appContext==null || searchKey.isEmpty())return textFetcher.get(url,headers,limit,cancelled);
+        if(appContext==null)return textFetcher.get(url,headers,limit,cancelled);
         NetClient.checkCancelled(cancelled);
         String blocked=searchNetworkBlockedReason();
         if(!blocked.isEmpty())throw new InterruptedIOException(blocked);
@@ -428,16 +435,17 @@ public final class SourceRepository {
             NetClient.checkCancelled(cancelled);
             android.util.Log.w("MusicUpdater","Packaged catalog unavailable: "+source,unavailable);
         }
-        archive.read(source,from,to,nameSearch()?searchKey:"",cancelled,song->{
+        boolean includeUndated=update&&settings.includeUndated&&!settings.newOnly()&&!settings.continuousUpdates&&!"bot".equals(source);
+        archive.read(source,from,to,nameSearch()?searchKey:"",includeUndated,cancelled,song->{
             if("bot".equals(source) && !nameSearch()) {
                 song=observationStore.observedBotSong(song);
-                if("archive-month".equals(song.dateKind)) {
+                if(!update&&"archive-month".equals(song.dateKind)) {
                     int precision=BotRangePolicy.classification(observationStore,song.date,song.dateEnd,from,to,PUBLIC_CALENDAR_ZONE);
                     if(precision==BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore,settings))) return;
                     if(precision==BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song,from,to)) return;
                 }
             }
-            if(update && !settings.matchesUpdate(song)) return;
+            if(update && !observationStore.matchesSettingsDate(settings,song)) return;
             batch.add(song);
         },()->batch.songs.size()>=batch.limit);
         if(batch.songs.size()>=batch.limit) batch.partial=true;

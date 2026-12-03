@@ -30,7 +30,7 @@ public final class SyncSession {
     private int lastNotificationProgress = -1;
     private volatile DownloadEngine engine;
     private volatile SearchSizeResolver searchSizes;
-    private volatile boolean ownsLock, aborted;
+    private volatile boolean ownsLock, aborted, localCatalogPhase;
     private volatile String conditionReason = "";
     private AppSettings settings;
     private String origin = "sync";
@@ -68,7 +68,7 @@ public final class SyncSession {
         // A search is a local database operation, optionally enriched online.
         // Network/charging/quota conditions may stop enrichment, never the search
         // session itself. Explicit stop, interruption and generation still cancel.
-        if ("search".equals(mode)) return false;
+        if ("search".equals(mode)||localCatalogPhase) return false;
         // Catalog fetches, file hashing and indexing use the same cancellation
         // boundary. A changed user condition stops them with its actual reason.
         long now = android.os.SystemClock.elapsedRealtime();
@@ -113,6 +113,7 @@ public final class SyncSession {
             if (aborted || externalCancelled.getAsBoolean() || Thread.currentThread().isInterrupted()
                     || generation != App.CANCEL_GENERATION.get()) return Outcome.SUCCESS;
             settings = AppSettings.load(ctx);
+            localCatalogPhase="refresh".equals(mode)||"sync".equals(mode);
             if (!settings.newOnly() && !"range".equals(settings.dateMode) && !"recent".equals(settings.dateMode)) {
                 // Keep this session's inclusive range stable even if a fresh-items poll crosses midnight.
                 java.time.LocalDate today = java.time.LocalDate.now();
@@ -202,7 +203,7 @@ public final class SyncSession {
                 state("done", AppText.format(AppText.sync_index_complete, result.checked) + (result.failed > 0 ? AppText.format(AppText.sync_index_unreadable, result.failed) : "") + (result.incomplete ? AppText.sync_session_state_5 : ""), 100, false);
                 completed = true; return Outcome.SUCCESS;
             }
-            if (!"search".equals(mode) && store.remainingGeneralBytes(settings) <= 0) {
+            if (!"search".equals(mode) && !localCatalogPhase && store.remainingGeneralBytes(settings) <= 0) {
                 state("quota", AppText.sync_session_state_6, 0, false);
                 completed = true; return Outcome.SUCCESS;
             }
@@ -255,7 +256,7 @@ public final class SyncSession {
                 completed = true; return Outcome.SUCCESS;
             }
             // Only a user-requested library scan traverses the destination.
-            if (!"refresh".equals(mode)) storage.root();
+            if (!"refresh".equals(mode)&&!"sync".equals(mode)) storage.root();
             store.prepareDuplicateLookup(this::cancelled);
             DuplicateDetector detector = new DuplicateDetector(store, storage, settings, this::cancelled);
             // A completed explicit scan already prepared the current catalog.
@@ -270,15 +271,33 @@ public final class SyncSession {
             if (selectedIds.isEmpty() && journalSong == null && !reusePrepared) {
                 store.state("preparedCatalogAt", "0");
                 state("catalog", AppText.sync_session_state_14, 0, true);
-                SourceRepository.Result catalog = new SourceRepository(ctx, settings, this::cancelled).load();
+                SourceRepository repository=new SourceRepository(ctx,settings,this::cancelled);
+                SourceRepository.Result catalog = localCatalogPhase?repository.loadForUpdate(rows->{
+                    check();
+                    if(!rows.isEmpty()) {
+                        store.updateCatalog(()->{
+                            store.mergeLocalCatalog(rows);
+                            precheckDuplicates(storage,detector,store.candidates(settings,""));
+                        });
+                        int count=store.catalogSummary(settings).optInt("eligibleCount");
+                        state("catalog",AppText.format(AppText.sync_local_catalog_progress,count),0,true);
+                    }
+                }):repository.load();
                 store.updateCatalog(() -> {
                     check();
-                    if (settings.newOnly() || settings.continuousUpdates) store.mergeIncremental(catalog.songs, catalog.botArchiveSnapshots, settings.newSince);
+                    if(!catalog.networkBlockedReason.isEmpty())store.mergeLocalCatalog(catalog.songs);
+                    else if (settings.newOnly() || settings.continuousUpdates) store.mergeIncremental(catalog.songs, catalog.botArchiveSnapshots, settings.newSince);
                     else store.mergeCatalog(catalog.songs, catalog.statuses, catalog.botArchiveSnapshots);
                     precheckDuplicates(storage, detector, store.candidates(settings, ""));
                     store.state("sources", catalog.statuses.toString());
                 });
                 SourceRepository.commitCheckpoints(ctx, catalog);
+                String blocked=catalog.networkBlockedReason;
+                if(localCatalogPhase&&!blocked.isEmpty()) {
+                    int count=store.catalogSummary(settings).optInt("eligibleCount");
+                    String message=AppText.format(AppText.sync_local_catalog_waiting,count,blocked);
+                    state("waiting",message,100,false,message);completed=true;return Outcome.SUCCESS;
+                }
                 int usable = 0, enabled = 0;
                 for (int i = 0; i < catalog.statuses.length(); i++) {
                     String status = catalog.statuses.getJSONObject(i).optString("status");
@@ -309,6 +328,15 @@ public final class SyncSession {
                             result + (sourceErrors > 0 ? AppText.sync_home_sources_partial : ""));
                     completed = true; return Outcome.SUCCESS;
                 }
+            }
+            if("sync".equals(mode)) {
+                String blocked=UpdateConditions.blockedReason(ctx,settings,false);
+                if(blocked.isEmpty()&&store.remainingGeneralBytes(settings)<=0)blocked=AppText.sync_session_state_6;
+                if(!blocked.isEmpty()) {
+                    String message=AppText.format(AppText.sync_local_catalog_waiting,store.catalogSummary(settings).optInt("eligibleCount"),blocked);
+                    state("waiting",message,100,false,message);completed=true;return Outcome.SUCCESS;
+                }
+                localCatalogPhase=false;nextConditionsCheck=0;check();storage.root();
             }
             if (selectedIds.isEmpty() && journalSong == null) {
                 if (reusePrepared) precheckDuplicates(storage, detector, store.candidates(settings, ""));

@@ -360,10 +360,14 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     void read(String source,long from,long to,String query,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
+        read(source,from,to,query,false,cancelled,accept,full);
+    }
+
+    void read(String source,long from,long to,String query,boolean includeUndated,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
         List<String> args=new ArrayList<>();args.add(source);
         StringBuilder sql=new StringBuilder("SELECT i.item,a.analysis,f.url,f.revision,f.size,f.estimate,f.checked_at,f.duration_ms,f.observed_md5,f.method FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id WHERE i.source=?");
         if(query==null || query.isEmpty()) {
-            sql.append(" AND start>0 AND end>=? AND start<=?");
+            sql.append(includeUndated?" AND ((i.start>0 AND i.end>=? AND i.start<=?) OR i.start=0)":" AND i.start>0 AND i.end>=? AND i.start<=?");
             args.add(Long.toString(from));args.add(Long.toString(to));
         } else {
             for(String token:SongSearch.normalize(query).split(" +")) {
