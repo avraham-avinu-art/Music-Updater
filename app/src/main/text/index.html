@@ -1128,18 +1128,22 @@
     </div>
     <div id="duplicate-review-overlay" class="duplicate-review-overlay" hidden="">
       <section id="duplicate-review-dialog" class="duplicate-review-dialog" role="dialog" aria-modal="true" aria-labelledby="duplicate-review-title" aria-describedby="duplicate-review-description duplicate-review-reason" tabindex="-1">
+        <div class="duplicate-review-scroll">
         <div class="duplicate-review-heading">
           <span class="setting-symbol lavender" aria-hidden="true"><svg><use href="#i-shield"></use></svg></span>
           <div><h2 id="duplicate-review-title">{{text:dialog_duplicate_review_title}}</h2><p id="duplicate-review-description">{{text:dialog_duplicate_review_description}}</p></div>
         </div>
         <p id="duplicate-review-reason" class="duplicate-review-reason"></p>
         <div id="duplicate-review-comparison" class="duplicate-comparison"></div>
+        </div>
+        <div class="duplicate-review-footer">
         <p id="duplicate-review-status" class="field-help" role="status" aria-live="polite"></p>
         <div class="duplicate-review-actions">
           <button type="button" id="duplicate-review-skip" class="secondary-button">{{text:dialog_duplicate_review_skip}}</button>
           <button type="button" id="duplicate-review-download" class="primary-button">{{text:journal_download_anyway}}</button>
         </div>
         <button type="button" id="duplicate-review-stop" class="text-button duplicate-review-stop">{{text:dialog_duplicate_review_stop}}</button>
+        </div>
       </section>
     </div>
     <div id="dialog-scrim" hidden></div>

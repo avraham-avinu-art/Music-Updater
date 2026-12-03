@@ -111,3 +111,12 @@
 .hebrew-date-parts .select-control::after {top:1.25rem;}
 .calendar-date-caption:empty {display:none;}
 @media(min-width:760px){.hebrew-date-parts .select-trigger {font-size:var(--fs-body);}.hebrew-date-parts .field > label,.calendar-date-caption {font-size:var(--fs-setting);}}
+
+/* Calendar fields must show the entire selected value, especially the Hebrew year. */
+.hebrew-date-parts .select-trigger {height:auto;min-height:3rem;white-space:normal;overflow:visible;line-height:1.4;padding:.5rem 1.25rem .5rem .5rem;}
+.hebrew-date-parts .select-trigger > span {min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal;}
+.hebrew-date-parts .select-control::after {right:auto;left:.5rem;top:50%;margin-top:-.3125rem;}
+@media(max-width:430px), (min-width:760px) and (max-width:1099px) {
+  .calendar-range .hebrew-date-parts,.music-search-card .hebrew-date-parts {grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);}
+  .hebrew-date-parts > .field:last-child {grid-column:1/-1;}
+}
