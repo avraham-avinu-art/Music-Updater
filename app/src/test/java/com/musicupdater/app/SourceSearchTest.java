@@ -94,10 +94,12 @@ public final class SourceSearchTest {
         AtomicInteger calls = new AtomicInteger();
         SourceRepository.Result result = repository(only("nigun"), (url, headers, limit, cancel) -> {
             int call = calls.incrementAndGet();
-            return call == 1 ? nigun("old", "Unrelated", "01/01/2010") + "<a rel='next' href='https://nigun.pages.dev/page2'>Next</a>"
+            assertEquals("quiet", SourceRepository.queryValue(url, "q"));
+            assertEquals(call == 1 ? "0" : "1", SourceRepository.queryValue(url, "offset"));
+            return call == 1 ? nigunPage("old", "Unrelated", "01/01/2010", false)
                     : nigun("target", "Artist - Quiet path", "01/01/2009");
         }).search("quiet");
-        assertEquals(2, calls.get()); assertEquals(1, result.songs.size()); assertEquals("partial", status(result, "nigun").getString("status"));
+        assertEquals(2, calls.get()); assertEquals(1, result.songs.size()); assertEquals("ok", status(result, "nigun").getString("status"));
     }
 
     @Test public void driveSearchFiltersBeforeItsResultCapAndRetainsFolderContext() throws Exception {
@@ -134,7 +136,7 @@ public final class SourceSearchTest {
         AtomicInteger calls = new AtomicInteger();
         SourceRepository.Result result = repository(only("nigun"), (url, headers, limit, cancel) -> {
             if (calls.incrementAndGet() == 1)
-                return nigun("first", "Artist - Quiet path", "20/11/2026") + "<a rel='next' href='https://nigun.pages.dev/page2'>Next</a>";
+                return nigunPage("first", "Artist - Quiet path", "20/11/2026", false);
             assertEquals("The first matching file must be published while the same source is still scanning", 1, published.size());
             return nigun("second", "Artist - Quiet road", "19/11/2026");
         }).search("quiet", (added, statuses, activeLabel) -> {
@@ -171,7 +173,9 @@ public final class SourceSearchTest {
         catch (org.json.JSONException invalid) { throw new AssertionError(invalid); }
     }
     private static JSONObject bot(String id, String name, String artist, String date) { return object("serial", id, "name", name, "singer", artist, "driveId", "fixturefile" + id, "releaseDate", date); }
-    private static String nigun(String id, String title, String date) { return "<article class='song'><span class='d-greg'>" + date + "</span><button class='pp' data-pid='" + id + "' data-title='" + title + "'></button><a href='https://nigun.pages.dev/audio/" + id + ".mp3'>Audio</a></article>"; }
+    private static String nigun(String id, String title, String date) throws java.io.IOException { return nigunPage(id, title, date, true); }
+    private static String nigunPage(String id, String title, String date, boolean done) throws java.io.IOException {
+        try {return new JSONObject().put("count", 1).put("done", done).put("html", "<article class='song'><span class='d-greg'>" + date + "</span><button class='pp' data-pid='" + id + "' data-title='" + title + "'></button><a href='https://nigun.pages.dev/audio/" + id + ".mp3'>Audio</a></article>").toString();} catch (org.json.JSONException error) {throw new java.io.IOException(error);} }
     private static String news(String title, String id, String date) { return "<div class='post-outer'><h3 class='post-title'>" + title + "</h3><abbr itemprop='datePublished' title='" + date + "'></abbr><a href='https://archive.org/download/fixture/" + id + ".mp3'>Audio</a></div>"; }
     private static JSONObject status(SourceRepository.Result result, String source) throws Exception { for (int i = 0; i < result.statuses.length(); i++) if (source.equals(result.statuses.getJSONObject(i).optString("id"))) return result.statuses.getJSONObject(i); throw new AssertionError(); }
 }

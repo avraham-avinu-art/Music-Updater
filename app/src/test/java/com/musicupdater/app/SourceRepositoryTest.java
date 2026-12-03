@@ -445,9 +445,9 @@ public class SourceRepositoryTest {
         AppSettings settings = driveSettings(true, new DriveSource("rootFolder0001", "Collection", true));
         settings.sourceNigun = true;
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
-            if (new URL(url).getHost().equals("nigun.pages.dev")) return "<article class='song'>"
+            if (new URL(url).getHost().equals("nigun.pages.dev")) return "{\"count\":1,\"done\":true,\"html\":\"<article class='song'>"
                     + "<button class='pp' data-pid='fixture' data-title='Artist - Track'></button>"
-                    + "<a href='/fixture.mp3'>Download</a></article>";
+                    + "<a href='/fixture.mp3'>Download</a></article>\"}";
             return page(audio("firstFile0001"));
         }).load();
         assertEquals(2, result.songs.size());
