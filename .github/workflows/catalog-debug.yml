@@ -85,6 +85,12 @@ jobs:
           path: catalog-seed
       - name: Test metadata-only file inspection
         run: python3 scripts/enrich-catalog-file-info.py --self-test
+      - name: Recover independently verified metadata from prior trusted CI builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/recover-file-inventory.py --self-test
+          python3 scripts/recover-file-inventory.py --recover-ci
       - name: Continue public file metadata inventory
         env:
           ENRICH: ${{ inputs.enrich_files }}

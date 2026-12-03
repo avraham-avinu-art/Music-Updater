@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Recover independently observed metadata from trusted build artifacts.
+
+An unrelated UI or device regression must not discard verified file headers.
+The archive and the candidate APK still have their own complete QA gates.
+Only current public catalog identities can enter the merged inventory.
+"""
+import argparse
+import collections
+import gzip
+import io
+import json
+import os
+import pathlib
+import re
+import subprocess
+import time
+import unittest
+import zipfile
+
+SOURCES={"bot","news","nigun","shmil"}
+METHODS={"archive-file-metadata","audio-header","verified-audio-header","content-range"}
+BRANCHES={"feature/catalog-search-archive","feature/weekly-catalog-distribution","main"}
+LIMIT=64*1024*1024
+NAME="file-details-20261203.json.gz"
+
+def load_gzip(raw):
+    with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+        data=stream.read(LIMIT+1)
+    if len(data)>LIMIT:raise ValueError("Inventory exceeds limit")
+    value=json.loads(data)
+    if value.get("version")!=1:raise ValueError("Unsupported inventory")
+    return value
+
+def key(row):
+    return (row.get("source"),row.get("id"),row.get("url"),row.get("revision",""))
+
+def valid_time(row):
+    t=row.get("checkedAt")
+    return type(t) is int and 0<t<=int(time.time()*1000)+300000
+
+def valid_observation(row):
+    if row.get("method") not in METHODS:return False
+    if any(type(row.get(k,0)) is not int for k in ("size","durationMs")):return False
+    size,ms=row.get("size",0),row.get("durationMs",0)
+    md5=row.get("md5","")
+    return 0<=size<=64*1024**3 and 0<=ms<=86400000 and (size>0 or ms>0) and isinstance(md5,str) and (not md5 or bool(re.fullmatch(r"[a-fA-F0-9]{32}",md5)))
+
+def merge_observation(old,new):
+    if old is None:return dict(new)
+    older,newer=sorted((old,new),key=lambda x:x["checkedAt"])
+    if (older.get("size") and newer.get("size") and older["size"]!=newer["size"]) or (older.get("md5") and newer.get("md5") and older["md5"].lower()!=newer["md5"].lower()):
+        return dict(newer)
+    merged={**older,**newer}
+    for field in ("size","durationMs","md5"):
+        if not newer.get(field) and older.get(field):merged[field]=older[field]
+    return merged
+
+def merge(catalog,inventories):
+    allowed={key(r) for r in catalog if r.get("source") in SOURCES and r.get("url") and r.get("id")}
+    obs,attempts={},{}
+    for inventory in inventories:
+        if inventory.get("version")!=1:raise ValueError("Invalid inventory version")
+        for row in inventory.get("observations",[]):
+            k=key(row)
+            if k not in allowed or not valid_time(row) or not valid_observation(row):continue
+            obs[k]=merge_observation(obs.get(k),row)
+        for row in inventory.get("attempts",[]):
+            k=key(row)
+            if k not in allowed or not valid_time(row) or not isinstance(row.get("status"),str) or len(row["status"])>100:continue
+            if k not in attempts or row["checkedAt"]>attempts[k]["checkedAt"]:attempts[k]=row
+    return {"version":1,"observations":list(obs.values()),"attempts":list(attempts.values()),
+            "audit":{"mergedInventories":len(inventories),"observations":dict(collections.Counter(x["source"] for x in obs.values()))}}
+
+def gh(path):
+    return subprocess.check_output(["gh","api",path],timeout=45)
+
+def remote_inventories():
+    repo=os.environ["GITHUB_REPOSITORY"]
+    repository_id=int(os.environ["GITHUB_REPOSITORY_ID"])
+    current=int(os.environ["GITHUB_RUN_ID"])
+    all_artifacts=json.loads(gh(f"repos/{repo}/actions/artifacts?name=catalog-file-details&per_page=40"))["artifacts"]
+    found=[]
+    for a in sorted(all_artifacts,key=lambda x:x["created_at"],reverse=True):
+        if len(found)>=16:break
+        r=a.get("workflow_run") or {}
+        if a.get("expired") or a.get("name")!="catalog-file-details" or not 0<a.get("size_in_bytes",0)<=LIMIT:continue
+        if r.get("id")==current or r.get("repository_id")!=repository_id or r.get("head_repository_id")!=repository_id or r.get("head_branch") not in BRANCHES:continue
+        # Confirm the original run is our known workflow, never an arbitrary
+        # same-named artifact produced by a pull request or fork.
+        run=json.loads(gh(f"repos/{repo}/actions/runs/{r['id']}"))
+        if run.get("path")!=".github/workflows/catalog-debug.yml" or run.get("event") not in ("push","workflow_dispatch"):continue
+        blob=gh(f"repos/{repo}/actions/artifacts/{a['id']}/zip")
+        if len(blob)>LIMIT:raise ValueError("Artifact too large")
+        with zipfile.ZipFile(io.BytesIO(blob)) as z:
+            if z.namelist()!=[NAME] or z.getinfo(NAME).file_size>LIMIT:raise ValueError("Unexpected inventory artifact")
+            found.append(load_gzip(z.read(NAME)))
+        print("RECOVERED_FILE_INVENTORY",a["id"],len(found[-1].get("observations",[])))
+    return found
+
+class Tests(unittest.TestCase):
+    def row(self,**kw):
+        return dict({"source":"bot","id":"a","url":"https://example.invalid/a","revision":"1","checkedAt":10,"size":1234,"durationMs":9000,"md5":"","method":"verified-audio-header"},**kw)
+    def test_merge_preserves_duration_and_new_sizes(self):
+        old=self.row();new=self.row(checkedAt=20,durationMs=0,method="audio-header")
+        catalog=[old,self.row(id="b")]
+        result=merge(catalog,[{"version":1,"observations":[old]},{"version":1,"observations":[new,self.row(id="b"),self.row(id="private"),self.row(source="drive")]}])
+        self.assertEqual(len(result["observations"]),2)
+        self.assertEqual(result["observations"][0]["durationMs"],9000)
+    def test_changed_bytes_do_not_inherit_duration(self):
+        self.assertEqual(merge_observation(self.row(),self.row(checkedAt=20,size=2000,durationMs=0))["durationMs"],0)
+    def test_wrong_revision_and_invalid_metadata(self):
+        result=merge([self.row()],[{"version":1,"observations":[self.row(revision="2"),self.row(size=-1),self.row(durationMs=86400001)]}])
+        self.assertEqual(result["observations"],[])
+    def test_newest_attempt_is_retained(self):
+        data=merge([self.row()],[{"version":1,"attempts":[self.row(checkedAt=30,status="verified"),self.row(checkedAt=20,status="size-only")]}])
+        self.assertEqual(data["attempts"][0]["checkedAt"],30)
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--snapshot",type=pathlib.Path,default=pathlib.Path("catalog-seed/verified-live.json"))
+    p.add_argument("--output",type=pathlib.Path,default=pathlib.Path("catalog-seed")/NAME)
+    p.add_argument("--self-test",action="store_true")
+    p.add_argument("--recover-ci",action="store_true")
+    p.add_argument("--input",type=pathlib.Path,action="append",default=[])
+    a=p.parse_args()
+    if a.self_test:unittest.main(argv=["inventory"],exit=True)
+    else:
+        catalog=json.loads(a.snapshot.read_bytes())["items"]
+        inventories=[]
+        if a.output.exists():inventories.append(load_gzip(a.output.read_bytes()))
+        inventories.extend(load_gzip(x.read_bytes()) for x in a.input)
+        if a.recover_ci:inventories.extend(remote_inventories())
+        result=merge(catalog,inventories)
+        # Preserve the cumulative inventory even if all sources are currently
+        # unreachable. No fresh observation timestamps are fabricated.
+        data=gzip.compress(json.dumps(result,ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0)
+        a.output.parent.mkdir(parents=True,exist_ok=True)
+        temp=a.output.with_suffix(".incoming");temp.write_bytes(data);temp.replace(a.output)
+        print("CUMULATIVE_FILE_INVENTORY",json.dumps(result["audit"],sort_keys=True))
