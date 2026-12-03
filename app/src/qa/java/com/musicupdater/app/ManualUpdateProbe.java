@@ -207,7 +207,7 @@ public final class ManualUpdateProbe implements AutoCloseable {
         require(server.catalogRequests.get() == 2 && server.audioRequests.get() == 1, "Repeated update must refresh catalog without fetching duplicate audio");
         require(saved.equals(verifiedFile()), "Repeated update must preserve the same verified destination");
         require(stamp("lastSync") > firstSync, "A completed zero-new-songs update must still record success");
-        require(store.todayBytes() - usedBefore == server.wave.length + 2L * server.catalog.length,
+        require(store.todayBytes() - usedBefore == server.wave.length + 2L * server.catalogApi.length,
                 "Budget must reflect the two actual catalog bodies and single audio body");
         require(server.failures.isEmpty(), "Successful fixture must not hide TLS/network failures: " + server.failures);
         return report("complete-and-repeat").put("savedUri", saved).put("sha256", server.sha256)
@@ -240,7 +240,7 @@ public final class ManualUpdateProbe implements AutoCloseable {
         String saved = verifiedFile();
         require(stamp("lastSync") > previousSync, "Actual automatic worker must record the completed update");
         require(server.catalogRequests.get() == 1 && server.audioRequests.get() == 1, "Automatic worker must fetch the real fixture catalog and audio once");
-        require(store.todayBytes() - usedBefore == server.wave.length + (long) server.catalog.length,
+        require(store.todayBytes() - usedBefore == server.wave.length + (long) server.catalogApi.length,
                 "Automatic worker budget must match actual fixture response bytes");
         require(server.failures.isEmpty(), "Automatic fixture must not hide a TLS/network error: " + server.failures);
         return report("scheduled-one-time-worker").put("savedUri", saved).put("sha256", server.sha256)

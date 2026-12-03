@@ -1164,4 +1164,5 @@
     <string name="search_retention_close">לנקות ביציאה מהאפליקציה</string>
     <string name="search_retention_help">ניקוי התוצאות אינו מוחק שירים שהורדו או את המאגר השמור. הורדה פעילה אינה נעצרת.</string>
     <string name="auto_interval_daily">פעם ביום</string>
+    <string name="search_alternative_files">קבצים נוספים (%1$s)</string>
 </resources>

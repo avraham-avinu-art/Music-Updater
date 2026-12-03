@@ -34,7 +34,7 @@ def read_gzip_json(path):
 
 def validate_inputs(directory):
     m=json.loads((directory/"manifest.json").read_text(encoding="utf-8"))
-    if m.get("formatVersion")!=1 or m.get("schemaVersion")!=4 or m.get("identityVersion")!="20261203-ready-v9":
+    if m.get("formatVersion")!=1 or m.get("schemaVersion")!=4 or m.get("identityVersion")!="20261203-ready-v10":
         raise ValueError("Unsupported catalog distribution manifest")
     if set(m.get("inputFiles",{}))!=set(INPUTS):raise ValueError("Missing input fingerprints")
     for name in INPUTS:

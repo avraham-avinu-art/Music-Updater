@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Build-host-only tool. Uses the production parsers, never runs in the APK. */
 public final class BuildHistoricalArchive {
-    private static final String VERSION = "20261203-ready-v9";
+    private static final String VERSION = "20261203-ready-v10";
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;
@@ -34,18 +34,15 @@ public final class BuildHistoricalArchive {
     private final Map<String,Long> counts=new LinkedHashMap<>();
 
     private BuildHistoricalArchive(Connection db,String snapshotVersion) { this.db=db;this.snapshotVersion=snapshotVersion; }
-    private static String versionFor(Path seed) throws Exception {
+    private static String snapshotVersion(Path seed) throws Exception {
         java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");
         for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","file-details-20261203.json.gz"}) {
-            Path file=seed.resolve(name);
-            if("verified-live.json".equals(name)&&!Files.isRegularFile(file))file=seed.resolve(name+".gz");
+            Path input=seed.resolve(name);
+            if("verified-live.json".equals(name)&&!Files.isRegularFile(input))input=seed.resolve(name+".gz");
             hash.update(name.getBytes(StandardCharsets.UTF_8));hash.update((byte)0);
-            if(Files.isRegularFile(file)) {
-                try(InputStream raw=Files.newInputStream(file);
-                    InputStream in="verified-live.json".equals(name)&&file.toString().endsWith(".gz")?new GZIPInputStream(raw):raw) {
-                    byte[] buffer=new byte[65536];int n;
-                    while((n=in.read(buffer))!=-1)hash.update(buffer,0,n);
-                }
+            if(Files.isRegularFile(input))try(InputStream raw=Files.newInputStream(input);
+                    InputStream in="verified-live.json".equals(name)&&input.toString().endsWith(".gz")?new GZIPInputStream(raw):raw){
+                byte[] buffer=new byte[65536];int n;while((n=in.read(buffer))!=-1)hash.update(buffer,0,n);
             }
             hash.update((byte)0);
         }
@@ -59,7 +56,6 @@ public final class BuildHistoricalArchive {
         TimeZone.setDefault(TimeZone.getTimeZone(ZONE));
         Path seed=Path.of(args[0]), output=Path.of(args[1]);
         Files.createDirectories(output.toAbsolutePath().getParent());
-        String snapshotVersion=versionFor(seed);
         Path tmp=Files.createTempFile(output.toAbsolutePath().getParent(),"ready-",".db");
         Path raw=Files.createTempFile("history-index-",".db");
         try {
@@ -71,7 +67,7 @@ public final class BuildHistoricalArchive {
                 Connection index=DriverManager.getConnection("jdbc:sqlite:"+raw.toAbsolutePath());
                 Connection bot=DriverManager.getConnection("jdbc:sqlite:"+seed.resolve("bot-search-20261203.db").toAbsolutePath());
                 ZipFile zip=new ZipFile(seed.resolve("historical-20261203.zip").toFile())) {
-                BuildHistoricalArchive tool=new BuildHistoricalArchive(db,snapshotVersion);
+                BuildHistoricalArchive tool=new BuildHistoricalArchive(db,snapshotVersion(seed));
                 tool.schema();
                 db.setAutoCommit(false);
                 tool.readIndex(index);
@@ -104,8 +100,7 @@ public final class BuildHistoricalArchive {
                 }
             }
             Files.move(tmp,output,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
-            Files.write(output.resolveSibling("catalog-version.txt"),(snapshotVersion+"\n").getBytes(StandardCharsets.UTF_8));
-            System.out.println("CATALOG_SNAPSHOT_VERSION "+snapshotVersion);
+            Files.write(output.resolveSibling("catalog-version.txt"),(snapshotVersion(seed)+"\n").getBytes(StandardCharsets.UTF_8));
         } finally {
             Files.deleteIfExists(tmp);
             Files.deleteIfExists(raw);
@@ -137,7 +132,7 @@ public final class BuildHistoricalArchive {
         // An existing dated source identity is not replaced by an undated alias.
         try(PreparedStatement s=db.prepareStatement("INSERT INTO items VALUES(?,?,?,?,?,?) ON CONFLICT(source,id) DO UPDATE SET start=excluded.start,end=excluded.end,item=excluded.item,words=excluded.words WHERE items.start=0 AND excluded.start>0")) {
             s.setString(1,song.source);s.setString(2,song.id);s.setLong(3,song.date);
-            s.setLong(4,Math.max(song.date,song.dateEnd));s.setString(5,song.toJson().toString());
+            s.setLong(4,Math.max(song.date,song.dateEnd));s.setString(5,CatalogAnalysis.archiveItem(song).toString());
             s.setString(6,SongSearch.normalize(song.title+" "+song.artist));s.executeUpdate();
         }
     }
@@ -249,7 +244,7 @@ public final class BuildHistoricalArchive {
             Song song=RefreshHistoricalCatalog.mergeObservation(old,incoming);
             try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO items VALUES(?,?,?,?,?,?)")) {
                 s.setString(1,song.source);s.setString(2,song.id);s.setLong(3,song.date);s.setLong(4,Math.max(song.date,song.dateEnd));
-                s.setString(5,song.toJson().toString());s.setString(6,SongSearch.normalize(song.title+" "+song.artist));s.executeUpdate();
+                s.setString(5,CatalogAnalysis.archiveItem(song).toString());s.setString(6,SongSearch.normalize(song.title+" "+song.artist));s.executeUpdate();
             }
         }
         JSONArray periods=data.getJSONArray("coverage");
@@ -296,8 +291,8 @@ public final class BuildHistoricalArchive {
                 Song song=Song.fromJson(new JSONObject(rows.getString(3)));
                 JSONObject detail=details.get(song.source+"\n"+song.id);
                 if(detail!=null&&song.url.equals(detail.optString("url"))&&song.revision.equals(detail.optString("revision"))
-                        &&detail.optLong("size")>0&&detail.optLong("checkedAt")>0) {
-                    song.size=detail.optLong("size");song.sizeCheckedAt=detail.optLong("checkedAt");
+                        &&detail.optLong("checkedAt")>0) {
+                    if(detail.optLong("size")>0){song.size=detail.optLong("size");song.sizeCheckedAt=detail.optLong("checkedAt");}
                     song.fileInfoMethod=detail.optString("method");
                     String md5=detail.optString("md5");
                     if(md5.matches("(?i)[0-9a-f]{32}"))song.observedMd5=md5.toLowerCase(Locale.ROOT);

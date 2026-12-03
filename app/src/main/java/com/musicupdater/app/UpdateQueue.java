@@ -19,6 +19,7 @@ final class UpdateQueue {
     private final AppSettings settings;
     private final Set<String> seen = new HashSet<>(), attempted = new HashSet<>(), fresh = new HashSet<>();
     private final Set<String> alternatives = new HashSet<>();
+    private final Map<String,List<Song>> representativeGroups=new LinkedHashMap<>();
     private final ArrayDeque<Song> pending = new ArrayDeque<>();
 
     UpdateQueue(List<Song> initial, AppSettings settings) {
@@ -82,6 +83,7 @@ final class UpdateQueue {
         long threshold = settings.deferFileBytes();
         pending.clear();
         alternatives.clear();
+        representativeGroups.clear();
         for (Group cluster : groups) {
             List<Song> group = cluster.members;
             group.sort(language);
@@ -100,7 +102,10 @@ final class UpdateQueue {
                 if (Math.max(item.size, item.sizeLowerBound) <= threshold) { representative = item; break; }
             }
             for (Song item : group) {
-                if (item != representative) alternatives.add(item.id);
+                if (item != representative) {
+                    alternatives.add(item.id);
+                    representativeGroups.computeIfAbsent(representative.id,unused->new ArrayList<>()).add(item);
+                }
                 if (Math.max(item.size, item.sizeLowerBound) > threshold) deferred.add(item);
                 else pending.addLast(item);
             }
@@ -118,6 +123,10 @@ final class UpdateQueue {
     static Set<String> alternativeIds(List<Song> songs, AppSettings settings) {
         if (songs.size() < 2) return Collections.emptySet();
         return new UpdateQueue(songs, settings).alternatives;
+    }
+
+    static Map<String,List<Song>> representativeGroups(List<Song> songs,AppSettings settings) {
+        return songs.size()<2?Collections.emptyMap():new UpdateQueue(songs,settings).representativeGroups;
     }
 
     private int rank(String source) {

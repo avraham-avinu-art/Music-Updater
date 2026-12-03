@@ -66,6 +66,7 @@ public final class LocalUpdateFixture implements AutoCloseable {
     public final byte[] dateWave = waveBytes(880);
     public final String dateSha256 = hexDigest(dateWave);
     public final byte[] catalog;
+    public final byte[] catalogApi;
     public final AtomicInteger catalogRequests = new AtomicInteger();
     public final AtomicInteger audioRequests = new AtomicInteger();
     public final AtomicInteger audioMetadataRequests = new AtomicInteger();
@@ -136,6 +137,10 @@ public final class LocalUpdateFixture implements AutoCloseable {
                 + "\"></button><a href=\"https://" + AUDIO_HOST + "/tone.wav\">generated audio</a>"
                 + "<span class=\"d-greg\">" + publicationDate + "</span></article>" + dateCard + filteredCard + "</body></html>")
                 .getBytes(StandardCharsets.UTF_8);
+        // Mirror the production JSON contract, including its explicit terminal
+        // page flag. The fixture is deliberately smaller than one page.
+        catalogApi=new org.json.JSONObject().put("count",org.jsoup.Jsoup.parse(new String(catalog,StandardCharsets.UTF_8)).select("article.song").size())
+                .put("html",new String(catalog,StandardCharsets.UTF_8)).put("done",true).toString().getBytes(StandardCharsets.UTF_8);
         listener = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
         previousProxy = ProxySelector.getDefault();
         previousTls = HttpsURLConnection.getDefaultSSLSocketFactory();
@@ -185,9 +190,16 @@ public final class LocalUpdateFixture implements AutoCloseable {
                 tls.setUseClientMode(false); tls.setSoTimeout(20_000); tls.startHandshake();
                 String request = headers(tls.getInputStream()).split("\\r\\n", 2)[0];
                 OutputStream output = tls.getOutputStream();
-                if (CATALOG_HOST.equals(host) && "GET / HTTP/1.1".equals(request)) {
-                    catalogRequests.incrementAndGet(); await(catalogGate);
-                    if (catalogStatus == 200) respond(output, 200, "text/html; charset=utf-8", catalog, false);
+                if (CATALOG_HOST.equals(host) && (request.startsWith("GET /api/songs?") || "GET / HTTP/1.1".equals(request))) {
+                    boolean api=request.startsWith("GET /api/songs?");
+                    boolean terminal=api&&!request.contains("offset=0&");
+                    if(!terminal){catalogRequests.incrementAndGet(); await(catalogGate);}
+                    if (catalogStatus == 200) {
+                        if(api){
+                            if(terminal)throw new IOException("Requested a page after the fixture's terminal result");
+                            respond(output,200,"application/json; charset=utf-8",catalogApi,false);
+                        } else respond(output, 200, "text/html; charset=utf-8", catalog, false);
+                    }
                     else respond(output, catalogStatus, "text/plain", "Synthetic source failure".getBytes(StandardCharsets.US_ASCII), false);
                 } else if (AUDIO_HOST.equals(host) && request.startsWith("HEAD ")) {
                     byte[] audio = "HEAD /tone.wav HTTP/1.1".equals(request) ? wave

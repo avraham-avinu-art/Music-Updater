@@ -7,3 +7,5 @@
 - Daily server updates do not imply daily device downloads. The client may later choose daily/weekly/manual updates, respects connectivity and quota, and must remain searchable offline.
 - Package uses gzip initially (streaming decoder already on Android), verified SQLite and SHA-256/length manifest. Zstandard can be benchmarked for device delivery later.
 - The production publisher is gated by `ENABLE_CATALOG_PUBLISH=true` on main after QA. Feature branches build candidates only; scheduled execution starts when merged to the default branch. Device-side downloading and merging are not enabled by this stage.
+
+1.0.37 adopts the v10 compact archive, atomic device replacement, and current file-inventory parser. Scheduled server runs prioritize unattempted identities before retrying prior misses and retain observed metadata across generations. The production publication gate remains disabled pending device and package QA. The test branch runs both the Android catalog suite and an offline packaging workflow.

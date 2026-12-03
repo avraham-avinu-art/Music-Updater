@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import json
 import pathlib
+import re
 import shutil
 import sqlite3
 import tempfile
@@ -15,7 +16,8 @@ import unittest
 SOURCES = {"bot", "news", "nigun", "shmil"}
 MINIMUM = {"bot": 10237, "news": 5131, "nigun": 9552, "shmil": 915}
 TABLES = {"items", "coverage", "seed_imports", "full_catalog", "query_coverage",
-          "catalog_analysis", "catalog_file_info", "sqlite_stat1"}
+          "catalog_analysis", "catalog_file_info"}
+SQLITE_STATS={"sqlite_stat1","sqlite_stat4"}
 MAX_RAW = 256 * 1024 * 1024
 MAX_PACKED = 64 * 1024 * 1024
 
@@ -49,12 +51,12 @@ def checked_snapshot(db_path, snapshot_path, minimum=MINIMUM):
             raise ValueError("Invalid SQLite integrity")
         objects = db.execute("SELECT type,name FROM sqlite_master WHERE type!='index'").fetchall()
         names = {name for kind,name in objects if kind == "table"}
-        if names - TABLES or not (TABLES-{"sqlite_stat1"}).issubset(names) or any(kind!="table" for kind,_ in objects):
-            raise ValueError("Unexpected or missing archive table")
+        if names - (TABLES|SQLITE_STATS) or not TABLES.issubset(names) or any(kind!="table" for kind,_ in objects):
+            raise ValueError("Unexpected or missing archive table: "+repr(sorted(names)))
         counts = dict(db.execute("SELECT source,count(*) FROM items GROUP BY source"))
         if set(counts) != SOURCES or any(counts.get(s,0)<n for s,n in minimum.items()):
             raise ValueError("Missing source or regression below historical count")
-        for table in TABLES-{"sqlite_stat1"}:
+        for table in TABLES:
             for (s,) in db.execute("SELECT DISTINCT source FROM "+table):
                 if s not in SOURCES:
                     raise ValueError("Private or unexpected source in "+table)
@@ -78,10 +80,12 @@ def checked_snapshot(db_path, snapshot_path, minimum=MINIMUM):
             if not existing or existing[0]<snap.get("fullCatalogCheckedAt",{}).get(source,snap["checkedAt"]):
                 raise ValueError("Previously retained name coverage missing")
         details = {}
-        for source,n,size,duration in db.execute("SELECT source,count(*),sum(size>0),sum(duration_ms>0) FROM catalog_file_info GROUP BY source"):
-            details[source] = {"observations": n, "exactSize": size, "duration": duration}
+        for source in SOURCES:
+            details[source]={"observations":0,"exactSize":0,"estimatedSize":0,"duration":0}
+        for source,n,size,estimate,duration in db.execute("SELECT source,count(*),sum(size>0),sum(estimate>0),sum(duration_ms>0) FROM catalog_file_info GROUP BY source"):
+            details[source] = {"observations": n, "exactSize": size, "estimatedSize":estimate,"duration": duration}
         versions = {v for (v,) in db.execute("SELECT version FROM seed_imports")}
-        if len(versions)!=1 or not next(iter(versions)).startswith("20261203-ready-v9"):
+        if len(versions)!=1 or not re.fullmatch(r"20261203-ready-v10-[0-9a-f]{64}",next(iter(versions))):
             raise ValueError("Invalid packaged snapshot marker")
         return {"catalogVersion":next(iter(versions)), "counts": counts, "details": details, "sourceCheckedAt":last,
                 "fullCatalogCheckedAt": dict(db.execute("SELECT source,checked_at FROM full_catalog")),
@@ -108,7 +112,7 @@ def package(db, snap, out, minimum=MINIMUM):
             h.update(chunk)
     if size!=db.stat().st_size or h.hexdigest()!=sha256(db):
         raise ValueError("Compression round trip mismatch")
-    manifest={"formatVersion":1,"schemaVersion":4,"identityVersion":"20261203-ready-v9",
+    manifest={"formatVersion":1,"schemaVersion":4,"identityVersion":"20261203-ready-v10",
               "compression":"gzip","file":"catalog.db.gz",
               "compressedBytes":packed.stat().st_size,"compressedSha256":sha256(packed),
               "databaseBytes":size,"databaseSha256":h.hexdigest(),**report}
@@ -127,14 +131,14 @@ class OfflineTests(unittest.TestCase):
             db.execute("CREATE TABLE seed_imports(source,version)")
             for table in ("query_coverage","catalog_analysis"):
                 db.execute("CREATE TABLE "+table+"(source)")
-            db.execute("CREATE TABLE catalog_file_info(source,size,duration_ms)")
+            db.execute("CREATE TABLE catalog_file_info(source,size,estimate,duration_ms)")
             rows=[]
             for s in sorted(SOURCES):
                 row={"source":s,"id":s+":fixture","title":"Fixture"}
                 db.execute("INSERT INTO items VALUES(?,?,1,2,?,'fixture')",(s,row["id"],json.dumps(row)))
                 db.execute("INSERT INTO coverage VALUES(?,1,2,10)",(s,))
                 db.execute("INSERT INTO full_catalog VALUES(?,10)",(s,))
-                db.execute("INSERT INTO seed_imports VALUES(?,?)",(s,"20261203-ready-v9-fixture"))
+                db.execute("INSERT INTO seed_imports VALUES(?,?)",(s,"20261203-ready-v10-"+"0"*64))
                 rows.append(row)
         snap.write_text(json.dumps({"checkedAt":10,"items":rows,"coverage":[{"source":s,"from":1,"to":2} for s in SOURCES],"fullCatalog":sorted(SOURCES)}),encoding="utf-8")
         return db_path,snap

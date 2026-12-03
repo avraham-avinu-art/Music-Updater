@@ -5,14 +5,18 @@ adb install qa/baseline.apk
 adb shell am start -W -n "$pkg/.MainActivity"
 sleep 4
 python3 scripts/test-upgrade-data.py seed
+# Seed the *actual* previous catalog database, with an additional live-only
+# item and a file observation that must survive the upgrade. Inflate its
+# free pages to reproduce the user's accumulated-storage scenario.
+python3 scripts/seed-catalog-upgrade.py seed qa/baseline.apk
+adb shell cmd connectivity airplane-mode enable || true
+adb shell svc wifi disable
+adb shell svc data disable
 adb install -r qa/current.apk
 adb shell am start -W -n "$pkg/.MainActivity"
 sleep 4
 python3 scripts/test-upgrade-data.py verify
 adb install qa/tests.apk
-adb shell cmd connectivity airplane-mode enable || true
-adb shell svc wifi disable
-adb shell svc data disable
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
   adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 fi
@@ -27,6 +31,7 @@ for method in \
   "$pkg.HistoricalSearchInstrumentedTest#measureOfflineNameSearchAndCheckLiteralReference" \
   "$pkg.HistoricalSearchInstrumentedTest#botPromptOnlyForActualOverlappingPartialMonth" \
   "$pkg.HistoricalSearchInstrumentedTest#searchSortAndClearOnlyAffectSearchMembership" \
+  "$pkg.HistoricalSearchInstrumentedTest#groupedSearchShowsPreferredCopyAndRetainsAlternatives" \
   "$pkg.HistoricalSearchInstrumentedTest#offlineMonthReturnsFourSourcesTwiceWithoutChangingDownloadHistory" \
   "$pkg.OfflineHomeInstrumentedTest"; do
   adb shell am force-stop "$pkg"
@@ -40,4 +45,5 @@ for method in \
   adb logcat -d -s MusicUpdater:W CatalogQA:I AndroidRuntime:E chromium:W || true
   adb logcat -c
 done
+python3 scripts/seed-catalog-upgrade.py verify qa/current.apk || failures=$((failures+1))
 test "$failures" -eq 0

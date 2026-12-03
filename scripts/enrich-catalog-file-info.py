@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build-host only. Read public file metadata and HEAD response headers, never audio bodies.
-Bound requests and time, honor rate-limit/denial responses, retain verified observations."""
+"""Build-host only. Public metadata, HEAD and strictly bounded audio-header ranges.
+Never download whole audio files; honor provider denials and rate limits."""
 import argparse
 import collections
 import concurrent.futures
@@ -19,6 +19,7 @@ HOSTS = {"archive.org", "nigun.pages.dev", "music.newsupdates.click",
          "drive.google.com", "drive.usercontent.google.com", "docs.google.com",
          "googleusercontent.com"}
 MAX_BYTES = 2 * 1024 * 1024
+RANGE_BYTES = 128 * 1024
 POSITIVE = re.compile(r"^[0-9]{1,15}$")
 CHECKSUM = re.compile(r"^[0-9a-fA-F]{32}$")
 def safe_url(url):
@@ -45,6 +46,74 @@ def head_length(headers,status):
     if status != 200 or encoding not in ("","identity"):return 0
     if not (mime.startswith("audio/") or mime in ("application/octet-stream","application/ogg","application/x-flac")):return 0
     return positive(headers.get("Content-Length",""))
+def audio_duration(data):
+    """Duration proven by a media header or total frame/sample count."""
+    if len(data)>=12 and data[:4]==b"RIFF" and data[8:12]==b"WAVE":
+        pos=12;rate=0
+        while pos+8<=len(data):
+            tag=data[pos:pos+4];length=int.from_bytes(data[pos+4:pos+8],"little")
+            if tag==b"fmt " and pos+24<=len(data):
+                kind=int.from_bytes(data[pos+8:pos+10],"little")
+                if kind in (1,3,65534):rate=int.from_bytes(data[pos+16:pos+20],"little")
+            if tag==b"data" and rate>0:return round(length*1000/rate)
+            pos+=8+length+(length&1)
+    if data[:4]==b"fLaC" and len(data)>=42 and (data[4]&127)==0 and int.from_bytes(data[5:8],"big")==34:
+        bits=int.from_bytes(data[18:26],"big")
+        rate=bits>>44;samples=bits&((1<<36)-1)
+        if rate and samples:return round(samples*1000/rate)
+    # A complete MP4 movie header can establish time without decoding audio.
+    if len(data)>=12 and data[4:8]==b"ftyp":
+        pos=0
+        while True:
+            pos=data.find(b"mvhd",pos)
+            if pos<0:break
+            if pos>=4 and pos+24<=len(data):
+                atom=int.from_bytes(data[pos-4:pos],"big");version=data[pos+4]
+                off=pos+(24 if version==1 else 16);width=8 if version==1 else 4
+                if version in (0,1) and atom>=off-pos+8+width and off+4+width<=len(data):
+                    scale=int.from_bytes(data[off:off+4],"big")
+                    ticks=int.from_bytes(data[off+4:off+4+width],"big")
+                    if scale and ticks and ticks!=(1<<(8*width))-1:
+                        ms=round(ticks*1000/scale)
+                        if 0<ms<=86400000:return ms
+            pos+=4
+    # MPEG Layer III: exact Xing/Info or VBRI frame count; never guess CBR.
+    start=0
+    if len(data)>=10 and data[:3]==b"ID3":
+        if any(v&128 for v in data[6:10]):return 0
+        start=10+sum(v<<(7*(3-i)) for i,v in enumerate(data[6:10]))
+        if data[5]&16:start+=10
+    for i in range(start,min(len(data)-40,start+8192)):
+        h=int.from_bytes(data[i:i+4],"big")
+        if h&0xffe00000!=0xffe00000:continue
+        version=(h>>19)&3;layer=(h>>17)&3;rate_index=(h>>10)&3
+        if version==1 or layer!=1 or rate_index==3 or ((h>>12)&15) in (0,15):continue
+        rate=(44100,48000,32000)[rate_index]//(1 if version==3 else 2 if version==2 else 4)
+        samples=1152 if version==3 else 576
+        mono=((h>>6)&3)==3
+        side=(17 if mono else 32) if version==3 else (9 if mono else 17)
+        offset=i+4+(0 if h&0x10000 else 2)+side
+        if offset+12<=len(data) and data[offset:offset+4] in (b"Xing",b"Info") and int.from_bytes(data[offset+4:offset+8],"big")&1:
+            frames=int.from_bytes(data[offset+8:offset+12],"big")
+            ms=round(frames*samples*1000/rate)
+            if 0<ms<=86400000:return ms
+        offset=i+36
+        if offset+18<=len(data) and data[offset:offset+4]==b"VBRI":
+            frames=int.from_bytes(data[offset+14:offset+18],"big")
+            ms=round(frames*samples*1000/rate)
+            if 0<ms<=86400000:return ms
+        break
+    return 0
+
+def range_length(headers,status):
+    if status!=206 or headers.get("Content-Encoding","").lower() not in ("","identity"):return 0
+    mime=headers.get("Content-Type","").split(";",1)[0].strip().lower()
+    if not (mime.startswith("audio/") or mime in ("application/octet-stream","application/ogg","application/x-flac")):return 0
+    match=re.fullmatch(r"bytes 0-(\d+)/(\d+)",headers.get("Content-Range","").strip(),re.I)
+    if not match:return 0
+    end,total=map(int,match.groups())
+    return total if 0<=end<RANGE_BYTES and end<total else 0
+
 def archive_file(data,filename):
     rows=data.get("result") if isinstance(data,dict) else None
     if not isinstance(rows,list):return None
@@ -69,7 +138,8 @@ class Client:
         self.paused=set()
         self.requests=collections.Counter()
         self.opener=urllib.request.build_opener(NoRedirect())
-    def request(self,url,method):
+        self.archive_cache=collections.OrderedDict()
+    def request(self,url,method,range_audio=False):
         for hop in range(5):
             host=safe_url(url).hostname
             with self.lock:
@@ -83,8 +153,8 @@ class Client:
             remaining=self.deadline-time.monotonic()
             if remaining<=0:raise RequestLimit()
             request=urllib.request.Request(url,method=method,headers={"User-Agent":"MusicUpdater-CatalogMetadata/1.0",
-                "Accept":"application/json" if method=="GET" else "audio/*,application/octet-stream",
-                "Accept-Encoding":"identity"})
+                "Accept":"application/json" if method=="GET" and not range_audio else "audio/*,application/octet-stream",
+                "Accept-Encoding":"identity",**({"Range":f"bytes=0-{RANGE_BYTES-1}"} if range_audio else {})})
             try:
                 response=self.opener.open(request,timeout=min(8,remaining))
             except urllib.error.HTTPError as error:
@@ -97,6 +167,14 @@ class Client:
                     url=urllib.parse.urljoin(url,location);safe_url(url);continue
                 if status in (403,429,503):
                     with self.lock:self.paused.add(host)
+                if range_audio:
+                    # A 200 response may be the whole file or a warning page.
+                    # Never read it when requesting a header range.
+                    if not range_length(response.headers,status):return status,response.headers,None
+                    data=response.read(RANGE_BYTES+1)
+                    expected=int(re.fullmatch(r"bytes 0-(\d+)/(\d+)",response.headers.get("Content-Range","").strip(),re.I).group(1))+1
+                    if len(data)!=expected or len(data)>RANGE_BYTES:raise ValueError("range-length-mismatch")
+                    return status,response.headers,data
                 if status!=200:return status,response.headers,None
                 # GET is used solely for Archive.org's JSON metadata endpoint.
                 if method=="GET":
@@ -110,20 +188,42 @@ class Client:
 def identity(row):
     return (row["source"],row["id"],row["url"],row.get("revision",""))
 def probe(client,row):
-    url=row["url"];p=safe_url(url)
+    url=row["url"];p=safe_url(url);archive_result=None
     if p.hostname=="archive.org" and p.path.startswith("/download/"):
         parts=p.path.split("/",3)
         if len(parts)==4:
             identifier=urllib.parse.unquote(parts[2]);filename=urllib.parse.unquote(parts[3])
             meta="https://archive.org/metadata/"+urllib.parse.quote(identifier,safe="")+"/files"
-            status,_,data=client.request(meta,"GET")
+            if meta in client.archive_cache:
+                status,data=client.archive_cache[meta]
+            else:
+                status,_,data=client.request(meta,"GET")
+                if status==200:
+                    client.archive_cache[meta]=(status,data)
+                    if len(client.archive_cache)>32:client.archive_cache.popitem(last=False)
             if status==200:
                 result=archive_file(data,filename)
-                if result:return result,"verified"
+                if result and result["durationMs"]>0:return result,"verified"
+                if result and not result["durationMs"]:archive_result=result
             if status in (403,404,429,503):return None,"metadata-http-"+str(status)
     status,headers,_=client.request(url,"HEAD")
     length=head_length(headers,status)
-    return ({"size":length,"md5":"","durationMs":0,"method":"audio-header"},"verified") if length else (None,"head-http-"+str(status))
+    best=archive_result or ({"size":length,"md5":"","durationMs":0,"method":"audio-header"} if length else None)
+    if status in (403,404,429,503):return best,"head-http-"+str(status)
+    if status in (200,405,501) and not (status==200 and headers.get("Content-Type","").lower().startswith("text/html")):
+        try:
+            ranged,h,body=client.request(url,"GET",range_audio=True)
+            size=range_length(h,ranged)
+            if body is not None and size and (not best or not best["size"] or size==best["size"]):
+                ms=audio_duration(body)
+                if not 0<ms<=86400000:ms=0
+                best=dict(best or {},size=size,md5=(best or {}).get("md5",""),durationMs=ms,
+                          method="verified-audio-header" if ms else "content-range")
+        except (RequestLimit,HostPaused,OSError,ValueError):
+            pass
+    if best:return best,"verified" if best["durationMs"] else "size-only"
+    if status==200 and headers.get("Content-Type","").lower().startswith("text/html"):return None,"not-an-audio-response"
+    return None,"head-http-"+str(status)
 def load(path):
     if not path.exists():return {"version":1,"observations":[],"attempts":[]}
     with gzip.open(path,"rt",encoding="utf-8") as stream:return json.load(stream)
@@ -144,14 +244,21 @@ def run(snapshot,output,per_source,seconds):
             output.parent.mkdir(parents=True,exist_ok=True)
             temp=output.with_suffix(".tmp");temp.write_bytes(payload);temp.replace(output)
     def worker(source):
-        candidates=[r for r in catalog if r.get("source")==source and r.get("url") and not r.get("size")]
-        candidates.sort(key=lambda r:(-int(r.get("date") or 0),r["id"]))
+        candidates=[r for r in catalog if r.get("source")==source and r.get("url") and (not r.get("size") or not r.get("durationMs"))]
+        # Never spend every daily run on the same recent size-only rows.
+        # Unattempted files first, then oldest attempt, with date priority
+        # within each generation. Failed/denied requests retain their cooldown.
+        candidates.sort(key=lambda r:(attempts.get(identity(r),{}).get("checkedAt",0),-int(r.get("date") or 0),r["id"]))
         processed=0
         for row in candidates:
             if processed>=per_source or time.monotonic()>=client.deadline:break
             key=identity(row)
             with lock:
-                if key in observations or now-attempts.get(key,{}).get("checkedAt",0)<7*86400000:continue
+                previous_info=observations.get(key,{})
+                if (row.get("size") or previous_info.get("size")) and (row.get("durationMs") or previous_info.get("durationMs")):continue
+                # Newly discovered/incomplete files get one attempt, followed
+                # by a seven-day retry cooldown. Size-only entries stay eligible.
+                if now-attempts.get(key,{}).get("checkedAt",0)<7*86400000:continue
             try:
                 result,status=probe(client,row)
             except RequestLimit:break
@@ -162,7 +269,15 @@ def run(snapshot,output,per_source,seconds):
             base={"source":key[0],"id":key[1],"url":key[2],"revision":key[3],"checkedAt":checked}
             with lock:
                 attempts[key]=dict(base,status=status);counts[source+":"+status]+=1
-                if result:observations[key]=dict(base,**result)
+                if result:
+                    old=observations.get(key,{})
+                    if old.get("size") and result.get("size") and old["size"]!=result["size"]:
+                        old={}
+                    if old.get("md5") and result.get("md5") and old["md5"]!=result["md5"]:old={}
+                    merged={**old,**base,**result}
+                    for field in ("size","durationMs","md5"):
+                        if not result.get(field) and old.get(field):merged[field]=old[field]
+                    observations[key]=merged
             processed+=1
             if processed%16==0:save()
         save()
@@ -183,6 +298,13 @@ def self_test():
         try:safe_url(url)
         except ValueError:pass
         else:raise AssertionError(url)
+    assert range_length({"Content-Type":"audio/mpeg","Content-Range":"bytes 0-127/1000"},206)==1000
+    assert range_length({"Content-Type":"audio/mpeg","Content-Range":"bytes 0-127/1000"},200)==0
+    assert range_length({"Content-Type":"text/html","Content-Range":"bytes 0-127/1000"},206)==0
+    mp3=bytearray(256);mp3[:4]=bytes.fromhex("fffb9064")
+    mp3[36:40]=b"Xing";mp3[40:44]=(1).to_bytes(4,"big");mp3[44:48]=(1000).to_bytes(4,"big")
+    assert audio_duration(mp3)==26122
+    assert audio_duration(b"not audio")==0
     print("FILE_DETAILS_SELF_TEST PASS")
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
