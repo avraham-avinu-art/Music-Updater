@@ -314,7 +314,7 @@ public final class MusicIdentity {
         if(p==null||p.inputLimited||!p.versions.isEmpty()||p.candidates.isEmpty())return "";
         Candidate c=p.candidates.get(0);
         if(!c.anchoredArtist||!c.title.meaningful(false)||!c.artist.meaningful(true))return "";
-        return c.artist.compact+"\u0000"+c.title.compact;
+        return c.artist.compact+"|"+c.title.compact;
     }
 
     static org.json.JSONObject encodePrepared(Profile p) throws org.json.JSONException {

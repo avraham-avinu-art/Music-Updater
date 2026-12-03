@@ -66,7 +66,8 @@ public final class OfflineSearchUiInstrumentedTest {
                 assertEquals(page.info.toString(),"complete",status);
                 assertTrue("Actual offline search must return visible rows",page.rows.length()>0);
                 if(verifyUi) {
-                    String title=page.rows.getJSONObject(0).getString("title");
+                    JSONObject first=page.rows.getJSONObject(0);
+                    String title=first.optString("catalogTitle");if(title.isEmpty())title=first.getString("title");
                     awaitJs("Boolean(document.getElementById('music-search-list').textContent.includes("+JSONObject.quote(title)+"))");
                     awaitJs("!document.getElementById('music-search-status').textContent.includes("+JSONObject.quote(AppText.search_cancelled)+")");
                 }

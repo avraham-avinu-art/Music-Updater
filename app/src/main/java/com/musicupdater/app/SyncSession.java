@@ -661,9 +661,9 @@ public final class SyncSession {
             AudioContent.validate(file);
             AudioHasher.Hashes hashes = AudioHasher.hash(file, this::cancelled);
             song.mime = hashes.mime; song.size = hashes.size;
-            SearchArchive.rememberSize(ctx,song,song.size);
             if (!song.md5.isEmpty() && !song.md5.equalsIgnoreCase(hashes.md5))
                 throw new UserMessage.Technical("checksum", AppText.sync_session_check_6);
+            SearchArchive.rememberDownloadedMetadata(ctx,song,hashes.size,hashes.md5,0);
             String duplicate = approved[0] ? "" : store.duplicateUri(hashes);
             while (!duplicate.isEmpty() && !storage.unchanged(store.audioFile(duplicate))) {
                 store.forgetUnavailableFile(duplicate); duplicate = store.duplicateUri(hashes);
@@ -683,7 +683,10 @@ public final class SyncSession {
             }
             AudioMetadata.Value tags = AudioMetadata.read(file, this::cancelled);
             AudioMetadata.Value metadata = tags.fallback(song);
-            if (metadata.durationMs > 0) song.durationMs = metadata.durationMs;
+            if (metadata.durationMs > 0) {
+                song.durationMs = metadata.durationMs;
+                SearchArchive.rememberDownloadedMetadata(ctx,song,hashes.size,hashes.md5,song.durationMs);
+            }
             AcousticFingerprint.Result acoustic = null;
             if (!approved[0]) {
                 DuplicateDetector.Match match = detector.metadataMatch(song, tags);

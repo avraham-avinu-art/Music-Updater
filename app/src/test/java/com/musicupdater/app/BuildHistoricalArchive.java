@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Build-host-only tool. Uses the production parsers, never runs in the APK. */
 public final class BuildHistoricalArchive {
-    private static final String VERSION = "20261203-ready-v6";
+    private static final String VERSION = "20261203-ready-v7";
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;
@@ -71,7 +71,7 @@ public final class BuildHistoricalArchive {
                 tool.cover("news",CoreRules.startOfDay("2015-02-01",ZONE),
                         CoreRules.endOfDay("2026-12-02",ZONE));
                 tool.finish();
-                tool.analyze();
+                tool.analyze(seed.resolve("file-details-20261203.json.gz"));
                 db.commit();
                 db.setAutoCommit(true);
                 try(Statement s=db.createStatement()) {
@@ -92,10 +92,11 @@ public final class BuildHistoricalArchive {
     private void schema() throws Exception {
         try(Statement s=db.createStatement()) {
             s.execute("PRAGMA journal_mode=DELETE");
-            s.execute("PRAGMA user_version=3");
+            s.execute("PRAGMA user_version=4");
             s.execute(CatalogAnalysis.CREATE);
             s.execute(CatalogAnalysis.INDEX);
             s.execute(CatalogAnalysis.FILES);
+            s.execute(CatalogAnalysis.CHECKSUM_INDEX);
             s.execute("CREATE TABLE items(source TEXT NOT NULL,id TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,item TEXT NOT NULL,words TEXT NOT NULL,PRIMARY KEY(source,id))");
             s.execute("CREATE INDEX item_dates ON items(source,start,end)");
             s.execute("CREATE INDEX item_words ON items(source,words)");
@@ -232,14 +233,35 @@ public final class BuildHistoricalArchive {
 
     /** Build every profile before packaging: a fresh installation performs no
      * title parsing, cross-source candidate indexing or bulk insert. */
-    private void analyze() throws Exception {
-        long started=System.nanoTime();int total=0,exact=0,estimated=0,withGroup=0;
+    private void analyze(Path detailsPath) throws Exception {
+        Map<String,JSONObject> details=new LinkedHashMap<>();
+        if(Files.isRegularFile(detailsPath)) {
+            try(InputStream in=new GZIPInputStream(Files.newInputStream(detailsPath))) {
+                JSONObject data=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));
+                if(data.getInt("version")!=1)throw new IllegalStateException("Unsupported file detail snapshot");
+                JSONArray observations=data.getJSONArray("observations");
+                for(int i=0;i<observations.length();i++) {
+                    JSONObject observation=observations.getJSONObject(i);
+                    details.put(observation.getString("source")+"\n"+observation.getString("id"),observation);
+                }
+            }
+        }
+        long started=System.nanoTime();int total=0,exact=0,estimated=0,withGroup=0,checksums=0,durations=0;
         try(Statement query=db.createStatement();
             ResultSet rows=query.executeQuery("SELECT source,id,item FROM items ORDER BY source,id");
             PreparedStatement identity=db.prepareStatement("INSERT INTO catalog_analysis VALUES(?,?,?,?)");
-            PreparedStatement info=db.prepareStatement("INSERT INTO catalog_file_info VALUES(?,?,?,?,?,?,?)")) {
+            PreparedStatement info=db.prepareStatement("INSERT INTO catalog_file_info VALUES(?,?,?,?,?,?,?,?,?,?)")) {
             while(rows.next()) {
                 Song song=Song.fromJson(new JSONObject(rows.getString(3)));
+                JSONObject detail=details.get(song.source+"\n"+song.id);
+                if(detail!=null&&song.url.equals(detail.optString("url"))&&song.revision.equals(detail.optString("revision"))
+                        &&detail.optLong("size")>0&&detail.optLong("checkedAt")>0) {
+                    song.size=detail.optLong("size");song.sizeCheckedAt=detail.optLong("checkedAt");
+                    song.fileInfoMethod=detail.optString("method");
+                    String md5=detail.optString("md5");
+                    if(md5.matches("(?i)[0-9a-f]{32}"))song.observedMd5=md5.toLowerCase(Locale.ROOT);
+                    if(song.durationMs<=0)song.durationMs=Math.max(0,detail.optLong("durationMs"));
+                }
                 JSONObject analysis=CatalogAnalysis.prepare(song);
                 String group=analysis.optString("group");
                 identity.setString(1,song.source);identity.setString(2,song.id);
@@ -247,9 +269,12 @@ public final class BuildHistoricalArchive {
                 total++;if(!group.isEmpty())withGroup++;
                 if(song.size>0)exact++;
                 if(song.sizeEstimate>0)estimated++;
-                if(song.size>0||song.sizeEstimate>0) {
+                if(!song.observedMd5.isEmpty())checksums++;
+                if(song.durationMs>0)durations++;
+                if(song.size>0||song.sizeEstimate>0||song.durationMs>0||!song.observedMd5.isEmpty()) {
                     info.setString(1,song.source);info.setString(2,song.id);info.setString(3,song.url);info.setString(4,song.revision);
-                    info.setLong(5,song.size);info.setLong(6,song.sizeEstimate);info.setLong(7,song.sizeCheckedAt);info.addBatch();
+                    info.setLong(5,song.size);info.setLong(6,song.sizeEstimate);info.setLong(7,song.sizeCheckedAt);
+                    info.setLong(8,song.durationMs);info.setString(9,song.observedMd5);info.setString(10,song.fileInfoMethod);info.addBatch();
                 }
                 if(total%256==0){identity.executeBatch();info.executeBatch();}
             }
@@ -258,7 +283,7 @@ public final class BuildHistoricalArchive {
         try(Statement s=db.createStatement();ResultSet rows=s.executeQuery("SELECT count(*) FROM (SELECT match_key FROM catalog_analysis WHERE match_key<>'' GROUP BY match_key HAVING count(DISTINCT source)>1)")) {
             rows.next();
             System.out.println("CATALOG_ANALYSIS rows="+total+" exactSizes="+exact+" estimatedSizes="+estimated+
-                    " groupedRows="+withGroup+" crossSourceGroups="+rows.getLong(1)+" elapsedMs="+(System.nanoTime()-started)/1000000);
+                    " observedChecksums="+checksums+" durations="+durations+" groupedRows="+withGroup+" crossSourceGroups="+rows.getLong(1)+" elapsedMs="+(System.nanoTime()-started)/1000000);
         }
         long expected=0;for(long n:counts.values())expected+=n;
         if(total!=expected)throw new IllegalStateException("Missing prepared catalog analysis");

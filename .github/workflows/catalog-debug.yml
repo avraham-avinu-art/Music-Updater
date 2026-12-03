@@ -3,6 +3,15 @@ on:
   push:
     branches: [feature/catalog-search-archive]
   workflow_dispatch:
+    inputs:
+      enrich_files:
+        description: Continue the bounded public metadata inventory
+        type: boolean
+        default: false
+      files_per_source:
+        description: Maximum file metadata observations per source
+        type: string
+        default: '64'
 permissions:
   contents: read
   actions: read
@@ -57,6 +66,22 @@ jobs:
           print('Records by source:', dict(collections.Counter(x['source'] for x in d['items'])))
           print('Verified:', {k:v.get('status') for k,v in d['audit'].items()})
           PY
+      - name: Test metadata-only file inspection
+        run: python3 scripts/enrich-catalog-file-info.py --self-test
+      - name: Continue public file metadata inventory
+        env:
+          ENRICH: ${{ inputs.enrich_files }}
+          FILE_LIMIT: ${{ inputs.files_per_source }}
+        timeout-minutes: 6
+        run: |
+          if test ! -f catalog-seed/file-details-20261203.json.gz || test "$ENRICH" = "true"; then
+            python3 scripts/enrich-catalog-file-info.py --per-source "${FILE_LIMIT:-64}" --seconds 180
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-file-details
+          path: catalog-seed/file-details-20261203.json.gz
+          if-no-files-found: error
       - run: ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         if: always()
@@ -129,6 +154,10 @@ jobs:
         with:
           name: public-archive-audit
           path: qa-snapshot
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalog-file-details
+          path: qa-file-details
       - name: Preserve the exact tested metadata snapshot in Git
         env:
           EXPECTED_HEAD: ${{ github.sha }}
@@ -153,7 +182,8 @@ jobs:
           pathlib.Path('catalog-seed/verified-live.json.gz').write_bytes(gzip.compress(source.read_bytes(),compresslevel=9,mtime=0))
           print('Persisting verified counts:',dict(counts))
           PY
-          git add catalog-seed/verified-live.json.gz
+          cp qa-file-details/file-details-20261203.json.gz catalog-seed/file-details-20261203.json.gz
+          git add catalog-seed/verified-live.json.gz catalog-seed/file-details-20261203.json.gz
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Retain verified public archive snapshot"
           git push origin HEAD:refs/heads/feature/catalog-search-archive

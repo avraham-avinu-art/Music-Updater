@@ -625,12 +625,10 @@ public final class SourceRepository {
                 Song song = botSong(catalog.optJSONObject(index)); if (song == null) continue;
                 valid++;
                 page.add(song);
-                if(page.size()>=256){rememberPage("bot",page);page.clear();}
-                if (matchedFiles.contains(song.driveId)) { batch.scanned++; continue; }
-                if (batch.add(song)) matchedFiles.add(song.driveId);
+                if(page.size()>=256){publishBotPage(batch,matchedFiles,page);page.clear();}
             }
             if (catalog.length() > 0 && valid == 0) throw new UserMessage.Io(AppText.source_repository_load_bot);
-            rememberPage("bot",page);
+            publishBotPage(batch,matchedFiles,page);
             if(archive("bot")!=null) archive("bot").markFull("bot",false);
             batch.note = AppText.source_repository_note_2;
             return;
@@ -694,6 +692,15 @@ public final class SourceRepository {
         if (capped) batch.warn(batch.note + AppText.source_repository_ioexception_12);
     }
 
+    private void publishBotPage(Batch batch,Set<String> matchedFiles,List<Song> page) throws Exception {
+        rememberPage("bot",page);
+        for(Song song:page) {
+            NetClient.checkCancelled(cancelled);
+            if(matchedFiles.contains(song.driveId)){batch.scanned++;continue;}
+            if(batch.add(song))matchedFiles.add(song.driveId);
+        }
+    }
+
     public static List<Song> parseBot(JSONArray array) {
         LinkedHashMap<String, Song> output = new LinkedHashMap<>();
         for (int index = 0; index < array.length(); index++) {
@@ -734,18 +741,23 @@ public final class SourceRepository {
             Song song = MusicShmil.song(catalog.optJSONObject(index),publicDateSearch("shmil")?PUBLIC_CALENDAR_ZONE:ZoneId.systemDefault());
             if (song == null) continue;
             observations.add(song);
-            if(observations.size()>=256){rememberPage("shmil",observations);observations.clear();}
-            // The complete public list is available in one response. Filter it before
-            // the shared result cap, including ordinary updates with a saved date range.
+            if(observations.size()>=256){publishShmilPage(batch,files,observations);observations.clear();}
+        }
+        publishShmilPage(batch,files,observations);
+        if(archive("shmil")!=null) archive("shmil").markFull("shmil",true);
+        batch.note = AppText.source_repository_note_5;
+    }
+
+    private void publishShmilPage(Batch batch,Set<String> files,List<Song> observations) throws Exception {
+        rememberPage("shmil",observations);
+        for(Song song:observations) {
+            NetClient.checkCancelled(cancelled);
             if (!nameSearch() && !CoreRules.inDateRange(song, queryStart("shmil",true), queryEnd("shmil"),
                     searchKey.isEmpty() && settings.includeUndated && !settings.continuousUpdates)) { batch.scanned++; continue; }
             String identity = MusicShmil.fileIdentity(song);
             if (files.contains(identity)) { batch.scanned++; continue; }
             if (batch.add(song)) files.add(identity);
         }
-        rememberPage("shmil",observations);
-        if(archive("shmil")!=null) archive("shmil").markFull("shmil",true);
-        batch.note = AppText.source_repository_note_5;
     }
 
     private void loadDrive(Batch batch) throws Exception {

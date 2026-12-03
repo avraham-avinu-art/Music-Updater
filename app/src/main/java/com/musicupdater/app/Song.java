@@ -15,6 +15,7 @@ public final class Song {
     public int parentFolderDepth;
     public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
     public long sizeEstimate, sizeCheckedAt;
+    public String observedMd5="", fileInfoMethod="";
     JSONObject catalogAnalysis;
     /** True only for a new stable identity observed after its month's initial baseline. */
     public boolean observedNew;
@@ -49,6 +50,7 @@ public final class Song {
                     .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
                     .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("sizeLowerBound", sizeLowerBound).put("durationMs", durationMs)
                     .put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt)
+                    .put("observedMd5",observedMd5).put("fileInfoMethod",fileInfoMethod)
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
@@ -79,6 +81,8 @@ public final class Song {
         song.sizeEstimate = Math.max(0,value.optLong("sizeEstimate",0));
         song.sizeCheckedAt = Math.max(0,value.optLong("sizeCheckedAt",0));
         song.catalogAnalysis=value.optJSONObject("catalogAnalysis");
+        song.observedMd5=text(value,"observedMd5");
+        song.fileInfoMethod=text(value,"fileInfoMethod");
         song.driveSourceId = text(value, "driveSourceId"); song.driveSourceName = text(value, "driveSourceName");
         song.parentFolderId = text(value, "parentFolderId"); song.parentFolderName = text(value, "parentFolderName");
         song.parentFolderDepth = Math.max(0, Math.min(100, value.optInt("parentFolderDepth")));
