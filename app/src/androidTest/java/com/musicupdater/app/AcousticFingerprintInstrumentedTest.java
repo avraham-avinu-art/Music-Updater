@@ -117,7 +117,9 @@ public final class AcousticFingerprintInstrumentedTest {
         assertTrue(file.length()>1000);return file;
     }
     private AcousticFingerprint.Result fingerprint(File file) throws Exception {
+        long started=SystemClock.elapsedRealtime(),cpu=android.os.Process.getElapsedCpuTime();
         AcousticFingerprint.Result result=AcousticFingerprint.read(file,()->false);
+        android.util.Log.i("MusicUpdaterQA","ACOUSTIC_BENCH file="+file.getName()+" bytes="+file.length()+" wallMs="+(SystemClock.elapsedRealtime()-started)+" cpuMs="+(android.os.Process.getElapsedCpuTime()-cpu)+" usable="+result.usable+" reason="+result.reason);
         assertTrue(file.getName()+": "+result.reason,result.usable);assertFalse(result.signature.isEmpty());return result;
     }
     private void report(String name,JSONObject value)throws Exception{

@@ -24,8 +24,23 @@ public final class AcousticSignature {
     private static final int BANDS = 33, MAX_FRAMES = 400, MAX_ENCODED = 24000;
     private static final double[] HANN = new double[FFT_SIZE];
     private static final int[] EDGES = new int[BANDS + 1];
+    // Cache the exact previous butterfly coefficients. This keeps version-1
+    // signatures unchanged while avoiding millions of repeated multiplications.
+    private static final int[] REVERSE = new int[FFT_SIZE];
+    private static final double[] TWIDDLE_R = new double[FFT_SIZE-1], TWIDDLE_I = new double[FFT_SIZE-1];
     static {
         for (int i = 0; i < FFT_SIZE; i++) HANN[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (FFT_SIZE - 1));
+        int bits=Integer.numberOfTrailingZeros(FFT_SIZE);
+        for(int i=0;i<FFT_SIZE;i++)REVERSE[i]=Integer.reverse(i) >>> (32-bits);
+        for(int length=2;length<=FFT_SIZE;length<<=1){
+            int half=length/2,offset=half-1;
+            double angle=-2*Math.PI/length,stepR=Math.cos(angle),stepI=Math.sin(angle);
+            double wr=1,wi=0;
+            for(int j=0;j<half;j++){
+                TWIDDLE_R[offset+j]=wr;TWIDDLE_I[offset+j]=wi;
+                double next=wr*stepR-wi*stepI;wi=wr*stepI+wi*stepR;wr=next;
+            }
+        }
         for (int i = 0; i <= BANDS; i++)
             EDGES[i] = Math.max(i == 0 ? 1 : EDGES[i - 1] + 1,
                     (int)Math.round(70 * Math.pow(3000.0 / 70, i / (double)BANDS) * FFT_SIZE / RATE));
@@ -191,20 +206,19 @@ public final class AcousticSignature {
     }
 
     private static void transform(double[] real, double[] imaginary) {
-        int n = real.length;
-        for (int i = 1, j = 0; i < n; i++) {
-            int bit = n >> 1; for (; (j & bit) != 0; bit >>= 1) j ^= bit; j ^= bit;
-            if (i < j) { double t = real[i]; real[i] = real[j]; real[j] = t; }
+        int n=real.length;
+        for(int i=1;i<n;i++){
+            int j=REVERSE[i];
+            if(i<j){double t=real[i];real[i]=real[j];real[j]=t;t=imaginary[i];imaginary[i]=imaginary[j];imaginary[j]=t;}
         }
-        for (int length = 2; length <= n; length <<= 1) {
-            double angle = -2 * Math.PI / length, stepR = Math.cos(angle), stepI = Math.sin(angle);
-            for (int start = 0; start < n; start += length) {
-                double wr = 1, wi = 0;
-                for (int j = 0; j < length / 2; j++) {
-                    int a = start + j, b = a + length / 2;
-                    double br = real[b] * wr - imaginary[b] * wi, bi = real[b] * wi + imaginary[b] * wr;
-                    real[b] = real[a] - br; imaginary[b] = imaginary[a] - bi; real[a] += br; imaginary[a] += bi;
-                    double next = wr * stepR - wi * stepI; wi = wr * stepI + wi * stepR; wr = next;
+        for(int length=2;length<=n;length<<=1){
+            int half=length/2,offset=half-1;
+            for(int start=0;start<n;start+=length){
+                for(int j=0;j<half;j++){
+                    int a=start+j,b=a+half;
+                    double wr=TWIDDLE_R[offset+j],wi=TWIDDLE_I[offset+j];
+                    double br=real[b]*wr-imaginary[b]*wi,bi=real[b]*wi+imaginary[b]*wr;
+                    real[b]=real[a]-br;imaginary[b]=imaginary[a]-bi;real[a]+=br;imaginary[a]+=bi;
                 }
             }
         }

@@ -287,7 +287,9 @@ final class SearchArchive extends SQLiteOpenHelper {
                             song.date=old.date; song.dateEnd=old.dateEnd; song.dateKind=old.dateKind;
                             song.archiveMonthId=old.archiveMonthId; song.archiveMonthLabel=old.archiveMonthLabel;
                         }
-                        if(song.url.equals(old.url) && song.revision.equals(old.revision)) {
+                        if(song.url.equals(old.url) && song.revision.equals(old.revision)
+                                && (song.size<=0||old.size<=0||song.size==old.size)
+                                && (song.observedMd5.isEmpty()||old.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(old.observedMd5))) {
                             if(song.size<=0 && old.size>0){song.size=old.size;song.sizeCheckedAt=old.sizeCheckedAt;}
                             if(song.sizeEstimate<=0)song.sizeEstimate=old.sizeEstimate;
                             if(song.durationMs<=0)song.durationMs=old.durationMs;
@@ -315,6 +317,13 @@ final class SearchArchive extends SQLiteOpenHelper {
 
     private static void applyFileInfo(Song song,String url,String revision,long size,long estimate,long checked,long duration,String md5,String method,boolean preferObservation) {
         if(!song.url.equals(url)||!song.revision.equals(revision))return;
+        boolean conflict=(song.size>0&&size>0&&song.size!=size)
+                ||(!song.observedMd5.isEmpty()&&!md5.isEmpty()&&!song.observedMd5.equalsIgnoreCase(md5));
+        if(conflict){
+            if(!preferObservation||checked<=song.sizeCheckedAt)return;
+            // File bytes changed. Never attach the old recording's duration or checksum.
+            song.durationMs=0;song.observedMd5="";song.sizeEstimate=0;
+        }
         if(size>0&&(song.size<=0||preferObservation&&checked>song.sizeCheckedAt)){
             song.size=size;song.sizeCheckedAt=checked;song.fileInfoMethod=method;
         }
