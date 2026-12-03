@@ -121,7 +121,7 @@ public final class BuildHistoricalArchive {
 
     private void cover(String source,long from,long to) throws Exception {
         if(from<=0 || to<from)return;
-        try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO coverage VALUES(?,?,?,?)")) {
+        try(PreparedStatement s=db.prepareStatement("INSERT INTO coverage VALUES(?,?,?,?) ON CONFLICT(source,start,end) DO UPDATE SET checked_at=MAX(coverage.checked_at,excluded.checked_at)")) {
             s.setString(1,source);s.setLong(2,from);s.setLong(3,to);s.setLong(4,CHECKED);s.executeUpdate();
         }
     }
@@ -129,7 +129,7 @@ public final class BuildHistoricalArchive {
         cover(source,CoreRules.startOfDay(first,ZONE),CoreRules.endOfDay(last,ZONE));
     }
     private void full(String source) throws Exception {
-        try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO full_catalog VALUES(?,?)")) {
+        try(PreparedStatement s=db.prepareStatement("INSERT INTO full_catalog VALUES(?,?) ON CONFLICT(source) DO UPDATE SET checked_at=MAX(full_catalog.checked_at,excluded.checked_at)")) {
             s.setString(1,source);s.setLong(2,CHECKED);s.executeUpdate();
         }
     }
@@ -213,19 +213,36 @@ public final class BuildHistoricalArchive {
         }
         long checked=data.getLong("checkedAt");
         JSONArray rows=data.getJSONArray("items");
-        for(int i=0;i<rows.length();i++)put(Song.fromJson(rows.getJSONObject(i)));
+        boolean weekly=data.has("weeklyCheckedAt");
+        for(int i=0;i<rows.length();i++) {
+            Song incoming=Song.fromJson(rows.getJSONObject(i));
+            if(!weekly){put(incoming);continue;}
+            if(!CatalogAnalysis.publicSource(incoming.source)||incoming.id.isEmpty())throw new IllegalStateException("Invalid weekly row");
+            Song old=null;
+            try(PreparedStatement q=db.prepareStatement("SELECT item FROM items WHERE source=? AND id=?")) {
+                q.setString(1,incoming.source);q.setString(2,incoming.id);
+                try(ResultSet found=q.executeQuery()){if(found.next())old=Song.fromJson(new JSONObject(found.getString(1)));}
+            }
+            Song song=RefreshHistoricalCatalog.mergeObservation(old,incoming);
+            try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO items VALUES(?,?,?,?,?,?)")) {
+                s.setString(1,song.source);s.setString(2,song.id);s.setLong(3,song.date);s.setLong(4,Math.max(song.date,song.dateEnd));
+                s.setString(5,song.toJson().toString());s.setString(6,SongSearch.normalize(song.title+" "+song.artist));s.executeUpdate();
+            }
+        }
         JSONArray periods=data.getJSONArray("coverage");
         for(int i=0;i<periods.length();i++) {
             JSONObject period=periods.getJSONObject(i);
-            try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO coverage VALUES(?,?,?,?)")) {
+            try(PreparedStatement s=db.prepareStatement("INSERT INTO coverage VALUES(?,?,?,?) ON CONFLICT(source,start,end) DO UPDATE SET checked_at=MAX(coverage.checked_at,excluded.checked_at)")) {
                 s.setString(1,period.getString("source"));s.setLong(2,period.getLong("from"));
-                s.setLong(3,period.getLong("to"));s.setLong(4,checked);s.executeUpdate();
+                s.setLong(3,period.getLong("to"));s.setLong(4,period.optLong("checkedAt",checked));s.executeUpdate();
             }
         }
         JSONArray complete=data.getJSONArray("fullCatalog");
+        JSONObject completeAt=data.optJSONObject("fullCatalogCheckedAt");
         for(int i=0;i<complete.length();i++) {
-            try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO full_catalog VALUES(?,?)")) {
-                s.setString(1,complete.getString(i));s.setLong(2,checked);s.executeUpdate();
+            try(PreparedStatement s=db.prepareStatement("INSERT INTO full_catalog VALUES(?,?) ON CONFLICT(source) DO UPDATE SET checked_at=MAX(full_catalog.checked_at,excluded.checked_at)")) {
+                String source=complete.getString(i);
+                s.setString(1,source);s.setLong(2,completeAt==null?checked:completeAt.optLong(source,checked));s.executeUpdate();
             }
         }
         System.out.println("Packaged live audit: "+data.getJSONObject("audit"));

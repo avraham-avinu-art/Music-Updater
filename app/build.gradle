@@ -38,6 +38,14 @@ tasks.register('refreshHistoricalCatalog', JavaExec) {
     args new File(catalogInputs, 'verified-live.json').absolutePath
 }
 
+tasks.register('refreshWeeklyCatalog', JavaExec) {
+    description = 'Refresh public sources independently, preserving prior verified coverage.'
+    dependsOn 'compileDebugUnitTestJavaWithJavac', 'bundleDebugClassesToRuntimeJar', 'processDebugJavaRes', 'processDebugUnitTestJavaRes'
+    classpath = files(provider { tasks.named('testDebugUnitTest', Test).get().classpath })
+    mainClass = 'com.musicupdater.app.RefreshHistoricalCatalog'
+    args new File(catalogInputs, 'verified-live.json').absolutePath, '--weekly'
+}
+
 def generatedQaAssets = layout.buildDirectory.dir('generated/qa-assets')
 def generateQaTlsAssets = tasks.register('generateQaTlsAssets', Exec) {
     description = 'Generate a fresh localhost-only TLS identity for QA APKs.'

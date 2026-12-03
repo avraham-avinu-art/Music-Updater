@@ -46,10 +46,10 @@ public final class RefreshHistoricalCatalog {
     private final JSONArray nigunDateExamples=new JSONArray();
 
     public static void main(String[] args) throws Exception {
-        if(args.length!=1)throw new IllegalArgumentException("Output JSON path required");
+        if(args.length!=1 && !(args.length==2 && "--weekly".equals(args[1])))throw new IllegalArgumentException("Output JSON path [--weekly] required");
         TimeZone.setDefault(TimeZone.getTimeZone(ZONE));
         RefreshHistoricalCatalog task=new RefreshHistoricalCatalog();
-        task.run(Path.of(args[0]));
+        if(args.length==2)task.weekly(Path.of(args[0]));else task.run(Path.of(args[0]));
     }
     private void run(Path output) throws Exception {
         outputPath=output;
@@ -74,6 +74,119 @@ public final class RefreshHistoricalCatalog {
         runMissing("news",this::news);
         checkpoint();
         System.out.println("LIVE_CATALOG_AUDIT "+audit);
+    }
+    /** Stage each source independently: failed scans cannot replace the last
+     * verified rows or falsely renew their coverage timestamps. */
+    private void weekly(Path output) throws Exception {
+        JSONObject prior=new JSONObject(Files.readString(output,StandardCharsets.UTF_8));
+        long original=prior.getLong("checkedAt"),now=System.currentTimeMillis();
+        Map<String,Song> retained=new LinkedHashMap<>();
+        JSONArray oldRows=prior.getJSONArray("items");
+        for(int i=0;i<oldRows.length();i++) {
+            Song s=Song.fromJson(oldRows.getJSONObject(i));
+            if(!CatalogAnalysis.publicSource(s.source)||s.id.isEmpty())throw new IllegalArgumentException("Invalid public identity");
+            retained.put(s.source+"\u0000"+s.id,s);
+        }
+        Map<String,JSONObject> periods=new LinkedHashMap<>();
+        JSONArray oldPeriods=prior.getJSONArray("coverage");
+        for(int i=0;i<oldPeriods.length();i++) {
+            JSONObject c=oldPeriods.getJSONObject(i);
+            if(!c.has("checkedAt"))c.put("checkedAt",original);
+            periods.put(periodKey(c),c);
+        }
+        Set<String> complete=new java.util.LinkedHashSet<>();
+        JSONArray oldFull=prior.getJSONArray("fullCatalog");
+        JSONObject completeAt=prior.optJSONObject("fullCatalogCheckedAt");
+        if(completeAt==null)completeAt=new JSONObject();
+        for(int i=0;i<oldFull.length();i++) {
+            String source=oldFull.getString(i);complete.add(source);
+            if(!completeAt.has(source))completeAt.put(source,original);
+        }
+        JSONObject fresh=prior.optJSONObject("weeklySourceCheckedAt");
+        if(fresh==null)fresh=new JSONObject();
+        JSONObject report=new JSONObject();int successes=0,totalRequests=0;
+        for(String source:new String[]{"bot","shmil","nigun","news"}) {
+            RefreshHistoricalCatalog staged=new RefreshHistoricalCatalog();
+            staged.outputPath=Files.createTempFile(output.toAbsolutePath().getParent(),"weekly-stage-",".json");
+            staged.checked=now;
+            JSONObject result=new JSONObject();
+            try {
+                switch(source) {
+                    case "bot":staged.bot(result);break;
+                    case "shmil":staged.shmil(result);break;
+                    case "nigun":staged.nigun(result,true);break;
+                    case "news":staged.newsWeekly(result);break;
+                    default:throw new IllegalStateException(source);
+                }
+                if(staged.songs.isEmpty())throw new java.io.IOException("Empty weekly observation");
+                for(Song song:staged.songs.values())
+                    if(!source.equals(song.source))throw new java.io.IOException("Unexpected source identity");
+                for(Song song:staged.songs.values()) {
+                    String key=source+"\u0000"+song.id;
+                    retained.put(key,mergeObservation(retained.get(key),song));
+                }
+                for(int i=0;i<staged.coverage.length();i++) {
+                    JSONObject c=staged.coverage.getJSONObject(i).put("checkedAt",now);
+                    periods.put(periodKey(c),c);
+                }
+                for(int i=0;i<staged.full.length();i++) {
+                    String name=staged.full.getString(i);complete.add(name);completeAt.put(name,now);
+                }
+                fresh.put(source,now);successes++;
+                result.put("status","verified").put("rowsObserved",staged.songs.size()).put("checkedAt",now);
+            } catch(Exception failure) {
+                result.put("status","retained").put("error",failure.getClass().getSimpleName()+": "+String.valueOf(failure.getMessage()));
+            } finally {Files.deleteIfExists(staged.outputPath);}
+            totalRequests+=staged.requests;
+            result.put("requests",staged.requests);report.put(source,result);
+            System.out.println("WEEKLY_SOURCE "+source+" "+result);
+        }
+        if(successes==0)throw new java.io.IOException("No successful fresh public-source observations; retain previous snapshot");
+        JSONArray items=new JSONArray();
+        for(Song s:retained.values())items.put(s.toJson());
+        prior.put("items",items).put("coverage",new JSONArray(periods.values()))
+            .put("fullCatalog",new JSONArray(complete)).put("fullCatalogCheckedAt",completeAt)
+            .put("weeklyCheckedAt",now).put("weeklySourceCheckedAt",fresh).put("weeklyAudit",report).put("weeklyRequests",totalRequests);
+        Path temp=Files.createTempFile(output.toAbsolutePath().getParent(),"weekly-",".json");
+        try {
+            Files.writeString(temp,prior.toString(),StandardCharsets.UTF_8);
+            Files.move(temp,output,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+        } finally {Files.deleteIfExists(temp);}
+        System.out.println("WEEKLY_CATALOG successfulSources="+successes+" rows="+items.length()+" requests="+totalRequests);
+    }
+    static String periodKey(JSONObject c) {
+        return c.optString("source")+":"+c.optLong("from")+":"+c.optLong("to");
+    }
+    static Song mergeObservation(Song old,Song fresh) {
+        if(old==null)return fresh;
+        if(fresh.date<=0 || ("archive-month".equals(fresh.dateKind)&&old.date>0&&"publication".equals(old.dateKind))) {
+            fresh.date=old.date;fresh.dateEnd=old.dateEnd;fresh.dateKind=old.dateKind;
+            fresh.archiveMonthId=old.archiveMonthId;fresh.archiveMonthLabel=old.archiveMonthLabel;
+        }
+        if(fresh.title.isEmpty())fresh.title=old.title;
+        if(fresh.artist.isEmpty())fresh.artist=old.artist;
+        if(fresh.album.isEmpty())fresh.album=old.album;
+        if(fresh.fileName.isEmpty())fresh.fileName=old.fileName;
+        if(fresh.url.equals(old.url)&&fresh.revision.equals(old.revision)&&
+           (fresh.size==0||old.size==0||fresh.size==old.size)&&
+           (fresh.observedMd5.isEmpty()||old.observedMd5.isEmpty()||fresh.observedMd5.equals(old.observedMd5))) {
+            if(fresh.size<=0){fresh.size=old.size;fresh.sizeCheckedAt=old.sizeCheckedAt;}
+            if(fresh.sizeEstimate<=0)fresh.sizeEstimate=old.sizeEstimate;
+            if(fresh.durationMs<=0)fresh.durationMs=old.durationMs;
+            if(fresh.md5.isEmpty())fresh.md5=old.md5;
+            if(fresh.observedMd5.isEmpty())fresh.observedMd5=old.observedMd5;
+            if(fresh.fileInfoMethod.isEmpty())fresh.fileInfoMethod=old.fileInfoMethod;
+        }
+        fresh.catalogAnalysis=null;return fresh;
+    }
+    private void newsWeekly(JSONObject result) throws Exception {
+        YearMonth latest=YearMonth.now(ZONE);
+        Set<String> seen=new HashSet<>();
+        JSONArray verified=new JSONArray();
+        for(int i=0;i<3;i++)verified.put(scanNewsMonth(latest.minusMonths(i),seen));
+        closedMonth("news",latest.minusMonths(1));
+        result.put("verifiedMonths",verified).put("observedAudio",seen.size());
+        // A recent scan does not prove full historical name coverage.
     }
     private void checkpoint() throws Exception {
         Path output=outputPath;
@@ -265,7 +378,8 @@ public final class RefreshHistoricalCatalog {
         }
         throw new java.io.IOException("Pagination safety limit");
     }
-    private void nigun(JSONObject result) throws Exception {
+    private void nigun(JSONObject result) throws Exception {nigun(result,false);}
+    private void nigun(JSONObject result,boolean recentOnly) throws Exception {
         // Enumerate the global endpoint to its explicit terminal page, then
         // independently enumerate each month and compare stable parsed IDs.
         List<Song> all=scanNigun("");
@@ -291,7 +405,8 @@ public final class RefreshHistoricalCatalog {
         checkpoint();
         JSONArray verified=new JSONArray(), mismatches=new JSONArray();
         result.put("verifiedMonths",verified).put("mismatches",mismatches);
-        for(YearMonth month=oldest;!month.isAfter(latest);month=month.plusMonths(1)) {
+        YearMonth first=recentOnly&&latest.minusMonths(1).isAfter(oldest)?latest.minusMonths(1):oldest;
+        for(YearMonth month=first;!month.isAfter(latest);month=month.plusMonths(1)) {
             String range="&from="+month.atDay(1)+"&to="+month.atEndOfMonth();
             try {
                 Set<String> actual=new HashSet<>();
@@ -314,7 +429,7 @@ public final class RefreshHistoricalCatalog {
             }
         }
         result.put("verifiedMonths",verified).put("mismatches",mismatches);
-        if(mismatches.length()>0||verified.length()!=java.time.temporal.ChronoUnit.MONTHS.between(oldest,latest)+1)
+        if(mismatches.length()>0||verified.length()!=java.time.temporal.ChronoUnit.MONTHS.between(first,latest)+1)
             throw new java.io.IOException("Month verification incomplete");
     }
 
