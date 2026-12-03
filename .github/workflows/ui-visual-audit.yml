@@ -1,0 +1,33 @@
+name: Comprehensive responsive visual audit
+on:
+  push:
+    branches: [audit/ui-1.0.26]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [narrow, middle, wide, stress]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install rendering dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ui-audit"
+          "$RUNNER_TEMP/ui-audit/bin/pip" install Pillow==11.3.0 playwright==1.56.0
+          echo "$RUNNER_TEMP/ui-audit/bin" >> "$GITHUB_PATH"
+      - name: Capture every screen, subpage and modal at varied viewport sizes
+        env:
+          AUDIT_GROUP: ${{ matrix.group }}
+        run: python3 scripts/visual-audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Visual-Audit-${{ matrix.group }}
+          path: visual-evidence/
+          if-no-files-found: error
+          retention-days: 30
