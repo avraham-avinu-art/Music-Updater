@@ -1,0 +1,60 @@
+name: Complete public audio inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/catalog-search-archive]
+    paths: [scripts/full-file-inventory.py, .github/workflows/full-file-inventory.yml]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg python3-bs4 python3-requests
+      - run: /usr/bin/python3 scripts/full-file-inventory.py --part ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measured-${{ matrix.part }}
+          path: part-*.gz
+  finish:
+    needs: scan
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/catalog-search-archive
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: measured-*
+          merge-multiple: true
+          path: parts
+      - run: sudo apt-get install -y python3-bs4 python3-requests
+      - run: /usr/bin/python3 scripts/full-file-inventory.py
+      - run: |
+          git add catalog-seed/file-details-20261203.json.gz
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain complete public audio inventory" || git diff --cached --quiet
+          git push origin HEAD:feature/catalog-search-archive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon assembleDebug
+      - run: python3 scripts/packaged-coverage.py app/build/outputs/apk/debug/app-debug.apk > coverage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Music-Updater-full-inventory
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            coverage.json
