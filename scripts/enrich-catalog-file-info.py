@@ -105,6 +105,37 @@ def audio_duration(data):
         break
     return 0
 
+def id3_text_fields(data):
+    """Read complete ordinary text frames within an already fetched ID3 prefix."""
+    if len(data)<10 or data[:3]!=b"ID3" or data[3] not in (3,4) or data[5] or any(v&128 for v in data[6:10]):
+        return {}
+    def synchsafe(value):
+        return sum(v<<(7*(3-i)) for i,v in enumerate(value))
+    end=min(len(data),10+synchsafe(data[6:10]))
+    keys={b"TIT2":"title",b"TPE1":"artist",b"TALB":"album",b"TLEN":"durationMs"}
+    encodings=("latin-1","utf-16","utf-16-be","utf-8")
+    result={}
+    pos=10
+    while pos+10<=end:
+        tag=data[pos:pos+4]
+        if not re.fullmatch(b"[A-Z0-9]{4}",tag):break
+        raw=data[pos+4:pos+8]
+        if data[3]==4 and any(v&128 for v in raw):break
+        length=synchsafe(raw) if data[3]==4 else int.from_bytes(raw,"big")
+        flags=data[pos+9]
+        pos+=10
+        if length<=0 or pos+length>end:break
+        if tag in keys and not flags and 1<length<=1024 and data[pos]<4:
+            try:value=data[pos+1:pos+length].decode(encodings[data[pos]]).split(chr(0))[0].strip()
+            except UnicodeError:value=""
+            if tag==b"TLEN":
+                if re.fullmatch(r"[0-9]{1,8}",value) and 0<int(value)<=86400000:
+                    result["durationMs"]=int(value)
+            elif 0<len(value)<=256 and value.isprintable():
+                result[keys[tag]]=value
+        pos+=length
+    return result
+
 def range_length(headers,status):
     if status!=206 or headers.get("Content-Encoding","").lower() not in ("","identity"):return 0
     mime=headers.get("Content-Type","").split(";",1)[0].strip().lower()
@@ -224,10 +255,15 @@ def probe(client,row):
             ranged,h,body=client.request(url,"GET",range_audio=True)
             size=range_length(h,ranged)
             if body is not None and size and (not best or not best["size"] or size==best["size"]):
+                tags=id3_text_fields(body)
                 ms=audio_duration(body)
+                tagged_ms=tags.pop("durationMs",0)
                 if not 0<ms<=86400000:ms=0
                 best=dict(best or {},size=size,md5=(best or {}).get("md5",""),durationMs=ms,
                           method="verified-audio-header" if ms else "content-range")
+                best.update(tags)
+                if not ms and tagged_ms:
+                    best.update(durationMs=tagged_ms,method="embedded-duration-tag")
         except (RequestLimit,HostPaused,OSError,ValueError):
             pass
     if best:return best,"verified" if best["durationMs"] else "size-only"
@@ -314,6 +350,13 @@ def self_test():
     mp3[36:40]=b"Xing";mp3[40:44]=(1).to_bytes(4,"big");mp3[44:48]=(1000).to_bytes(4,"big")
     assert audio_duration(mp3)==26122
     assert audio_duration(b"not audio")==0
+    frames=b""
+    for field,value in ((b"TLEN","192000"),(b"TPE1","דוגמה"),(b"TALB","אלבום")):
+        payload=bytes([3])+value.encode()
+        frames+=field+len(payload).to_bytes(4,"big")+bytes(2)+payload
+    tag=b"ID3"+bytes([3,0,0,0,0,0,len(frames)])+frames
+    assert id3_text_fields(tag)=={"durationMs":192000,"artist":"דוגמה","album":"אלבום"}
+    assert "album" not in id3_text_fields(tag[:-1])
     print("FILE_DETAILS_SELF_TEST PASS")
 if __name__=="__main__":
     parser=argparse.ArgumentParser()

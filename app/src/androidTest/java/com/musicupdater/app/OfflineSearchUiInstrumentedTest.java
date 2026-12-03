@@ -36,6 +36,18 @@ public final class OfflineSearchUiInstrumentedTest {
     private void dispatchJs(String script) {
         ins.runOnMainSync(()->web.evaluateJavascript(script,null));
     }
+    private void startVisibleTimer(String listId) throws Exception {
+        js("(() => { const list=document.getElementById("+JSONObject.quote(listId)+");"
+            +"const start=performance.now(); window.qaFirstRowMs=null;"
+            +"const observer=new MutationObserver(()=>{if(list.querySelector('.song-row')){"
+            +"window.qaFirstRowMs=Math.round(performance.now()-start);observer.disconnect();}});"
+            +"observer.observe(list,{childList:true,subtree:true});})()");
+    }
+    private void reportVisibleTimer(String screen,long started) throws Exception {
+        String first=js("window.qaFirstRowMs");
+        android.util.Log.i("CatalogQA","VISIBLE_BENCH screen="+screen+" firstRowMs="+first
+                +" terminalMs="+(SystemClock.elapsedRealtime()-started)+" pssKiB="+android.os.Debug.getPss());
+    }
     private boolean offline() {
         ConnectivityManager cm=context.getSystemService(ConnectivityManager.class);
         if(cm==null)return true;
@@ -112,6 +124,8 @@ public final class OfflineSearchUiInstrumentedTest {
             awaitJs("document.documentElement.getAttribute('data-app-ready') === 'true' && !document.getElementById('screen-home').hidden && !document.querySelector('.home-refresh').disabled");
             String reason=UpdateConditions.blockedReason(context,settings,false);
             assertFalse(reason.isEmpty());
+            long started=SystemClock.elapsedRealtime();
+            startVisibleTimer("catalog-list");
             dispatchJs("document.querySelector('.home-refresh').click()");
             long until=SystemClock.elapsedRealtime()+60000;
             JSONObject state=null;
@@ -127,6 +141,7 @@ public final class OfflineSearchUiInstrumentedTest {
             awaitJs("document.querySelectorAll('#catalog-list .catalog-row').length > 0");
             awaitJs("document.getElementById('hero-message').textContent.includes("+JSONObject.quote(reason)+")");
             assertEquals(0L,store.remainingGeneralBytes(settings));
+            reportVisibleTimer("home",started);
             android.util.Log.i("CatalogQA","HOME UI offline eligible="+store.catalogSummary(settings).optInt("eligibleCount"));
         } finally {
             if(activity!=null){MainActivity shown=activity;ins.runOnMainSync(shown::finish);}
@@ -173,9 +188,12 @@ public final class OfflineSearchUiInstrumentedTest {
             }
             String q="\u05e0\u05d9\u05d2\u05d5\u05df";
             String key=SongSearch.parseRequest(new JSONObject().put("query",q));
+            long started=SystemClock.elapsedRealtime();
+            if(verifyUi)startVisibleTimer("music-search-list");
             if(verifyUi)dispatchJs("document.querySelector('[data-song-mode=name]').click(); document.getElementById('music-search-query').value="+JSONObject.quote(q)+"; document.getElementById('music-search-submit').click()");
             else assertTrue("Foreground service accepted offline name request",ManualUpdateService.start(activity,"search",key));
             Store.SongPage named=awaitSearch(store,settings,key,verifyUi);
+            if(verifyUi)reportVisibleTimer("search",started);
             assertTrue("No original literal matches may be lost after expanding names",named.info.optInt("rawTotal",named.info.getInt("total"))>=425);
             android.util.Log.i("CatalogQA",(verifyUi?"UI":"SERVICE")+" offline name="+named.info.getInt("total")+" status="+named.info.optString("status"));
 
