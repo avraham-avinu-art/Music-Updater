@@ -239,7 +239,7 @@ public final class SourceRepository {
                             if (batch.matches(song)) progress.update(Collections.singletonList(song), null, label);
                         });
                     }
-                    loader.load(batch);
+                    if (!readHistoricalRange(id, batch)) loader.load(batch);
                     if (archive != null && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS) {
                         archive.save(id, batch.songs.values(), from, to, !nameSearch() && !"bot".equals(id)
                                 && !settings.newOnly() && !settings.continuousUpdates, cancelled);
@@ -292,6 +292,57 @@ public final class SourceRepository {
 
     private String fetch(String url, int limit) throws IOException {
         return textFetcher.get(url, Collections.emptyMap(), limit, cancelled);
+    }
+
+    private boolean readHistoricalRange(String source, Batch batch) throws Exception {
+        if (appContext == null || !SongSearch.isDateRequest(searchKey) || "drive".equals(source)) return false;
+        LocalDate from = LocalDate.parse(SongSearch.dateFrom(searchKey));
+        LocalDate to = LocalDate.parse(SongSearch.dateTo(searchKey));
+        if (to.isAfter(LocalDate.of(2026, 11, 30))) return false;
+        boolean measuredRange = !from.isBefore(LocalDate.of(2026, 10, 12)) && !to.isAfter(LocalDate.of(2026, 11, 10));
+        try (BundledCatalog pages = new BundledCatalog(appContext)) {
+            if ("shmil".equals(source)) {
+                parseShmilBatch(batch, pages.read("shmil"));
+                return true;
+            }
+            if ("bot".equals(source)) {
+                List<BotArchive.Month> months = BotArchive.parseIndex(pages.read("bot-index"), botMonthBounds);
+                List<BotArchive.Month> wanted = new ArrayList<>();
+                long cursor = settings.earliestDate();
+                months.sort(java.util.Comparator.comparingLong(month -> month.start));
+                for (BotArchive.Month month : months) {
+                    if (!month.overlaps(settings.earliestDate(), settings.latestDate())) continue;
+                    if (month.start > cursor) return false;
+                    cursor = Math.max(cursor, month.end + 1);
+                    wanted.add(month);
+                }
+                if (cursor <= settings.latestDate()) return false;
+                for (BotArchive.Month month : wanted) {
+                    String path = new java.net.URI(month.url).getPath();
+                    String slug = path.replaceAll("/+$", "");
+                    String content = pages.read("bot-" + slug.substring(slug.lastIndexOf('/') + 1));
+                    if (content == null) return false;
+                    int precision = BotRangePolicy.classification(observationStore, month.start, month.end,
+                            settings.earliestDate(), settings.latestDate());
+                    if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore,settings))) continue;
+                    for (Song raw : BotArchive.parseSongs(content, month)) {
+                        NetClient.checkCancelled(cancelled);
+                        Song song = observationStore.observedBotSong(raw);
+                        if (precision != BotRangePolicy.OBSERVED || BotRangePolicy.observedWithin(song, settings.earliestDate(), settings.latestDate()))
+                            batch.add(song);
+                    }
+                }
+                return true;
+            }
+            if (!measuredRange) return false;
+            for (int index = 0; ; index++) {
+                NetClient.checkCancelled(cancelled);
+                String page = pages.read(source + "-" + index);
+                if (page == null) return index > 0;
+                List<Song> songs = "nigun".equals(source) ? parseNigun(page, NIGUN) : parseNews(page, NEWS);
+                for (Song song : songs) batch.add(song);
+            }
+        }
     }
 
     private void loadNigun(Batch batch) throws Exception {
@@ -574,7 +625,11 @@ public final class SourceRepository {
     }
 
     private void loadShmil(Batch batch) throws Exception {
-        JSONArray catalog = MusicShmil.parseCatalog(fetch(MusicShmil.URL, HTML_LIMIT), cancelled);
+        parseShmilBatch(batch, fetch(MusicShmil.URL, HTML_LIMIT));
+    }
+
+    private void parseShmilBatch(Batch batch, String page) throws Exception {
+        JSONArray catalog = MusicShmil.parseCatalog(page, cancelled);
         Set<String> files = new HashSet<>();
         for (int index = 0; index < catalog.length(); index++) {
             if ((index & 63) == 0) NetClient.checkCancelled(cancelled);

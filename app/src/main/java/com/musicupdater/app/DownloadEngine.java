@@ -69,9 +69,33 @@ public final class DownloadEngine {
                 if (code == 429) throw new NetClient.HttpFailure(code, AppText.download_engine_check_4);
                 throw new NetClient.HttpFailure(code, AppText.format(AppText.download_http_failure, code));
             }
+            NetClient.Budget transferBudget = new NetClient.Budget() {
+                private Store.Reservation reservation;
+                @Override public int reserve(int requested) {
+                    reservation = transfer.isEmpty() ? store.reserveDownload(requested, settings)
+                            : store.reserve(requested, settings, NetworkUsage.TRANSFER, transfer);
+                    return reservation.amount;
+                }
+                @Override public void refund(int unused) { store.refund(reservation, unused); }
+            };
             String type = connection.getContentType();
             if (type != null && type.trim().toLowerCase(Locale.ROOT).startsWith("video/"))
                 throw new UserMessage.Technical("media_type", AppText.download_engine_check_6);
+            if (!song.driveId.isEmpty() && type != null && type.toLowerCase(Locale.ROOT).contains("text/html")) {
+                try (TransferReader body = new TransferReader(NetClient.responseBody(connection), transferBudget,
+                        connection.getContentLengthLong(), AppText.download_engine_check_11, 4096)) {
+                    byte[] prefix = new byte[8192];
+                    int size = 0;
+                    while (size < prefix.length) {
+                        int read = body.read(prefix, size, prefix.length - size);
+                        if (read < 0) break;
+                        size += read;
+                    }
+                    String page = new String(prefix, 0, size, java.nio.charset.StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
+                    if (page.contains("quota exceeded") || page.contains("too many users have viewed or downloaded"))
+                        throw new UserMessage.Technical("drive_quota", AppText.drive_quota_later);
+                }
+            }
             if (type != null && (type.toLowerCase(Locale.ROOT).contains("text/html") || type.toLowerCase(Locale.ROOT).contains("json")))
                 throw new UserMessage.Technical("media_type", AppText.download_engine_check_7);
             long length = connection.getContentLengthLong();
@@ -85,15 +109,6 @@ public final class DownloadEngine {
             final long saveLimit = store.remainingDownloadBytes(settings, java.time.LocalDate.now());
             long received = 0, lastProgress = 0;
             check(true); // Headers may have taken time: recheck before the first body byte.
-            NetClient.Budget transferBudget = new NetClient.Budget() {
-                private Store.Reservation reservation;
-                @Override public int reserve(int requested) {
-                    reservation = transfer.isEmpty() ? store.reserveDownload(requested, settings)
-                            : store.reserve(requested, settings, NetworkUsage.TRANSFER, transfer);
-                    return reservation.amount;
-                }
-                @Override public void refund(int unused) { store.refund(reservation, unused); }
-            };
             try (InputStream in = NetClient.responseBody(connection);
                  TransferReader reader = new TransferReader(in, transferBudget, length,
                          AppText.download_engine_check_11, 262144);

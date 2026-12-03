@@ -960,7 +960,7 @@ public final class Store extends SQLiteOpenHelper {
             int before = technicalFailures(song.id); attempts = before == Integer.MAX_VALUE ? before : before + 1;
             ContentValues count = new ContentValues(); count.put("technical_failures", attempts);
             db.update("songs", count, "id=?", new String[]{song.id});
-            if (attempts >= FailureLog.MAX_ATTEMPTS) {
+            if (attempts >= FailureLog.MAX_ATTEMPTS || "http_404".equals(kind) || "drive_quota".equals(kind)) {
                 String detail = reason == null || reason.isEmpty() ? AppText.store_ensure_retry_song_2 : reason;
                 ContentValues event = new ContentValues(); event.put("song_json", song.toJson().toString()); event.put("song_id", song.id);
                 event.put("created_at", System.currentTimeMillis()); event.put("attempts", attempts); event.put("reason", detail);
