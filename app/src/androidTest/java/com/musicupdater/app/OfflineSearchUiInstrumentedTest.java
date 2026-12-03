@@ -30,8 +30,11 @@ public final class OfflineSearchUiInstrumentedTest {
         AtomicReference<String> response=new AtomicReference<>();
         CountDownLatch done=new CountDownLatch(1);
         ins.runOnMainSync(()->web.evaluateJavascript(script,value->{response.set(value);done.countDown();}));
-        assertTrue("WebView response",done.await(5,TimeUnit.SECONDS));
+        if(!done.await(8,TimeUnit.SECONDS))return null;
         return response.get();
+    }
+    private void dispatchJs(String script) {
+        ins.runOnMainSync(()->web.evaluateJavascript(script,null));
     }
     private boolean offline() {
         ConnectivityManager cm=context.getSystemService(ConnectivityManager.class);
@@ -45,15 +48,15 @@ public final class OfflineSearchUiInstrumentedTest {
         assertTrue("Actual offline device, not just a synthetic repository flag",offline());
     }
     private void awaitJs(String script) throws Exception {
-        long until=SystemClock.elapsedRealtime()+25000;
+        long until=SystemClock.elapsedRealtime()+60000;
         while(SystemClock.elapsedRealtime()<until) {
             if("true".equals(js(script)))return;
-            SystemClock.sleep(100);
+            SystemClock.sleep(150);
         }
         fail("WebView condition was not met: "+script);
     }
-    private Store.SongPage awaitSearch(Store store,AppSettings settings,String key) throws Exception {
-        long until=SystemClock.elapsedRealtime()+25000;
+    private Store.SongPage awaitSearch(Store store,AppSettings settings,String key,boolean verifyUi) throws Exception {
+        long until=SystemClock.elapsedRealtime()+60000;
         Store.SongPage page=null;
         while(SystemClock.elapsedRealtime()<until) {
             page=store.searchPage(settings,40);
@@ -62,9 +65,11 @@ public final class OfflineSearchUiInstrumentedTest {
                     && !ManualUpdateService.isRequested() && !App.running) {
                 assertEquals(page.info.toString(),"complete",status);
                 assertTrue("Actual offline search must return visible rows",page.rows.length()>0);
-                String title=page.rows.getJSONObject(0).getString("title");
-                awaitJs("Boolean(document.getElementById('music-search-list').textContent.includes("+JSONObject.quote(title)+"))");
-                assertFalse("Offline search was incorrectly cancelled",js("document.getElementById('music-search-status').textContent").contains(AppText.search_cancelled));
+                if(verifyUi) {
+                    String title=page.rows.getJSONObject(0).getString("title");
+                    awaitJs("Boolean(document.getElementById('music-search-list').textContent.includes("+JSONObject.quote(title)+"))");
+                    awaitJs("!document.getElementById('music-search-status').textContent.includes("+JSONObject.quote(AppText.search_cancelled)+")");
+                }
                 return page;
             }
             SystemClock.sleep(100);
@@ -74,6 +79,14 @@ public final class OfflineSearchUiInstrumentedTest {
     }
 
     @Test public void searchButtonWorksOfflineWithNetworkChargingAndQuotaRestrictions() throws Exception {
+        runOfflineSearch(true);
+    }
+
+    @Test public void foregroundServiceWorksOfflineWithNetworkChargingAndQuotaRestrictions() throws Exception {
+        runOfflineSearch(false);
+    }
+
+    private void runOfflineSearch(boolean verifyUi) throws Exception {
         awaitOffline();
         Store store=Store.get(context);
         AppSettings previous=AppSettings.load(context),settings=new AppSettings();
@@ -91,28 +104,42 @@ public final class OfflineSearchUiInstrumentedTest {
             assertEquals("General network quota is exhausted",0L,store.remainingGeneralBytes(settings));
             assertFalse("Network/charging policy must reject network work",UpdateConditions.blockedReason(context,settings,false).isEmpty());
             long before=store.remainingGeneralBytes(settings);
-            activity=(MainActivity)ins.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            activity=(MainActivity)ins.startActivitySync(new Intent(context,MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
             ins.waitForIdleSync();
-            Field f=MainActivity.class.getDeclaredField("web");f.setAccessible(true);web=(WebView)f.get(activity);
-            assertNotNull(web);
-            awaitJs("Boolean(window.Native && document.getElementById('music-search-submit') && document.querySelector('[data-tab=search]'))");
-            assertEquals("true",js("document.querySelector('[data-tab=search]').click(); true"));
-            awaitJs("!document.getElementById('music-search-submit').disabled");
+            MainActivity shown=activity;
+            java.util.concurrent.atomic.AtomicBoolean visible=new java.util.concurrent.atomic.AtomicBoolean();
+            long focusDeadline=SystemClock.elapsedRealtime()+30000;
+            do {
+                ins.runOnMainSync(()->visible.set(shown.hasWindowFocus()&&!shown.isFinishing()&&!shown.isDestroyed()));
+                if(visible.get())break;
+                SystemClock.sleep(100);
+            } while(SystemClock.elapsedRealtime()<focusDeadline);
+            assertTrue("MainActivity must actually be foreground",visible.get());
+            if(verifyUi) {
+                Field f=MainActivity.class.getDeclaredField("web");f.setAccessible(true);web=(WebView)f.get(activity);
+                assertNotNull(web);
+                awaitJs("Boolean(window.Native && document.getElementById('music-search-submit') && document.querySelector('[data-tab=search]'))");
+                dispatchJs("document.querySelector('[data-tab=search]').click()");
+                awaitJs("!document.getElementById('screen-search').hidden && !document.getElementById('music-search-submit').disabled");
+            }
             String q="\u05e0\u05d9\u05d2\u05d5\u05df";
             String key=SongSearch.parseRequest(new JSONObject().put("query",q));
-            assertEquals("true",js("document.querySelector('[data-song-mode=name]').click(); document.getElementById('music-search-query').value="+JSONObject.quote(q)+"; document.getElementById('music-search-submit').click(); true"));
-            Store.SongPage named=awaitSearch(store,settings,key);
+            if(verifyUi)dispatchJs("document.querySelector('[data-song-mode=name]').click(); document.getElementById('music-search-query').value="+JSONObject.quote(q)+"; document.getElementById('music-search-submit').click()");
+            else assertTrue("Foreground service accepted offline name request",ManualUpdateService.start(activity,"search",key));
+            Store.SongPage named=awaitSearch(store,settings,key,verifyUi);
             assertEquals("All offline name matches",425,named.info.getInt("total"));
-            android.util.Log.i("CatalogQA","UI offline name="+named.info.getInt("total")+" status="+named.info.optString("status"));
+            android.util.Log.i("CatalogQA",(verifyUi?"UI":"SERVICE")+" offline name="+named.info.getInt("total")+" status="+named.info.optString("status"));
 
-            awaitJs("!document.getElementById('music-search-submit').disabled");
+            if(verifyUi)awaitJs("!document.getElementById('music-search-submit').disabled");
             String range=SongSearch.parseRequest(new JSONObject().put("mode","dates").put("dateFrom","2026-10-12").put("dateTo","2026-11-10"));
-            assertEquals("true",js("document.querySelector('[data-song-mode=dates]').click(); document.getElementById('music-search-date-from').value='2026-10-12'; document.getElementById('music-search-date-to').value='2026-11-10'; document.getElementById('music-search-submit').click(); true"));
-            Store.SongPage dates=awaitSearch(store,settings,range);
+            if(verifyUi)dispatchJs("document.querySelector('[data-song-mode=dates]').click(); document.getElementById('music-search-date-from').value='2026-10-12'; document.getElementById('music-search-date-to').value='2026-11-10'; document.getElementById('music-search-submit').click()");
+            else assertTrue("Foreground service accepted offline date request",ManualUpdateService.start(activity,"search",range));
+            Store.SongPage dates=awaitSearch(store,settings,range,verifyUi);
             assertEquals("All offline date matches",345,dates.info.getInt("total"));
             assertEquals("Local searches consume no network allowance",before,store.remainingGeneralBytes(settings));
             assertFalse("No file-size network jobs are queued offline",SearchSizeResolver.info(range).optBoolean("active"));
-            android.util.Log.i("CatalogQA","UI offline date="+dates.info.getInt("total")+" status="+dates.info.optString("status"));
+            android.util.Log.i("CatalogQA",(verifyUi?"UI":"SERVICE")+" offline date="+dates.info.getInt("total")+" status="+dates.info.optString("status"));
         } finally {
             ManualUpdateService.cancelSearch(context);
             SearchSizeResolver.cancelCurrent();

@@ -13,8 +13,25 @@ adb install qa/tests.apk
 adb shell cmd connectivity airplane-mode enable || true
 adb shell svc wifi disable
 adb shell svc data disable
-adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS || true
-result=$(adb shell am instrument -w -e class "$pkg.HistoricalSearchInstrumentedTest,$pkg.OfflineSearchUiInstrumentedTest" "$pkg.test/androidx.test.runner.AndroidJUnitRunner")
-echo "$result"
-adb logcat -d -s MusicUpdater:W CatalogQA:I AndroidRuntime:E || true
-grep -F 'OK (2 tests)' <<< "$result"
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
+  adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
+fi
+# Each test gets a cold process. Running the broad repository test first
+# populated 9,516 rows before the UI started and left a previous Activity alive.
+failures=0
+for method in \
+  "$pkg.OfflineSearchUiInstrumentedTest#searchButtonWorksOfflineWithNetworkChargingAndQuotaRestrictions" \
+  "$pkg.OfflineSearchUiInstrumentedTest#foregroundServiceWorksOfflineWithNetworkChargingAndQuotaRestrictions" \
+  "$pkg.HistoricalSearchInstrumentedTest"; do
+  adb shell am force-stop "$pkg"
+  if result=$(adb shell am instrument -w -e class "$method" "$pkg.test/androidx.test.runner.AndroidJUnitRunner"); then
+    echo "$result"
+    if ! grep -F 'OK (1 test)' <<< "$result"; then failures=$((failures+1)); fi
+  else
+    echo "$result"
+    failures=$((failures+1))
+  fi
+  adb logcat -d -s MusicUpdater:W CatalogQA:I AndroidRuntime:E chromium:W || true
+  adb logcat -c
+done
+test "$failures" -eq 0
