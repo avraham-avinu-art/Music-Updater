@@ -213,16 +213,19 @@ public final class SyncSession {
             });
             if ("search".equals(mode)) {
                 state("searching", AppText.sync_search_active, 0, true);
+                List<Song> pendingSearchRows=new ArrayList<>();
+                long[] lastPublication={0};
                 SourceRepository.Result search = new SourceRepository(ctx, settings, this::cancelled).search(songId,
                         (sourceRows, statuses, activeLabel) -> {
                             if (cancelled()) return;
                             String message = activeLabel.isEmpty() ? AppText.sync_search_active
                                     : AppText.format(AppText.search_scanning_source, activeLabel);
-                            store.appendSearchResults(songId, sourceRows, statuses, message);
-                            // Commit each discovered row first. Metadata runs on a separate,
-                            // bounded executor and must never wait in the catalog path.
-                            if (searchSizes != null) {
-                                for (Song song : sourceRows) searchSizes.offer(song.id);
+                            pendingSearchRows.addAll(sourceRows);
+                            long now=android.os.SystemClock.elapsedRealtime();
+                            if(statuses!=null || pendingSearchRows.size()>=64 || lastPublication[0]==0 || now-lastPublication[0]>=120) {
+                                store.appendSearchResults(songId,pendingSearchRows,statuses,message);
+                                if(searchSizes!=null)for(Song song:pendingSearchRows)searchSizes.offer(song.id);
+                                pendingSearchRows.clear();lastPublication[0]=now;
                             }
                             if (statuses != null) state("searching", message, 0, true);
                         });
@@ -240,7 +243,7 @@ public final class SyncSession {
                 }
                 if (enabled == 0) throw new UserMessage.Io(AppText.sync_session_state_8);
                 if (usable == 0) throw new UserMessage.Io(AppText.sync_session_state_9);
-                int found = store.searchPage(settings).info.optInt("total");
+                int found = store.searchResultCount();
                 String summary = found > 0 ? AppText.format(AppText.sync_search_found, found)
                         : AppText.sync_session_state_12;
                 if (sourceErrors > 0) summary += AppText.sync_session_state_13;

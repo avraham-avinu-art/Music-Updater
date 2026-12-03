@@ -25,7 +25,7 @@ public final class HistoricalSearchInstrumentedTest {
         // Verify all historical data is already installed before the first search.
         assertTrue("Packaged Bot catalog",archive.count("bot")>=9000);
         assertTrue("Packaged News catalog",archive.count("news")>=3000);
-        assertTrue("Packaged Nigun catalog",archive.count("nigun")>=1500);
+        assertTrue("Packaged Nigun catalog",archive.count("nigun")>=9552);
         assertTrue("Packaged Shmil catalog",archive.count("shmil")>=900);
         long started=android.os.SystemClock.elapsedRealtime();
         for (int i = 0; i < 2; i++) {
@@ -65,5 +65,19 @@ public final class HistoricalSearchInstrumentedTest {
         assertTrue(named.songs.stream().anyMatch(song->"news".equals(song.source)));
         assertTrue(named.songs.stream().anyMatch(song->"nigun".equals(song.source)));
         android.util.Log.i("CatalogQA","offline name count="+named.songs.size());
+        AppSettings onlyNigun=new AppSettings();
+        onlyNigun.sourceBot=onlyNigun.sourceNews=onlyNigun.sourceShmil=onlyNigun.driveEnabled=false;
+        onlyNigun.sourceNigun=true;
+        String broad=SongSearch.parseRequest(new JSONObject().put("mode","dates")
+                .put("dateFrom","2018-08-01").put("dateTo","2026-11-30"));
+        SourceRepository.Result historical=new SourceRepository(ctx,onlyNigun,()->false).search(broad);
+        assertTrue("Complete broad local catalog",historical.songs.size()>9000);
+        Store store=Store.get(ctx);
+        store.beginSearch(broad);
+        store.mergeSearchResults(broad,historical.songs,historical.statuses);
+        assertEquals(historical.songs.size(),store.searchResultCount());
+        assertEquals(40,store.searchPage(onlyNigun,40).rows.length());
+        assertEquals(1540,store.searchPage(onlyNigun,1540).rows.length());
+        android.util.Log.i("CatalogQA","wide local search count="+historical.songs.size());
     }
 }

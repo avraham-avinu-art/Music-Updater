@@ -34,10 +34,11 @@ jobs:
         if: steps.snapshot.outputs.committed != 'true'
         with:
           name: public-archive-audit
-          run-id: 47112996389
+          run-id: 47113623068
           github-token: ${{ github.token }}
           path: catalog-seed
-      - name: Verify full public archives on the build host
+      - name: Verify public archives on explicit request
+        if: github.event_name == 'workflow_dispatch'
         timeout-minutes: 25
         continue-on-error: true
         run: ./gradlew --no-daemon :app:refreshHistoricalCatalog

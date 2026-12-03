@@ -202,6 +202,9 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String snapshotForScreen(String screen, String journal, String libraryQuery, String logQuery) {
             return buildSnapshot("", searchQuery(libraryQuery), "new", searchQuery(logQuery), screen, journal).toString();
         }
+        @JavascriptInterface public String snapshotForScreenPage(String screen,String journal,String libraryQuery,String logQuery,int searchLimit) {
+            return buildSnapshot("",searchQuery(libraryQuery),"new",searchQuery(logQuery),screen,journal,searchLimit).toString();
+        }
         @JavascriptInterface public void command(String action, String payload) {
             if (destroyed || action == null || payload == null) return;
             int limit = ("downloadSelected".equals(action) || "downloadSearchSelected".equals(action)) ? DownloadSelection.MAX_PAYLOAD_CHARS
@@ -230,6 +233,9 @@ public final class MainActivity extends Activity {
         return buildSnapshot(catalogQuery, libraryQuery, catalogFilter, logQuery, "all", "");
     }
     private JSONObject buildSnapshot(String catalogQuery, String libraryQuery, String catalogFilter, String logQuery, String screen, String journal) {
+        return buildSnapshot(catalogQuery,libraryQuery,catalogFilter,logQuery,screen,journal,1500);
+    }
+    private JSONObject buildSnapshot(String catalogQuery,String libraryQuery,String catalogFilter,String logQuery,String screen,String journal,int searchLimit) {
         long sequence = SNAPSHOT_SEQUENCE.incrementAndGet();
         JSONObject out = new JSONObject();
         try {
@@ -256,7 +262,7 @@ public final class MainActivity extends Activity {
                 out.put("history",page.rows).put("historyInfo",page.info);
             }
             if(all || "search".equals(screen)){
-                Store.SongPage page=store.searchPage(settings);
+                Store.SongPage page=store.searchPage(settings,searchLimit);
                 out.put("searchSongs",page.rows).put("searchInfo",page.info).put("searchSources",store.searchSourceStates())
                         .put("searchSizes",SearchSizeResolver.info(store.searchQuery()));
             }

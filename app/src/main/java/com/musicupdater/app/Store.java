@@ -1303,7 +1303,10 @@ public final class Store extends SQLiteOpenHelper {
                 db.insertWithOnConflict("songs", null, row, SQLiteDatabase.CONFLICT_IGNORE);
                 ContentValues member = new ContentValues(); member.put("id", song.id); member.put("json", json);
                 member.put("query", validated); member.put("position", position++);
-                db.insertWithOnConflict("search_results", null, member, SQLiteDatabase.CONFLICT_IGNORE);
+                if(db.insertWithOnConflict("search_results", null, member, SQLiteDatabase.CONFLICT_IGNORE)<0) {
+                    ContentValues refreshed=new ContentValues();refreshed.put("json",json);
+                    db.update("search_results",refreshed,"query=? AND id=?",new String[]{validated,song.id});
+                }
             }
             // Row arrivals do not rewrite source progress or invalidate the ordinary catalog.
             if (statuses != null || finalResult) {
@@ -1349,10 +1352,19 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     public synchronized SongPage searchPage(AppSettings settings) {
+        return searchPage(settings,SONG_PAGE_LIMIT);
+    }
+    public synchronized int searchResultCount() {
+        try(Cursor count=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM search_results WHERE query=?",new String[]{searchQuery()})) {
+            return count.moveToFirst()?count.getInt(0):0;
+        }
+    }
+    public synchronized SongPage searchPage(AppSettings settings,int requestedLimit) {
+        int limit=Math.max(40,Math.min(50000,requestedLimit));
         JSONObject state = currentSearchState(); String query = state.optString("query", "");
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
-        String key = query + "\u0000" + state + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
+        String key = query + "\u0000" + state + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords) + "\u0000" + limit;
         if (searchPageCache != null && searchPageCache.revision == songRevision && searchPageCache.key.equals(key))
             return searchPageCache.page;
         JSONArray rows = new JSONArray(); int total = 0;
@@ -1360,7 +1372,7 @@ public final class Store extends SQLiteOpenHelper {
             if (count.moveToFirst()) total = count.getInt(0);
         }
         try (Cursor c = getReadableDatabase().rawQuery("SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures"
-                + " FROM search_results r JOIN songs s ON s.id=r.id WHERE r.query=? ORDER BY r.position LIMIT " + SONG_PAGE_LIMIT,
+                + " FROM search_results r JOIN songs s ON s.id=r.id WHERE r.query=? ORDER BY r.position LIMIT " + limit,
                 new String[]{query})) {
             while (c.moveToNext()) {
                 try {
@@ -1384,7 +1396,7 @@ public final class Store extends SQLiteOpenHelper {
         }
         SongPage page = new SongPage(rows, SongSearch.displayQuery(query), total);
         try {
-            page.info.put("count", total).put("requestKey", query).put("mode", SongSearch.isDateRequest(query) ? "dates" : "name")
+            page.info.put("count", total).put("limit",limit).put("paged",true).put("requestKey", query).put("mode", SongSearch.isDateRequest(query) ? "dates" : "name")
                     .put("dateFrom", SongSearch.isDateRequest(query) ? SongSearch.dateFrom(query) : "")
                     .put("dateTo", SongSearch.isDateRequest(query) ? SongSearch.dateTo(query) : "")
                     .put("status", state.optString("status", "idle")).put("message", state.optString("message", ""));

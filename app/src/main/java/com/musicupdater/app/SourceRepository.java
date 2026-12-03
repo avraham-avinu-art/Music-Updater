@@ -51,6 +51,7 @@ public final class SourceRepository {
     private static final int MAX_HISTORY_PAGES = 16;
     private static final int MAX_BOT_MONTHS = 36;
     private static final int MAX_SOURCE_ITEMS = 5000;
+    private static final int MAX_PUBLIC_SEARCH_ITEMS = 50000;
     private static final int MAX_DRIVE_REQUESTS = 64;
     private static final int MAX_DRIVE_FOLDERS = 100;
     private static final Pattern DRIVE_ID = Pattern.compile("[A-Za-z0-9_-]{10,200}");
@@ -94,10 +95,11 @@ public final class SourceRepository {
         int scanned;
         final SongSearch.Query query;
         final long earliest, latest;
+        final int limit;
         final JSONArray folders = new JSONArray();
         final List<BotArchive.Snapshot> botArchiveSnapshots = new ArrayList<>();
-        Batch(SongSearch.Query query, long earliest, long latest) {
-            this.query = query; this.earliest = earliest; this.latest = latest;
+        Batch(SongSearch.Query query, long earliest, long latest, int limit) {
+            this.query = query; this.earliest = earliest; this.latest = latest; this.limit=limit;
         }
         boolean matches(Song song) {
             return (earliest < 0 || CoreRules.inDateRange(song, earliest, latest, false))
@@ -106,16 +108,17 @@ public final class SourceRepository {
         boolean add(Song song) {
             scanned++;
             if (!matches(song)) return false;
-            if (songs.size() >= MAX_SOURCE_ITEMS) { partial = true; return false; }
+            if (songs.size() >= limit) { partial = true; return false; }
             return insert(song);
         }
-        boolean insert(Song song) {
+        boolean insert(Song song) { return insert(song,true); }
+        boolean insert(Song song, boolean publish) {
             if (songs.containsKey(song.id)) return false;
             String identity = "bot".equals(song.source) && !song.driveId.isEmpty() ? "bot:" + song.driveId
                     : "shmil".equals(song.source) ? "shmil:" + MusicShmil.fileIdentity(song) : "";
             if (!identity.isEmpty() && !fileIdentities.add(identity)) return false;
             songs.put(song.id, song);
-            if (onDiscovered != null) onDiscovered.accept(song);
+            if (publish && onDiscovered != null) onDiscovered.accept(song);
             return true;
         }
         void warn(String message) { partial = true; note = message; }
@@ -193,7 +196,7 @@ public final class SourceRepository {
             long from=CoreRules.startOfDay(SongSearch.dateFrom(searchKey),PUBLIC_CALENDAR_ZONE);
             return scan?Math.max(from,activeSearchFrom):from;
         }
-        return scan?settings.scanEarliestDate():settings.earliestDate();
+        return scan?Math.max(settings.scanEarliestDate(),activeSearchFrom):settings.earliestDate();
     }
     private long queryEnd(String source) {
         return publicDateSearch(source)?CoreRules.endOfDay(SongSearch.dateTo(searchKey),PUBLIC_CALENDAR_ZONE):settings.latestDate();
@@ -201,7 +204,8 @@ public final class SourceRepository {
     private Batch newBatch(String source) {
         return new Batch(nameSearch() ? new SongSearch.Query(searchKey) : null,
                 SongSearch.isDateRequest(searchKey) ? queryStart(source,false) : -1,
-                SongSearch.isDateRequest(searchKey) ? queryEnd(source) : Long.MAX_VALUE);
+                SongSearch.isDateRequest(searchKey) ? queryEnd(source) : Long.MAX_VALUE,
+                appContext != null && !searchKey.isEmpty() && !"drive".equals(source) ? MAX_PUBLIC_SEARCH_ITEMS : MAX_SOURCE_ITEMS);
     }
 
     public Result load() throws Exception { return load(null); }
@@ -267,17 +271,27 @@ public final class SourceRepository {
                 SearchArchive archive = archive(id);
                 long from = queryStart(id,true), to = queryEnd(id);
                 boolean search = !searchKey.isEmpty();
-                boolean offline = search && appContext != null && !networkAvailable();
+                boolean offline = appContext != null && !networkAvailable();
                 boolean name = nameSearch();
-                boolean covered = archive != null && search && (name
+                boolean localHistory = archive != null && !search && !settings.newOnly()
+                        && (!settings.includeUndated || settings.continuousUpdates);
+                if(localHistory) {
+                    try { readLocal(id,local,from,to,true); }
+                    catch(Exception unavailable) {
+                        NetClient.checkCancelled(cancelled);
+                        localHistory=false;
+                        android.util.Log.w("MusicUpdater","Local update archive unavailable: "+id,unavailable);
+                    }
+                }
+                boolean covered = archive != null && (search || localHistory) && (name
                         ? archive.coversName(id, searchKey, !offline)
                         : archive.covers(id, from, to, false));
-                if (search && (covered || offline) && archive != null) {
-                    for (Song saved : local.songs.values()) batch.insert(saved);
+                if ((search || localHistory) && (covered || offline) && archive != null) {
+                    for (Song saved : local.songs.values()) batch.insert(saved,false);
                     batch.recordSuccess = false;
                     if (!covered || local.partial) batch.partial = true;
                 } else {
-                    if(archive!=null && publicDateSearch(id)) {
+                    if(archive!=null && (publicDateSearch(id) || localHistory)) {
                         // Only request the uncovered suffix. The previously read local
                         // rows still represent the user's entire selected date range.
                         activeSearchFrom=archive.firstMissing(id,from,to);
@@ -285,18 +299,18 @@ public final class SourceRepository {
                     }
                     loader.load(batch);
                     if (archive != null) {
-                        boolean complete = search && !name && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS
+                        boolean complete = (search || localHistory) && !name && !batch.partial && batch.songs.size() < batch.limit
                                 && batch.successfulPages > 0 && !"bot".equals(id);
                         long closedTo=CoreRules.startOfDay(LocalDate.now(PUBLIC_CALENDAR_ZONE).toString(),PUBLIC_CALENDAR_ZONE)-1;
                         archive.save(id,batch.songs.values(),from,Math.min(to,closedTo),complete,cancelled);
-                        if (name && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS) archive.markName(id,searchKey);
+                        if (name && !batch.partial && batch.songs.size() < batch.limit) archive.markName(id,searchKey);
                     }
                 }
                 NetClient.checkCancelled(cancelled);
                 if (batch.recordSuccess) lastSuccess = recordSuccess(id);
                 status = batch.statusOverride.isEmpty() ? batch.partial ? "partial" : "ok" : batch.statusOverride;
                 if (!batch.note.isEmpty()) message = batch.note;
-                if (incremental && "ok".equals(status) && history != null && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS) result.checkpoints.put(checkpoint, System.currentTimeMillis());
+                if (incremental && "ok".equals(status) && history != null && !batch.partial && batch.songs.size() < batch.limit) result.checkpoints.put(checkpoint, System.currentTimeMillis());
             } catch (InterruptedIOException interrupted) {
                 NetClient.checkCancelled(cancelled);
                 status = batch.songs.isEmpty() ? "error" : "partial";
@@ -311,12 +325,13 @@ public final class SourceRepository {
         // provider is currently unavailable. Live observations win by identity.
         if (!local.songs.isEmpty()) {
             for (Song saved : local.songs.values()) {
-                if (batch.songs.size() >= MAX_SOURCE_ITEMS) { batch.partial = true; break; }
-                batch.insert(saved);
+                if (batch.songs.size() >= batch.limit) { batch.partial = true; break; }
+                batch.insert(saved,false);
             }
             if ("error".equals(status)) status = "partial";
         }
-        if (batch.songs.size() >= MAX_SOURCE_ITEMS) {
+        if (batch.partial && "ok".equals(status)) status = "partial";
+        if (batch.songs.size() >= batch.limit) {
             status = "partial";
             message = "drive".equals(id) ? driveLimitMessage()
                     : searchKey.isEmpty() ? AppText.source_repository_load_one
@@ -361,6 +376,9 @@ public final class SourceRepository {
     }
 
     private void readLocal(String source,Batch batch) throws Exception {
+        readLocal(source,batch,queryStart(source,false),queryEnd(source),false);
+    }
+    private void readLocal(String source,Batch batch,long from,long to,boolean update) throws Exception {
         SearchArchive archive=archive(source);
         if(archive==null) return;
         try { archive.ensureSeed(source,cancelled); }
@@ -368,7 +386,6 @@ public final class SourceRepository {
             NetClient.checkCancelled(cancelled);
             android.util.Log.w("MusicUpdater","Packaged catalog unavailable: "+source,unavailable);
         }
-        long from=queryStart(source,false),to=queryEnd(source);
         archive.read(source,from,to,nameSearch()?searchKey:"",cancelled,song->{
             if("bot".equals(source) && !nameSearch()) {
                 song=observationStore.observedBotSong(song);
@@ -378,9 +395,10 @@ public final class SourceRepository {
                     if(precision==BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song,from,to)) return;
                 }
             }
+            if(update && !settings.matchesUpdate(song)) return;
             batch.add(song);
-        },()->batch.songs.size()>=MAX_SOURCE_ITEMS);
-        if(batch.songs.size()>=MAX_SOURCE_ITEMS) batch.partial=true;
+        },()->batch.songs.size()>=batch.limit);
+        if(batch.songs.size()>=batch.limit) batch.partial=true;
     }
 
     private void rememberPage(String source,List<Song> songs) throws Exception {
@@ -405,7 +423,7 @@ public final class SourceRepository {
             rememberPage("nigun",songs);
             for (Song item : songs) batch.add(item);
             if (result.getBoolean("done")) { batch.successfulPages++; return; }
-            if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
+            if (batch.songs.size() >= batch.limit) break;
             if (count == 0) break;
             offset += count;
         }
@@ -493,7 +511,7 @@ public final class SourceRepository {
             }
             if (!nameSearch() && earliest < queryStart("news",true)) { reachedStart = true; break; }
             next = nextPage(page, "a.blog-pager-older-link[href], a[rel=next]", "newsmusic.blogspot.com");
-            if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
+            if (batch.songs.size() >= batch.limit) break;
         }
         if (!next.isEmpty() && !reachedStart) batch.warn(nameSearch()
                 ? AppText.source_repository_ioexception_6
@@ -597,7 +615,7 @@ public final class SourceRepository {
         for (BotArchive.Month month : wanted) {
             int precision = settings.newOnly() || settings.continuousUpdates || observationStore == null ? BotRangePolicy.FULL : BotRangePolicy.classification(observationStore, month.start, month.end, queryStart("bot",false), to, publicDateSearch("bot")?PUBLIC_CALENDAR_ZONE:ZoneId.systemDefault());
             if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore, settings))) { uncertainExcluded++; continue; }
-            if (attempted >= MAX_BOT_MONTHS || batch.songs.size() >= MAX_SOURCE_ITEMS) { capped = true; break; }
+            if (attempted >= MAX_BOT_MONTHS || batch.songs.size() >= batch.limit) { capped = true; break; }
             NetClient.checkCancelled(cancelled); attempted++;
             try {
                 List<Song> songs = BotArchive.parseSongs(fetch(month.url, HTML_LIMIT), month);
@@ -613,7 +631,7 @@ public final class SourceRepository {
                     members.add(song.driveId);
                     if (precision == BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song, queryStart("bot",false), to)) continue;
                     if (files.contains(song.driveId)) continue;
-                    if (batch.songs.size() >= MAX_SOURCE_ITEMS) { complete = false; capped = true; continue; }
+                    if (batch.songs.size() >= batch.limit) { complete = false; capped = true; continue; }
                     if (batch.add(song)) files.add(song.driveId);
                 }
                 if (complete && searchKey.isEmpty())

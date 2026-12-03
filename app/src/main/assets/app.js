@@ -1098,7 +1098,7 @@
       ? (info.mode === "dates" ? uiText("search_result_dates", rangeDateLabel(info.dateFrom, searchCalendar), rangeDateLabel(info.dateTo, searchCalendar))
         : uiText("search_result_name", info.query)) + (info.truncated
         ? uiText("search_music_search_4") + Number(info.returned || rows.length).toLocaleString("he-IL") + uiText("search_info_4") + songCount(info.total) +
-          (info.mode === "dates" ? uiText("search_music_search_5") : uiText("search_music_search_6"))
+          (window.Native && typeof window.Native.snapshotForScreenPage === "function" ? "" : (info.mode === "dates" ? uiText("search_music_search_5") : uiText("search_music_search_6")))
         : "")
       : "";
     if ($("music-search-summary").textContent !== summary) $("music-search-summary").textContent = summary;
@@ -1110,7 +1110,8 @@
       (source.count == null ? "" : '<span>' + escape(songCount(source.count)) + '</span>') +
       '<p>' + escape(source.message || (source.status === "disabled" ? uiText("search_music_search_8") : uiText("search_music_search_9"))) + '</p></article>').join("");
     if ($("music-search-sources").innerHTML !== sourceHtml) $("music-search-sources").innerHTML = sourceHtml;
-    $("music-search-more").hidden = rows.length <= musicSearchLimit;
+    $("music-search-more").hidden = !sameQuery || (window.Native && typeof window.Native.snapshotForScreenPage === "function"
+      ? Number(info.total || 0) <= musicSearchLimit || musicSearchLimit >= 50000 : rows.length <= musicSearchLimit);
     setGraphicState("search-results-art",searching?"busy":status==="error"?"error":sameQuery&&Number(info.total)>0?"ready":"idle");
     const signature = JSON.stringify([visible, musicSearchRequest, searching, status, operationBusy(), state.settings.treeUri]);
     if (!force && signature === lastMusicSearchSignature) return;
@@ -2305,7 +2306,9 @@
       const libraryQuery = activeTab === "library" ? searchValue("library") : "";
       const journalQuery = activeTab === "journal" ? searchValue("activity-log") : "";
       const requestedCatalogFilter = "new";
-      receive(typeof window.Native.snapshotForScreen === "function"
+      receive(typeof window.Native.snapshotForScreenPage === "function"
+        ? window.Native.snapshotForScreenPage(activeTab,journalKind,libraryQuery,journalQuery,musicSearchLimit)
+        : typeof window.Native.snapshotForScreen === "function"
         ? window.Native.snapshotForScreen(activeTab, journalKind, libraryQuery, journalQuery)
         : typeof window.Native.snapshotWithAllQueries === "function"
         ? window.Native.snapshotWithAllQueries("", libraryQuery, requestedCatalogFilter, journalQuery)
@@ -2778,7 +2781,11 @@
     });
   }));
   $("music-search-form").addEventListener("submit", event => { event.preventDefault(); submitMusicSearch(); });
-  $("music-search-more").addEventListener("click", () => { musicSearchLimit += 40; renderMusicSearch(true); });
+  $("music-search-more").addEventListener("click", () => {
+    musicSearchLimit=Math.min(50000,musicSearchLimit+40);
+    if(window.Native && typeof window.Native.snapshotForScreenPage === "function") poll();
+    else renderMusicSearch(true);
+  });
   $("library-more").addEventListener("click", () => {
     libraryLimit += 40;
     renderLibrary(true);
