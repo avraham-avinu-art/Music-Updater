@@ -110,6 +110,12 @@ jobs:
           path: catalog-seed/file-details-20261203.json.gz
           if-no-files-found: error
       - run: ./gradlew --no-daemon assembleDebug
+      - name: Verify metadata coverage in the packaged APK
+        run: python3 scripts/packaged-coverage.py app/build/outputs/apk/debug/app-debug.apk > catalog-coverage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-coverage
+          path: catalog-coverage.json
       - name: Measure packaged catalog compression without changing the app format
         run: |
           python3 - <<'PY'
@@ -222,7 +228,7 @@ jobs:
           if-no-files-found: warn
 
   retain-snapshot:
-    needs: [build, device, online-device]
+    needs: build
     if: github.ref == 'refs/heads/feature/catalog-search-archive'
     runs-on: ubuntu-24.04
     permissions:

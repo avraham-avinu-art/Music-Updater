@@ -73,6 +73,7 @@ public final class Song {
         song.dateEnd = song.date > 0 ? Math.max(0, value.optLong("dateEnd", 0)) : 0;
         if (song.dateEnd < song.date) song.dateEnd = 0;
         song.archiveMonthId = text(value, "archiveMonthId"); song.archiveMonthLabel = text(value, "archiveMonthLabel");
+        if("bot".equals(song.source) && song.album.equals(song.archiveMonthLabel)) song.album="";
         song.firstSeenAt = Math.max(0, value.optLong("firstSeenAt", 0));
         song.observedNew = song.firstSeenAt > 0 && value.optBoolean("observedNew", false);
         song.size = Math.max(0, value.optLong("size", 0));

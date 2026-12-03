@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Build-host-only tool. Uses the production parsers, never runs in the APK. */
 public final class BuildHistoricalArchive {
-    private static final String VERSION = "20261203-ready-v10";
+    private static final String VERSION = "20261203-ready-v11";
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;
@@ -117,7 +117,6 @@ public final class BuildHistoricalArchive {
             s.execute(CatalogAnalysis.CHECKSUM_INDEX);
             s.execute("CREATE TABLE items(source TEXT NOT NULL,id TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,item TEXT NOT NULL,words TEXT NOT NULL,PRIMARY KEY(source,id))");
             s.execute("CREATE INDEX item_dates ON items(source,start,end)");
-            s.execute("CREATE INDEX item_words ON items(source,words)");
             s.execute("CREATE TABLE coverage(source TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,checked_at INTEGER NOT NULL,PRIMARY KEY(source,start,end))");
             s.execute("CREATE INDEX coverage_dates ON coverage(source,start,end)");
             s.execute("CREATE TABLE seed_imports(source TEXT PRIMARY KEY,version TEXT NOT NULL)");
@@ -285,7 +284,7 @@ public final class BuildHistoricalArchive {
                 search.setString(1,SongSearch.document(song));search.setString(2,song.source);search.setString(3,song.id);search.addBatch();
                 String group=analysis.optString("group");
                 identity.setString(1,song.source);identity.setString(2,song.id);
-                identity.setString(3,group);identity.setString(4,analysis.toString());identity.addBatch();
+                identity.setString(3,group);identity.setString(4,CatalogAnalysis.encode(analysis));identity.addBatch();
                 total++;if(!group.isEmpty())withGroup++;
                 if(song.size>0)exact++;
                 if(song.sizeEstimate>0)estimated++;

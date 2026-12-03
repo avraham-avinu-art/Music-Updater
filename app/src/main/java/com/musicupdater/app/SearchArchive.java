@@ -198,7 +198,6 @@ final class SearchArchive extends SQLiteOpenHelper {
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE items(source TEXT NOT NULL,id TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,item TEXT NOT NULL,words TEXT NOT NULL,PRIMARY KEY(source,id))");
         db.execSQL("CREATE INDEX item_dates ON items(source,start,end)");
-        db.execSQL("CREATE INDEX item_words ON items(source,words)");
         db.execSQL("CREATE TABLE coverage(source TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,checked_at INTEGER NOT NULL,PRIMARY KEY(source,start,end))");
         db.execSQL("CREATE INDEX coverage_dates ON coverage(source,start,end)");
         createMeta(db);
@@ -224,7 +223,6 @@ final class SearchArchive extends SQLiteOpenHelper {
         if (before==2 && after==4) {createMeta(db);return;}
         if (before != 1 || after != 4) throw new IllegalStateException("Unknown archive schema");
         db.execSQL("ALTER TABLE items ADD COLUMN words TEXT NOT NULL DEFAULT ''");
-        db.execSQL("CREATE INDEX item_words ON items(source,words)");
         // v1 could claim coverage from a capped or incomplete response.
         // Preserve its item records, but re-establish trustworthy coverage.
         db.execSQL("DELETE FROM coverage");
@@ -305,7 +303,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         enrichFileInfo(db,song);
         JSONObject analysis=CatalogAnalysis.prepare(song);
         db.execSQL("INSERT OR REPLACE INTO catalog_analysis VALUES(?,?,?,?)",
-                new Object[]{source,song.id,analysis.optString("group"),analysis.toString()});
+                new Object[]{source,song.id,analysis.optString("group"),CatalogAnalysis.encode(analysis)});
         storeFileInfo(db,song);
         ContentValues row=new ContentValues();
         row.put("source",source); row.put("id",song.id); row.put("start",song.date);
@@ -474,7 +472,15 @@ final class SearchArchive extends SQLiteOpenHelper {
             if(!full.getAsBoolean()) {
                 // Read the compact name documents first, not the entire JSON
                 // payload for every miss. Fetch matching identities in batches.
-                String sql="SELECT i.id,i.words,CASE WHEN substr(i.words,1,1)<>char(10) THEN i.item ELSE NULL END FROM items i WHERE i.source=? AND NOT ("+exact+") ORDER BY i.start DESC,i.id";
+                String sql="SELECT i.id,i.words,CASE WHEN substr(i.words,1,1)<>char(10) THEN i.item ELSE NULL END FROM items i WHERE i.source=? AND NOT ("+exact+")";
+                String[] tokens=matcher.exactTokens();
+                if(tokens.length==1 && tokens[0].length()<4) {
+                    // Short single tokens can only match by literal or space-folded
+                    // substring. Legacy rows still require the original Java matcher.
+                    sql+=" AND (substr(i.words,1,1)<>char(10) OR instr(replace(i.words,' ',''),?)>0)";
+                    args.add(tokens[0]);
+                }
+                sql+=" ORDER BY i.start DESC,i.id";
                 List<String> ids=new ArrayList<>();
                 try(Cursor candidates=getReadableDatabase().rawQuery(sql,args.toArray(new String[0]))) {
                     while(!full.getAsBoolean()&&candidates.moveToNext()) {

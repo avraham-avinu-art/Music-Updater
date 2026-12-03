@@ -50,6 +50,16 @@ final class CatalogAnalysis {
         JSONObject a=s.catalogAnalysis;
         return a!=null&&a.optInt("version")==VERSION&&basis(s).equals(a.optString("basis"))?a:null;
     }
+    // The original fields and prepared profile already carry these values.
+    static String encode(JSONObject analysis) {
+        try {
+            JSONObject stored=new JSONObject(analysis.toString());
+            stored.remove("words");
+            stored.remove("normalizedTitle");
+            stored.remove("normalizedArtist");
+            return stored.toString();
+        } catch(org.json.JSONException invalid){throw new IllegalStateException(invalid);}
+    }
     static void attach(Song song,String encoded) {
         if(encoded==null||encoded.isEmpty())return;
         try {song.catalogAnalysis=new JSONObject(encoded);if(cached(song)==null)song.catalogAnalysis=null;}
@@ -89,7 +99,7 @@ final class CatalogAnalysis {
     }
     static String words(Song s) {
         JSONObject a=cached(s);
-        return a==null?SongSearch.normalize(s.title+" "+s.artist):a.optString("words");
+        return a!=null && a.has("words") ? a.optString("words") : SongSearch.normalize(s.title+" "+s.artist);
     }
     /** A rounded source label is informational only, never a quota or size-limit input. */
     static long estimate(String label) {
