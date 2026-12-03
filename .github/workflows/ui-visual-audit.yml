@@ -1,7 +1,7 @@
 name: Comprehensive responsive visual audit
 on:
   push:
-    branches: [audit/ui-1.0.26]
+    branches: [audit/1.0.29-verification]
   workflow_dispatch:
 permissions:
   contents: read
