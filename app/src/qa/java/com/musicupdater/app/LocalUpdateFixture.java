@@ -66,6 +66,7 @@ public final class LocalUpdateFixture implements AutoCloseable {
     public final byte[] dateWave = waveBytes(880);
     public final String dateSha256 = hexDigest(dateWave);
     public final byte[] catalog;
+    public final byte[] catalogApi;
     public final AtomicInteger catalogRequests = new AtomicInteger();
     public final AtomicInteger audioRequests = new AtomicInteger();
     public final AtomicInteger audioMetadataRequests = new AtomicInteger();
@@ -136,6 +137,10 @@ public final class LocalUpdateFixture implements AutoCloseable {
                 + "\"></button><a href=\"https://" + AUDIO_HOST + "/tone.wav\">generated audio</a>"
                 + "<span class=\"d-greg\">" + publicationDate + "</span></article>" + dateCard + filteredCard + "</body></html>")
                 .getBytes(StandardCharsets.UTF_8);
+        // Mirror the production JSON contract, including its explicit terminal
+        // page flag. The fixture is deliberately smaller than one page.
+        catalogApi=new org.json.JSONObject().put("count",org.jsoup.Jsoup.parse(new String(catalog,StandardCharsets.UTF_8)).select("article.song").size())
+                .put("html",new String(catalog,StandardCharsets.UTF_8)).put("done",true).toString().getBytes(StandardCharsets.UTF_8);
         listener = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
         previousProxy = ProxySelector.getDefault();
         previousTls = HttpsURLConnection.getDefaultSSLSocketFactory();
@@ -191,13 +196,8 @@ public final class LocalUpdateFixture implements AutoCloseable {
                     if(!terminal){catalogRequests.incrementAndGet(); await(catalogGate);}
                     if (catalogStatus == 200) {
                         if(api){
-                            String html=terminal?"":new String(catalog,StandardCharsets.UTF_8);
-                            org.jsoup.nodes.Document doc=org.jsoup.Jsoup.parse(html);
-                            // The fixture exposes the same article count as the
-                            // production endpoint, including its terminal page.
-                            int count=doc.select("article.song").size();
-                            byte[] json=new org.json.JSONObject().put("count",count).put("html",html).toString().getBytes(StandardCharsets.UTF_8);
-                            respond(output,200,"application/json; charset=utf-8",json,false);
+                            if(terminal)throw new IOException("Requested a page after the fixture's terminal result");
+                            respond(output,200,"application/json; charset=utf-8",catalogApi,false);
                         } else respond(output, 200, "text/html; charset=utf-8", catalog, false);
                     }
                     else respond(output, catalogStatus, "text/plain", "Synthetic source failure".getBytes(StandardCharsets.US_ASCII), false);

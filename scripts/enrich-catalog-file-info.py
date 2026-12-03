@@ -210,7 +210,7 @@ def probe(client,row):
     length=head_length(headers,status)
     best=archive_result or ({"size":length,"md5":"","durationMs":0,"method":"audio-header"} if length else None)
     if status in (403,404,429,503):return best,"head-http-"+str(status)
-    if status in (200,405,501):
+    if status in (200,405,501) and not (status==200 and headers.get("Content-Type","").lower().startswith("text/html")):
         try:
             ranged,h,body=client.request(url,"GET",range_audio=True)
             size=range_length(h,ranged)
@@ -221,7 +221,9 @@ def probe(client,row):
                           method="verified-audio-header" if ms else "content-range")
         except (RequestLimit,HostPaused,OSError,ValueError):
             pass
-    return (best,"verified" if best["durationMs"] else "size-only") if best else (None,"head-http-"+str(status))
+    if best:return best,"verified" if best["durationMs"] else "size-only"
+    if status==200 and headers.get("Content-Type","").lower().startswith("text/html"):return None,"not-an-audio-response"
+    return None,"head-http-"+str(status)
 def load(path):
     if not path.exists():return {"version":1,"observations":[],"attempts":[]}
     with gzip.open(path,"rt",encoding="utf-8") as stream:return json.load(stream)
@@ -243,7 +245,10 @@ def run(snapshot,output,per_source,seconds):
             temp=output.with_suffix(".tmp");temp.write_bytes(payload);temp.replace(output)
     def worker(source):
         candidates=[r for r in catalog if r.get("source")==source and r.get("url") and (not r.get("size") or not r.get("durationMs"))]
-        candidates.sort(key=lambda r:(-int(r.get("date") or 0),r["id"]))
+        # Never spend every daily run on the same recent size-only rows.
+        # Unattempted files first, then oldest attempt, with date priority
+        # within each generation. Failed/denied requests retain their cooldown.
+        candidates.sort(key=lambda r:(attempts.get(identity(r),{}).get("checkedAt",0),-int(r.get("date") or 0),r["id"]))
         processed=0
         for row in candidates:
             if processed>=per_source or time.monotonic()>=client.deadline:break

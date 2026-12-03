@@ -120,10 +120,17 @@ final class SearchArchive extends SQLiteOpenHelper {
                 try {
                     next.beginTransaction();
                     try {
-                        String words=column(next,"previous","items","words")?"words":"''";
-                        next.execSQL("INSERT OR IGNORE INTO items(source,id,start,end,item,words) SELECT source,id,start,end,item,"+words+" FROM previous.items");
-                        if(table(next,"previous","catalog_analysis")) {
-                            next.execSQL("INSERT OR IGNORE INTO catalog_analysis SELECT a.* FROM previous.catalog_analysis a JOIN previous.items o ON o.source=a.source AND o.id=a.id JOIN items n ON n.source=a.source AND n.id=a.id AND n.item=o.item");
+                        // Rebuild only genuinely new local identities with the
+                        // current matcher; no stale analysis or unindexed JSON.
+                        try(Cursor rows=next.rawQuery("SELECT o.item FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE n.id IS NULL",null)){
+                            while(rows.moveToNext()){
+                                try {
+                                    Song song=Song.fromJson(new JSONObject(rows.getString(0)));
+                                    if(CatalogAnalysis.publicSource(song.source)&&!song.id.isEmpty())put(next,song.source,song,false);
+                                } catch(org.json.JSONException malformed){
+                                    android.util.Log.w("MusicUpdater","Skipped malformed obsolete public archive record");
+                                }
+                            }
                         }
                         if(table(next,"previous","coverage")&&column(next,"previous","coverage","checked_at"))
                             next.execSQL("INSERT OR REPLACE INTO coverage SELECT p.* FROM previous.coverage p LEFT JOIN coverage c ON c.source=p.source AND c.start=p.start AND c.end=p.end WHERE p.checked_at>0 AND (c.checked_at IS NULL OR c.checked_at<p.checked_at)");

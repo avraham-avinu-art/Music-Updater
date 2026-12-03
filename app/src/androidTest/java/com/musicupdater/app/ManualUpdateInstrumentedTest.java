@@ -356,7 +356,7 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals(probe.server.dateWave.length, probe.server.audioBytesWritten.get());
                 assertEquals(before + probe.server.dateWave.length, isolatedStore.downloadTodayBytes());
                 JSONObject traffic = isolatedStore.networkUsage(settings).getJSONObject("today").getJSONObject("breakdown");
-                assertEquals(probe.server.catalog.length, traffic.getLong(NetworkUsage.SCAN));
+                assertEquals(probe.server.catalogApi.length, traffic.getLong(NetworkUsage.SCAN));
                 assertEquals(probe.server.dateWave.length, traffic.getLong(NetworkUsage.SAVED));
                 assertEquals(0, traffic.optLong(NetworkUsage.DUPLICATE));
                 File delivered = output(probe.server.dateSongId);
@@ -366,12 +366,15 @@ public final class ManualUpdateInstrumentedTest {
 
                 probe.server.catalogStatus = 503;
                 runCommand("refresh", new JSONObject());
-                assertEquals("error", terminal().getString("phase"));
+                // A successfully retained catalog is still useful after a live
+                // failure. It must not be reported as a fresh full verification.
+                assertEquals("partial", terminal().getString("phase"));
+                assertEquals(0,isolatedStore.catalogSummary(settings).getInt("eligibleCount"));
                 assertFalse(SyncSession.preparedCatalogIsFresh(isolatedStore, settings, System.currentTimeMillis()));
                 assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
                 return new JSONObject().put("status", "PASS").put("duplicateAudioRequests", 0)
                         .put("catalogRequestsForRefreshAndUpdate", 1).put("newAudioRequests", 1)
-                        .put("newDownloadBytes", probe.server.dateWave.length).put("catalogBytes", probe.server.catalog.length)
+                        .put("newDownloadBytes", probe.server.dateWave.length).put("catalogBytes", probe.server.catalogApi.length)
                         .put("failedRefreshInvalidatesPreparation", true);
             } finally { removeOwned(owned); }
         });
@@ -614,7 +617,7 @@ public final class ManualUpdateInstrumentedTest {
             manual("2010-01-15", true, probe -> {
                 probe.server.releaseCatalog(); probe.server.releaseAudio();
                 AppSettings settings = AppSettings.load(context);
-                settings.duplicateMode = "content"; settings.folderMode = "gregorian";
+                settings.duplicateMode = "content"; settings.folderMode = "gregorian"; settings.lookupSearchSizes=true;
                 settings.freshUpdatesPolicy = "newFirst"; settings.save(context);
                 String automaticSettings = AppSettings.load(context).toJson().toString();
                 isolatedStore.merge(Collections.singletonList(ordinary));
@@ -764,7 +767,7 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals(2, probe.server.catalogRequests.get());
                 assertEquals(3, probe.server.audioRequests.get()); assertEquals(1, probe.server.alternateAudioRequests.get());
                 assertEquals(1, probe.server.dateAudioRequests.get());
-                assertEquals(2L * probe.server.catalog.length + probe.server.wave.length + probe.server.alternateWave.length + probe.server.dateWave.length,
+                assertEquals(2L * probe.server.catalogApi.length + probe.server.wave.length + probe.server.alternateWave.length + probe.server.dateWave.length,
                         isolatedStore.todayBytes() - bytesBefore);
                 assertEquals(filesBefore + 3, countFiles(music)); assertEquals(0, isolatedStore.pendingFiles().length());
                 assertTrue(probe.server.failures.toString(), probe.server.failures.isEmpty());
@@ -825,7 +828,7 @@ public final class ManualUpdateInstrumentedTest {
                 javascript("var review=document.getElementById('duplicate-review-dialog'); review.scrollTop=review.scrollHeight; true;");
                 screenshot("duplicate-review-actions.png", "duplicate-review-download", "להוריד בכל זאת");
                 assertEquals(0, probe.server.audioRequests.get()); assertEquals(before, countFiles(root));
-                assertEquals(charged + probe.server.catalog.length, isolatedStore.todayBytes());
+                assertEquals(charged + probe.server.catalogApi.length, isolatedStore.todayBytes());
                 assertEquals(0, isolatedStore.duplicateLogPage(settings, "").info.getInt("total"));
                 bridgeCommand("resolveDuplicate", new JSONObject().put("token", "stale-" + token).put("decision", "download"));
                 awaitActivityCommandCompletion();
@@ -883,7 +886,7 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals(probe.server.sha256, AudioHasher.hash(original, () -> false).fullSha256);
                 assertEquals(probe.server.sha256, AudioHasher.hash(copy, () -> false).fullSha256);
                 assertEquals(before + 1, countFiles(root)); assertEquals(1, probe.server.audioRequests.get());
-                assertEquals(charged + probe.server.catalog.length + probe.server.wave.length, isolatedStore.todayBytes());
+                assertEquals(charged + probe.server.catalogApi.length + probe.server.wave.length, isolatedStore.todayBytes());
                 assertTrue(isolatedStore.searchCompletionEvents().getJSONObject(0).getLong("sequence") > handled);
                 assertEquals("smart", AppSettings.load(context).duplicateMode);
                 assertEquals("The historical skipped decision remains recorded", 1, isolatedStore.duplicateLogPage(settings, "").info.getInt("total"));

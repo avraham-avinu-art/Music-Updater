@@ -1386,12 +1386,16 @@ public final class Store extends SQLiteOpenHelper {
                 if ((song.size <= 0 || song.durationMs<=0) && !song.url.isEmpty()) {
                     Long length = song.size<=0?cachedProbe(song, System.currentTimeMillis()):null;
                     if (song.size<=0 && length != null && length > 0) song.size = length;
-                    Song previous = song(song.id);
+                    Song previous = searchSizeCandidate(validated,song.id);
+                    if(previous==null)previous=song(song.id);
                     if (previous != null && previous.url.equals(song.url) && previous.revision.equals(song.revision)
                             && (song.size<=0||previous.size<=0||song.size==previous.size)) {
                         if(song.size<=0)song.size=previous.size;
                         if(song.sizeEstimate<=0)song.sizeEstimate=previous.sizeEstimate;
                         if(song.durationMs<=0)song.durationMs=previous.durationMs;
+                        if(song.observedMd5.isEmpty())song.observedMd5=previous.observedMd5;
+                        if(song.sizeCheckedAt<=0)song.sizeCheckedAt=previous.sizeCheckedAt;
+                        if(song.fileInfoMethod.isEmpty())song.fileInfoMethod=previous.fileInfoMethod;
                     }
                 }
                 String json = song.toJson().toString();
