@@ -86,6 +86,9 @@ final class MusicShmil {
     }
 
     static Song song(JSONObject value) {
+        return song(value,ZoneId.systemDefault());
+    }
+    static Song song(JSONObject value,ZoneId zone) {
         if (value == null) return null;
         String id = text(value, "id"), title = displayText(text(value, "title"));
         if (!ID.matcher(id).matches() || title.isEmpty() || SourceRepository.explicitVideo(title, "")) return null;
@@ -115,7 +118,6 @@ final class MusicShmil {
         String created = text(value, "created_at");
         LocalDate date = uploadDay(created.isEmpty() ? text(value, "update_date") : created);
         if (date != null) {
-            ZoneId zone = ZoneId.systemDefault();
             song.date = date.atStartOfDay(zone).toInstant().toEpochMilli();
             song.dateEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1;
             song.dateKind = "source-upload";

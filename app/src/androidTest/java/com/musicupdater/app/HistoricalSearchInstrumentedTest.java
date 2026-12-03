@@ -41,7 +41,13 @@ public final class HistoricalSearchInstrumentedTest {
                 if (!"drive".equals(status.getString("id")))
                     assertEquals(status.toString(),"ok",status.getString("status"));
             }
-            assertTrue("Historical result count="+ids.size()+" statuses="+result.statuses,ids.size() >= 300);
+            java.util.Map<String,Long> actual=new java.util.HashMap<>();
+            for(Song song:result.songs)actual.put(song.source,actual.getOrDefault(song.source,0L)+1);
+            assertEquals("Nigun reference",Long.valueOf(160),actual.get("nigun"));
+            assertEquals("News reference",Long.valueOf(33),actual.get("news"));
+            assertEquals("Bot reference",Long.valueOf(101),actual.get("bot"));
+            assertEquals("Shmil reference",Long.valueOf(51),actual.get("shmil"));
+            assertEquals("Historical reference IDs",345,ids.size());
             android.util.Log.i("CatalogQA","pass="+i+" count="+ids.size()+" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
             if (before != null) assertEquals(before, ids);
             before = ids;

@@ -17,7 +17,9 @@ final class BotRangePolicy {
     static String choice(Store store, AppSettings settings) { return store.readState(key(settings), ASK); }
     static LocalDate day(long timestamp, ZoneId zone) { return Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate(); }
     static int classification(Store store, long monthStart, long monthEnd, long earliest, long latest) {
-        ZoneId zone = ZoneId.systemDefault();
+        return classification(store,monthStart,monthEnd,earliest,latest,ZoneId.systemDefault());
+    }
+    static int classification(Store store, long monthStart, long monthEnd, long earliest, long latest, ZoneId zone) {
         LocalDate start = day(monthStart, zone), end = day(monthEnd, zone), today = LocalDate.now(zone);
         if (today.isBefore(end)) end = today;
         LocalDate requestedStart = day(earliest, zone), requestedEnd = day(latest, zone);

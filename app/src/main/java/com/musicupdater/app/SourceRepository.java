@@ -65,6 +65,8 @@ public final class SourceRepository {
     private final Context appContext;
     private final TextFetcher textFetcher;
     private final String searchKey;
+    private static final ZoneId PUBLIC_CALENDAR_ZONE = ZoneId.of("Asia/Jerusalem");
+    private long activeSearchFrom;
     private final BotArchive.MonthBounds botMonthBounds;
     private final Store observationStore;
 
@@ -183,10 +185,23 @@ public final class SourceRepository {
     }
 
     private boolean nameSearch() { return !searchKey.isEmpty() && !SongSearch.isDateRequest(searchKey); }
-    private Batch newBatch() {
+    private boolean publicDateSearch(String source) {
+        return appContext != null && !"drive".equals(source) && SongSearch.isDateRequest(searchKey);
+    }
+    private long queryStart(String source,boolean scan) {
+        if(publicDateSearch(source)) {
+            long from=CoreRules.startOfDay(SongSearch.dateFrom(searchKey),PUBLIC_CALENDAR_ZONE);
+            return scan?Math.max(from,activeSearchFrom):from;
+        }
+        return scan?settings.scanEarliestDate():settings.earliestDate();
+    }
+    private long queryEnd(String source) {
+        return publicDateSearch(source)?CoreRules.endOfDay(SongSearch.dateTo(searchKey),PUBLIC_CALENDAR_ZONE):settings.latestDate();
+    }
+    private Batch newBatch(String source) {
         return new Batch(nameSearch() ? new SongSearch.Query(searchKey) : null,
-                SongSearch.isDateRequest(searchKey) ? settings.earliestDate() : -1,
-                SongSearch.isDateRequest(searchKey) ? settings.latestDate() : Long.MAX_VALUE);
+                SongSearch.isDateRequest(searchKey) ? queryStart(source,false) : -1,
+                SongSearch.isDateRequest(searchKey) ? queryEnd(source) : Long.MAX_VALUE);
     }
 
     public Result load() throws Exception { return load(null); }
@@ -198,7 +213,7 @@ public final class SourceRepository {
             for (String id : settings.sourceOrder) {
                 if (!settings.sourceEnabled(id) || "drive".equals(id)) continue;
                 NetClient.checkCancelled(cancelled);
-                Batch batch = newBatch();
+                Batch batch = newBatch(id);
                 String label = "nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
                         : "bot".equals(id) ? AppText.source_bot : AppText.source_shmil;
                 if (progress != null) batch.onDiscovered = song -> progress.update(Collections.singletonList(song), null, label);
@@ -234,8 +249,8 @@ public final class SourceRepository {
 
     private void loadOne(Result result, String id, String label, boolean enabled, Loader loader, SearchProgress progress, Batch localRows) throws Exception {
         NetClient.checkCancelled(cancelled);
-        Batch batch = newBatch();
-        Batch local = localRows == null ? newBatch() : localRows;
+        Batch batch = newBatch(id);
+        Batch local = localRows == null ? newBatch(id) : localRows;
         if (progress != null) batch.onDiscovered = song -> progress.update(java.util.Collections.singletonList(song), null, label);
         String status = enabled ? "ok" : "disabled";
         String message = enabled ? AppText.sources_available : AppText.sources_disabled;
@@ -250,7 +265,7 @@ public final class SourceRepository {
             }
             try {
                 SearchArchive archive = archive(id);
-                long from = settings.scanEarliestDate(), to = settings.latestDate();
+                long from = queryStart(id,true), to = queryEnd(id);
                 boolean search = !searchKey.isEmpty();
                 boolean offline = search && appContext != null && !networkAvailable();
                 boolean name = nameSearch();
@@ -262,12 +277,18 @@ public final class SourceRepository {
                     batch.recordSuccess = false;
                     if (!covered || local.partial) batch.partial = true;
                 } else {
+                    if(archive!=null && publicDateSearch(id)) {
+                        // Only request the uncovered suffix. The previously read local
+                        // rows still represent the user's entire selected date range.
+                        activeSearchFrom=archive.firstMissing(id,from,to);
+                        from=queryStart(id,true);
+                    }
                     loader.load(batch);
                     if (archive != null) {
                         boolean complete = search && !name && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS
-                                && batch.successfulPages > 0 && !"bot".equals(id)
-                                && to < CoreRules.startOfDay(LocalDate.now().toString(), ZoneId.systemDefault());
-                        archive.save(id,batch.songs.values(),from,to,complete,cancelled);
+                                && batch.successfulPages > 0 && !"bot".equals(id);
+                        long closedTo=CoreRules.startOfDay(LocalDate.now(PUBLIC_CALENDAR_ZONE).toString(),PUBLIC_CALENDAR_ZONE)-1;
+                        archive.save(id,batch.songs.values(),from,Math.min(to,closedTo),complete,cancelled);
                         if (name && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS) archive.markName(id,searchKey);
                     }
                 }
@@ -284,7 +305,7 @@ public final class SourceRepository {
                 if (appContext != null) android.util.Log.w("MusicUpdater", "Catalog discovery failed: " + id + " (" + error.getClass().getSimpleName() + ")");
                 status = batch.songs.isEmpty() ? "error" : "partial";
                 message = friendlyError(error);
-            } finally { settings.fetchSince = 0; }
+            } finally { settings.fetchSince = 0; activeSearchFrom=0; }
         }
         // Preserve visible history on a refresh, including when a link or
         // provider is currently unavailable. Live observations win by identity.
@@ -347,12 +368,12 @@ public final class SourceRepository {
             NetClient.checkCancelled(cancelled);
             android.util.Log.w("MusicUpdater","Packaged catalog unavailable: "+source,unavailable);
         }
-        long from=settings.earliestDate(),to=settings.latestDate();
+        long from=queryStart(source,false),to=queryEnd(source);
         archive.read(source,from,to,nameSearch()?searchKey:"",cancelled,song->{
             if("bot".equals(source) && !nameSearch()) {
                 song=observationStore.observedBotSong(song);
                 if("archive-month".equals(song.dateKind)) {
-                    int precision=BotRangePolicy.classification(observationStore,song.date,song.dateEnd,from,to);
+                    int precision=BotRangePolicy.classification(observationStore,song.date,song.dateEnd,from,to,PUBLIC_CALENDAR_ZONE);
                     if(precision==BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore,settings))) return;
                     if(precision==BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song,from,to)) return;
                 }
@@ -370,8 +391,8 @@ public final class SourceRepository {
     private void loadNigun(Batch batch) throws Exception {
         ZoneId zone = ZoneId.of("Asia/Jerusalem");
         String filter = nameSearch() ? "&q=" + encode(searchKey)
-                : "&from=" + Instant.ofEpochMilli(settings.scanEarliestDate()).atZone(zone).toLocalDate()
-                + "&to=" + Instant.ofEpochMilli(settings.latestDate()).atZone(zone).toLocalDate();
+                : "&from=" + Instant.ofEpochMilli(queryStart("nigun",true)).atZone(zone).toLocalDate()
+                + "&to=" + Instant.ofEpochMilli(queryEnd("nigun")).atZone(zone).toLocalDate();
         int offset = 0;
         for (int page = 0; page < MAX_HISTORY_PAGES; page++) {
             JSONObject result = new JSONObject(fetch(NIGUN + "api/songs?sort=new&f=mp3&offset=" + offset + "&limit=40" + filter, HTML_LIMIT));
@@ -444,7 +465,7 @@ public final class SourceRepository {
     }
 
     private void loadNews(Batch batch) throws Exception {
-        long latest = Math.min(System.currentTimeMillis(), settings.latestDate());
+        long latest = Math.min(System.currentTimeMillis(), queryEnd("news"));
         if (latest <= 0) latest = System.currentTimeMillis();
         YearMonth month = YearMonth.from(Instant.ofEpochMilli(latest).atZone(ZoneId.of("Asia/Jerusalem")));
         // This is the public GET form advertised by the blog itself (input name=q).
@@ -470,7 +491,7 @@ public final class SourceRepository {
                 long date = postDate(post);
                 if (date > 0) earliest = Math.min(earliest, date);
             }
-            if (!nameSearch() && earliest < settings.scanEarliestDate()) { reachedStart = true; break; }
+            if (!nameSearch() && earliest < queryStart("news",true)) { reachedStart = true; break; }
             next = nextPage(page, "a.blog-pager-older-link[href], a[rel=next]", "newsmusic.blogspot.com");
             if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
         }
@@ -557,11 +578,13 @@ public final class SourceRepository {
         // that overlap the requested range; an unknown/failed archive never expands
         // an ordinary update into the entire undated search catalog.
         batch.recordSuccess = false;
-        List<BotArchive.Month> archive = BotArchive.parseIndex(fetch(BotArchive.INDEX_URL, HTML_LIMIT), botMonthBounds);
+        BotArchive.MonthBounds bounds=publicDateSearch("bot")?
+                (year,month)->BotArchive.monthBounds(year,month,PUBLIC_CALENDAR_ZONE):botMonthBounds;
+        List<BotArchive.Month> archive = BotArchive.parseIndex(fetch(BotArchive.INDEX_URL, HTML_LIMIT), bounds);
         List<BotArchive.Month> wanted = new ArrayList<>();
-        long from = settings.scanEarliestDate();
+        long from = queryStart("bot",true), to=queryEnd("bot");
         for (BotArchive.Month month : archive)
-            if (month.overlaps(from, settings.latestDate())) wanted.add(month);
+            if (month.overlaps(from, to)) wanted.add(month);
         if (wanted.isEmpty()) {
             batch.recordSuccess = true;
             batch.note = AppText.source_repository_note_3;
@@ -572,7 +595,7 @@ public final class SourceRepository {
         boolean capped = false;
         int uncertainExcluded = 0;
         for (BotArchive.Month month : wanted) {
-            int precision = settings.newOnly() || settings.continuousUpdates || observationStore == null ? BotRangePolicy.FULL : BotRangePolicy.classification(observationStore, month.start, month.end, settings.earliestDate(), settings.latestDate());
+            int precision = settings.newOnly() || settings.continuousUpdates || observationStore == null ? BotRangePolicy.FULL : BotRangePolicy.classification(observationStore, month.start, month.end, queryStart("bot",false), to, publicDateSearch("bot")?PUBLIC_CALENDAR_ZONE:ZoneId.systemDefault());
             if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore, settings))) { uncertainExcluded++; continue; }
             if (attempted >= MAX_BOT_MONTHS || batch.songs.size() >= MAX_SOURCE_ITEMS) { capped = true; break; }
             NetClient.checkCancelled(cancelled); attempted++;
@@ -588,7 +611,7 @@ public final class SourceRepository {
                 for (Song raw : songs) {
                     Song song = observationStore == null ? raw : observationStore.observedBotSong(raw);
                     members.add(song.driveId);
-                    if (precision == BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song, settings.earliestDate(), settings.latestDate())) continue;
+                    if (precision == BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song, queryStart("bot",false), to)) continue;
                     if (files.contains(song.driveId)) continue;
                     if (batch.songs.size() >= MAX_SOURCE_ITEMS) { complete = false; capped = true; continue; }
                     if (batch.add(song)) files.add(song.driveId);
@@ -647,13 +670,13 @@ public final class SourceRepository {
         List<Song> observations = new ArrayList<>();
         for (int index = 0; index < catalog.length(); index++) {
             if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
-            Song song = MusicShmil.song(catalog.optJSONObject(index));
+            Song song = MusicShmil.song(catalog.optJSONObject(index),publicDateSearch("shmil")?PUBLIC_CALENDAR_ZONE:ZoneId.systemDefault());
             if (song == null) continue;
             observations.add(song);
             if(observations.size()>=256){rememberPage("shmil",observations);observations.clear();}
             // The complete public list is available in one response. Filter it before
             // the shared result cap, including ordinary updates with a saved date range.
-            if (!nameSearch() && !CoreRules.inDateRange(song, settings.scanEarliestDate(), settings.latestDate(),
+            if (!nameSearch() && !CoreRules.inDateRange(song, queryStart("shmil",true), queryEnd("shmil"),
                     searchKey.isEmpty() && settings.includeUndated && !settings.continuousUpdates)) { batch.scanned++; continue; }
             String identity = MusicShmil.fileIdentity(song);
             if (files.contains(identity)) { batch.scanned++; continue; }
@@ -673,7 +696,7 @@ public final class SourceRepository {
         for (int index = 0; index < sources.size(); index++) {
             NetClient.checkCancelled(cancelled);
             DriveSource source = sources.get(index);
-            Batch own = newBatch();
+            Batch own = newBatch("drive");
             String status = "disabled", message = AppText.source_repository_message_2;
             long lastSuccess = lastSuccess(source.id);
             if (source.enabled) {

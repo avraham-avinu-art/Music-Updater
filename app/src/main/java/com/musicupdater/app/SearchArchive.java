@@ -194,6 +194,21 @@ final class SearchArchive extends SQLiteOpenHelper {
         }
     }
 
+    /** Start of the first interval not established by complete source observations. */
+    long firstMissing(String source,long from,long to) {
+        if(from<=0 || to<from)return from;
+        try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? ORDER BY start",
+                new String[]{source,Long.toString(from),Long.toString(to)})) {
+            long next=from;
+            while(rows.moveToNext()) {
+                if(rows.getLong(0)>next)break;
+                if(rows.getLong(1)>=to)return to;
+                next=Math.max(next,rows.getLong(1)+1);
+            }
+            return next;
+        }
+    }
+
     boolean covers(String source,long from,long to) { return covers(source,from,to,false); }
     boolean covers(String source,long from,long to,boolean fresh) {
         if(from<=0 || to<from) return false;
