@@ -459,7 +459,7 @@ public final class SyncSession {
                 if (!completed && !failed && externalCancelled.getAsBoolean()) state("stopped", AppText.sync_session_state_22, 0, false);
             } finally {
                 synchronized (lifecycle) {
-                    UpdatePause.finish(); App.running = false; ownsLock = false; App.SYNC_LOCK.unlock();
+                    UpdatePause.finish(); App.running = false; ownsLock = false; App.SYNC_LOCK.unlock(); Store.uiChanged();
                 }
                 Store.trimIdleMemory();
             }

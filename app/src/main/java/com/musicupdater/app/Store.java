@@ -1255,6 +1255,7 @@ public final class Store extends SQLiteOpenHelper {
         if (!validated.equals(searchQuery())) return;
         if (!java.util.Arrays.asList("complete", "partial", "error", "cancelled").contains(status))
             throw new UserMessage.Input(AppText.store_illegal_argument_exception_3);
+        if ("cancelled".equals(currentSearchState().optString("status")) && !"cancelled".equals(status)) return;
         state("search", searchState(validated, status, message == null ? "" : message).toString());
         searchPageCache = null;
     }

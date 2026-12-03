@@ -140,14 +140,7 @@ public final class ManualUpdateService extends Service {
         synchronized (REQUESTS) { return requested != null && "search".equals(requested.mode); }
     }
 
-    static boolean cancelSearch(Context context) {
-        synchronized (REQUESTS) {
-            if (requested == null || !"search".equals(requested.mode)) return false;
-            Store.get(context).finishSearch(requested.songId, "cancelled", AppText.search_cancelled);
-            cancel(context);
-            return true;
-        }
-    }
+    static boolean cancelSearch(Context context) { return cancelRequest(context, true); }
 
     private static void startupError(Context context, Request request, String message) {
         if ("search".equals(request.mode)) Store.get(context).finishSearch(request.songId, "error", message);
@@ -155,11 +148,12 @@ public final class ManualUpdateService extends Service {
     }
 
     /** Invalidates pending intents before stopping only this request's session. */
-    public static void cancel(Context context) {
+    public static void cancel(Context context) { cancelRequest(context, false); }
+    private static boolean cancelRequest(Context context, boolean searchOnly) {
         Request request;
         synchronized (REQUESTS) {
             request = requested;
-            if (request == null) return;
+            if (request == null || searchOnly && !"search".equals(request.mode)) return false;
             request.cancelled = true;
             requested = null;
             cancelWatchdog(request);
@@ -170,6 +164,8 @@ public final class ManualUpdateService extends Service {
         if (service != null) service.finish(request);
         // If Android has not delivered onStartCommand yet, the invalid token
         // makes that eventual delivery stop without running any session.
+        Store.uiChanged();
+        return true;
     }
 
     private static void cancelWatchdog(Request request) {
@@ -301,6 +297,8 @@ public final class ManualUpdateService extends Service {
         synchronized (REQUESTS) {
             cancelWatchdog(request);
             if (requested == request) requested = null;
+            // Busy can become false after the terminal search/update snapshot.
+            Store.uiChanged();
         }
         PowerManager.WakeLock wakeLock = request.wakeLock;
         request.wakeLock = null;

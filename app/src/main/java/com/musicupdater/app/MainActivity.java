@@ -439,7 +439,11 @@ public final class MainActivity extends Activity {
             case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
             case "cancelWaiting": Scheduler.cancelWaiting(this); publish(); break;
             case "stopSearch": ManualUpdateService.cancelSearch(this); publish(); break;
-            case "stop": Scheduler.stop(this); message(AppText.main_activity_run_on_ui_thread, false); publish(); break;
+            case "stop":
+                if (!ManualUpdateService.isSearchRequested()) {
+                    Scheduler.stop(this); message(AppText.main_activity_run_on_ui_thread, false);
+                }
+                publish(); break;
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);
                 Storage storage = new Storage(this, store, AppSettings.load(this));
