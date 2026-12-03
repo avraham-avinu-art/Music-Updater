@@ -188,7 +188,7 @@ public final class BuildHistoricalArchive {
 
     private void readVerifiedLive(Path path) throws Exception {
         if(!Files.isRegularFile(path))return;
-        JSONObject data=new JSONObject(Files.readString(path,StandardCharsets.UTF_8));
+        JSONObject data=new JSONObject(new String(Files.readAllBytes(path),StandardCharsets.UTF_8));
         long checked=data.getLong("checkedAt");
         JSONArray rows=data.getJSONArray("items");
         for(int i=0;i<rows.length();i++)put(Song.fromJson(rows.getJSONObject(i)));

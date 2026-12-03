@@ -2,9 +2,8 @@ package com.musicupdater.app;
 
 import java.io.InputStream;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.net.HttpURLConnection;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,8 +35,6 @@ public final class RefreshHistoricalCatalog {
     private static final String BOT="https://shir-bot.ze-kal.top/";
     private static final long LIMIT=16L*1024*1024;
     private static final int MAX_PAGES=1000;
-    private final HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(12))
-            .followRedirects(HttpClient.Redirect.NORMAL).build();
     private final Map<String,Song> songs=new LinkedHashMap<>();
     private final JSONArray coverage=new JSONArray(), full=new JSONArray();
     private final JSONObject audit=new JSONObject();
@@ -61,7 +58,7 @@ public final class RefreshHistoricalCatalog {
         Files.createDirectories(output.toAbsolutePath().getParent());
         Path temp=Files.createTempFile(output.toAbsolutePath().getParent(),"live-",".json");
         try {
-            Files.writeString(temp,data.toString(),StandardCharsets.UTF_8);
+            Files.write(temp,data.toString().getBytes(StandardCharsets.UTF_8));
             Files.move(temp,output,StandardCopyOption.REPLACE_EXISTING);
         } finally {Files.deleteIfExists(temp);}
         System.out.println("LIVE_CATALOG_AUDIT "+audit);
@@ -85,16 +82,23 @@ public final class RefreshHistoricalCatalog {
         // Pace public requests; do not evade rate limits or use hidden endpoints.
         Thread.sleep(120);
         requests++;
-        HttpRequest request=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(25))
-                .header("User-Agent","MusicUpdater-Catalog/1.0 (public metadata verification)")
-                .header("Accept","application/json,text/html;q=0.9").GET().build();
-        HttpResponse<InputStream> response=client.send(request,HttpResponse.BodyHandlers.ofInputStream());
-        try(InputStream in=response.body()) {
-            if(response.statusCode()!=200)throw new java.io.IOException("HTTP "+response.statusCode()+" "+uri.getHost());
-            byte[] bytes=in.readNBytes((int)LIMIT+1);
-            if(bytes.length>LIMIT)throw new java.io.IOException("Metadata response exceeded limit");
-            return new String(bytes,StandardCharsets.UTF_8);
-        }
+        HttpURLConnection conn=(HttpURLConnection)uri.toURL().openConnection();
+        conn.setConnectTimeout(12000);conn.setReadTimeout(25000);
+        conn.setInstanceFollowRedirects(false);
+        conn.setRequestProperty("User-Agent","MusicUpdater-Catalog/1.0 (public metadata verification)");
+        conn.setRequestProperty("Accept","application/json,text/html;q=0.9");
+        try {
+            int status=conn.getResponseCode();
+            if(status!=200)throw new java.io.IOException("HTTP "+status+" "+uri.getHost());
+            try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()) {
+                byte[] buffer=new byte[16384];int count;long total=0;
+                while((count=in.read(buffer))!=-1) {
+                    total+=count;if(total>LIMIT)throw new java.io.IOException("Metadata response exceeded limit");
+                    out.write(buffer,0,count);
+                }
+                return new String(out.toByteArray(),StandardCharsets.UTF_8);
+            }
+        } finally {conn.disconnect();}
     }
     private void add(Song song) {
         if(song==null || song.id.isEmpty())return;
@@ -145,7 +149,7 @@ public final class RefreshHistoricalCatalog {
             for(int i=0;i<feed.length();i++) {
                 JSONObject item=feed.optJSONObject(i);
                 if(item==null)throw new java.io.IOException("Invalid feed row");
-                fields.addAll(item.keySet());
+                for(java.util.Iterator<String> k=item.keys();k.hasNext();)fields.add(k.next());
                 Song song=SourceRepository.botSong(item);
                 if(song==null)continue;
                 ids.add(song.driveId);
@@ -201,6 +205,7 @@ public final class RefreshHistoricalCatalog {
             byMonth.computeIfAbsent(month,k->new HashSet<>()).add(song.id);
         }
         YearMonth oldest=java.util.Collections.min(byMonth.keySet()), latest=YearMonth.now(ZONE);
+        if(oldest.isAfter(YearMonth.of(2025,3)))oldest=YearMonth.of(2025,3);
         if(oldest.isBefore(YearMonth.of(2000,1))||oldest.isAfter(latest))throw new java.io.IOException("Unexpected source dates");
         result.put("globalRows",all.size()).put("oldestMonth",oldest.toString()).put("latestMonth",latest.toString());
         JSONArray verified=new JSONArray(), mismatches=new JSONArray();
