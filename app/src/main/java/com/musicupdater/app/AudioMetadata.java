@@ -20,7 +20,7 @@ public final class AudioMetadata {
             this(title, artist, album, "", durationMs);
         }
         public Value(String title, String artist, String album, String albumArtist, long durationMs) {
-            this.title = clean(title); this.artist = clean(artist); this.album = clean(album);
+            this.title = clean(title); this.artist = clean(artist); this.album = Song.albumLabel(clean(album));
             this.albumArtist = clean(albumArtist);
             this.durationMs = durationMs > 0 && durationMs <= 86400000L ? durationMs : 0;
         }

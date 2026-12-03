@@ -148,6 +148,7 @@ public final class MusicIdentity {
     }
 
     public static Profile profile(String title, String artist, String album, String filename) {
+        album = Song.albumLabel(album);
         boolean limited = tooLong(title) || tooLong(artist) || tooLong(album) || tooLong(filename);
         title = bounded(title); artist = bounded(artist); album = bounded(album); filename = basename(bounded(filename));
         Set<String> versions = variants(title + " " + artist + " " + album + " " + filename);

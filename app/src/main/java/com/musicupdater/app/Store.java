@@ -1365,6 +1365,7 @@ public final class Store extends SQLiteOpenHelper {
             while (c.moveToNext()) {
                 try {
                     JSONObject song = new JSONObject(c.getString(1)); String status = c.getString(3);
+                    song.put("album",Song.albumLabel(song.optString("album","")));
                     boolean validIdentity = c.getString(0).equals(song.optString("id")) && c.getString(2).equals(song.optString("source"));
                     boolean canSelect = validIdentity && selectionEligible(c.getString(2), "new", true,
                             song.optString("url", ""), song.optString("driveSourceId", ""), settings);
@@ -1646,6 +1647,7 @@ public final class Store extends SQLiteOpenHelper {
                 try {
                     if (alternatives.contains(c.getString(0))) continue;
                     JSONObject j = new JSONObject(c.getString(1)); String status = c.getString(2);
+                    j.put("album",Song.albumLabel(j.optString("album","")));
                     if (inspectTitles) {
                         Song candidate = Song.fromJson(j);
                         if (!matchesSettingsDate(settings, candidate) || settings.sizeBlocked(candidate) || TitleFilter.matches(candidate.title, settings.excludedTitleWords)) continue;

@@ -72,7 +72,7 @@ final class AlbumGrouping {
         return value != null && ((emptyAllowed && value.isEmpty()) || (!value.isEmpty() && value.equals(CoreRules.safeName(value))));
     }
     private static boolean meaningfulAlbum(String value) {
-        String normalized = MusicIdentity.normalize(value);
+        String normalized = MusicIdentity.normalize(Song.albumLabel(value));
         return !GENERIC.contains(normalized);
     }
     private static boolean dateContainer(String value) {

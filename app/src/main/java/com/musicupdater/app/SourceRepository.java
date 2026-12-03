@@ -651,7 +651,7 @@ public final class SourceRepository {
         if (explicitVideo(name, mime) || explicitVideo(value.optString("fileName", ""), mime)) return null;
         Song song = new Song(); song.source = "bot"; song.driveId = driveId;
         song.id = "s:" + value.optString("serial", driveId);
-        song.artist = value.optString("singer", "").trim(); song.album = value.optString("album", "").trim();
+        song.artist = value.optString("singer", "").trim(); song.album = Song.albumLabel(value.optString("album", ""));
         song.title = name.contains(" - ") || song.artist.isEmpty() ? name : song.artist + " - " + name;
         song.resourceKey = value.optString("resourceKey", ""); song.url = driveDownloadUrl(driveId, song.resourceKey);
         song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
@@ -864,7 +864,7 @@ public final class SourceRepository {
             String title = properties.optString("title", "").trim();
             if (!title.isEmpty()) song.title = title;
             song.artist = properties.optString("artist", "").trim();
-            song.album = properties.optString("album", "").trim();
+            song.album = Song.albumLabel(properties.optString("album", ""));
             song.durationMs = trackDuration(properties.optString("duration", ""));
         }
         song.resourceKey = value.optString("resourceKey", "");
@@ -1071,7 +1071,7 @@ public final class SourceRepository {
         else if (song.title.isEmpty()) song.title = detail(container, track, audio, "title", ".song-title, .track-title, [itemprop=name]");
         if (song.artist.isEmpty()) song.artist = detail(container, track, audio, "artist",
                 "[itemprop=byArtist], .song-artist, .track-artist, .song-singer");
-        if (song.album.isEmpty()) song.album = detail(container, track, audio, "album", "[itemprop=inAlbum], .track-album");
+        if (song.album.isEmpty()) song.album = Song.albumLabel(detail(container, track, audio, "album", "[itemprop=inAlbum], .track-album"));
         if (song.durationMs <= 0) song.durationMs = trackDuration(detail(container, track, audio, "duration", "[itemprop=duration], .track-duration"));
     }
 

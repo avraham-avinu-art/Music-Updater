@@ -17,12 +17,23 @@ public final class Song {
     /** True only for a new stable identity observed after its month's initial baseline. */
     public boolean observedNew;
 
+    /** A single or a collection of singles is not an album. */
+    static String albumLabel(String label) {
+        if (label == null) return "";
+        String clean=label.trim();
+        String key=MusicIdentity.normalize(clean);
+        if (key.equals("single") || key.equals("singles") || key.equals("סינגל") || key.equals("סינגלימ")
+                || key.startsWith("סינגלימ ") || key.startsWith("סינגל ")
+                || key.matches("singles? (?:[0-9]{4}|[0-9]{4} [0-9]{4})")) return "";
+        return clean;
+    }
+
     public JSONObject toJson() {
         JSONObject value = new JSONObject();
         try {
             value.put("id", id).put("source", source).put("title", title).put("artist", artist)
                     .put("fileName", fileName)
-                    .put("album", album).put("url", url).put("mime", mime).put("driveId", driveId)
+                    .put("album", albumLabel(album)).put("url", url).put("mime", mime).put("driveId", driveId)
                     .put("resourceKey", resourceKey).put("md5", md5).put("revision", revision)
                     .put("cover", cover).put("dateKind", dateKind).put("date", date).put("dateEnd", dateEnd)
                     .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
@@ -39,7 +50,7 @@ public final class Song {
         song.id = text(value, "id"); song.source = text(value, "source");
         song.title = text(value, "title"); song.artist = text(value, "artist");
         song.fileName = text(value, "fileName");
-        song.album = text(value, "album"); song.url = text(value, "url");
+        song.album = albumLabel(text(value, "album")); song.url = text(value, "url");
         song.mime = value.optString("mime", "audio/mpeg");
         song.driveId = text(value, "driveId"); song.resourceKey = text(value, "resourceKey");
         song.md5 = text(value, "md5"); song.revision = text(value, "revision");

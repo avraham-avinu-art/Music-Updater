@@ -24,7 +24,7 @@ def generateHistoricalCatalog = tasks.register('generateHistoricalCatalog', Java
     mainClass = 'com.musicupdater.app.BuildHistoricalArchive'
     inputs.dir(catalogInputs)
     inputs.file('src/test/java/com/musicupdater/app/BuildHistoricalArchive.java')
-    inputs.files('src/main/java/com/musicupdater/app/SourceRepository.java', 'src/main/java/com/musicupdater/app/BotArchive.java', 'src/main/java/com/musicupdater/app/MusicShmil.java', 'src/main/java/com/musicupdater/app/SongSearch.java')
+    inputs.files('src/main/java/com/musicupdater/app/SourceRepository.java', 'src/main/java/com/musicupdater/app/BotArchive.java', 'src/main/java/com/musicupdater/app/MusicShmil.java', 'src/main/java/com/musicupdater/app/SongSearch.java', 'src/main/java/com/musicupdater/app/Song.java', 'src/main/java/com/musicupdater/app/MusicIdentity.java')
     outputs.file(catalogDatabase)
     args catalogInputs.absolutePath, catalogDatabase.get().asFile.absolutePath
 }
