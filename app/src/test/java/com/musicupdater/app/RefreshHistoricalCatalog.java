@@ -99,6 +99,10 @@ public final class RefreshHistoricalCatalog {
     }
     private void runSource(String source,Scan scan) throws Exception {
         JSONObject result=new JSONObject();
+        if("news".equals(source) && audit.optJSONObject(source)!=null) {
+            JSONArray saved=audit.getJSONObject(source).optJSONArray("verifiedMonths");
+            if(saved!=null)result.put("verifiedMonths",saved);
+        }
         int before=requests;
         audit.put(source,result);
         result.put("status","running");
@@ -118,7 +122,7 @@ public final class RefreshHistoricalCatalog {
         if(!"https".equals(uri.getScheme()) || uri.getUserInfo()!=null
                 || (uri.getPort()!=-1 && uri.getPort()!=443)
                 || !Set.of("nigun.pages.dev","shir-bot.ze-kal.top","music.newsupdates.click","newsmusic.blogspot.com").contains(uri.getHost()))
-            throw new IllegalArgumentException("Invalid metadata origin");
+            throw new IllegalArgumentException("Invalid metadata origin: "+uri.getScheme()+"://"+uri.getHost());
         return uri;
     }
     private String get(String address) throws Exception {
@@ -139,7 +143,7 @@ public final class RefreshHistoricalCatalog {
                     String location=conn.getHeaderField("Location");
                     if(location==null || location.isEmpty())throw new java.io.IOException("Redirect without location");
                     URI target=publicUri(uri.resolve(location).toString());
-                    if(!uri.getHost().equals(target.getHost()))throw new java.io.IOException("Unexpected cross-site metadata redirect");
+                    if(!uri.getHost().equals(target.getHost()))throw new java.io.IOException("Unexpected cross-site metadata redirect to "+target.getHost());
                     uri=target;
                     continue;
                 }
@@ -314,74 +318,156 @@ public final class RefreshHistoricalCatalog {
             throw new java.io.IOException("Month verification incomplete");
     }
 
-    private void news(JSONObject result) throws Exception {
-        // Follow the blog's own older-page links, not a guessed fixed page count.
-        // Require a real terminal page and a plausible minimum relative to the
-        // existing historical snapshot before declaring the full archive covered.
-        Set<String> pages=new HashSet<>(), postsSeen=new HashSet<>(), audioSeen=new HashSet<>();
-        Map<YearMonth,Integer> months=new java.util.TreeMap<>();
-        String next=NEWS;
-        long earliest=Long.MAX_VALUE;
-        int undated=0;
+    private Map<YearMonth,Set<String>> priorNews() throws Exception {
+        Map<YearMonth,Set<String>> expected=new java.util.TreeMap<>();
+        Path raw=Files.createTempFile("news-reference-",".db");
+        try {
+            try(InputStream in=new java.util.zip.GZIPInputStream(Files.newInputStream(outputPath.resolveSibling("history-index-20261203.db.gz")))) {
+                Files.copy(in,raw,StandardCopyOption.REPLACE_EXISTING);
+            }
+            Class.forName("org.sqlite.JDBC");
+            try(java.sql.Connection db=java.sql.DriverManager.getConnection("jdbc:sqlite:"+raw.toAbsolutePath());
+                java.sql.Statement statement=db.createStatement();
+                java.sql.ResultSet rows=statement.executeQuery("SELECT payload FROM records WHERE source='news'")) {
+                while(rows.next())for(Song song:SourceRepository.parseNews(rows.getString(1),NEWS)) {
+                    if(song.date>0)expected.computeIfAbsent(YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)),k->new HashSet<>()).add(song.id);
+                    // Retain the original historical observation, even if a post
+                    // has since been removed from the public website.
+                    if(!songs.containsKey(song.id))add(song);
+                }
+            }
+        } finally {Files.deleteIfExists(raw);}
+        return expected;
+    }
+
+    private static String olderNewsPage(Document page) throws Exception {
+        for(Element link:page.select("a.blog-pager-older-link[href], a[rel=next]")) {
+            String candidate=link.absUrl("href");
+            if(candidate.isEmpty())continue;
+            return publicUri(candidate).toString();
+        }
+        return "";
+    }
+
+    private static String newsDateText(Element post) {
+        Element stamp=post.selectFirst("[itemprop=datePublished], time[datetime], .published[title]");
+        return stamp==null?"":stamp.hasAttr("datetime")?stamp.attr("datetime")
+                :stamp.hasAttr("title")?stamp.attr("title"):stamp.attr("content");
+    }
+    private static LocalDate blogDay(String stamp) throws Exception {
+        try{return java.time.OffsetDateTime.parse(stamp).toLocalDate();}
+        catch(java.time.format.DateTimeParseException ignored) {
+            long date=SourceRepository.parseDate(stamp);
+            if(date<=0)throw new java.io.IOException("Blog post without publication date");
+            return Instant.ofEpochMilli(date).atZone(java.time.ZoneId.of("America/Los_Angeles")).toLocalDate();
+        }
+    }
+
+    private JSONObject scanNewsMonth(YearMonth month,Set<String> seenAudio) throws Exception {
+        // The site's own public monthly archive supplies the entry point;
+        // use its older-page links and stop only at the date boundary.
+        String next=NEWS+month.toString().replace('-','/')+"/";
+        Set<String> pages=new HashSet<>(), postsSeen=new HashSet<>(), audio=new HashSet<>();
+        LocalDate start=month.atDay(1);
+        boolean terminal=false;
         for(int pageNumber=0;!next.isEmpty();pageNumber++) {
-            if(pageNumber>=MAX_PAGES || !pages.add(next))
-                throw new java.io.IOException("News pagination repeated or exceeded limit");
+            if(pageNumber>=80 || !pages.add(next))throw new java.io.IOException("Repeated or excessive monthly pagination "+month);
             String body=get(next);
             Document page=Jsoup.parse(body,responseUrl);
             List<Element> posts=page.select(".post-outer");
             if(posts.isEmpty())posts=page.select(".post");
-            if(posts.isEmpty())throw new java.io.IOException("Missing post containers on news page "+pageNumber);
-            int novel=0;
+            if(posts.isEmpty() && page.select(".blog-posts, #Blog1").isEmpty())
+                throw new java.io.IOException("Missing public blog content");
+            boolean older=false;int novel=0;
             for(Element post:posts) {
                 Element title=post.selectFirst(".post-title, h3.entry-title, h2.entry-title");
                 if(title==null)continue;
-                Element stamp=post.selectFirst("[itemprop=datePublished], time[datetime], .published[title]");
-                String dateText=stamp==null?"":stamp.hasAttr("datetime")?stamp.attr("datetime")
-                        :stamp.hasAttr("title")?stamp.attr("title"):stamp.attr("content");
-                long date=SourceRepository.parseDate(dateText);
-                Element titleLink=title.selectFirst("a[href]");
-                String key=titleLink==null?title.text()+"\u0000"+dateText:titleLink.absUrl("href");
-                if(key.isEmpty())throw new java.io.IOException("Missing post identity");
-                if(postsSeen.add(key)){
-                    novel++;
-                    if(date>0)earliest=Math.min(earliest,date);
-                }
+                String dateText=newsDateText(post);
+                LocalDate day=blogDay(dateText);
+                if(day.isBefore(start))older=true;
+                Element anchor=title.selectFirst("a[href]");
+                String identity=anchor==null?title.text()+"\u0000"+dateText:anchor.absUrl("href");
+                if(postsSeen.add(identity))novel++;
             }
-            if(novel==0)throw new java.io.IOException("No new post identities on news page "+pageNumber);
             for(Song song:SourceRepository.parseNews(page.outerHtml(),responseUrl)) {
-                add(song);
-                if(audioSeen.add(song.id)) {
-                    if(song.date<=0)undated++;
-                    else months.merge(YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)),1,Integer::sum);
-                }
+                add(song);seenAudio.add(song.id);
+                if(song.date>0 && YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)).equals(month))audio.add(song.id);
             }
-            next="";
-            for(Element link:page.select("a.blog-pager-older-link[href], a[rel=next]")) {
-                String candidate=link.absUrl("href");
-                if(candidate.isEmpty())continue;
-                URI address=URI.create(candidate);
-                if("newsmusic.blogspot.com".equals(address.getHost())) {
-                    next=publicUri(candidate).toString();break;
-                }
+            if(older){terminal=true;break;}
+            String nextPage=olderNewsPage(page);
+            if(nextPage.isEmpty()){terminal=true;break;}
+            if(novel==0 && pageNumber>0)throw new java.io.IOException("Monthly pager did not advance "+month);
+            // A next-page upper bound strictly before the requested month
+            // proves the month has been exhausted without fetching an older one.
+            String bound=SourceRepository.queryValue(nextPage,"updated-max");
+            if(!bound.isEmpty()) {
+                try {if(blogDay(bound).isBefore(start)){terminal=true;break;}}
+                catch(Exception ignored) { /* Follow the advertised page instead. */ }
             }
-            if(pageNumber%20==0) {
-                result.put("pages",pages.size()).put("audioRows",audioSeen.size());
-                System.out.println("News verification pages="+pages.size()+" audio="+audioSeen.size());
-            }
+            next=nextPage;
         }
-        result.put("pages",pages.size()).put("postRows",postsSeen.size())
-                .put("audioRows",audioSeen.size()).put("undatedRows",undated).put("terminalReached",true);
-        if(audioSeen.size()<5123 || earliest==Long.MAX_VALUE
-                || YearMonth.from(Instant.ofEpochMilli(earliest).atZone(ZONE)).isAfter(YearMonth.of(2015,2)))
-            throw new java.io.IOException("Terminal traversal below known archive size or oldest date; coverage not asserted");
-        YearMonth oldest=YearMonth.from(Instant.ofEpochMilli(earliest).atZone(ZONE)),latest=YearMonth.now(ZONE);
+        if(!terminal)throw new java.io.IOException("No terminal date boundary "+month);
+        return new JSONObject().put("month",month.toString()).put("items",audio.size())
+                .put("pages",pages.size()).put("terminal",true).put("ids",new JSONArray(audio));
+    }
+
+    private void news(JSONObject result) throws Exception {
+        Map<YearMonth,Set<String>> expected=priorNews();
+        if(expected.isEmpty())throw new java.io.IOException("Missing original historical news reference");
+        YearMonth oldest=java.util.Collections.min(expected.keySet()),latest=YearMonth.now(ZONE);
         result.put("oldestMonth",oldest.toString()).put("latestMonth",latest.toString());
-        JSONArray verified=new JSONArray();
-        for(YearMonth m=oldest;!m.isAfter(latest);m=m.plusMonths(1)) {
-            closedMonth("news",m);
-            verified.put(new JSONObject().put("month",m.toString()).put("items",months.getOrDefault(m,0)));
+        Set<String> allSeen=new HashSet<>();
+        Map<YearMonth,JSONObject> verified=new java.util.TreeMap<>();
+        JSONArray prior=result.optJSONArray("verifiedMonths");
+        if(prior!=null)for(int i=0;i<prior.length();i++) {
+            JSONObject month=prior.getJSONObject(i);
+            if(!month.optBoolean("terminal"))continue;
+            JSONArray ids=month.optJSONArray("ids");if(ids==null)continue;
+            for(int j=0;j<ids.length();j++)allSeen.add(ids.getString(j));
+            verified.put(YearMonth.parse(month.getString("month")),month);
         }
-        result.put("verifiedMonths",verified);
+        JSONArray failures=new JSONArray();
+        result.put("monthFailures",failures);
+        int monthCount=0;
+        // Scan the new month first, then each older month independently.
+        for(YearMonth month=latest;!month.isBefore(oldest);month=month.minusMonths(1)) {
+            if(verified.containsKey(month))continue;
+            try {
+                JSONObject observation=scanNewsMonth(month,allSeen);
+                verified.put(month,observation);
+            } catch(Exception failure) {
+                String reason=String.valueOf(failure.getMessage());
+                failures.put(new JSONObject().put("month",month.toString()).put("error",reason));
+                // A rate limit, access restriction or cross-origin challenge is
+                // not an invitation to make more requests or bypass it.
+                if(reason.startsWith("HTTP 429")||reason.startsWith("HTTP 403")
+                        ||reason.contains("Invalid metadata origin")||reason.contains("cross-site"))break;
+            }
+            if(++monthCount%8==0) {
+                result.put("verifiedMonths",new JSONArray(verified.values()));
+                System.out.println("News monthly verification "+verified.size()+" months; failures="+failures.length());
+                checkpoint();
+            }
+        }
+        result.put("verifiedMonths",new JSONArray(verified.values()));
+        int wanted=(int)java.time.temporal.ChronoUnit.MONTHS.between(oldest,latest)+1;
+        result.put("monthsExpected",wanted).put("monthsVerified",verified.size());
+        int missing=0,oldCount=0;
+        for(Map.Entry<YearMonth,Set<String>> e:expected.entrySet()) {
+            oldCount+=e.getValue().size();
+            for(String id:e.getValue())if(!allSeen.contains(id))missing++;
+        }
+        result.put("referenceMonthMemberships",oldCount).put("referenceNotSeenAgain",missing).put("observedAudio",allSeen.size());
+        // Independently verified adjacent months establish Israeli civil-date
+        // coverage despite Blogger's Pacific-time publication boundaries.
+        for(YearMonth m=oldest;!m.isAfter(latest);m=m.plusMonths(1)) {
+            if(!verified.containsKey(m)||(!m.equals(oldest)&&!verified.containsKey(m.minusMonths(1))))continue;
+            Set<String> known=expected.getOrDefault(m,java.util.Collections.emptySet());
+            if(allSeen.containsAll(known))closedMonth("news",m);
+        }
+        if(verified.size()!=wanted||failures.length()>0||missing>0)
+            throw new java.io.IOException("News monthly verification incomplete: "+verified.size()+"/"+wanted+", "+missing+" prior memberships not re-observed");
+        result.put("terminalReached",true);
         markFull("news");
     }
 

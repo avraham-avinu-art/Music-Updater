@@ -219,7 +219,7 @@ public final class BuildHistoricalArchive {
             while(r.next())counts.put(r.getString(1),r.getLong(2));
         }
         // Fail the APK build instead of silently shipping the short reference interval.
-        Map<String,Long> required=Map.of("bot",9000L,"news",3000L,"nigun",1500L,"shmil",900L);
+        Map<String,Long> required=Map.of("bot",10237L,"news",5123L,"nigun",9552L,"shmil",915L);
         for(Map.Entry<String,Long> min:required.entrySet()) {
             long n=counts.getOrDefault(min.getKey(),0L);
             if(n<min.getValue())throw new IllegalStateException("Incomplete "+min.getKey()+": "+n+" < "+min.getValue());
