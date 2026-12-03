@@ -575,7 +575,7 @@ test("every provider has a visible source label independent of the artist name",
   Object.values(labels).forEach((label, i) => {
     assert.ok(rows[i].includes('class="song-source"'));
     assert.ok(rows[i].includes("<bdi>" + label + "</bdi>"));
-    assert.match(rows[i], /class="song-subtitle" dir="auto">Artist<\/p>/);
+    assert.match(rows[i], /class="song-subtitle" dir="rtl">Artist<\/p>/);
   });
 });
 
@@ -1915,4 +1915,17 @@ test("result source details omit disabled providers and reset clears current vie
   app.click("music-search-clear-results");
   assert.equal(app.commands.at(-1).action,"clearSearch");
   assert.doesNotMatch(app.element("music-search-list").innerHTML,/data-search-select="visible"/);
+});
+
+
+test("result rows show one native preferred copy and disclose alternate file details", () => {
+  const app=application();
+  showSearch(app,[selectable("preferred",{title:"Preferred",sizeEstimate:2097152,durationMs:120000,catalogAlternatives:[{id:"other",source:"bot",title:"Alternate",size:1048576,durationMs:120000}]})]);
+  const html=app.element("music-search-list").innerHTML;
+  assert.equal((html.match(/<article class="song-row/g)||[]).length,1);
+  assert.match(html,/song-alternatives/);
+  assert.match(html,/Alternate/);
+  assert.doesNotMatch(html,/data-search-select="other"/);
+  assert.match(html,/class="song-file-facts"/);
+  assert.match(html,/dir="rtl"/);
 });

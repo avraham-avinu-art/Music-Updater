@@ -27,6 +27,7 @@ for method in \
   "$pkg.HistoricalSearchInstrumentedTest#measureOfflineNameSearchAndCheckLiteralReference" \
   "$pkg.HistoricalSearchInstrumentedTest#botPromptOnlyForActualOverlappingPartialMonth" \
   "$pkg.HistoricalSearchInstrumentedTest#searchSortAndClearOnlyAffectSearchMembership" \
+  "$pkg.HistoricalSearchInstrumentedTest#groupedSearchShowsPreferredCopyAndRetainsAlternatives" \
   "$pkg.HistoricalSearchInstrumentedTest#offlineMonthReturnsFourSourcesTwiceWithoutChangingDownloadHistory" \
   "$pkg.OfflineHomeInstrumentedTest"; do
   adb shell am force-stop "$pkg"

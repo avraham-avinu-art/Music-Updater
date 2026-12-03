@@ -91,7 +91,7 @@ final class SearchArchive extends SQLiteOpenHelper {
      * Called before the singleton is exposed to any readers. */
     private static void replaceOutdatedArchive(Context context,java.io.File target) throws Exception {
         try(SQLiteDatabase old=SQLiteDatabase.openDatabase(target.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
-            if(current(old))return;
+            if(current(old)){cleanupReplacementFiles(context,target);return;}
             // Resolve any old rollback/WAL journal before replacement.
             try(Cursor journal=old.rawQuery("PRAGMA journal_mode=DELETE",null)){
                 if(!journal.moveToFirst()||!"delete".equalsIgnoreCase(journal.getString(0)))
@@ -165,13 +165,16 @@ final class SearchArchive extends SQLiteOpenHelper {
             }
             java.nio.file.Files.move(staged.toPath(),target.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             android.util.Log.i("CatalogQA","CATALOG_REPLACED bytes="+target.length());
-            for(java.io.File dir:new java.io.File[]{context.getCacheDir(),target.getParentFile()}){
-                java.io.File[] obsolete=dir.listFiles((folder,name)->name.matches("(catalog-upgrade-|ready-archive-|catalog-replacement-).+\\.db"));
-                if(obsolete!=null)for(java.io.File file:obsolete)file.delete();
-            }
+            cleanupReplacementFiles(context,target);
         } finally {staged.delete();}
     }
 
+    private static void cleanupReplacementFiles(Context context,java.io.File target) {
+        for(java.io.File dir:new java.io.File[]{context.getCacheDir(),target.getParentFile()}){
+            java.io.File[] obsolete=dir.listFiles((folder,name)->name.matches("(catalog-upgrade-|ready-archive-|catalog-replacement-).+\\.db(?:-journal|-wal|-shm)?"));
+            if(obsolete!=null)for(java.io.File file:obsolete)file.delete();
+        }
+    }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE items(source TEXT NOT NULL,id TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,item TEXT NOT NULL,words TEXT NOT NULL,PRIMARY KEY(source,id))");
         db.execSQL("CREATE INDEX item_dates ON items(source,start,end)");

@@ -91,8 +91,8 @@ jobs:
           FILE_LIMIT: ${{ inputs.files_per_source }}
         timeout-minutes: 6
         run: |
-          if test ! -f catalog-seed/file-details-20261203.json.gz || test "$ENRICH" = "true"; then
-            python3 scripts/enrich-catalog-file-info.py --per-source "${FILE_LIMIT:-64}" --seconds 180
+          if test ! -f catalog-seed/file-details-20261203.json.gz || test "$ENRICH" = "true" || test "$GITHUB_EVENT_NAME" = "push"; then
+            python3 scripts/enrich-catalog-file-info.py --per-source "${FILE_LIMIT:-320}" --seconds 480
           fi
       - uses: actions/upload-artifact@v4
         with:

@@ -146,6 +146,26 @@ public final class HistoricalSearchInstrumentedTest {
         } finally {store.clearSearch();store.getWritableDatabase().delete("songs","id IN (?,?,?)",new String[]{first.id,second.id,unknown.id});}
     }
 
+    @Test public void groupedSearchShowsPreferredCopyAndRetainsAlternatives() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Store store=Store.get(ctx); AppSettings settings=new AppSettings();
+        settings.sourceBot=settings.sourceNews=settings.sourceNigun=settings.sourceShmil=true;
+        Song first=new Song();first.id="qa:group-first";first.source="nigun";first.title="Morning Lanterns";first.artist="Daniel Moran";first.size=400;first.durationMs=123000;
+        Song second=new Song();second.id="qa:group-second";second.source="news";second.title=first.title;second.artist=first.artist;second.size=500;second.durationMs=123000;
+        Song distinct=new Song();distinct.id="qa:group-distinct";distinct.source="news";distinct.title=first.title;distinct.artist=first.artist;distinct.size=600;distinct.durationMs=900000;
+        for(Song song:java.util.Arrays.asList(first,second,distinct))CatalogAnalysis.prepare(song);
+        settings.preferSmaller=false;
+        store.beginSearch("qa grouped");
+        try {
+            store.appendSearchResults("qa grouped",java.util.Arrays.asList(first,second,distinct),null,"");
+            Store.SongPage page=store.searchPage(settings,40,"largest");
+            assertEquals(3,page.info.getInt("rawTotal"));
+            assertEquals(2,page.info.getInt("total"));
+            assertEquals(distinct.id,page.rows.getJSONObject(0).getString("id"));
+            assertEquals(first.id,page.rows.getJSONObject(1).getString("id"));
+            assertEquals(second.id,page.rows.getJSONObject(1).getJSONArray("catalogAlternatives").getJSONObject(0).getString("id"));
+        } finally {store.clearSearch();}
+    }
     @Test public void offlineMonthReturnsFourSourcesTwiceWithoutChangingDownloadHistory() throws Exception {
         Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
         AppSettings settings = new AppSettings();

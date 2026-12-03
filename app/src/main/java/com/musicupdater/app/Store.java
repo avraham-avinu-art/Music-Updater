@@ -1384,7 +1384,7 @@ public final class Store extends SQLiteOpenHelper {
                 Song song = raw == null ? null : withSourceObservation(db, raw);
                 if (song == null || song.id == null || song.id.isEmpty() || song.id.length() > DownloadSelection.MAX_ID_CHARS) continue;
                 if ((song.size <= 0 || song.durationMs<=0) && !song.url.isEmpty()) {
-                    Long length = cachedProbe(song, System.currentTimeMillis());
+                    Long length = song.size<=0?cachedProbe(song, System.currentTimeMillis()):null;
                     if (song.size<=0 && length != null && length > 0) song.size = length;
                     Song previous = song(song.id);
                     if (previous != null && previous.url.equals(song.url) && previous.revision.equals(song.revision)
