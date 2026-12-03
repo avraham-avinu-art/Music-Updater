@@ -12,6 +12,7 @@ on:
         default: true
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: daily-catalog-${{ github.ref }}
   cancel-in-progress: false
@@ -41,6 +42,12 @@ jobs:
       - name: Refresh public sources on schedule or explicit request
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh)
         run: ./gradlew --no-daemon :app:refreshWeeklyCatalog
+      - name: Recover independently verified file metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/recover-file-inventory.py --self-test
+          python3 scripts/recover-file-inventory.py --recover-ci
       - name: Verify metadata inspection
         run: python3 scripts/enrich-catalog-file-info.py --self-test
       - name: Continue bounded public file metadata inventory
