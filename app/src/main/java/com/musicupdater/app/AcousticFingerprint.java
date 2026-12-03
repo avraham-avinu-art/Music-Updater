@@ -60,7 +60,7 @@ public final class AcousticFingerprint {
         finally { if (extractor != null) try { extractor.release(); } catch (RuntimeException ignored) { } }
     }
     private static Result unavailable(Throwable error) {
-        return new Result("", 0, error instanceof BudgetExceeded ? "analysis budget exceeded" : "audio decoding unavailable: " + error.getClass().getSimpleName());
+        return new Result("", 0, error instanceof BudgetExceeded ? "analysis budget exceeded: "+error.getMessage() : "audio decoding unavailable: " + error.getClass().getSimpleName());
     }
     private static void checkCancelled(BooleanSupplier cancelled) throws InterruptedException {
         if (Thread.currentThread().isInterrupted() || (cancelled != null && cancelled.getAsBoolean()))
@@ -113,7 +113,7 @@ public final class AcousticFingerprint {
             long lastProgress = SystemClock.elapsedRealtime();
             while (!outputDone && !pcm.complete) {
                 budget.check();
-                if (SystemClock.elapsedRealtime() - lastProgress > 3000) throw new BudgetExceeded();
+                if (SystemClock.elapsedRealtime() - lastProgress > 3000) throw new BudgetExceeded("decoder stalled");
                 // Feed a bounded batch of immediately available input packets. A
                 // synchronous 10 ms output wait after EVERY AAC packet can consume
                 // the entire analysis budget on a slower Android 11 codec.
@@ -147,7 +147,11 @@ public final class AcousticFingerprint {
                 else if (index >= 0) {
                     try {
                         if (info.size > 0 && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
-                            pcm.format(codec.getOutputFormat(index)); ByteBuffer output = codec.getOutputBuffer(index);
+                            // The codec announces a new PCM format through
+                            // INFO_OUTPUT_FORMAT_CHANGED. Avoid allocating a
+                            // MediaFormat / native call for every audio packet.
+                            if(pcm.collector==null)pcm.format(codec.getOutputFormat(index));
+                            ByteBuffer output = codec.getOutputBuffer(index);
                             if (output == null || info.offset < 0 || info.size > output.capacity() - info.offset) throw new IOException("invalid decoded buffer");
                             output.limit(info.offset + info.size); output.position(info.offset); pcm.accept(output, info.presentationTimeUs);
                         }
@@ -225,9 +229,11 @@ public final class AcousticFingerprint {
         Budget(BooleanSupplier cancelled) { this.cancelled = cancelled; }
         void check() throws InterruptedException, BudgetExceeded {
             checkCancelled(cancelled);
-            if (SystemClock.elapsedRealtime() > deadline) throw new BudgetExceeded();
+            if (SystemClock.elapsedRealtime() > deadline) throw new BudgetExceeded("wall clock");
         }
-        void bytes(int count) throws BudgetExceeded { bytes += count; if (bytes > MAX_INPUT_BYTES) throw new BudgetExceeded(); }
+        void bytes(int count) throws BudgetExceeded { bytes += count; if (bytes > MAX_INPUT_BYTES) throw new BudgetExceeded("input bytes"); }
     }
-    private static final class BudgetExceeded extends IOException { }
+    private static final class BudgetExceeded extends IOException {
+        BudgetExceeded(String reason){super(reason);}
+    }
 }

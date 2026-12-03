@@ -28,6 +28,31 @@ public final class AcousticSignatureTest {
         }
         return AcousticSignature.encode(duration, segments);
     }
+    @Test public void cachedButterfliesExactlyMatchThePreviousTransform() throws Exception {
+        int n=AcousticSignature.FFT_SIZE;
+        double[] real=new double[n],imag=new double[n];
+        for(int i=0;i<n;i++){real[i]=Math.sin(i*.21)+Math.cos(i*.03);imag[i]=Math.cos(i*.17);}
+        double[] expectedR=real.clone(),expectedI=imag.clone();
+        for(int i=1,j=0;i<n;i++){
+            int bit=n>>1;for(;(j&bit)!=0;bit>>=1)j^=bit;j^=bit;
+            if(i<j){double x=expectedR[i];expectedR[i]=expectedR[j];expectedR[j]=x;x=expectedI[i];expectedI[i]=expectedI[j];expectedI[j]=x;}
+        }
+        for(int length=2;length<=n;length<<=1){
+            double angle=-2*Math.PI/length,stepR=Math.cos(angle),stepI=Math.sin(angle);
+            for(int start=0;start<n;start+=length){
+                double wr=1,wi=0;
+                for(int j=0;j<length/2;j++){
+                    int a=start+j,b=a+length/2;
+                    double br=expectedR[b]*wr-expectedI[b]*wi,bi=expectedR[b]*wi+expectedI[b]*wr;
+                    expectedR[b]=expectedR[a]-br;expectedI[b]=expectedI[a]-bi;expectedR[a]+=br;expectedI[a]+=bi;
+                    double next=wr*stepR-wi*stepI;wi=wr*stepI+wi*stepR;wr=next;
+                }
+            }
+        }
+        java.lang.reflect.Method transform=AcousticSignature.class.getDeclaredMethod("transform",double[].class,double[].class);
+        transform.setAccessible(true);transform.invoke(null,real,imag);
+        assertArrayEquals(expectedR,real,0);assertArrayEquals(expectedI,imag,0);
+    }
     @Test public void sameRecordingSurvivesSampleRateAndVolumeChanges() {
         String first = signature(44100, 16000, t -> sound(t, 1));
         String second = signature(48000, 16000, t -> sound(t, 1) * .4);

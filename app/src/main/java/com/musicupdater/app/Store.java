@@ -568,7 +568,9 @@ public final class Store extends SQLiteOpenHelper {
             for (Song incoming : songs) {
                 Song song = withSourceObservation(db, incoming);
                 Song old = song(song.id);
-                if(old!=null && old.url.equals(song.url) && old.revision.equals(song.revision)) {
+                if(old!=null && old.url.equals(song.url) && old.revision.equals(song.revision)
+                        && (song.size<=0||old.size<=0||song.size==old.size)
+                        && (song.observedMd5.isEmpty()||old.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(old.observedMd5))) {
                     if(song.size==0){song.size=old.size;song.sizeLowerBound=old.sizeLowerBound;song.sizeCheckedAt=old.sizeCheckedAt;}
                     if(song.sizeEstimate==0)song.sizeEstimate=old.sizeEstimate;
                     if(song.durationMs==0)song.durationMs=old.durationMs;
@@ -1389,7 +1391,8 @@ public final class Store extends SQLiteOpenHelper {
                     Song previous = searchSizeCandidate(validated,song.id);
                     if(previous==null)previous=song(song.id);
                     if (previous != null && previous.url.equals(song.url) && previous.revision.equals(song.revision)
-                            && (song.size<=0||previous.size<=0||song.size==previous.size)) {
+                            && (song.size<=0||previous.size<=0||song.size==previous.size)
+                            && (song.observedMd5.isEmpty()||previous.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(previous.observedMd5))) {
                         if(song.size<=0)song.size=previous.size;
                         if(song.sizeEstimate<=0)song.sizeEstimate=previous.sizeEstimate;
                         if(song.durationMs<=0)song.durationMs=previous.durationMs;
