@@ -105,6 +105,46 @@ def audio_duration(data):
         break
     return 0
 
+def audio_encoding(data):
+    """Describe encoding only after verifying a stream header or two MP3 frames."""
+    if data.startswith(b"fLaC") and len(data)>=42 and data[4]&127==0 and int.from_bytes(data[5:8],"big")==34:
+        packed=int.from_bytes(data[18:26],"big")
+        rate=packed>>44
+        if 0<rate<=655350:
+            return {"codec":"FLAC","sampleRateHz":rate,"channels":1+((packed>>41)&7)}
+    if data[:4]==b"RIFF" and data[8:12]==b"WAVE":
+        pos=12
+        while pos+8<=len(data):
+            length=int.from_bytes(data[pos+4:pos+8],"little")
+            if data[pos:pos+4]==b"fmt " and length>=16 and pos+24<=len(data):
+                kind=int.from_bytes(data[pos+8:pos+10],"little")
+                channels=int.from_bytes(data[pos+10:pos+12],"little")
+                rate=int.from_bytes(data[pos+12:pos+16],"little")
+                if kind in (1,3) and 0<channels<=32 and 0<rate<=768000:
+                    return {"codec":"PCM" if kind==1 else "IEEE float","sampleRateHz":rate,"channels":channels}
+            pos+=8+length+(length&1)
+    pos=0
+    if data.startswith(b"ID3"):
+        if len(data)<10 or any(v&128 for v in data[6:10]):return {}
+        pos=10+sum(v<<(7*(3-i)) for i,v in enumerate(data[6:10]))
+        if data[3]==4 and data[5]&16:pos+=10
+    for start in range(pos,min(len(data)-4,pos+8192)):
+        header=int.from_bytes(data[start:start+4],"big")
+        if header&0xffe00000!=0xffe00000:continue
+        version=(header>>19)&3;layer=(header>>17)&3;idx=(header>>12)&15;freq=(header>>10)&3
+        if version==1 or layer!=1 or idx in (0,15) or freq==3:continue
+        rates=(0,32,40,48,56,64,80,96,112,128,160,192,224,256,320) if version==3 else (0,8,16,24,32,40,48,56,64,80,96,112,128,144,160)
+        rate=(44100,48000,32000)[freq]//(1 if version==3 else 2 if version==2 else 4)
+        end=start+(144000 if version==3 else 72000)*rates[idx]//rate+((header>>9)&1)
+        if end+4>len(data):continue
+        second=int.from_bytes(data[end:end+4],"big")
+        if (header^second)&0xfffe0c00 or (second>>12)&15 in (0,15):continue
+        result={"codec":"MP3","sampleRateHz":rate}
+        a,b=(header>>6)&3,(second>>6)&3
+        if (a==3)==(b==3):result["channels"]=1 if a==3 else 2
+        return result
+    return {}
+
 def id3_text_fields(data):
     """Read complete ordinary text frames within an already fetched ID3 prefix."""
     if len(data)<10 or data[:3]!=b"ID3" or data[3] not in (3,4) or data[5] or any(v&128 for v in data[6:10]):
@@ -284,6 +324,7 @@ def probe(client,row):
                 best=dict(best or {},size=size,md5=(best or {}).get("md5",""),durationMs=ms,
                           method="verified-audio-header" if ms else "content-range")
                 best.update(tags)
+                best.update(audio_encoding(body))
                 if not ms and tagged_ms:
                     best.update(durationMs=tagged_ms,method="embedded-duration-tag")
         except (RequestLimit,HostPaused,OSError,ValueError):
@@ -348,10 +389,10 @@ def run(snapshot,output,per_source,seconds):
                         old={}
                     if old.get("md5") and result.get("md5") and old["md5"]!=result["md5"]:old={}
                     merged={**old,**base,**result}
-                    for field in ("size","durationMs","md5","bitrateKbps","artist","album","title"):
+                    for field in ("size","durationMs","md5","bitrateKbps","sampleRateHz","channels","codec","artist","album","title"):
                         if not result.get(field) and old.get(field):merged[field]=old[field]
                     evidence=dict(old.get("fieldEvidence",{}))
-                    for field in ("size","durationMs","bitrateKbps"):
+                    for field in ("size","durationMs","bitrateKbps","sampleRateHz","channels"):
                         if result.get(field):
                             method=result["method"]
                             if method=="embedded-duration-tag" and field=="size":method="content-range"
@@ -391,6 +432,11 @@ def self_test():
     assert drive_view_size(viewer,"file-id")==1234
     assert drive_view_size(viewer,"wrong-file")==0
     assert drive_view_size(viewer[:-9],"file-id")==0
+    encoded=bytearray(850)
+    encoded[:4]=encoded[417:421]=bytes.fromhex("fffb9064")
+    assert audio_encoding(encoded)=={"codec":"MP3","sampleRateHz":44100,"channels":2}
+    encoded[417]=0
+    assert not audio_encoding(encoded)
     frames=b""
     for field,value in ((b"TLEN","192000"),(b"TPE1","דוגמה"),(b"TALB","אלבום")):
         payload=bytes([3])+value.encode()

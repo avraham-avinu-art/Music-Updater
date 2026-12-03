@@ -278,6 +278,9 @@ public final class BuildHistoricalArchive {
                     if(song.artist.isEmpty())song.artist=detail.optString("artist");
                     if(song.title.isEmpty())song.title=detail.optString("title");
                     if(song.album.isEmpty())song.album=Song.albumLabel(detail.optString("album"));
+                    if(song.codec.isEmpty())song.codec=detail.optString("codec");
+                    if(song.sampleRateHz==0)song.sampleRateHz=detail.optInt("sampleRateHz");
+                    if(song.channels==0)song.channels=detail.optInt("channels");
                     song.bitrateKbps=Math.max(song.bitrateKbps,detail.optInt("bitrateKbps"));
                     stored=CatalogAnalysis.archiveItem(song);
                     if(detail.optLong("size")>0){song.size=detail.optLong("size");song.sizeCheckedAt=detail.optLong("checkedAt");}

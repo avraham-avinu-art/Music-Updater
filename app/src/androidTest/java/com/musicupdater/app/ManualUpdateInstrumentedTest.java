@@ -270,7 +270,10 @@ public final class ManualUpdateInstrumentedTest {
         assertTrue(state.getInt("progress") > 0 && state.getInt("progress") < 100);
     }
     private void await(String label, BooleanSupplier condition) {
-        long deadline = SystemClock.elapsedRealtime() + 25_000;
+        await(label,condition,25_000);
+    }
+    private void await(String label, BooleanSupplier condition,long timeoutMs) {
+        long deadline = SystemClock.elapsedRealtime() + timeoutMs;
         while (SystemClock.elapsedRealtime() < deadline) {
             if (condition.getAsBoolean()) return;
             SystemClock.sleep(50);
@@ -1105,7 +1108,7 @@ public final class ManualUpdateInstrumentedTest {
         await("Actual automatic worker must complete successfully", () -> {
             try { return manager.getWorkInfoById(request.getId()).get(5, TimeUnit.SECONDS).getState() == WorkInfo.State.SUCCEEDED; }
             catch (Exception failure) { return false; }
-        });
+        },120_000); // WorkManager may reschedule after a transient loss of its network callback.
         await("Automatic worker must release the session", ManualUpdateProbe::idle);
         settings = AppSettings.load(context); settings.autoEnabled = false; settings.save(context);
     }

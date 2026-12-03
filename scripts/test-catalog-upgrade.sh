@@ -50,6 +50,9 @@ for method in \
     echo "$result"
     failures=$((failures+1))
   fi
+  if [[ "$result" != *"OK (1 test)"* ]]; then
+    adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mDreamingLockscreen|mShowingLockscreen' || true
+  fi
   adb logcat -d -s MusicUpdater:W CatalogQA:I AndroidRuntime:E chromium:W || true
   adb logcat -c
 done

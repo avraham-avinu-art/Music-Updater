@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 
 fields = ("title", "artist", "album", "date", "dateKind", "url", "type",
-          "size", "durationMs", "bitrateKbps", "md5")
+          "size", "durationMs", "bitrateKbps", "sampleRateHz", "channels", "codec", "md5")
 counts = collections.defaultdict(collections.Counter)
 seed = Path("catalog-seed/file-details-20261203.json.gz")
 with gzip.open(seed) as stream:
@@ -43,20 +43,20 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
         previous = prior.get(key, {})
         changed_file = any(previous.get(f) and row.get(f) and previous[f] != row[f]
                            for f in ("size", "md5"))
-        for field in ("size", "durationMs", "md5", "bitrateKbps"):
+        for field in ("size", "durationMs", "md5", "bitrateKbps", "sampleRateHz", "channels", "codec"):
             if row.get(field) and not previous.get(field):
                 changes[source]["added_" + field] += 1
             if previous.get(field) and not row.get(field):
                 if not changed_file:
                     raise ValueError(f"Lost retained {field} for {source}/{identity}")
                 changes[source]["lost_on_changed_file_" + field] += 1
-        for field in ("size", "durationMs", "md5", "bitrateKbps"):
+        for field in ("size", "durationMs", "md5", "bitrateKbps", "sampleRateHz", "channels", "codec"):
             if expected.get(field) and not row.get(field):
                 raise ValueError(f"Lost verified {field} for {source}/{identity}")
         row["type"] = row.get("mime", "audio/mpeg")
         counter = counts[source]
         counter["rows"] += 1
-        for field in ("size", "durationMs", "bitrateKbps"):
+        for field in ("size", "durationMs", "bitrateKbps", "sampleRateHz", "channels"):
             record = row.get("fileEvidence", {}).get(field)
             if record:
                 if len(record)!=3 or record[0]!=row.get(field) or not record[1] or record[2]<=0:

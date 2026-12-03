@@ -52,12 +52,12 @@ def merge_observation(old,new):
     if (older.get("size") and newer.get("size") and older["size"]!=newer["size"]) or (older.get("md5") and newer.get("md5") and older["md5"].lower()!=newer["md5"].lower()):
         return dict(newer)
     merged={**older,**newer}
-    for field in ("size","durationMs","md5","bitrateKbps","artist","album","title"):
+    for field in ("size","durationMs","md5","bitrateKbps","sampleRateHz","channels","codec","artist","album","title"):
         if not newer.get(field) and older.get(field):merged[field]=older[field]
     evidence={}
     for observation in (older,newer):
         for field,record in observation.get("fieldEvidence",{}).items():
-            if (field in ("size","durationMs","bitrateKbps") and isinstance(record,list)
+            if (field in ("size","durationMs","bitrateKbps","sampleRateHz","channels") and isinstance(record,list)
                     and len(record)==3 and record[0]==merged.get(field) and record[1] in METHODS
                     and type(record[2]) is int and 0<record[2]<=newer["checkedAt"]
                     and (field not in evidence or record[2]>=evidence[field][2])):

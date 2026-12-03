@@ -298,6 +298,9 @@ final class SearchArchive extends SQLiteOpenHelper {
                             if(song.sizeEstimate<=0)song.sizeEstimate=old.sizeEstimate;
                             if(song.durationMs<=0)song.durationMs=old.durationMs;
                             if(song.bitrateKbps==0)song.bitrateKbps=old.bitrateKbps;
+                            if(song.sampleRateHz==0)song.sampleRateHz=old.sampleRateHz;
+                            if(song.channels==0)song.channels=old.channels;
+                            if(song.codec.isEmpty())song.codec=old.codec;
                             if(song.md5.isEmpty())song.md5=old.md5;
                             song.retainEvidence(old.fileEvidence);
                             if(song.catalogAnalysis==null)song.catalogAnalysis=old.catalogAnalysis;
@@ -328,7 +331,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         if(conflict){
             if(!preferObservation||checked<=song.sizeCheckedAt)return;
             // File bytes changed. Never attach the old recording's duration or checksum.
-            song.durationMs=0;song.bitrateKbps=0;song.fileEvidence=null;song.observedMd5="";song.sizeEstimate=0;
+            song.durationMs=0;song.bitrateKbps=0;song.sampleRateHz=0;song.channels=0;song.codec="";song.fileEvidence=null;song.observedMd5="";song.sizeEstimate=0;
         }
         if(size>0&&(song.size<=0||preferObservation&&checked>song.sizeCheckedAt)){
             song.size=size;song.sizeCheckedAt=checked;song.fileInfoMethod=method;
@@ -381,7 +384,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         if(saved.size>0&&saved.size!=exact || !checksum.isEmpty()&&!saved.observedMd5.isEmpty()&&!checksum.equalsIgnoreCase(saved.observedMd5)) {
                             // A mutable URL may have changed. Do not keep a checksum
                             // or duration from a different observed byte stream.
-                            saved.observedMd5="";saved.durationMs=0;saved.bitrateKbps=0;saved.fileEvidence=null;
+                            saved.observedMd5="";saved.durationMs=0;saved.bitrateKbps=0;saved.sampleRateHz=0;saved.channels=0;saved.codec="";saved.fileEvidence=null;
                         }
                         saved.size=exact;saved.sizeCheckedAt=System.currentTimeMillis();saved.fileInfoMethod=method;
                         if(checksum.matches("(?i)[0-9a-f]{32}"))saved.observedMd5=checksum.toLowerCase(java.util.Locale.ROOT);

@@ -16,7 +16,8 @@ public final class Song {
     public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
     public long sizeEstimate, sizeCheckedAt;
     // Provider-reported encoding bitrate, in kbps. Zero denotes unknown.
-    public int bitrateKbps;
+    public int bitrateKbps, sampleRateHz, channels;
+    public String codec="";
     public String observedMd5="", fileInfoMethod="";
     JSONObject catalogAnalysis;
     JSONObject fileEvidence;
@@ -32,9 +33,10 @@ public final class Song {
     }
     void retainEvidence(JSONObject evidence) {
         if(evidence==null)return;
-        for(String field:new String[]{"size","durationMs","bitrateKbps"}) {
+        for(String field:new String[]{"size","durationMs","bitrateKbps","sampleRateHz","channels"}) {
             org.json.JSONArray record=evidence.optJSONArray(field);
-            long expected="size".equals(field)?size:"durationMs".equals(field)?durationMs:bitrateKbps;
+            long expected="size".equals(field)?size:"durationMs".equals(field)?durationMs:
+                    "sampleRateHz".equals(field)?sampleRateHz:"channels".equals(field)?channels:bitrateKbps;
             if(record!=null && record.optLong(0)==expected)
                 recordEvidence(field,expected,record.optString(1),record.optLong(2));
         }
@@ -71,6 +73,7 @@ public final class Song {
                     .put("cover", cover).put("dateKind", dateKind).put("date", date).put("dateEnd", dateEnd)
                     .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
                     .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("sizeLowerBound", sizeLowerBound).put("durationMs", durationMs)
+                    .put("codec",codec).put("sampleRateHz",sampleRateHz).put("channels",channels)
                     .put("bitrateKbps",bitrateKbps).put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt)
                     .put("observedMd5",observedMd5).put("fileInfoMethod",fileInfoMethod)
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
@@ -102,6 +105,9 @@ public final class Song {
         song.size = Math.max(0, value.optLong("size", 0));
         song.sizeLowerBound = Math.max(0, value.optLong("sizeLowerBound", 0));
         song.durationMs = Math.max(0, value.optLong("durationMs", 0));
+        song.codec=text(value,"codec");
+        song.sampleRateHz=Math.max(0,value.optInt("sampleRateHz"));
+        song.channels=Math.max(0,value.optInt("channels"));
         song.bitrateKbps = Math.max(0,value.optInt("bitrateKbps",0));
         song.sizeEstimate = Math.max(0,value.optLong("sizeEstimate",0));
         song.sizeCheckedAt = Math.max(0,value.optLong("sizeCheckedAt",0));
