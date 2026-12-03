@@ -4758,35 +4758,17 @@ html[data-theme] .settings-menu-item .end-icon,html[data-theme] .folder-banner .
 .brand-image-invalid {visibility:hidden!important;}
 .topbar .brand:not(.brand-art-ready),.app-footer:not(.brand-art-ready) {gap:.875rem;}
 
-/* Responsive review: preserve information hierarchy and usable controls at all sizes. */
-:root { --brand-art-width: 14rem; }
-.topbar .brand.brand-art-ready, .app-footer.brand-art-ready {
-  width: calc(var(--brand-art-width) + 1.25rem); max-width:100%; box-sizing:border-box;
-}
-#screen-home .topbar .brand.brand-art-ready > .brand-banner,
-.app-footer.brand-art-ready > .brand-banner { width:100%; max-width:100%; }
-.app-footer.brand-art-ready > .app-version {color:#d9d6f1;}
+/* Responsive review: preserve the approved branding, menu and source layout.
+ * Only repair measured clipping and unusable control geometry. */
+.topbar .brand.brand-art-ready,.app-footer.brand-art-ready {box-sizing:border-box;}
+#music-search-size-status {margin-block:.25rem;}
 #screen-settings .settings-subpage .settings-card > .setting-card-heading p {
   font-size:var(--fs-help); color:var(--muted); line-height:1.55;
 }
 .setting-card-heading > div, .settings-title-wrap {min-width:0;}
-.settings-menu {grid-template-columns:minmax(0,1fr);max-width:64rem;margin-inline:auto;}
-.settings-menu-item {min-width:0;min-height:5rem;}
-.settings-menu-item small {color:var(--muted);opacity:1;line-height:1.45;}
+.settings-menu-item {min-width:0;}
 .settings-menu-item .end-icon {flex-shrink:0;}
-@media(min-width:640px) {
-  .settings-menu {grid-template-columns:repeat(2,minmax(0,1fr));}
-  .settings-menu-item:last-child {grid-column:1/-1;}
-}
-@media(min-width:1280px) {
-  .settings-menu {grid-template-columns:repeat(6,minmax(0,1fr));}
-  .settings-menu-item {grid-column:span 2;}
-  .settings-menu-item:nth-last-child(-n+2) {grid-column:span 3;}
-}
-.source-priority-layout {display:block; padding-top:.75rem;}
-.source-priority-layout > section {min-width:0;max-width:48rem;margin-inline:auto;}
-.source-priority-layout h2 {position:absolute; width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}
-.source-priority-layout .field-help {margin-top:0;}
+.source-priority-layout > section {min-width:0;}
 #screen-settings #settings-back {width:44px;height:44px;min-width:44px;min-height:44px;flex-basis:44px;}
 .home-refresh,.search-clear,.search-field .search-clear-button {min-width:44px;min-height:44px;}
 .search-field .search-clear-button {flex-basis:44px;}
@@ -4831,14 +4813,6 @@ html[data-theme] .search-row .song-action {width:44px;min-width:44px;height:44px
 .duplicate-review-dialog .duplicate-comparison-card {min-width:0;}
 .duplicate-review-dialog .comparison-path,.duplicate-review-dialog .comparison-detail {overflow-wrap:anywhere;}
 .duplicate-review-stop {min-height:44px;}
-@media(max-width:540px) {
-  #screen-home .topbar .brand.brand-art-ready,.app-footer.brand-art-ready {
-    width:calc(var(--brand-art-width) + 1.25rem);max-width:100%;align-self:center;
-  }
-  #screen-home .topbar {height:auto;min-height:0;align-items:center;gap:.625rem;}
-  #screen-home .home-status-row {width:100%;justify-content:space-between;}
-  html[data-theme] .hero-card {padding:.875rem .875rem 0;}
-}
 @media(max-width:759px) {
   html[data-theme] .bottom-nav {padding-inline:4px;align-items:center;}
   .bottom-nav .nav-item {min-height:56px;padding:2px 0;gap:3px;}

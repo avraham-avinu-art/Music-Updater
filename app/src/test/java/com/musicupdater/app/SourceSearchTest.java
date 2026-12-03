@@ -129,6 +129,20 @@ public final class SourceSearchTest {
         catch (InterruptedIOException expected) { /* Expected. */ }
     }
 
+    @Test public void searchPublishesEachPageBeforeOpeningTheNextPageOfTheSameSource() throws Exception {
+        List<String> published = new ArrayList<>();
+        AtomicInteger calls = new AtomicInteger();
+        SourceRepository.Result result = repository(only("nigun"), (url, headers, limit, cancel) -> {
+            if (calls.incrementAndGet() == 1)
+                return nigun("first", "Artist - Quiet path", "20/11/2026") + "<a rel='next' href='https://nigun.pages.dev/page2'>Next</a>";
+            assertEquals("The first matching file must be published while the same source is still scanning", 1, published.size());
+            return nigun("second", "Artist - Quiet road", "19/11/2026");
+        }).search("quiet", (added, statuses, activeLabel) -> {
+            for (Song song : added) published.add(song.id);
+        });
+        assertEquals(2, calls.get()); assertEquals(2, published.size()); assertEquals(2, result.songs.size());
+    }
+
     @Test public void searchPublishesFirstSourceBeforeOpeningTheNextAndDoesNotFetchAudioLengths() throws Exception {
         AppSettings settings = only("nigun"); settings.sourceNews = true;
         settings.sourceOrder = Arrays.asList("nigun", "news", "shmil", "bot", "drive");

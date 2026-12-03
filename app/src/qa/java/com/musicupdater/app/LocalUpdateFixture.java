@@ -80,6 +80,8 @@ public final class LocalUpdateFixture implements AutoCloseable {
     public volatile boolean truncateTone;
     private final CountDownLatch catalogGate = new CountDownLatch(1);
     private final CountDownLatch audioGate = new CountDownLatch(1);
+    private final CountDownLatch metadataGate = new CountDownLatch(1);
+    public volatile boolean holdMetadata;
     private final ServerSocket listener;
     private final SSLContext serverTls;
     private final ProxySelector previousProxy;
@@ -157,6 +159,7 @@ public final class LocalUpdateFixture implements AutoCloseable {
     private static boolean allowedHost(String host) { return CATALOG_HOST.equals(host) || AUDIO_HOST.equals(host); }
     public void releaseCatalog() { catalogGate.countDown(); }
     public void releaseAudio() { audioGate.countDown(); }
+    public void releaseMetadata() { metadataGate.countDown(); }
     public void expectCancelledConnection() { expectedDisconnect = true; }
     public boolean hostnameValidationUnchanged() { return HttpsURLConnection.getDefaultHostnameVerifier() == previousHostnameVerifier; }
 
@@ -192,6 +195,7 @@ public final class LocalUpdateFixture implements AutoCloseable {
                             : "HEAD /date-only.wav HTTP/1.1".equals(request) ? dateWave : null;
                     if (audio == null) throw new IOException("Unknown fixture metadata path");
                     audioMetadataRequests.incrementAndGet();
+                    if (holdMetadata) await(metadataGate);
                     output.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nContent-Length: " + audio.length
                             + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
                     output.flush();
@@ -266,7 +270,7 @@ public final class LocalUpdateFixture implements AutoCloseable {
         } catch (Exception impossible) { throw new IllegalStateException(impossible); }
     }
     @Override public void close() throws Exception {
-        closed = true; releaseCatalog(); releaseAudio();
+        closed = true; releaseCatalog(); releaseAudio(); releaseMetadata();
         try {
             listener.close();
             for (Socket socket : sockets) try { socket.close(); } catch (IOException ignored) { }

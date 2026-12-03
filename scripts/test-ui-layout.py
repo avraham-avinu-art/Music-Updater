@@ -87,6 +87,14 @@ def verify_wordmark(page, selector):
         return r.width>0 && r.height>0 && r.left>=-1 && r.right<=innerWidth+1;
     }""")
     assert image.evaluate("e => e.parentElement.classList.contains('brand-art-ready')")
+    assert image.evaluate("""e => {
+        const p=e.parentElement,s=getComputedStyle(p),r=p.getBoundingClientRect();
+        if(!s.backgroundImage.includes('rgb(17, 3, 91)') || !s.backgroundImage.includes('rgb(5, 4, 34)')) return false;
+        if(innerWidth>540) return true;
+        const host=p.parentElement,hs=getComputedStyle(host),hr=host.getBoundingClientRect();
+        const available=host.clientWidth-parseFloat(hs.paddingLeft||0)-parseFloat(hs.paddingRight||0);
+        return Math.abs(r.width-available)<=2 && Math.abs(e.getBoundingClientRect().width-(r.width-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)))<=2;
+    }"""), "Approved continuous gradient and full available width must survive layout changes"
 
 
 def verify_appearance(browser, generated):

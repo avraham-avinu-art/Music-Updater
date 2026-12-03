@@ -1877,3 +1877,23 @@ test("data graphics reflect the actual numbers and settings details hide the roo
   assert.equal(app.element("music-search-stop").hidden,false);
   assert.equal(app.element("music-search-status").textContent,"סורק מקור בדיקה");
 });
+
+
+test("late file sizes fill existing search rows without blocking search selection or affecting the home", () => {
+  const app = application(); app.navigate("search");
+  const info = searchInfo({status:"complete",total:1,returned:1,message:"נמצא שיר אחד"});
+  const sizes = {requestKey:info.requestKey,total:1,checked:0,active:true};
+  app.publish({sync:{running:false,phase:"done",message:"עדכון קודם"},operationBusy:false,searchActive:false,
+    searchInfo:info,searchSizes:sizes,searchSongs:[selectable("partial",{size:0})]});
+  assert.equal(app.element("music-search-size-status").hidden,false);
+  assert.equal(app.element("music-search-submit").disabled,false);
+  assert.equal(app.element("main-sync-button").disabled,false);
+  assert.match(app.element("music-search-list").innerHTML,/נפח טרם ידוע/);
+  app.chooseSong("partial");
+  assert.equal(app.element("search-download-selected").disabled,false);
+  app.publish({searchInfo:info,searchSizes:{...sizes,checked:1,active:false},searchSongs:[selectable("partial",{size:2097152})]});
+  assert.equal(app.element("music-search-size-status").hidden,true);
+  assert.doesNotMatch(app.element("music-search-list").innerHTML,/נפח טרם ידוע/);
+  assert.equal(app.element("search-download-selected").disabled,false);
+  assert.equal(app.element("hero-message").textContent,"עדכון קודם");
+});

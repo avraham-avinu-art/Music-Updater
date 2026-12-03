@@ -447,6 +447,10 @@
     return typeof state.searchActive === "boolean" ? state.searchActive
       : !!(state.searchInfo && state.searchInfo.status === "running" || state.sync && state.sync.running && state.sync.phase === "searching");
   }
+  function searchSizesActive() {
+    const info = state.searchInfo || {}, sizes = state.searchSizes || {};
+    return searchRequestMatches(info) && sizes.requestKey === info.requestKey && sizes.active === true;
+  }
   function operationBusy() {
     return musicSearchPending || (typeof state.operationBusy === "boolean" ? state.operationBusy
       : !!(state.sync && state.sync.running || searchActive()));
@@ -659,7 +663,7 @@
       (song.source === "local" ? "" : htmlText("song_provider_prefix")) +
       "<bdi>" + escape(provider) + "</bdi></span>" +
       statusMarkup(song) +
-      (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : uiText("search_song_row_4")) + "</bdi></span>" : "") +
+      (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : uiText(scope === "search" ? "search_size_unknown" : "search_song_row_4")) + "</bdi></span>" : "") +
       (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
         escape(uiText("song_filter_status", song.updateBlockedByWord)) + '</span>' : "") +
       '</div></div>' + (selecting && !saved && !blocked ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+("\" aria-label=\"" + htmlText("search_preview_accessibility") + "\">")+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +
@@ -1058,11 +1062,13 @@
       musicSearchLimit = 40;
     }
     musicSearchRequest = request;
+    state.searchSizes = {};
     musicSearchPending = true;
     renderMusicSearch(true);
     musicSearchTimer = setTimeout(() => { finishSearchRequest(); poll(); }, 15000);
     const payload = request.mode === "name" ? {query: request.query} : request;
     if (!command("searchSongs", payload)) finishSearchRequest();
+    schedulePoll();
   }
   function renderMusicSearch(force) {
     const info = state.searchInfo || {}, sameQuery = searchRequestMatches(info);
@@ -1073,7 +1079,14 @@
     selections.search.rows = visible;
     renderSelectionControls("search");
     $("music-search-submit").disabled = musicSearchPending || operationBusy();
-    $("music-search-stop").hidden = !searchActive();
+    const sizesActive = searchSizesActive();
+    const stopSearch = $("music-search-stop");
+    stopSearch.hidden = !searchActive() && !sizesActive;
+    stopSearch.textContent = searchActive() ? uiText("search_stop") : uiText("search_stop_sizes");
+    const sizeStatus = $("music-search-size-status");
+    sizeStatus.hidden = !sizesActive;
+    sizeStatus.textContent = sizesActive
+      ? uiText("sync_size_check_progress", Number(state.searchSizes.checked)||0, Number(state.searchSizes.total)||0) : "";
     $("music-search-count").textContent = searching && !sameQuery ? uiText("music_search_count") : songCount(sameQuery ? info.total : 0);
     const notice = searching ? (sameQuery && info.message || uiText("search_music_search_notice"))
       : sameQuery && info.message ? info.message
@@ -2193,7 +2206,7 @@
       // A delayed result belongs to another manual search. Keep its progress
       // updates, but do not let its rows or completion IDs alter this search.
       next = Object.assign({}, next);
-      ["searchInfo", "searchSongs", "searchSources", "searchCompletedIds", "searchCompletionEvents"].forEach(key => { delete next[key]; });
+      ["searchInfo", "searchSongs", "searchSources", "searchSizes", "searchCompletedIds", "searchCompletionEvents"].forEach(key => { delete next[key]; });
     }
     if (next.settings) {
       const incoming = next.settings, previous = state.settings || defaults;
@@ -2459,6 +2472,7 @@
     if (tab === "journal") renderActivityLog();
     resetScreenScroll(tab);
     poll();
+    schedulePoll();
   }
   function resetScreenScroll(tab) {
     // Run after revealing the destination. Reset both document scroll models
@@ -2551,6 +2565,7 @@
     } else if (actionName === "cancelWaiting") { if (!searchActive()) command("cancelWaiting");
     } else if (actionName === "stopSearch") {
       if (searchActive()) confirm(uiText("dialog_action_9"), uiText("dialog_action_11"), uiText("search_stop"), () => command("stopSearch"));
+      else if (searchSizesActive()) confirm(uiText("search_stop_sizes_title"), uiText("search_stop_sizes_help"), uiText("search_stop_sizes"), () => command("stopSearch"));
     } else if (actionName === "stop")
       confirm(
         state.sync.phase === "searching" ? uiText("dialog_action_9") : uiText("dialog_action_10"),
@@ -2827,10 +2842,11 @@
     clearTimeout(pollTimer);
     if (document.hidden || !window.Native) return;
     const busy = operationBusy() && !state.sync.paused;
+    const liveSearch = activeTab === "search" && (searchActive() || searchSizesActive() || musicSearchPending);
     pollTimer = setTimeout(() => {
       if (!searchTimer) poll(true);
       schedulePoll();
-    }, busy ? 2000 : 15000);
+    }, liveSearch ? 500 : busy ? 2000 : 15000);
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) closeSelectMenu(false);

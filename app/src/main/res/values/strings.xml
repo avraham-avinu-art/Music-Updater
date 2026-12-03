@@ -149,7 +149,11 @@
     <string name="search_music_search_12">החיפוש לא הושלם</string>
     <string name="search_music_search_13">החיפוש נעצר</string>
     <string name="search_music_search_14">לא נמצאו שירים</string>
-    <string name="search_music_search_15">התוצאות יופיעו בהדרגה עם סיום הסריקה של כל מקור.</string>
+    <string name="search_music_search_15">כל תוצאה תופיע ברשימה מיד כשנמצא השיר.</string>
+    <string name="search_size_unknown">נפח טרם ידוע</string>
+    <string name="search_stop_sizes">עצירת בדיקת נפחים</string>
+    <string name="search_stop_sizes_title">לעצור את בדיקת הנפחים?</string>
+    <string name="search_stop_sizes_help">התוצאות והנפחים שכבר נמצאו יישארו ברשימה.</string>
     <string name="search_music_search_16">בחרו חיפוש לפי שם או לפי תאריכים ולחצו על ״חיפוש במקורות״.</string>
     <string name="search_music_search_17">אפשר לבדוק את ההודעה מעל ולנסות שוב.</string>
     <string name="search_music_search_18">אפשר לנסות שם אחר או לבדוק אילו מקורות פעילים.</string>

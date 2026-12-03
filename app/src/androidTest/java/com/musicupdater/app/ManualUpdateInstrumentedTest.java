@@ -617,6 +617,7 @@ public final class ManualUpdateInstrumentedTest {
                 String homeBeforeSearch = isolatedStore.readState("sync", "{}");
                 String homeAttempt = isolatedStore.readState("lastAttempt", "0");
                 String beforeSearch = isolatedStore.readState("lastSearchAttempt", "0");
+                probe.server.holdMetadata = true;
                 bridgeCommand("searchSongs", new JSONObject().put("query", query));
                 await("The independent search must start a real foreground session", () ->
                         Long.parseLong(isolatedStore.readState("lastSearchAttempt", "0")) > Long.parseLong(beforeSearch));
@@ -629,7 +630,17 @@ public final class ManualUpdateInstrumentedTest {
                 Song historical = isolatedStore.song(probe.server.songId);
                 assertNotNull(historical); assertTrue(historical.date > 0 && historical.date < settings.earliestDate());
                 assertEquals(1, probe.server.catalogRequests.get()); assertEquals(0, probe.server.audioRequests.get());
-                assertEquals("Search must never probe audio headers", 0, probe.server.audioMetadataRequests.get());
+                // The fixture deliberately withholds the HEAD response. The catalog
+                // must finish and expose its row without waiting for that response.
+                try {
+                    await("Independent header probe starts", () -> probe.server.audioMetadataRequests.get() > 0);
+                    assertEquals("Search row is already present with an unknown size", 0L, results.rows.getJSONObject(0).optLong("size"));
+                    assertTrue("Metadata lookup is still pending", SearchSizeResolver.info(query).optBoolean("active"));
+                    assertEquals("Results are selectable before metadata arrives", 1, isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(historical.id)).size());
+                    assertTrue("Size checks must not hold the update lock", ManualUpdateProbe.idle());
+                } finally { probe.server.releaseMetadata(); }
+                await("File size appears in the same search row after the HEAD response", () -> isolatedStore.searchPage(settings).rows.optJSONObject(0).optLong("size") == probe.server.wave.length);
+                assertEquals("Metadata only, no audio body downloaded", 0, probe.server.audioRequests.get());
                 assertEquals("Search must not overwrite update progress", homeBeforeSearch, isolatedStore.readState("sync", "{}"));
                 assertEquals(homeAttempt, isolatedStore.readState("lastAttempt", "0"));
                 assertEquals(1, isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(historical.id)).size());

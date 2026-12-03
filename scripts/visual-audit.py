@@ -52,6 +52,9 @@ def audit(browser,generated,w,h,theme,ts,ds,density):
         page.screenshot(path=folder/(name+".jpg"),type="jpeg",quality=82,full_page=not viewport,animations="disabled",timeout=15000)
         m=page.evaluate(METRICS);m.update(screen=name,case=key);results.append(m)
         assert m["scrollWidth"]<=w+1, f"Horizontal page overflow: {name}"
+        if name in ("01-home","11-settings") and w<=540:
+            banner="#home-brand-banner" if name=="01-home" else "#settings-brand-banner"
+            assert page.locator(banner).evaluate("""e=>{const p=e.parentElement,host=p.parentElement,s=getComputedStyle(host),brand=getComputedStyle(p);return Math.abs(p.getBoundingClientRect().width-(host.clientWidth-parseFloat(s.paddingLeft||0)-parseFloat(s.paddingRight||0)))<=2 && brand.backgroundImage.includes('rgb(17, 3, 91)')&&brand.backgroundImage.includes('rgb(5, 4, 34)')}"""), f"Approved full-width branding: {name}"
         assert all(n["h"]<=n["line"]+2 for n in m["nav"]), f"Navigation labels wrap: {name}"
         assert not any("year-trigger" in x["el"] for x in m["clipped"]), f"Clipped year: {name}"
         if name=="02-search-results":
