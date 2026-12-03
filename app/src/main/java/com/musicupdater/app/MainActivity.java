@@ -308,7 +308,9 @@ public final class MainActivity extends Activity {
                     .put("selectionCompletedIds", selectionCompletedIds(store, "selectedDownloads"))
                     .put("searchCompletedIds", selectionCompletedIds(store, "searchSelectedDownloads"))
                     .put("selectionLimit", DownloadSelection.MAX_IDS)
-                    .put("sources", store.sourceStates(settings)).put("version", BuildConfig.VERSION_NAME);
+                    .put("version", BuildConfig.VERSION_NAME);
+            // Search already has its own source results. Avoid unrelated catalog counts on every search update.
+            if (!"search".equals(screen)) out.put("sources", store.sourceStates(settings));
         } catch (Exception ignored) { }
         return out;
     }

@@ -1148,7 +1148,7 @@ test("the exact Search screen contains the only selection list, resets navigatio
   assert.doesNotMatch(home, /data-filter="downloaded"/);
   const library = html.slice(html.indexOf('id="screen-library"'), html.indexOf('id="screen-journal"'));
   assert.doesNotMatch(library, /catalog-list|data-filter=|library-pending|data-song-mode|music-search-form/);
-  assert.match(library, /id="library-total"[\s\S]*id="library-search"[\s\S]*הורדות אחרונות[\s\S]*id="library-reset"[\s\S]*id="library-list"[\s\S]*id="library-index"/);
+  assert.match(library, /id="library-total"[\s\S]*id="library-search"[\s\S]*הורדות אחרונות[\s\S]*id="library-list"[\s\S]*id="library-index"[\s\S]*id="library-reset"/);
   app.scroll(400); app.navigate("search");
   assert.equal(app.element("screen-search").hidden, false); assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
   app.scroll(300); app.songMode("dates");
