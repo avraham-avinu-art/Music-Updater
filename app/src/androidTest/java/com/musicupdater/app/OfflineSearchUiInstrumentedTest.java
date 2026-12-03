@@ -176,7 +176,7 @@ public final class OfflineSearchUiInstrumentedTest {
             if(verifyUi)dispatchJs("document.querySelector('[data-song-mode=name]').click(); document.getElementById('music-search-query').value="+JSONObject.quote(q)+"; document.getElementById('music-search-submit').click()");
             else assertTrue("Foreground service accepted offline name request",ManualUpdateService.start(activity,"search",key));
             Store.SongPage named=awaitSearch(store,settings,key,verifyUi);
-            assertEquals("All offline name matches",425,named.info.getInt("total"));
+            assertTrue("No original literal matches may be lost after expanding names",named.info.getInt("total")>=425);
             android.util.Log.i("CatalogQA",(verifyUi?"UI":"SERVICE")+" offline name="+named.info.getInt("total")+" status="+named.info.optString("status"));
 
             if(verifyUi)awaitJs("!document.getElementById('music-search-submit').disabled");

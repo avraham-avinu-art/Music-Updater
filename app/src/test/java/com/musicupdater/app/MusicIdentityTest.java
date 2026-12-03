@@ -16,8 +16,18 @@ public final class MusicIdentityTest {
     }
     private static MusicIdentity.Match compared(MusicIdentity.Profile a, MusicIdentity.Profile b) {
         MusicIdentity.Match result = MusicIdentity.compare(a, b);
-        if (result.automaticMatch()) assertArtistRetrieval(a, b);
+        if (result.automaticMatch()) {
+            assertArtistRetrieval(a, b);
+            // Every STRONG identity fixture must retain a compatible search
+            // alias in both directions. No separate hand-written spelling list.
+            assertSearchAliases(a.titleAliases,b.titleAliases);
+            assertSearchAliases(a.artistAliases,b.artistAliases);
+        }
         return result;
+    }
+    private static void assertSearchAliases(java.util.List<String> a,java.util.List<String> b) {
+        assertTrue("Duplicate name rules must also be searchable: "+a+" / "+b,
+                a.stream().anyMatch(left->b.stream().anyMatch(right->MusicIdentity.searchVariant(left,right)&&MusicIdentity.searchVariant(right,left))));
     }
     private static void assertArtistRetrieval(MusicIdentity.Profile a, MusicIdentity.Profile b) {
         assertFalse("Every STRONG pair must survive artist candidate retrieval",

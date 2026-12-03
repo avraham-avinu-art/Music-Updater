@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Build-host-only tool. Uses the production parsers, never runs in the APK. */
 public final class BuildHistoricalArchive {
-    private static final String VERSION = "20261203-ready-v8";
+    private static final String VERSION = "20261203-ready-v9";
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;

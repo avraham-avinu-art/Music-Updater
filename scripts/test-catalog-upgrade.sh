@@ -23,7 +23,9 @@ for method in \
   "$pkg.OfflineSearchUiInstrumentedTest#searchButtonWorksOfflineWithNetworkChargingAndQuotaRestrictions" \
   "$pkg.OfflineSearchUiInstrumentedTest#foregroundServiceWorksOfflineWithNetworkChargingAndQuotaRestrictions" \
   "$pkg.OfflineSearchUiInstrumentedTest#homeRefreshButtonShowsArchiveAndExplainsOfflineState" \
-  "$pkg.HistoricalSearchInstrumentedTest" \
+  "$pkg.HistoricalSearchInstrumentedTest#preparedAndLegacyArchiveRowsFindAlternateSpellingsOffline" \
+  "$pkg.HistoricalSearchInstrumentedTest#measureOfflineNameSearchAndCheckLiteralReference" \
+  "$pkg.HistoricalSearchInstrumentedTest#offlineMonthReturnsFourSourcesTwiceWithoutChangingDownloadHistory" \
   "$pkg.OfflineHomeInstrumentedTest"; do
   adb shell am force-stop "$pkg"
   if result=$(adb shell am instrument -w -e class "$method" "$pkg.test/androidx.test.runner.AndroidJUnitRunner"); then

@@ -88,12 +88,32 @@ public final class SongSearch {
                 if(!alias.isEmpty())fields.add(alias);
             }
         }
+        // A filename is an independent identity clue, just as it is in
+        // duplicate detection. Include its parsed aliases even if a site
+        // supplied a conflicting structured artist or title.
+        String filename=song.identityFilename();
+        if(!filename.isEmpty()) {
+            MusicIdentity.Profile name=MusicIdentity.profile("","","",filename);
+            for(String alias:name.titleAliases)if(!alias.isEmpty())fields.add(searchText(alias));
+            for(String alias:name.artistAliases)if(!alias.isEmpty()&&!MusicIdentity.websiteCredit(alias))fields.add(searchText(alias));
+        }
         return "\n"+String.join("\n",fields);
     }
 
     static final class Query {
         private final String[] tokens;
+        // Request-local memoization of repeated name windows. No full catalog
+        // is kept in RAM and memory usage is bounded even for broad searches.
+        private final java.util.Map<String,Boolean> variants=new java.util.LinkedHashMap<String,Boolean>(256,.75f,true) {
+            @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,Boolean> e) {return size()>2048;}
+        };
         Query(String query) { tokens = searchText(validateQuery(query)).split(" +"); }
+        private boolean variant(String left,String right) {
+            if(left.length()+right.length()>256)return MusicIdentity.searchVariant(left,right);
+            String key=left+"\n"+right;
+            Boolean old=variants.get(key);if(old!=null)return old;
+            boolean matched=MusicIdentity.searchVariant(left,right);variants.put(key,matched);return matched;
+        }
         String[] exactTokens() { return tokens.clone(); }
         boolean matches(String title, String artist) {
             Song song=new Song();song.title=title;song.artist=artist;return matches(song);
@@ -107,8 +127,11 @@ public final class SongSearch {
         }
         boolean matchesDocument(String text) {
             if(exact(text))return true;
-            String[][] fields=java.util.Arrays.stream(text.split("\\n"))
+            String[] lines=text.split("\\n");
+            String[][] fields=java.util.Arrays.stream(lines)
                     .filter(s->!s.isEmpty()).map(s->s.split(" +")).toArray(String[][]::new);
+            String compact=text.replace(" ","");
+            if(compact.contains(String.join("",tokens)))return true;
             // Each input word must be accounted for. Permit a consecutive
             // phrase to match one alias/window (important for transliteration,
             // reordered names and spacing), or separate words across fields.
@@ -121,8 +144,10 @@ public final class SongSearch {
                     if(end>i)phrase.append(' ');
                     phrase.append(tokens[end]);
                     if(reachable[end+1])continue;
-                    if(phrase.length()<4)continue;
                     String input=phrase.toString();
+                    // Compact exact identity permits arbitrary spacing.
+                    if(compact.contains(input.replace(" ",""))){reachable[end+1]=true;continue;}
+                    if(phrase.length()<4)continue;
                     int count=end-i+1;
                     boolean found=false;
                     for(String[] field:fields) {
@@ -132,7 +157,7 @@ public final class SongSearch {
                                 if(n>1)window.append(' ');
                                 window.append(field[start+n-1]);
                                 if(n<Math.max(1,count-1))continue;
-                                if(MusicIdentity.searchVariant(input,window.toString())) {found=true;break;}
+                                if(variant(input,window.toString())) {found=true;break;}
                             }
                         }
                         if(found)break;

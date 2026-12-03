@@ -15,21 +15,62 @@ public final class HistoricalSearchInstrumentedTest {
     @Test public void preparedAndLegacyArchiveRowsFindAlternateSpellingsOffline() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);
-        Song song=new Song();song.source="bot";song.id="qa:alternate-spelling";
-        song.title="צפורים קטנות";song.artist="אוריאל רזנברג";
-        try {
-            archive.save("bot",java.util.Collections.singletonList(song),0,0,false,()->false);
-            for(boolean legacy:new boolean[]{false,true}) {
-                if(legacy)archive.getWritableDatabase().execSQL("UPDATE items SET words=? WHERE source=? AND id=?",
-                        new Object[]{SongSearch.normalize(song.title+" "+song.artist),song.source,song.id});
-                java.util.List<Song> matches=new java.util.ArrayList<>();
-                archive.read("bot",0,Long.MAX_VALUE,"ציפורים רוזנברג",()->false,matches::add,()->false);
-                assertEquals(1,matches.stream().filter(s->song.id.equals(s.id)).count());
+        for(String source:new String[]{"bot","news","nigun","shmil"}) {
+            Song song=new Song();song.source=source;song.id="qa:alternate-spelling";
+            song.title="צפורים קטנות";song.artist="אוריאל רזנברג";
+            if("bot".equals(source))song.driveId="fixtureAlternateSpelling123";
+            try {
+                archive.save(source,java.util.Collections.singletonList(song),0,0,false,()->false);
+                for(boolean legacy:new boolean[]{false,true}) {
+                    if(legacy)archive.getWritableDatabase().execSQL("UPDATE items SET words=? WHERE source=? AND id=?",
+                            new Object[]{SongSearch.normalize(song.title+" "+song.artist),song.source,song.id});
+                    java.util.List<Song> matches=new java.util.ArrayList<>();
+                    archive.read(source,0,Long.MAX_VALUE,"ציפורים רוזנברג",()->false,matches::add,()->false);
+                    assertEquals(source+" legacy="+legacy,1,matches.stream().filter(s->song.id.equals(s.id)).count());
+                }
+            } finally {
+                for(String table:new String[]{"items","catalog_analysis","catalog_file_info"})
+                    archive.getWritableDatabase().delete(table,"source=? AND id=?",new String[]{song.source,song.id});
             }
-        } finally {
-            for(String table:new String[]{"items","catalog_analysis","catalog_file_info"})
-                archive.getWritableDatabase().delete(table,"source=? AND id=?",new String[]{song.source,song.id});
         }
+    }
+
+    @Test public void measureOfflineNameSearchAndCheckLiteralReference() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        AppSettings settings=new AppSettings();
+        settings.sourceBot=settings.sourceNews=settings.sourceNigun=settings.sourceShmil=true;
+        settings.driveEnabled=false;
+        SearchArchive archive=SearchArchive.get(ctx);
+        Set<String> expected=new HashSet<>();
+        try(android.database.Cursor c=archive.getReadableDatabase().rawQuery("SELECT item FROM items",null)) {
+            while(c.moveToNext()) {
+                Song s=Song.fromJson(new JSONObject(c.getString(0)));
+                if(SongSearch.normalize(s.title+" "+s.artist).contains("ניגון"))expected.add(searchIdentity(s));
+            }
+        }
+        Set<String> prior=null;
+        for(int pass=0;pass<2;pass++) {
+            long started=android.os.SystemClock.elapsedRealtime(),pss=android.os.Debug.getPss();
+            long[] first={-1};
+            SourceRepository.Result result=new SourceRepository(ctx,settings,()->false).search("ניגון",(added,statuses,label)->{
+                if(first[0]<0&&!added.isEmpty())first[0]=android.os.SystemClock.elapsedRealtime()-started;
+            });
+            long elapsed=android.os.SystemClock.elapsedRealtime()-started;
+            Set<String> actual=new HashSet<>();
+            for(Song s:result.songs)actual.add(searchIdentity(s));
+            assertTrue("Every old literal identity remains available",actual.containsAll(expected));
+            assertFalse("Offline search must not attempt a network request",result.networkAttempted);
+            assertTrue("At least one result must have been published",first[0]>=0);
+            if(prior!=null)assertEquals(prior,actual);
+            prior=actual;
+            android.util.Log.i("CatalogQA","NAME_BENCH pass="+pass+" literal="+expected.size()+" results="+actual.size()+
+                    " firstMs="+first[0]+" totalMs="+elapsed+" pssBeforeKiB="+pss+" pssAfterKiB="+android.os.Debug.getPss()+
+                    " dbBytes="+ctx.getDatabasePath("search-archive.db").length()+" networkAttempted="+result.networkAttempted);
+        }
+    }
+    private static String searchIdentity(Song s) {
+        return s.source+":"+("bot".equals(s.source)&&!s.driveId.isEmpty()?s.driveId:
+                "shmil".equals(s.source)?MusicShmil.fileIdentity(s):s.id);
     }
 
     @Test public void offlineMonthReturnsFourSourcesTwiceWithoutChangingDownloadHistory() throws Exception {

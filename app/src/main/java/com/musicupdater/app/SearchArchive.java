@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * This database never owns or deletes download history, selections, or the active queue.
  */
 final class SearchArchive extends SQLiteOpenHelper {
-    private static final String SEED = "20261203-ready-v8";
+    private static final String SEED = "20261203-ready-v9";
     private static final String ASSET = "catalog-ready-20261203.db";
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;
@@ -283,11 +283,21 @@ final class SearchArchive extends SQLiteOpenHelper {
                     // Copy precomputed name documents only when the original
                     // identity profile is unchanged. Retain newer live metadata.
                     db.execSQL("UPDATE items SET words=(SELECT p.words FROM packaged.items p WHERE p.source=items.source AND p.id=items.id) WHERE EXISTS (SELECT 1 FROM catalog_analysis a JOIN packaged.catalog_analysis b ON a.source=b.source AND a.id=b.id JOIN packaged.items p ON p.source=b.source AND p.id=b.id WHERE a.source=items.source AND a.id=items.id AND a.analysis=b.analysis)");
-                    db.execSQL("INSERT OR REPLACE INTO catalog_analysis SELECT * FROM packaged.catalog_analysis");
+                    db.execSQL("INSERT OR IGNORE INTO catalog_analysis SELECT * FROM packaged.catalog_analysis");
                     // A legacy literal query did not prove coverage of alternative spellings.
                     db.execSQL("DELETE FROM query_coverage");
                     db.execSQL("INSERT OR IGNORE INTO catalog_file_info SELECT * FROM packaged.catalog_file_info");
-                    db.execSQL("INSERT OR REPLACE INTO catalog_file_info SELECT p.* FROM packaged.catalog_file_info p JOIN catalog_file_info i ON i.source=p.source AND i.id=p.id AND i.url=p.url AND i.revision=p.revision WHERE (i.size=0 AND p.size>0) OR (p.checked_at>i.checked_at AND p.size>0)");
+                    // A size-only observation must not erase duration or checksum
+                    // already measured for the same file. Conflicts use the newer
+                    // complete observation rather than combining different bytes.
+                    String changed="((i.size>0 AND p.size>0 AND i.size<>p.size) OR (i.observed_md5<>'' AND p.observed_md5<>'' AND i.observed_md5<>p.observed_md5))";
+                    String newer="(p.checked_at>i.checked_at)";
+                    db.execSQL("INSERT OR REPLACE INTO catalog_file_info SELECT p.source,p.id,p.url,p.revision,"+
+                            "CASE WHEN "+changed+" THEN CASE WHEN "+newer+" THEN p.size ELSE i.size END WHEN p.size>0 AND (i.size=0 OR "+newer+") THEN p.size ELSE i.size END,"+
+                            "CASE WHEN i.estimate>0 THEN i.estimate ELSE p.estimate END,MAX(i.checked_at,p.checked_at),"+
+                            "CASE WHEN "+changed+" THEN CASE WHEN "+newer+" THEN p.duration_ms ELSE i.duration_ms END WHEN i.duration_ms>0 THEN i.duration_ms ELSE p.duration_ms END,"+
+                            "CASE WHEN "+changed+" THEN CASE WHEN "+newer+" THEN p.observed_md5 ELSE i.observed_md5 END WHEN i.observed_md5<>'' THEN i.observed_md5 ELSE p.observed_md5 END,"+
+                            "CASE WHEN "+newer+" THEN p.method ELSE i.method END FROM packaged.catalog_file_info p JOIN catalog_file_info i ON i.source=p.source AND i.id=p.id AND i.url=p.url AND i.revision=p.revision");
                     // Repair only previously untitled News items; keep their dates,
                     // live URL metadata and any existing file-size observations.
                     ArrayList<Song> repairs=new ArrayList<>();
@@ -386,9 +396,30 @@ final class SearchArchive extends SQLiteOpenHelper {
             // pass applies the shared spelling matcher to prebuilt name fields.
             // Nonmatching rows never deserialize song/profile JSON.
             readRows(base+" AND ("+exact+")",args,matcher,cancelled,accept,full);
-            if(!full.getAsBoolean())
-                readRows(base+" AND NOT ("+exact+")",args,matcher,cancelled,accept,full);
+            if(!full.getAsBoolean()) {
+                // Read the compact name documents first, not the entire JSON
+                // payload for every miss. Fetch matching identities in batches.
+                String sql="SELECT i.id,i.words,CASE WHEN substr(i.words,1,1)<>char(10) THEN i.item ELSE NULL END FROM items i WHERE i.source=? AND NOT ("+exact+") ORDER BY i.start DESC,i.id";
+                List<String> ids=new ArrayList<>();
+                try(Cursor candidates=getReadableDatabase().rawQuery(sql,args.toArray(new String[0]))) {
+                    while(!full.getAsBoolean()&&candidates.moveToNext()) {
+                        NetClient.checkCancelled(cancelled);
+                        String names=candidates.getString(1);
+                        boolean match=SongSearch.preparedDocument(names)?matcher.matchesDocument(names):
+                                matcher.matches(Song.fromJson(new JSONObject(candidates.getString(2))));
+                        if(match)ids.add(candidates.getString(0));
+                        if(ids.size()>=32){readMatches(base,source,ids,cancelled,accept,full);ids.clear();}
+                    }
+                }
+                if(!ids.isEmpty()&&!full.getAsBoolean())readMatches(base,source,ids,cancelled,accept,full);
+            }
         }
+    }
+
+    private void readMatches(String base,String source,List<String> ids,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
+        List<String> args=new ArrayList<>();args.add(source);args.addAll(ids);
+        String placeholders=String.join(",",java.util.Collections.nCopies(ids.size(),"?"));
+        readRows(base+" AND i.id IN ("+placeholders+")",args,null,cancelled,accept,full);
     }
 
     private void readRows(String sql,List<String> args,SongSearch.Query matcher,

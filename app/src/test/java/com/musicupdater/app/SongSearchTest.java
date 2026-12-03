@@ -33,6 +33,18 @@ public final class SongSearchTest {
         assertFalse(new SongSearch.Query("רוזנברג ציפורים").matches("צפורים קטנות","נועם ארבל"));
     }
 
+    @Test public void sharedSearchRulesIncludeFilenameAliasesAndSpacing() {
+        assertTrue(new SongSearch.Query("מסלול המוזיקה החדש").matches("מסלול המוסיקה החדש","נועם ארבל"));
+        assertTrue(new SongSearch.Query("Daniel Moran").matches("Morning Waves","Moran Daniel"));
+        assertTrue(new SongSearch.Query("DanielMoran").matches("Morning Waves","Daniel Moran"));
+        assertTrue(new SongSearch.Query("Daniel Mo ran").matches("Morning Waves","DanielMoran"));
+        Song song=new Song();song.title="Unrelated label";song.artist="Other Name";
+        song.fileName="Daniel Moran - Morning Lanterns.mp3";
+        assertTrue(new SongSearch.Query("Morning Lantens Daniel Moran").matches(song));
+        assertFalse(new SongSearch.Query("Morning Waves 2").matches("Morning Waves 3","Daniel Moran"));
+        assertFalse(new SongSearch.Query("יום חדש").matches("ים חדש","נועם ארבל"));
+    }
+
     @Test public void malformedNameInputNeverStartsABroadSearch() {
         for (String value : new String[]{null, "", "  ", "!!!", "x".repeat(257), "abc\nname", "\u001edates:2010-01-01:2010-01-31"}) {
             try { SongSearch.validateQuery(value); fail("Invalid query accepted"); }

@@ -123,14 +123,15 @@ public final class MusicIdentity {
         final String[] words;
         final Set<String> phonetic, numbers;
         final int script, letters;
-        Field(String raw) {
-            display = surface(raw); normalized = identityText(display); compact = normalized.replace(" ", "");
+        Field(String raw) { this(raw,false,true); }
+        Field(String raw,boolean prepared,boolean withPhonetics) {
+            display = prepared?raw:surface(raw); normalized = prepared?raw:identityText(display); compact = normalized.replace(" ", "");
             words = normalized.isEmpty() ? new String[0] : normalized.split(" ");
             letters = NON_LETTER.matcher(compact).replaceAll("").length(); script = script(normalized);
             numbers = new TreeSet<>();
             Matcher numeric = DIGITS.matcher(normalized);
             while (numeric.find()) numbers.add(numeric.group());
-            phonetic = phoneticKeys(normalized, script);
+            phonetic = withPhonetics ? phoneticKeys(normalized, script) : Collections.emptySet();
         }
         boolean meaningful(boolean artist) {
             String withoutNumbers = DIGITS.matcher(normalized).replaceAll("").trim();
@@ -394,27 +395,37 @@ public final class MusicIdentity {
      * duplicate or permission to hide an alternative recording. Inputs are
      * normalized phrases. Short ambiguous words stay literal. */
     static boolean searchVariant(String left,String right) {
-        if(left.equals(right))return true;
-        if(left.length()<4||right.length()<4)return false;
+        if(left.isEmpty()||right.isEmpty())return false;
+        if(left.equals(right)||left.replace(" ","").equals(right.replace(" ","")))return true;
+        // The identity matcher permits reordered artist names. Do not gate
+        // on the first letter of the entire phrase before testing that rule.
+        String[] lw=left.split(" "),rw=right.split(" ");
+        if(lw.length==rw.length&&sortedWords(lw).equals(sortedWords(rw)))return true;
         int ls=script(left),rs=script(right);
-        if(ls==0||rs==0)return false;
-        if(ls==rs) {
-            if(left.charAt(0)!=right.charAt(0)||Math.abs(left.length()-right.length())>3)return false;
-        } else if(ls*rs!=2)return false;
-        Field a=new Field(left),b=new Field(right);
-        if(a.normalized.isEmpty()||b.normalized.isEmpty()||!a.numbers.equals(b.numbers))return false;
-        if(ls!=rs)return phoneticAnchors(a)>=4&&phoneticAnchors(b)>=4&&similar(a,b,false).strong;
+        if(ls!=rs) {
+            if(ls*rs!=2)return false;
+            Field a=new Field(left,true,true),b=new Field(right,true,true);
+            return phoneticAnchors(a)>=4&&phoneticAnchors(b)>=4&&similar(a,b,false).strong;
+        }
+        // Lossless prefilter for the existing strong spelling rules: each
+        // changed word keeps its initial and has at most three length edits.
+        // Compact equality and exact reordering were handled above.
+        if(lw.length!=rw.length||lw.length>12)return false;
+        int lc=left.length()-lw.length+1,rc=right.length()-rw.length+1;
+        if(Math.max(lc,rc)<8) {
+            // Search-only discovery of a single Hebrew plene/defective word.
+            // Never feeds the duplicate-suppression decision.
+            if(ls!=1||lw.length!=1||Math.min(lc,rc)<4||left.charAt(0)!=right.charAt(0)||
+                    Math.abs(lc-rc)!=1||!weakSkeleton(left).equals(weakSkeleton(right)))return false;
+            return editDistance(left,right,false)==1&&editDistance(left,right,true)<=.45;
+        }
+        for(int i=0;i<lw.length;i++) {
+            if(lw[i].charAt(0)!=rw[i].charAt(0)||Math.abs(lw[i].length()-rw[i].length())>3)return false;
+        }
+        Field a=new Field(left,true,false),b=new Field(right,true,false);
         if(similar(a,b,false).strong||similar(a,b,true).strong)return true;
-        // An isolated Hebrew word lacks the context required for automatic
-        // duplicate suppression. A single internal mater-lectionis edit is
-        // nevertheless useful for discovery, with a four-letter minimum.
-        if(ls==1&&a.words.length==1&&b.words.length==1&&
-                Math.min(a.compact.length(),b.compact.length())>=4&&
-                Math.max(a.compact.length(),b.compact.length())<=48&&
-                weakSkeleton(a.compact).equals(weakSkeleton(b.compact))&&
-                editDistance(a.compact,b.compact,false)==1&&
-                editDistance(a.compact,b.compact,true)<=.45)return true;
-        return false;
+        return ls==1&&lw.length==1&&Math.min(lc,rc)>=4&&Math.max(lc,rc)<=48&&
+                weakSkeleton(left).equals(weakSkeleton(right))&&editDistance(left,right,false)==1&&editDistance(left,right,true)<=.45;
     }
 
     private static Similarity similar(Field a, Field b, boolean artist) {
