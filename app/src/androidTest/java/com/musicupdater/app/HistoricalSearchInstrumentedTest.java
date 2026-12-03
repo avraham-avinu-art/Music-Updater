@@ -35,6 +35,30 @@ public final class HistoricalSearchInstrumentedTest {
         }
     }
 
+    // Sample the application process during the operation, rather than
+    // interpreting endpoint samples as its actual peak. No renderer is included.
+    private static final class ProcessSamples implements AutoCloseable {
+        private final java.util.concurrent.atomic.AtomicBoolean running=new java.util.concurrent.atomic.AtomicBoolean(true);
+        private final java.util.concurrent.atomic.AtomicLong peakPss=new java.util.concurrent.atomic.AtomicLong(),peakSwap=new java.util.concurrent.atomic.AtomicLong();
+        private final java.util.concurrent.atomic.AtomicInteger count=new java.util.concurrent.atomic.AtomicInteger();
+        private final Thread worker;
+        ProcessSamples() {
+            worker=new Thread(()->{
+                while(running.get()) {
+                    android.os.Debug.MemoryInfo info=new android.os.Debug.MemoryInfo();android.os.Debug.getMemoryInfo(info);
+                    peakPss.accumulateAndGet(info.getTotalPss(),Math::max);
+                    String swap=info.getMemoryStat("summary.total-swap");
+                    if(swap!=null&&!swap.isEmpty())try {peakSwap.accumulateAndGet(Long.parseLong(swap),Math::max);}catch(NumberFormatException ignored){}
+                    count.incrementAndGet();
+                    try{Thread.sleep(100);}catch(InterruptedException done){break;}
+                }
+            },"catalog-benchmark-sampler");
+            worker.start();
+        }
+        public void close() throws InterruptedException {running.set(false);worker.interrupt();worker.join();}
+        String report(){return " sampledPssPeakKiB="+peakPss.get()+" sampledSwapPeakKiB="+peakSwap.get()+" samples="+count.get();}
+    }
+
     @Test public void measureOfflineNameSearchAndCheckLiteralReference() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         AppSettings settings=new AppSettings();
@@ -53,9 +77,13 @@ public final class HistoricalSearchInstrumentedTest {
             long started=android.os.SystemClock.elapsedRealtime(),pss=android.os.Debug.getPss(),cpu=android.os.Debug.threadCpuTimeNanos();
             android.os.Debug.MemoryInfo before=new android.os.Debug.MemoryInfo();android.os.Debug.getMemoryInfo(before);
             long[] first={-1};
-            SourceRepository.Result result=new SourceRepository(ctx,settings,()->false).search("ניגון",(added,statuses,label)->{
-                if(first[0]<0&&!added.isEmpty())first[0]=android.os.SystemClock.elapsedRealtime()-started;
-            });
+            SourceRepository.Result result;
+            ProcessSamples samples=new ProcessSamples();
+            try {
+                result=new SourceRepository(ctx,settings,()->false).search("ניגון",(added,statuses,label)->{
+                    if(first[0]<0&&!added.isEmpty())first[0]=android.os.SystemClock.elapsedRealtime()-started;
+                });
+            } finally {samples.close();}
             long elapsed=android.os.SystemClock.elapsedRealtime()-started;
             Set<String> actual=new HashSet<>();
             for(Song s:result.songs)actual.add(searchIdentity(s));
@@ -67,7 +95,7 @@ public final class HistoricalSearchInstrumentedTest {
             android.os.Debug.MemoryInfo after=new android.os.Debug.MemoryInfo();android.os.Debug.getMemoryInfo(after);
             android.util.Log.i("CatalogQA","NAME_BENCH cpuMs="+((android.os.Debug.threadCpuTimeNanos()-cpu)/1000000)+" swapBeforeKiB="+before.getMemoryStat("summary.total-swap")+" swapAfterKiB="+after.getMemoryStat("summary.total-swap")+" pass="+pass+" literal="+expected.size()+" results="+actual.size()+
                     " firstMs="+first[0]+" totalMs="+elapsed+" pssBeforeKiB="+pss+" pssAfterKiB="+android.os.Debug.getPss()+
-                    " dbBytes="+ctx.getDatabasePath("search-archive.db").length()+" networkAttempted="+result.networkAttempted);
+                    " dbBytes="+ctx.getDatabasePath("search-archive.db").length()+" networkAttempted="+result.networkAttempted+samples.report());
         }
     }
     private static String searchIdentity(Song s) {

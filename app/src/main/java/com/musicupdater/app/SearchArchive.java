@@ -474,7 +474,7 @@ final class SearchArchive extends SQLiteOpenHelper {
 
     boolean hasUncertainBotMonth(Store store,long from,long to,ZoneId zone) {
         if(to<from)return false;
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT DISTINCT start,end FROM items WHERE source='bot' AND start>0 AND end>start AND end>=? AND start<=? AND json_extract(item,'$.dateKind')='archive-month'",
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT DISTINCT start,end FROM items WHERE source='bot' AND start>0 AND end>start AND end>=? AND start<=? AND instr(item,'\"dateKind\":\"archive-month\"')>0",
                 new String[]{Long.toString(from),Long.toString(to)})) {
             while(c.moveToNext()) {
                 long start=c.getLong(0),end=c.getLong(1);
