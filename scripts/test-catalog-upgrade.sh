@@ -25,6 +25,8 @@ for method in \
   "$pkg.OfflineSearchUiInstrumentedTest#homeRefreshButtonShowsArchiveAndExplainsOfflineState" \
   "$pkg.HistoricalSearchInstrumentedTest#preparedAndLegacyArchiveRowsFindAlternateSpellingsOffline" \
   "$pkg.HistoricalSearchInstrumentedTest#measureOfflineNameSearchAndCheckLiteralReference" \
+  "$pkg.HistoricalSearchInstrumentedTest#botPromptOnlyForActualOverlappingPartialMonth" \
+  "$pkg.HistoricalSearchInstrumentedTest#searchSortAndClearOnlyAffectSearchMembership" \
   "$pkg.HistoricalSearchInstrumentedTest#offlineMonthReturnsFourSourcesTwiceWithoutChangingDownloadHistory" \
   "$pkg.OfflineHomeInstrumentedTest"; do
   adb shell am force-stop "$pkg"

@@ -108,11 +108,15 @@ public final class SongSearch {
             @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,Boolean> e) {return size()>2048;}
         };
         Query(String query) { tokens = searchText(validateQuery(query)).split(" +"); }
+        private final java.util.Map<String,MusicIdentity.SearchVariant> phrases=new java.util.LinkedHashMap<String,MusicIdentity.SearchVariant>(32,.75f,true) {
+            @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,MusicIdentity.SearchVariant> e){return size()>128;}
+        };
         private boolean variant(String left,String right) {
             if(left.length()+right.length()>256)return MusicIdentity.searchVariant(left,right);
             String key=left+"\n"+right;
             Boolean old=variants.get(key);if(old!=null)return old;
-            boolean matched=MusicIdentity.searchVariant(left,right);variants.put(key,matched);return matched;
+            boolean matched=phrases.computeIfAbsent(left,MusicIdentity.SearchVariant::new).matches(right);
+            variants.put(key,matched);return matched;
         }
         String[] exactTokens() { return tokens.clone(); }
         boolean matches(String title, String artist) {

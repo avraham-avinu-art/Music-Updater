@@ -50,7 +50,8 @@ public final class HistoricalSearchInstrumentedTest {
         }
         Set<String> prior=null;
         for(int pass=0;pass<2;pass++) {
-            long started=android.os.SystemClock.elapsedRealtime(),pss=android.os.Debug.getPss();
+            long started=android.os.SystemClock.elapsedRealtime(),pss=android.os.Debug.getPss(),cpu=android.os.Debug.threadCpuTimeNanos();
+            android.os.Debug.MemoryInfo before=new android.os.Debug.MemoryInfo();android.os.Debug.getMemoryInfo(before);
             long[] first={-1};
             SourceRepository.Result result=new SourceRepository(ctx,settings,()->false).search("ניגון",(added,statuses,label)->{
                 if(first[0]<0&&!added.isEmpty())first[0]=android.os.SystemClock.elapsedRealtime()-started;
@@ -63,7 +64,8 @@ public final class HistoricalSearchInstrumentedTest {
             assertTrue("At least one result must have been published",first[0]>=0);
             if(prior!=null)assertEquals(prior,actual);
             prior=actual;
-            android.util.Log.i("CatalogQA","NAME_BENCH pass="+pass+" literal="+expected.size()+" results="+actual.size()+
+            android.os.Debug.MemoryInfo after=new android.os.Debug.MemoryInfo();android.os.Debug.getMemoryInfo(after);
+            android.util.Log.i("CatalogQA","NAME_BENCH cpuMs="+((android.os.Debug.threadCpuTimeNanos()-cpu)/1000000)+" swapBeforeKiB="+before.getTotalSwappedOutPss()+" swapAfterKiB="+after.getTotalSwappedOutPss()+" pass="+pass+" literal="+expected.size()+" results="+actual.size()+
                     " firstMs="+first[0]+" totalMs="+elapsed+" pssBeforeKiB="+pss+" pssAfterKiB="+android.os.Debug.getPss()+
                     " dbBytes="+ctx.getDatabasePath("search-archive.db").length()+" networkAttempted="+result.networkAttempted);
         }
@@ -71,6 +73,40 @@ public final class HistoricalSearchInstrumentedTest {
     private static String searchIdentity(Song s) {
         return s.source+":"+("bot".equals(s.source)&&!s.driveId.isEmpty()?s.driveId:
                 "shmil".equals(s.source)?MusicShmil.fileIdentity(s):s.id);
+    }
+
+    @Test public void botPromptOnlyForActualOverlappingPartialMonth() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Store store=Store.get(ctx); SearchArchive archive=SearchArchive.get(ctx);
+        long start,end;
+        try(android.database.Cursor c=archive.getReadableDatabase().rawQuery("SELECT start,end FROM items WHERE source='bot' AND start>0 AND end>start ORDER BY start LIMIT 1",null)) {
+            assertTrue(c.moveToFirst()); start=c.getLong(0);end=c.getLong(1);
+        }
+        java.time.ZoneId zone=java.time.ZoneId.systemDefault();
+        assertFalse(archive.hasUncertainBotMonth(store,start-86400000L*60,start-86400000L*59,zone));
+        assertFalse(archive.hasUncertainBotMonth(store,start,end,zone));
+        assertTrue(archive.hasUncertainBotMonth(store,start+86400000L,start+86400000L*2-1,zone));
+    }
+    @Test public void searchSortAndClearOnlyAffectSearchMembership() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Store store=Store.get(ctx);AppSettings settings=AppSettings.load(ctx);
+        Song first=new Song();first.id="qa:sort-first";first.source="nigun";first.title="Alpha";first.artist="Zeta";first.size=200;first.durationMs=3000;first.date=100;
+        Song second=new Song();second.id="qa:sort-second";second.source="nigun";second.title="Beta";second.artist="Alpha";second.size=100;second.durationMs=1000;second.date=200;
+        Song unknown=new Song();unknown.id="qa:sort-unknown";unknown.source="nigun";unknown.title="Unknown";
+        store.beginSearch("qa sort");
+        try {
+            store.appendSearchResults("qa sort",java.util.Arrays.asList(first,unknown,second),null,"");
+            for(String sort:new String[]{"artist","smallest","shortest","newest"}) {
+                Store.SongPage page=store.searchPage(settings,40,sort);
+                assertEquals(sort,second.id,page.rows.getJSONObject(0).getString("id"));
+                assertEquals(unknown.id,page.rows.getJSONObject(2).getString("id"));
+            }
+            assertEquals(first.id,store.searchPage(settings,40,"largest").rows.getJSONObject(0).getString("id"));
+            store.clearSearch();
+            assertEquals("",store.searchQuery());assertEquals(0,store.searchResultCount());
+            assertNotNull(store.song(first.id));
+            assertTrue(SearchArchive.get(ctx).count("nigun")>=9552);
+        } finally {store.clearSearch();store.getWritableDatabase().delete("songs","id IN (?,?,?)",new String[]{first.id,second.id,unknown.id});}
     }
 
     @Test public void offlineMonthReturnsFourSourcesTwiceWithoutChangingDownloadHistory() throws Exception {

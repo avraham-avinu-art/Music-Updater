@@ -3,7 +3,16 @@ pluginManagement {
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories { google(); mavenCentral() }
+    repositories {
+        google()
+        // Public Maven Central mirror documented by Google Cloud. Restrict
+        // this alternate distribution endpoint to the two build-host libraries.
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+            content { includeModule("org.xerial","sqlite-jdbc"); includeModule("com.ibm.icu","icu4j") }
+        }
+        mavenCentral()
+    }
 }
 rootProject.name = 'MusicUpdater'
 include ':app'

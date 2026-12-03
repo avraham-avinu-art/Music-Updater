@@ -395,39 +395,50 @@ public final class MusicIdentity {
      * duplicate or permission to hide an alternative recording. Inputs are
      * normalized phrases. Short ambiguous words stay literal. */
     static boolean searchVariant(String left,String right) {
-        if(left.isEmpty()||right.isEmpty())return false;
-        if(left.equals(right)||left.replace(" ","").equals(right.replace(" ","")))return true;
-        // The identity matcher permits reordered artist names. Do not gate
-        // on the first letter of the entire phrase before testing that rule.
-        String[] lw=left.split(" "),rw=right.split(" ");
-        if(lw.length==rw.length&&sortedWords(lw).equals(sortedWords(rw)))return true;
-        int ls=script(left),rs=script(right);
-        if(ls!=rs) {
-            if(ls*rs!=2)return false;
-            Field a=new Field(left,true,true),b=new Field(right,true,true);
-            return phoneticAnchors(a)>=4&&phoneticAnchors(b)>=4&&similar(a,b,false).strong;
+        return new SearchVariant(left).matches(right);
+    }
+    // Each query phrase is normalized once. In particular, a Hebrew phrase
+    // with fewer than four phonetic anchors can never satisfy the duplicate
+    // transliteration rule; do not generate phonetic variants for every miss.
+    static final class SearchVariant {
+        final String left,compact,sorted;
+        final String[] lw;
+        final int ls;
+        Field leftPlain,leftPhonetic;
+        SearchVariant(String left) {
+            this.left=left;compact=left.replace(" ","");lw=left.split(" ");
+            ls=script(left);sorted=lw.length>1?sortedWords(lw):left;
         }
-        // Lossless prefilter for the existing strong spelling rules: each
-        // changed word keeps its initial and has at most three length edits.
-        // Compact equality and exact reordering were handled above.
-        if(lw.length!=rw.length||lw.length>12)return false;
-        int lc=left.length()-lw.length+1,rc=right.length()-rw.length+1;
-        if(Math.max(lc,rc)<8) {
-            // Search-only discovery of a single Hebrew plene/defective word.
-            // Never feeds the duplicate-suppression decision.
-            if(ls!=1||lw.length!=1||Math.min(lc,rc)<4||left.charAt(0)!=right.charAt(0)||
-                    Math.abs(lc-rc)!=1||!weakSkeleton(left).equals(weakSkeleton(right)))return false;
-            return editDistance(left,right,false)==1&&editDistance(left,right,true)<=.45;
+        boolean matches(String right) {
+            if(left.isEmpty()||right.isEmpty())return false;
+            if(left.equals(right)||compact.equals(right.replace(" ","")))return true;
+            String[] rw=right.split(" ");
+            if(lw.length>1&&lw.length==rw.length&&sorted.equals(sortedWords(rw)))return true;
+            int rs=script(right);
+            if(ls!=rs) {
+                if(ls*rs!=2)return false;
+                if(leftPhonetic==null)leftPhonetic=new Field(left,true,true);
+                if(phoneticAnchors(leftPhonetic)<4)return false;
+                Field b=new Field(right,true,true);
+                return phoneticAnchors(b)>=4&&similar(leftPhonetic,b,false).strong;
+            }
+            if(lw.length!=rw.length||lw.length>12)return false;
+            int lc=compact.length(),rc=right.length()-rw.length+1;
+            if(Math.max(lc,rc)<8) {
+                if(ls!=1||lw.length!=1||Math.min(lc,rc)<4||left.charAt(0)!=right.charAt(0)||
+                        Math.abs(lc-rc)!=1||!weakSkeleton(left).equals(weakSkeleton(right)))return false;
+                return editDistance(left,right,false)==1&&editDistance(left,right,true)<=.45;
+            }
+            for(int i=0;i<lw.length;i++) {
+                if(Math.abs(lw[i].length()-rw[i].length())>3)return false;
+                if(lw[i].charAt(0)!=rw[i].charAt(0)&&(ls!=1||!weakSkeleton(lw[i]).equals(weakSkeleton(rw[i]))))return false;
+            }
+            if(leftPlain==null)leftPlain=new Field(left,true,false);
+            Field b=new Field(right,true,false);
+            if(similar(leftPlain,b,false).strong||similar(leftPlain,b,true).strong)return true;
+            return ls==1&&lw.length==1&&Math.min(lc,rc)>=4&&Math.max(lc,rc)<=48&&
+                    weakSkeleton(left).equals(weakSkeleton(right))&&editDistance(left,right,false)==1&&editDistance(left,right,true)<=.45;
         }
-        for(int i=0;i<lw.length;i++) {
-            if(Math.abs(lw[i].length()-rw[i].length())>3)return false;
-            if(lw[i].charAt(0)!=rw[i].charAt(0)&&
-                    (ls!=1||!weakSkeleton(lw[i]).equals(weakSkeleton(rw[i]))))return false;
-        }
-        Field a=new Field(left,true,false),b=new Field(right,true,false);
-        if(similar(a,b,false).strong||similar(a,b,true).strong)return true;
-        return ls==1&&lw.length==1&&Math.min(lc,rc)>=4&&Math.max(lc,rc)<=48&&
-                weakSkeleton(left).equals(weakSkeleton(right))&&editDistance(left,right,false)==1&&editDistance(left,right,true)<=.45;
     }
 
     private static Similarity similar(Field a, Field b, boolean artist) {

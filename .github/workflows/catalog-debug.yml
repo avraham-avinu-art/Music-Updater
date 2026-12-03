@@ -100,6 +100,23 @@ jobs:
           path: catalog-seed/file-details-20261203.json.gz
           if-no-files-found: error
       - run: ./gradlew --no-daemon assembleDebug
+      - name: Measure packaged catalog compression without changing the app format
+        run: |
+          python3 - <<'PY'
+          import gzip, lzma, zlib, zipfile, pathlib, time, shutil, subprocess
+          db=pathlib.Path('app/build/generated/catalog/assets/catalog-ready-20261203.db').read_bytes()
+          print('CATALOG_COMPRESSION rawBytes=',len(db))
+          for name,encoder,decoder in [('gzip',lambda b:gzip.compress(b,compresslevel=9),gzip.decompress),('xz',lambda b:lzma.compress(b,preset=6),lzma.decompress),('deflate',lambda b:zlib.compress(b,9),zlib.decompress)]:
+              packed=encoder(db); start=time.perf_counter(); assert decoder(packed)==db
+              print('CATALOG_COMPRESSION',name,'bytes=',len(packed),'hostDecodeMs=',round(1000*(time.perf_counter()-start)))
+          if shutil.which('zstd'):
+              packed=subprocess.check_output(['zstd','-q','-10','-c'],input=db)
+              start=time.perf_counter(); assert subprocess.check_output(['zstd','-q','-d','-c'],input=packed)==db
+              print('CATALOG_COMPRESSION zstd bytes=',len(packed),'hostDecodeMs=',round(1000*(time.perf_counter()-start)))
+          with zipfile.ZipFile('app/build/outputs/apk/debug/app-debug.apk') as apk:
+              entry=apk.getinfo('assets/catalog-ready-20261203.db')
+              print('CATALOG_COMPRESSION apkAssetBytes=',entry.compress_size,'apkBytes=',pathlib.Path('app/build/outputs/apk/debug/app-debug.apk').stat().st_size)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

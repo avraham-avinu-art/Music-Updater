@@ -105,7 +105,7 @@ function application(queryReply, options = {}) {
       this.listeners.get(name).push(callback);
     }
     dispatch(name, details = {}) {
-      const event = {...details, type: name, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }};
+      const event = {...details, type: name, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}};
       for (const handler of this.listeners.get(name) || []) handler(event);
       for (const handler of handlers.get(name) || []) handler(event);
       return event;
@@ -129,6 +129,7 @@ function application(queryReply, options = {}) {
     removeChild(child) { this.childNodes = this.childNodes.filter(value => value !== child); unregister(child); }
     insertAdjacentElement(_, child) { return register(child); }
     focus() { document.activeElement = this; this.dispatch("focusin"); }
+    blur() { if(document.activeElement===this)document.activeElement=document.body; }
     getBoundingClientRect() {
       if (this.bounds) return this.bounds;
       if (this.classes.has("bottom-nav")) return {left: 0, right: window.innerWidth, top: window.innerHeight - 80, bottom: window.innerHeight, width: window.innerWidth, height: 80};
@@ -1896,4 +1897,22 @@ test("late file sizes fill existing search rows without blocking search selectio
   assert.doesNotMatch(app.element("music-search-list").innerHTML,/נפח טרם ידוע/);
   assert.equal(app.element("search-download-selected").disabled,false);
   assert.equal(app.element("hero-message").textContent,"עדכון קודם");
+});
+
+
+test("clearing a search field does not focus it or launch a search", () => {
+  const app=application(); app.navigate("search");
+  app.edit("music-search-query","Example"); app.click("music-search-query-clear");
+  assert.equal(app.element("music-search-query").value,"");
+  assert.notEqual(app.focusedId(),"music-search-query");
+  assert.equal(batchCommands(app,"searchSongs").length,0);
+});
+test("result source details omit disabled providers and reset clears current view", () => {
+  const app=application(); showSearch(app,[selectable("visible")]);
+  app.publish({searchSources:[{id:"nigun",label:"Enabled",status:"ok",count:1},{id:"drive",label:"Disabled provider",status:"disabled",count:0}]});
+  assert.match(app.element("music-search-sources").innerHTML,/Enabled/);
+  assert.doesNotMatch(app.element("music-search-sources").innerHTML,/Disabled provider/);
+  app.click("music-search-clear-results");
+  assert.equal(app.commands.at(-1).action,"clearSearch");
+  assert.doesNotMatch(app.element("music-search-list").innerHTML,/data-search-select="visible"/);
 });
