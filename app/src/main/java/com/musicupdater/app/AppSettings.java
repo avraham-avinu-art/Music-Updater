@@ -30,6 +30,7 @@ public final class AppSettings {
     public int generalDailyLimitMb = 500, generalMonthlyLimitMb = 5120, generalQuotaResetDay = 1;
     public int maxFileMb = 0, deferFileMb = 0, updateDays = 127, scanIntervalMinutes = 60;
     public boolean preferSmaller = false;
+    public boolean lookupSearchSizes = false;
     // Stored automatic-update policies are continuous. A bounded policy is
     // still used by the independent manual date search and legacy fixtures.
     public boolean continuousUpdates = false;
@@ -286,6 +287,7 @@ public final class AppSettings {
         maxFileMb = j.optInt("maxFileMb", maxFileMb); deferFileMb = j.optInt("deferFileMb", deferFileMb);
         updateDays = j.optInt("updateDays", updateDays);
         scanIntervalMinutes = j.optInt("scanIntervalMinutes", scanIntervalMinutes);
+        lookupSearchSizes = j.optBoolean("lookupSearchSizes", false);
         preferSmaller = j.optBoolean("preferSmaller", preferSmaller);
         duplicatePriority = j.optString("duplicatePriority", duplicatePriority);
         continuousUpdates = j.optBoolean("continuousUpdates", continuousUpdates);
@@ -381,7 +383,7 @@ public final class AppSettings {
                     .put("generalMonthlyLimitMb", generalMonthlyLimitMb).put("generalQuotaResetDay", generalQuotaResetDay)
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
                     .put("scanIntervalMinutes", scanIntervalMinutes)
-                    .put("preferSmaller", preferSmaller).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
+                    .put("lookupSearchSizes", lookupSearchSizes).put("preferSmaller", preferSmaller).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
                     .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey)

@@ -62,6 +62,7 @@ public final class SourceRepository {
     private final AppSettings settings;
     private final BooleanSupplier cancelled;
     private final SharedPreferences history;
+    private final Context appContext;
     private final TextFetcher textFetcher;
     private final String searchKey;
     private final BotArchive.MonthBounds botMonthBounds;
@@ -118,6 +119,7 @@ public final class SourceRepository {
     public SourceRepository(Context context, AppSettings settings, BooleanSupplier cancelled) {
         this.settings = settings;
         this.cancelled = cancelled;
+        appContext = context.getApplicationContext();
         history = context.getApplicationContext().getSharedPreferences("source_status", Context.MODE_PRIVATE);
         observationStore = Store.get(context);
         textFetcher = new CatalogCache(new java.io.File(context.getCacheDir(), "catalog-responses"))::get;
@@ -134,12 +136,14 @@ public final class SourceRepository {
         this.cancelled = cancelled;
         this.textFetcher = textFetcher;
         this.botMonthBounds = botMonthBounds;
+        appContext = null;
         history = null; observationStore = null;
         searchKey = "";
     }
 
     private SourceRepository(SourceRepository original, AppSettings settings, String searchKey) {
         this.settings = settings; this.searchKey = searchKey;
+        appContext = original.appContext;
         cancelled = original.cancelled; history = original.history; textFetcher = original.textFetcher;
         botMonthBounds = original.botMonthBounds; observationStore = original.observationStore;
     }
@@ -221,7 +225,26 @@ public final class SourceRepository {
                 settings.fetchSince = last > 0 ? Math.max(settings.earliestDate(), last - 86400000L) : 0;
             }
             try {
-                loader.load(batch);
+                SearchArchive archive = appContext == null || "drive".equals(id) ? null : SearchArchive.get(appContext);
+                long from = settings.scanEarliestDate(), to = settings.latestDate();
+                boolean historical = SongSearch.isDateRequest(searchKey) && to < CoreRules.startOfDay(
+                        LocalDate.now().withDayOfMonth(1).toString(), ZoneId.systemDefault());
+                boolean cached = archive != null && historical && !"bot".equals(id) && archive.covers(id, from, to);
+                if (cached) {
+                    archive.read(id, from, to, cancelled, batch::add);
+                    batch.recordSuccess = false;
+                } else {
+                    if (archive != null && progress != null && !"bot".equals(id)) {
+                        archive.read(id, nameSearch() ? 0 : from, nameSearch() ? Long.MAX_VALUE : to, cancelled, song -> {
+                            if (batch.matches(song)) progress.update(Collections.singletonList(song), null, label);
+                        });
+                    }
+                    loader.load(batch);
+                    if (archive != null && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS) {
+                        archive.save(id, batch.songs.values(), from, to, !nameSearch() && !"bot".equals(id)
+                                && !settings.newOnly() && !settings.continuousUpdates, cancelled);
+                    }
+                }
                 NetClient.checkCancelled(cancelled);
                 if (batch.recordSuccess) lastSuccess = recordSuccess(id);
                 status = batch.statusOverride.isEmpty() ? batch.partial ? "partial" : "ok" : batch.statusOverride;
@@ -272,49 +295,17 @@ public final class SourceRepository {
     }
 
     private void loadNigun(Batch batch) throws Exception {
-        String next = NIGUN;
-        Set<String> pages = new HashSet<>();
-        long earliestSeen = Long.MAX_VALUE;
-        while (!next.isEmpty() && pages.size() < MAX_HISTORY_PAGES && pages.add(next)) {
-            NetClient.checkCancelled(cancelled);
-            Document page = Jsoup.parse(fetch(next, HTML_LIMIT), next);
-            List<Song> songs = parseNigun(page);
-            if (songs.isEmpty() && page.select("article.song, button.pp").isEmpty()) {
-                throw new UserMessage.Io(AppText.source_repository_ioexception);
-            }
-            for (Song song : songs) {
-                batch.add(song);
-                if (song.date > 0) earliestSeen = Math.min(earliestSeen, song.date);
-            }
-            // Follow only pagination actually advertised by the source; do not guess private APIs.
-            next = nextPage(page, "a[rel=next], a.next[href], .pagination a[aria-label*=Next]", "nigun.pages.dev");
-            if (!nameSearch() && earliestSeen <= settings.scanEarliestDate()) break;
-            if (!nameSearch() && next.isEmpty() && page.selectFirst("#loader") != null
-                    && page.select("article.song").size() >= 30) {
-                loadNigunRange(batch);
-                return;
-            }
-        }
-        if (nameSearch()) {
-            batch.warn(AppText.source_repository_ioexception_2);
-        } else if (earliestSeen > settings.scanEarliestDate() && settings.scanEarliestDate() < System.currentTimeMillis() - 86_400_000L) {
-            batch.warn(AppText.source_repository_ioexception_3);
-        }
-        if (!next.isEmpty() && pages.size() >= MAX_HISTORY_PAGES) batch.warn(AppText.source_repository_ioexception_4);
-    }
-
-    /** The site's infinite-scroll feed returns HTML cards, an offset count and a final-page flag. */
-    private void loadNigunRange(Batch batch) throws Exception {
         ZoneId zone = ZoneId.of("Asia/Jerusalem");
-        String range = "&from=" + Instant.ofEpochMilli(settings.scanEarliestDate()).atZone(zone).toLocalDate()
+        String filter = nameSearch() ? "&q=" + encode(searchKey)
+                : "&from=" + Instant.ofEpochMilli(settings.scanEarliestDate()).atZone(zone).toLocalDate()
                 + "&to=" + Instant.ofEpochMilli(settings.latestDate()).atZone(zone).toLocalDate();
         int offset = 0;
         for (int page = 0; page < MAX_HISTORY_PAGES; page++) {
-            JSONObject result = new JSONObject(fetch(NIGUN + "api/songs?sort=new&f=all&offset=" + offset + "&limit=30" + range, HTML_LIMIT));
+            JSONObject result = new JSONObject(fetch(NIGUN + "api/songs?sort=new&f=mp3&offset=" + offset + "&limit=40" + filter, HTML_LIMIT));
             int count = result.getInt("count");
             String cards = result.getString("html");
             Document document = Jsoup.parseBodyFragment(cards, NIGUN);
-            if (count < 0 || count > 30 || count != document.select("article.song").size())
+            if (count < 0 || count > 40 || count != document.select("article.song").size())
                 throw new UserMessage.Io(AppText.source_repository_ioexception);
             for (Song item : parseNigun(document)) batch.add(item);
             if (result.getBoolean("done")) return;
@@ -458,8 +449,35 @@ public final class SourceRepository {
         return new ArrayList<>(output.values());
     }
 
+    private void readBundledBotMatches(Batch batch) throws Exception {
+        String name = "bot-search-20261203.db";
+        java.io.File file = new java.io.File(appContext.getCacheDir(), name);
+        if (!file.isFile()) {
+            java.io.File temporary = java.io.File.createTempFile("bot-seed-", ".db", appContext.getCacheDir());
+            try (java.io.InputStream input = appContext.getAssets().open(name)) {
+                java.nio.file.Files.copy(input, temporary.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                java.nio.file.Files.move(temporary.toPath(), file.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } finally {
+                temporary.delete();
+            }
+        }
+        try (android.database.sqlite.SQLiteDatabase db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                     file.getPath(), null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+             android.database.Cursor rows = db.rawQuery("SELECT item FROM bot ORDER BY rowid DESC", null)) {
+            while (rows.moveToNext()) {
+                if ((rows.getPosition() & 63) == 0) NetClient.checkCancelled(cancelled);
+                Song song = botSong(new JSONObject(rows.getString(0)));
+                if (song != null && batch.matches(song)) batch.add(song);
+                if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
+            }
+        }
+    }
+
     private void loadBot(Batch batch) throws Exception {
         if (nameSearch()) {
+            if (appContext != null) {
+                readBundledBotMatches(batch);
+            }
             // Filter every available record before the result cap. Old or undated matches must not
             // disappear behind thousands of unrelated recent records.
             JSONArray catalog = new JSONArray(fetch(BOT + "all_songs.json", JSON_LIMIT));

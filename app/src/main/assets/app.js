@@ -16,7 +16,7 @@
     quotaResetDay: 1,
     quotaMode: "daily",
     generalQuotaMode: "monthly", generalMonthlyLimitMb: 5120, generalQuotaResetDay: 1,
-    maxFileMb: 0, deferFileMb: 0, updateDays: 127, preferSmaller: false, duplicatePriority: "hebrew",
+    maxFileMb: 0, deferFileMb: 0, updateDays: 127, preferSmaller: false, lookupSearchSizes: false, duplicatePriority: "hebrew",
     lookbackDays: 30,
     scanIntervalMinutes: 60,
     dateMode: "new",

@@ -1131,4 +1131,8 @@
     <string name="bot_adar_second_invalid">אדר ב אינו קיים בשנה הזאת</string>
     <string name="bot_adar_explicit_required">נדרש חודש אדר מפורש בשנה מעוברת</string>
     <string name="storage_search_folder">שירים מחיפוש</string>
+    <string name="lookup_search_sizes">בירור נפח בתוצאות החיפוש</string>
+    <string name="lookup_search_sizes_hint">בדיקת גודל הקבצים ברקע לאחר הצגת התוצאות, כאשר הגודל חסר.</string>
+    <string name="drive_quota_later">מכסת ההורדות של המקור מוצתה. אפשר לנסות שוב מאוחר יותר.</string>
+    <string name="link_not_found">קישור ההורדה לא נמצא (404).</string>
 </resources>

@@ -132,7 +132,8 @@ public final class SyncSession {
             if ("search".equals(mode)) {
                 if (!store.searchRunning(songId)) store.beginSearch(songId);
                 store.state("lastSearchAttempt", Long.toString(System.currentTimeMillis()));
-                searchSizes = SearchSizeResolver.begin(ctx, store, settings, songId);
+                SearchSizeResolver.cancelCurrent();
+                if (settings.lookupSearchSizes) searchSizes = SearchSizeResolver.begin(ctx, store, settings, songId);
             } else store.state("lastAttempt", Long.toString(System.currentTimeMillis()));
             state("starting", initialMessage(mode), 0, true);
             check();
@@ -220,7 +221,9 @@ public final class SyncSession {
                             store.appendSearchResults(songId, sourceRows, statuses, message);
                             // Commit each discovered row first. Metadata runs on a separate,
                             // bounded executor and must never wait in the catalog path.
-                            for (Song song : sourceRows) searchSizes.offer(song.id);
+                            if (searchSizes != null) {
+                                for (Song song : sourceRows) searchSizes.offer(song.id);
+                            }
                             if (statuses != null) state("searching", message, 0, true);
                         });
                 int enabled = 0, usable = 0;
@@ -286,7 +289,6 @@ public final class SyncSession {
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
                 if ("refresh".equals(mode)) {
                     boolean prepared = sourceErrors == 0;
-                    resolveSizes(store.candidates(settings, ""), "catalog");
                     if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                     check();
                     if (prepared && store.remainingGeneralBytes(settings) > 0) {
@@ -303,7 +305,7 @@ public final class SyncSession {
             }
             if (selectedIds.isEmpty() && journalSong == null) {
                 if (reusePrepared) precheckDuplicates(storage, detector, store.candidates(settings, ""));
-                else resolveSizes(store.candidates(settings, ""), "catalog");
+                if (settings.preferSmaller || settings.deferFileMb > 0) resolveSizes(store.candidates(settings, ""), "catalog");
             }
             if (("auto".equals(mode) || "sync".equals(mode)) && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0)) {
                 check(); store.recordFilteredSkips(settings, origin); check();
@@ -338,7 +340,7 @@ public final class SyncSession {
                         store.state("sources", recent.statuses.toString());
                     });
                     SourceRepository.commitCheckpoints(ctx, recent);
-                    resolveSizes(arrivals, "catalog");
+                    if (settings.preferSmaller || settings.deferFileMb > 0) resolveSizes(arrivals, "catalog");
                     synchronized (store) {
                         check();
                         if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
@@ -403,6 +405,14 @@ public final class SyncSession {
                             throw new DownloadEngine.ConditionsException(AppText.sync_session_unfinished);
                         }
                         if (DownloadFailurePolicy.isTechnical(e)) {
+                            boolean unavailable = e instanceof NetClient.HttpFailure && ((NetClient.HttpFailure)e).status == 404;
+                            boolean deferred = "drive_quota".equals(DownloadFailurePolicy.kind(e));
+                            if (deferred || unavailable) {
+                                String reason = deferred ? AppText.drive_quota_later : AppText.link_not_found;
+                                store.recordTechnicalFailure(song, reason, deferred ? "drive_quota" : "http_404", origin);
+                                unfinished(song, previousStatus, deferred ? "new" : "error", reason);
+                                errors++; done++; break;
+                            }
                             int attempts = store.recordTechnicalFailure(song, friendly(e), DownloadFailurePolicy.kind(e), origin);
                             if (attempts < 3) {
                                 state("retrying", AppText.format(AppText.sync_retry_progress, song.title, attempts + 1), 0, true);
