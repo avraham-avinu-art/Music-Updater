@@ -28,6 +28,14 @@ public final class Song {
         return clean;
     }
 
+    /** Preserve a source-supplied filename when a News post has no title. */
+    void recoverNewsTitle() {
+        if(!"news".equals(source) || !title.trim().isEmpty() || fileName.trim().isEmpty())return;
+        title=fileName.replaceFirst("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$","").trim();
+        int separator=title.indexOf(" - ");
+        if(artist.isEmpty()&&separator>0)artist=title.substring(0,separator).trim();
+    }
+
     public JSONObject toJson() {
         JSONObject value = new JSONObject();
         try {
@@ -68,6 +76,7 @@ public final class Song {
         song.parentFolderId = text(value, "parentFolderId"); song.parentFolderName = text(value, "parentFolderName");
         song.parentFolderDepth = Math.max(0, Math.min(100, value.optInt("parentFolderDepth")));
         song.albumArtist = text(value, "albumArtist");
+        song.recoverNewsTitle();
         return song;
     }
 

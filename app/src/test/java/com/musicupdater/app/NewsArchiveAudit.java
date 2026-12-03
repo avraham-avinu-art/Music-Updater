@@ -34,7 +34,7 @@ final class NewsArchiveAudit {
     private final Map<YearMonth,List<String>> rawTitles=new TreeMap<>();
     private final Set<String> rawPostKeys=new HashSet<>(), rawAudioIds=new HashSet<>();
     private final Map<YearMonth,Integer> excludedByMonth=new TreeMap<>();
-    private int rawRows, parsedRows, noAudio, invalidDates, duplicatePosts;
+    private int rawRows, parsedRows, noAudio, invalidDates, duplicatePosts, untitledPosts, recoveredAudioTitles;
     private final JSONArray issues=new JSONArray();
 
     static JSONObject verify(Connection index,ZipFile archive,Connection prepared,long checked) throws Exception {
@@ -122,7 +122,7 @@ final class NewsArchiveAudit {
                 if(!YearMonth.from(stamp.toLocalDate()).equals(month))
                     issue("Compact post stored in wrong publication month "+month);
                 String name=key(title.text());
-                if(name.isEmpty())issue("Empty post title in "+month);
+                if(name.isEmpty())untitledPosts++;
                 if(!rawPostKeys.add(name+"\u0000"+stamp.toInstant()))duplicatePosts++;
                 rawTitles.computeIfAbsent(month,m->new ArrayList<>()).add(name);
                 List<Song> parsed=SourceRepository.parseNews(payload,BASE);
@@ -132,6 +132,8 @@ final class NewsArchiveAudit {
                 }
                 for(Song song:parsed){
                     if(song.date<=0)issue("Eligible audio has no date "+month);
+                    if(song.title.trim().isEmpty())issue("Eligible audio has no searchable title "+month);
+                    else if(name.isEmpty())recoveredAudioTitles++;
                     parsedRows++;rawAudioIds.add(song.id);
                 }
             }
@@ -170,8 +172,10 @@ final class NewsArchiveAudit {
                 long date=rows.getLong(3);
                 if(date<=0)continue;
                 dated++;
+                Song song=Song.fromJson(new JSONObject(rows.getString(2)));
+                if(song.title.trim().isEmpty())issue("Packaged audio without a searchable title: "+song.id);
                 if(date<=checked&&YearMonth.from(Instant.ofEpochMilli(date).atZone(BLOG_ZONE)).equals(LAST))
-                    december.add(key(Song.fromJson(new JSONObject(rows.getString(2))).title));
+                    december.add(key(song.title));
             }
         }
         Set<String> missing=new HashSet<>(rawAudioIds);missing.removeAll(finalIds);
@@ -204,6 +208,7 @@ final class NewsArchiveAudit {
                 .put("advertisedMonths",advertised.size()).put("advertisedPosts",advertisedTotal)
                 .put("closedMonthsMatched",closed).put("rawPosts",rawRows).put("distinctRawPostKeys",rawPostKeys.size())
                 .put("postsWithoutSupportedAudio",noAudio).put("parsedAudioRows",parsedRows)
+                .put("untitledSourcePosts",untitledPosts).put("recoveredAudioTitles",recoveredAudioTitles)
                 .put("distinctRawAudioIds",rawAudioIds.size()).put("eligibleIdsMissing",missing.size())
                 .put("packagedAudioIds",finalIds.size()).put("datedPackagedIds",dated)
                 .put("expandedSidebarTitlesMatched",expandedMatches).put("months",monthReport)

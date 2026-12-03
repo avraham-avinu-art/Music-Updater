@@ -177,6 +177,22 @@ final class SearchArchive extends SQLiteOpenHelper {
                     // Earlier name-only entries may have no date. Enrich them from
                     // verified dated seed records without deleting live-only rows.
                     db.execSQL("INSERT OR REPLACE INTO items SELECT p.* FROM packaged.items p JOIN items i ON i.source=p.source AND i.id=p.id WHERE i.start=0 AND p.start>0");
+                    // Repair only previously untitled News items; keep their dates,
+                    // live URL metadata and any existing file-size observations.
+                    ArrayList<Song> repairs=new ArrayList<>();
+                    try(Cursor rows=db.rawQuery("SELECT item FROM items WHERE source=? AND item LIKE ?",new String[]{"news","%\"title\":\"\"%"})) {
+                        while(rows.moveToNext()) {
+                            NetClient.checkCancelled(cancelled);
+                            Song repaired=Song.fromJson(new JSONObject(rows.getString(0)));
+                            if(!repaired.title.isEmpty())repairs.add(repaired);
+                        }
+                    }
+                    for(Song repaired:repairs) {
+                        ContentValues values=new ContentValues();
+                        values.put("item",repaired.toJson().toString());
+                        values.put("words",words(repaired));
+                        db.update("items",values,"source=? AND id=?",new String[]{repaired.source,repaired.id});
+                    }
                     db.execSQL("INSERT OR REPLACE INTO coverage SELECT p.* FROM packaged.coverage p LEFT JOIN coverage c ON c.source=p.source AND c.start=p.start AND c.end=p.end WHERE c.checked_at IS NULL OR c.checked_at<p.checked_at");
                     db.execSQL("INSERT OR REPLACE INTO full_catalog SELECT p.* FROM packaged.full_catalog p LEFT JOIN full_catalog c ON c.source=p.source WHERE c.checked_at IS NULL OR c.checked_at<p.checked_at");
                     db.execSQL("INSERT OR REPLACE INTO seed_imports SELECT * FROM packaged.seed_imports");

@@ -28,6 +28,9 @@ public final class HistoricalSearchInstrumentedTest {
         assertTrue("News snapshot name coverage",archive.coversName("news","snapshot-qa",false));
         java.time.ZoneId israel=java.time.ZoneId.of("Asia/Jerusalem");
         assertTrue("Reconciled News historical coverage",archive.covers("news",CoreRules.startOfDay("2015-02-01",israel),CoreRules.endOfDay("2026-12-02",israel)));
+        java.util.List<Song> recovered=new java.util.ArrayList<>();
+        archive.read("news",0,Long.MAX_VALUE,"יהודה ברוך ידיד נפש",()->false,recovered::add,()->false);
+        assertTrue("Recovered untitled source record is searchable",recovered.stream().anyMatch(s->"h:70a8d6823928003ee22ea3e7".equals(s.id)&&!s.title.isEmpty()));
         assertTrue("Packaged Nigun catalog",archive.count("nigun")>=9552);
         assertTrue("Packaged Shmil catalog",archive.count("shmil")>=900);
         long started=android.os.SystemClock.elapsedRealtime();

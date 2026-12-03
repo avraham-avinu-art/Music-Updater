@@ -52,6 +52,24 @@ public class SourceRepositoryTest {
         assertEquals(Instant.parse("2026-11-27T06:30:00Z").toEpochMilli(), songs.get(0).date);
     }
 
+    @Test public void untitledNewsPostRecoversSourceFilenameAndKeepsIdentity() throws Exception {
+        String content="<div class='post-outer'><h3 class='post-title'></h3>"
+                + "<abbr itemprop='datePublished' title='2016-09-11T12:00:00-07:00'></abbr>"
+                + "<a href='https://archive.org/download/example/Artist%20-%20Track.mp3'>File</a></div>";
+        Song recovered=SourceRepository.parseNews(content,"https://newsmusic.blogspot.com/").get(0);
+        assertEquals("Artist - Track",recovered.title);
+        assertEquals("Artist",recovered.artist);
+        assertEquals(Instant.parse("2016-09-11T19:00:00Z").toEpochMilli(),recovered.date);
+        Song original=SourceRepository.parseNews(content.replace("class='post-title'></h3>","class='post-title'>Original title</h3>"),"https://newsmusic.blogspot.com/").get(0);
+        assertEquals("Original title",original.title);
+        assertEquals(original.id,recovered.id);
+        JSONObject legacy=recovered.toJson().put("title","").put("artist","");
+        Song repaired=Song.fromJson(legacy);
+        assertEquals(recovered.id,repaired.id);
+        assertEquals(recovered.title,repaired.title);
+        assertEquals(recovered.date,repaired.date);
+    }
+
     @Test public void newsDriveLinkPreservesResourceKeyAndRejectsLookalikeHost() {
         String html = "<div class='post-outer'><h3 class='post-title'>Artist - Track</h3>"
                 + "<a href='https://drive.google.com/file/d/exampleFile001/view?resourcekey=resourceKey001'>File</a>"

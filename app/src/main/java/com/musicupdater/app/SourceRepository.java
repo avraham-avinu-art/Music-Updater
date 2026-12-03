@@ -563,6 +563,7 @@ public final class SourceRepository {
                 song.mime = guessMime(entry.getKey(), "audio/mpeg");
                 song.date = date; song.dateKind = date > 0 ? "publication" : "unknown"; song.cover = cover;
                 readTrackDetails(song, post, entry.getValue(), entry.getValue());
+                song.recoverNewsTitle();
                 fillArtist(song);
                 output.putIfAbsent(song.id, song);
             }
