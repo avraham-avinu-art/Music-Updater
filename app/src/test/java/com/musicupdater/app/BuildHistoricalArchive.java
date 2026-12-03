@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Build-host-only tool. Uses the production parsers, never runs in the APK. */
 public final class BuildHistoricalArchive {
-    private static final String VERSION = "20261203-ready-v4";
+    private static final String VERSION = "20261203-ready-v5";
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;
@@ -58,6 +58,18 @@ public final class BuildHistoricalArchive {
                 tool.readBot(zip,bot);
                 Path live=seed.resolve("verified-live.json");
                 tool.readVerifiedLive(Files.isRegularFile(live)?live:seed.resolve("verified-live.json.gz"));
+                JSONObject newsAudit=NewsArchiveAudit.verify(index,zip,db,CHECKED);
+                Path auditFile=output.toAbsolutePath().getParent().getParent().resolve("news-archive-audit.json");
+                Files.write(auditFile,newsAudit.toString(2).getBytes(StandardCharsets.UTF_8));
+                JSONObject summary=new JSONObject(newsAudit.toString());
+                summary.remove("months");
+                System.out.println("NEWS_SNAPSHOT_AUDIT "+summary);
+                if(!"snapshot-verified".equals(newsAudit.getString("status")))
+                    throw new IllegalStateException("News snapshot inventory did not reconcile: "+newsAudit.getJSONArray("issues"));
+                // This certifies the retained snapshot, not present-day access.
+                tool.full("news");
+                tool.cover("news",CoreRules.startOfDay("2015-02-01",ZONE),
+                        CoreRules.endOfDay("2026-12-02",ZONE));
                 tool.finish();
                 db.commit();
                 db.setAutoCommit(true);
@@ -130,7 +142,7 @@ public final class BuildHistoricalArchive {
         try(Statement s=index.createStatement();ResultSet r=s.executeQuery("SELECT source,month FROM complete")) {
             while(r.next()) {
                 YearMonth m=YearMonth.parse(r.getString(2));
-                if(m.isAfter(YearMonth.of(2026,11)))continue;
+                if("news".equals(r.getString(1)) || m.isAfter(YearMonth.of(2026,11)))continue;
                 coverDays(r.getString(1),m.atDay(1).toString(),m.atEndOfMonth().toString());
             }
         }
@@ -219,7 +231,7 @@ public final class BuildHistoricalArchive {
             while(r.next())counts.put(r.getString(1),r.getLong(2));
         }
         // Fail the APK build instead of silently shipping the short reference interval.
-        Map<String,Long> required=Map.of("bot",10237L,"news",5123L,"nigun",9552L,"shmil",915L);
+        Map<String,Long> required=Map.of("bot",10237L,"news",5131L,"nigun",9552L,"shmil",915L);
         for(Map.Entry<String,Long> min:required.entrySet()) {
             long n=counts.getOrDefault(min.getKey(),0L);
             if(n<min.getValue())throw new IllegalStateException("Incomplete "+min.getKey()+": "+n+" < "+min.getValue());

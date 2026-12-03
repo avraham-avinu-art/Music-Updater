@@ -24,7 +24,10 @@ public final class HistoricalSearchInstrumentedTest {
         SearchArchive archive = SearchArchive.get(ctx);
         // Verify all historical data is already installed before the first search.
         assertTrue("Packaged Bot catalog",archive.count("bot")>=9000);
-        assertTrue("Packaged News catalog",archive.count("news")>=3000);
+        assertTrue("Packaged News catalog",archive.count("news")>=5131);
+        assertTrue("News snapshot name coverage",archive.coversName("news","snapshot-qa",false));
+        java.time.ZoneId israel=java.time.ZoneId.of("Asia/Jerusalem");
+        assertTrue("Reconciled News historical coverage",archive.covers("news",CoreRules.startOfDay("2015-02-01",israel),CoreRules.endOfDay("2026-12-02",israel)));
         assertTrue("Packaged Nigun catalog",archive.count("nigun")>=9552);
         assertTrue("Packaged Shmil catalog",archive.count("shmil")>=900);
         long started=android.os.SystemClock.elapsedRealtime();
