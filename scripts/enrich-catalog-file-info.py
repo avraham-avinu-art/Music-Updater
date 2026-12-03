@@ -122,8 +122,17 @@ def archive_file(data,filename):
         size=positive(row.get("size",""))
         if not size:return None
         md5=str(row.get("md5",""))
-        return {"size":size,"md5":md5.lower() if CHECKSUM.fullmatch(md5) else "",
+        result={"size":size,"md5":md5.lower() if CHECKSUM.fullmatch(md5) else "",
                 "durationMs":duration(row.get("length","")),"method":"archive-file-metadata"}
+        # Archive.org reports these fields for some exact file entries.
+        for key in ("artist","album","title"):
+            value=row.get(key)
+            if isinstance(value,str) and 0<len(value.strip())<=256:
+                result[key]=value.strip()
+        bitrate=str(row.get("bitrate","")).strip()
+        if re.fullmatch(r"[1-9][0-9]{0,3}",bitrate):
+            result["bitrateKbps"]=int(bitrate)
+        return result
     return None
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
@@ -275,7 +284,7 @@ def run(snapshot,output,per_source,seconds):
                         old={}
                     if old.get("md5") and result.get("md5") and old["md5"]!=result["md5"]:old={}
                     merged={**old,**base,**result}
-                    for field in ("size","durationMs","md5"):
+                    for field in ("size","durationMs","md5","bitrateKbps","artist","album","title"):
                         if not result.get(field) and old.get(field):merged[field]=old[field]
                     observations[key]=merged
             processed+=1

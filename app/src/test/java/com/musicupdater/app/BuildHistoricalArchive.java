@@ -267,13 +267,19 @@ public final class BuildHistoricalArchive {
         try(Statement query=db.createStatement();
             ResultSet rows=query.executeQuery("SELECT source,id,item FROM items ORDER BY source,id");
             PreparedStatement identity=db.prepareStatement("INSERT INTO catalog_analysis VALUES(?,?,?,?)");
-            PreparedStatement search=db.prepareStatement("UPDATE items SET words=? WHERE source=? AND id=?");
+            PreparedStatement search=db.prepareStatement("UPDATE items SET words=?,item=? WHERE source=? AND id=?");
             PreparedStatement info=db.prepareStatement("INSERT INTO catalog_file_info VALUES(?,?,?,?,?,?,?,?,?,?)")) {
             while(rows.next()) {
                 Song song=Song.fromJson(new JSONObject(rows.getString(3)));
+                JSONObject stored=CatalogAnalysis.archiveItem(song);
                 JSONObject detail=details.get(song.source+"\n"+song.id);
                 if(detail!=null&&song.url.equals(detail.optString("url"))&&song.revision.equals(detail.optString("revision"))
                         &&detail.optLong("checkedAt")>0) {
+                    if(song.artist.isEmpty())song.artist=detail.optString("artist");
+                    if(song.title.isEmpty())song.title=detail.optString("title");
+                    if(song.album.isEmpty())song.album=Song.albumLabel(detail.optString("album"));
+                    song.bitrateKbps=Math.max(song.bitrateKbps,detail.optInt("bitrateKbps"));
+                    stored=CatalogAnalysis.archiveItem(song);
                     if(detail.optLong("size")>0){song.size=detail.optLong("size");song.sizeCheckedAt=detail.optLong("checkedAt");}
                     song.fileInfoMethod=detail.optString("method");
                     String md5=detail.optString("md5");
@@ -281,7 +287,7 @@ public final class BuildHistoricalArchive {
                     if(song.durationMs<=0)song.durationMs=Math.max(0,detail.optLong("durationMs"));
                 }
                 JSONObject analysis=CatalogAnalysis.prepare(song);
-                search.setString(1,SongSearch.document(song));search.setString(2,song.source);search.setString(3,song.id);search.addBatch();
+                search.setString(1,SongSearch.document(song));search.setString(2,stored.toString());search.setString(3,song.source);search.setString(4,song.id);search.addBatch();
                 String group=analysis.optString("group");
                 identity.setString(1,song.source);identity.setString(2,song.id);
                 identity.setString(3,group);identity.setString(4,CatalogAnalysis.encode(analysis));identity.addBatch();

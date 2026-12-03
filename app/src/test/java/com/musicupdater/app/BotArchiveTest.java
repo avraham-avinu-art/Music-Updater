@@ -80,7 +80,7 @@ public final class BotArchiveTest {
         assertEquals(1, songs.size()); Song song = songs.get(0);
         assertEquals("s:72713", song.id); assertEquals("fixtureDriveId001", song.driveId);
         assertEquals("Artist & Band - Track", song.title); assertEquals("Fixture artist", song.artist);
-        assertEquals(KISLEV, song.album); assertEquals(KISLEV, song.archiveMonthLabel); assertEquals(month.id, song.archiveMonthId);
+        assertEquals("", song.album); assertEquals(KISLEV, song.archiveMonthLabel); assertEquals(month.id, song.archiveMonthId);
         assertEquals(month.start, song.date); assertEquals(month.end, song.dateEnd); assertEquals("archive-month", song.dateKind);
         assertEquals(0, song.firstSeenAt); assertFalse(song.observedNew);
         assertTrue(song.url.contains("id=fixtureDriveId001"));

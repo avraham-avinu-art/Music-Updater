@@ -52,7 +52,7 @@ def merge_observation(old,new):
     if (older.get("size") and newer.get("size") and older["size"]!=newer["size"]) or (older.get("md5") and newer.get("md5") and older["md5"].lower()!=newer["md5"].lower()):
         return dict(newer)
     merged={**older,**newer}
-    for field in ("size","durationMs","md5"):
+    for field in ("size","durationMs","md5","bitrateKbps","artist","album","title"):
         if not newer.get(field) and older.get(field):merged[field]=older[field]
     return merged
 

@@ -15,6 +15,8 @@ public final class Song {
     public int parentFolderDepth;
     public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
     public long sizeEstimate, sizeCheckedAt;
+    // Provider-reported encoding bitrate, in kbps. Zero denotes unknown.
+    public int bitrateKbps;
     public String observedMd5="", fileInfoMethod="";
     JSONObject catalogAnalysis;
     /** True only for a new stable identity observed after its month's initial baseline. */
@@ -49,7 +51,7 @@ public final class Song {
                     .put("cover", cover).put("dateKind", dateKind).put("date", date).put("dateEnd", dateEnd)
                     .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
                     .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("sizeLowerBound", sizeLowerBound).put("durationMs", durationMs)
-                    .put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt)
+                    .put("bitrateKbps",bitrateKbps).put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt)
                     .put("observedMd5",observedMd5).put("fileInfoMethod",fileInfoMethod)
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
@@ -79,6 +81,7 @@ public final class Song {
         song.size = Math.max(0, value.optLong("size", 0));
         song.sizeLowerBound = Math.max(0, value.optLong("sizeLowerBound", 0));
         song.durationMs = Math.max(0, value.optLong("durationMs", 0));
+        song.bitrateKbps = Math.max(0,value.optInt("bitrateKbps",0));
         song.sizeEstimate = Math.max(0,value.optLong("sizeEstimate",0));
         song.sizeCheckedAt = Math.max(0,value.optLong("sizeCheckedAt",0));
         song.catalogAnalysis=value.optJSONObject("catalogAnalysis");

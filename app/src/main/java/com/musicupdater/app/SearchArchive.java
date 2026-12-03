@@ -291,6 +291,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                             if(song.size<=0 && old.size>0){song.size=old.size;song.sizeCheckedAt=old.sizeCheckedAt;}
                             if(song.sizeEstimate<=0)song.sizeEstimate=old.sizeEstimate;
                             if(song.durationMs<=0)song.durationMs=old.durationMs;
+                            if(song.bitrateKbps==0)song.bitrateKbps=old.bitrateKbps;
                             if(song.md5.isEmpty())song.md5=old.md5;
                             if(song.catalogAnalysis==null)song.catalogAnalysis=old.catalogAnalysis;
                             if(song.observedMd5.isEmpty())song.observedMd5=old.observedMd5;
@@ -320,7 +321,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         if(conflict){
             if(!preferObservation||checked<=song.sizeCheckedAt)return;
             // File bytes changed. Never attach the old recording's duration or checksum.
-            song.durationMs=0;song.observedMd5="";song.sizeEstimate=0;
+            song.durationMs=0;song.bitrateKbps=0;song.observedMd5="";song.sizeEstimate=0;
         }
         if(size>0&&(song.size<=0||preferObservation&&checked>song.sizeCheckedAt)){
             song.size=size;song.sizeCheckedAt=checked;song.fileInfoMethod=method;

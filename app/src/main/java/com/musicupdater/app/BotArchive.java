@@ -166,6 +166,7 @@ public final class BotArchive {
                 if (song == null) continue;
                 song.date = month.start; song.dateEnd = month.end; song.dateKind = "archive-month";
                 song.archiveMonthId = month.id; song.archiveMonthLabel = month.label;
+                song.album = ""; // The validated provider column is the archive month.
                 songs.putIfAbsent(driveId, song);
             } catch (org.json.JSONException invalid) { throw new UserMessage.Io(AppText.bot_archive_ioexception_6, invalid); }
         }

@@ -125,12 +125,46 @@ public final class SongSearch {
         boolean matches(Song song) {
             return exact(searchText(song.title+" "+song.artist)) || matchesDocument(document(song));
         }
+        // An alias often occurs in many documents. Memoize both outcomes for
+        // a single-word query without retaining items or changing its matcher.
+        private final java.util.Map<String,Boolean> aliasMatches =
+                new java.util.LinkedHashMap<String,Boolean>(128,.75f,true) {
+                    @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,Boolean> e) {
+                        return size()>1024;
+                    }
+                };
+
+        private boolean matchesSingle(String document) {
+            String token=tokens[0];
+            if(document.replace(" ","").contains(token))return true;
+            if(token.length()<4)return false;
+            for(String field:document.split("\n")) {
+                if(field.isEmpty())continue;
+                Boolean found=aliasMatches.get(field);
+                if(found==null) {
+                    found=false;
+                    String[] words=field.split(" +");
+                    for(int n=0;n<words.length;n++) {
+                        if(variant(token,words[n]) ||
+                                n+1<words.length && variant(token,words[n]+" "+words[n+1])) {
+                            found=true;
+                            break;
+                        }
+                    }
+                    if(field.length()<=256)aliasMatches.put(field,found);
+                }
+                if(found)return true;
+            }
+            return false;
+        }
+
         private boolean exact(String text) {
             for(String token:tokens)if(!text.contains(token))return false;
             return true;
         }
         boolean matchesDocument(String text) {
             if(exact(text))return true;
+            if(tokens.length==1)return matchesSingle(text);
             String[] lines=text.split("\\n");
             String[][] fields=java.util.Arrays.stream(lines)
                     .filter(s->!s.isEmpty()).map(s->s.split(" +")).toArray(String[][]::new);
