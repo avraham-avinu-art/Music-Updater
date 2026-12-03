@@ -1867,7 +1867,7 @@ test("data graphics reflect the actual numbers and settings details hide the roo
 });
 
  test("manual search progress never replaces the home update state", () => {
-  const app = createApp();
+  const app = application(); app.navigate("search");
   app.publish({sync:{running:false,phase:"done",message:"עדכון קודם"},operationBusy:true,searchActive:true,
     searchInfo:searchInfo({status:"running",total:1,message:"סורק מקור בדיקה"}),searchSongs:[selectable("partial")]});
   assert.equal(app.element("hero-message").textContent,"עדכון קודם");
