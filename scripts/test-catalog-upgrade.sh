@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 pkg=com.musicupdater.app
+adb shell svc power stayon true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
 adb install qa/baseline.apk
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
+  adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
+fi
 adb shell am start -W -n "$pkg/.MainActivity"
 sleep 4
 python3 scripts/test-upgrade-data.py seed
@@ -34,6 +40,8 @@ for method in \
   "$pkg.HistoricalSearchInstrumentedTest#groupedSearchShowsPreferredCopyAndRetainsAlternatives" \
   "$pkg.HistoricalSearchInstrumentedTest#offlineMonthReturnsFourSourcesTwiceWithoutChangingDownloadHistory" \
   "$pkg.OfflineHomeInstrumentedTest"; do
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell wm dismiss-keyguard
   adb shell am force-stop "$pkg"
   if result=$(adb shell am instrument -w -e class "$method" "$pkg.test/androidx.test.runner.AndroidJUnitRunner"); then
     echo "$result"
