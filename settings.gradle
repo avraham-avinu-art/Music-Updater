@@ -6,10 +6,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         // Public Maven Central mirror documented by Google Cloud. Restrict
-        // this alternate distribution endpoint to the two build-host libraries.
+        // this alternate distribution endpoint to the build-host libraries and their logging dependency.
         maven {
             url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-            content { includeModule("org.xerial","sqlite-jdbc"); includeModule("com.ibm.icu","icu4j") }
+            content { includeModule("org.xerial","sqlite-jdbc"); includeModule("com.ibm.icu","icu4j"); includeGroup("org.slf4j") }
         }
         mavenCentral()
     }
