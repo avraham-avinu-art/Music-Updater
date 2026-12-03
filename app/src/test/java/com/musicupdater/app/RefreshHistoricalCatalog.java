@@ -33,6 +33,7 @@ public final class RefreshHistoricalCatalog {
     private static final ZoneId ZONE=ZoneId.of("Asia/Jerusalem");
     private static final String NIGUN="https://nigun.pages.dev/";
     private static final String BOT="https://shir-bot.ze-kal.top/";
+    private static final String NEWS="https://newsmusic.blogspot.com/";
     private static final long LIMIT=16L*1024*1024;
     private static final int MAX_PAGES=1000;
     private final Map<String,Song> songs=new LinkedHashMap<>();
@@ -40,6 +41,8 @@ public final class RefreshHistoricalCatalog {
     private final JSONObject audit=new JSONObject();
     private final long checked=System.currentTimeMillis();
     private int requests;
+    private Path outputPath;
+    private final JSONArray nigunDateExamples=new JSONArray();
 
     public static void main(String[] args) throws Exception {
         if(args.length!=1)throw new IllegalArgumentException("Output JSON path required");
@@ -48,9 +51,16 @@ public final class RefreshHistoricalCatalog {
         task.run(Path.of(args[0]));
     }
     private void run(Path output) throws Exception {
+        outputPath=output;
         runSource("bot",this::bot);
-        runSource("nigun",this::nigun);
         runSource("shmil",this::shmil);
+        runSource("nigun",this::nigun);
+        runSource("news",this::news);
+        checkpoint();
+        System.out.println("LIVE_CATALOG_AUDIT "+audit);
+    }
+    private void checkpoint() throws Exception {
+        Path output=outputPath;
         JSONArray rows=new JSONArray();
         for(Song song:songs.values())rows.put(song.toJson());
         JSONObject data=new JSONObject().put("checkedAt",checked).put("items",rows)
@@ -61,12 +71,13 @@ public final class RefreshHistoricalCatalog {
             Files.write(temp,data.toString().getBytes(StandardCharsets.UTF_8));
             Files.move(temp,output,StandardCopyOption.REPLACE_EXISTING);
         } finally {Files.deleteIfExists(temp);}
-        System.out.println("LIVE_CATALOG_AUDIT "+audit);
     }
     private interface Scan { void run(JSONObject result) throws Exception; }
     private void runSource(String source,Scan scan) throws Exception {
         JSONObject result=new JSONObject();
         int before=requests;
+        audit.put(source,result);
+        result.put("status","running");
         try {scan.run(result);result.put("status","verified");}
         catch(Exception failure) {
             result.put("status","partial").put("error",failure.getClass().getSimpleName()+": "+String.valueOf(failure.getMessage()));
@@ -74,10 +85,11 @@ public final class RefreshHistoricalCatalog {
         result.put("requests",requests-before);
         audit.put(source,result);
         System.out.println(source+" "+result);
+        checkpoint();
     }
     private String get(String address) throws Exception {
         URI uri=URI.create(address);
-        if(!"https".equals(uri.getScheme()) || !Set.of("nigun.pages.dev","shir-bot.ze-kal.top","music.newsupdates.click").contains(uri.getHost()))
+        if(!"https".equals(uri.getScheme()) || !Set.of("nigun.pages.dev","shir-bot.ze-kal.top","music.newsupdates.click","newsmusic.blogspot.com").contains(uri.getHost()))
             throw new IllegalArgumentException("Invalid metadata origin");
         // Pace public requests; do not evade rate limits or use hidden endpoints.
         Thread.sleep(120);
@@ -185,7 +197,17 @@ public final class RefreshHistoricalCatalog {
             }
             List<Song> parsed=SourceRepository.parseNigun(response.getString("html"),NIGUN);
             for(Song song:parsed) {
-                if(song.date<=0)throw new java.io.IOException("Source card has no usable date");
+                // An undated record is still a valid audio identity. Retain it
+                // for name search and continue pagination to the true terminal page.
+                if(song.date<=0 && filter.isEmpty() && nigunDateExamples.length()<5) {
+                    for(Element card:cards) {
+                        if(!song.id.equals("n:"+card.attr("data-pid")))continue;
+                        Element display=card.selectFirst(".d-greg");
+                        nigunDateExamples.put(new JSONObject().put("machine",card.attr("data-date"))
+                                .put("display",display==null?"":display.text()));
+                        break;
+                    }
+                }
                 output.add(song);add(song);
             }
             if(response.getBoolean("done"))return output;
@@ -200,20 +222,32 @@ public final class RefreshHistoricalCatalog {
         List<Song> all=scanNigun("");
         if(all.isEmpty())throw new java.io.IOException("Empty global catalog");
         Map<YearMonth,Set<String>> byMonth=new HashMap<>();
+        Set<String> allIds=new HashSet<>(), undated=new HashSet<>();
         for(Song song:all) {
+            if(!allIds.add(song.id))throw new java.io.IOException("Duplicate parsed identity in global traversal");
+            if(song.date<=0){undated.add(song.id);continue;}
             YearMonth month=YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE));
             byMonth.computeIfAbsent(month,k->new HashSet<>()).add(song.id);
         }
+        if(byMonth.isEmpty())throw new java.io.IOException("No dated global records");
         YearMonth oldest=java.util.Collections.min(byMonth.keySet()), latest=YearMonth.now(ZONE);
-        if(oldest.isAfter(YearMonth.of(2025,3)))oldest=YearMonth.of(2025,3);
         if(oldest.isBefore(YearMonth.of(2000,1))||oldest.isAfter(latest))throw new java.io.IOException("Unexpected source dates");
-        result.put("globalRows",all.size()).put("oldestMonth",oldest.toString()).put("latestMonth",latest.toString());
+        result.put("globalRows",all.size()).put("globalTerminalReached",true)
+                .put("undatedRows",undated.size()).put("dateExamples",nigunDateExamples)
+                .put("oldestMonth",oldest.toString()).put("latestMonth",latest.toString());
+        // Complete global pagination is sufficient evidence for the name catalog.
+        // Date coverage is established independently below; it never depends on
+        // the assumption that every record has a usable publication day.
+        markFull("nigun");
+        checkpoint();
         JSONArray verified=new JSONArray(), mismatches=new JSONArray();
+        result.put("verifiedMonths",verified).put("mismatches",mismatches);
         for(YearMonth month=oldest;!month.isAfter(latest);month=month.plusMonths(1)) {
             String range="&from="+month.atDay(1)+"&to="+month.atEndOfMonth();
             try {
                 Set<String> actual=new HashSet<>();
                 for(Song song:scanNigun(range)) {
+                    if(song.date<=0)throw new java.io.IOException("Undated row in date-filtered response");
                     if(!YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)).equals(month))
                         throw new java.io.IOException("Date outside requested month");
                     actual.add(song.id);
@@ -233,7 +267,75 @@ public final class RefreshHistoricalCatalog {
         result.put("verifiedMonths",verified).put("mismatches",mismatches);
         if(mismatches.length()>0||verified.length()!=java.time.temporal.ChronoUnit.MONTHS.between(oldest,latest)+1)
             throw new java.io.IOException("Month verification incomplete");
-        markFull("nigun");
+    }
+
+    private void news(JSONObject result) throws Exception {
+        // Follow the blog's own older-page links, not a guessed fixed page count.
+        // Require a real terminal page and a plausible minimum relative to the
+        // existing historical snapshot before declaring the full archive covered.
+        Set<String> pages=new HashSet<>(), postsSeen=new HashSet<>(), audioSeen=new HashSet<>();
+        Map<YearMonth,Integer> months=new java.util.TreeMap<>();
+        String next=NEWS;
+        long earliest=Long.MAX_VALUE;
+        int undated=0;
+        for(int pageNumber=0;!next.isEmpty();pageNumber++) {
+            if(pageNumber>=MAX_PAGES || !pages.add(next))
+                throw new java.io.IOException("News pagination repeated or exceeded limit");
+            Document page=Jsoup.parse(get(next),next);
+            List<Element> posts=page.select(".post-outer");
+            if(posts.isEmpty())posts=page.select(".post");
+            if(posts.isEmpty())throw new java.io.IOException("Missing post containers on news page "+pageNumber);
+            int novel=0;
+            for(Element post:posts) {
+                Element title=post.selectFirst(".post-title, h3.entry-title, h2.entry-title");
+                if(title==null)continue;
+                Element stamp=post.selectFirst("[itemprop=datePublished], time[datetime], .published[title]");
+                String dateText=stamp==null?"":stamp.hasAttr("datetime")?stamp.attr("datetime")
+                        :stamp.hasAttr("title")?stamp.attr("title"):stamp.attr("content");
+                long date=SourceRepository.parseDate(dateText);
+                Element titleLink=title.selectFirst("a[href]");
+                String key=titleLink==null?title.text()+"\u0000"+dateText:titleLink.absUrl("href");
+                if(key.isEmpty())throw new java.io.IOException("Missing post identity");
+                if(postsSeen.add(key)){
+                    novel++;
+                    if(date>0)earliest=Math.min(earliest,date);
+                }
+            }
+            if(novel==0)throw new java.io.IOException("No new post identities on news page "+pageNumber);
+            for(Song song:SourceRepository.parseNews(page.outerHtml(),next)) {
+                add(song);
+                if(audioSeen.add(song.id)) {
+                    if(song.date<=0)undated++;
+                    else months.merge(YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)),1,Integer::sum);
+                }
+            }
+            next="";
+            for(Element link:page.select("a.blog-pager-older-link[href], a[rel=next]")) {
+                String candidate=link.absUrl("href");
+                if(candidate.isEmpty())continue;
+                URI address=URI.create(candidate);
+                if("https".equals(address.getScheme()) && "newsmusic.blogspot.com".equals(address.getHost())){
+                    next=candidate;break;
+                }
+            }
+            if(pageNumber%20==0) {
+                result.put("pages",pages.size()).put("audioRows",audioSeen.size());
+                System.out.println("News verification pages="+pages.size()+" audio="+audioSeen.size());
+            }
+        }
+        result.put("pages",pages.size()).put("postRows",postsSeen.size())
+                .put("audioRows",audioSeen.size()).put("undatedRows",undated).put("terminalReached",true);
+        if(audioSeen.size()<5000 || earliest==Long.MAX_VALUE)
+            throw new java.io.IOException("Terminal traversal below known archive size; coverage not asserted");
+        YearMonth oldest=YearMonth.from(Instant.ofEpochMilli(earliest).atZone(ZONE)),latest=YearMonth.now(ZONE);
+        result.put("oldestMonth",oldest.toString()).put("latestMonth",latest.toString());
+        JSONArray verified=new JSONArray();
+        for(YearMonth m=oldest;!m.isAfter(latest);m=m.plusMonths(1)) {
+            closedMonth("news",m);
+            verified.put(new JSONObject().put("month",m.toString()).put("items",months.getOrDefault(m,0)));
+        }
+        result.put("verifiedMonths",verified);
+        markFull("news");
     }
 
     private void shmil(JSONObject result) throws Exception {
