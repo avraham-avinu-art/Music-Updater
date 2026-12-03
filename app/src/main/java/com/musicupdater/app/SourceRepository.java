@@ -123,6 +123,7 @@ public final class SourceRepository {
             String identity = "bot".equals(song.source) && !song.driveId.isEmpty() ? "bot:" + song.driveId
                     : "shmil".equals(song.source) ? "shmil:" + MusicShmil.fileIdentity(song) : "";
             if (!identity.isEmpty() && !fileIdentities.add(identity)) return false;
+            if(query!=null && song.catalogAnalysis==null)CatalogAnalysis.prepare(song);
             songs.put(song.id, song);
             if (publish && onDiscovered != null) onDiscovered.accept(song);
             return true;

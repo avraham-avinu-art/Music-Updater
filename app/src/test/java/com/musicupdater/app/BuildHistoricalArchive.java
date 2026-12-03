@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Build-host-only tool. Uses the production parsers, never runs in the APK. */
 public final class BuildHistoricalArchive {
-    private static final String VERSION = "20261203-ready-v9";
+    private static final String VERSION = "20261203-ready-v10";
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;
@@ -256,8 +256,8 @@ public final class BuildHistoricalArchive {
                 Song song=Song.fromJson(new JSONObject(rows.getString(3)));
                 JSONObject detail=details.get(song.source+"\n"+song.id);
                 if(detail!=null&&song.url.equals(detail.optString("url"))&&song.revision.equals(detail.optString("revision"))
-                        &&detail.optLong("size")>0&&detail.optLong("checkedAt")>0) {
-                    song.size=detail.optLong("size");song.sizeCheckedAt=detail.optLong("checkedAt");
+                        &&detail.optLong("checkedAt")>0) {
+                    if(detail.optLong("size")>0){song.size=detail.optLong("size");song.sizeCheckedAt=detail.optLong("checkedAt");}
                     song.fileInfoMethod=detail.optString("method");
                     String md5=detail.optString("md5");
                     if(md5.matches("(?i)[0-9a-f]{32}"))song.observedMd5=md5.toLowerCase(Locale.ROOT);

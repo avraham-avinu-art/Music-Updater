@@ -176,7 +176,7 @@ public final class OfflineSearchUiInstrumentedTest {
             if(verifyUi)dispatchJs("document.querySelector('[data-song-mode=name]').click(); document.getElementById('music-search-query').value="+JSONObject.quote(q)+"; document.getElementById('music-search-submit').click()");
             else assertTrue("Foreground service accepted offline name request",ManualUpdateService.start(activity,"search",key));
             Store.SongPage named=awaitSearch(store,settings,key,verifyUi);
-            assertTrue("No original literal matches may be lost after expanding names",named.info.getInt("total")>=425);
+            assertTrue("No original literal matches may be lost after expanding names",named.info.optInt("rawTotal",named.info.getInt("total"))>=425);
             android.util.Log.i("CatalogQA",(verifyUi?"UI":"SERVICE")+" offline name="+named.info.getInt("total")+" status="+named.info.optString("status"));
 
             if(verifyUi)awaitJs("!document.getElementById('music-search-submit').disabled");
@@ -184,7 +184,7 @@ public final class OfflineSearchUiInstrumentedTest {
             if(verifyUi)dispatchJs("document.querySelector('[data-song-mode=dates]').click(); document.getElementById('music-search-date-from').value='2026-10-12'; document.getElementById('music-search-date-to').value='2026-11-10'; document.getElementById('music-search-submit').click()");
             else assertTrue("Foreground service accepted offline date request",ManualUpdateService.start(activity,"search",range));
             Store.SongPage dates=awaitSearch(store,settings,range,verifyUi);
-            assertEquals("All offline date matches",345,dates.info.getInt("total"));
+            assertEquals("All offline date matches",345,dates.info.optInt("rawTotal",dates.info.getInt("total")));
             assertEquals("Local searches consume no network allowance",before,store.remainingGeneralBytes(settings));
             assertFalse("No file-size network jobs are queued offline",SearchSizeResolver.info(range).optBoolean("active"));
             android.util.Log.i("CatalogQA",(verifyUi?"UI":"SERVICE")+" offline date="+dates.info.getInt("total")+" status="+dates.info.optString("status"));

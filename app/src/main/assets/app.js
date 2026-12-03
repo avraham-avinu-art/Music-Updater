@@ -548,7 +548,7 @@
     payload.requestKey = state.searchInfo.requestKey;
     if (!command("downloadSearchSelected", payload)) finishSelectionDispatch(scope);
   }
-  function statusMarkup(song) {
+  function statusMarkup(song, separateDate = false) {
     const status = statusOf(song);
     if (song.downloadBlockedReason && !isSaved(song))
       return (
@@ -611,6 +611,7 @@
         (status === "downloading" ? htmlText("dialog_status_markup_10") : htmlText("dialog_status_markup_11")) +
         "</span>"
       );
+    if(separateDate)return "";
     return (
       '<span class="song-meta">' +
       escape(songDateLabel(song)) +
@@ -658,16 +659,19 @@
       (selecting && selected ? " song-selected" : "") + '">' + artwork +
       '<div class="song-copy"><h3 class="song-title" title="' +
       escape(song.title) +
-      '" dir="auto">' +
+      '" dir="rtl">' +
       escape(displayTitle || uiText("song_fallback_title")) +
       "</h3>" +
-      (artist ? '<p class="song-subtitle" dir="auto">' + escape(artist) + "</p>" : "") +
+      (artist ? '<p class="song-subtitle" dir="rtl">' + escape(artist) + "</p>" : "") +
       '<div class="song-detail-row"><span class="song-source" dir="rtl">' +
       (song.source === "local" ? "" : htmlText("song_provider_prefix")) +
       "<bdi>" + escape(provider) + "</bdi></span>" +
-      statusMarkup(song) +
-      (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : Number(song.sizeEstimate)>0 ? uiText("search_estimated_size",formatMb(Number(song.sizeEstimate))) : (scope === "search" ? uiText("search_size_unknown") : uiText("search_song_row_4"))) + "</bdi></span>" : "") +
+      statusMarkup(song,scope!=="library") +
+      (scope!=="library" ? '<span class="song-meta song-date">'+escape(songDateLabel(song))+'</span>' : "") +
+      '</div><div class="song-file-facts">' +
+      (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : Number(song.sizeEstimate)>0 ? formatMb(Number(song.sizeEstimate)) : (scope === "search" ? uiText("search_size_unknown") : uiText("search_song_row_4"))) + "</bdi></span>" : "") +
       (duration ? '<span class="song-meta song-duration" title="'+htmlText("song_duration_label")+'"><bdi>'+escape(duration)+'</bdi></span>' : "") +
+      (selecting && Array.isArray(song.catalogAlternatives) && song.catalogAlternatives.length ? '<details class="song-alternatives"><summary>'+escape(uiText("search_alternative_files",song.catalogAlternatives.length))+'</summary>'+song.catalogAlternatives.map(other=>'<div class="alternative-file"><strong>'+escape(providerLabel(other))+'</strong><span>'+escape(other.title||"")+'</span><span><bdi>'+escape(Number(other.size||other.sizeEstimate)>0?formatMb(Number(other.size||other.sizeEstimate)):"")+'</bdi>'+ (Number(other.durationMs)>0?" · "+Math.floor(Number(other.durationMs)/60000)+":"+String(Math.floor(Number(other.durationMs)/1000)%60).padStart(2,"0"):"")+'</span></div>').join("")+'</details>' : "") +
       (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
         escape(uiText("song_filter_status", song.updateBlockedByWord)) + '</span>' : "") +
       '</div></div>' + (selecting && !saved && !blocked ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+("\" aria-label=\"" + htmlText("search_preview_accessibility") + "\">")+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +
@@ -1091,23 +1095,9 @@
   // Every source stays independently visible/selectable; never suppress a
   // recording on the strength of a title/artist match alone.
   function groupedSearchRows(rows) {
-    const groups = new Map(), emitted = new Set();
-    rows.forEach((song,index) => {
-      const key=String(song.catalogGroup||"");
-      if(key) {
-        if(!groups.has(key))groups.set(key,[]);
-        groups.get(key).push({song,index});
-      }
-    });
-    return rows.map((song,index) => {
-      const key=String(song.catalogGroup||""), matches=groups.get(key)||[];
-      if(matches.length<2 || new Set(matches.map(item=>item.song.source)).size<2)return songRow(song,index,"search");
-      if(emitted.has(key))return "";
-      emitted.add(key);
-      return '<div class="search-match-group"><p class="field-help search-match-label">'+
-        escape(uiText("search_catalog_match"))+'</p>'+
-        matches.map(item=>songRow(item.song,item.index,"search")).join("")+'</div>';
-    }).join("");
+    // The native page has already chosen one representative across all
+    // results, before sorting/pagination. Alternatives are disclosure-only.
+    return rows.map((song,index)=>songRow(song,index,"search")).join("");
   }
   function renderMusicSearch(force) {
     const info = state.searchInfo || {}, sameQuery = searchRequestMatches(info);
@@ -2267,6 +2257,11 @@
         driveSources: driveSourcesFrom(incoming)
       })});
     }
+    const catalogPolicyChanged = next.settings && ["dateMode","dateFrom","dateTo","lookbackDays","continuousUpdates","newSince","includeUndated","sourceBot","sourceNigun","sourceNews","sourceShmil","driveEnabled"].some(key=>next.settings[key]!=null && next.settings[key]!==state.settings[key]);
+    if(catalogPolicyChanged && (!next.catalogInfo || next.catalogInfo.filter!=="new")){
+      state.songs=[];state.catalogInfo={};lastCatalogSignature="";
+      scheduleSearch();
+    }
     state = Object.assign({}, state, next);
     if(next.screenScope) {
       const keep = {songs:"home",history:"library",searchSongs:"search",duplicateLog:"journal",failureLog:"journal",filteredLog:"journal"};
@@ -2471,6 +2466,7 @@
     pendingSave = true;
     pendingSaveAt = Date.now();
     pendingSaveRevision = editRevision;
+    if(catalogSavePending()){state.songs=[];state.catalogInfo={};lastCatalogSignature="";renderCatalog(true);}
     command("saveSettings", settings);
   }
   function renderUpdateDays() {

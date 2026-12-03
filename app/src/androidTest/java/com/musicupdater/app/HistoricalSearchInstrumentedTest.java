@@ -141,7 +141,7 @@ public final class HistoricalSearchInstrumentedTest {
             assertEquals(first.id,store.searchPage(settings,40,"largest").rows.getJSONObject(0).getString("id"));
             store.clearSearch();
             assertEquals("",store.searchQuery());assertEquals(0,store.searchResultCount());
-            assertNotNull(store.song(first.id));
+            assertNull("Unused search-only placeholders are reclaimed",store.song(first.id));
             assertTrue(SearchArchive.get(ctx).count("nigun")>=9552);
         } finally {store.clearSearch();store.getWritableDatabase().delete("songs","id IN (?,?,?)",new String[]{first.id,second.id,unknown.id});}
     }
