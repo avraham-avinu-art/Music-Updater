@@ -68,6 +68,8 @@ public final class SourceRepository {
     private final String searchKey;
     private static final ZoneId PUBLIC_CALENDAR_ZONE = ZoneId.of("Asia/Jerusalem");
     private long activeSearchFrom;
+    private long nextSearchNetworkCheck;
+    private String searchNetworkBlock = "";
     private final BotArchive.MonthBounds botMonthBounds;
     private final Store observationStore;
 
@@ -224,6 +226,7 @@ public final class SourceRepository {
                 try { readLocal(id,batch); }
                 catch (Exception failure) {
                     NetClient.checkCancelled(cancelled);
+                    batch.warn(AppText.search_local_archive_unavailable);
                     android.util.Log.w("MusicUpdater","Local catalog unavailable: "+id,failure);
                 }
                 local.put(id,batch);
@@ -271,7 +274,8 @@ public final class SourceRepository {
                 SearchArchive archive = archive(id);
                 long from = queryStart(id,true), to = queryEnd(id);
                 boolean search = !searchKey.isEmpty();
-                boolean offline = appContext != null && !networkAvailable();
+                String onlineBlock = search ? searchNetworkBlockedReason() : "";
+                boolean offline = appContext != null && (search ? !onlineBlock.isEmpty() : !networkAvailable());
                 boolean name = nameSearch();
                 boolean localHistory = archive != null && !search && !settings.newOnly()
                         && (!settings.includeUndated || settings.continuousUpdates);
@@ -286,10 +290,21 @@ public final class SourceRepository {
                 boolean covered = archive != null && (search || localHistory) && (name
                         ? archive.coversName(id, searchKey, !offline)
                         : archive.covers(id, from, to, false));
-                if ((search || localHistory) && (covered || offline) && archive != null) {
+                if (search && offline && archive == null) {
+                    // Private Drive sources have no packaged public catalog.
+                    // Report that this source was not checked; never cancel other sources.
+                    batch.recordSuccess = false;
+                    batch.statusOverride = "error";
+                    batch.note = AppText.format(AppText.search_online_skipped,onlineBlock);
+                } else if ((search || localHistory) && (covered || offline) && archive != null) {
                     for (Song saved : local.songs.values()) batch.insert(saved,false);
                     batch.recordSuccess = false;
                     if (!covered || local.partial) batch.partial = true;
+                    if(search) {
+                        if(local.partial) batch.note = local.note.isEmpty()?AppText.search_local_archive_unavailable:local.note;
+                        else if(offline && !covered) batch.note = AppText.format(AppText.search_local_archive_only,onlineBlock);
+                        else batch.note = AppText.search_local_archive;
+                    }
                 } else {
                     if(archive!=null && (publicDateSearch(id) || localHistory)) {
                         // Only request the uncovered suffix. The previously read local
@@ -314,7 +329,9 @@ public final class SourceRepository {
             } catch (InterruptedIOException interrupted) {
                 NetClient.checkCancelled(cancelled);
                 status = batch.songs.isEmpty() ? "error" : "partial";
-                message = AppText.source_repository_message;
+                String blocked = searchNetworkBlockedReason();
+                message = blocked.isEmpty() ? AppText.source_repository_message
+                        : AppText.format(AppText.search_online_skipped,blocked);
             } catch (Exception error) {
                 if (appContext != null) android.util.Log.w("MusicUpdater", "Catalog discovery failed: " + id + " (" + error.getClass().getSimpleName() + ")");
                 status = batch.songs.isEmpty() ? "error" : "partial";
@@ -362,8 +379,33 @@ public final class SourceRepository {
         return now;
     }
 
+    /**
+     * The search session has a separate lifetime from its optional network work.
+     * Cache policy checks briefly to avoid repeatedly reading the battery/quota
+     * state while consuming a response. No policy checks run per local row.
+     */
+    private String searchNetworkBlockedReason() {
+        if(appContext==null || searchKey.isEmpty())return "";
+        long now=android.os.SystemClock.elapsedRealtime();
+        if(nextSearchNetworkCheck==0 || now>=nextSearchNetworkCheck) {
+            nextSearchNetworkCheck=now+2000;
+            searchNetworkBlock=UpdateConditions.blockedReason(appContext,settings,false);
+            if(searchNetworkBlock.isEmpty() && observationStore.remainingGeneralBytes(settings)<=0)
+                searchNetworkBlock=AppText.sync_session_state_6;
+        }
+        return searchNetworkBlock;
+    }
+
+    private String getText(String url, Map<String,String> headers, int limit) throws IOException {
+        if(appContext==null || searchKey.isEmpty())return textFetcher.get(url,headers,limit,cancelled);
+        NetClient.checkCancelled(cancelled);
+        String blocked=searchNetworkBlockedReason();
+        if(!blocked.isEmpty())throw new InterruptedIOException(blocked);
+        return textFetcher.get(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
+    }
+
     private String fetch(String url, int limit) throws IOException {
-        return textFetcher.get(url, Collections.emptyMap(), limit, cancelled);
+        return getText(url,Collections.emptyMap(),limit);
     }
 
     private SearchArchive archive(String source) {
@@ -839,7 +881,7 @@ public final class SourceRepository {
                             + "&supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000&orderBy=modifiedTime%20desc"
                             + "&fields=" + encode("nextPageToken,incompleteSearch,files(id,name,mimeType,size,md5Checksum,createdTime,modifiedTime,resourceKey,capabilities(canDownload),properties)")
                             + (token.isEmpty() ? "" : "&pageToken=" + encode(token));
-                    JSONObject response = new JSONObject(textFetcher.get(url, headers, JSON_LIMIT, cancelled));
+                    JSONObject response = new JSONObject(getText(url,headers,JSON_LIMIT));
                     NetClient.checkCancelled(cancelled);
                     JSONArray files = response.optJSONArray("files");
                     if (files == null) throw new UserMessage.Io(AppText.source_repository_load_drive_api_3);

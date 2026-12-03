@@ -65,6 +65,10 @@ public final class SyncSession {
     private boolean cancelled() {
         if (aborted || externalCancelled.getAsBoolean() || Thread.currentThread().isInterrupted()
                 || generation != App.CANCEL_GENERATION.get()) return true;
+        // A search is a local database operation, optionally enriched online.
+        // Network/charging/quota conditions may stop enrichment, never the search
+        // session itself. Explicit stop, interruption and generation still cancel.
+        if ("search".equals(mode)) return false;
         // Catalog fetches, file hashing and indexing use the same cancellation
         // boundary. A changed user condition stops them with its actual reason.
         long now = android.os.SystemClock.elapsedRealtime();

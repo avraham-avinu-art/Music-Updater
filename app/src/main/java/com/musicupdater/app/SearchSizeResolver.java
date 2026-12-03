@@ -80,6 +80,8 @@ final class SearchSizeResolver {
         if (cached != null) {
             store.applySearchSize(query,song,cached,this::current); return;
         }
+        // With no permitted network, do not queue thousands of doomed size jobs.
+        if(!permitted())return;
         String key = song.url+"\n"+song.revision;
         synchronized (jobs) {
             if (!current() || workers.isShutdown()) return;
@@ -108,7 +110,7 @@ final class SearchSizeResolver {
             if (cached != null) length = cached;
             else if (permitted()) {
                 attempted = true;
-                length = NetClient.probeSearchSize(job.sample.url,()->!current(),scope);
+                length = NetClient.probeSearchSize(job.sample.url,()->!current() || !permitted(),scope);
             }
         } catch (java.io.IOException unavailable) {
             // An unresponsive source is not a failed search and is not retried in this run.

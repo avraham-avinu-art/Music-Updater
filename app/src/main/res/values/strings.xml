@@ -371,6 +371,10 @@
     <string name="sync_search_active">מחפש שירים במקורות שבחרת</string>
     <string name="search_scanning_source">מחפש במקור: {0}</string>
     <string name="search_cancelled">החיפוש נעצר. התוצאות שכבר נמצאו נשמרו.</string>
+    <string name="search_local_archive">התוצאות התקבלו מהארכיון השמור במכשיר</string>
+    <string name="search_local_archive_only">התוצאות מהארכיון המקומי בלבד. {0}</string>
+    <string name="search_local_archive_unavailable">לא ניתן לקרוא את כל הנתונים השמורים במכשיר</string>
+    <string name="search_online_skipped">המקור לא נבדק ברשת. {0}</string>
     <string name="sync_folder_permission">אין גישה לתיקייה. צריך לבחור אותה שוב בהגדרות</string>
     <string name="sync_sources_partial">. חלק מהמקורות לא נבדקו במלואם. פרטים במסך המקורות</string>
     <string name="sync_home_sources_partial">. חלק מהמקורות לא נבדקו.</string>
