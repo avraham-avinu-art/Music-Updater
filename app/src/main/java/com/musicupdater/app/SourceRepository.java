@@ -270,6 +270,7 @@ public final class SourceRepository {
                 status = batch.songs.isEmpty() ? "error" : "partial";
                 message = AppText.source_repository_message;
             } catch (Exception error) {
+                android.util.Log.w("MusicUpdater", "Catalog discovery failed: " + id + " (" + error.getClass().getSimpleName() + ")");
                 status = batch.songs.isEmpty() ? "error" : "partial";
                 message = friendlyError(error);
             } finally { settings.fetchSince = 0; }
@@ -321,23 +322,49 @@ public final class SourceRepository {
         LocalDate from = LocalDate.parse(SongSearch.dateFrom(searchKey));
         LocalDate to = LocalDate.parse(SongSearch.dateTo(searchKey));
         if (to.isAfter(LocalDate.of(2026, 11, 30))) return false;
+        boolean measuredRange = !from.isBefore(LocalDate.of(2026, 10, 12)) && !to.isAfter(LocalDate.of(2026, 11, 10));
+        // Prefer the verified reference responses for this measured interval; the
+        // compact index is an acceleration layer, not a replacement for the reference.
+        if (measuredRange || "bot".equals(source) || "shmil".equals(source)) {
+            try {
+                if (readBundledRange(source, batch, measuredRange)) {
+                    batch.recordSuccess = false;
+                    return true;
+                }
+            } catch (Exception failure) {
+                NetClient.checkCancelled(cancelled);
+                android.util.Log.w("MusicUpdater", "Bundled historical range unavailable: " + source, failure);
+            }
+        }
         if (!"bot".equals(source)) {
             YearMonth first = YearMonth.from(from), last = YearMonth.from(to);
             try (PackagedSearchIndex index = new PackagedSearchIndex(appContext)) {
-                if (index.covers(source, first, last)) {
-                    index.read(source, "", first, last, cancelled, batch::add, () -> batch.songs.size() >= MAX_SOURCE_ITEMS);
+                boolean complete = index.covers(source, first, last);
+                index.read(source, "", first, last, cancelled, batch::add, () -> batch.songs.size() >= MAX_SOURCE_ITEMS);
+                if (complete && batch.songs.size() < MAX_SOURCE_ITEMS) {
+                    batch.recordSuccess = false;
                     return true;
                 }
+            } catch (Exception failure) {
+                NetClient.checkCancelled(cancelled);
+                android.util.Log.w("MusicUpdater", "Historical index unavailable: " + source, failure);
             }
         }
-        boolean measuredRange = !from.isBefore(LocalDate.of(2026, 10, 12)) && !to.isAfter(LocalDate.of(2026, 11, 10));
+        return false;
+    }
+
+    private boolean readBundledRange(String source, Batch batch, boolean measuredRange) throws Exception {
         try (BundledCatalog pages = new BundledCatalog(appContext)) {
             if ("shmil".equals(source)) {
-                parseShmilBatch(batch, pages.read("shmil"));
+                String content = pages.read("shmil");
+                if (content == null) return false;
+                parseShmilBatch(batch, content);
                 return true;
             }
             if ("bot".equals(source)) {
-                List<BotArchive.Month> months = BotArchive.parseIndex(pages.read("bot-index"), botMonthBounds);
+                String botIndex = pages.read("bot-index");
+                if (botIndex == null) return false;
+                List<BotArchive.Month> months = BotArchive.parseIndex(botIndex, botMonthBounds);
                 List<BotArchive.Month> wanted = new ArrayList<>();
                 long cursor = settings.earliestDate();
                 months.sort(java.util.Comparator.comparingLong(month -> month.start));
@@ -432,8 +459,11 @@ public final class SourceRepository {
                         && "d".equals(segments[1]) && DRIVE_ID.matcher(segments[2]).matches())
                     song.driveId = segments[2];
             } catch (java.net.MalformedURLException ignored) { /* Validated audio link without a Drive identity. */ }
+            // The machine-readable publication timestamp is authoritative. A
+            // localized display label may use punctuation or be empty.
+            song.date = parseDate(card.attr("data-date"));
             Element date = card.selectFirst(".d-greg");
-            song.date = date == null ? parseDate(card.attr("data-date")) : parseDate(date.text());
+            if (song.date <= 0 && date != null) song.date = parseDate(date.text());
             song.dateKind = song.date > 0 ? "publication" : "unknown";
             String cover = button.attr("data-cover");
             if (!cover.isEmpty()) {
@@ -1010,6 +1040,8 @@ public final class SourceRepository {
         try { return LocalDateTime.parse(text).atZone(ZoneId.of("Asia/Jerusalem")).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
         try { return LocalDate.parse(text).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
         try { return LocalDate.parse(text, DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT))
+                .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
+        try { return LocalDate.parse(text, DateTimeFormatter.ofPattern("d.M.uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT))
                 .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
         return 0;
     }
