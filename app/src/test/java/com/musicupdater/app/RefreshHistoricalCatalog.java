@@ -78,7 +78,7 @@ public final class RefreshHistoricalCatalog {
     /** Stage each source independently: failed scans cannot replace the last
      * verified rows or falsely renew their coverage timestamps. */
     private void weekly(Path output) throws Exception {
-        JSONObject prior=new JSONObject(Files.readString(output,StandardCharsets.UTF_8));
+        JSONObject prior=new JSONObject(new String(Files.readAllBytes(output),StandardCharsets.UTF_8));
         long original=prior.getLong("checkedAt"),now=System.currentTimeMillis();
         Map<String,Song> retained=new LinkedHashMap<>();
         JSONArray oldRows=prior.getJSONArray("items");
@@ -154,7 +154,7 @@ public final class RefreshHistoricalCatalog {
             .put("weeklyCheckedAt",now).put("weeklySourceCheckedAt",fresh).put("weeklyAudit",report).put("weeklyRequests",totalRequests);
         Path temp=Files.createTempFile(output.toAbsolutePath().getParent(),"weekly-",".json");
         try {
-            Files.writeString(temp,prior.toString(),StandardCharsets.UTF_8);
+            Files.write(temp,prior.toString().getBytes(StandardCharsets.UTF_8));
             Files.move(temp,output,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
         } finally {Files.deleteIfExists(temp);}
         System.out.println("WEEKLY_CATALOG successfulSources="+successes+" rows="+items.length()+" requests="+totalRequests);

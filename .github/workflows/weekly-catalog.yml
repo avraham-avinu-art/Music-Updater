@@ -1,9 +1,9 @@
-name: Weekly public catalog candidate
+name: Daily public catalog
 on:
   push:
     branches: [feature/weekly-catalog-distribution]
   schedule:
-    - cron: '30 2 * * 3'
+    - cron: '30 2 * * *'
   workflow_dispatch:
     inputs:
       refresh:
@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: weekly-catalog-${{ github.ref }}
+  group: daily-catalog-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   prepare:
@@ -31,9 +31,13 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
       - name: Offline package validation fixtures
-        run: python3 scripts/package-weekly-catalog.py --self-test
+        run: |
+          python3 scripts/package-weekly-catalog.py --self-test
+          python3 scripts/catalog-distribution.py self-test
       - name: Restore last verified snapshot
-        run: gzip -dc catalog-seed/verified-live.json.gz > catalog-seed/verified-live.json
+        run: |
+          python3 scripts/catalog-distribution.py restore --seed catalog-seed --revision-file catalog-base.txt
+          gzip -dc catalog-seed/verified-live.json.gz > catalog-seed/verified-live.json
       - name: Refresh public sources on schedule or explicit request
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh)
         run: ./gradlew --no-daemon :app:refreshWeeklyCatalog
@@ -48,9 +52,27 @@ jobs:
           python3 scripts/package-weekly-catalog.py --db app/build/generated/catalog/assets/catalog-ready-20261203.db --snapshot catalog-seed/verified-live.json --output weekly
           gzip -n -c -9 catalog-seed/verified-live.json > weekly/verified-live.json.gz
           cp catalog-seed/file-details-20261203.json.gz weekly/
+          cp catalog-base.txt weekly/base-revision.txt
+          python3 scripts/catalog-distribution.py seal --package weekly
       - uses: actions/upload-artifact@v4
         with:
           name: weekly-catalog-candidate
           path: weekly/
           if-no-files-found: error
           retention-days: 90
+  publish:
+    needs: prepare
+    # A test branch must never update the production data branch. Scheduling
+    # starts only after this workflow is on main and the release gate is enabled.
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_CATALOG_PUBLISH == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: weekly-catalog-candidate
+          path: weekly
+      - name: Publish validated inputs and database atomically to catalog-data
+        run: python3 scripts/catalog-distribution.py publish --package weekly

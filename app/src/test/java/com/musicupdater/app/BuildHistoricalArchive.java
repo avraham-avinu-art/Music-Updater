@@ -49,7 +49,9 @@ public final class BuildHistoricalArchive {
             }
             hash.update((byte)0);
         }
-        return VERSION+"-"+java.util.HexFormat.of().formatHex(hash.digest());
+        StringBuilder hex=new StringBuilder();
+        for(byte b:hash.digest())hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+        return VERSION+"-"+hex;
     }
 
     public static void main(String[] args) throws Exception {
@@ -102,7 +104,7 @@ public final class BuildHistoricalArchive {
                 }
             }
             Files.move(tmp,output,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
-            Files.writeString(output.resolveSibling("catalog-version.txt"),snapshotVersion+"\n",StandardCharsets.UTF_8);
+            Files.write(output.resolveSibling("catalog-version.txt"),(snapshotVersion+"\n").getBytes(StandardCharsets.UTF_8));
             System.out.println("CATALOG_SNAPSHOT_VERSION "+snapshotVersion);
         } finally {
             Files.deleteIfExists(tmp);

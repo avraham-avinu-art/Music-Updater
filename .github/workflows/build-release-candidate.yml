@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Load the latest validated public catalog inputs
+        run: python3 scripts/catalog-distribution.py restore --seed catalog-seed
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -62,6 +64,8 @@ jobs:
           cp app/build/outputs/apk/unsignedCandidate/*-unsigned.apk candidate/Music-Updater-unsigned.apk
           python3 scripts/verify-brand-assets.py candidate/Music-Updater-unsigned.apk --aapt2 "$ANDROID_HOME/build-tools/35.0.0/aapt2"
           python3 scripts/verify-release.py fingerprint > candidate/source-fingerprint.json
+          cp app/build/generated/catalog/assets/catalog-version.txt candidate/catalog-version.txt
+          sha256sum app/build/generated/catalog/assets/catalog-ready-20261203.db > candidate/catalog-database.sha256
           sha256sum candidate/Music-Updater-unsigned.apk > candidate/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:

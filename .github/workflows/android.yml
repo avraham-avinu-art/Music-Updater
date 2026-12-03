@@ -22,6 +22,8 @@ jobs:
       gesher-artifact: Gesher-Production-APK
     steps:
       - uses: actions/checkout@v4
+      - name: Load the latest validated public catalog inputs
+        run: python3 scripts/catalog-distribution.py restore --seed catalog-seed
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
