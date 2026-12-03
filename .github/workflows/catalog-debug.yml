@@ -66,6 +66,23 @@ jobs:
           print('Records by source:', dict(collections.Counter(x['source'] for x in d['items'])))
           print('Verified:', {k:v.get('status') for k,v in d['audit'].items()})
           PY
+      - name: Recover the prior verified file metadata inventory
+        id: file_snapshot
+        shell: bash
+        run: |
+          if test -f catalog-seed/file-details-20261203.json.gz; then
+            echo "committed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "committed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.file_snapshot.outputs.committed != 'true'
+        continue-on-error: true
+        with:
+          name: catalog-file-details
+          run-id: 47123998818
+          github-token: ${{ github.token }}
+          path: catalog-seed
       - name: Test metadata-only file inspection
         run: python3 scripts/enrich-catalog-file-info.py --self-test
       - name: Continue public file metadata inventory

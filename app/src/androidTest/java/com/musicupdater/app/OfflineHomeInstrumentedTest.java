@@ -23,7 +23,7 @@ public final class OfflineHomeInstrumentedTest {
         s.apply(previous.toJson());s.sourceNigun=s.sourceNews=s.sourceShmil=true;s.sourceBot=s.driveEnabled=false;
         s.autoEnabled=false;s.chargingOnly=true;s.wifiOnly=true;s.continuousUpdates=false;
         s.dateMode="range";s.dateFrom="2026-10-12";s.dateTo="2026-11-10";s.includeUndated=false;
-        s.generalQuotaMode="monthly";s.generalMonthlyLimitMb=1;s.excludedTitleWords.clear();s.maxFileMb=0;
+        s.generalQuotaMode="monthly";s.generalMonthlyLimitMb=1;s.excludedTitleWords=new java.util.ArrayList<>();s.maxFileMb=0;
         s.save(context);
         Store store=Store.get(context);
         Store.Reservation reserved=store.reserve(Integer.MAX_VALUE,s);

@@ -68,6 +68,7 @@ public final class SourceRepository {
     private final String searchKey;
     private static final ZoneId PUBLIC_CALENDAR_ZONE = ZoneId.of("Asia/Jerusalem");
     private long activeSearchFrom;
+    private boolean recentPass;
     private long nextSearchNetworkCheck;
     private String searchNetworkBlock = "";
     private final BotArchive.MonthBounds botMonthBounds;
@@ -84,6 +85,7 @@ public final class SourceRepository {
         public final List<BotArchive.Snapshot> botArchiveSnapshots = new ArrayList<>();
         final Map<String,Long> checkpoints = new java.util.LinkedHashMap<>();
         String networkBlockedReason = "";
+        boolean networkAttempted;
     }
 
     private static final class Batch {
@@ -165,7 +167,9 @@ public final class SourceRepository {
     public Result loadRecent() throws Exception {
         AppSettings recent = copySettings();
         if (!recent.newOnly() && !recent.continuousUpdates) { recent.dateMode = "recent"; recent.lookbackDays = 2; }
-        return new SourceRepository(this, recent, "").load();
+        SourceRepository repository=new SourceRepository(this,recent,"");
+        repository.recentPass=true;
+        return repository.load();
     }
 
     /** A user search never imports results into the automatic catalog or changes the saved date range. */
@@ -219,8 +223,9 @@ public final class SourceRepository {
         Result result = new Result();
         Map<String,Batch> local = new HashMap<>();
         boolean updating=searchKey.isEmpty();
-        // All enabled public sources are read before any network request.
-        if (appContext != null) {
+        // All enabled public sources are read before initial network requests.
+        // A periodic fresh-items poll already has the local backlog in Store.
+        if (appContext != null && !recentPass) {
             for (String id : settings.sourceOrder) {
                 if (!settings.sourceEnabled(id) || "drive".equals(id)) continue;
                 NetClient.checkCancelled(cancelled);
@@ -262,7 +267,7 @@ public final class SourceRepository {
                 progress.update(java.util.Collections.emptyList(), result.statuses, "");
             }
         }
-        if(appContext!=null)result.networkBlockedReason=searchNetworkBlockedReason();
+        if(appContext!=null){nextSearchNetworkCheck=0;result.networkBlockedReason=searchNetworkBlockedReason();}
         return result;
     }
 
@@ -289,7 +294,7 @@ public final class SourceRepository {
                 String onlineBlock = searchNetworkBlockedReason();
                 boolean offline = appContext != null && !onlineBlock.isEmpty();
                 boolean name = nameSearch();
-                boolean localHistory = archive != null && !search;
+                boolean localHistory = archive != null && !search && !recentPass;
                 boolean covered = archive != null && (search || localHistory) && !local.partial
                         && (name ? archive.coversName(id, searchKey, !offline)
                         : archive.covers(id, from, to, false));
@@ -319,6 +324,7 @@ public final class SourceRepository {
                         activeSearchFrom=archive.firstMissing(id,from,to);
                         from=queryStart(id,true);
                     }
+                    result.networkAttempted=true;
                     loader.load(batch);
                     if (archive != null) {
                         boolean complete = (search || localHistory) && !name && !batch.partial && batch.songs.size() < batch.limit

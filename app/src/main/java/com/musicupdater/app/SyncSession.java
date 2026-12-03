@@ -272,6 +272,7 @@ public final class SyncSession {
                 store.state("preparedCatalogAt", "0");
                 state("catalog", AppText.sync_session_state_14, 0, true);
                 SourceRepository repository=new SourceRepository(ctx,settings,this::cancelled);
+                boolean[] localPublished={false};
                 SourceRepository.Result catalog = localCatalogPhase?repository.loadForUpdate(rows->{
                     check();
                     if(!rows.isEmpty()) {
@@ -281,10 +282,16 @@ public final class SyncSession {
                         });
                         int count=store.catalogSummary(settings).optInt("eligibleCount");
                         state("catalog",AppText.format(AppText.sync_local_catalog_progress,count),0,true);
+                        localPublished[0]=true;
                     }
                 }):repository.load();
                 store.updateCatalog(() -> {
                     check();
+                    if(localPublished[0]&&!catalog.networkAttempted) {
+                        // Local rows and duplicate preflight were already committed.
+                        store.state("sources",catalog.statuses.toString());
+                        return;
+                    }
                     if(!catalog.networkBlockedReason.isEmpty())store.mergeLocalCatalog(catalog.songs);
                     else if (settings.newOnly() || settings.continuousUpdates) store.mergeIncremental(catalog.songs, catalog.botArchiveSnapshots, settings.newSince);
                     else store.mergeCatalog(catalog.songs, catalog.statuses, catalog.botArchiveSnapshots);

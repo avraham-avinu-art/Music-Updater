@@ -22,6 +22,7 @@ failures=0
 for method in \
   "$pkg.OfflineSearchUiInstrumentedTest#searchButtonWorksOfflineWithNetworkChargingAndQuotaRestrictions" \
   "$pkg.OfflineSearchUiInstrumentedTest#foregroundServiceWorksOfflineWithNetworkChargingAndQuotaRestrictions" \
+  "$pkg.OfflineSearchUiInstrumentedTest#homeRefreshButtonShowsArchiveAndExplainsOfflineState" \
   "$pkg.HistoricalSearchInstrumentedTest" \
   "$pkg.OfflineHomeInstrumentedTest"; do
   adb shell am force-stop "$pkg"

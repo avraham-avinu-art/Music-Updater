@@ -235,7 +235,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                     Song saved=Song.fromJson(new JSONObject(row.getString(0)));
                     if(saved.url.equals(observed.url)&&saved.revision.equals(observed.revision)) {
                         enrichFileInfo(db,saved);
-                        if(saved.size>0&&saved.size!=exact) {
+                        if(saved.size>0&&saved.size!=exact || !checksum.isEmpty()&&!saved.observedMd5.isEmpty()&&!checksum.equalsIgnoreCase(saved.observedMd5)) {
                             // A mutable URL may have changed. Do not keep a checksum
                             // or duration from a different observed byte stream.
                             saved.observedMd5="";saved.durationMs=0;

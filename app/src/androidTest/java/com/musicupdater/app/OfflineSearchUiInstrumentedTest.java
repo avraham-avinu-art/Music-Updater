@@ -87,6 +87,53 @@ public final class OfflineSearchUiInstrumentedTest {
         runOfflineSearch(false);
     }
 
+    @Test public void homeRefreshButtonShowsArchiveAndExplainsOfflineState() throws Exception {
+        awaitOffline();
+        Store store=Store.get(context);
+        AppSettings previous=AppSettings.load(context),settings=new AppSettings();
+        settings.apply(previous.toJson());
+        settings.sourceNigun=settings.sourceNews=settings.sourceShmil=true;
+        settings.sourceBot=settings.driveEnabled=false;
+        settings.autoEnabled=false;settings.wifiOnly=true;settings.chargingOnly=true;
+        settings.continuousUpdates=false;settings.dateMode="range";
+        settings.dateFrom="2026-10-12";settings.dateTo="2026-11-10";
+        settings.includeUndated=false;settings.excludedTitleWords=new java.util.ArrayList<>();settings.maxFileMb=0;
+        settings.generalQuotaMode="monthly";settings.generalMonthlyLimitMb=1;
+        settings.save(context);
+        Store.Reservation reserved=store.reserve(Integer.MAX_VALUE,settings);
+        MainActivity activity=null;
+        try {
+            store.state("sync",new JSONObject().put("phase","idle").put("running",false).put("message","").toString());
+            activity=(MainActivity)ins.startActivitySync(new Intent(context,MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            ins.waitForIdleSync();
+            Field f=MainActivity.class.getDeclaredField("web");f.setAccessible(true);web=(WebView)f.get(activity);
+            assertNotNull(web);
+            awaitJs("document.documentElement.getAttribute('data-app-ready') === 'true' && !document.getElementById('screen-home').hidden && !document.querySelector('.home-refresh').disabled");
+            String reason=UpdateConditions.blockedReason(context,settings,false);
+            assertFalse(reason.isEmpty());
+            dispatchJs("document.querySelector('.home-refresh').click()");
+            long until=SystemClock.elapsedRealtime()+60000;
+            JSONObject state=null;
+            while(SystemClock.elapsedRealtime()<until){
+                state=new JSONObject(store.readState("sync","{}"));
+                if("waiting".equals(state.optString("phase"))&&!App.running&&!ManualUpdateService.isRequested())break;
+                SystemClock.sleep(100);
+            }
+            assertNotNull(state);
+            assertEquals(state.toString(),"waiting",state.optString("phase"));
+            assertTrue(state.optString("message").contains(reason));
+            assertTrue(store.catalogSummary(settings).optInt("eligibleCount")>0);
+            awaitJs("document.querySelectorAll('#catalog-list .catalog-row').length > 0");
+            awaitJs("document.getElementById('hero-message').textContent.includes("+JSONObject.quote(reason)+")");
+            assertEquals(0L,store.remainingGeneralBytes(settings));
+            android.util.Log.i("CatalogQA","HOME UI offline eligible="+store.catalogSummary(settings).optInt("eligibleCount"));
+        } finally {
+            if(activity!=null){MainActivity shown=activity;ins.runOnMainSync(shown::finish);}
+            store.refund(reserved,reserved.amount);previous.save(context);
+        }
+    }
+
     private void runOfflineSearch(boolean verifyUi) throws Exception {
         awaitOffline();
         Store store=Store.get(context);
@@ -120,7 +167,7 @@ public final class OfflineSearchUiInstrumentedTest {
             if(verifyUi) {
                 Field f=MainActivity.class.getDeclaredField("web");f.setAccessible(true);web=(WebView)f.get(activity);
                 assertNotNull(web);
-                awaitJs("Boolean(window.Native && document.getElementById('music-search-submit') && document.querySelector('[data-tab=search]'))");
+                awaitJs("Boolean(window.Native && document.documentElement.getAttribute('data-app-ready') === 'true' && document.getElementById('music-search-submit') && document.querySelector('[data-tab=search]'))");
                 dispatchJs("document.querySelector('[data-tab=search]').click()");
                 awaitJs("!document.getElementById('screen-search').hidden && !document.getElementById('music-search-submit').disabled");
             }

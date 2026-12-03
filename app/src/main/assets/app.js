@@ -2931,4 +2931,5 @@
   refreshSearchClear();
   poll();
   schedulePoll();
+  document.documentElement.setAttribute("data-app-ready","true");
 })();
