@@ -30,10 +30,10 @@ METRICS="""() => {
  for(const e of document.querySelectorAll('.screen.active *, .bottom-nav *, .select-menu:not([hidden]), dialog[open] *, #duplicate-review-overlay:not([hidden]) *')){
   if(!visible(e)||e.closest('svg')||e.closest('.brand-part')||e.classList.contains('visually-hidden')||e.classList.contains('sr-only'))continue;
   const r=e.getBoundingClientRect(),s=getComputedStyle(e);if(r.left < -2||r.right > innerWidth+2){if(!e.closest('.select-native')&&s.position!=='absolute')over.push({el:desc(e),x:Math.round(r.left),right:Math.round(r.right),text:(e.textContent||'').trim().slice(0,60)});}
-  if(e.matches('button:not(.song-action),.select-trigger,.nav-item>span:last-child,.stat-metric,.section-heading h2,.setting-row strong,.song-title,.calendar-mode button')&&(e.scrollWidth>e.clientWidth+3||e.scrollHeight>e.clientHeight+3)&&e.textContent.trim())clipped.push({el:desc(e),client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight],overflow:[s.overflowX,s.overflowY],text:e.textContent.trim().slice(0,80)});
+  if(e.matches('button:not(.song-action),.select-trigger,.nav-item>span:last-of-type,.stat-metric,.section-heading h2,.setting-row strong,.song-title,.calendar-mode button')&&(e.scrollWidth>e.clientWidth+3||e.scrollHeight>e.clientHeight+3)&&e.textContent.trim())clipped.push({el:desc(e),client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight],overflow:[s.overflowX,s.overflowY],text:e.textContent.trim().slice(0,80)});
   if(e.matches('button, [role=combobox]')&&!e.disabled&&e.getAttribute('aria-hidden')!=='true'&&r.width>8&&r.height>8&&(r.width<36||r.height<36))tiny.push({el:desc(e),w:Math.round(r.width),h:Math.round(r.height),text:e.textContent.trim().slice(0,60)});
  }
- const row=Array.from(document.querySelectorAll('.bottom-nav .nav-item')).map(e=>{const t=e.querySelector('span:last-child'),r=t.getBoundingClientRect(),s=getComputedStyle(t);return {text:t.textContent,w:Math.round(r.width),h:Math.round(r.height),line:parseFloat(s.lineHeight)}});
+ const row=Array.from(document.querySelectorAll('.bottom-nav .nav-item')).map(e=>{const t=e.querySelector('span:last-of-type')||e,r=t.getBoundingClientRect(),s=getComputedStyle(t);return {text:t.textContent,w:Math.round(r.width),h:Math.round(r.height),line:parseFloat(s.lineHeight)}});
  return {width:innerWidth,height:innerHeight,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,navWidth:nv.width,navHeight:nv.height,overflow:over.slice(0,25),clipped:clipped.slice(0,25),tiny:tiny.slice(0,40),nav:row};}"""
 def audit(browser,generated,w,h,theme,ts,ds,density):
     key=f"{w}x{h}-{theme}-t{ts}-d{ds}-{density}"; folder=OUT/key;folder.mkdir(exist_ok=True)
@@ -47,8 +47,8 @@ def audit(browser,generated,w,h,theme,ts,ds,density):
     def tab(n):page.locator(".bottom-nav [data-tab="+n+"]").click()
     def click(s):page.locator(s).first.click()
     def capture(name,viewport=False):
-        m=page.evaluate(METRICS);m.update(screen=name,case=key);results.append(m)
         page.screenshot(path=folder/(name+".jpg"),type="jpeg",quality=82,full_page=not viewport,animations="disabled",timeout=15000)
+        m=page.evaluate(METRICS);m.update(screen=name,case=key);results.append(m)
     def attempt(n,f,viewport=False):
         try:f();capture(n,viewport)
         except Exception as e:errors.append(n+": "+str(e)[:450])
@@ -98,3 +98,4 @@ if __name__=="__main__":
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     contact_sheets(report)
     print("Captured",sum(len(c["results"]) for c in report),"screen states in",len(report),"configurations")
+    if any(c["errors"] or len(c["results"]) != 23 for c in report): raise SystemExit("Incomplete visual evidence; review report.json")
