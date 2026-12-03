@@ -422,7 +422,7 @@ public final class MainActivity extends Activity {
                     AppSettings requested = AppSettings.load(this);
                     requested.continuousUpdates = false;
                     requested.dateMode = "range"; requested.dateFrom = SongSearch.dateFrom(query); requested.dateTo = SongSearch.dateTo(query);
-                    if (BotRangePolicy.requiresChoice(store, requested)) {
+                    if (BotRangePolicy.requiresChoiceForDateSearch(store, requested)) {
                         askBotRange(requested, () -> enqueue("search", query)); break;
                     }
                 }
