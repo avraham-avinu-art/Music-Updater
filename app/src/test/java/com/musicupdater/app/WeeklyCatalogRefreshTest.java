@@ -18,7 +18,7 @@ public final class WeeklyCatalogRefreshTest {
         Song merged=RefreshHistoricalCatalog.mergeObservation(old,fresh);
         assertEquals(200,merged.size);assertEquals(0,merged.durationMs);assertEquals("",merged.observedMd5);
     }
-    @Test public void observationTimeIsNotPartOfCoverageIdentity() {
+    @Test public void observationTimeIsNotPartOfCoverageIdentity() throws Exception {
         JSONObject first=new JSONObject().put("source","news").put("from",10).put("to",20).put("checkedAt",30);
         JSONObject next=new JSONObject(first.toString()).put("checkedAt",40);
         assertEquals(RefreshHistoricalCatalog.periodKey(first),RefreshHistoricalCatalog.periodKey(next));

@@ -38,6 +38,15 @@ final class BotRangePolicy {
         // Nonexistent archive months cannot require permission.
         return store.hasUncertainBotMonth(earliest,latest,zone);
     }
+    // Public-source manual date searches interpret both requested days and
+    // archive month boundaries in Israel, independent of the device zone.
+    static boolean requiresChoiceForDateSearch(Store store,AppSettings settings) {
+        if(!settings.sourceBot||!ASK.equals(choice(store,settings)))return false;
+        ZoneId zone=ZoneId.of("Asia/Jerusalem");
+        long earliest=CoreRules.startOfDay(settings.dateFrom,zone);
+        long latest=CoreRules.endOfDay(settings.dateTo,zone);
+        return store.hasUncertainBotMonth(earliest,latest,zone);
+    }
     static boolean observedWithin(Song song, long earliest, long latest) {
         return song.observedNew && song.firstSeenAt >= earliest && song.firstSeenAt <= latest;
     }

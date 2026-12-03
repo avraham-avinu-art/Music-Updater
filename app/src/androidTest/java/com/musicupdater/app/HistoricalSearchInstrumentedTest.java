@@ -86,6 +86,15 @@ public final class HistoricalSearchInstrumentedTest {
         assertFalse(archive.hasUncertainBotMonth(store,start-86400000L*60,start-86400000L*59,zone));
         assertFalse(archive.hasUncertainBotMonth(store,start,end,zone));
         assertTrue(archive.hasUncertainBotMonth(store,start+86400000L,start+86400000L*2-1,zone));
+        AppSettings range=new AppSettings();range.sourceBot=true;range.continuousUpdates=false;range.dateMode="range";
+        range.dateFrom="2026-10-12";range.dateTo="2026-11-10";
+        String key=BotRangePolicy.key(range),previous=store.readState(key,BotRangePolicy.ASK);
+        try {
+            store.state(key,BotRangePolicy.ASK);
+            assertFalse("A full source month must never trigger a prompt because the device timezone differs",BotRangePolicy.requiresChoiceForDateSearch(store,range));
+            range.dateTo="2026-10-13";store.state(BotRangePolicy.key(range),BotRangePolicy.ASK);
+            assertTrue("A genuine partial month still requires a choice",BotRangePolicy.requiresChoiceForDateSearch(store,range));
+        } finally {store.state(key,previous);}
     }
     @Test public void searchSortAndClearOnlyAffectSearchMembership() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
