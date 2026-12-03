@@ -65,7 +65,7 @@ public final class HistoricalSearchInstrumentedTest {
             if(prior!=null)assertEquals(prior,actual);
             prior=actual;
             android.os.Debug.MemoryInfo after=new android.os.Debug.MemoryInfo();android.os.Debug.getMemoryInfo(after);
-            android.util.Log.i("CatalogQA","NAME_BENCH cpuMs="+((android.os.Debug.threadCpuTimeNanos()-cpu)/1000000)+" swapBeforeKiB="+before.getTotalSwappedOutPss()+" swapAfterKiB="+after.getTotalSwappedOutPss()+" pass="+pass+" literal="+expected.size()+" results="+actual.size()+
+            android.util.Log.i("CatalogQA","NAME_BENCH cpuMs="+((android.os.Debug.threadCpuTimeNanos()-cpu)/1000000)+" swapBeforeKiB="+before.getMemoryStat("summary.total-swap")+" swapAfterKiB="+after.getMemoryStat("summary.total-swap")+" pass="+pass+" literal="+expected.size()+" results="+actual.size()+
                     " firstMs="+first[0]+" totalMs="+elapsed+" pssBeforeKiB="+pss+" pssAfterKiB="+android.os.Debug.getPss()+
                     " dbBytes="+ctx.getDatabasePath("search-archive.db").length()+" networkAttempted="+result.networkAttempted);
         }
