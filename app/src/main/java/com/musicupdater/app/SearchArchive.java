@@ -22,22 +22,49 @@ import java.util.function.Consumer;
  * This database never owns or deletes download history, selections, or the active queue.
  */
 final class SearchArchive extends SQLiteOpenHelper {
-    private static final String SEED = "20261203-v2";
-    private static final long SNAPSHOT_TIME = java.time.Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
+    private static final String SEED = "20261203-ready-v1";
+    private static final String ASSET = "catalog-ready-20261203.db";
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;
     private final Context context;
     private final ZoneId zone = ZoneId.systemDefault();
 
     static synchronized SearchArchive get(Context context) {
-        if (instance == null) instance = new SearchArchive(context.getApplicationContext());
+        if (instance == null) {
+            Context app=context.getApplicationContext();
+            java.io.File target=app.getDatabasePath("search-archive.db");
+            // Fresh installations use a complete SQLite file. No parsers,
+            // per-row import, indexing, or network requests run on the device.
+            if(!target.isFile()) {
+                try { installAsset(app,target); }
+                catch(java.io.IOException failure) { throw new IllegalStateException("Packaged catalog unavailable",failure); }
+            }
+            instance = new SearchArchive(app);
+        }
         return instance;
     }
 
     private SearchArchive(Context context) {
         super(context, "search-archive.db", null, 2);
         this.context = context;
-        setWriteAheadLoggingEnabled(true);
+        // ATTACH is used only for an upgrade from an earlier snapshot.
+    }
+
+    private static void installAsset(Context context,java.io.File target) throws java.io.IOException {
+        java.io.File dir=target.getParentFile();
+        if(!dir.isDirectory() && !dir.mkdirs())throw new java.io.IOException("Cannot create archive directory");
+        java.io.File tmp=java.io.File.createTempFile("ready-archive-",".db",dir);
+        try {
+            try(java.io.InputStream in=context.getAssets().open(ASSET);
+                java.io.FileOutputStream out=new java.io.FileOutputStream(tmp)) {
+                byte[] buffer=new byte[65536];int n;
+                while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
+                out.getFD().sync();
+            }
+            java.nio.file.Files.move(tmp.toPath(),target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        } finally {tmp.delete();}
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
@@ -132,106 +159,33 @@ final class SearchArchive extends SQLiteOpenHelper {
         db.insertWithOnConflict("items",null,row,SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    /** Imports in source-sized transactions. Cancellation rolls back that import;
-     * earlier sources and live observations remain intact. */
+    /** Fresh APKs already contain every seed row and marker. Only an upgrade
+     * from an older installed archive needs a bulk SQLite merge; existing live
+     * observations and download history are preserved. */
     synchronized void ensureSeed(String source,BooleanSupplier cancelled) throws Exception {
         SQLiteDatabase db=getWritableDatabase();
-        if(marker(db,source)) return;
-        db.beginTransaction();
+        if(marker(db,source))return;
+        NetClient.checkCancelled(cancelled);
+        java.io.File packaged=java.io.File.createTempFile("catalog-upgrade-",".db",context.getCacheDir());
         try {
-            NetClient.checkCancelled(cancelled);
-            if("bot".equals(source)) {
-                importBot(db,cancelled);
-            } else {
-                importOther(db,source,cancelled);
-            }
-            NetClient.checkCancelled(cancelled);
-            db.execSQL("INSERT OR REPLACE INTO seed_imports VALUES(?,?)",new Object[]{source,SEED});
-            db.setTransactionSuccessful();
-        } finally { db.endTransaction(); }
-    }
-
-    private void importBot(SQLiteDatabase db,BooleanSupplier cancelled) throws Exception {
-        try(BundledCatalog pages=new BundledCatalog(context)) {
-            String index=pages.read("bot-index");
-            if(index!=null) {
-                List<BotArchive.Month> months=BotArchive.parseIndex(index,(y,m)->BotArchive.monthBounds(y,m,zone));
-                for(BotArchive.Month month:months) {
+            installAsset(context,packaged);
+            db.execSQL("ATTACH DATABASE ? AS packaged",new Object[]{packaged.getPath()});
+            try {
+                db.beginTransaction();
+                try {
+                    db.execSQL("INSERT OR IGNORE INTO items SELECT * FROM packaged.items");
+                    // Earlier name-only entries may have no date. Enrich them from
+                    // verified dated seed records without deleting live-only rows.
+                    db.execSQL("INSERT OR REPLACE INTO items SELECT p.* FROM packaged.items p JOIN items i ON i.source=p.source AND i.id=p.id WHERE i.start=0 AND p.start>0");
+                    db.execSQL("INSERT OR REPLACE INTO coverage SELECT p.* FROM packaged.coverage p LEFT JOIN coverage c ON c.source=p.source AND c.start=p.start AND c.end=p.end WHERE c.checked_at IS NULL OR c.checked_at<p.checked_at");
+                    db.execSQL("INSERT OR REPLACE INTO full_catalog SELECT p.* FROM packaged.full_catalog p LEFT JOIN full_catalog c ON c.source=p.source WHERE c.checked_at IS NULL OR c.checked_at<p.checked_at");
+                    db.execSQL("INSERT OR REPLACE INTO seed_imports SELECT * FROM packaged.seed_imports");
                     NetClient.checkCancelled(cancelled);
-                    String path=new java.net.URI(month.url).getPath().replaceAll("/+$","");
-                    String content=pages.read("bot-"+path.substring(path.lastIndexOf('/')+1));
-                    if(content==null) continue;
-                    try {
-                        List<Song> songs=BotArchive.parseSongs(content,month);
-                        for(Song song:songs) { NetClient.checkCancelled(cancelled); put(db,"bot",song,true); }
-                        if(month.end<SNAPSHOT_TIME) coverage(db,"bot",month.start,month.end,SNAPSHOT_TIME);
-                    } catch(java.io.IOException invalid) {
-                        NetClient.checkCancelled(cancelled);
-                        android.util.Log.w("MusicUpdater","Bundled month not verified: "+month.id);
-                    }
-                }
-            }
-        } catch(Exception unavailable) {
-            NetClient.checkCancelled(cancelled);
-            android.util.Log.w("MusicUpdater","Bundled Bot months unavailable",unavailable);
-        }
-        // Monthly records precede the name feed to retain actual month precision.
-        PackagedSearchIndex.readBot(context,cancelled,song->put(db,"bot",song,true));
-        full(db,"bot",SNAPSHOT_TIME);
-    }
-
-    private void importOther(SQLiteDatabase db,String source,BooleanSupplier cancelled) throws Exception {
-        boolean imported=false;
-        try(PackagedSearchIndex index=new PackagedSearchIndex(context)) {
-            final int[] count={0};
-            index.read(source,"",null,null,cancelled,song->{put(db,source,song,true);count[0]++;},()->false);
-            imported=count[0]>0;
-            if(imported) for(YearMonth month:index.completeMonths(source)) {
-                if(!month.isAfter(YearMonth.of(2026,11))) monthCoverage(db,source,month,SNAPSHOT_TIME);
-            }
-        } catch(Exception unavailable) {
-            NetClient.checkCancelled(cancelled);
-            android.util.Log.w("MusicUpdater","Packaged source index unavailable: "+source,unavailable);
-        }
-        // The measured interval was captured with all reference pages. Import it
-        // too: it is independent of the optional broad-month index.
-        try(BundledCatalog pages=new BundledCatalog(context)) {
-            if("shmil".equals(source)) {
-                String html=pages.read("shmil");
-                if(html!=null) {
-                    org.json.JSONArray rows=MusicShmil.parseCatalog(html,cancelled);
-                    for(int i=0;i<rows.length();i++) {
-                        NetClient.checkCancelled(cancelled);
-                        put(db,source,MusicShmil.song(rows.optJSONObject(i)),true);
-                    }
-                    long earliest=earliest(db,source);
-                    if(earliest>0) coverage(db,source,earliest,CoreRules.endOfDay("2026-11-30",zone),SNAPSHOT_TIME);
-                    full(db,source,SNAPSHOT_TIME);
-                    imported=true;
-                }
-            } else {
-                int expected="nigun".equals(source)?7:3;
-                boolean all=true; int count=0;
-                for(int i=0;i<expected;i++) {
-                    NetClient.checkCancelled(cancelled);
-                    String page=pages.read(source+"-"+i);
-                    if(page==null){all=false;continue;}
-                    List<Song> songs="nigun".equals(source)
-                            ?SourceRepository.parseNigun(page,"https://nigun.pages.dev/")
-                            :SourceRepository.parseNews(page,"https://newsmusic.blogspot.com/");
-                    for(Song song:songs){NetClient.checkCancelled(cancelled);put(db,source,song,true);count++;}
-                }
-                if(all && count>0) {
-                    coverage(db,source,CoreRules.startOfDay("2026-10-12",zone),
-                            CoreRules.endOfDay("2026-11-10",zone),SNAPSHOT_TIME);
-                    imported=true;
-                }
-            }
-        } catch(Exception unavailable) {
-            NetClient.checkCancelled(cancelled);
-            android.util.Log.w("MusicUpdater","Reference snapshot unavailable: "+source,unavailable);
-        }
-        if(!imported) throw new java.io.IOException("No usable seed records for "+source);
+                    db.setTransactionSuccessful();
+                } finally {db.endTransaction();}
+            } finally {db.execSQL("DETACH DATABASE packaged");}
+        } finally {packaged.delete();}
+        if(!marker(db,source))throw new java.io.IOException("Missing packaged source "+source);
     }
 
     private static long earliest(SQLiteDatabase db,String source) {

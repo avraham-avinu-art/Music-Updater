@@ -1,0 +1,203 @@
+package com.musicupdater.app;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TimeZone;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Build-host-only tool. Uses the production parsers, never runs in the APK. */
+public final class BuildHistoricalArchive {
+    private static final String VERSION = "20261203-ready-v1";
+    private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
+    private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
+    private final Connection db;
+    private final Map<String,Long> counts=new LinkedHashMap<>();
+
+    private BuildHistoricalArchive(Connection db) { this.db=db; }
+
+    public static void main(String[] args) throws Exception {
+        if(args.length!=2) throw new IllegalArgumentException("source directory and output SQLite file required");
+        TimeZone.setDefault(TimeZone.getTimeZone(ZONE));
+        Path seed=Path.of(args[0]), output=Path.of(args[1]);
+        Files.createDirectories(output.toAbsolutePath().getParent());
+        Path tmp=Files.createTempFile(output.toAbsolutePath().getParent(),"ready-",".db");
+        Path raw=Files.createTempFile("history-index-",".db");
+        try {
+            try(InputStream stream=new GZIPInputStream(Files.newInputStream(seed.resolve("history-index-20261203.db.gz")))) {
+                Files.copy(stream,raw,StandardCopyOption.REPLACE_EXISTING);
+            }
+            Class.forName("org.sqlite.JDBC");
+            try(Connection db=DriverManager.getConnection("jdbc:sqlite:"+tmp.toAbsolutePath());
+                Connection index=DriverManager.getConnection("jdbc:sqlite:"+raw.toAbsolutePath());
+                Connection bot=DriverManager.getConnection("jdbc:sqlite:"+seed.resolve("bot-search-20261203.db").toAbsolutePath());
+                ZipFile zip=new ZipFile(seed.resolve("historical-20261203.zip").toFile())) {
+                BuildHistoricalArchive tool=new BuildHistoricalArchive(db);
+                tool.schema();
+                db.setAutoCommit(false);
+                tool.readIndex(index);
+                tool.readReference(zip);
+                tool.readBot(zip,bot);
+                tool.finish();
+                db.commit();
+                db.setAutoCommit(true);
+                try(Statement s=db.createStatement()) {
+                    s.execute("ANALYZE");
+                    s.execute("VACUUM");
+                    try(ResultSet result=s.executeQuery("PRAGMA integrity_check")) {
+                        if(!result.next() || !"ok".equals(result.getString(1))) throw new IllegalStateException("Archive integrity check failed");
+                    }
+                }
+            }
+            Files.move(tmp,output,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(tmp);
+            Files.deleteIfExists(raw);
+        }
+    }
+
+    private void schema() throws Exception {
+        try(Statement s=db.createStatement()) {
+            s.execute("PRAGMA journal_mode=DELETE");
+            s.execute("PRAGMA user_version=2");
+            s.execute("CREATE TABLE items(source TEXT NOT NULL,id TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,item TEXT NOT NULL,words TEXT NOT NULL,PRIMARY KEY(source,id))");
+            s.execute("CREATE INDEX item_dates ON items(source,start,end)");
+            s.execute("CREATE INDEX item_words ON items(source,words)");
+            s.execute("CREATE TABLE coverage(source TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,checked_at INTEGER NOT NULL,PRIMARY KEY(source,start,end))");
+            s.execute("CREATE INDEX coverage_dates ON coverage(source,start,end)");
+            s.execute("CREATE TABLE seed_imports(source TEXT PRIMARY KEY,version TEXT NOT NULL)");
+            s.execute("CREATE TABLE full_catalog(source TEXT PRIMARY KEY,checked_at INTEGER NOT NULL)");
+            s.execute("CREATE TABLE query_coverage(source TEXT,query TEXT,checked_at INTEGER NOT NULL,PRIMARY KEY(source,query))");
+        }
+    }
+
+    private void put(Song song) throws Exception {
+        if(song==null || song.id.isEmpty())return;
+        // Prefer a real archived publication interval over the name-only feed.
+        // An existing dated source identity is not replaced by an undated alias.
+        try(PreparedStatement s=db.prepareStatement("INSERT INTO items VALUES(?,?,?,?,?,?) ON CONFLICT(source,id) DO UPDATE SET start=excluded.start,end=excluded.end,item=excluded.item,words=excluded.words WHERE items.start=0 AND excluded.start>0")) {
+            s.setString(1,song.source);s.setString(2,song.id);s.setLong(3,song.date);
+            s.setLong(4,Math.max(song.date,song.dateEnd));s.setString(5,song.toJson().toString());
+            s.setString(6,SongSearch.normalize(song.title+" "+song.artist));s.executeUpdate();
+        }
+    }
+
+    private void cover(String source,long from,long to) throws Exception {
+        if(from<=0 || to<from)return;
+        try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO coverage VALUES(?,?,?,?)")) {
+            s.setString(1,source);s.setLong(2,from);s.setLong(3,to);s.setLong(4,CHECKED);s.executeUpdate();
+        }
+    }
+    private void coverDays(String source,String first,String last) throws Exception {
+        cover(source,CoreRules.startOfDay(first,ZONE),CoreRules.endOfDay(last,ZONE));
+    }
+    private void full(String source) throws Exception {
+        try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO full_catalog VALUES(?,?)")) {
+            s.setString(1,source);s.setLong(2,CHECKED);s.executeUpdate();
+        }
+    }
+
+    private void readIndex(Connection index) throws Exception {
+        try(Statement s=index.createStatement();ResultSet r=s.executeQuery("SELECT source,payload FROM records ORDER BY rowid")) {
+            while(r.next()) {
+                String source=r.getString(1), payload=r.getString(2);
+                if("shmil".equals(source)) put(MusicShmil.song(new JSONObject(payload)));
+                else if("news".equals(source)) for(Song song:SourceRepository.parseNews(payload,"https://newsmusic.blogspot.com/"))put(song);
+                else if("nigun".equals(source)) for(Song song:SourceRepository.parseNigun(payload,"https://nigun.pages.dev/"))put(song);
+                else throw new IllegalStateException("Unexpected seed source "+source);
+            }
+        }
+        try(Statement s=index.createStatement();ResultSet r=s.executeQuery("SELECT source,month FROM complete")) {
+            while(r.next()) {
+                YearMonth m=YearMonth.parse(r.getString(2));
+                if(m.isAfter(YearMonth.of(2026,11)))continue;
+                coverDays(r.getString(1),m.atDay(1).toString(),m.atEndOfMonth().toString());
+            }
+        }
+    }
+
+    private static String page(ZipFile zip,String name) throws Exception {
+        ZipEntry entry=zip.getEntry(name);
+        if(entry==null)throw new IllegalStateException("Missing reference page "+name);
+        try(InputStream in=zip.getInputStream(entry)){return new String(in.readAllBytes(),StandardCharsets.UTF_8);}
+    }
+
+    private void readReference(ZipFile zip) throws Exception {
+        for(String source:new String[]{"news","nigun"}) {
+            int expected="nigun".equals(source)?7:3, count=0;
+            for(int i=0;i<expected;i++) {
+                String html=page(zip,source+"-"+i);
+                List<Song> songs="nigun".equals(source)
+                        ?SourceRepository.parseNigun(html,"https://nigun.pages.dev/")
+                        :SourceRepository.parseNews(html,"https://newsmusic.blogspot.com/");
+                for(Song song:songs){put(song);count++;}
+            }
+            if(count==0)throw new IllegalStateException("Empty reference "+source);
+            coverDays(source,"2026-10-12","2026-11-10");
+        }
+        JSONArray shmil=MusicShmil.parseCatalog(page(zip,"shmil"),()->false);
+        for(int i=0;i<shmil.length();i++)put(MusicShmil.song(shmil.optJSONObject(i)));
+        try(Statement s=db.createStatement();ResultSet r=s.executeQuery("SELECT min(start) FROM items WHERE source='shmil' AND start>0")) {
+            if(r.next())cover("shmil",r.getLong(1),CoreRules.endOfDay("2026-11-30",ZONE));
+        }
+        full("shmil");
+    }
+
+    private static long[] monthBounds(int year,int month) {
+        com.ibm.icu.util.HebrewCalendar c=new com.ibm.icu.util.HebrewCalendar(
+                com.ibm.icu.util.TimeZone.getTimeZone(ZONE.getId()),Locale.ROOT);
+        c.clear();c.setLenient(false);c.set(year,month,1);
+        long first=c.getTimeInMillis();
+        c.add(com.ibm.icu.util.Calendar.MONTH,1);
+        return new long[]{first,c.getTimeInMillis()-1};
+    }
+
+    private void readBot(ZipFile zip,Connection bot) throws Exception {
+        List<BotArchive.Month> months=BotArchive.parseIndex(page(zip,"bot-index"),BuildHistoricalArchive::monthBounds);
+        for(BotArchive.Month m:months) {
+            String path=new java.net.URI(m.url).getPath().replaceAll("/+$","");
+            String name="bot-"+path.substring(path.lastIndexOf('/')+1);
+            if(zip.getEntry(name)==null)throw new IllegalStateException("Missing advertised archive "+m.id);
+            for(Song song:BotArchive.parseSongs(page(zip,name),m))put(song);
+            if(m.end<CHECKED)cover("bot",m.start,m.end);
+        }
+        try(Statement s=bot.createStatement();ResultSet r=s.executeQuery("SELECT item FROM bot ORDER BY rowid")) {
+            while(r.next())put(SourceRepository.botSong(new JSONObject(r.getString(1))));
+        }
+        full("bot");
+    }
+
+    private void finish() throws Exception {
+        try(Statement s=db.createStatement();ResultSet r=s.executeQuery("SELECT source,count(*) FROM items GROUP BY source")) {
+            while(r.next())counts.put(r.getString(1),r.getLong(2));
+        }
+        // Fail the APK build instead of silently shipping the short reference interval.
+        Map<String,Long> required=Map.of("bot",9000L,"news",3000L,"nigun",1500L,"shmil",900L);
+        for(Map.Entry<String,Long> min:required.entrySet()) {
+            long n=counts.getOrDefault(min.getKey(),0L);
+            if(n<min.getValue())throw new IllegalStateException("Incomplete "+min.getKey()+": "+n+" < "+min.getValue());
+            try(PreparedStatement s=db.prepareStatement("INSERT INTO seed_imports VALUES(?,?)")) {
+                s.setString(1,min.getKey());s.setString(2,VERSION);s.executeUpdate();
+            }
+        }
+        System.out.println("Ready historical SQLite records: "+counts);
+    }
+}

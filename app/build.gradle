@@ -12,6 +12,22 @@ def generateAppText = tasks.register('generateAppText', Exec) {
             '--java-output', generatedTextJava.get().asFile.absolutePath
 }
 
+// Build the historical catalog on the host, before Android packages any assets.
+// The generator uses the same JVM parsers as the provider unit tests.
+def generatedCatalogAssets = layout.buildDirectory.dir('generated/catalog/assets')
+def catalogInputs = rootProject.file('catalog-seed')
+def catalogDatabase = generatedCatalogAssets.map { it.file('catalog-ready-20261203.db') }
+def generateHistoricalCatalog = tasks.register('generateHistoricalCatalog', JavaExec) {
+    description = 'Compile the public historical snapshots into a ready SQLite database.'
+    dependsOn 'compileDebugUnitTestJavaWithJavac', 'bundleDebugClassesToRuntimeJar', 'processDebugJavaRes', 'processDebugUnitTestJavaRes'
+    classpath = files(provider { tasks.named('testDebugUnitTest', Test).get().classpath })
+    mainClass = 'com.musicupdater.app.BuildHistoricalArchive'
+    inputs.dir(catalogInputs)
+    inputs.file('src/test/java/com/musicupdater/app/BuildHistoricalArchive.java')
+    outputs.file(catalogDatabase)
+    args catalogInputs.absolutePath, catalogDatabase.get().asFile.absolutePath
+}
+
 def generatedQaAssets = layout.buildDirectory.dir('generated/qa-assets')
 def generateQaTlsAssets = tasks.register('generateQaTlsAssets', Exec) {
     description = 'Generate a fresh localhost-only TLS identity for QA APKs.'
@@ -84,6 +100,7 @@ android {
     sourceSets {
         main {
             assets.srcDir generatedTextAssets
+            assets.srcDir generatedCatalogAssets
             java.srcDir generatedTextJava
         }
         androidTest {
@@ -106,6 +123,7 @@ android {
 // Ordinary debug/release builds never run the generator or consume its output.
 tasks.configureEach {
     if (name == 'preBuild') dependsOn(generateAppText)
+    if (name.startsWith('merge') && name.endsWith('Assets') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
     if (name == 'preReleaseBuild') {
         doFirst {
             def requiredSigning = ['MUSIC_UPDATER_KEYSTORE', 'MUSIC_UPDATER_STORE_PASSWORD',
@@ -132,6 +150,8 @@ dependencies {
     implementation 'org.jsoup:jsoup:1.18.3'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
+    testImplementation 'org.xerial:sqlite-jdbc:3.46.1.0'
+    testImplementation 'com.ibm.icu:icu4j:76.1'
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }

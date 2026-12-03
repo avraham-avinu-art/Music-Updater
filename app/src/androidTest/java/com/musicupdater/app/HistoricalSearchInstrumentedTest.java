@@ -22,6 +22,11 @@ public final class HistoricalSearchInstrumentedTest {
                 .put("dateFrom","2026-10-12").put("dateTo","2026-11-10"));
         Set<String> before = null;
         SearchArchive archive = SearchArchive.get(ctx);
+        // Verify all historical data is already installed before the first search.
+        assertTrue("Packaged Bot catalog",archive.count("bot")>=9000);
+        assertTrue("Packaged News catalog",archive.count("news")>=3000);
+        assertTrue("Packaged Nigun catalog",archive.count("nigun")>=1500);
+        assertTrue("Packaged Shmil catalog",archive.count("shmil")>=900);
         long started=android.os.SystemClock.elapsedRealtime();
         for (int i = 0; i < 2; i++) {
             SourceRepository.Result result = repository.search(key);

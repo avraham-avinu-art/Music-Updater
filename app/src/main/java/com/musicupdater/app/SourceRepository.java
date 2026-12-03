@@ -256,7 +256,7 @@ public final class SourceRepository {
                 boolean name = nameSearch();
                 boolean covered = archive != null && search && (name
                         ? archive.coversName(id, searchKey, !offline)
-                        : archive.covers(id, from, to, !offline));
+                        : archive.covers(id, from, to, false));
                 if (search && (covered || offline) && archive != null) {
                     for (Song saved : local.songs.values()) batch.insert(saved);
                     batch.recordSuccess = false;
@@ -265,7 +265,8 @@ public final class SourceRepository {
                     loader.load(batch);
                     if (archive != null) {
                         boolean complete = search && !name && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS
-                                && batch.successfulPages > 0 && !"bot".equals(id);
+                                && batch.successfulPages > 0 && !"bot".equals(id)
+                                && to < CoreRules.startOfDay(LocalDate.now().toString(), ZoneId.systemDefault());
                         archive.save(id,batch.songs.values(),from,to,complete,cancelled);
                         if (name && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS) archive.markName(id,searchKey);
                     }
@@ -344,7 +345,7 @@ public final class SourceRepository {
         try { archive.ensureSeed(source,cancelled); }
         catch(Exception unavailable) {
             NetClient.checkCancelled(cancelled);
-            android.util.Log.w("MusicUpdater","Seed import failed: "+source,unavailable);
+            android.util.Log.w("MusicUpdater","Packaged catalog unavailable: "+source,unavailable);
         }
         long from=settings.earliestDate(),to=settings.latestDate();
         archive.read(source,from,to,nameSearch()?searchKey:"",cancelled,song->{
