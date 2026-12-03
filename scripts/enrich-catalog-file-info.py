@@ -165,6 +165,21 @@ def archive_file(data,filename):
             result["bitrateKbps"]=int(bitrate)
         return result
     return None
+def drive_view_size(page,file_id):
+    # The public viewer supplies a structured item. Its layout is not a
+    # versioned API: require both the exact identity and known field shapes.
+    match=re.search(rb"\bitemJson:\s*(?=\[)",page)
+    if not match:return 0
+    try:
+        item=json.JSONDecoder().raw_decode(page[match.end():].decode("utf-8"))[0]
+        if (not isinstance(item,list) or len(item)<=34 or item[34][2]!=[file_id]
+                or not isinstance(item[11],str) or not item[11].startswith("audio/")
+                or not isinstance(item[25],list) or len(item[25])!=3
+                or item[25][:2]!=[None,None]):return 0
+        size=positive(item[25][2])
+        return size if size<=64*1024**3 else 0
+    except (ValueError,IndexError,TypeError,KeyError):return 0
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 class HostPaused(Exception):pass
@@ -179,9 +194,11 @@ class Client:
         self.requests=collections.Counter()
         self.opener=urllib.request.build_opener(NoRedirect())
         self.archive_cache=collections.OrderedDict()
-    def request(self,url,method,range_audio=False):
+    def request(self,url,method,range_audio=False,viewer=False):
         for hop in range(5):
             host=safe_url(url).hostname
+            if viewer and (host!="drive.google.com" or not re.fullmatch(r"/file/d/[A-Za-z0-9_-]+/view",urllib.parse.urlsplit(url).path)):
+                raise ValueError("unexpected-viewer-origin")
             with self.lock:
                 if host in self.paused:raise HostPaused()
                 if sum(self.requests.values())>=self.max_requests:raise RequestLimit()
@@ -193,7 +210,7 @@ class Client:
             remaining=self.deadline-time.monotonic()
             if remaining<=0:raise RequestLimit()
             request=urllib.request.Request(url,method=method,headers={"User-Agent":"MusicUpdater-CatalogMetadata/1.0",
-                "Accept":"application/json" if method=="GET" and not range_audio else "audio/*,application/octet-stream",
+                "Accept":"text/html" if viewer else "application/json" if method=="GET" and not range_audio else "audio/*,application/octet-stream",
                 "Accept-Encoding":"identity",**({"Range":f"bytes=0-{RANGE_BYTES-1}"} if range_audio else {})})
             try:
                 response=self.opener.open(request,timeout=min(8,remaining))
@@ -216,7 +233,12 @@ class Client:
                     if len(data)!=expected or len(data)>RANGE_BYTES:raise ValueError("range-length-mismatch")
                     return status,response.headers,data
                 if status!=200:return status,response.headers,None
-                # GET is used solely for Archive.org's JSON metadata endpoint.
+                if viewer:
+                    if not response.headers.get("Content-Type","").lower().startswith("text/html"):
+                        return status,response.headers,None
+                    page=response.read(512*1024+1)
+                    return status,response.headers,page if len(page)<=512*1024 else None
+                # Read the archive metadata document.
                 if method=="GET":
                     p=safe_url(url)
                     if p.hostname!="archive.org" or not p.path.startswith("/metadata/"):raise ValueError("metadata-redirect")
@@ -266,6 +288,12 @@ def probe(client,row):
                     best.update(durationMs=tagged_ms,method="embedded-duration-tag")
         except (RequestLimit,HostPaused,OSError,ValueError):
             pass
+    if not best and status==200 and row.get("source")=="bot" and p.hostname=="drive.usercontent.google.com":
+        ids=urllib.parse.parse_qs(p.query).get("id",[])
+        if len(ids)==1 and ids[0]==row.get("driveId") and re.fullmatch(r"[A-Za-z0-9_-]{10,128}",ids[0]):
+            _,_,page=client.request("https://drive.google.com/file/d/"+ids[0]+"/view","GET",viewer=True)
+            size=drive_view_size(page,ids[0]) if page else 0
+            if size:best={"size":size,"durationMs":0,"method":"public-drive-viewer"}
     if best:return best,"verified" if best["durationMs"] else "size-only"
     if status==200 and headers.get("Content-Type","").lower().startswith("text/html"):return None,"not-an-audio-response"
     return None,"head-http-"+str(status)
@@ -350,6 +378,12 @@ def self_test():
     mp3[36:40]=b"Xing";mp3[40:44]=(1).to_bytes(4,"big");mp3[44:48]=(1000).to_bytes(4,"big")
     assert audio_duration(mp3)==26122
     assert audio_duration(b"not audio")==0
+    item=[None]*35
+    item[11]="audio/mpeg";item[25]=[None,None,"1234"];item[34]=[[],None,["file-id"]]
+    viewer=b"itemJson: "+json.dumps(item).encode()
+    assert drive_view_size(viewer,"file-id")==1234
+    assert drive_view_size(viewer,"wrong-file")==0
+    assert drive_view_size(viewer[:-9],"file-id")==0
     frames=b""
     for field,value in ((b"TLEN","192000"),(b"TPE1","דוגמה"),(b"TALB","אלבום")):
         payload=bytes([3])+value.encode()
