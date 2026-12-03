@@ -325,6 +325,10 @@ public final class SyncSession {
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
                 if ("refresh".equals(mode)) {
                     boolean prepared = sourceErrors == 0;
+                    // Only a policy requiring actual file lengths triggers
+                    // network probes. Resolve them before the prepared catalog
+                    // is exposed; the next download reuses the same evidence.
+                    if(prepared && needsFileLengths(settings)) resolveSizes(store.candidates(settings,""),"catalog");
                     if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                     check();
                     if (prepared && store.remainingGeneralBytes(settings) > 0) {
@@ -350,7 +354,7 @@ public final class SyncSession {
             }
             if (selectedIds.isEmpty() && journalSong == null) {
                 if (reusePrepared) precheckDuplicates(storage, detector, store.candidates(settings, ""));
-                if (settings.preferSmaller || settings.deferFileMb > 0) resolveSizes(store.candidates(settings, ""), "catalog");
+                if (needsFileLengths(settings)) resolveSizes(store.candidates(settings, ""), "catalog");
             }
             if (("auto".equals(mode) || "sync".equals(mode)) && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0)) {
                 check(); store.recordFilteredSkips(settings, origin); check();
@@ -385,7 +389,7 @@ public final class SyncSession {
                         store.state("sources", recent.statuses.toString());
                     });
                     SourceRepository.commitCheckpoints(ctx, recent);
-                    if (settings.preferSmaller || settings.deferFileMb > 0) resolveSizes(arrivals, "catalog");
+                    if (needsFileLengths(settings)) resolveSizes(arrivals, "catalog");
                     synchronized (store) {
                         check();
                         if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
@@ -595,6 +599,9 @@ public final class SyncSession {
         catch (NumberFormatException invalid) { return false; }
         return scanned > 0 && now >= scanned && now - scanned < PREPARED_CATALOG_MAX_AGE_MS
                 && (settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(store, settings)).equals(store.readState("preparedCatalogKey", ""));
+    }
+    static boolean needsFileLengths(AppSettings settings) {
+        return settings.preferSmaller||settings.deferFileMb>0||settings.maxFileMb>0;
     }
     private void resolveSizes(List<Song> songs, String phase) throws Exception {
         // Visible update totals need a size for each representative. Preserve size-based

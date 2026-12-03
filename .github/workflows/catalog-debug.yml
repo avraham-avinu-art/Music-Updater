@@ -146,6 +146,10 @@ jobs:
       - name: Prepare upgrade and offline test packages
         run: |
           ./gradlew --no-daemon assembleDebugAndroidTest
+          # Keep the pinned baseline source, but use the same restricted
+          # Maven dependency mirror as the current build. Avoid 429s while
+          # resolving the old build-host logging library; no app code changes.
+          cp settings.gradle baseline/settings.gradle
           (cd baseline && ./gradlew --no-daemon assembleDebug)
           mkdir -p qa
           cp app/build/outputs/apk/debug/app-debug.apk qa/current.apk
