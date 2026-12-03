@@ -89,7 +89,7 @@ jobs:
         env:
           ENRICH: ${{ inputs.enrich_files }}
           FILE_LIMIT: ${{ inputs.files_per_source }}
-        timeout-minutes: 6
+        timeout-minutes: 10
         run: |
           if test ! -f catalog-seed/file-details-20261203.json.gz || test "$ENRICH" = "true" || test "$GITHUB_EVENT_NAME" = "push"; then
             python3 scripts/enrich-catalog-file-info.py --per-source "${FILE_LIMIT:-320}" --seconds 480
@@ -131,7 +131,7 @@ jobs:
       - run: node --test scripts/test-ui-state.cjs
       - uses: actions/checkout@v4
         with:
-          ref: 6808682d560fdf9b13c44300621aec68bdf7d94d
+          ref: 500ed525a851670dcb88ece104ca52d41c3af716
           path: baseline
       - name: Prepare upgrade and offline test packages
         run: |

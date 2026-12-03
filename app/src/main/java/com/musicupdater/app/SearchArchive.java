@@ -27,6 +27,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;
     private final Context context;
+    private final String packagedVersion;
     private final ZoneId zone = ZoneId.systemDefault();
 
     static synchronized SearchArchive get(Context context) {
@@ -35,9 +36,11 @@ final class SearchArchive extends SQLiteOpenHelper {
             java.io.File target=app.getDatabasePath("search-archive.db");
             // Fresh installations use a complete SQLite file. No parsers,
             // per-row import, indexing, or network requests run on the device.
+            String version=packagedVersion(app);
             try {
+                cleanupReplacementFiles(app,target);
                 if(!target.isFile()) installAsset(app,target);
-                else replaceOutdatedArchive(app,target);
+                else replaceOutdatedArchive(app,target,version);
             } catch(Exception failure) {
                 // The previous archive stays intact on any failed installation.
                 if(!target.isFile())throw new IllegalStateException("Packaged catalog unavailable",failure);
@@ -51,9 +54,19 @@ final class SearchArchive extends SQLiteOpenHelper {
     private SearchArchive(Context context) {
         super(context, "search-archive.db", null, 4);
         this.context = context;
+        this.packagedVersion=packagedVersion(context);
         // ATTACH is used only for an upgrade from an earlier snapshot.
     }
 
+    private static String packagedVersion(Context context) {
+        try(java.io.InputStream in=context.getAssets().open("catalog-version.txt");
+            java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8))){
+            String value=reader.readLine();
+            if(value==null||!value.matches("20261203-ready-v10-[0-9a-f]{64}"))throw new IllegalStateException("Invalid packaged catalog version");
+            return value;
+        }catch(java.io.FileNotFoundException legacy){return SEED;}
+        catch(java.io.IOException failure){throw new IllegalStateException("Catalog version unavailable",failure);}
+    }
     private static void installAsset(Context context,java.io.File target) throws java.io.IOException {
         java.io.File dir=target.getParentFile();
         if(!dir.isDirectory() && !dir.mkdirs())throw new java.io.IOException("Cannot create archive directory");
@@ -79,9 +92,9 @@ final class SearchArchive extends SQLiteOpenHelper {
             while(c.moveToNext())if(name.equals(c.getString(1)))return true;
         }return false;
     }
-    private static boolean current(SQLiteDatabase db) {
+    private static boolean current(SQLiteDatabase db,String version) {
         if(!table(db,"main","seed_imports"))return false;
-        try(Cursor c=db.rawQuery("SELECT count(*) FROM seed_imports WHERE version=? AND source IN ('bot','news','nigun','shmil')",new String[]{SEED})){
+        try(Cursor c=db.rawQuery("SELECT count(*) FROM seed_imports WHERE version=? AND source IN ('bot','news','nigun','shmil')",new String[]{version})){
             return c.moveToFirst()&&c.getInt(0)==4;
         }
     }
@@ -89,9 +102,9 @@ final class SearchArchive extends SQLiteOpenHelper {
      * Only one durable archive remains. Old live-only observations and metadata
      * are merged into a staged file before an atomic same-directory rename.
      * Called before the singleton is exposed to any readers. */
-    private static void replaceOutdatedArchive(Context context,java.io.File target) throws Exception {
+    private static void replaceOutdatedArchive(Context context,java.io.File target,String version) throws Exception {
         try(SQLiteDatabase old=SQLiteDatabase.openDatabase(target.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
-            if(current(old)){cleanupReplacementFiles(context,target);return;}
+            if(current(old,version)){cleanupReplacementFiles(context,target);return;}
             // Resolve any old rollback/WAL journal before replacement.
             try(Cursor journal=old.rawQuery("PRAGMA journal_mode=DELETE",null)){
                 if(!journal.moveToFirst()||!"delete".equalsIgnoreCase(journal.getString(0)))
@@ -102,7 +115,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         try {
             installAsset(context,staged);
             try(SQLiteDatabase next=SQLiteDatabase.openDatabase(staged.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
-                if(!current(next))throw new java.io.IOException("Packaged archive marker mismatch");
+                if(!current(next,version))throw new java.io.IOException("Packaged archive marker mismatch");
                 next.execSQL("ATTACH DATABASE ? AS previous",new Object[]{target.getPath()});
                 try {
                     next.beginTransaction();
@@ -237,9 +250,9 @@ final class SearchArchive extends SQLiteOpenHelper {
         coverage(db,source,from,to,checked);
     }
 
-    private static boolean marker(SQLiteDatabase db,String source) {
+    private boolean marker(SQLiteDatabase db,String source) {
         try(Cursor c=db.rawQuery("SELECT version FROM seed_imports WHERE source=?",new String[]{source})) {
-            return c.moveToFirst() && SEED.equals(c.getString(0));
+            return c.moveToFirst() && packagedVersion.equals(c.getString(0));
         }
     }
 

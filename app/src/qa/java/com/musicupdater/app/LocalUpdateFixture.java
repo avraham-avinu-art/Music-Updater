@@ -185,9 +185,21 @@ public final class LocalUpdateFixture implements AutoCloseable {
                 tls.setUseClientMode(false); tls.setSoTimeout(20_000); tls.startHandshake();
                 String request = headers(tls.getInputStream()).split("\\r\\n", 2)[0];
                 OutputStream output = tls.getOutputStream();
-                if (CATALOG_HOST.equals(host) && "GET / HTTP/1.1".equals(request)) {
-                    catalogRequests.incrementAndGet(); await(catalogGate);
-                    if (catalogStatus == 200) respond(output, 200, "text/html; charset=utf-8", catalog, false);
+                if (CATALOG_HOST.equals(host) && (request.startsWith("GET /api/songs?") || "GET / HTTP/1.1".equals(request))) {
+                    boolean api=request.startsWith("GET /api/songs?");
+                    boolean terminal=api&&!request.contains("offset=0&");
+                    if(!terminal){catalogRequests.incrementAndGet(); await(catalogGate);}
+                    if (catalogStatus == 200) {
+                        if(api){
+                            String html=terminal?"":new String(catalog,StandardCharsets.UTF_8);
+                            org.jsoup.nodes.Document doc=org.jsoup.Jsoup.parse(html);
+                            // The fixture exposes the same article count as the
+                            // production endpoint, including its terminal page.
+                            int count=doc.select("article.song").size();
+                            byte[] json=new org.json.JSONObject().put("count",count).put("html",html).toString().getBytes(StandardCharsets.UTF_8);
+                            respond(output,200,"application/json; charset=utf-8",json,false);
+                        } else respond(output, 200, "text/html; charset=utf-8", catalog, false);
+                    }
                     else respond(output, catalogStatus, "text/plain", "Synthetic source failure".getBytes(StandardCharsets.US_ASCII), false);
                 } else if (AUDIO_HOST.equals(host) && request.startsWith("HEAD ")) {
                     byte[] audio = "HEAD /tone.wav HTTP/1.1".equals(request) ? wave

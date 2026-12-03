@@ -69,6 +69,8 @@ public final class ManualUpdateInstrumentedTest {
     private final Context context = instrumentation.getTargetContext();
     private final List<UUID> workIds = new ArrayList<>();
     private Store previousStore, isolatedStore;
+    private SearchArchive previousArchive,isolatedArchive;
+    private Field archiveInstance;
     private Field storeInstance;
     private AppSettings previousSettings;
     private File databaseDirectory;
@@ -106,6 +108,14 @@ public final class ManualUpdateInstrumentedTest {
         Constructor<Store> constructor = Store.class.getDeclaredConstructor(Context.class); constructor.setAccessible(true);
         isolatedStore = constructor.newInstance(isolated);
         storeInstance.set(null, isolatedStore);
+        // The TLS suite has its own synthetic public catalog. Real archive
+        // content and offline migrations are covered by the separate device suite.
+        archiveInstance=SearchArchive.class.getDeclaredField("instance");archiveInstance.setAccessible(true);
+        previousArchive=(SearchArchive)archiveInstance.get(null);
+        Constructor<SearchArchive> archiveConstructor=SearchArchive.class.getDeclaredConstructor(Context.class);
+        archiveConstructor.setAccessible(true);
+        isolatedArchive=archiveConstructor.newInstance(isolated);
+        archiveInstance.set(null,isolatedArchive);
         AppSettings settings = new AppSettings(); settings.apply(previousSettings.toJson());
         settings.treeUri = Uri.fromFile(ManagedMusicDirectory.create(context)).toString();
         settings.treeName = "Generated manual update fixture"; settings.autoEnabled = false; settings.folderMode = "none";
@@ -1360,6 +1370,8 @@ public final class ManualUpdateInstrumentedTest {
                 if (previousSettings != null) previousSettings.save(context);
                 if (storeInstance != null && previousStore != null) storeInstance.set(null, previousStore);
                 if (isolatedStore != null) isolatedStore.close();
+                if(archiveInstance!=null)archiveInstance.set(null,previousArchive);
+                if(isolatedArchive!=null)isolatedArchive.close();
                 if (databaseDirectory != null) {
                     File[] files = databaseDirectory.listFiles();
                     if (files != null) for (File file : files) assertTrue(file.delete());

@@ -30,9 +30,26 @@ public final class BuildHistoricalArchive {
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;
+    private final String snapshotVersion;
     private final Map<String,Long> counts=new LinkedHashMap<>();
 
-    private BuildHistoricalArchive(Connection db) { this.db=db; }
+    private BuildHistoricalArchive(Connection db,String snapshotVersion) { this.db=db;this.snapshotVersion=snapshotVersion; }
+    private static String snapshotVersion(Path seed) throws Exception {
+        java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");
+        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","file-details-20261203.json.gz"}) {
+            Path input=seed.resolve(name);
+            if("verified-live.json".equals(name)&&!Files.isRegularFile(input))input=seed.resolve(name+".gz");
+            hash.update(name.getBytes(StandardCharsets.UTF_8));hash.update((byte)0);
+            if(Files.isRegularFile(input))try(InputStream raw=Files.newInputStream(input);
+                    InputStream in="verified-live.json".equals(name)&&input.toString().endsWith(".gz")?new GZIPInputStream(raw):raw){
+                byte[] buffer=new byte[65536];int n;while((n=in.read(buffer))!=-1)hash.update(buffer,0,n);
+            }
+            hash.update((byte)0);
+        }
+        StringBuilder hex=new StringBuilder();
+        for(byte b:hash.digest())hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+        return VERSION+"-"+hex;
+    }
 
     public static void main(String[] args) throws Exception {
         if(args.length!=2) throw new IllegalArgumentException("source directory and output SQLite file required");
@@ -50,7 +67,7 @@ public final class BuildHistoricalArchive {
                 Connection index=DriverManager.getConnection("jdbc:sqlite:"+raw.toAbsolutePath());
                 Connection bot=DriverManager.getConnection("jdbc:sqlite:"+seed.resolve("bot-search-20261203.db").toAbsolutePath());
                 ZipFile zip=new ZipFile(seed.resolve("historical-20261203.zip").toFile())) {
-                BuildHistoricalArchive tool=new BuildHistoricalArchive(db);
+                BuildHistoricalArchive tool=new BuildHistoricalArchive(db,snapshotVersion(seed));
                 tool.schema();
                 db.setAutoCommit(false);
                 tool.readIndex(index);
@@ -83,6 +100,7 @@ public final class BuildHistoricalArchive {
                 }
             }
             Files.move(tmp,output,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+            Files.write(output.resolveSibling("catalog-version.txt"),(snapshotVersion(seed)+"\n").getBytes(StandardCharsets.UTF_8));
         } finally {
             Files.deleteIfExists(tmp);
             Files.deleteIfExists(raw);
@@ -301,7 +319,7 @@ public final class BuildHistoricalArchive {
             long n=counts.getOrDefault(min.getKey(),0L);
             if(n<min.getValue())throw new IllegalStateException("Incomplete "+min.getKey()+": "+n+" < "+min.getValue());
             try(PreparedStatement s=db.prepareStatement("INSERT INTO seed_imports VALUES(?,?)")) {
-                s.setString(1,min.getKey());s.setString(2,VERSION);s.executeUpdate();
+                s.setString(1,min.getKey());s.setString(2,snapshotVersion);s.executeUpdate();
             }
         }
         System.out.println("Ready historical SQLite records: "+counts);
