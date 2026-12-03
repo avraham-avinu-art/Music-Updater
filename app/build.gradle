@@ -24,8 +24,17 @@ def generateHistoricalCatalog = tasks.register('generateHistoricalCatalog', Java
     mainClass = 'com.musicupdater.app.BuildHistoricalArchive'
     inputs.dir(catalogInputs)
     inputs.file('src/test/java/com/musicupdater/app/BuildHistoricalArchive.java')
+    inputs.files('src/main/java/com/musicupdater/app/SourceRepository.java', 'src/main/java/com/musicupdater/app/BotArchive.java', 'src/main/java/com/musicupdater/app/MusicShmil.java', 'src/main/java/com/musicupdater/app/SongSearch.java')
     outputs.file(catalogDatabase)
     args catalogInputs.absolutePath, catalogDatabase.get().asFile.absolutePath
+}
+
+// Optional online verification on the build host; its audit is bundled separately in CI.
+tasks.register('refreshHistoricalCatalog', JavaExec) {
+    dependsOn 'compileDebugUnitTestJavaWithJavac', 'bundleDebugClassesToRuntimeJar', 'processDebugJavaRes', 'processDebugUnitTestJavaRes'
+    classpath = files(provider { tasks.named('testDebugUnitTest', Test).get().classpath })
+    mainClass = 'com.musicupdater.app.RefreshHistoricalCatalog'
+    args new File(catalogInputs, 'verified-live.json').absolutePath
 }
 
 def generatedQaAssets = layout.buildDirectory.dir('generated/qa-assets')

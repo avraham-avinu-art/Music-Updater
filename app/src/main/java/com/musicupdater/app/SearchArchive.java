@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * This database never owns or deletes download history, selections, or the active queue.
  */
 final class SearchArchive extends SQLiteOpenHelper {
-    private static final String SEED = "20261203-ready-v1";
+    private static final String SEED = "20261203-ready-v2";
     private static final String ASSET = "catalog-ready-20261203.db";
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;

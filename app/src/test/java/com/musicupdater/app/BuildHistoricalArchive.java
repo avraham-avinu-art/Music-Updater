@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Build-host-only tool. Uses the production parsers, never runs in the APK. */
 public final class BuildHistoricalArchive {
-    private static final String VERSION = "20261203-ready-v1";
+    private static final String VERSION = "20261203-ready-v2";
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;
@@ -56,6 +56,7 @@ public final class BuildHistoricalArchive {
                 tool.readIndex(index);
                 tool.readReference(zip);
                 tool.readBot(zip,bot);
+                tool.readVerifiedLive(seed.resolve("verified-live.json"));
                 tool.finish();
                 db.commit();
                 db.setAutoCommit(true);
@@ -183,6 +184,29 @@ public final class BuildHistoricalArchive {
             while(r.next())put(SourceRepository.botSong(new JSONObject(r.getString(1))));
         }
         full("bot");
+    }
+
+    private void readVerifiedLive(Path path) throws Exception {
+        if(!Files.isRegularFile(path))return;
+        JSONObject data=new JSONObject(Files.readString(path,StandardCharsets.UTF_8));
+        long checked=data.getLong("checkedAt");
+        JSONArray rows=data.getJSONArray("items");
+        for(int i=0;i<rows.length();i++)put(Song.fromJson(rows.getJSONObject(i)));
+        JSONArray periods=data.getJSONArray("coverage");
+        for(int i=0;i<periods.length();i++) {
+            JSONObject period=periods.getJSONObject(i);
+            try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO coverage VALUES(?,?,?,?)")) {
+                s.setString(1,period.getString("source"));s.setLong(2,period.getLong("from"));
+                s.setLong(3,period.getLong("to"));s.setLong(4,checked);s.executeUpdate();
+            }
+        }
+        JSONArray complete=data.getJSONArray("fullCatalog");
+        for(int i=0;i<complete.length();i++) {
+            try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO full_catalog VALUES(?,?)")) {
+                s.setString(1,complete.getString(i));s.setLong(2,checked);s.executeUpdate();
+            }
+        }
+        System.out.println("Packaged live audit: "+data.getJSONObject("audit"));
     }
 
     private void finish() throws Exception {
