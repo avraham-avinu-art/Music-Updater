@@ -1073,8 +1073,8 @@
     <string name="range_historical_help">העדכון מתחיל בתאריך שנבחר וממשיך לכל השירים שיתפרסמו בהמשך.</string>
     <string name="traffic_settings_title">מכסות ונפח גלישה</string>
     <string name="traffic_settings_menu">מגבלות שימוש ופירוט לפי פעולה</string>
-    <string name="filters_settings_title">סינון והעדפות הורדה</string>
-    <string name="filters_settings_menu">כפילויות, מילות סינון, גודל קובץ והעדפות הורדה</string>
+    <string name="filters_settings_title">העדפות וסינון הורדות</string>
+    <string name="filters_settings_menu">העדפות הורדה, כפילויות, מילות סינון וגודל קובץ</string>
     <string name="traffic_dashboard_title">ניצול נפח הגלישה</string>
     <string name="traffic_period_label">תקופת הדוח</string>
     <string name="traffic_cycle">מחזור נוכחי</string>
@@ -1145,4 +1145,23 @@
     <string name="drive_quota_later">מכסת ההורדות של המקור מוצתה. אפשר לנסות שוב מאוחר יותר.</string>
     <string name="link_not_found">קישור ההורדה לא נמצא (404).</string>
     <string name="search_live_spelling_partial">הוצגו גם התאמות מהמאגר השמור. חיפוש השרת אינו מבטיח איתור של כל צורות הכתיב החדשות.</string>
+    <string name="search_sort">מיון לפי</string>
+    <string name="search_sort_relevance">סדר החיפוש</string>
+    <string name="search_sort_title">שם השיר</string>
+    <string name="search_sort_artist">שם האמן</string>
+    <string name="search_sort_album">שם האלבום</string>
+    <string name="search_sort_source">מקור</string>
+    <string name="search_sort_newest">תאריך — מהחדש לישן</string>
+    <string name="search_sort_oldest">תאריך — מהישן לחדש</string>
+    <string name="search_sort_smallest">נפח — מהקטן לגדול</string>
+    <string name="search_sort_largest">נפח — מהגדול לקטן</string>
+    <string name="search_sort_shortest">משך שמע — מהקצר לארוך</string>
+    <string name="search_sort_longest">משך שמע — מהארוך לקצר</string>
+    <string name="search_reset_results">ניקוי תוצאות החיפוש</string>
+    <string name="search_retention">שמירת תוצאות החיפוש</string>
+    <string name="search_retention_keep">לשמור עד לניקוי ידני</string>
+    <string name="search_retention_screen">לנקות ביציאה ממסך החיפוש</string>
+    <string name="search_retention_close">לנקות ביציאה מהאפליקציה</string>
+    <string name="search_retention_help">ניקוי התוצאות אינו מוחק שירים שהורדו או את המאגר השמור. הורדה פעילה אינה נעצרת.</string>
+    <string name="auto_interval_daily">פעם ביום</string>
 </resources>

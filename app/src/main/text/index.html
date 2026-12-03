@@ -354,6 +354,12 @@
               <div class="graphic-panel-heading"><div class="section-heading"><h2>{{text:search_results_title}}</h2><span class="counter-pill" id="music-search-count">{{text:home_catalog_count}}</span></div><span id="search-results-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-search"></use></svg></span></div>
               <div class="search-results-scroll list-scroll">
               <p class="field-help" id="music-search-summary"></p>
+              <div class="search-result-actions">
+                <div class="field" id="music-search-sort-field" hidden><label id="music-search-sort-label" for="music-search-sort">{{text:search_sort}}</label><div id="music-search-sort-control" class="select-wrap"><select id="music-search-sort" data-search-sort>
+                  <option value="relevance">{{text:search_sort_relevance}}</option><option value="title">{{text:search_sort_title}}</option><option value="artist">{{text:search_sort_artist}}</option><option value="album">{{text:search_sort_album}}</option><option value="source">{{text:search_sort_source}}</option><option value="newest">{{text:search_sort_newest}}</option><option value="oldest">{{text:search_sort_oldest}}</option><option value="smallest">{{text:search_sort_smallest}}</option><option value="largest">{{text:search_sort_largest}}</option><option value="shortest">{{text:search_sort_shortest}}</option><option value="longest">{{text:search_sort_longest}}</option>
+                </select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div></div>
+                <button type="button" id="music-search-clear-results" class="text-button" data-action="clearSearch" hidden>{{text:search_reset_results}}</button>
+              </div>
               <div class="catalog-selection-tools" id="search-selection-tools" hidden="">
                 <div class="selection-toolbar">
                   <p id="search-selection-count" role="status" aria-live="polite">{{text:search_selection}}</p>
@@ -414,12 +420,7 @@
           <div class="library-results">
           <div class="graphic-panel-heading"><div class="section-heading">
             <h2>{{text:library_recent}}</h2>
-            <div class="library-actions" role="group" aria-label="{{text:library_files_panel_aria_label}}">
-
-              <button type="button" class="text-button library-reset" id="library-reset" data-action="resetLibrary">
-                {{text:library_reset}}
-              </button>
-            </div>
+            
           </div>
           <span id="library-history-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-clock"></use></svg></span></div>
           <p class="field-help library-action-note" id="library-action-note" hidden="">
@@ -439,9 +440,16 @@
             <p>
               {{text:library_files_panel_2}}
             </p>
-            <button type="button" class="secondary-button" id="library-index" data-action="indexFolder">
+            <div class="library-actions" role="group" aria-label="{{text:library_files_panel_aria_label}}">
+<button type="button" class="secondary-button" id="library-index" data-action="indexFolder">
                 {{text:library_index}}
               </button>
+
+
+              <button type="button" class="text-button library-reset" id="library-reset" data-action="resetLibrary">
+                {{text:library_reset}}
+              </button>
+            </div>
           </div>
           </div>
         </section>
@@ -715,7 +723,7 @@
                     <label for="scanIntervalMinutes" id="scanIntervalMinutes-label">{{text:auto_interval}}</label>
                     <div id="scanIntervalMinutes-control" class="select-wrap"><select id="scanIntervalMinutes" data-setting="scanIntervalMinutes">
                       <option value="30">{{text:auto_interval_30}}</option><option value="60" selected>{{text:auto_interval_60}}</option>
-                      <option value="120">{{text:auto_interval_120}}</option><option value="240">{{text:auto_interval_240}}</option>
+                      <option value="120">{{text:auto_interval_120}}</option><option value="240">{{text:auto_interval_240}}</option><option value="1440">{{text:auto_interval_daily}}</option>
                     </select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div>
                   </div>
                 </fieldset>
@@ -750,22 +758,7 @@
                   <button type="button" data-date-mode="new" aria-pressed="true" class="selected">{{text:schedule_new}}</button>
                   <button type="button" data-date-mode="range" aria-pressed="false">{{text:range_include_earlier}}</button>
                 </div>
-                <p class="field-help" id="new-updates-help">{{text:schedule_new_updates_help}}</p><div id="lookback-field" class="field" hidden="">
-                  <label for="lookbackDays">{{text:range_days_label}}</label>
-                  <p class="field-help">{{text:range_days_help}}</p>
-                  <div class="unit-input">
-                    <input
-                      type="number"
-                      id="lookbackDays"
-                      data-setting="lookbackDays"
-                      min="1"
-                      max="36500"
-                      step="1"
-                      inputmode="numeric"
-                      dir="rtl"
-                    /><span>{{text:schedule_lookback_field}}</span>
-                  </div>
-                </div>
+                <p class="field-help" id="new-updates-help">{{text:schedule_new_updates_help}}</p>
 <input type="hidden" id="dateCalendar" data-setting="dateCalendar" value="hebrew" />
                 <div id="date-range-fields" class="calendar-range">
                   <div class="calendar-range-toolbar">
@@ -802,7 +795,23 @@
                   <p class="calendar-error field-help input-error" id="settings-calendar-error" role="alert" hidden=""></p>
                   <p class="field-help">{{text:schedule_date_range_fields}}</p>
                 </div>
-                <input type="checkbox" id="includeUndated" data-setting="includeUndated" hidden aria-hidden="true" />
+                <div id="lookback-field" class="field" hidden="">
+                  <label for="lookbackDays">{{text:range_days_label}}</label>
+                  <p class="field-help">{{text:range_days_help}}</p>
+                  <div class="unit-input">
+                    <input
+                      type="number"
+                      id="lookbackDays"
+                      data-setting="lookbackDays"
+                      min="1"
+                      max="36500"
+                      step="1"
+                      inputmode="numeric"
+                      dir="rtl"
+                    /><span>{{text:schedule_lookback_field}}</span>
+                  </div>
+                </div>
+<input type="checkbox" id="includeUndated" data-setting="includeUndated" hidden aria-hidden="true" />
                 <p class="field-help">{{text:schedule_p_4}}</p>
               </div>
               </section>
@@ -905,15 +914,6 @@
 
 </section>
 <section data-settings-page="filter" class="settings-subpage" hidden>
-              <section class="settings-card reference-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol"><svg><use href="#i-library"></use></svg></span><div><h2>{{text:reference_scan_title}}</h2></div></div>
-              <p class="field-help">{{text:reference_help}}</p>
-              <div class="reference-status"><div><span>{{text:reference_count_label}}</span><strong id="reference-count">0</strong></div><span id="reference-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-shield"></use></svg></span></div>
-              <p id="reference-folder-name" class="field-help">{{text:reference_no_folder}}</p>
-              <p id="reference-last-result" class="field-help" hidden></p>
-              <div class="reference-actions"><button type="button" class="secondary-button" data-action="pickReferenceFolder" id="reference-pick">{{text:reference_choose}}</button>
-                <button type="button" class="primary-button" data-action="scanReferenceFolder" id="reference-scan">{{text:reference_scan}}</button>
-                <button type="button" class="text-button" data-action="resetReferenceIndex" id="reference-reset">{{text:reference_reset}}</button></div>
-              </section>
               <div class="settings-card download-preferences-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-down"></use></svg></span><div><h2>{{text:settings_download_preferences}}</h2></div></div>              <div class="field">
                 <label for="freshUpdatesPolicy" id="freshUpdatesPolicy-label">{{text:schedule_fresh_updates_policy}}</label>
                 <div class="select-wrap" id="freshUpdatesPolicy-control">
@@ -929,7 +929,8 @@
               </div>
               <section class="download-preference-group">
                 <h3>{{text:schedule_h3}}</h3>
-                <label class="setting-row"><span class="setting-text"><strong>{{text:lookup_search_sizes}}</strong><small>{{text:lookup_search_sizes_hint}}</small></span><span class="switch"><input type="checkbox" id="lookupSearchSizes" data-setting="lookupSearchSizes"><span></span></span></label>
+                <div class="field"><label for="searchRetention" id="searchRetention-label">{{text:search_retention}}</label><div id="searchRetention-control" class="select-wrap"><select id="searchRetention" data-setting="searchRetention"><option value="keep">{{text:search_retention_keep}}</option><option value="screen">{{text:search_retention_screen}}</option><option value="close">{{text:search_retention_close}}</option></select><svg aria-hidden="true"><use href="#i-arrow"></use></svg></div><p class="field-help">{{text:search_retention_help}}</p></div>
+                 <label class="setting-row"><span class="setting-text"><strong>{{text:lookup_search_sizes}}</strong><small>{{text:lookup_search_sizes_hint}}</small></span><span class="switch"><input type="checkbox" id="lookupSearchSizes" data-setting="lookupSearchSizes"><span></span></span></label>
                 <label class="setting-row"><span class="setting-text"><strong>{{text:schedule_strong_4}}</strong><small>{{text:schedule_small_4}}</small></span><span class="switch"><input type="checkbox" id="preferSmaller" data-setting="preferSmaller"><span></span></span></label>
                 <div class="field" id="duplicate-priority-field"><label for="duplicatePriority" id="duplicatePriority-label">{{text:schedule_duplicate_priority}}</label><div class="select-wrap" id="duplicatePriority-control"><select id="duplicatePriority" data-setting="duplicatePriority"><option value="hebrew">{{text:schedule_duplicate_priority_hebrew}}</option><option value="size">{{text:schedule_strong_4}}</option></select><svg><use href="#i-arrow"></use></svg></div></div>
               </section>
@@ -938,6 +939,15 @@
                 <div class="field"><label for="deferFileMb">{{text:schedule_defer_file_mb}}</label><div class="unit-input"><input id="deferFileMb" data-setting="deferFileMb" type="number" min="0" max="1024" step="1" inputmode="numeric" dir="ltr"><span class="quota-unit" dir="ltr">{{text:unit_mb}}</span></div></div><p class="field-help">{{text:schedule_p_6}}</p>
               </section>
 </div>
+              <section class="settings-card reference-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol"><svg><use href="#i-library"></use></svg></span><div><h2>{{text:reference_scan_title}}</h2></div></div>
+              <p class="field-help">{{text:reference_help}}</p>
+              <div class="reference-status"><div><span>{{text:reference_count_label}}</span><strong id="reference-count">0</strong></div><span id="reference-art" class="state-art" data-visual-state="idle" aria-hidden="true"><span class="state-art-wave"><i></i><i></i><i></i><i></i><i></i></span><svg><use href="#i-shield"></use></svg></span></div>
+              <p id="reference-folder-name" class="field-help">{{text:reference_no_folder}}</p>
+              <p id="reference-last-result" class="field-help" hidden></p>
+              <div class="reference-actions"><button type="button" class="secondary-button" data-action="pickReferenceFolder" id="reference-pick">{{text:reference_choose}}</button>
+                <button type="button" class="primary-button" data-action="scanReferenceFolder" id="reference-scan">{{text:reference_scan}}</button>
+                <button type="button" class="text-button" data-action="resetReferenceIndex" id="reference-reset">{{text:reference_reset}}</button></div>
+              </section>
               <div class="settings-card"><div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-file"></use></svg></span><div><h2>{{text:quotas_h2_3}}</h2></div></div><div class="field"><label for="maxFileMb">{{text:quotas_max_file_mb}}</label><div class="unit-input"><input id="maxFileMb" data-setting="maxFileMb" type="number" min="0" max="1024" step="1" inputmode="decimal" dir="ltr"><span class="quota-unit" dir="ltr">{{text:unit_mb}}</span></div></div><p class="field-help">{{text:quotas_p_4}}</p></div><section class="settings-card excluded-words-card" aria-labelledby="excluded-words-title">
                 <div class="setting-card-heading unified-card-heading"><span class="setting-symbol" aria-hidden="true"><svg><use href="#i-shield"></use></svg></span><div><h2 id="excluded-words-title">{{text:settings_download_title_filter}}</h2></div></div>
                 <p class="field-help">{{text:quotas_p_5}}</p>

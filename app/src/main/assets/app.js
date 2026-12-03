@@ -16,7 +16,7 @@
     quotaResetDay: 1,
     quotaMode: "daily",
     generalQuotaMode: "monthly", generalMonthlyLimitMb: 5120, generalQuotaResetDay: 1,
-    maxFileMb: 0, deferFileMb: 0, updateDays: 127, preferSmaller: false, lookupSearchSizes: false, duplicatePriority: "hebrew",
+    maxFileMb: 0, deferFileMb: 0, updateDays: 127, preferSmaller: false, lookupSearchSizes: false, searchRetention: "keep", duplicatePriority: "hebrew",
     lookbackDays: 30,
     scanIntervalMinutes: 60,
     dateMode: "new",
@@ -91,7 +91,7 @@
   const completionSequences = new Map(), legacyCompletions = new Set();
   let reviewToken = "", reviewPending = false, reviewStopping = false;
   let reviewReturnFocus = null, reviewBodyOverflow = "", lastReviewSignature = "", lastActivitySignature = "";
-  let musicSearchPending = false, musicSearchTimer = 0, lastMusicSearchSignature = "";
+  let musicSearchPending = false, musicSearchTimer = 0, lastMusicSearchSignature = "", musicSearchSort = "relevance", clearingMusicSearch = false;
   let openSelect = null;
   let confirmCallback = null,
     lastCatalogSignature = "",
@@ -1039,6 +1039,18 @@
     dateSearchSeeded = true;
     renderCalendarRange("search", true);
   }
+  function resetMusicSearchView() {
+    clearTimeout(musicSearchTimer); musicSearchTimer = 0; musicSearchPending = false;
+    musicSearchRequest = null; musicSearchLimit = 40;
+    selections.search.items.clear(); selections.search.rows = [];
+    state.searchInfo = {}; state.searchSongs = []; state.searchSources = []; state.searchSizes = {};
+    $("music-search-query").value = ""; $("music-search-query").blur();
+    lastMusicSearchSignature = ""; refreshSearchClear(); renderMusicSearch(true);
+  }
+  function clearMusicSearch() {
+    if(!command("clearSearch"))return;
+    clearingMusicSearch=true; resetMusicSearchView(); schedulePoll();
+  }
   function submitMusicSearch() {
     let request;
     if (songMode === "dates") {
@@ -1065,6 +1077,7 @@
       selections.search.items.clear();
       musicSearchLimit = 40;
     }
+    clearingMusicSearch = false;
     musicSearchRequest = request;
     state.searchSizes = {};
     musicSearchPending = true;
@@ -1105,6 +1118,8 @@
     selections.search.rows = visible;
     renderSelectionControls("search");
     $("music-search-submit").disabled = musicSearchPending || operationBusy();
+    $("music-search-clear-results").hidden = !musicSearchRequest && !musicSearchPending;
+    $("music-search-sort-field").hidden = !sameQuery || Number(info.total||0)<2;
     const sizesActive = searchSizesActive();
     const stopSearch = $("music-search-stop");
     stopSearch.hidden = !searchActive() && !sizesActive;
@@ -1129,7 +1144,9 @@
       : "";
     if ($("music-search-summary").textContent !== summary) $("music-search-summary").textContent = summary;
     $("music-search-summary").hidden = !summary;
-    const sources = sameQuery && Array.isArray(state.searchSources) ? state.searchSources : [];
+    const sourceSetting={nigun:"sourceNigun",news:"sourceNews",bot:"sourceBot",shmil:"sourceShmil",drive:"driveEnabled"};
+    const sources = sameQuery && Array.isArray(state.searchSources) ? state.searchSources.filter(s =>
+      s.status!=="disabled" && (!sourceSetting[s.id] || state.settings[sourceSetting[s.id]]!==false)) : [];
     $("music-search-source-details").hidden = !sources.length;
     const sourceHtml = sources.map(source => '<article class="search-source-result"><strong>' +
       escape(source.label || sourceLabels[source.id] || uiText("search_music_search_7")) + '</strong>' +
@@ -1139,12 +1156,12 @@
     $("music-search-more").hidden = !sameQuery || (window.Native && typeof window.Native.snapshotForScreenPage === "function"
       ? Number(info.total || 0) <= musicSearchLimit || musicSearchLimit >= 50000 : rows.length <= musicSearchLimit);
     setGraphicState("search-results-art",searching?"busy":status==="error"?"error":sameQuery&&Number(info.total)>0?"ready":"idle");
-    const signature = JSON.stringify([visible, musicSearchRequest, searching, status, operationBusy(), state.settings.treeUri]);
+    const signature = JSON.stringify([visible, musicSearchRequest, searching, status, operationBusy(), state.settings.treeUri,musicSearchSort]);
     if (!force && signature === lastMusicSearchSignature) return;
     lastMusicSearchSignature = signature;
     const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.searchSelect;
     $("music-search-list").innerHTML = visible.length
-      ? groupedSearchRows(visible)
+      ? (musicSearchSort==="relevance"?groupedSearchRows(visible):visible.map((song,index)=>songRow(song,index,"search")).join(""))
       : empty(searching ? uiText("search_music_search_10") : !musicSearchRequest ? uiText("search_music_search_11") : status === "error" ? uiText("search_music_search_12") : status === "cancelled" ? uiText("search_music_search_13") : uiText("search_music_search_14"),
         searching ? uiText("search_music_search_15")
         : !musicSearchRequest ? uiText("search_music_search_16")
@@ -2012,7 +2029,7 @@
     });
   }
   function setupSelectControls() {
-    Array.from(document.querySelectorAll("select[data-setting]")).concat(Array.from(document.querySelectorAll("select[data-calendar-part]")),Array.from(document.querySelectorAll("select[data-time-part]"))).forEach(select => {
+    Array.from(document.querySelectorAll("select[data-setting]")).concat(Array.from(document.querySelectorAll("select[data-calendar-part]")),Array.from(document.querySelectorAll("select[data-time-part]")),Array.from(document.querySelectorAll("select[data-search-sort]"))).forEach(select => {
       const wrapper = $(select.id + "-control"), label = $(select.id + "-label");
       if (!wrapper || !label) return;
       const trigger = document.createElement("button");
@@ -2229,7 +2246,11 @@
       }
       if (staleQuery) scheduleSearch();
     }
-    if (musicSearchRequest && next.searchInfo && !searchRequestMatches(next.searchInfo)) {
+    if(next.searchInfo && !next.searchInfo.requestKey && !musicSearchPending && (musicSearchRequest||clearingMusicSearch)) {
+      clearingMusicSearch=false; resetMusicSearchView();
+    }
+    if ((clearingMusicSearch && next.searchInfo && next.searchInfo.requestKey) ||
+        (musicSearchRequest && next.searchInfo && !searchRequestMatches(next.searchInfo))) {
       // A delayed result belongs to another manual search. Keep its progress
       // updates, but do not let its rows or completion IDs alter this search.
       next = Object.assign({}, next);
@@ -2332,7 +2353,9 @@
       const libraryQuery = activeTab === "library" ? searchValue("library") : "";
       const journalQuery = activeTab === "journal" ? searchValue("activity-log") : "";
       const requestedCatalogFilter = "new";
-      receive(typeof window.Native.snapshotForScreenPage === "function"
+      receive(typeof window.Native.snapshotForScreenSortedPage === "function"
+        ? window.Native.snapshotForScreenSortedPage(activeTab,journalKind,libraryQuery,journalQuery,musicSearchLimit,musicSearchSort)
+        : typeof window.Native.snapshotForScreenPage === "function"
         ? window.Native.snapshotForScreenPage(activeTab,journalKind,libraryQuery,journalQuery,musicSearchLimit)
         : typeof window.Native.snapshotForScreen === "function"
         ? window.Native.snapshotForScreen(activeTab, journalKind, libraryQuery, journalQuery)
@@ -2475,6 +2498,7 @@
     closeSelectMenu(false);
     if (!["home", "search", "library", "journal", "sources", "settings"].includes(tab)) tab = "home";
     if (tab === "settings") showSettingsPage("");
+    if(activeTab==="search" && tab!=="search" && state.settings.searchRetention==="screen")clearMusicSearch();
     activeTab = tab;
     if(window.Native && typeof window.Native.snapshotForScreen==="function"){
       if(tab!=="home") { state.songs=[]; $("catalog-list").innerHTML=""; lastCatalogSignature=""; }
@@ -2592,6 +2616,8 @@
       // accepted. Leave the visible rows intact until its confirmed snapshot.
       command("resetLibrary");
     } else if (actionName === "cancelWaiting") { if (!searchActive()) command("cancelWaiting");
+    } else if (actionName === "clearSearch") {
+      clearMusicSearch();
     } else if (actionName === "stopSearch") {
       if (searchActive()) confirm(uiText("dialog_action_9"), uiText("dialog_action_11"), uiText("search_stop"), () => command("stopSearch"));
       else if (searchSizesActive()) confirm(uiText("search_stop_sizes_title"), uiText("search_stop_sizes_help"), uiText("search_stop_sizes"), () => command("stopSearch"));
@@ -2756,11 +2782,12 @@
   ["music-search-query", "library-search", "activity-log-search"].forEach(id => {
     const input = $(id), clear = $(id + "-clear");
     input.addEventListener("input", refreshSearchClear);
-    clear.addEventListener("click", () => {
+    clear.addEventListener("pointerdown", event => event.preventDefault());
+    clear.addEventListener("click", event => {
+      event.preventDefault(); event.stopPropagation(); input.blur();
       input.value = ""; refreshSearchClear();
       if (id === "library-search") { libraryLimit = 40; renderLibrary(); scheduleSearch(); }
       else if (id === "activity-log-search") { journalLimit = 20; renderActivityLog(); scheduleSearch(); }
-      input.focus();
     });
   });
   $("catalog-more").addEventListener("click", () => { catalogLimit += 40; renderCatalog(true); });
@@ -2807,6 +2834,10 @@
     });
   }));
   $("music-search-form").addEventListener("submit", event => { event.preventDefault(); submitMusicSearch(); });
+  $("music-search-sort").addEventListener("change", () => {
+    musicSearchSort=$("music-search-sort").value||"relevance";
+    musicSearchLimit=40; lastMusicSearchSignature=""; poll(); renderMusicSearch(true);
+  });
   $("music-search-more").addEventListener("click", () => {
     musicSearchLimit=Math.min(50000,musicSearchLimit+40);
     if(window.Native && typeof window.Native.snapshotForScreenPage === "function") poll();
