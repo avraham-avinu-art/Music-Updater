@@ -663,7 +663,7 @@
       (song.source === "local" ? "" : htmlText("song_provider_prefix")) +
       "<bdi>" + escape(provider) + "</bdi></span>" +
       statusMarkup(song) +
-      (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : uiText(scope === "search" ? "search_size_unknown" : "search_song_row_4")) + "</bdi></span>" : "") +
+      (scope !== "library" && !saved && !duplicate ? '<span class="song-meta song-size"><bdi>' + escape(Number(song.size)>0 ? formatMb(Number(song.size)) : (scope === "search" ? uiText("search_size_unknown") : uiText("search_song_row_4"))) + "</bdi></span>" : "") +
       (selecting && song.updateBlockedByWord ? '<span class="song-meta word-filter-note">' +
         escape(uiText("song_filter_status", song.updateBlockedByWord)) + '</span>' : "") +
       '</div></div>' + (selecting && !saved && !blocked ? '<button class="song-action preview-action" data-song-action="previewSong" data-song-id="'+escape(song.id)+("\" aria-label=\"" + htmlText("search_preview_accessibility") + "\">")+icon('play')+'</button>' : '') + (scope === "catalog" ? "" : '<button class="song-action ' +
