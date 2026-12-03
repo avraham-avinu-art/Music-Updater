@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * This database never owns or deletes download history, selections, or the active queue.
  */
 final class SearchArchive extends SQLiteOpenHelper {
-    private static final String SEED = "20261203-ready-v10";
+    private static final String SEED = CatalogAnalysis.SNAPSHOT_FORMAT;
     private static final String ASSET = "catalog-ready-20261203.db";
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;
@@ -62,7 +62,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         try(java.io.InputStream in=context.getAssets().open("catalog-version.txt");
             java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8))){
             String value=reader.readLine();
-            if(value==null||!value.matches("20261203-ready-v10-[0-9a-f]{64}"))throw new IllegalStateException("Invalid packaged catalog version");
+            if(value==null||!value.matches(SEED+"-[0-9a-f]{64}"))throw new IllegalStateException("Invalid packaged catalog version");
             return value;
         }catch(java.io.FileNotFoundException legacy){return SEED;}
         catch(java.io.IOException failure){throw new IllegalStateException("Catalog version unavailable",failure);}
