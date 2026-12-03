@@ -103,8 +103,7 @@ public final class ManualUpdateService extends Service {
                         if (requested != request || request.started) return;
                         request.cancelled = true;
                         requested = null;
-                        if (!App.running) SyncSession.startupError(app,
-                                AppText.manual_update_service_start_request);
+                        if (!App.running) startupError(app, request, AppText.manual_update_service_start_request);
                     }
                     abort(request);
                     ManualUpdateService service = request.service;
@@ -117,7 +116,10 @@ public final class ManualUpdateService extends Service {
                 if (requested != request || request.cancelled()) return true;
                 // Accepted requests are visible and cancellable immediately.
                 // The watchdog bounds this state if the OS never delivers start.
-                SyncSession.writeState(app, "starting", AppText.sync_start, 0, true, 0, 0);
+                if ("search".equals(request.mode)) {
+                    App.prepareData(app);
+                    Store.get(app).beginSearch(request.songId);
+                } else SyncSession.writeState(app, "starting", AppText.sync_start, 0, true, 0, 0);
             }
             Intent intent = new Intent(context, ManualUpdateService.class)
                     .setAction(ACTION_RUN).putExtra(EXTRA_TOKEN, request.token);
@@ -134,6 +136,24 @@ public final class ManualUpdateService extends Service {
         synchronized (REQUESTS) { return requested != null; }
     }
 
+    static boolean isSearchRequested() {
+        synchronized (REQUESTS) { return requested != null && "search".equals(requested.mode); }
+    }
+
+    static boolean cancelSearch(Context context) {
+        synchronized (REQUESTS) {
+            if (requested == null || !"search".equals(requested.mode)) return false;
+            Store.get(context).finishSearch(requested.songId, "cancelled", AppText.search_cancelled);
+            cancel(context);
+            return true;
+        }
+    }
+
+    private static void startupError(Context context, Request request, String message) {
+        if ("search".equals(request.mode)) Store.get(context).finishSearch(request.songId, "error", message);
+        else SyncSession.startupError(context, message);
+    }
+
     /** Invalidates pending intents before stopping only this request's session. */
     public static void cancel(Context context) {
         Request request;
@@ -143,6 +163,7 @@ public final class ManualUpdateService extends Service {
             request.cancelled = true;
             requested = null;
             cancelWatchdog(request);
+            if ("search".equals(request.mode)) Store.get(context).finishSearch(request.songId, "cancelled", AppText.search_cancelled);
         }
         abort(request);
         ManualUpdateService service = request.service;
@@ -169,7 +190,7 @@ public final class ManualUpdateService extends Service {
                 request.cancelled = true;
                 requested = null;
                 cancelWatchdog(request);
-                if (!App.running) SyncSession.startupError(context, message);
+                if (!App.running) startupError(context, request, message);
             }
         }
         abort(request);
@@ -229,7 +250,7 @@ public final class ManualUpdateService extends Service {
                     Log.e(TAG, "Manual update failed outside the update session", failure);
                     synchronized (REQUESTS) {
                         if (requested == request && !request.cancelled() && !App.running)
-                            SyncSession.startupError(this, SyncSession.friendly(failure));
+                            startupError(this, request, SyncSession.friendly(failure));
                     }
                 } finally { finish(request); }
             });

@@ -1865,3 +1865,15 @@ test("data graphics reflect the actual numbers and settings details hide the roo
   app.navigate("settings");
   assert.equal(app.element("settings-brand-footer").hidden,false);
 });
+
+ test("manual search progress never replaces the home update state", () => {
+  const app = createApp();
+  app.publish({sync:{running:false,phase:"done",message:"עדכון קודם"},operationBusy:true,searchActive:true,
+    searchInfo:searchInfo({status:"running",total:1,message:"סורק מקור בדיקה"}),searchSongs:[selectable("partial")]});
+  assert.equal(app.element("hero-message").textContent,"עדכון קודם");
+  assert.equal(app.element("sync-progress-wrap").hidden,true);
+  assert.equal(app.element("main-sync-button").dataset.action,"sync");
+  assert.equal(app.element("main-sync-button").disabled,true);
+  assert.equal(app.element("music-search-stop").hidden,false);
+  assert.equal(app.element("music-search-status").textContent,"סורק מקור בדיקה");
+});

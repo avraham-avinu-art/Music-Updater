@@ -129,6 +129,24 @@ public final class SourceSearchTest {
         catch (InterruptedIOException expected) { /* Expected. */ }
     }
 
+    @Test public void searchPublishesFirstSourceBeforeOpeningTheNextAndDoesNotFetchAudioLengths() throws Exception {
+        AppSettings settings = only("nigun"); settings.sourceNews = true;
+        settings.sourceOrder = Arrays.asList("nigun", "news", "shmil", "bot", "drive");
+        List<String> calls = new ArrayList<>(), published = new ArrayList<>();
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> {
+            calls.add(url);
+            if (url.contains("newsmusic")) {
+                assertEquals("First source must already be visible", 1, published.size());
+                return "<div id='Blog1'>" + news("Artist - Quiet", "news", "2026-11-20T12:00:00Z") + "</div>";
+            }
+            assertTrue(url.contains("nigun")); assertFalse(url.endsWith(".mp3"));
+            return nigun("early", "Artist - Quiet", "20/11/2026");
+        }).search("quiet", (added, statuses, activeLabel) -> {
+            for (Song song : added) published.add(song.id);
+        });
+        assertEquals(2, calls.size()); assertEquals(2, published.size()); assertEquals(2, result.songs.size());
+    }
+
     private static AppSettings only(String source) {
         AppSettings settings = new AppSettings(); settings.sourceNigun = source.equals("nigun"); settings.sourceNews = source.equals("news");
         settings.sourceBot = source.equals("bot"); settings.sourceShmil = source.equals("shmil"); settings.driveEnabled = source.equals("drive"); return settings;

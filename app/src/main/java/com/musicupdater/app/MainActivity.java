@@ -239,7 +239,9 @@ public final class MainActivity extends Activity {
             if (UpdatePause.isPaused()) sync.put("phase", "paused").put("message", AppText.sync_paused).put("paused", true);
             sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
                     .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
-            out.put("schedulerError", Scheduler.error(this)).put("referenceIndex",store.referenceStatus());
+            out.put("schedulerError", Scheduler.error(this)).put("referenceIndex",store.referenceStatus())
+                    .put("operationBusy", App.running || ManualUpdateService.isRequested())
+                    .put("searchActive", ManualUpdateService.isSearchRequested());
             boolean all="all".equals(screen);
             if(!all) {
                 store.releaseInactiveUiPages(screen,journal);
@@ -436,6 +438,7 @@ public final class MainActivity extends Activity {
             case "indexFolder": enqueue("index", ""); break;
             case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
             case "cancelWaiting": Scheduler.cancelWaiting(this); publish(); break;
+            case "stopSearch": ManualUpdateService.cancelSearch(this); publish(); break;
             case "stop": Scheduler.stop(this); message(AppText.main_activity_run_on_ui_thread, false); publish(); break;
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);

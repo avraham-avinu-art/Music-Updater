@@ -146,7 +146,13 @@ public final class SourceRepository {
     }
 
     /** A user search never imports results into the automatic catalog or changes the saved date range. */
+    interface SearchProgress {
+        void update(List<Song> added, JSONArray statuses, String activeLabel) throws Exception;
+    }
     public Result search(String requestKey) throws Exception {
+        return search(requestKey, null);
+    }
+    Result search(String requestKey, SearchProgress progress) throws Exception {
         String key = SongSearch.validateRequestKey(requestKey);
         AppSettings searched = copySettings();
         searched.continuousUpdates = false;
@@ -154,7 +160,7 @@ public final class SourceRepository {
             searched.dateMode = "range"; searched.dateFrom = SongSearch.dateFrom(key); searched.dateTo = SongSearch.dateTo(key);
             searched.includeUndated = false;
         }
-        return new SourceRepository(this, searched, key).load();
+        return new SourceRepository(this, searched, key).load(progress);
     }
 
     private AppSettings copySettings() {
@@ -168,9 +174,16 @@ public final class SourceRepository {
                 SongSearch.isDateRequest(searchKey) ? settings.latestDate() : Long.MAX_VALUE);
     }
 
-    public Result load() throws Exception {
+    public Result load() throws Exception { return load(null); }
+    private Result load(SearchProgress progress) throws Exception {
         Result result = new Result();
         for (String id : settings.sourceOrder) {
+            int start = result.songs.size();
+            if (progress != null && settings.sourceEnabled(id)) {
+                String label = "nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
+                        : "bot".equals(id) ? AppText.source_bot : "shmil".equals(id) ? AppText.source_shmil : AppText.source_drive;
+                progress.update(java.util.Collections.emptyList(), result.statuses, label);
+            }
             switch (id) {
                 case "nigun": loadOne(result, id, AppText.source_nigun, settings.sourceNigun, this::loadNigun); break;
                 case "news": loadOne(result, id, AppText.source_news, settings.sourceNews, this::loadNews); break;
@@ -178,6 +191,10 @@ public final class SourceRepository {
                 case "shmil": loadOne(result, id, AppText.source_shmil, settings.sourceShmil, this::loadShmil); break;
                 case "drive": loadOne(result, id, AppText.source_repository_load, settings.driveEnabled, this::loadDrive); break;
                 default: throw new UserMessage.Input(AppText.source_repository_load_2);
+            }
+            if (progress != null) {
+                NetClient.checkCancelled(cancelled);
+                progress.update(new ArrayList<>(result.songs.subList(start, result.songs.size())), result.statuses, "");
             }
         }
         return result;
@@ -236,11 +253,11 @@ public final class SourceRepository {
         edit.apply();
     }
 
-    private long lastSuccess(String id) { return history == null ? 0 : history.getLong(id, 0); }
+    private long lastSuccess(String id) { return history == null ? 0 : history.getLong(searchKey.isEmpty() ? id : "search:" + id, 0); }
 
     private long recordSuccess(String id) {
         long now = System.currentTimeMillis();
-        if (history != null) history.edit().putLong(id, now).apply();
+        if (history != null) history.edit().putLong(searchKey.isEmpty() ? id : "search:" + id, now).apply();
         return now;
     }
 

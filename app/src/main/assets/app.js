@@ -443,10 +443,18 @@
       });
     }
   }
+  function searchActive() {
+    return typeof state.searchActive === "boolean" ? state.searchActive
+      : !!(state.searchInfo && state.searchInfo.status === "running" || state.sync && state.sync.running && state.sync.phase === "searching");
+  }
+  function operationBusy() {
+    return musicSearchPending || (typeof state.operationBusy === "boolean" ? state.operationBusy
+      : !!(state.sync && state.sync.running || searchActive()));
+  }
   function renderSelectionControls(scope) {
     scope = "search";
     const group = selectionGroup(scope), selected = group.items;
-    const count = selected.size, busy = !!(state.sync && state.sync.running);
+    const count = selected.size, busy = operationBusy();
     const eligible = group.rows.filter(selectionEligible), node = id => selectionElement(scope, id);
     const tools = $("search-selection-tools");
     tools.hidden = !count && !eligible.length;
@@ -513,7 +521,7 @@
     renderSelectionControls(scope);
     const ids = singleId ? [singleId] : Array.from(group.items.keys());
     if (!ids.length) { message(uiText("dialog_download_selected"), false); return; }
-    if (group.pending || state.sync && state.sync.running || scope === "search" && musicSearchPending) {
+    if (group.pending || operationBusy() || scope === "search" && musicSearchPending) {
       message(uiText("dialog_download_selected_2"), false); return;
     }
     if (!searchRequestMatches(state.searchInfo) || !state.searchInfo.requestKey) {
@@ -607,7 +615,7 @@
   }
   function songRow(song, index, scope) {
     const blockedReason = song.downloadBlockedReason || (scope === "search" &&
-      (musicSearchPending || state.sync && state.sync.running) ? uiText("search_song_row") : "");
+      (musicSearchPending || operationBusy()) ? uiText("search_song_row") : "");
     const saved = isSaved(song),
       busy = busyStates.has(statusOf(song)),
       duplicate = isDuplicate(song),
@@ -1041,7 +1049,7 @@
       }
       request = {mode: "name", query: query};
     }
-    if (musicSearchPending || state.sync && state.sync.running) {
+    if (musicSearchPending || operationBusy()) {
       message(uiText("search_submit_music_search_3"), false); return;
     }
     if (request.mode === "dates") dateSearchEdited = true;
@@ -1059,17 +1067,17 @@
   function renderMusicSearch(force) {
     const info = state.searchInfo || {}, sameQuery = searchRequestMatches(info);
     const status = sameQuery ? info.status || "idle" : "idle";
-    const searching = musicSearchPending || status === "running";
+    const searching = musicSearchPending || status === "running" && searchActive();
     const rows = sameQuery ? state.searchSongs || [] : [];
     const visible = rows.slice(0, musicSearchLimit);
     selections.search.rows = visible;
     renderSelectionControls("search");
-    $("music-search-submit").disabled = musicSearchPending || !!(state.sync && state.sync.running);
-    $("music-search-stop").hidden = !(state.sync && state.sync.running && state.sync.phase === "searching");
+    $("music-search-submit").disabled = musicSearchPending || operationBusy();
+    $("music-search-stop").hidden = !searchActive();
     $("music-search-count").textContent = searching && !sameQuery ? uiText("music_search_count") : songCount(sameQuery ? info.total : 0);
     const notice = searching ? (sameQuery && info.message || uiText("search_music_search_notice"))
       : sameQuery && info.message ? info.message
-      : state.sync && state.sync.running ? uiText("search_submit_music_search_3")
+      : operationBusy() ? uiText("search_submit_music_search_3")
       : "";
     if ($("music-search-status").textContent !== notice) $("music-search-status").textContent = notice;
     $("music-search-status").hidden = !notice;
@@ -1091,7 +1099,7 @@
     if ($("music-search-sources").innerHTML !== sourceHtml) $("music-search-sources").innerHTML = sourceHtml;
     $("music-search-more").hidden = rows.length <= musicSearchLimit;
     setGraphicState("search-results-art",searching?"busy":status==="error"?"error":sameQuery&&Number(info.total)>0?"ready":"idle");
-    const signature = JSON.stringify([visible, musicSearchRequest, searching, status, state.sync.running, state.settings.treeUri]);
+    const signature = JSON.stringify([visible, musicSearchRequest, searching, status, operationBusy(), state.settings.treeUri]);
     if (!force && signature === lastMusicSearchSignature) return;
     lastMusicSearchSignature = signature;
     const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.searchSelect;
@@ -1226,7 +1234,7 @@
   function activityRow(row) {
     const failure = journalKind === "failures", filtered = journalKind === "filtered", song = row.song || row;
     const existingResolution = (failure || filtered) && row.resolution === "existing";
-    const done = row.resolution === "downloaded" || existingResolution, busy = !!(state.sync && state.sync.running);
+    const done = row.resolution === "downloaded" || existingResolution, busy = operationBusy();
     const allowed = row.retryAvailable === true && !done && !busy;
     const blocked = done ? "" : busy ? uiText("journal_activity_row_blocked") : row.retryBlockedReason || "";
     const attempts = Math.max(1, Number(row.attempts) || 3);
@@ -1295,7 +1303,7 @@
       : "";
     $("activity-log-search-note").textContent = note; $("activity-log-search-note").hidden = !note;
     $("activity-log-more").hidden = rows.length <= journalLimit;
-    const signature = JSON.stringify([visible, query, journalKind, pending, state.sync.running]);
+    const signature = JSON.stringify([visible, query, journalKind, pending, operationBusy()]);
     if (!force && signature === lastActivitySignature) return;
     lastActivitySignature = signature;
     const active = document.activeElement && document.activeElement.dataset || {};
@@ -1318,7 +1326,7 @@
     if (!["duplicate", "failure", "filtered"].includes(kind)) return;
     const rows = kind === "failure" ? state.failureLog || [] : kind === "filtered" ? state.filteredLog || [] : state.duplicateLog || [];
     const row = rows.find(item => String(item.eventId) === eventId);
-    if (!row || row.retryAvailable !== true || row.resolution === "downloaded" || row.resolution === "existing" || state.sync && state.sync.running) return;
+    if (!row || row.retryAvailable !== true || row.resolution === "downloaded" || row.resolution === "existing" || operationBusy()) return;
     command(kind === "failure" ? "retryFailure" : kind === "filtered" ? "retryFiltered" : "retryDuplicate", {eventId: row.eventId});
   }
   function closeDuplicateReview() {
@@ -1393,22 +1401,23 @@
     const node=$(id); if(node)node.setAttribute("data-visual-state",mode);
   }
   function renderSummary() {
-    const sync = state.sync || {},
+    const sync = state.sync && state.sync.phase !== "searching" ? state.sync : {},
       settings = state.settings || defaults,
       stats = state.stats || {};
     const gesher = state.platform && state.platform.gesher === true;
-    const running = !!sync.running,
+    const running = !!sync.running, busy = operationBusy(),
       folderSet = !!settings.treeUri;
     const ref=state.referenceIndex||{};
     $("reference-count").textContent=(Number(ref.count)||0).toLocaleString("he-IL");
     $("reference-folder-name").textContent=ref.selected?uiText("reference_selected",ref.name||""):uiText("reference_no_folder");
     $("reference-last-result").textContent=ref.lastResult||"";
     $("reference-last-result").hidden=!ref.lastResult;
-    $("reference-pick").disabled=running;$("reference-scan").disabled=running||!ref.selected;
-    $("reference-reset").disabled=running||!Number(ref.count);
+    $("reference-pick").disabled=busy;$("reference-scan").disabled=busy||!ref.selected;
+    $("reference-reset").disabled=busy||!Number(ref.count);
     setGraphicState("reference-art",Number(ref.count)>0?"ready":"idle");
     const canDismiss = !running && ["waiting","error","stopped","partial","quota"].includes(sync.phase);
     $("cancel-waiting").hidden = !canDismiss;
+    $("cancel-waiting").disabled = searchActive();
     const rangePending = catalogSavePending(), catalog = state.catalogInfo || {};
     const catalogCount = catalog.eligibleCount != null ? catalog.eligibleCount
       : catalog.byStatus && catalog.byStatus.new != null ? catalog.byStatus.new
@@ -1420,8 +1429,8 @@
       : uiText("home_catalog_size", formatMb(knownBytes));
     $("general-usage-caption").textContent = uiText("quota_general_usage", formatBytes(Number(stats.generalMonthBytes) || 0));
     renderCatalogRange(rangePending);
-    $("library-reset").disabled = running;
-    $("library-action-note").hidden = !running;
+    $("library-reset").disabled = busy;
+    $("library-action-note").hidden = !busy;
     document.body.classList.toggle("is-running", running);
     $("top-status").textContent = running
       ? sync.phase === "searching" ? uiText("home_summary_4") : uiText("brand_hebrew")
@@ -1480,6 +1489,8 @@
         ? Math.round(progress) + "%"
         : "";
     const button = $("main-sync-button");
+    button.disabled = busy && !running;
+    document.querySelectorAll(".home-refresh").forEach(e => { e.disabled = busy; });
     button.dataset.action = running ? "stop" : "sync";
     button
       .querySelector("svg:first-child use")
@@ -2219,7 +2230,7 @@
       clearTimeout(musicSearchTimer); musicSearchTimer = 0; musicSearchPending = false;
     }
     const group = selections.search;
-    if (group.pending && (state.sync && state.sync.running || !group.items.size)) finishSelectionDispatch("search");
+    if (group.pending && (operationBusy() || !group.items.size)) finishSelectionDispatch("search");
     else renderSelectionControls("search");
     let restoreThemePreview = false;
     if (pendingSave && pendingSettings) {
@@ -2498,6 +2509,7 @@
     if (actionName === "toggleAutomatic") {
       toggleAutomatic(!state.settings.autoEnabled);
     } else if (actionName === "sync") {
+      if (operationBusy()) return;
       if (pendingSave) { message(uiText("dialog_action"), false); return; }
       if (dirty) {
         confirm(
@@ -2529,14 +2541,16 @@
         () => command("indexFolder"),
       );
     } else if (actionName === "resetLibrary") {
-      if (state.sync && state.sync.running) {
+      if (operationBusy()) {
         message(uiText("library_action_note"), false);
         return;
       }
       // Native owns the confirmation and rechecks the update/index lock when
       // accepted. Leave the visible rows intact until its confirmed snapshot.
       command("resetLibrary");
-    } else if (actionName === "cancelWaiting") { command("cancelWaiting");
+    } else if (actionName === "cancelWaiting") { if (!searchActive()) command("cancelWaiting");
+    } else if (actionName === "stopSearch") {
+      if (searchActive()) confirm(uiText("dialog_action_9"), uiText("dialog_action_11"), uiText("search_stop"), () => command("stopSearch"));
     } else if (actionName === "stop")
       confirm(
         state.sync.phase === "searching" ? uiText("dialog_action_9") : uiText("dialog_action_10"),
@@ -2812,7 +2826,7 @@
   function schedulePoll() {
     clearTimeout(pollTimer);
     if (document.hidden || !window.Native) return;
-    const busy = state.sync && state.sync.running && !state.sync.paused;
+    const busy = operationBusy() && !state.sync.paused;
     pollTimer = setTimeout(() => {
       if (!searchTimer) poll(true);
       schedulePoll();

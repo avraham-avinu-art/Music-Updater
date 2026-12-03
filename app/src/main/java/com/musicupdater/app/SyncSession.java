@@ -126,8 +126,10 @@ public final class SyncSession {
         boolean quota = false, failed = false, completed = false;
         int added = 0, duplicates = 0, errors = 0, sourceErrors = 0;
         try {
-            if ("search".equals(mode)) store.beginSearch(songId);
-            store.state("lastAttempt", Long.toString(System.currentTimeMillis()));
+            if ("search".equals(mode)) {
+                if (!store.searchRunning(songId)) store.beginSearch(songId);
+                store.state("lastSearchAttempt", Long.toString(System.currentTimeMillis()));
+            } else store.state("lastAttempt", Long.toString(System.currentTimeMillis()));
             state("starting", initialMessage(mode), 0, true);
             check();
             origin = "auto".equals(mode) ? "auto" : "searchSelected".equals(mode)
@@ -206,7 +208,19 @@ public final class SyncSession {
             });
             if ("search".equals(mode)) {
                 state("searching", AppText.sync_search_active, 0, true);
-                SourceRepository.Result search = new SourceRepository(ctx, settings, this::cancelled).search(songId);
+                SourceRepository.Result search = new SourceRepository(ctx, settings, this::cancelled).search(songId,
+                        (added, statuses, activeLabel) -> {
+                            check();
+                            String message = activeLabel.isEmpty() ? AppText.sync_search_active
+                                    : AppText.format(AppText.search_scanning_source, activeLabel);
+                            // Provider-declared or previously cached sizes only: never issue
+                            // an audio HEAD/Range request in a catalog search.
+                            synchronized (store) {
+                                check();
+                                store.appendSearchResults(songId, added, statuses, message);
+                            }
+                            state("searching", message, 0, true);
+                        });
                 int enabled = 0, usable = 0;
                 for (int i = 0; i < search.statuses.length(); i++) {
                     String status = search.statuses.getJSONObject(i).optString("status");
@@ -214,8 +228,7 @@ public final class SyncSession {
                     if ("ok".equals(status) || "partial".equals(status)) usable++;
                     if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                 }
-                resolveSizes(search.songs, "searching");
-                synchronized (store) { check(); store.mergeSearchResults(songId, search.songs, search.statuses); }
+                check();
                 if (store.remainingGeneralBytes(settings) <= 0) {
                     state("quota", AppText.sync_session_state_7, 0, false);
                     completed = true; return Outcome.SUCCESS;
@@ -456,12 +469,14 @@ public final class SyncSession {
         state(phase, message, progress, running, null);
     }
     private void state(String phase, String message, int progress, boolean running, String homeMessage) {
-        if ("search".equals(mode) && !running) {
-            String status = "done".equals(phase) ? "complete" : "partial".equals(phase) ? "partial"
-                    : "stopped".equals(phase) || "waiting".equals(phase) ? "cancelled" : "error";
-            store.finishSearch(songId, status, message);
-        }
-        writeState(ctx, phase, message, progress, running, done, total, homeMessage);
+        if ("search".equals(mode)) {
+            if (running) store.updateSearchMessage(songId, message);
+            else {
+                String status = "done".equals(phase) ? "complete" : "partial".equals(phase) ? "partial"
+                        : "stopped".equals(phase) || "waiting".equals(phase) ? "cancelled" : "error";
+                store.finishSearch(songId, status, "cancelled".equals(status) ? AppText.search_cancelled : message);
+            }
+        } else writeState(ctx, phase, message, progress, running, done, total, homeMessage);
         long now = android.os.SystemClock.elapsedRealtime();
         if (running && observer != null && (lastNotificationAt < 0 || now - lastNotificationAt >= NOTIFICATION_INTERVAL_MS)
                 && (!message.equals(lastNotificationMessage) || progress != lastNotificationProgress)) {

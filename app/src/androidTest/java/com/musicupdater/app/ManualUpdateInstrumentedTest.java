@@ -614,10 +614,12 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals(1, isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
 
                 String query = probe.server.title;
-                String beforeSearch = isolatedStore.readState("lastAttempt", "0");
+                String homeBeforeSearch = isolatedStore.readState("sync", "{}");
+                String homeAttempt = isolatedStore.readState("lastAttempt", "0");
+                String beforeSearch = isolatedStore.readState("lastSearchAttempt", "0");
                 bridgeCommand("searchSongs", new JSONObject().put("query", query));
                 await("The independent search must start a real foreground session", () ->
-                        Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > Long.parseLong(beforeSearch));
+                        Long.parseLong(isolatedStore.readState("lastSearchAttempt", "0")) > Long.parseLong(beforeSearch));
                 await("The provider search must terminate", ManualUpdateProbe::idle);
                 assertEquals(query, isolatedStore.searchQuery());
                 Store.SongPage results = isolatedStore.searchPage(settings);
@@ -627,8 +629,9 @@ public final class ManualUpdateInstrumentedTest {
                 Song historical = isolatedStore.song(probe.server.songId);
                 assertNotNull(historical); assertTrue(historical.date > 0 && historical.date < settings.earliestDate());
                 assertEquals(1, probe.server.catalogRequests.get()); assertEquals(0, probe.server.audioRequests.get());
-                assertTrue("Determine file lengths without downloading audio", probe.server.audioMetadataRequests.get() > 0);
-                for (int i = 0; i < results.rows.length(); i++) assertTrue("Search results include known file length", results.rows.getJSONObject(i).optLong("size") > 0);
+                assertEquals("Search must never probe audio headers", 0, probe.server.audioMetadataRequests.get());
+                assertEquals("Search must not overwrite update progress", homeBeforeSearch, isolatedStore.readState("sync", "{}"));
+                assertEquals(homeAttempt, isolatedStore.readState("lastAttempt", "0"));
                 assertEquals(1, isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(historical.id)).size());
                 assertTrue("A search-only result cannot enter ordinary selected downloads",
                         isolatedStore.selectedCandidates(settings, Collections.singletonList(historical.id)).isEmpty());
@@ -693,11 +696,11 @@ public final class ManualUpdateInstrumentedTest {
                 // Date search has its own request/range. Its new 880 Hz recording
                 // must use the ordinary historical month, without rewriting the
                 // automatic update policy or activating search-only catalog rows.
-                String beforeDateSearch = isolatedStore.readState("lastAttempt", "0");
+                String beforeDateSearch = isolatedStore.readState("lastSearchAttempt", "0");
                 bridgeCommand("searchSongs", new JSONObject().put("mode", "dates")
                         .put("dateFrom", "2010-01-01").put("dateTo", "2010-01-31"));
                 await("Explicit date search must start independently", () ->
-                        Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > Long.parseLong(beforeDateSearch));
+                        Long.parseLong(isolatedStore.readState("lastSearchAttempt", "0")) > Long.parseLong(beforeDateSearch));
                 await("Explicit date search must finish", ManualUpdateProbe::idle);
                 Store.SongPage dateResults = isolatedStore.searchPage(settings);
                 assertEquals(dateResults.info.toString(), "dates", dateResults.info.getString("mode"));
@@ -1058,8 +1061,9 @@ public final class ManualUpdateInstrumentedTest {
     private JSONObject terminal() throws Exception { return new JSONObject(isolatedStore.readState("sync", "{}")); }
     private File output(String id) throws Exception { return ManagedMusicDirectory.requireFile(context, Uri.parse(isolatedStore.uriForSong(id)), false); }
     private void runCommand(String action, JSONObject payload) throws Exception {
-        long before = stamp(); bridgeCommand(action, payload);
-        await("The actual " + action + " service must start", () -> stamp() > before);
+        String key = "searchSongs".equals(action) ? "lastSearchAttempt" : "lastAttempt";
+        long before = Long.parseLong(isolatedStore.readState(key, "0")); bridgeCommand(action, payload);
+        await("The actual " + action + " service must start", () -> Long.parseLong(isolatedStore.readState(key, "0")) > before);
         await("The actual " + action + " service must finish", ManualUpdateProbe::idle);
     }
     private void runAutomatic() throws Exception {

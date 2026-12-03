@@ -1240,6 +1240,16 @@ public final class Store extends SQLiteOpenHelper {
 
     public synchronized String searchQuery() { return currentSearchState().optString("query", ""); }
 
+    synchronized boolean searchRunning(String query) {
+        JSONObject current = currentSearchState();
+        return query.equals(current.optString("query")) && "running".equals(current.optString("status"));
+    }
+    synchronized void updateSearchMessage(String query, String message) {
+        if (!searchRunning(query) || message.equals(currentSearchState().optString("message"))) return;
+        state("search", searchState(query, "running", message).toString());
+        searchPageCache = null;
+    }
+
     public synchronized void finishSearch(String expectedQuery, String status, String message) {
         String validated = SongSearch.validateRequestKey(expectedQuery);
         if (!validated.equals(searchQuery())) return;
@@ -1256,16 +1266,34 @@ public final class Store extends SQLiteOpenHelper {
 
     /** Existing song metadata, active membership, progress and completion are never replaced by search. */
     public synchronized void mergeSearchResults(String query, List<Song> songs, JSONArray statuses) {
+        writeSearchResults(query, songs, statuses, true, "");
+    }
+    synchronized void appendSearchResults(String query, List<Song> songs, JSONArray statuses, String message) {
+        writeSearchResults(query, songs, statuses, false, message);
+    }
+    private void writeSearchResults(String query, List<Song> songs, JSONArray statuses, boolean finalResult, String progressMessage) {
         String validated = SongSearch.validateRequestKey(query);
         JSONObject current = currentSearchState();
         if (!validated.equals(current.optString("query")) || !"running".equals(current.optString("status"))) return;
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
-            db.delete("search_results", null, null);
+            if (finalResult) db.delete("search_results", null, null);
             int position = 0;
+            if (!finalResult) try (Cursor last = db.rawQuery("SELECT COALESCE(MAX(position),-1)+1 FROM search_results WHERE query=?", new String[]{validated})) {
+                if (last.moveToFirst()) position = last.getInt(0);
+            }
             for (Song raw : songs) {
                 Song song = raw == null ? null : withSourceObservation(db, raw);
                 if (song == null || song.id == null || song.id.isEmpty() || song.id.length() > DownloadSelection.MAX_ID_CHARS) continue;
+                if (song.size <= 0 && !song.url.isEmpty()) {
+                    Long length = cachedProbe(song, System.currentTimeMillis());
+                    if (length != null && length > 0) song.size = length;
+                    else {
+                        Song previous = song(song.id);
+                        if (previous != null && previous.size > 0 && previous.url.equals(song.url)
+                                && previous.revision.equals(song.revision)) song.size = previous.size;
+                    }
+                }
                 String json = song.toJson().toString();
                 ContentValues row = new ContentValues(); row.put("id", song.id); row.put("source", song.source);
                 row.put("json", json); row.put("published", song.date); row.put("updated", System.currentTimeMillis());
@@ -1286,8 +1314,8 @@ public final class Store extends SQLiteOpenHelper {
                 if ("ok".equals(status) || "partial".equals(status)) usable = true;
                 if ("partial".equals(status) || "error".equals(status)) partial = true;
             }
-            String status = enabled && !usable ? "error" : partial ? "partial" : "complete";
-            String message = !enabled ? AppText.store_state
+            String status = !finalResult ? "running" : enabled && !usable ? "error" : partial ? "partial" : "complete";
+            String message = !finalResult ? progressMessage : !enabled ? AppText.store_state
                     : !usable ? AppText.store_state_2
                     : partial ? AppText.store_state_3
                     : position == 0 ? AppText.store_state_4 : AppText.store_state_5;

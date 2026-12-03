@@ -149,7 +149,7 @@
     <string name="search_music_search_12">החיפוש לא הושלם</string>
     <string name="search_music_search_13">החיפוש נעצר</string>
     <string name="search_music_search_14">לא נמצאו שירים</string>
-    <string name="search_music_search_15">תוצאות יופיעו כאן כשהבדיקה תסתיים.</string>
+    <string name="search_music_search_15">התוצאות יופיעו בהדרגה עם סיום הסריקה של כל מקור.</string>
     <string name="search_music_search_16">בחרו חיפוש לפי שם או לפי תאריכים ולחצו על ״חיפוש במקורות״.</string>
     <string name="search_music_search_17">אפשר לבדוק את ההודעה מעל ולנסות שוב.</string>
     <string name="search_music_search_18">אפשר לנסות שם אחר או לבדוק אילו מקורות פעילים.</string>
@@ -365,6 +365,8 @@
     <string name="sync_invalid_action">פעולת העדכון אינה תקינה</string>
     <string name="sync_index_duplicates">מעדכן את אינדקס הקבצים שבתיקיית השמירה</string>
     <string name="sync_search_active">מחפש שירים במקורות שבחרת</string>
+    <string name="search_scanning_source">מחפש במקור: {0}</string>
+    <string name="search_cancelled">החיפוש נעצר. התוצאות שכבר נמצאו נשמרו.</string>
     <string name="sync_folder_permission">אין גישה לתיקייה. צריך לבחור אותה שוב בהגדרות</string>
     <string name="sync_sources_partial">. חלק מהמקורות לא נבדקו במלואם. פרטים במסך המקורות</string>
     <string name="sync_home_sources_partial">. חלק מהמקורות לא נבדקו.</string>

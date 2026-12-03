@@ -140,6 +140,7 @@ public final class Scheduler {
      * Replace an outstanding retry with the next ordinary scheduled occurrence. */
     static void cancelWaiting(Context context) {
         synchronized (App.SETTINGS_LOCK) {
+            if (ManualUpdateService.isSearchRequested()) return;
             if (App.running || ManualUpdateService.isRequested()) {
                 stop(context);
                 return;
@@ -156,6 +157,7 @@ public final class Scheduler {
         }
     }
     public static void stop(Context context) {
+        if (ManualUpdateService.cancelSearch(context)) return;
         App.CANCEL_GENERATION.incrementAndGet();
         UpdatePause.wakeWaiters();
         NetClient.cancelActive();
