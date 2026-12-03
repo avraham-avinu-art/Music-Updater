@@ -39,7 +39,8 @@ public final class RefreshHistoricalCatalog {
     private final Map<String,Song> songs=new LinkedHashMap<>();
     private final JSONArray coverage=new JSONArray(), full=new JSONArray();
     private final JSONObject audit=new JSONObject();
-    private final long checked=System.currentTimeMillis();
+    private long checked=System.currentTimeMillis();
+    private String responseUrl="";
     private int requests;
     private Path outputPath;
     private final JSONArray nigunDateExamples=new JSONArray();
@@ -52,10 +53,25 @@ public final class RefreshHistoricalCatalog {
     }
     private void run(Path output) throws Exception {
         outputPath=output;
-        runSource("bot",this::bot);
-        runSource("shmil",this::shmil);
-        runSource("nigun",this::nigun);
-        runSource("news",this::news);
+        // Reuse exact verified observations instead of re-fetching unrelated catalogs.
+        if(Files.isRegularFile(output)) {
+            JSONObject existing=new JSONObject(new String(Files.readAllBytes(output),StandardCharsets.UTF_8));
+            checked=Math.min(checked,existing.getLong("checkedAt"));
+            JSONArray items=existing.getJSONArray("items"), periods=existing.getJSONArray("coverage");
+            for(int i=0;i<items.length();i++)add(Song.fromJson(items.getJSONObject(i)));
+            for(int i=0;i<periods.length();i++)coverage.put(periods.getJSONObject(i));
+            JSONArray complete=existing.getJSONArray("fullCatalog");
+            for(int i=0;i<complete.length();i++)full.put(complete.getString(i));
+            JSONObject previous=existing.getJSONObject("audit");
+            for(java.util.Iterator<String> keys=previous.keys();keys.hasNext();) {
+                String key=keys.next();audit.put(key,previous.getJSONObject(key));
+            }
+            System.out.println("Reusing verified archive observations; rows="+songs.size());
+        }
+        runMissing("bot",this::bot);
+        runMissing("shmil",this::shmil);
+        runMissing("nigun",this::nigun);
+        runMissing("news",this::news);
         checkpoint();
         System.out.println("LIVE_CATALOG_AUDIT "+audit);
     }
@@ -73,6 +89,14 @@ public final class RefreshHistoricalCatalog {
         } finally {Files.deleteIfExists(temp);}
     }
     private interface Scan { void run(JSONObject result) throws Exception; }
+    private void runMissing(String source,Scan scan) throws Exception {
+        JSONObject prior=audit.optJSONObject(source);
+        if(prior!=null && "verified".equals(prior.optString("status"))) {
+            System.out.println("Already verified: "+source);
+            return;
+        }
+        runSource(source,scan);
+    }
     private void runSource(String source,Scan scan) throws Exception {
         JSONObject result=new JSONObject();
         int before=requests;
@@ -87,30 +111,51 @@ public final class RefreshHistoricalCatalog {
         System.out.println(source+" "+result);
         checkpoint();
     }
-    private String get(String address) throws Exception {
+    private static URI publicUri(String address) {
         URI uri=URI.create(address);
-        if(!"https".equals(uri.getScheme()) || !Set.of("nigun.pages.dev","shir-bot.ze-kal.top","music.newsupdates.click","newsmusic.blogspot.com").contains(uri.getHost()))
+        if("http".equals(uri.getScheme()) && "newsmusic.blogspot.com".equals(uri.getHost()))
+            uri=URI.create("https:"+address.substring(5));
+        if(!"https".equals(uri.getScheme()) || uri.getUserInfo()!=null
+                || (uri.getPort()!=-1 && uri.getPort()!=443)
+                || !Set.of("nigun.pages.dev","shir-bot.ze-kal.top","music.newsupdates.click","newsmusic.blogspot.com").contains(uri.getHost()))
             throw new IllegalArgumentException("Invalid metadata origin");
-        // Pace public requests; do not evade rate limits or use hidden endpoints.
-        Thread.sleep(120);
-        requests++;
-        HttpURLConnection conn=(HttpURLConnection)uri.toURL().openConnection();
-        conn.setConnectTimeout(12000);conn.setReadTimeout(25000);
-        conn.setInstanceFollowRedirects(false);
-        conn.setRequestProperty("User-Agent","MusicUpdater-Catalog/1.0 (public metadata verification)");
-        conn.setRequestProperty("Accept","application/json,text/html;q=0.9");
-        try {
-            int status=conn.getResponseCode();
-            if(status!=200)throw new java.io.IOException("HTTP "+status+" "+uri.getHost());
-            try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()) {
-                byte[] buffer=new byte[16384];int count;long total=0;
-                while((count=in.read(buffer))!=-1) {
-                    total+=count;if(total>LIMIT)throw new java.io.IOException("Metadata response exceeded limit");
-                    out.write(buffer,0,count);
+        return uri;
+    }
+    private String get(String address) throws Exception {
+        URI uri=publicUri(address);
+        Set<URI> redirects=new HashSet<>();
+        for(int hop=0;hop<=5;hop++) {
+            if(!redirects.add(uri))throw new java.io.IOException("Metadata redirect loop");
+            Thread.sleep(120);
+            requests++;
+            HttpURLConnection conn=(HttpURLConnection)uri.toURL().openConnection();
+            conn.setConnectTimeout(12000);conn.setReadTimeout(25000);
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestProperty("User-Agent","MusicUpdater-Catalog/1.0 (public metadata verification)");
+            conn.setRequestProperty("Accept","application/json,text/html;q=0.9");
+            try {
+                int status=conn.getResponseCode();
+                if(status==301||status==302||status==303||status==307||status==308) {
+                    String location=conn.getHeaderField("Location");
+                    if(location==null || location.isEmpty())throw new java.io.IOException("Redirect without location");
+                    URI target=publicUri(uri.resolve(location).toString());
+                    if(!uri.getHost().equals(target.getHost()))throw new java.io.IOException("Unexpected cross-site metadata redirect");
+                    uri=target;
+                    continue;
                 }
-                return new String(out.toByteArray(),StandardCharsets.UTF_8);
-            }
-        } finally {conn.disconnect();}
+                if(status!=200)throw new java.io.IOException("HTTP "+status+" "+uri.getHost());
+                try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()) {
+                    byte[] buffer=new byte[16384];int count;long total=0;
+                    while((count=in.read(buffer))!=-1) {
+                        total+=count;if(total>LIMIT)throw new java.io.IOException("Metadata response exceeded limit");
+                        out.write(buffer,0,count);
+                    }
+                    responseUrl=uri.toString();
+                    return new String(out.toByteArray(),StandardCharsets.UTF_8);
+                }
+            } finally {conn.disconnect();}
+        }
+        throw new java.io.IOException("Too many metadata redirects");
     }
     private void add(Song song) {
         if(song==null || song.id.isEmpty())return;
@@ -281,7 +326,8 @@ public final class RefreshHistoricalCatalog {
         for(int pageNumber=0;!next.isEmpty();pageNumber++) {
             if(pageNumber>=MAX_PAGES || !pages.add(next))
                 throw new java.io.IOException("News pagination repeated or exceeded limit");
-            Document page=Jsoup.parse(get(next),next);
+            String body=get(next);
+            Document page=Jsoup.parse(body,responseUrl);
             List<Element> posts=page.select(".post-outer");
             if(posts.isEmpty())posts=page.select(".post");
             if(posts.isEmpty())throw new java.io.IOException("Missing post containers on news page "+pageNumber);
@@ -302,7 +348,7 @@ public final class RefreshHistoricalCatalog {
                 }
             }
             if(novel==0)throw new java.io.IOException("No new post identities on news page "+pageNumber);
-            for(Song song:SourceRepository.parseNews(page.outerHtml(),next)) {
+            for(Song song:SourceRepository.parseNews(page.outerHtml(),responseUrl)) {
                 add(song);
                 if(audioSeen.add(song.id)) {
                     if(song.date<=0)undated++;
@@ -314,8 +360,8 @@ public final class RefreshHistoricalCatalog {
                 String candidate=link.absUrl("href");
                 if(candidate.isEmpty())continue;
                 URI address=URI.create(candidate);
-                if("https".equals(address.getScheme()) && "newsmusic.blogspot.com".equals(address.getHost())){
-                    next=candidate;break;
+                if("newsmusic.blogspot.com".equals(address.getHost())) {
+                    next=publicUri(candidate).toString();break;
                 }
             }
             if(pageNumber%20==0) {
@@ -325,8 +371,9 @@ public final class RefreshHistoricalCatalog {
         }
         result.put("pages",pages.size()).put("postRows",postsSeen.size())
                 .put("audioRows",audioSeen.size()).put("undatedRows",undated).put("terminalReached",true);
-        if(audioSeen.size()<5000 || earliest==Long.MAX_VALUE)
-            throw new java.io.IOException("Terminal traversal below known archive size; coverage not asserted");
+        if(audioSeen.size()<5123 || earliest==Long.MAX_VALUE
+                || YearMonth.from(Instant.ofEpochMilli(earliest).atZone(ZONE)).isAfter(YearMonth.of(2015,2)))
+            throw new java.io.IOException("Terminal traversal below known archive size or oldest date; coverage not asserted");
         YearMonth oldest=YearMonth.from(Instant.ofEpochMilli(earliest).atZone(ZONE)),latest=YearMonth.now(ZONE);
         result.put("oldestMonth",oldest.toString()).put("latestMonth",latest.toString());
         JSONArray verified=new JSONArray();

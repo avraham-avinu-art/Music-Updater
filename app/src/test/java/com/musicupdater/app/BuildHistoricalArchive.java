@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Build-host-only tool. Uses the production parsers, never runs in the APK. */
 public final class BuildHistoricalArchive {
-    private static final String VERSION = "20261203-ready-v3";
+    private static final String VERSION = "20261203-ready-v4";
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;
@@ -56,7 +56,8 @@ public final class BuildHistoricalArchive {
                 tool.readIndex(index);
                 tool.readReference(zip);
                 tool.readBot(zip,bot);
-                tool.readVerifiedLive(seed.resolve("verified-live.json"));
+                Path live=seed.resolve("verified-live.json");
+                tool.readVerifiedLive(Files.isRegularFile(live)?live:seed.resolve("verified-live.json.gz"));
                 tool.finish();
                 db.commit();
                 db.setAutoCommit(true);
@@ -188,7 +189,11 @@ public final class BuildHistoricalArchive {
 
     private void readVerifiedLive(Path path) throws Exception {
         if(!Files.isRegularFile(path))return;
-        JSONObject data=new JSONObject(new String(Files.readAllBytes(path),StandardCharsets.UTF_8));
+        JSONObject data;
+        try(InputStream raw=Files.newInputStream(path);
+            InputStream in=path.toString().endsWith(".gz")?new GZIPInputStream(raw):raw) {
+            data=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));
+        }
         long checked=data.getLong("checkedAt");
         JSONArray rows=data.getJSONArray("items");
         for(int i=0;i<rows.length();i++)put(Song.fromJson(rows.getJSONObject(i)));
