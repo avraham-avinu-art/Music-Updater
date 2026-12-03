@@ -154,7 +154,7 @@ public final class MusicShmilTest {
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> {
             calls.add(url);
             return url.equals(MusicShmil.URL) ? "<html>Unavailable</html>"
-                    : "<article class='song'><button class='pp' data-pid='fixture' data-title='Track'></button><a href='/audio/fixture.mp3'>Audio</a></article>";
+                    : "{\"count\":1,\"done\":true,\"html\":\"<article class='song'><button class='pp' data-pid='fixture' data-title='Track'></button><a href='/audio/fixture.mp3'>Audio</a></article>\"}";
         }).load();
         assertEquals(2, calls.size()); assertEquals(1, result.songs.size());
         assertEquals("nigun", result.songs.get(0).source); assertEquals("error", status(result, "shmil").getString("status"));

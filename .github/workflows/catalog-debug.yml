@@ -25,3 +25,46 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
       - run: ./gradlew --no-daemon testDebugUnitTest
       - run: node --test scripts/test-ui-state.cjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 6808682d560fdf9b13c44300621aec68bdf7d94d
+          path: baseline
+      - name: Prepare upgrade and offline test packages
+        run: |
+          ./gradlew --no-daemon assembleDebugAndroidTest
+          (cd baseline && ./gradlew --no-daemon assembleDebug)
+          mkdir -p qa
+          cp app/build/outputs/apk/debug/app-debug.apk qa/current.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk qa/tests.apk
+          cp baseline/app/build/outputs/apk/debug/app-debug.apk qa/baseline.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-upgrade-fixture
+          path: qa/
+  device:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 30
+            target: default
+          - api: 35
+            target: google_apis
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalog-upgrade-fixture
+          path: qa
+      - run: sudo chmod a+rw /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          script: bash scripts/test-catalog-upgrade.sh

@@ -198,7 +198,7 @@ public final class SyncSession {
                 state("done", AppText.format(AppText.sync_index_complete, result.checked) + (result.failed > 0 ? AppText.format(AppText.sync_index_unreadable, result.failed) : "") + (result.incomplete ? AppText.sync_session_state_5 : ""), 100, false);
                 completed = true; return Outcome.SUCCESS;
             }
-            if (store.remainingGeneralBytes(settings) <= 0) {
+            if (!"search".equals(mode) && store.remainingGeneralBytes(settings) <= 0) {
                 state("quota", AppText.sync_session_state_6, 0, false);
                 completed = true; return Outcome.SUCCESS;
             }
@@ -234,7 +234,7 @@ public final class SyncSession {
                     if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                 }
                 check();
-                if (store.remainingGeneralBytes(settings) <= 0) {
+                if (usable == 0 && store.remainingGeneralBytes(settings) <= 0) {
                     state("quota", AppText.sync_session_state_7, 0, false);
                     completed = true; return Outcome.SUCCESS;
                 }

@@ -212,6 +212,7 @@ public final class SourceRepository {
     private void loadOne(Result result, String id, String label, boolean enabled, Loader loader, SearchProgress progress) throws Exception {
         NetClient.checkCancelled(cancelled);
         Batch batch = newBatch();
+        Batch local = newBatch();
         if (progress != null) batch.onDiscovered = song -> progress.update(java.util.Collections.singletonList(song), null, label);
         String status = enabled ? "ok" : "disabled";
         String message = enabled ? AppText.sources_available : AppText.sources_disabled;
@@ -229,18 +230,32 @@ public final class SourceRepository {
                 long from = settings.scanEarliestDate(), to = settings.latestDate();
                 boolean historical = SongSearch.isDateRequest(searchKey) && to < CoreRules.startOfDay(
                         LocalDate.now().withDayOfMonth(1).toString(), ZoneId.systemDefault());
-                boolean cached = archive != null && historical && !"bot".equals(id) && archive.covers(id, from, to);
+                boolean cached = archive != null && historical && archive.covers(id, from, to);
                 if (cached) {
-                    archive.read(id, from, to, cancelled, batch::add);
+                    archive.read(id, from, to, cancelled, song -> {
+                        if ("bot".equals(id)) {
+                            song = observationStore.observedBotSong(song);
+                            int precision = BotRangePolicy.classification(observationStore, song.date, song.dateEnd, from, to);
+                            if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore, settings))) return;
+                            if (precision == BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song, from, to)) return;
+                        }
+                        batch.add(song);
+                    });
                     batch.recordSuccess = false;
                 } else {
-                    if (archive != null && progress != null && !"bot".equals(id)) {
+                    local.onDiscovered = batch.onDiscovered;
+                    if (archive != null && !searchKey.isEmpty() && !"bot".equals(id)) {
                         archive.read(id, nameSearch() ? 0 : from, nameSearch() ? Long.MAX_VALUE : to, cancelled, song -> {
-                            if (batch.matches(song)) progress.update(Collections.singletonList(song), null, label);
+                            local.add(song);
                         });
                     }
+                    if (appContext != null && nameSearch() && !"bot".equals(id) && !"drive".equals(id)) {
+                        try (PackagedSearchIndex seed = new PackagedSearchIndex(appContext)) {
+                            seed.read(id, searchKey, null, null, cancelled, local::add, () -> local.songs.size() >= MAX_SOURCE_ITEMS);
+                        }
+                    }
                     if (!readHistoricalRange(id, batch)) loader.load(batch);
-                    if (archive != null && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS) {
+                    if (archive != null && !"bot".equals(id) && !batch.partial && batch.songs.size() < MAX_SOURCE_ITEMS) {
                         archive.save(id, batch.songs.values(), from, to, !nameSearch() && !"bot".equals(id)
                                 && !settings.newOnly() && !settings.continuousUpdates, cancelled);
                     }
@@ -258,6 +273,13 @@ public final class SourceRepository {
                 status = batch.songs.isEmpty() ? "error" : "partial";
                 message = friendlyError(error);
             } finally { settings.fetchSince = 0; }
+        }
+        if (!local.songs.isEmpty() && (!"ok".equals(status) || nameSearch())) {
+            for (Song saved : local.songs.values()) {
+                if (batch.songs.size() >= MAX_SOURCE_ITEMS) break;
+                batch.songs.putIfAbsent(saved.id, saved);
+            }
+            if ("error".equals(status)) status = "partial";
         }
         if (batch.songs.size() >= MAX_SOURCE_ITEMS) {
             status = "partial";
@@ -299,6 +321,15 @@ public final class SourceRepository {
         LocalDate from = LocalDate.parse(SongSearch.dateFrom(searchKey));
         LocalDate to = LocalDate.parse(SongSearch.dateTo(searchKey));
         if (to.isAfter(LocalDate.of(2026, 11, 30))) return false;
+        if (!"bot".equals(source)) {
+            YearMonth first = YearMonth.from(from), last = YearMonth.from(to);
+            try (PackagedSearchIndex index = new PackagedSearchIndex(appContext)) {
+                if (index.covers(source, first, last)) {
+                    index.read(source, "", first, last, cancelled, batch::add, () -> batch.songs.size() >= MAX_SOURCE_ITEMS);
+                    return true;
+                }
+            }
+        }
         boolean measuredRange = !from.isBefore(LocalDate.of(2026, 10, 12)) && !to.isAfter(LocalDate.of(2026, 11, 10));
         try (BundledCatalog pages = new BundledCatalog(appContext)) {
             if ("shmil".equals(source)) {
@@ -570,6 +601,9 @@ public final class SourceRepository {
             try {
                 List<Song> songs = BotArchive.parseSongs(fetch(month.url, HTML_LIMIT), month);
                 NetClient.checkCancelled(cancelled);
+                if (appContext != null && month.end < System.currentTimeMillis()) {
+                    SearchArchive.get(appContext).save("bot", songs, month.start, month.end, true, cancelled);
+                }
                 List<String> members = new ArrayList<>();
                 boolean complete = true;
                 for (Song raw : songs) {
