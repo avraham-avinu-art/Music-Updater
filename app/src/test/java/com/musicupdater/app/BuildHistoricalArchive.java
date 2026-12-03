@@ -285,6 +285,8 @@ public final class BuildHistoricalArchive {
                     String md5=detail.optString("md5");
                     if(md5.matches("(?i)[0-9a-f]{32}"))song.observedMd5=md5.toLowerCase(Locale.ROOT);
                     if(song.durationMs<=0)song.durationMs=Math.max(0,detail.optLong("durationMs"));
+                    song.retainEvidence(detail.optJSONObject("fieldEvidence"));
+                    if(song.fileEvidence!=null)stored.put("fileEvidence",song.fileEvidence);
                 }
                 JSONObject analysis=CatalogAnalysis.prepare(song);
                 search.setString(1,SongSearch.document(song));search.setString(2,stored.toString());search.setString(3,song.source);search.setString(4,song.id);search.addBatch();

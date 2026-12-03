@@ -350,6 +350,13 @@ def run(snapshot,output,per_source,seconds):
                     merged={**old,**base,**result}
                     for field in ("size","durationMs","md5","bitrateKbps","artist","album","title"):
                         if not result.get(field) and old.get(field):merged[field]=old[field]
+                    evidence=dict(old.get("fieldEvidence",{}))
+                    for field in ("size","durationMs","bitrateKbps"):
+                        if result.get(field):
+                            method=result["method"]
+                            if method=="embedded-duration-tag" and field=="size":method="content-range"
+                            evidence[field]=[result[field],method,checked]
+                    if evidence:merged["fieldEvidence"]=evidence
                     observations[key]=merged
             processed+=1
             if processed%16==0:save()

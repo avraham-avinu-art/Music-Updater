@@ -56,6 +56,12 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
         row["type"] = row.get("mime", "audio/mpeg")
         counter = counts[source]
         counter["rows"] += 1
+        for field in ("size", "durationMs", "bitrateKbps"):
+            record = row.get("fileEvidence", {}).get(field)
+            if record:
+                if len(record)!=3 or record[0]!=row.get(field) or not record[1] or record[2]<=0:
+                    raise ValueError(f"Invalid field provenance for {source}/{identity}/{field}")
+                counter[field + "_with_provenance"] += 1
         for field in fields:
             counter[field] += int(bool(row.get(field)))
     db.close()

@@ -19,6 +19,26 @@ public final class Song {
     public int bitrateKbps;
     public String observedMd5="", fileInfoMethod="";
     JSONObject catalogAnalysis;
+    JSONObject fileEvidence;
+
+    void recordEvidence(String field,long value,String method,long time) {
+        if(value<=0 || time<=0 || method.isEmpty())return;
+        try {
+            if(fileEvidence==null)fileEvidence=new JSONObject();
+            org.json.JSONArray previous=fileEvidence.optJSONArray(field);
+            if(previous!=null && previous.optLong(0)==value && previous.optLong(2)>=time)return;
+            fileEvidence.put(field,new org.json.JSONArray().put(value).put(method).put(time));
+        } catch(JSONException impossible){throw new IllegalStateException(impossible);}
+    }
+    void retainEvidence(JSONObject evidence) {
+        if(evidence==null)return;
+        for(String field:new String[]{"size","durationMs","bitrateKbps"}) {
+            org.json.JSONArray record=evidence.optJSONArray(field);
+            long expected="size".equals(field)?size:"durationMs".equals(field)?durationMs:bitrateKbps;
+            if(record!=null && record.optLong(0)==expected)
+                recordEvidence(field,expected,record.optString(1),record.optLong(2));
+        }
+    }
     /** True only for a new stable identity observed after its month's initial baseline. */
     public boolean observedNew;
 
@@ -56,6 +76,7 @@ public final class Song {
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
+            if(fileEvidence!=null)value.put("fileEvidence",fileEvidence);
             if(catalogAnalysis!=null)value.put("catalogAnalysis",catalogAnalysis);
         } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
         return value;
@@ -84,6 +105,7 @@ public final class Song {
         song.bitrateKbps = Math.max(0,value.optInt("bitrateKbps",0));
         song.sizeEstimate = Math.max(0,value.optLong("sizeEstimate",0));
         song.sizeCheckedAt = Math.max(0,value.optLong("sizeCheckedAt",0));
+        song.fileEvidence=value.optJSONObject("fileEvidence");
         song.catalogAnalysis=value.optJSONObject("catalogAnalysis");
         song.observedMd5=text(value,"observedMd5");
         song.fileInfoMethod=text(value,"fileInfoMethod");

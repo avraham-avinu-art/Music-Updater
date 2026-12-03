@@ -54,6 +54,16 @@ def merge_observation(old,new):
     merged={**older,**newer}
     for field in ("size","durationMs","md5","bitrateKbps","artist","album","title"):
         if not newer.get(field) and older.get(field):merged[field]=older[field]
+    evidence={}
+    for observation in (older,newer):
+        for field,record in observation.get("fieldEvidence",{}).items():
+            if (field in ("size","durationMs","bitrateKbps") and isinstance(record,list)
+                    and len(record)==3 and record[0]==merged.get(field) and record[1] in METHODS
+                    and type(record[2]) is int and 0<record[2]<=newer["checkedAt"]
+                    and (field not in evidence or record[2]>=evidence[field][2])):
+                evidence[field]=record
+    if evidence:merged["fieldEvidence"]=evidence
+    else:merged.pop("fieldEvidence",None)
     return merged
 
 def merge(catalog,inventories):
@@ -107,6 +117,12 @@ class Tests(unittest.TestCase):
         result=merge(catalog,[{"version":1,"observations":[old]},{"version":1,"observations":[new,self.row(id="b"),self.row(id="private"),self.row(source="drive")]}])
         self.assertEqual(len(result["observations"]),2)
         self.assertEqual(result["observations"][0]["durationMs"],9000)
+    def test_size_only_refresh_keeps_original_duration_evidence(self):
+        old=self.row(fieldEvidence={"durationMs":[9000,"audio-header",10]})
+        new=self.row(checkedAt=20,durationMs=0,fieldEvidence={"size":[1234,"content-range",20]})
+        actual=merge_observation(old,new)["fieldEvidence"]
+        self.assertEqual(actual,{"durationMs":[9000,"audio-header",10],"size":[1234,"content-range",20]})
+
     def test_changed_bytes_do_not_inherit_duration(self):
         self.assertEqual(merge_observation(self.row(),self.row(checkedAt=20,size=2000,durationMs=0))["durationMs"],0)
     def test_wrong_revision_and_invalid_metadata(self):
