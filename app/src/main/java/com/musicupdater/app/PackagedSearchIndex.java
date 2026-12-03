@@ -21,16 +21,41 @@ import org.json.JSONObject;
 final class PackagedSearchIndex implements AutoCloseable {
     private final SQLiteDatabase db;
     PackagedSearchIndex(Context context) throws IOException {
-        String name = "history-index-20261203.db";
+        File file = copyAsset(context, "history-index-20261203.db", true);
+        db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+    }
+    List<YearMonth> completeMonths(String source) {
+        List<YearMonth> months = new ArrayList<>();
+        try (Cursor cursor = db.rawQuery("SELECT month FROM complete WHERE source=? ORDER BY month", new String[]{source})) {
+            while (cursor.moveToNext()) months.add(YearMonth.parse(cursor.getString(0)));
+        }
+        return months;
+    }
+    static void readBot(Context context, BooleanSupplier cancelled, Consumer<Song> accept) throws Exception {
+        File file = copyAsset(context, "bot-search-20261203.db", false);
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+             Cursor rows = database.rawQuery("SELECT item FROM bot ORDER BY rowid", null)) {
+            while (rows.moveToNext()) {
+                NetClient.checkCancelled(cancelled);
+                Song song = SourceRepository.botSong(new JSONObject(rows.getString(0)));
+                if (song != null) accept.accept(song);
+            }
+        }
+    }
+    private static synchronized File copyAsset(Context context, String name, boolean gzip) throws IOException {
         File file = new File(context.getCacheDir(), name);
         if (!file.isFile()) {
-            File temp = File.createTempFile("history-index-", ".db", context.getCacheDir());
-            try (InputStream data = new GZIPInputStream(context.getAssets().open(name + ".gz"))) {
-                Files.copy(data,temp.toPath(),StandardCopyOption.REPLACE_EXISTING);
-                Files.move(temp.toPath(),file.toPath(),StandardCopyOption.ATOMIC_MOVE);
-            } finally { temp.delete(); }
+            File temp = File.createTempFile("history-index-", ".tmp", context.getCacheDir());
+            try (InputStream raw = context.getAssets().open(name + (gzip ? ".gz" : ""));
+                 InputStream in = gzip ? new GZIPInputStream(raw) : raw;
+                 java.io.FileOutputStream out = new java.io.FileOutputStream(temp)) {
+                byte[] buffer = new byte[32768];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            } catch (IOException e) { temp.delete(); throw e; }
+            if (!temp.renameTo(file)) { temp.delete(); throw new IOException("Cannot install packaged catalog"); }
         }
-        db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+        return file;
     }
     boolean covers(String source, YearMonth first, YearMonth last) {
         if (last.isAfter(YearMonth.of(2026,11))) return false;

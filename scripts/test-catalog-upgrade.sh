@@ -14,4 +14,5 @@ adb shell svc wifi disable
 adb shell svc data disable
 result=$(adb shell am instrument -w -e class "$pkg.HistoricalSearchInstrumentedTest" "$pkg.test/androidx.test.runner.AndroidJUnitRunner")
 echo "$result"
+adb logcat -d -s MusicUpdater:W CatalogQA:I AndroidRuntime:E || true
 grep -F 'OK (1 test)' <<< "$result"

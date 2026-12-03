@@ -21,6 +21,8 @@ public final class HistoricalSearchInstrumentedTest {
         String key = SongSearch.parseRequest(new JSONObject().put("mode","dates")
                 .put("dateFrom","2026-10-12").put("dateTo","2026-11-10"));
         Set<String> before = null;
+        SearchArchive archive = SearchArchive.get(ctx);
+        long started=android.os.SystemClock.elapsedRealtime();
         for (int i = 0; i < 2; i++) {
             SourceRepository.Result result = repository.search(key);
             Set<String> ids = new HashSet<>(), sources = new HashSet<>();
@@ -28,15 +30,29 @@ public final class HistoricalSearchInstrumentedTest {
                 assertTrue(ids.add(song.id));
                 sources.add(song.source);
             }
-            assertEquals(4, sources.size());
+            assertEquals("Sources="+sources+" statuses="+result.statuses,4,sources.size());
             for (int j=0; j<result.statuses.length(); j++) {
                 JSONObject status=result.statuses.getJSONObject(j);
                 if (!"drive".equals(status.getString("id")))
                     assertEquals(status.toString(),"ok",status.getString("status"));
             }
-            assertTrue(ids.size() >= 300);
+            assertTrue("Historical result count="+ids.size()+" statuses="+result.statuses,ids.size() >= 300);
+            android.util.Log.i("CatalogQA","pass="+i+" count="+ids.size()+" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
             if (before != null) assertEquals(before, ids);
             before = ids;
         }
+        for(String source:new String[]{"bot","news","nigun","shmil"}) {
+            long count=archive.count(source);
+            assertTrue("Missing seed rows: "+source,count>0);
+            android.util.Log.i("CatalogQA","archive "+source+"="+count);
+        }
+        assertTrue(archive.count("bot")>=9000);
+        String name=SongSearch.parseRequest(new JSONObject().put("mode","name").put("query","ניגון"));
+        SourceRepository.Result named=repository.search(name);
+        assertTrue("Name query must work offline",!named.songs.isEmpty());
+        assertTrue(named.songs.stream().anyMatch(song->"bot".equals(song.source)));
+        assertTrue(named.songs.stream().anyMatch(song->"news".equals(song.source)));
+        assertTrue(named.songs.stream().anyMatch(song->"nigun".equals(song.source)));
+        android.util.Log.i("CatalogQA","offline name count="+named.songs.size());
     }
 }
