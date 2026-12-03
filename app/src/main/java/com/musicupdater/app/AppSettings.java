@@ -31,6 +31,7 @@ public final class AppSettings {
     public int maxFileMb = 0, deferFileMb = 0, updateDays = 127, scanIntervalMinutes = 60;
     public boolean preferSmaller = false;
     public boolean lookupSearchSizes = false;
+    public String searchRetention = "keep";
     // Stored automatic-update policies are continuous. A bounded policy is
     // still used by the independent manual date search and legacy fixtures.
     public boolean continuousUpdates = false;
@@ -288,6 +289,7 @@ public final class AppSettings {
         updateDays = j.optInt("updateDays", updateDays);
         scanIntervalMinutes = j.optInt("scanIntervalMinutes", scanIntervalMinutes);
         lookupSearchSizes = j.optBoolean("lookupSearchSizes", false);
+        searchRetention = j.optString("searchRetention", searchRetention);
         preferSmaller = j.optBoolean("preferSmaller", preferSmaller);
         duplicatePriority = j.optString("duplicatePriority", duplicatePriority);
         continuousUpdates = j.optBoolean("continuousUpdates", continuousUpdates);
@@ -326,8 +328,9 @@ public final class AppSettings {
         if (maxFileMb < 0 || maxFileMb > 1024 || deferFileMb < 0 || deferFileMb > 1024)
             throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_2);
         if (updateDays < 0 || updateDays > 127) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_3);
-        if (scanIntervalMinutes != 30 && scanIntervalMinutes != 60 && scanIntervalMinutes != 120 && scanIntervalMinutes != 240)
+        if (scanIntervalMinutes != 30 && scanIntervalMinutes != 60 && scanIntervalMinutes != 120 && scanIntervalMinutes != 240 && scanIntervalMinutes != 1440)
             throw new UserMessage.Input(AppText.schedule_interval_invalid);
+        if (!Arrays.asList("keep","screen","close").contains(searchRetention)) searchRetention="keep";
         if (!Arrays.asList("hebrew", "size").contains(duplicatePriority)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_4);
         if (quotaResetDay < 1 || quotaResetDay > 31) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_5);
         if (monthlyLimitMb < 1 || monthlyLimitMb > 1024000) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_6);
@@ -383,7 +386,7 @@ public final class AppSettings {
                     .put("generalMonthlyLimitMb", generalMonthlyLimitMb).put("generalQuotaResetDay", generalQuotaResetDay)
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
                     .put("scanIntervalMinutes", scanIntervalMinutes)
-                    .put("lookupSearchSizes", lookupSearchSizes).put("preferSmaller", preferSmaller).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
+                    .put("lookupSearchSizes", lookupSearchSizes).put("searchRetention",searchRetention).put("preferSmaller", preferSmaller).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
                     .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey)

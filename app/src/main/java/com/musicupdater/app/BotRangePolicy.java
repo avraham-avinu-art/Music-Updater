@@ -35,17 +35,8 @@ final class BotRangePolicy {
         ZoneId zone = ZoneId.systemDefault();
         long earliest = settings.continuousUpdates ? settings.historyStart() : settings.earliestDate();
         long latest = settings.continuousUpdates ? settings.historyEnd() : settings.latestDate();
-        LocalDate from = day(earliest, zone), end = day(latest, zone), month = NativeCalendar.monthStart(from, zone);
-        if (end.isAfter(LocalDate.now(zone))) end = LocalDate.now(zone);
-        while (!month.isAfter(end)) {
-            LocalDate next = NativeCalendar.monthStart(month.plusDays(32), zone);
-            if (!next.isAfter(month)) break;
-            long start = month.atStartOfDay(zone).toInstant().toEpochMilli();
-            long finish = next.atStartOfDay(zone).toInstant().toEpochMilli() - 1;
-            if (classification(store, start, finish, earliest, latest) == UNCERTAIN) return true;
-            month = next;
-        }
-        return false;
+        // Nonexistent archive months cannot require permission.
+        return store.hasUncertainBotMonth(earliest,latest,zone);
     }
     static boolean observedWithin(Song song, long earliest, long latest) {
         return song.observedNew && song.firstSeenAt >= earliest && song.firstSeenAt <= latest;

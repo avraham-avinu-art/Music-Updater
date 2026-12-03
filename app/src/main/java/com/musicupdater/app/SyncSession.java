@@ -135,7 +135,10 @@ public final class SyncSession {
         int added = 0, duplicates = 0, errors = 0, sourceErrors = 0;
         try {
             if ("search".equals(mode)) {
-                if (!store.searchRunning(songId)) store.beginSearch(songId);
+                synchronized(store) {
+                    if(cancelled())return Outcome.SUCCESS;
+                    if (!store.searchRunning(songId)) store.beginSearch(songId);
+                }
                 store.state("lastSearchAttempt", Long.toString(System.currentTimeMillis()));
                 SearchSizeResolver.cancelCurrent();
                 if (settings.lookupSearchSizes) searchSizes = SearchSizeResolver.begin(ctx, store, settings, songId);
@@ -220,14 +223,14 @@ public final class SyncSession {
                 state("searching", AppText.sync_search_active, 0, true);
                 List<Song> pendingSearchRows=new ArrayList<>();
                 long[] lastPublication={0};
-                SourceRepository.Result search = new SourceRepository(ctx, settings, this::cancelled).search(songId,
+                SourceRepository.Result search = new SourceRepository(ctx, settings, this::cancelled).searchStreamed(songId,
                         (sourceRows, statuses, activeLabel) -> {
                             if (cancelled()) return;
                             String message = activeLabel.isEmpty() ? AppText.sync_search_active
                                     : AppText.format(AppText.search_scanning_source, activeLabel);
                             pendingSearchRows.addAll(sourceRows);
                             long now=android.os.SystemClock.elapsedRealtime();
-                            if(statuses!=null || pendingSearchRows.size()>=64 || lastPublication[0]==0 || now-lastPublication[0]>=120) {
+                            if(statuses!=null || pendingSearchRows.size()>=128 || lastPublication[0]==0 || now-lastPublication[0]>=250) {
                                 store.appendSearchResults(songId,pendingSearchRows,statuses,message);
                                 if(searchSizes!=null)for(Song song:pendingSearchRows)searchSizes.offer(song.id);
                                 pendingSearchRows.clear();lastPublication[0]=now;
@@ -512,6 +515,7 @@ public final class SyncSession {
                 if (sizes != null) sizes.finishInput();
                 DownloadEngine current = engine; engine = null; if (current != null) current.abort();
                 store.recoverInterrupted();
+                if("1".equals(store.readState("clearSearchAfterWork","0")))store.clearSearch();
                 if (!completed && !failed && externalCancelled.getAsBoolean()) state("stopped", AppText.sync_session_state_22, 0, false);
             } finally {
                 synchronized (lifecycle) {

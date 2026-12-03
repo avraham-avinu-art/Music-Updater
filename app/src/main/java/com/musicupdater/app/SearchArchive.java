@@ -472,6 +472,18 @@ final class SearchArchive extends SQLiteOpenHelper {
         } finally {db.endTransaction();}
     }
 
+    boolean hasUncertainBotMonth(Store store,long from,long to,ZoneId zone) {
+        if(to<from)return false;
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT DISTINCT start,end FROM items WHERE source='bot' AND start>0 AND end>=? AND start<=?",
+                new String[]{Long.toString(from),Long.toString(to)})) {
+            while(c.moveToNext()) {
+                long start=c.getLong(0),end=c.getLong(1);
+                if(end>start&&BotRangePolicy.classification(store,start,end,from,to,zone)==BotRangePolicy.UNCERTAIN)return true;
+            }
+        }
+        return false;
+    }
+
     long count(String source) {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT count(*) FROM items WHERE source=?",new String[]{source})) {
             return c.moveToFirst()?c.getLong(0):0;

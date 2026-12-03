@@ -1144,4 +1144,5 @@
     <string name="lookup_search_sizes_hint">בדיקת גודל הקבצים ברקע לאחר הצגת התוצאות, כאשר הגודל חסר.</string>
     <string name="drive_quota_later">מכסת ההורדות של המקור מוצתה. אפשר לנסות שוב מאוחר יותר.</string>
     <string name="link_not_found">קישור ההורדה לא נמצא (404).</string>
+    <string name="search_live_spelling_partial">הוצגו גם התאמות מהמאגר השמור. חיפוש השרת אינו מבטיח איתור של כל צורות הכתיב החדשות.</string>
 </resources>

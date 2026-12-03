@@ -58,6 +58,11 @@ final class CatalogAnalysis {
             return a;
         } catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
     }
+    static void trimForSearch(Song s) {
+        JSONObject full=s.catalogAnalysis;if(full==null)return;
+        try {s.catalogAnalysis=new JSONObject().put("title",full.optString("title")).put("artist",full.optString("artist")).put("group",full.optString("group"));}
+        catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
+    }
     static MusicIdentity.Profile profile(Song s) {
         JSONObject a=cached(s);
         if(a!=null) {

@@ -98,6 +98,7 @@ final class MusicShmil {
 
         Song song = new Song();
         song.size = Math.max(0, value.optLong("size", value.optLong("sizeBytes", 0)));
+        song.durationMs=SourceRepository.sourceDuration(value);
         song.id = "shmil:" + id; song.source = "shmil";
         song.title = title; song.artist = displayText(text(value, "artist"));
         song.sizeEstimate=CatalogAnalysis.estimate(text(value,"file_size"));

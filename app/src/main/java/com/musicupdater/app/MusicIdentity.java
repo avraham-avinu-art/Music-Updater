@@ -420,7 +420,9 @@ public final class MusicIdentity {
             return editDistance(left,right,false)==1&&editDistance(left,right,true)<=.45;
         }
         for(int i=0;i<lw.length;i++) {
-            if(lw[i].charAt(0)!=rw[i].charAt(0)||Math.abs(lw[i].length()-rw[i].length())>3)return false;
+            if(Math.abs(lw[i].length()-rw[i].length())>3)return false;
+            if(lw[i].charAt(0)!=rw[i].charAt(0)&&
+                    (ls!=1||!weakSkeleton(lw[i]).equals(weakSkeleton(rw[i]))))return false;
         }
         Field a=new Field(left,true,false),b=new Field(right,true,false);
         if(similar(a,b,false).strong||similar(a,b,true).strong)return true;

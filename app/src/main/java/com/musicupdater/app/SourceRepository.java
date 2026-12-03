@@ -69,6 +69,7 @@ public final class SourceRepository {
     private static final ZoneId PUBLIC_CALENDAR_ZONE = ZoneId.of("Asia/Jerusalem");
     private long activeSearchFrom;
     private boolean recentPass;
+    private boolean retainSearchSongs=true;
     private long nextSearchNetworkCheck;
     private String searchNetworkBlock = "";
     private final BotArchive.MonthBounds botMonthBounds;
@@ -190,6 +191,18 @@ public final class SourceRepository {
         return new SourceRepository(this, searched, key).load(progress);
     }
 
+    /** UI searches stream into SQLite without retaining a second aggregate list. */
+    Result searchStreamed(String requestKey,SearchProgress progress) throws Exception {
+        String key=SongSearch.validateRequestKey(requestKey);
+        AppSettings searched=copySettings();searched.continuousUpdates=false;
+        if(SongSearch.isDateRequest(key)) {
+            searched.dateMode="range";searched.dateFrom=SongSearch.dateFrom(key);searched.dateTo=SongSearch.dateTo(key);searched.includeUndated=false;
+        }
+        SourceRepository repository=new SourceRepository(this,searched,key);
+        repository.retainSearchSongs=false;
+        return repository.load(progress);
+    }
+
     private AppSettings copySettings() {
         AppSettings copy = new AppSettings(); copy.apply(settings.toJson()); return copy;
     }
@@ -255,11 +268,11 @@ public final class SourceRepository {
                 progress.update(java.util.Collections.emptyList(), result.statuses, label);
             }
             switch (id) {
-                case "nigun": loadOne(result, id, AppText.source_nigun, settings.sourceNigun, this::loadNigun, progress, local.get(id)); break;
-                case "news": loadOne(result, id, AppText.source_news, settings.sourceNews, this::loadNews, progress, local.get(id)); break;
-                case "bot": loadOne(result, id, AppText.source_bot, settings.sourceBot, this::loadBot, progress, local.get(id)); break;
-                case "shmil": loadOne(result, id, AppText.source_shmil, settings.sourceShmil, this::loadShmil, progress, local.get(id)); break;
-                case "drive": loadOne(result, id, AppText.source_repository_load, settings.driveEnabled, this::loadDrive, progress, local.get(id)); break;
+                case "nigun": loadOne(result, id, AppText.source_nigun, settings.sourceNigun, this::loadNigun, progress, local.remove(id)); break;
+                case "news": loadOne(result, id, AppText.source_news, settings.sourceNews, this::loadNews, progress, local.remove(id)); break;
+                case "bot": loadOne(result, id, AppText.source_bot, settings.sourceBot, this::loadBot, progress, local.remove(id)); break;
+                case "shmil": loadOne(result, id, AppText.source_shmil, settings.sourceShmil, this::loadShmil, progress, local.remove(id)); break;
+                case "drive": loadOne(result, id, AppText.source_repository_load, settings.driveEnabled, this::loadDrive, progress, local.remove(id)); break;
                 default: throw new UserMessage.Input(AppText.source_repository_load_2);
             }
             if (progress != null) {
@@ -331,7 +344,10 @@ public final class SourceRepository {
                                 && batch.successfulPages > 0 && !"bot".equals(id);
                         long closedTo=CoreRules.startOfDay(LocalDate.now(PUBLIC_CALENDAR_ZONE).toString(),PUBLIC_CALENDAR_ZONE)-1;
                         archive.save(id,batch.songs.values(),from,Math.min(to,closedTo),complete,cancelled);
-                        if (name && !batch.partial && batch.songs.size() < batch.limit) archive.markName(id,searchKey);
+                        if (name && !batch.partial && batch.songs.size() < batch.limit) {
+                            if("bot".equals(id)||"shmil".equals(id))archive.markName(id,searchKey);
+                            else batch.warn(AppText.search_live_spelling_partial);
+                        }
                     }
                 }
                 NetClient.checkCancelled(cancelled);
@@ -367,7 +383,7 @@ public final class SourceRepository {
                     : searchKey.isEmpty() ? AppText.source_repository_load_one
                     : AppText.source_repository_load_one_2;
         }
-        result.songs.addAll(batch.songs.values());
+        if(retainSearchSongs)result.songs.addAll(batch.songs.values());
         result.botArchiveSnapshots.addAll(batch.botArchiveSnapshots);
         JSONObject state = new JSONObject();
         state.put("id", id).put("label", label).put("status", status).put("message", message)
@@ -452,7 +468,15 @@ public final class SourceRepository {
                 }
             }
             if(update && !observationStore.matchesSettingsDate(settings,song)) return;
-            batch.add(song);
+            if(nameSearch()) {
+                // The archive already matched this record. Avoid recomputing its name profile.
+                batch.scanned++;
+                if(!retainSearchSongs)CatalogAnalysis.trimForSearch(song);
+                batch.insert(song);
+            } else {
+                if(!retainSearchSongs)CatalogAnalysis.trimForSearch(song);
+                batch.add(song);
+            }
         },()->batch.songs.size()>=batch.limit);
         if(batch.songs.size()>=batch.limit) batch.partial=true;
     }
@@ -739,6 +763,7 @@ public final class SourceRepository {
         song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
         song.dateKind = song.date > 0 ? "publication" : "unknown";
         song.size = Math.max(0L, value.optLong("size", value.optLong("sizeBytes", 0)));
+        song.durationMs=sourceDuration(value);
         return song;
     }
 
@@ -1182,6 +1207,12 @@ public final class SourceRepository {
         if (field.hasAttr("datetime")) return field.attr("datetime").trim();
         Element nested = field.selectFirst("[itemprop=name]");
         return nested == null ? field.text().trim() : (nested.hasAttr("content") ? nested.attr("content").trim() : nested.text().trim());
+    }
+
+    static long sourceDuration(JSONObject value) {
+        long millis=value.optLong("durationMs",value.optLong("duration_ms",0));
+        if(millis>0&&millis<=86400000L)return millis;
+        return trackDuration(value.optString("duration",""));
     }
 
     private static long trackDuration(String value) {

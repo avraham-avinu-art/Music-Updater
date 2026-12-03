@@ -164,7 +164,12 @@ public final class MainActivity extends Activity {
     @Override protected void onStop() {
         uiVisible = false;
         if (web != null) web.pauseTimers();
-        commands.execute(Store::trimIdleMemory);
+        boolean changing=isChangingConfigurations();
+        commands.execute(() -> {
+            String retention=AppSettings.load(this).searchRetention;
+            if(!changing&&!"keep".equals(retention))requestClearSearch();
+            Store.trimIdleMemory();
+        });
         super.onStop();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -205,6 +210,9 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String snapshotForScreenPage(String screen,String journal,String libraryQuery,String logQuery,int searchLimit) {
             return buildSnapshot("",searchQuery(libraryQuery),"new",searchQuery(logQuery),screen,journal,searchLimit).toString();
         }
+        @JavascriptInterface public String snapshotForScreenSortedPage(String screen,String journal,String libraryQuery,String logQuery,int searchLimit,String sort) {
+            return buildSnapshot("",searchQuery(libraryQuery),"new",searchQuery(logQuery),screen,journal,searchLimit,sort).toString();
+        }
         @JavascriptInterface public void command(String action, String payload) {
             if (destroyed || action == null || payload == null) return;
             int limit = ("downloadSelected".equals(action) || "downloadSearchSelected".equals(action)) ? DownloadSelection.MAX_PAYLOAD_CHARS
@@ -236,6 +244,9 @@ public final class MainActivity extends Activity {
         return buildSnapshot(catalogQuery,libraryQuery,catalogFilter,logQuery,screen,journal,1500);
     }
     private JSONObject buildSnapshot(String catalogQuery,String libraryQuery,String catalogFilter,String logQuery,String screen,String journal,int searchLimit) {
+        return buildSnapshot(catalogQuery,libraryQuery,catalogFilter,logQuery,screen,journal,searchLimit,"relevance");
+    }
+    private JSONObject buildSnapshot(String catalogQuery,String libraryQuery,String catalogFilter,String logQuery,String screen,String journal,int searchLimit,String sort) {
         long sequence = SNAPSHOT_SEQUENCE.incrementAndGet();
         JSONObject out = new JSONObject();
         try {
@@ -262,7 +273,7 @@ public final class MainActivity extends Activity {
                 out.put("history",page.rows).put("historyInfo",page.info);
             }
             if(all || "search".equals(screen)){
-                Store.SongPage page=store.searchPage(settings,searchLimit);
+                Store.SongPage page=store.searchPage(settings,searchLimit,sort);
                 out.put("searchSongs",page.rows).put("searchInfo",page.info).put("searchSources",store.searchSourceStates())
                         .put("searchSizes",SearchSizeResolver.info(store.searchQuery()));
             }
@@ -445,6 +456,7 @@ public final class MainActivity extends Activity {
             case "indexFolder": enqueue("index", ""); break;
             case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
             case "cancelWaiting": Scheduler.cancelWaiting(this); publish(); break;
+            case "clearSearch": requestClearSearch(); publish(); break;
             case "stopSearch":
                 if (!ManualUpdateService.cancelSearch(this)) SearchSizeResolver.cancelCurrent();
                 publish(); break;
@@ -476,6 +488,16 @@ public final class MainActivity extends Activity {
             default: throw new UserMessage.Input(AppText.main_activity_run_on_ui_thread_5);
         }
     }
+    private void requestClearSearch() {
+        Store store=Store.get(this);
+        boolean searching=ManualUpdateService.isSearchRequested();
+        if(searching)ManualUpdateService.cancelSearch(this);
+        SearchSizeResolver.cancelCurrent();
+        if(!searching&&(App.running||ManualUpdateService.isRequested()||App.SYNC_LOCK.isLocked()))
+            store.state("clearSearchAfterWork","1");
+        else store.clearSearch();
+    }
+
     private void showLibraryResetChoice() {
         if (destroyed || isFinishing()) return;
         if (App.running || ManualUpdateService.isRequested()) {
