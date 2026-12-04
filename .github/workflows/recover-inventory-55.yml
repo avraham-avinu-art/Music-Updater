@@ -1,0 +1,59 @@
+name: Recover public inventory part 55
+on:
+  push:
+    branches: [recovery/inventory-47226068498]
+    paths: [.github/workflows/recover-inventory-55.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/catalog-search-archive
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47226068498
+          github-token: ${{ github.token }}
+          pattern: measured-*
+          merge-multiple: true
+          path: parts
+      - run: |
+          python -m venv /tmp/audioenv
+          /tmp/audioenv/bin/pip install requests beautifulsoup4
+          if ! command -v ffprobe; then
+            timeout 300 sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 update -qq || true
+            timeout 300 sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 install -y ffmpeg
+          fi
+          command -v ffprobe
+          /tmp/audioenv/bin/python scripts/full-file-inventory.py --part 55
+          cp part-55.gz parts/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recovered-measured-55
+          path: part-55.gz
+      - run: |
+          git pull --ff-only origin feature/catalog-search-archive
+          /tmp/audioenv/bin/python scripts/full-file-inventory.py
+          git add catalog-seed/file-details-20261203.json.gz
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Merge all 64 verified inventory partitions"
+            git push origin HEAD:feature/catalog-search-archive
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon assembleDebug
+      - run: python3 scripts/packaged-coverage.py app/build/outputs/apk/debug/app-debug.apk > coverage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Music-Updater-full-inventory
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            coverage.json
