@@ -984,11 +984,18 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     public synchronized DuplicateLog.Page duplicateLogPage(AppSettings settings, String query) {
+        return duplicateLogPageInternal(settings,query,0,DuplicateLog.PAGE_LIMIT);
+    }
+    synchronized DuplicateLog.Page nativeDuplicateLogPage(AppSettings settings,String query,int offset) {
+        return duplicateLogPageInternal(settings,query,Math.max(0,offset),40);
+    }
+    private DuplicateLog.Page duplicateLogPageInternal(AppSettings settings,String query,int offset,int limit) {
         String original = query == null ? "" : query.trim();
         if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new UserMessage.Input(AppText.store_duplicate_log_page);
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
+        key+="|"+offset+"|"+limit;
         if (duplicatePageCache != null && duplicatePageRevision == duplicateRevision && duplicatePageKey.equals(key)) return duplicatePageCache;
         String normalized = SongSearch.normalize(original), where = "1";
         List<String> parameters = new ArrayList<>();
@@ -1006,7 +1013,7 @@ public final class Store extends SQLiteOpenHelper {
         }
         JSONArray events = new JSONArray();
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,existing_uri,existing_name,existing_metadata_json,kind,reason,created_at,origin,resolution,retry_uri"
-                + " FROM duplicate_events WHERE " + where + " ORDER BY event_id DESC LIMIT " + DuplicateLog.PAGE_LIMIT, args)) {
+                + " FROM duplicate_events WHERE " + where + " ORDER BY event_id DESC LIMIT " + limit + " OFFSET " + offset, args)) {
             while (rows.moveToNext()) { DuplicateLog event = duplicateEvent(rows); if (event != null) events.put(event.toJson(settings)); }
         }
         duplicatePageCache = new DuplicateLog.Page(events, original, total);
@@ -1093,11 +1100,18 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     public synchronized FailureLog.Page failureLogPage(AppSettings settings, String query) {
+        return failureLogPageInternal(settings,query,0,FailureLog.PAGE_LIMIT);
+    }
+    synchronized FailureLog.Page nativeFailureLogPage(AppSettings settings,String query,int offset) {
+        return failureLogPageInternal(settings,query,Math.max(0,offset),40);
+    }
+    private FailureLog.Page failureLogPageInternal(AppSettings settings,String query,int offset,int limit) {
         String original = query == null ? "" : query.trim();
         if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new UserMessage.Input(AppText.store_duplicate_log_page);
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
+        key+="|"+offset+"|"+limit;
         if (failurePageCache != null && failurePageRevision == failureRevision && failurePageKey.equals(key)) return failurePageCache;
         String normalized = SongSearch.normalize(original), where = "1";
         List<String> parameters = new ArrayList<>();
@@ -1115,7 +1129,7 @@ public final class Store extends SQLiteOpenHelper {
         }
         JSONArray events = new JSONArray();
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,created_at,attempts,reason,kind,origin,resolution,retry_uri"
-                + " FROM failure_events WHERE " + where + " ORDER BY created_at DESC,event_id DESC LIMIT " + FailureLog.PAGE_LIMIT, args)) {
+                + " FROM failure_events WHERE " + where + " ORDER BY created_at DESC,event_id DESC LIMIT " + limit + " OFFSET " + offset, args)) {
             while (rows.moveToNext()) { FailureLog event = failureEvent(rows); if (event != null) events.put(event.toJson(settings)); }
         }
         failurePageCache = new FailureLog.Page(events, original, total);
@@ -1203,11 +1217,18 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     public synchronized FilteredLog.Page filteredLogPage(AppSettings settings, String query) {
+        return filteredLogPageInternal(settings,query,0,FilteredLog.PAGE_LIMIT);
+    }
+    synchronized FilteredLog.Page nativeFilteredLogPage(AppSettings settings,String query,int offset) {
+        return filteredLogPageInternal(settings,query,Math.max(0,offset),40);
+    }
+    private FilteredLog.Page filteredLogPageInternal(AppSettings settings,String query,int offset,int limit) {
         String original = query == null ? "" : query.trim();
         if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new UserMessage.Input(AppText.store_duplicate_log_page);
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
+        key+="|"+offset+"|"+limit;
         if (filteredPageCache != null && filteredPageRevision == filteredRevision && filteredPageKey.equals(key)) return filteredPageCache;
         String normalized = SongSearch.normalize(original), where = "1";
         List<String> parameters = new ArrayList<>();
@@ -1225,7 +1246,7 @@ public final class Store extends SQLiteOpenHelper {
         }
         JSONArray events = new JSONArray();
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT event_id,song_json,song_id,created_at,word,reason,origin,resolution,retry_uri,filter_kind"
-                + " FROM filtered_events WHERE " + where + " ORDER BY event_id DESC LIMIT " + FilteredLog.PAGE_LIMIT, args)) {
+                + " FROM filtered_events WHERE " + where + " ORDER BY event_id DESC LIMIT " + limit + " OFFSET " + offset, args)) {
             while (rows.moveToNext()) { FilteredLog event = filteredEvent(rows); if (event != null) events.put(event.toJson(settings)); }
         }
         filteredPageCache = new FilteredLog.Page(events, original, total);
@@ -1490,13 +1511,22 @@ public final class Store extends SQLiteOpenHelper {
         }
     }
     public synchronized SongPage searchPage(AppSettings settings,int requestedLimit,String requestedSort) {
+        return searchPageInternal(settings, requestedLimit, requestedSort, 0, false);
+    }
+
+    /** Native screens fetch one bounded page; no growing prefix or whole-list JSON crosses the UI. */
+    synchronized SongPage nativeSearchPage(AppSettings settings,int offset,String sort) {
+        return searchPageInternal(settings, 40, sort, Math.max(0, offset), true);
+    }
+
+    private SongPage searchPageInternal(AppSettings settings,int requestedLimit,String requestedSort,int offset,boolean nativePage) {
         String order=searchOrder(requestedSort),sort="r.position".equals(order)?"relevance":requestedSort;
         int limit=Math.max(40,Math.min(50000,requestedLimit));
         JSONObject state = currentSearchState(); String query = state.optString("query", "");
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = query + "\u0000" + state + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords) + "\u0000" + limit + "\u0000" + sort;
-        key+="|"+settings.sourceOrder+"|"+settings.preferSmaller+"|"+settings.duplicatePriority+"|"+settings.duplicateMode+"|"+settings.deferFileMb;
+        key+="|"+settings.sourceOrder+"|"+settings.preferSmaller+"|"+settings.duplicatePriority+"|"+settings.duplicateMode+"|"+settings.deferFileMb+"|"+offset+"|"+nativePage;
         if (searchPageCache != null && searchPageCache.revision == songRevision && searchPageCache.key.equals(key))
             return searchPageCache.page;
         JSONArray rows = new JSONArray(); int total = 0;
@@ -1504,27 +1534,34 @@ public final class Store extends SQLiteOpenHelper {
             if (count.moveToFirst()) total = count.getInt(0);
         }
         int rawTotal=total;
-        Map<String,List<Song>> groups=new LinkedHashMap<>();
-        try(Cursor candidates=getReadableDatabase().rawQuery("SELECT json,group_key FROM search_results WHERE query=? AND group_key<>'' AND group_key IN (SELECT group_key FROM search_results WHERE query=? AND group_key<>'' GROUP BY group_key HAVING count(*)>1)",new String[]{query,query})){
-            while(candidates.moveToNext())try {
-                Song item=Song.fromJson(new JSONObject(candidates.getString(0)));
-                if(settings.sourceEnabled(item.source))groups.computeIfAbsent(candidates.getString(1),unused->new ArrayList<>()).add(item);
-            }catch(org.json.JSONException malformed){}
-        }
-        Map<String,List<Song>> alternativeGroups=new HashMap<>();
+        // The grouping policy is unchanged. Process one indexed group at a time;
+        // keep only compact identifiers for the other groups, not Song/JSON graphs.
+        Map<String,List<String>> alternativeGroups=new HashMap<>();
         Set<String> hidden=new HashSet<>();
-        for(List<Song> candidates:groups.values())if(candidates.size()>1){
-            for(Map.Entry<String,List<Song>> e:UpdateQueue.representativeGroups(candidates,settings).entrySet()){
-                alternativeGroups.put(e.getKey(),e.getValue());
-                for(Song alternate:e.getValue())hidden.add(alternate.id);
+        try(Cursor candidates=getReadableDatabase().rawQuery("SELECT json,group_key FROM search_results WHERE query=? AND group_key<>'' AND group_key IN (SELECT group_key FROM search_results WHERE query=? AND group_key<>'' GROUP BY group_key HAVING count(*)>1) ORDER BY group_key,position,id",new String[]{query,query})){
+            String groupKey=null;
+            List<Song> group=new ArrayList<>();
+            while(candidates.moveToNext()){
+                String next=candidates.getString(1);
+                if(!next.equals(groupKey)){
+                    collectSearchAlternatives(group,settings,alternativeGroups,hidden);
+                    group.clear(); groupKey=next;
+                }
+                try{
+                    Song item=Song.fromJson(new JSONObject(candidates.getString(0)));
+                    if(settings.sourceEnabled(item.source))group.add(item);
+                }catch(org.json.JSONException malformed){}
             }
+            collectSearchAlternatives(group,settings,alternativeGroups,hidden);
         }
         total=Math.max(0,rawTotal-hidden.size());
         try (Cursor c = getReadableDatabase().rawQuery("SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures"
                 + " FROM search_results r JOIN songs s ON s.id=r.id WHERE r.query=? ORDER BY " + order + ",r.position,r.id",
                 new String[]{query})) {
+            int skipped=0;
             while (rows.length()<limit && c.moveToNext()) {
                 if(hidden.contains(c.getString(0)))continue;
+                if(skipped<offset){skipped++;continue;}
                 try {
                     JSONObject song = new JSONObject(c.getString(1)); String status = c.getString(3);
                     song.put("album",Song.albumLabel(song.optString("album","")));
@@ -1544,12 +1581,18 @@ public final class Store extends SQLiteOpenHelper {
                             .put("updateBlockedByWord", TitleFilter.matchedWord(song.optString("title", ""), settings.excludedTitleWords))
                             .put("selectionEligible", canSelect).put("downloadAllowed", reason.isEmpty())
                             .put("downloadBlockedReason", reason).put("sourceLabel", sourceLabel(c.getString(2)));
-                    List<Song> alternatives=alternativeGroups.get(c.getString(0));
+                    List<String> alternatives=alternativeGroups.get(c.getString(0));
                     if(alternatives!=null&&!alternatives.isEmpty()){
                         JSONArray other=new JSONArray();
-                        for(Song alternate:alternatives){
-                            JSONObject row=alternate.toJson();row.remove("url");row.remove("resourceKey");row.remove("catalogAnalysis");
-                            row.put("sourceLabel",sourceLabel(alternate.source));other.put(row);
+                        for(String alternateId:alternatives){
+                            // Fetch only alternatives belonging to rows in the returned page.
+                            try(Cursor alt=getReadableDatabase().rawQuery("SELECT json FROM search_results WHERE query=? AND id=?",new String[]{query,alternateId})){
+                                if(alt.moveToFirst()){
+                                    JSONObject row=new JSONObject(alt.getString(0));
+                                    row.remove("url");row.remove("resourceKey");row.remove("catalogAnalysis");
+                                    row.put("sourceLabel",sourceLabel(row.optString("source")));other.put(row);
+                                }
+                            }
                         }
                         song.put("catalogAlternatives",other);
                     }
@@ -1559,13 +1602,22 @@ public final class Store extends SQLiteOpenHelper {
         }
         SongPage page = new SongPage(rows, SongSearch.displayQuery(query), total);
         try {
-            page.info.put("count", total).put("rawTotal",rawTotal).put("limit",limit).put("sort",sort).put("paged",true).put("requestKey", query).put("mode", SongSearch.isDateRequest(query) ? "dates" : "name")
+            page.info.put("count", total).put("rawTotal",rawTotal).put("limit",limit).put("offset",offset).put("hasMore",offset+rows.length()<total).put("sort",sort).put("paged",true).put("requestKey", query).put("mode", SongSearch.isDateRequest(query) ? "dates" : "name")
                     .put("dateFrom", SongSearch.isDateRequest(query) ? SongSearch.dateFrom(query) : "")
                     .put("dateTo", SongSearch.isDateRequest(query) ? SongSearch.dateTo(query) : "")
                     .put("status", state.optString("status", "idle")).put("message", state.optString("message", ""));
         }
         catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
         searchPageCache = new PageCache(key, songRevision, page); return page;
+    }
+
+    private static void collectSearchAlternatives(List<Song> group,AppSettings settings,Map<String,List<String>> alternatives,Set<String> hidden) {
+        if(group.size()<2)return;
+        for(Map.Entry<String,List<Song>> e:UpdateQueue.representativeGroups(group,settings).entrySet()){
+            List<String> ids=new ArrayList<>();
+            for(Song alternate:e.getValue()){ids.add(alternate.id);hidden.add(alternate.id);}
+            alternatives.put(e.getKey(),ids);
+        }
     }
 
     /** Explicit search downloads may ignore dates, but can only use the current search result set. */
@@ -1637,6 +1689,8 @@ public final class Store extends SQLiteOpenHelper {
         }
         return events;
     }
+
+    synchronized JSONObject nativeSearchState() { return currentSearchState(); }
 
     private JSONObject currentSearchState() {
         try { return new JSONObject(readState("search", "{}")); }
@@ -1791,11 +1845,17 @@ public final class Store extends SQLiteOpenHelper {
     }
     /** Filter the complete catalog by dates, source, search and chip before the bridge response cap. */
     public synchronized SongPage songPage(boolean history, AppSettings settings, String query, String requestedFilter) {
+        return songPageInternal(history,settings,query,requestedFilter,0,SONG_PAGE_LIMIT,false);
+    }
+    synchronized SongPage nativeSongPage(boolean history,AppSettings settings,String query,int offset) {
+        return songPageInternal(history,settings,query,history?"all":"new",Math.max(0,offset),40,true);
+    }
+    private SongPage songPageInternal(boolean history,AppSettings settings,String query,String requestedFilter,int offset,int limit,boolean nativePage) {
         String originalQuery = query == null ? "" : query;
         String search = normalizeSearch(originalQuery), filter = history ? "all" : catalogFilter(requestedFilter);
         List<String> enabled = enabledSources(settings);
         String policy = history ? "" : pendingPolicyKey(settings);
-        String key = originalQuery + "\u0000" + filter + "|" + policy;
+        String key = originalQuery + "\u0000" + filter + "|" + policy + "|" + offset + "|" + limit + "|" + nativePage;
         PageCache cached = history ? historyPage : catalogPage;
         if (cached != null && cached.revision == songRevision && cached.key.equals(key)) return cached.page;
         String baseWhere = history ? "library_visible=1 AND status IN ('downloaded','existing')"
@@ -1817,7 +1877,7 @@ public final class Store extends SQLiteOpenHelper {
         String where = baseWhere + (!inspectRows && !history ? " AND " + statusPredicate(filter) : "");
         JSONArray rows = new JSONArray();
         try (Cursor c = getReadableDatabase().query("songs", new String[]{"id","json","status","local_uri","error","downloaded_at","source","catalog_active","duplicate_reason","technical_failures"},
-                where, args, null, null, order, inspectRows ? null : Integer.toString(SONG_PAGE_LIMIT))) {
+                where, args, null, null, order, inspectRows ? null : (offset + "," + limit))) {
             while (c.moveToNext()) {
                 try {
                     if (alternatives.contains(c.getString(0))) continue;
@@ -1835,7 +1895,7 @@ public final class Store extends SQLiteOpenHelper {
                         boolean pending = newStatus(status) && c.getInt(9) < FailureLog.MAX_ATTEMPTS;
                         all++; if (pending) fresh++; if (savedStatus(status)) downloaded++;
                         if (("new".equals(filter) && !pending) || ("downloaded".equals(filter) && !savedStatus(status))) continue;
-                        total++; if (rows.length() >= SONG_PAGE_LIMIT) continue;
+                        total++; if (total<=offset || rows.length() >= limit) continue;
                     }
                     String reason = blockedReason(c.getString(6), status, c.getInt(7) != 0, j.optString("url", ""), settings);
                     boolean canSelect = c.getString(0).equals(j.optString("id")) && c.getString(6).equals(j.optString("source"))
@@ -1855,8 +1915,8 @@ public final class Store extends SQLiteOpenHelper {
         }
         SongPage page = new SongPage(rows, originalQuery, total);
         try {
-            page.info.put("filter", filter).put("byStatus", new JSONObject().put("all", all).put("new", fresh).put("downloaded", downloaded));
-            if (!history) {
+            page.info.put("filter", filter).put("offset",offset).put("limit",limit).put("hasMore",offset+rows.length()<total).put("byStatus", new JSONObject().put("all", all).put("new", fresh).put("downloaded", downloaded));
+            if (!history && !nativePage) {
                 JSONObject summary = catalogSummary(settings);
                 for (String field : new String[]{"totalAvailable","matchingCount","undatedCount","eligibleCount","includedUndatedCount","outsideRangeCount","wordFilteredCount","eligibleBytes","unknownSizeCount","rangeStart","rangeEnd","includeUndated"})
                     page.info.put(field, summary.get(field));
