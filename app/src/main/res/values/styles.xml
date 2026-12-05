@@ -8,9 +8,9 @@
         <item name="android:colorBackgroundFloating">#151C26</item>
         <item name="android:textColorPrimary">#F4F5FA</item>
         <item name="android:textColorSecondary">#B3BDCC</item>
-        <item name="android:colorAccent">#B6A1FF</item>
+        <item name="android:colorAccent">#A1EAD3</item>
         <item name="android:colorControlNormal">#B3BDCC</item>
-        <item name="android:colorControlActivated">#B6A1FF</item>
+        <item name="android:colorControlActivated">#A1EAD3</item>
         <item name="android:statusBarColor">#0B1017</item>
         <item name="android:navigationBarColor">#0B1017</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -24,9 +24,9 @@
         <item name="android:colorBackgroundFloating">#2E394B</item>
         <item name="android:textColorPrimary">#F4F7FC</item>
         <item name="android:textColorSecondary">#C2CDDD</item>
-        <item name="android:colorAccent">#C4B2FF</item>
+        <item name="android:colorAccent">#A1EAD3</item>
         <item name="android:colorControlNormal">#C2CDDD</item>
-        <item name="android:colorControlActivated">#C4B2FF</item>
+        <item name="android:colorControlActivated">#A1EAD3</item>
         <item name="android:statusBarColor">#242D3D</item>
         <item name="android:navigationBarColor">#242D3D</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -42,18 +42,18 @@
         <item name="android:colorBackgroundFloating">#151C26</item>
         <item name="android:textColorPrimary">#F4F5FA</item>
         <item name="android:textColorSecondary">#B3BDCC</item>
-        <item name="android:colorAccent">#B6A1FF</item>
+        <item name="android:colorAccent">#A1EAD3</item>
         <item name="android:colorControlNormal">#B3BDCC</item>
-        <item name="android:colorControlActivated">#B6A1FF</item>
+        <item name="android:colorControlActivated">#A1EAD3</item>
     </style>
     <style name="AppDialogThemeDim" parent="AppDialogTheme">
         <item name="android:colorBackground">#242D3D</item>
         <item name="android:colorBackgroundFloating">#2E394B</item>
         <item name="android:textColorPrimary">#F4F7FC</item>
         <item name="android:textColorSecondary">#C2CDDD</item>
-        <item name="android:colorAccent">#C4B2FF</item>
+        <item name="android:colorAccent">#A1EAD3</item>
         <item name="android:colorControlNormal">#C2CDDD</item>
-        <item name="android:colorControlActivated">#C4B2FF</item>
+        <item name="android:colorControlActivated">#A1EAD3</item>
     </style>
     <style name="AppThemeLight" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
@@ -63,9 +63,9 @@
         <item name="android:colorBackgroundFloating">#FFFFFF</item>
         <item name="android:textColorPrimary">#1B2434</item>
         <item name="android:textColorSecondary">#46546A</item>
-        <item name="android:colorAccent">#6844B3</item>
+        <item name="android:colorAccent">#156855</item>
         <item name="android:colorControlNormal">#46546A</item>
-        <item name="android:colorControlActivated">#6844B3</item>
+        <item name="android:colorControlActivated">#156855</item>
         <item name="android:statusBarColor">#F5F6FA</item>
         <item name="android:navigationBarColor">#F5F6FA</item>
         <item name="android:windowLightStatusBar">true</item>
@@ -81,9 +81,9 @@
         <item name="android:colorBackgroundFloating">#FFFFFF</item>
         <item name="android:textColorPrimary">#1B2434</item>
         <item name="android:textColorSecondary">#46546A</item>
-        <item name="android:colorAccent">#6844B3</item>
+        <item name="android:colorAccent">#156855</item>
         <item name="android:colorControlNormal">#46546A</item>
-        <item name="android:colorControlActivated">#6844B3</item>
+        <item name="android:colorControlActivated">#156855</item>
     </style>
 
     <!-- Date and time controls use the same app dialog surface and theme. -->
@@ -111,7 +111,7 @@
     </style>
     <style name="AppDatePickerLight" parent="android:style/Widget.Material.Light.DatePicker">
         <item name="android:layoutDirection">rtl</item>
-        <item name="android:headerBackground">#6844B3</item>
+        <item name="android:headerBackground">#156855</item>
     </style>
     <style name="AppTimePicker" parent="android:style/Widget.Material.TimePicker">
         <item name="android:layoutDirection">rtl</item>
@@ -124,7 +124,7 @@
     </style>
     <style name="AppTimePickerLight" parent="android:style/Widget.Material.Light.TimePicker">
         <item name="android:layoutDirection">rtl</item>
-        <item name="android:headerBackground">#6844B3</item>
+        <item name="android:headerBackground">#156855</item>
         <item name="android:numbersBackgroundColor">#EDF0F6</item>
     </style>
 </resources>

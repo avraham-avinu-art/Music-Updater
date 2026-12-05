@@ -355,13 +355,10 @@ final class NativeUi {
         View divider=new View(host);
         divider.setBackgroundColor(border);
         panel.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
-        auto=new Switch(host);
-        auto.setText("עדכון אוטומטי");
+        auto=settingSwitch("עדכון אוטומטי",settings.autoEnabled);
         auto.setTextSize(sp(14));
         auto.setPadding(0,dp(8),0,0);
         auto.setMinHeight(dp(40));
-        auto.setTextColor(foreground);
-        auto.setChecked(settings.autoEnabled);
         auto.setOnCheckedChangeListener((v,value)->{
             if(value&&settings.treeUri.isEmpty()){
                 auto.setOnCheckedChangeListener(null);
@@ -955,7 +952,7 @@ final class NativeUi {
     private void editDrive(int index){
         List<DriveSource> current=new ArrayList<>(settings.effectiveDriveSources());DriveSource old=index<0?null:current.get(index);
         LinearLayout p=column();p.setPadding(dp(16),0,dp(16),0);EditText name=edit(old==null?"":old.name,false),url=edit(old==null?"":old.url,false);
-        name.setHint("שם התיקייה");url.setHint("קישור או מזהה תיקייה");line(p,name);line(p,url);Switch enabled=new Switch(host);enabled.setText("פעיל");enabled.setChecked(old==null||old.enabled);line(p,enabled);
+        name.setHint("שם התיקייה");url.setHint("קישור או מזהה תיקייה");line(p,name);line(p,url);Switch enabled=settingSwitch("פעיל",old==null||old.enabled);line(p,enabled);
         AlertDialog.Builder d=new AlertDialog.Builder(host).setTitle("תיקיית Google Drive").setView(p).setNegativeButton("בטל",null).setPositiveButton("שמור",(a,w)->{
             try{DriveSource item=new DriveSource(url.getText().toString(),name.getText().toString(),enabled.isChecked());if(index<0)current.add(item);else current.set(index,item);saveDrives(current);}
             catch(Exception e){message(SyncWorker.friendly(e),true);}
@@ -970,7 +967,27 @@ final class NativeUi {
     }
     private void words(){textEdit("מילים לסינון, אחת בכל שורה",String.join("\n",settings.excludedTitleWords),false,v->{JSONArray a=new JSONArray();for(String s:v.split("\\r?\\n"))if(!s.trim().isEmpty())a.put(s.trim());save("excludedTitleWords",a);});}
     private void time(String key,String value){LocalTime t=LocalTime.parse(value);new TimePickerDialog(host,(v,h,m)->save(key,String.format(Locale.ROOT,"%02d:%02d",h,m)),t.getHour(),t.getMinute(),true).show();}
-    private void toggle(LinearLayout p,String label,boolean value,Consumer<Boolean> change){Switch s=new Switch(host);s.setMinimumHeight(dp(48));s.setPadding(dp(6),dp(4),dp(6),dp(4));s.setText(label);s.setTextColor(foreground);s.setTextSize(sp(15));s.setChecked(value);s.setOnCheckedChangeListener((v,b)->change.accept(b));line(p,s);}
+    private Switch settingSwitch(String label,boolean value){
+        Switch control=new Switch(host);
+        control.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        control.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        control.setText(label);
+        control.setTextColor(foreground);
+        control.setTextSize(sp(15));
+        control.setMinimumHeight(dp(48));
+        control.setPadding(dp(6),dp(4),dp(6),dp(4));
+        control.setSwitchPadding(dp(12));
+        int[][] states={{android.R.attr.state_checked},{}};
+        control.setThumbTintList(new ColorStateList(states,new int[]{accent,muted}));
+        control.setTrackTintList(new ColorStateList(states,new int[]{accent,muted}));
+        control.setChecked(value);
+        return control;
+    }
+    private void toggle(LinearLayout parent,String label,boolean value,Consumer<Boolean> change){
+        Switch control=settingSwitch(label,value);
+        control.setOnCheckedChangeListener((v,checked)->change.accept(checked));
+        line(parent,control);
+    }
     private void choice(LinearLayout p,String label,String key,String value,String[] values,String[] labels){choose(p,label,labels,Arrays.asList(values).indexOf(value),i->save(key,values[i]));}
     private Button settingButton(String label,Runnable action){
         Button control=button(label,action);
