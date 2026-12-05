@@ -24,6 +24,7 @@ import java.util.Set;
 
 /** Durable catalog, successful-file identities and conservative byte reservations. */
 public final class Store extends SQLiteOpenHelper {
+    static final int SCHEMA_VERSION = 7;
     private static Store instance;
     private final Context context;
     private static final java.util.concurrent.atomic.AtomicLong UI_REVISION = new java.util.concurrent.atomic.AtomicLong();
@@ -105,13 +106,14 @@ public final class Store extends SQLiteOpenHelper {
         Store existing;
         synchronized (Store.class) { existing = instance; }
         if (existing != null) existing.releaseUiPages();
+        SearchArchive.releaseIdleConnection();
         SQLiteDatabase.releaseMemory();
     }
     public static synchronized Store get(Context ctx) {
         if (instance == null) instance = new Store(ctx.getApplicationContext());
         return instance;
     }
-    private Store(Context ctx) { super(ctx, "music-updater.db", null, 7); context=ctx; setWriteAheadLoggingEnabled(true); }
+    private Store(Context ctx) { super(ctx, "music-updater.db", null, SCHEMA_VERSION); context=ctx; setWriteAheadLoggingEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE songs(id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, published_end INTEGER NOT NULL DEFAULT 0, archive_month TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', local_uri TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, downloaded_at INTEGER NOT NULL DEFAULT 0, duplicate_of TEXT NOT NULL DEFAULT '', duplicate_kind TEXT NOT NULL DEFAULT '', duplicate_reason TEXT NOT NULL DEFAULT '', catalog_active INTEGER NOT NULL DEFAULT 1, library_visible INTEGER NOT NULL DEFAULT 1, technical_failures INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE INDEX songs_status ON songs(status, published)");

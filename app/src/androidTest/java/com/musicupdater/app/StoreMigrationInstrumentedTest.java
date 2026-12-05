@@ -53,7 +53,7 @@ public final class StoreMigrationInstrumentedTest {
             assertEquals(2, old.getVersion());
         }
         Store upgraded = fixture.open();
-        assertEquals(5, upgraded.getReadableDatabase().getVersion());
+        assertEquals(Store.SCHEMA_VERSION, upgraded.getReadableDatabase().getVersion());
         assertEquals("1", upgraded.readState("historyRepairVersion", ""));
         assertEquals("Legacy total network usage has no proven download-only breakdown", 0,
                 scalar(upgraded.getReadableDatabase(), "SELECT COALESCE(SUM(download_bytes),0) FROM usage"));
@@ -75,7 +75,7 @@ public final class StoreMigrationInstrumentedTest {
         assertEquals("deferred_quota", upgraded.statusForSong(waiting.id));
         assertEquals(2, upgraded.technicalFailures(waiting.id));
         Store reopened = fixture.open();
-        assertEquals(5, reopened.getReadableDatabase().getVersion());
+        assertEquals(Store.SCHEMA_VERSION, reopened.getReadableDatabase().getVersion());
         assertEquals("1", reopened.readState("historyRepairVersion", ""));
         assertEquals("Reopening never invents download usage", 0,
                 scalar(reopened.getReadableDatabase(), "SELECT COALESCE(SUM(download_bytes),0) FROM usage"));
@@ -135,7 +135,7 @@ public final class StoreMigrationInstrumentedTest {
         }
 
         Store upgraded = fixture.open();
-        assertEquals(5, upgraded.getReadableDatabase().getVersion());
+        assertEquals(Store.SCHEMA_VERSION, upgraded.getReadableDatabase().getVersion());
         assertEquals("1", upgraded.readState("historyRepairVersion", ""));
         assertEquals("Legacy total network usage has no proven download-only breakdown", 0,
                 scalar(upgraded.getReadableDatabase(), "SELECT COALESCE(SUM(download_bytes),0) FROM usage"));
@@ -193,7 +193,7 @@ public final class StoreMigrationInstrumentedTest {
 
         // Opening the migrated database again must not reset either retained identities or quota.
         Store reopened = fixture.open();
-        assertEquals(5, reopened.getReadableDatabase().getVersion());
+        assertEquals(Store.SCHEMA_VERSION, reopened.getReadableDatabase().getVersion());
         assertEquals("1", reopened.readState("historyRepairVersion", ""));
         assertEquals("Reopening never invents download usage", 0,
                 scalar(reopened.getReadableDatabase(), "SELECT COALESCE(SUM(download_bytes),0) FROM usage"));

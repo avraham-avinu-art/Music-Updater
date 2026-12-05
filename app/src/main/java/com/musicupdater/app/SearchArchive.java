@@ -26,6 +26,17 @@ final class SearchArchive extends SQLiteOpenHelper {
     private static final String ASSET = "catalog-ready-20261203.db";
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;
+    private final java.util.concurrent.locks.ReentrantReadWriteLock access = new java.util.concurrent.locks.ReentrantReadWriteLock();
+
+    /** Close the read-heavy SQLite pool only between operations. Never wait for a reader
+     * while holding the Store monitor: archive visitors can also access Store. */
+    static void releaseIdleConnection() {
+        SearchArchive current;
+        synchronized (SearchArchive.class) { current=instance; }
+        if(current==null || !current.access.writeLock().tryLock()) return;
+        try { current.close(); }
+        finally { current.access.writeLock().unlock(); }
+    }
     private final Context context;
     private final String packagedVersion;
     private final ZoneId zone = ZoneId.systemDefault();
@@ -49,6 +60,11 @@ final class SearchArchive extends SQLiteOpenHelper {
             instance = new SearchArchive(app);
         }
         return instance;
+    }
+
+    @Override public void onConfigure(SQLiteDatabase db) {
+        super.onConfigure(db);
+        db.execSQL("PRAGMA cache_size=-1024");
     }
 
     private SearchArchive(Context context) {
@@ -110,11 +126,20 @@ final class SearchArchive extends SQLiteOpenHelper {
      * Called before the singleton is exposed to any readers. */
     private static void replaceOutdatedArchive(Context context,java.io.File target,String version) throws Exception {
         try(SQLiteDatabase old=SQLiteDatabase.openDatabase(target.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
-            if(current(old,version)&&freeBytes(old)<8L*1024*1024){cleanupReplacementFiles(context,target);return;}
+            boolean sameSnapshot=current(old,version);
+            if(sameSnapshot&&freeBytes(old)<8L*1024*1024){cleanupReplacementFiles(context,target);return;}
             // Resolve any old rollback/WAL journal before replacement.
             try(Cursor journal=old.rawQuery("PRAGMA journal_mode=DELETE",null)){
                 if(!journal.moveToFirst()||!"delete".equalsIgnoreCase(journal.getString(0)))
                     throw new java.io.IOException("Cannot close old catalog journal");
+            }
+            if(sameSnapshot) {
+                // Same-version archives already contain all live observations. Compact
+                // transactionally, rather than decoding and merging every seed row.
+                old.execSQL("PRAGMA cache_size=-1024");
+                old.execSQL("VACUUM");
+                if(!current(old,version))throw new java.io.IOException("Archive marker changed during compaction");
+                return;
             }
         }
         java.io.File staged=java.io.File.createTempFile("catalog-replacement-",".db",target.getParentFile());
@@ -379,44 +404,50 @@ final class SearchArchive extends SQLiteOpenHelper {
         recordDetails(observed,exact,"",0,"audio-header");
     }
     private void recordDetails(Song observed,long exact,String checksum,long duration,String method) throws Exception {
-        if(exact<=0||!CatalogAnalysis.publicSource(observed.source))return;
-        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        access.readLock().lock();
         try {
-            try(Cursor row=db.rawQuery("SELECT item FROM items WHERE source=? AND id=?",new String[]{observed.source,observed.id})) {
-                if(row.moveToFirst()) {
-                    Song saved=Song.fromJson(new JSONObject(row.getString(0)));
-                    if(saved.url.equals(observed.url)&&saved.revision.equals(observed.revision)) {
-                        enrichFileInfo(db,saved);
-                        if(saved.size>0&&saved.size!=exact || !checksum.isEmpty()&&!saved.observedMd5.isEmpty()&&!checksum.equalsIgnoreCase(saved.observedMd5)) {
-                            // A mutable URL may have changed. Do not keep a checksum
-                            // or duration from a different observed byte stream.
-                            saved.observedMd5="";saved.durationMs=0;saved.bitrateKbps=0;saved.sampleRateHz=0;saved.channels=0;saved.codec="";saved.fileEvidence=null;
+            if(exact<=0||!CatalogAnalysis.publicSource(observed.source))return;
+            SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+            try {
+                try(Cursor row=db.rawQuery("SELECT item FROM items WHERE source=? AND id=?",new String[]{observed.source,observed.id})) {
+                    if(row.moveToFirst()) {
+                        Song saved=Song.fromJson(new JSONObject(row.getString(0)));
+                        if(saved.url.equals(observed.url)&&saved.revision.equals(observed.revision)) {
+                            enrichFileInfo(db,saved);
+                            if(saved.size>0&&saved.size!=exact || !checksum.isEmpty()&&!saved.observedMd5.isEmpty()&&!checksum.equalsIgnoreCase(saved.observedMd5)) {
+                                // A mutable URL may have changed. Do not keep a checksum
+                                // or duration from a different observed byte stream.
+                                saved.observedMd5="";saved.durationMs=0;saved.bitrateKbps=0;saved.sampleRateHz=0;saved.channels=0;saved.codec="";saved.fileEvidence=null;
+                            }
+                            saved.size=exact;saved.sizeCheckedAt=System.currentTimeMillis();saved.fileInfoMethod=method;
+                            if(checksum.matches("(?i)[0-9a-f]{32}"))saved.observedMd5=checksum.toLowerCase(java.util.Locale.ROOT);
+                            if(duration>0)saved.durationMs=duration;
+                            saved.recordEvidence("size",exact,method,saved.sizeCheckedAt);
+                            saved.recordEvidence("durationMs",duration,method,saved.sizeCheckedAt);
+                            db.execSQL("UPDATE items SET item=? WHERE source=? AND id=?",
+                                    new Object[]{CatalogAnalysis.archiveItem(saved).toString(),saved.source,saved.id});
+                            storeFileInfo(db,saved);
                         }
-                        saved.size=exact;saved.sizeCheckedAt=System.currentTimeMillis();saved.fileInfoMethod=method;
-                        if(checksum.matches("(?i)[0-9a-f]{32}"))saved.observedMd5=checksum.toLowerCase(java.util.Locale.ROOT);
-                        if(duration>0)saved.durationMs=duration;
-                        saved.recordEvidence("size",exact,method,saved.sizeCheckedAt);
-                        saved.recordEvidence("durationMs",duration,method,saved.sizeCheckedAt);
-                        db.execSQL("UPDATE items SET item=? WHERE source=? AND id=?",
-                                new Object[]{CatalogAnalysis.archiveItem(saved).toString(),saved.source,saved.id});
-                        storeFileInfo(db,saved);
                     }
                 }
-            }
-            db.setTransactionSuccessful();
-        } finally {db.endTransaction();}
+                db.setTransactionSuccessful();
+            } finally {db.endTransaction();}
+        } finally { access.readLock().unlock(); }
     }
 
     /** Fresh APKs already contain every seed row and marker. Only an upgrade
      * from an older installed archive needs a bulk SQLite merge; existing live
      * observations and download history are preserved. */
-    synchronized void ensureSeed(String source,BooleanSupplier cancelled) throws Exception {
-        NetClient.checkCancelled(cancelled);
-        // Replacement is attempted once, before opening the helper. If storage
-        // was exhausted, the old archive remains readable; do not try to copy
-        // the entire APK asset four more times in one search.
-        if(!marker(getReadableDatabase(),source))
-            android.util.Log.w("MusicUpdater","Using retained catalog for "+source);
+    void ensureSeed(String source,BooleanSupplier cancelled) throws Exception {
+        access.readLock().lock();
+        try {
+            NetClient.checkCancelled(cancelled);
+            // Replacement is attempted once, before opening the helper. If storage
+            // was exhausted, the old archive remains readable; do not try to copy
+            // the entire APK asset four more times in one search.
+            if(!marker(getReadableDatabase(),source))
+                android.util.Log.w("MusicUpdater","Using retained catalog for "+source);
+        } finally { access.readLock().unlock(); }
     }
 
     private static long earliest(SQLiteDatabase db,String source) {
@@ -427,45 +458,54 @@ final class SearchArchive extends SQLiteOpenHelper {
 
     /** Start of the first interval not established by complete source observations. */
     long firstMissing(String source,long from,long to) {
-        if(from<=0 || to<from)return from;
-        try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? ORDER BY start",
-                new String[]{source,Long.toString(from),Long.toString(to)})) {
-            long next=from;
-            while(rows.moveToNext()) {
-                if(rows.getLong(0)>next)break;
-                if(rows.getLong(1)>=to)return to;
-                next=Math.max(next,rows.getLong(1)+1);
+        access.readLock().lock();
+        try {
+            if(from<=0 || to<from)return from;
+            try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? ORDER BY start",
+                    new String[]{source,Long.toString(from),Long.toString(to)})) {
+                long next=from;
+                while(rows.moveToNext()) {
+                    if(rows.getLong(0)>next)break;
+                    if(rows.getLong(1)>=to)return to;
+                    next=Math.max(next,rows.getLong(1)+1);
+                }
+                return next;
             }
-            return next;
-        }
+        } finally { access.readLock().unlock(); }
     }
 
     boolean covers(String source,long from,long to) { return covers(source,from,to,false); }
     boolean covers(String source,long from,long to,boolean fresh) {
-        if(from<=0 || to<from) return false;
-        long cutoff=fresh?System.currentTimeMillis()-REFRESH_MS:0;
-        try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? AND checked_at>=? ORDER BY start",
-                new String[]{source,Long.toString(from),Long.toString(to),Long.toString(cutoff)})) {
-            long next=from;
-            while(rows.moveToNext()) {
-                if(rows.getLong(0)>next) break;
-                if(rows.getLong(1)>=to) return true;
-                next=Math.max(next,rows.getLong(1)+1);
+        access.readLock().lock();
+        try {
+            if(from<=0 || to<from) return false;
+            long cutoff=fresh?System.currentTimeMillis()-REFRESH_MS:0;
+            try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? AND checked_at>=? ORDER BY start",
+                    new String[]{source,Long.toString(from),Long.toString(to),Long.toString(cutoff)})) {
+                long next=from;
+                while(rows.moveToNext()) {
+                    if(rows.getLong(0)>next) break;
+                    if(rows.getLong(1)>=to) return true;
+                    next=Math.max(next,rows.getLong(1)+1);
+                }
+                return false;
             }
-            return false;
-        }
+        } finally { access.readLock().unlock(); }
     }
 
     boolean coversName(String source,String query,boolean fresh) {
-        long cutoff=fresh?System.currentTimeMillis()-REFRESH_MS:0;
-        SQLiteDatabase db=getReadableDatabase();
-        try(Cursor c=db.rawQuery("SELECT checked_at FROM full_catalog WHERE source=? AND checked_at>=?",new String[]{source,Long.toString(cutoff)})) {
-            if(c.moveToFirst()) return true;
-        }
-        try(Cursor c=db.rawQuery("SELECT checked_at FROM query_coverage WHERE source=? AND query=? AND checked_at>=?",
-                new String[]{source,SongSearch.normalize(query),Long.toString(cutoff)})) {
-            return c.moveToFirst();
-        }
+        access.readLock().lock();
+        try {
+            long cutoff=fresh?System.currentTimeMillis()-REFRESH_MS:0;
+            SQLiteDatabase db=getReadableDatabase();
+            try(Cursor c=db.rawQuery("SELECT checked_at FROM full_catalog WHERE source=? AND checked_at>=?",new String[]{source,Long.toString(cutoff)})) {
+                if(c.moveToFirst()) return true;
+            }
+            try(Cursor c=db.rawQuery("SELECT checked_at FROM query_coverage WHERE source=? AND query=? AND checked_at>=?",
+                    new String[]{source,SongSearch.normalize(query),Long.toString(cutoff)})) {
+                return c.moveToFirst();
+            }
+        } finally { access.readLock().unlock(); }
     }
 
     void read(String source,long from,long to,String query,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
@@ -473,49 +513,52 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     void read(String source,long from,long to,String query,boolean includeUndated,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
-        List<String> args=new ArrayList<>();args.add(source);
-        String base="SELECT i.item,a.analysis,f.url,f.revision,f.size,f.estimate,f.checked_at,f.duration_ms,f.observed_md5,f.method,i.words FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id WHERE i.source=?";
-        if(query==null || query.isEmpty()) {
-            String range=includeUndated?" AND ((i.start>0 AND i.end>=? AND i.start<=?) OR i.start=0)":" AND i.start>0 AND i.end>=? AND i.start<=?";
-            args.add(Long.toString(from));args.add(Long.toString(to));
-            readRows(base+range,args,null,cancelled,accept,full);
-        } else {
-            SongSearch.Query matcher=new SongSearch.Query(query);
-            StringBuilder exact=new StringBuilder();
-            for(String token:matcher.exactTokens()) {
-                if(exact.length()>0)exact.append(" AND ");
-                exact.append("instr(i.words,?)>0");args.add(token);
-            }
-            // Publish literal hits immediately. A second, disjoint streaming
-            // pass applies the shared spelling matcher to prebuilt name fields.
-            // Nonmatching rows never deserialize song/profile JSON.
-            readRows(base+" AND ("+exact+")",args,matcher,cancelled,accept,full);
-            if(!full.getAsBoolean()) {
-                // Read the compact name documents first, not the entire JSON
-                // payload for every miss. Fetch matching identities in batches.
-                String sql="SELECT i.id,i.words,CASE WHEN substr(i.words,1,1)<>char(10) THEN i.item ELSE NULL END FROM items i WHERE i.source=? AND NOT ("+exact+")";
-                String[] tokens=matcher.exactTokens();
-                if(tokens.length==1 && tokens[0].length()<4) {
-                    // Short single tokens can only match by literal or space-folded
-                    // substring. Legacy rows still require the original Java matcher.
-                    sql+=" AND (substr(i.words,1,1)<>char(10) OR instr(replace(i.words,' ',''),?)>0)";
-                    args.add(tokens[0]);
+        access.readLock().lock();
+        try {
+            List<String> args=new ArrayList<>();args.add(source);
+            String base="SELECT i.item,a.analysis,f.url,f.revision,f.size,f.estimate,f.checked_at,f.duration_ms,f.observed_md5,f.method,i.words FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id WHERE i.source=?";
+            if(query==null || query.isEmpty()) {
+                String range=includeUndated?" AND ((i.start>0 AND i.end>=? AND i.start<=?) OR i.start=0)":" AND i.start>0 AND i.end>=? AND i.start<=?";
+                args.add(Long.toString(from));args.add(Long.toString(to));
+                readRows(base+range,args,null,cancelled,accept,full);
+            } else {
+                SongSearch.Query matcher=new SongSearch.Query(query);
+                StringBuilder exact=new StringBuilder();
+                for(String token:matcher.exactTokens()) {
+                    if(exact.length()>0)exact.append(" AND ");
+                    exact.append("instr(i.words,?)>0");args.add(token);
                 }
-                sql+=" ORDER BY i.start DESC,i.id";
-                List<String> ids=new ArrayList<>();
-                try(Cursor candidates=getReadableDatabase().rawQuery(sql,args.toArray(new String[0]))) {
-                    while(!full.getAsBoolean()&&candidates.moveToNext()) {
-                        NetClient.checkCancelled(cancelled);
-                        String names=candidates.getString(1);
-                        boolean match=SongSearch.preparedDocument(names)?matcher.matchesDocument(names):
-                                matcher.matches(Song.fromJson(new JSONObject(candidates.getString(2))));
-                        if(match)ids.add(candidates.getString(0));
-                        if(ids.size()>=32){readMatches(base,source,ids,cancelled,accept,full);ids.clear();}
+                // Publish literal hits immediately. A second, disjoint streaming
+                // pass applies the shared spelling matcher to prebuilt name fields.
+                // Nonmatching rows never deserialize song/profile JSON.
+                readRows(base+" AND ("+exact+")",args,matcher,cancelled,accept,full);
+                if(!full.getAsBoolean()) {
+                    // Read the compact name documents first, not the entire JSON
+                    // payload for every miss. Fetch matching identities in batches.
+                    String sql="SELECT i.id,i.words,CASE WHEN substr(i.words,1,1)<>char(10) THEN i.item ELSE NULL END FROM items i WHERE i.source=? AND NOT ("+exact+")";
+                    String[] tokens=matcher.exactTokens();
+                    if(tokens.length==1 && tokens[0].length()<4) {
+                        // Short single tokens can only match by literal or space-folded
+                        // substring. Legacy rows still require the original Java matcher.
+                        sql+=" AND (substr(i.words,1,1)<>char(10) OR instr(replace(i.words,' ',''),?)>0)";
+                        args.add(tokens[0]);
                     }
+                    sql+=" ORDER BY i.start DESC,i.id";
+                    List<String> ids=new ArrayList<>();
+                    try(Cursor candidates=getReadableDatabase().rawQuery(sql,args.toArray(new String[0]))) {
+                        while(!full.getAsBoolean()&&candidates.moveToNext()) {
+                            NetClient.checkCancelled(cancelled);
+                            String names=candidates.getString(1);
+                            boolean match=SongSearch.preparedDocument(names)?matcher.matchesDocument(names):
+                                    matcher.matches(Song.fromJson(new JSONObject(candidates.getString(2))));
+                            if(match)ids.add(candidates.getString(0));
+                            if(ids.size()>=32){readMatches(base,source,ids,cancelled,accept,full);ids.clear();}
+                        }
+                    }
+                    if(!ids.isEmpty()&&!full.getAsBoolean())readMatches(base,source,ids,cancelled,accept,full);
                 }
-                if(!ids.isEmpty()&&!full.getAsBoolean())readMatches(base,source,ids,cancelled,accept,full);
             }
-        }
+        } finally { access.readLock().unlock(); }
     }
 
     private void readMatches(String base,String source,List<String> ids,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
@@ -547,48 +590,63 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     void save(String source,Collection<Song> songs,long from,long to,boolean complete,BooleanSupplier cancelled) throws Exception {
-        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        access.readLock().lock();
         try {
-            for(Song song:songs){NetClient.checkCancelled(cancelled);put(db,source,song,false);}
-            NetClient.checkCancelled(cancelled);
-            if(complete)coverage(db,source,from,to,System.currentTimeMillis());
-            db.setTransactionSuccessful();
-        } finally {db.endTransaction();}
+            SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+            try {
+                for(Song song:songs){NetClient.checkCancelled(cancelled);put(db,source,song,false);}
+                NetClient.checkCancelled(cancelled);
+                if(complete)coverage(db,source,from,to,System.currentTimeMillis());
+                db.setTransactionSuccessful();
+            } finally {db.endTransaction();}
+        } finally { access.readLock().unlock(); }
     }
 
     void markName(String source,String query) {
-        getWritableDatabase().execSQL("INSERT OR REPLACE INTO query_coverage VALUES(?,?,?)",
-                new Object[]{source,SongSearch.normalize(query),System.currentTimeMillis()});
+        access.readLock().lock();
+        try {
+            getWritableDatabase().execSQL("INSERT OR REPLACE INTO query_coverage VALUES(?,?,?)",
+                    new Object[]{source,SongSearch.normalize(query),System.currentTimeMillis()});
+        } finally { access.readLock().unlock(); }
     }
 
     void markFull(String source,boolean dated) {
-        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        access.readLock().lock();
         try {
-            long now=System.currentTimeMillis();
-            full(db,source,now);
-            if(dated) {
-                long from=earliest(db,source),to=LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()-1;
-                coverage(db,source,from,to,now);
-            }
-            db.setTransactionSuccessful();
-        } finally {db.endTransaction();}
+            SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+            try {
+                long now=System.currentTimeMillis();
+                full(db,source,now);
+                if(dated) {
+                    long from=earliest(db,source),to=LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()-1;
+                    coverage(db,source,from,to,now);
+                }
+                db.setTransactionSuccessful();
+            } finally {db.endTransaction();}
+        } finally { access.readLock().unlock(); }
     }
 
     boolean hasUncertainBotMonth(Store store,long from,long to,ZoneId zone) {
-        if(to<from)return false;
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT DISTINCT start,end FROM items WHERE source='bot' AND start>0 AND end>start AND end>=? AND start<=? AND instr(item,'\"dateKind\":\"archive-month\"')>0",
-                new String[]{Long.toString(from),Long.toString(to)})) {
-            while(c.moveToNext()) {
-                long start=c.getLong(0),end=c.getLong(1);
-                if(end>start&&BotRangePolicy.classification(store,start,end,from,to,zone)==BotRangePolicy.UNCERTAIN)return true;
+        access.readLock().lock();
+        try {
+            if(to<from)return false;
+            try(Cursor c=getReadableDatabase().rawQuery("SELECT DISTINCT start,end FROM items WHERE source='bot' AND start>0 AND end>start AND end>=? AND start<=? AND instr(item,'\"dateKind\":\"archive-month\"')>0",
+                    new String[]{Long.toString(from),Long.toString(to)})) {
+                while(c.moveToNext()) {
+                    long start=c.getLong(0),end=c.getLong(1);
+                    if(end>start&&BotRangePolicy.classification(store,start,end,from,to,zone)==BotRangePolicy.UNCERTAIN)return true;
+                }
             }
-        }
-        return false;
+            return false;
+        } finally { access.readLock().unlock(); }
     }
 
     long count(String source) {
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT count(*) FROM items WHERE source=?",new String[]{source})) {
-            return c.moveToFirst()?c.getLong(0):0;
-        }
+        access.readLock().lock();
+        try {
+            try(Cursor c=getReadableDatabase().rawQuery("SELECT count(*) FROM items WHERE source=?",new String[]{source})) {
+                return c.moveToFirst()?c.getLong(0):0;
+            }
+        } finally { access.readLock().unlock(); }
     }
 }

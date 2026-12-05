@@ -92,6 +92,8 @@ public final class SourceRepository {
     private static final class Batch {
         final LinkedHashMap<String, Song> songs = new LinkedHashMap<>();
         final Set<String> fileIdentities = new HashSet<>();
+        Set<String> streamedIds;
+        int count(){return streamedIds==null?songs.size():streamedIds.size();}
         java.util.function.Consumer<Song> onDiscovered;
         boolean partial;
         String note = "";
@@ -114,17 +116,17 @@ public final class SourceRepository {
         boolean add(Song song) {
             scanned++;
             if (!matches(song)) return false;
-            if (songs.size() >= limit) { partial = true; return false; }
+            if (count() >= limit) { partial = true; return false; }
             return insert(song);
         }
         boolean insert(Song song) { return insert(song,true); }
         boolean insert(Song song, boolean publish) {
-            if (songs.containsKey(song.id)) return false;
+            if (streamedIds==null?songs.containsKey(song.id):streamedIds.contains(song.id)) return false;
             String identity = "bot".equals(song.source) && !song.driveId.isEmpty() ? "bot:" + song.driveId
                     : "shmil".equals(song.source) ? "shmil:" + MusicShmil.fileIdentity(song) : "";
             if (!identity.isEmpty() && !fileIdentities.add(identity)) return false;
             if(query!=null && song.catalogAnalysis==null)CatalogAnalysis.prepare(song);
-            songs.put(song.id, song);
+            if(streamedIds==null)songs.put(song.id, song);else streamedIds.add(song.id);
             if (publish && onDiscovered != null) onDiscovered.accept(song);
             return true;
         }
@@ -234,6 +236,10 @@ public final class SourceRepository {
     Result loadForUpdate(LocalCatalogReady localReady) throws Exception { return load(null,localReady); }
     private Result load(SearchProgress progress) throws Exception { return load(progress,null); }
     private Result load(SearchProgress progress,LocalCatalogReady localReady) throws Exception {
+        if(!retainSearchSongs && appContext!=null && !searchKey.isEmpty() && progress!=null) {
+            String blocked=searchNetworkBlockedReason();
+            if(!blocked.isEmpty())return loadOfflineStreamed(progress,blocked);
+        }
         Result result = new Result();
         Map<String,Batch> local = new HashMap<>();
         boolean updating=searchKey.isEmpty();
@@ -282,6 +288,56 @@ public final class SourceRepository {
             }
         }
         if(appContext!=null){nextSearchNetworkCheck=0;result.networkBlockedReason=searchNetworkBlockedReason();}
+        return result;
+    }
+
+    /** Offline UI searches persist each result immediately, keeping only identity sets
+     * for one source at a time. No retained Song lists, copies or network retries. */
+    private Result loadOfflineStreamed(SearchProgress progress,String blocked) throws Exception {
+        Result result=new Result();
+        result.networkBlockedReason=blocked;
+        for(String id:settings.sourceOrder) {
+            NetClient.checkCancelled(cancelled);
+            String label;
+            switch(id) {
+                case "nigun": label=AppText.source_nigun;break;
+                case "news": label=AppText.source_news;break;
+                case "bot": label=AppText.source_bot;break;
+                case "shmil": label=AppText.source_shmil;break;
+                case "drive": label=AppText.source_drive;break;
+                default: throw new UserMessage.Input(AppText.source_repository_load_2);
+            }
+            Batch batch=newBatch(id);batch.streamedIds=new HashSet<>();
+            String status="disabled",message=AppText.sources_disabled;
+            if(settings.sourceEnabled(id)) {
+                progress.update(Collections.emptyList(),result.statuses,label);
+                if("drive".equals(id)) {
+                    status="error";message=AppText.format(AppText.search_online_skipped,blocked);
+                } else {
+                    batch.onDiscovered=song->progress.update(Collections.singletonList(song),null,label);
+                    try {
+                        readLocal(id,batch,queryStart(id,false),queryEnd(id),false);
+                        SearchArchive archive=archive(id);
+                        boolean covered=!batch.partial&&(nameSearch()?archive.coversName(id,searchKey,false)
+                                :archive.covers(id,queryStart(id,true),queryEnd(id),false));
+                        status=covered?"ok":"partial";
+                        message=batch.partial?(batch.note.isEmpty()?AppText.search_local_archive_unavailable:batch.note)
+                                :covered?AppText.search_local_archive:AppText.format(AppText.search_local_archive_only,blocked);
+                    } catch(Exception unavailable) {
+                        NetClient.checkCancelled(cancelled);
+                        status="partial";message=AppText.search_local_archive_unavailable;
+                        android.util.Log.w("MusicUpdater","Offline catalog unavailable: "+id,unavailable);
+                    }
+                    if(batch.count()>=batch.limit) {status="partial";message=AppText.source_repository_load_one_2;}
+                }
+            }
+            JSONObject state=new JSONObject().put("id",id).put("label",label).put("status",status)
+                    .put("message",message).put("count",batch.count()).put("lastSuccess",lastSuccess(id)).put("scanned",batch.scanned);
+            if("drive".equals(id))state.put("folders",batch.folders);
+            result.statuses.put(state);
+            NetClient.checkCancelled(cancelled);
+            progress.update(Collections.emptyList(),result.statuses,"");
+        }
         return result;
     }
 
@@ -478,8 +534,8 @@ public final class SourceRepository {
                 if(!retainSearchSongs)CatalogAnalysis.trimForSearch(song);
                 batch.add(song);
             }
-        },()->batch.songs.size()>=batch.limit);
-        if(batch.songs.size()>=batch.limit) batch.partial=true;
+        },()->batch.count()>=batch.limit);
+        if(batch.count()>=batch.limit) batch.partial=true;
     }
 
     private void rememberPage(String source,List<Song> songs) throws Exception {
