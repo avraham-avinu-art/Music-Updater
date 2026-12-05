@@ -1,0 +1,88 @@
+name: Verify native upgrade with large history
+on:
+  push:
+    branches: [feature/native-idle-runtime]
+    paths: [.github/workflows/native-upgrade-runtime.yml, scripts/native-upgrade/**]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Wait for the pinned native build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for attempt in $(seq 1 60); do
+            if gh api "repos/$REPO/actions/runs/47561175379/artifacts" --jq '.artifacts[] | select(.name=="native-preview-apks" and .expired==false) | .id' | grep -E '^[0-9]+$'; then exit 0; fi
+            status=$(gh api "repos/$REPO/actions/runs/47561175379" --jq '.status')
+            if [ "$status" = completed ]; then exit 1; fi
+            sleep 15
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: idle-build
+          run-id: 47550931128
+          github-token: ${{ github.token }}
+          path: old
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          run-id: 47561175379
+          github-token: ${{ github.token }}
+          path: current
+      - name: Sign the old and new APKs with a shared disposable QA identity
+        run: |
+          set -euo pipefail
+          test "$(cat current/commit.txt)" = a8663001f2a6cdc1732503fcc3be9c9b78b687f8
+          mkdir deliver
+          export QA_PASS="$(openssl rand -hex 20)"
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/pair.p12" -alias pair -storepass:env QA_PASS -keypass:env QA_PASS -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Upgrade QA'
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          for name in previous current; do
+            if [ "$name" = previous ]; then input=old/Music-Updater-idle.apk; else input=current/Music-Updater-native-preview.apk; fi
+            "$signer" sign --ks "$RUNNER_TEMP/pair.p12" --ks-key-alias pair --ks-pass env:QA_PASS --key-pass env:QA_PASS --v2-signing-enabled true --v3-signing-enabled true --out "deliver/$name.apk" "$input"
+            "$signer" verify --verbose --print-certs "deliver/$name.apk" > "deliver/$name-signing.txt"
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "deliver/$name.apk" > "deliver/$name-info.txt"
+          done
+          cp current/query.txt current/commit.txt deliver/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-upgrade-pair
+          path: deliver
+  verify:
+    needs: pair
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-upgrade-pair
+          path: deliver
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/native-upgrade/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-upgrade-api-${{ matrix.api }}
+          path: metrics
