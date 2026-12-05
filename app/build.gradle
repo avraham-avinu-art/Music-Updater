@@ -135,6 +135,7 @@ android {
 tasks.configureEach {
     if (name == 'preBuild') dependsOn(generateAppText)
     if (name.startsWith('merge') && name.endsWith('Assets') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
+    if (name.toLowerCase(java.util.Locale.ROOT).contains('lint') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
     if (name == 'preReleaseBuild') {
         doFirst {
             def requiredSigning = ['MUSIC_UPDATER_KEYSTORE', 'MUSIC_UPDATER_STORE_PASSWORD',

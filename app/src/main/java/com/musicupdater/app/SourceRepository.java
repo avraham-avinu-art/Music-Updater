@@ -641,6 +641,21 @@ public final class SourceRepository {
                     if (!filename.isEmpty()) song.title = filename;
                 }
                 song.id = "h:" + shortHash(song.driveId.isEmpty() ? song.url : "drive:" + song.driveId);
+                // The archived posts encoded spaces as literal plus signs in these filenames.
+                // Keep their original catalog IDs so download history survives the link repair.
+                if (song.url.startsWith("https://archive.org/download/") && (song.url.contains("+") || song.url.contains("%20"))) {
+                    String originalId = "h:" + shortHash(song.url.replace("%20", "+"));
+                    switch (originalId) {
+                        case "h:3ca3bbe7000a680b658930d6":
+                        case "h:88f4042d7d5a7edad780cd0b":
+                        case "h:9d988e98950c3238d375a723":
+                        case "h:bc731f0fccad7258b938c381":
+                        case "h:dbc055fd512332fd0f15010d":
+                            song.id = originalId;
+                            song.url = song.url.replace("+", "%20");
+                            break;
+                    }
+                }
                 song.mime = guessMime(entry.getKey(), "audio/mpeg");
                 song.date = date; song.dateKind = date > 0 ? "publication" : "unknown"; song.cover = cover;
                 readTrackDetails(song, post, entry.getValue(), entry.getValue());
