@@ -4,10 +4,11 @@ mkdir -p metrics
 adb shell svc power stayon true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
-adb shell cmd connectivity airplane-mode enable || true
+adb shell cmd connectivity airplane-mode enable
+sleep 2
 adb shell svc wifi disable
 adb shell svc data disable
-sleep 4
+sleep 5
 adb shell dumpsys connectivity > metrics/instrumentation-offline-connectivity.txt
 adb install -r deliver/native-debug.apk
 adb install -r deliver/native-tests.apk

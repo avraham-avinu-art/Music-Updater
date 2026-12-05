@@ -1,73 +1,156 @@
-"""Measure the actual non-debuggable APK. Never substitute the probe UI."""
-import json,pathlib,re,subprocess,time,xml.etree.ElementTree as ET
+"""Real APK verification: do not conflate an emulator route failure with UI failure."""
+import json,pathlib,re,subprocess,sys,time,xml.etree.ElementTree as ET
 out=pathlib.Path("metrics")
+out.mkdir(exist_ok=True)
 pkg="com.musicupdater.app"
-rows=[]
+large="--upgrade" in sys.argv
+rows=[];failures=[]
 def shell(*args):
     return subprocess.check_output(["adb","shell",*args],text=True,stderr=subprocess.STDOUT).replace("\r","")
 def dump():
-    shell("uiautomator","dump","/sdcard/native-window.xml")
-    return ET.fromstring(shell("cat","/sdcard/native-window.xml"))
+    # uiautomator sometimes reports an error with exit status 0. Never read an old XML file.
+    error=None
+    for attempt in range(3):
+        try:
+            shell("rm","-f","/sdcard/native-window.xml")
+            result=shell("uiautomator","dump","/sdcard/native-window.xml")
+            if "ERROR" in result.upper():raise RuntimeError(result)
+            return ET.fromstring(shell("cat","/sdcard/native-window.xml"))
+        except (ET.ParseError,subprocess.CalledProcessError,RuntimeError) as e:
+            error=e;time.sleep(1)
+    raise RuntimeError("Fresh UI hierarchy unavailable") from error
+def diagnostic(label):
+    for name,cmd in [("connectivity",("dumpsys","connectivity")),("wifi",("cmd","wifi","status")),("airplane",("settings","get","global","airplane_mode_on")),("activity",("dumpsys","activity","activities")),("window",("dumpsys","window","windows"))]:
+        try:(out/(label+"-"+name+".txt")).write_text(shell(*cmd))
+        except Exception as e:(out/(label+"-"+name+".txt")).write_text(str(e))
+    try:(out/(label+"-ui.xml")).write_text(ET.tostring(dump(),encoding="unicode"))
+    except Exception as e:(out/(label+"-ui-error.txt")).write_text(str(e))
+    try:(out/(label+".png")).write_bytes(subprocess.check_output(["adb","exec-out","screencap","-p"]))
+    except Exception:pass
+def active_route():
+    value=shell("dumpsys","connectivity")
+    match=re.search(r"(?m)^\s*Active default network:\s*(\S+)",value)
+    if not match:raise AssertionError("Cannot read Android default network")
+    return match.group(1).lower() not in {"none","null"}
+def configure_network(connected):
+    # In Android 15 airplane mode and remembered Wi-Fi settings can race.
+    # Set airplane mode first, wait, then explicitly switch both transports.
+    shell("cmd","connectivity","airplane-mode","disable" if connected else "enable")
+    time.sleep(2)
+    shell("svc","wifi","enable" if connected else "disable")
+    shell("svc","data","enable" if connected else "disable")
+def wait_network(connected,require_ui=True):
+    label="online-transition" if connected else "offline-transition"
+    configure_network(connected)
+    route_deadline=time.monotonic()+60
+    retried=False
+    start=time.monotonic()
+    while time.monotonic()<route_deadline:
+        if active_route()==connected:
+            # Verify stable route; the network handoff can briefly report none.
+            time.sleep(2)
+            if active_route()==connected:break
+        if not retried and time.monotonic()-start>18:
+            configure_network(connected);retried=True
+        time.sleep(1)
+    else:
+        diagnostic(label+"-route-failed")
+        raise AssertionError("EMULATOR_ROUTE_NOT_"+("ONLINE" if connected else "OFFLINE"))
+    if require_ui:
+        expected="חיבור לרשת זמין" if connected else "אין חיבור לרשת"
+        deadline=time.monotonic()+30
+        while time.monotonic()<deadline:
+            try:
+                tree=dump()
+                if active_route()==connected and any(n.get("package")==pkg and expected in n.get("text","") for n in tree.iter("node")):
+                    (out/(label+"-ui.xml")).write_text(ET.tostring(tree,encoding="unicode"))
+                    (out/(label+"-connectivity.txt")).write_text(shell("dumpsys","connectivity"))
+                    print("NETWORK TRANSITION VERIFIED",label,flush=True);return
+            except RuntimeError:pass
+            time.sleep(1)
+        diagnostic(label+"-ui-failed")
+        raise AssertionError("NATIVE_UI_CONNECTIVITY_MISMATCH: system route="+str(active_route())+" expected="+str(connected))
 def click(text,timeout=30):
     until=time.monotonic()+timeout
     while time.monotonic()<until:
         for n in dump().iter("node"):
-            if n.get("text")==text and n.get("enabled")=="true":
+            if n.get("package")==pkg and n.get("text")==text and n.get("enabled")=="true":
                 x,y,X,Y=map(int,re.findall(r"\d+",n.get("bounds")))
-                shell("input","tap",str((x+X)//2),str((y+Y)//2))
-                return
+                if X>x and Y>y:
+                    shell("input","tap",str((x+X)//2),str((y+Y)//2));return
         time.sleep(1)
+    diagnostic("missing-control")
     raise AssertionError("Missing enabled UI control: "+text)
 def capture(label):
+    if label.startswith("offline"):assert not active_route(),"Unexpected network route in "+label
     pids=shell("pidof",pkg).split()
     ps=shell("ps","-A","-o","PID,NAME")
     (out/(label+"-processes.txt")).write_text(ps)
-    (out/(label+"-cpu.txt")).write_text(shell("top","-b","-n","3","-d","2"))
-    (out/(label+"-connectivity.txt")).write_text(shell("dumpsys","connectivity"))
     assert len(pids)==1,(label,pids)
+    cpu=shell("top","-b","-n","4","-d","2")
+    (out/(label+"-cpu.txt")).write_text(cpu)
+    samples=[]
+    for line in cpu.splitlines():
+        fields=line.split()
+        if fields and fields[0]==pids[0] and fields[-1]==pkg and len(fields)>=12:
+            try:samples.append(float(fields[8]))
+            except ValueError:pass
+    (out/(label+"-connectivity.txt")).write_text(shell("dumpsys","connectivity"))
     text=shell("dumpsys","meminfo",pids[0])
     (out/(label+"-memory.txt")).write_text(text)
     pss=re.search(r"TOTAL PSS:\s+(\d+)",text)
     rss=re.search(r"TOTAL RSS:\s+(\d+)",text)
     swap=re.search(r"TOTAL SWAP(?: PSS)?\s*\(KB\):\s+(\d+)",text)
     assert pss,(label,text)
-    new_sandboxes=[l for l in ps.splitlines() if "sandboxed_process" in l and l.strip() not in initial_sandboxes]
+    sandboxes=[l for l in ps.splitlines() if "sandboxed_process" in l and l.strip() not in initial_sandboxes]
     memory=int(pss.group(1));sw=int(swap.group(1)) if swap else None
-    row=dict(stage=label,pss_mib=round(memory/1024,2),rss_mib=round(int(rss.group(1))/1024,2) if rss else None,swap_mib=round(sw/1024,2) if sw is not None else None,new_sandbox_processes=new_sandboxes,pass_pss=memory<=51200)
+    cpu_ok=len(samples)>=3 and max(samples[-3:])<=2
+    row=dict(stage=label,pss_mib=round(memory/1024,2),rss_mib=round(int(rss.group(1))/1024,2) if rss else None,swap_mib=round(sw/1024,2) if sw is not None else None,new_sandbox_processes=sandboxes,pass_pss=memory<=51200,cpu_samples=samples[-3:],pass_cpu=cpu_ok)
     rows.append(row);print("MEMORY",json.dumps(row),flush=True)
     (out/"native-memory.json").write_text(json.dumps(rows,indent=2))
-    assert memory<=51200,(label,memory)
-    assert not new_sandboxes,(label,new_sandboxes)
-    assert sw is not None and sw<=2048,(label,sw)
+    if memory>51200 or sandboxes or sw is None or sw>2048 or not cpu_ok:
+        failures.append(row)
 def launch():
     result=shell("am","start","-W","-n",pkg+"/.MainActivity")
     assert "Error" not in result,result
-shell("cmd","connectivity","airplane-mode","disable");shell("svc","wifi","enable");shell("svc","data","enable");time.sleep(8)
-initial_sandboxes={l.strip() for l in shell("ps","-A","-o","PID,NAME").splitlines() if "sandboxed_process" in l}
-launch();time.sleep(35);capture("visible-idle")
-shell("cmd","connectivity","airplane-mode","enable");shell("svc","wifi","disable");shell("svc","data","disable");time.sleep(35)
-assert any("אין חיבור לרשת" in n.get("text","") for n in dump().iter("node")), "Device still online in release offline phase"
-capture("offline-idle")
-click("חיפוש")
-for n in dump().iter("node"):
-    if n.get("class")=="android.widget.EditText":
-        x,y,X,Y=map(int,re.findall(r"\d+",n.get("bounds")))
-        shell("input","tap",str((x+X)//2),str((y+Y)//2));break
-else:raise AssertionError("No native search input")
-query=pathlib.Path("deliver/query.txt").read_text().strip()
-shell("input","text",query);click("חפש")
-deadline=time.monotonic()+150
-while time.monotonic()<deadline:
-    tree=dump()
-    texts=[n.get("text","") for n in tree.iter("node")]
-    if any(re.match(r"1–\d+ מתוך \d+",t) for t in texts) and any(n.get("text")=="חפש" and n.get("enabled")=="true" for n in tree.iter("node")): break
-    time.sleep(2)
-else:
-    (out/"search-failed-window.xml").write_text(ET.tostring(tree,encoding="unicode"))
-    raise AssertionError("Offline release search did not show rows: "+query)
-(out/"search-window.xml").write_text(ET.tostring(tree,encoding="unicode"))
-time.sleep(35);capture("offline-retained-search")
-click("בית");time.sleep(35);capture("offline-home-after-search")
-shell("input","keyevent","KEYCODE_HOME");time.sleep(35);capture("offline-background-after-search")
-launch();time.sleep(25);capture("offline-resume")
-print("Native memory gates passed",flush=True)
+try:
+    wait_network(True,False)
+    initial_sandboxes={l.strip() for l in shell("ps","-A","-o","PID,NAME").splitlines() if "sandboxed_process" in l}
+    launch()
+    # Reconfirm UI before measuring. Keep the same Activity alive through disconnect.
+    wait_network(True)
+    time.sleep(35);capture("visible-idle-large-history" if large else "visible-idle")
+    if large:
+        assert any("12000" in n.get("text","") for n in dump().iter("node")),"Large library count not displayed"
+        click("ספרייה");time.sleep(35);capture("visible-large-library");click("בית")
+    wait_network(False)
+    time.sleep(35);capture("offline-idle")
+    click("חיפוש")
+    for n in dump().iter("node"):
+        if n.get("package")==pkg and n.get("class")=="android.widget.EditText":
+            x,y,X,Y=map(int,re.findall(r"\d+",n.get("bounds")))
+            shell("input","tap",str((x+X)//2),str((y+Y)//2));break
+    else:raise AssertionError("No native search input")
+    query=pathlib.Path("deliver/query.txt").read_text().strip()
+    shell("input","text",query);click("חפש")
+    deadline=time.monotonic()+150
+    while time.monotonic()<deadline:
+        tree=dump()
+        texts=[n.get("text","") for n in tree.iter("node") if n.get("package")==pkg]
+        if any(re.match(r"1–\d+ מתוך \d+",t) for t in texts) and any(n.get("text")=="חפש" and n.get("enabled")=="true" for n in tree.iter("node")):break
+        time.sleep(2)
+    else:
+        (out/"search-failed-window.xml").write_text(ET.tostring(tree,encoding="unicode"))
+        raise AssertionError("Offline release search did not show rows: "+query)
+    (out/"search-window.xml").write_text(ET.tostring(tree,encoding="unicode"))
+    time.sleep(35);capture("offline-retained-search")
+    click("בית");time.sleep(35);capture("offline-home-after-search")
+    shell("input","keyevent","KEYCODE_HOME");time.sleep(35);capture("offline-background-after-search")
+    launch();time.sleep(25);capture("offline-resume")
+    if large:
+        click("ספרייה");time.sleep(25);capture("offline-large-library")
+    assert not failures,failures
+    print("Native memory and network gates passed",flush=True)
+except Exception:
+    diagnostic("failure")
+    raise

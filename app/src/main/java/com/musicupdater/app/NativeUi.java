@@ -72,6 +72,8 @@ final class NativeUi {
     private BroadcastReceiver dayReceiver;
     private String renderedSettings="";
     private final Runnable refreshLater=this::refresh;
+    // One deferred reconciliation after an actual connectivity event. No idle polling.
+    private final Runnable networkSettled=this::networkChanged;
 
     NativeUi(MainActivity host,AppSettings settings,Bundle saved){
         this.host=host; this.settings=settings;
@@ -157,7 +159,7 @@ final class NativeUi {
         if(destroyed)return;active=true;connectivity();refresh();
     }
     void pause(){
-        active=false;pending=false;epoch++;handler.removeCallbacks(refreshLater);
+        active=false;pending=false;epoch++;handler.removeCallbacks(refreshLater);handler.removeCallbacks(networkSettled);
         if(cm!=null&&networkCallback!=null){try{cm.unregisterNetworkCallback(networkCallback);}catch(RuntimeException ignored){}networkCallback=null;}
         if(dayReceiver!=null){try{host.unregisterReceiver(dayReceiver);}catch(RuntimeException ignored){}dayReceiver=null;}
         if(reviewDialog!=null){reviewDialog.dismiss();reviewDialog=null;reviewToken="";}
@@ -171,18 +173,30 @@ final class NativeUi {
         cm=host.getSystemService(ConnectivityManager.class);
         if(cm!=null&&networkCallback==null){
             networkCallback=new ConnectivityManager.NetworkCallback(){
-                @Override public void onAvailable(Network n){host.runOnUiThread(()->networkChanged());}
-                @Override public void onLost(Network n){host.runOnUiThread(()->networkChanged());}
-                @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities c){host.runOnUiThread(()->networkChanged());}
+                @Override public void onAvailable(Network n){host.runOnUiThread(()->networkEvent());}
+                @Override public void onLost(Network n){host.runOnUiThread(()->networkEvent());}
+                @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities c){host.runOnUiThread(()->networkEvent());}
             };
             try{cm.registerDefaultNetworkCallback(networkCallback);}catch(RuntimeException e){networkCallback=null;}
         }
         if(dayReceiver==null){
-            dayReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(active)refresh();}};
+            dayReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){
+                if(!active)return;
+                String action=i.getAction();
+                if(Intent.ACTION_AIRPLANE_MODE_CHANGED.equals(action)||ConnectivityManager.CONNECTIVITY_ACTION.equals(action))networkEvent();
+                else refresh();
+            }};
             IntentFilter f=new IntentFilter(Intent.ACTION_DATE_CHANGED);f.addAction(Intent.ACTION_TIME_CHANGED);f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+            f.addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED);f.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
             if(Build.VERSION.SDK_INT>=33)host.registerReceiver(dayReceiver,f,Context.RECEIVER_NOT_EXPORTED);else host.registerReceiver(dayReceiver,f);
         }
+        networkEvent();
+    }
+    private void networkEvent(){
+        if(!active)return;
         networkChanged();
+        handler.removeCallbacks(networkSettled);
+        handler.postDelayed(networkSettled,1200);
     }
     private boolean online(){
         try{NetworkCapabilities c=cm==null?null:cm.getNetworkCapabilities(cm.getActiveNetwork());return c!=null&&c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);}
@@ -191,7 +205,8 @@ final class NativeUi {
     private void networkChanged(){
         if(!active)return;
         connected=online();
-        connection.setText(connected?"חיבור לרשת זמין":"אין חיבור לרשת • ניתן לחפש במאגר המקומי");
+        String label=connected?"חיבור לרשת זמין":"אין חיבור לרשת • ניתן לחפש במאגר המקומי";
+        if(!label.contentEquals(connection.getText()))connection.setText(label);
         if(updateStart!=null)updateStart.setEnabled(connected&&!busy);
         if(searchDownload!=null)searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
     }

@@ -60,8 +60,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 40
-        versionName '1.0.39-native-preview'
+        versionCode 41
+        versionName '1.0.40-native-preview'
         // This feature branch defaults to the native implementation. The old
         // interface is available only in explicitly built comparison APKs.
         buildConfigField 'boolean', 'NATIVE_UI', project.hasProperty('legacyUi') ? 'false' : 'true'

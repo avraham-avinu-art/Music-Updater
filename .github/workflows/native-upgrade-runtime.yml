@@ -1,8 +1,5 @@
-name: Verify native upgrade with large history
+name: Reproduce 1.0.39 native upgrade (historical)
 on:
-  push:
-    branches: [feature/native-idle-runtime]
-    paths: [.github/workflows/native-upgrade-runtime.yml, scripts/native-upgrade/**]
   workflow_dispatch:
 permissions:
   contents: read

@@ -19,10 +19,13 @@ adb shell svc data disable
 adb install -r deliver/current.apk
 adb shell am start -W -n com.musicupdater.app/.MainActivity
 sleep 6
-python3 scripts/native-upgrade/measure.py
+failures=0
+if ! python3 scripts/native-runtime/measure.py --upgrade; then failures=$((failures+1)); fi
 adb shell dumpsys jobscheduler > metrics/jobscheduler.txt
-grep -F 'com.musicupdater.app' metrics/jobscheduler.txt
+if ! grep -F 'com.musicupdater.app' metrics/jobscheduler.txt; then failures=$((failures+1)); fi
 adb shell dumpsys activity services com.musicupdater.app > metrics/services.txt
-python3 scripts/test-upgrade-data.py verify | tee metrics/verify-data.txt
-python3 scripts/seed-catalog-upgrade.py verify deliver/current.apk | tee metrics/verify-archive.txt
-python3 scripts/native-upgrade/seed-history.py verify | tee metrics/verify-history.txt
+# Data integrity checks must run even if network-transition or performance verification fails.
+if ! python3 scripts/test-upgrade-data.py verify | tee metrics/verify-data.txt; then failures=$((failures+1)); fi
+if ! python3 scripts/seed-catalog-upgrade.py verify deliver/current.apk | tee metrics/verify-archive.txt; then failures=$((failures+1)); fi
+if ! python3 scripts/native-upgrade/seed-history.py verify | tee metrics/verify-history.txt; then failures=$((failures+1)); fi
+test "$failures" -eq 0
