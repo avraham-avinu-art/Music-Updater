@@ -1,0 +1,244 @@
+name: Package corrected public audio inventory
+on:
+  push:
+    branches: [recovery/inventory-47226068498]
+    paths: [.github/workflows/package-corrected-inventory.yml]
+permissions:
+  contents: write
+jobs:
+  public_range:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ca6b9813a03cf2f073565587e1d35dbf05f9dcf6
+      - run: |
+          python -m pip install requests beautifulsoup4
+          if ! command -v ffprobe; then
+            timeout 180 sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 update -qq
+            timeout 240 sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 install -y ffmpeg
+          fi
+      - name: Check public audio headers directly and measure available media
+        run: |
+          python - ${{ matrix.part }} <<'PYTHON'
+          import sys,runpy,pathlib,urllib.parse,re,json,time
+          import requests
+          from datetime import datetime, timezone
+          from email.utils import parsedate_to_datetime
+          full=runpy.run_path('scripts/full-file-inventory.py')
+          probe=full['probe'];known={full['key'](r):r for r in full['prior']['observations']}
+          missing=[]
+          for r in full['rows']:
+           if urllib.parse.urlsplit(r['url']).hostname!='drive.usercontent.google.com':continue
+           old=known.get(full['key'](r),{})
+           if not (old.get('size') and old.get('durationMs')):missing.append(r)
+          def scan(r):
+           h={'Range':'bytes=0-%d'%(probe['RANGE_BYTES']-1),'Accept-Encoding':'identity','User-Agent':'MusicUpdater-CatalogMetadata/1.0'}
+           with requests.get(r['url'],headers=h,stream=True,allow_redirects=False,timeout=(10,16)) as f:
+            if f.status_code==429:
+             t=f.headers.get('Retry-After','60')
+             try:pause=int(t)
+             except ValueError:pause=(parsedate_to_datetime(t)-datetime.now(timezone.utc)).total_seconds()
+             time.sleep(max(1,pause));return {},'http-429'
+            if f.status_code>=400:return {},'http-'+str(f.status_code)
+            if 'html' in f.headers.get('Content-Type','').lower():
+             b=f.raw.read(131072,decode_content=True).lower()
+             if any(s in b for s in (b'quota exceeded',b'too many users have viewed',b'download quota')):return {},'drive-download-quota'
+             return {},'drive-no-public-download'
+            if f.status_code==206:
+             size=probe['range_length'](f.headers,206)
+             if not size:return {},'invalid-content-range'
+             b=f.raw.read(probe['RANGE_BYTES']+1,decode_content=True)
+             m=re.fullmatch(r'bytes 0-(\d+)/(\d+)',f.headers['Content-Range'],re.I)
+             if not m or len(b)!=int(m[1])+1:return {},'incomplete-range'
+             ms=probe['audio_duration'](b)
+             if 0<ms<=86400000:return {'size':size,'durationMs':ms,'method':'verified-audio-header'},'verified'
+             ms=probe['id3_text_fields'](b).get('durationMs',0)
+             if 0<ms<=86400000:return {'size':size,'durationMs':ms,'method':'embedded-duration-tag'},'verified'
+            elif f.status_code!=200 and not f.is_redirect:return {},'http-'+str(f.status_code)
+           return full['measure'](r),'verified'
+          idx=int(sys.argv[1]);parts=24
+          out=pathlib.Path('range-%d.gz'%idx);data={'version':1,'observations':[],'attempts':[]}
+          for r in missing[idx::parts]:
+           base={k:r.get(k,'') for k in ('source','id','url','revision')}
+           try:result,status=scan(r)
+           except requests.HTTPError as e:result,status={},'http-'+str(e.response.status_code)
+           except Exception as e:result,status={},(str(e)[:90] if isinstance(e,ValueError) else type(e).__name__)
+           now=time.time_ns()//1000000
+           if result:data['observations'].append(dict(base,**result,checkedAt=now,fieldEvidence={f:[result[f],result['method'],now] for f in ('size','durationMs')}))
+           data['attempts'].append(dict(base,checkedAt=now,status=status))
+           if len(data['attempts'])%20==0:full['save'](out,data)
+          full['save'](out,data)
+          print('Completed',len(data['attempts']),'Recovered',len(data['observations']),flush=True)
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-range-${{ matrix.part }}
+          path: range-*.gz
+  package:
+    needs: public_range
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/catalog-search-archive
+      - name: Check the full retry inventory is present
+        run: |
+          python - <<'PYTHON'
+          import gzip,json
+          a=json.load(gzip.open('catalog-seed/file-details-20261203.json.gz'))
+          assert sum(bool(r.get('durationMs')) for r in a['observations'] if r['source']=='bot')>18
+          assert len(a['attempts'])==25835
+          PYTHON
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: public-range-*
+          merge-multiple: true
+          path: ranges
+      - name: Retain verified observations from all public range checks
+        run: |
+          python - <<'PYTHON'
+          import gzip,json,pathlib,runpy,urllib.parse
+          paths=list(pathlib.Path('ranges').glob('range-*.gz'))
+          assert len(paths)==24
+          seed=pathlib.Path('catalog-seed/file-details-20261203.json.gz'); read=lambda p:json.load(gzip.open(p))
+          data=read(seed);rows=read(seed.with_name('verified-live.json.gz'))['items']
+          helpers=runpy.run_path('scripts/recover-file-inventory.py'); key=helpers['key']
+          known={key(r) for r in data['observations'] if r.get('size') and r.get('durationMs')}
+          expected={key(r) for r in rows if urllib.parse.urlsplit(r['url']).hostname=='drive.usercontent.google.com' and key(r) not in known}
+          batches=[read(p) for p in paths]
+          assert {key(r) for b in batches for r in b['attempts']}==expected
+          merged=helpers['merge'](rows,[data,*batches])
+          seed.write_bytes(gzip.compress(json.dumps(merged,ensure_ascii=False,separators=(',',':')).encode(),mtime=0))
+          PYTHON
+      - name: Repair links verified against Archive.org and retain their measurements
+        run: |
+          cat >/tmp/news-verified.jsonl <<'DATA'
+          {"id": "h:bc731f0fccad7258b938c381", "source": "news", "originalUrl": "https://archive.org/download/hadshotmusic_gmail_20171030_2305/%D7%A6%D7%91%D7%99+%D7%A1%D7%99%D7%9C%D7%91%D7%A8%D7%A9%D7%98%D7%99%D7%99%D7%9F+-+%D7%AA%D7%95%D7%93%D7%94.MP3", "url": "https://archive.org/download/hadshotmusic_gmail_20171030_2305/%D7%A6%D7%91%D7%99%20%D7%A1%D7%99%D7%9C%D7%91%D7%A8%D7%A9%D7%98%D7%99%D7%99%D7%9F%20-%20%D7%AA%D7%95%D7%93%D7%94.MP3", "revision": "", "size": 9685189, "durationMs": 242080, "md5": "ef6a7f06194e023563e8cf5a295b7a7a", "method": "archive-file-metadata", "checkedAt": 1796489780442}
+          {"id": "h:dbc055fd512332fd0f15010d", "source": "news", "originalUrl": "https://archive.org/download/hadshotmusic_gmail_20171030/%D7%9E%D7%99%D7%9B%D7%90%D7%9C+%D7%A9%D7%A0%D7%99%D7%A6%D7%9C%D7%A2%D7%A8+-+%D7%90%D7%AA+%D7%94%D7%9B%D7%9C.mp3", "url": "https://archive.org/download/hadshotmusic_gmail_20171030/%D7%9E%D7%99%D7%9B%D7%90%D7%9C%20%D7%A9%D7%A0%D7%99%D7%A6%D7%9C%D7%A2%D7%A8%20-%20%D7%90%D7%AA%20%D7%94%D7%9B%D7%9C.mp3", "revision": "", "size": 10974457, "durationMs": 274080, "md5": "021188076697f2135aee4b637abbfa0c", "method": "archive-file-metadata", "checkedAt": 1796489779832}
+          {"id": "h:9d988e98950c3238d375a723", "source": "news", "originalUrl": "https://archive.org/download/hadshotmusic_gmail_20171031_1911/%D7%99%D7%95%D7%90%D7%9C%D7%99+%D7%92%D7%A8%D7%99%D7%A0%D7%A4%D7%9C%D7%93+%D7%95%D7%A9%D7%A2%D7%99%D7%94+%D7%9E%D7%A0%D7%93%D7%9C%D7%95%D7%91%D7%99%D7%A5+-+%D7%9E%D7%A0%D7%A2%D7%99+%D7%A7%D7%95%D7%9C%D7%9A+%D7%9E%D7%91%D7%9B%D7%99.mp3", "url": "https://archive.org/download/hadshotmusic_gmail_20171031_1911/%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%92%D7%A8%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20%D7%95%D7%A9%D7%A2%D7%99%D7%94%20%D7%9E%D7%A0%D7%93%D7%9C%D7%95%D7%91%D7%99%D7%A5%20-%20%D7%9E%D7%A0%D7%A2%D7%99%20%D7%A7%D7%95%D7%9C%D7%9A%20%D7%9E%D7%91%D7%9B%D7%99.mp3", "revision": "", "size": 15332398, "durationMs": 378790, "md5": "136ec76f2f37e55630a9bddcbf052c61", "method": "archive-file-metadata", "checkedAt": 1796489782095}
+          {"id": "h:3ca3bbe7000a680b658930d6", "source": "news", "originalUrl": "https://archive.org/download/hadshotmusic_gmail_20171029/%D7%99%D7%A9%D7%A8%D7%90%D7%9C+%D7%9E%D7%9F+-+%D7%94%D7%91%D7%95+%D7%9C%D7%94%D7%A9%D7%9D.mp3", "url": "https://archive.org/download/hadshotmusic_gmail_20171029/%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%9E%D7%9F%20-%20%D7%94%D7%91%D7%95%20%D7%9C%D7%94%D7%A9%D7%9D.mp3", "revision": "", "size": 4786900, "durationMs": 247060, "md5": "e8e64acd30282b41fe2bf903d49fb97a", "method": "archive-file-metadata", "checkedAt": 1796489791499}
+          {"id": "h:88f4042d7d5a7edad780cd0b", "source": "news", "originalUrl": "https://archive.org/download/hadshotmusic_gmail_20171029_1757/%D7%99%D7%90%D7%99%D7%A8+%D7%94%D7%A8%D7%90%D7%9C+-+%D7%A6%D7%90+%D7%9C%D7%99%D7%A2%D7%A8.mp3", "url": "https://archive.org/download/hadshotmusic_gmail_20171029_1757/%D7%99%D7%90%D7%99%D7%A8%20%D7%94%D7%A8%D7%90%D7%9C%20-%20%D7%A6%D7%90%20%D7%9C%D7%99%D7%A2%D7%A8.mp3", "revision": "", "size": 10572278, "durationMs": 264180, "md5": "dc34ca6fdf5b12134b13e2cc02947f39", "method": "archive-file-metadata", "checkedAt": 1796489790743}
+          DATA
+          python - /tmp/news-verified.jsonl <<'PYTHON'
+          import gzip,json,pathlib,runpy,sys
+          fixes=[json.loads(line) for line in pathlib.Path(sys.argv[1]).read_text().splitlines()]
+          assert len(fixes)==5 and len({r['id'] for r in fixes})==5
+          root=pathlib.Path('.');src=root/'app/src/main/java/com/musicupdater/app/SourceRepository.java'
+          s=src.read_text();marker='                song.mime = guessMime(entry.getKey(), "audio/mpeg");'
+          code="""                // The archived posts encoded spaces as literal plus signs in these filenames.
+                          // Keep their original catalog IDs so download history survives the link repair.
+                          if (song.url.startsWith("https://archive.org/download/") && (song.url.contains("+") || song.url.contains("%20"))) {
+                              String originalId = "h:" + shortHash(song.url.replace("%20", "+"));
+                              switch (originalId) {
+          CASES
+                                      song.id = originalId;
+                                      song.url = song.url.replace("+", "%20");
+                                      break;
+                              }
+                          }
+          """
+          cases='\n'.join('                        case "'+r['id']+'":' for r in sorted(fixes,key=lambda r:r['id']))
+          assert s.count(marker)==1
+          src.write_text(s.replace(marker,code.replace('CASES',cases)+marker))
+          gradle=pathlib.Path('app/build.gradle')
+          gs=gradle.read_text();pre="    if (name == 'preReleaseBuild')"
+          assert gs.count(pre)==1
+          gradle.write_text(gs.replace(pre,"    if (name.toLowerCase(java.util.Locale.ROOT).contains('lint') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)\n"+pre))
+          seed=root/'catalog-seed';snapshot=seed/'verified-live.json.gz';inventory=seed/'file-details-20261203.json.gz'
+          def save(p,d):p.write_bytes(gzip.compress(json.dumps(d,ensure_ascii=False,separators=(',',':')).encode(),mtime=0))
+          live=json.load(gzip.open(snapshot));lookup={(r['source'],r['id']):r for r in live['items']}
+          inv=json.load(gzip.open(inventory));extra={'version':1,'observations':[],'attempts':[]}
+          for fix in fixes:
+           r=lookup[fix['source'],fix['id']];assert r['url']==fix['originalUrl'] and fix['url']==r['url'].replace('+','%20')
+           r['url']=fix['url']
+           obs={k:v for k,v in fix.items() if k!='originalUrl'}
+           obs['fieldEvidence']={k:[obs[k],obs['method'],obs['checkedAt']] for k in ('size','durationMs')}
+           extra['observations'].append(obs)
+           extra['attempts'].append({**{k:fix[k] for k in ('source','id','url','revision','checkedAt')},'status':'verified'})
+          merged=runpy.run_path('scripts/recover-file-inventory.py')['merge'](live['items'],[inv,extra])
+          assert len(merged['attempts'])==len(inv['attempts'])==25835 and all(any(x['id']==r['id'] and x['url']==r['url'] and x.get('md5')==r['md5'] for x in merged['observations']) for r in fixes)
+          save(snapshot,live);save(inventory,merged)
+          PYTHON
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build a test-signed release APK
+        run: |
+          export MUSIC_UPDATER_KEYSTORE="$RUNNER_TEMP/inventory.p12"
+          export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
+          export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
+          export MUSIC_UPDATER_KEY_ALIAS=inventory
+          keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias inventory -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Inventory Test'
+          ./gradlew --no-daemon assembleRelease
+          mkdir -p delivery
+          cp app/build/outputs/apk/release/app-release.apk delivery/Music-Updater-1.0.38-inventory.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose delivery/*.apk
+      - name: Verify the packaged database and export every missing field
+        run: |
+          python3 scripts/packaged-coverage.py delivery/*.apk > /tmp/coverage.json
+          python - delivery/*.apk catalog-seed/file-details-20261203.json.gz delivery/Music-Updater-missing.csv <<'PYTHON' >delivery/coverage.json
+          import csv,collections,gzip,json,pathlib,sqlite3,sys,zipfile
+          apk,inventory,report=map(pathlib.Path,sys.argv[1:])
+          inventory=json.load(gzip.open(inventory))
+          key=lambda r:(r['source'],r['id'],r['url'],r.get('revision',''))
+          attempts={key(r):r['status'] for r in inventory['attempts']}
+          observed={key(r):r for r in inventory['observations']}
+          db=sqlite3.connect(':memory:')
+          with zipfile.ZipFile(apk) as z:
+           assert z.testzip() is None
+           db.deserialize(z.read('assets/catalog-ready-20261203.db'))
+          assert db.execute('pragma integrity_check').fetchall()==[('ok',)]
+          counts=collections.defaultdict(collections.Counter);errors=collections.defaultdict(collections.Counter);seen=set();seven={'n:tqxgad','n:1ef5ms5','n:qhyigp','n:gscw4n','n:ytw3tc','n:nn6ves','n:7kchxh'}
+          sources={'bot':'שיר בוט','nigun':'שיר חדש','news':'חדשות המוזיקה','shmil':'מיוזיק שמיל'}
+          with report.open('w',encoding='utf-8-sig',newline='') as f:
+           w=csv.writer(f);w.writerow(['מקור','מזהה','שם','נפח בבתים','משך באלפיות שנייה','תוצאת הסריקה','כתובת הקובץ'])
+           for src,i,j,u,v,b,t in db.execute('select i.source,i.id,i.item,f.url,f.revision,f.size,f.duration_ms from items i left join catalog_file_info f using(source,id)'):
+            r=json.loads(j);k=key(r);assert k[:2]==(src,i) and k not in seen;seen.add(k)
+            size=r.get('size',0);ms=r.get('durationMs',0)
+            if k[2:]==(u,v):size=b or size;ms=t or ms
+            expected=observed.get(k,{})
+            for field,value in [('size',size),('durationMs',ms)]:
+             if expected.get(field):assert expected[field]==value,(k[:2],field,expected[field],value)
+            c=counts[src];c['rows']+=1;c['size']+=size>0;c['duration']+=ms>0;c['both']+=size>0 and ms>0
+            if src=='nigun' and i in seven and size>0 and ms>0:seven.remove(i)
+            if not(size>0 and ms>0):
+             title=r['title']
+             if title.lstrip().startswith(('=','+','-','@')):title="'"+title
+             w.writerow([sources[src],i,title,size or '',ms or '',attempts[k],k[2]]);errors[src][attempts[k]]+=1
+          assert seen==set(attempts) and len(seen)==25835
+          assert not seven
+          print(json.dumps(dict(counts=counts,failures=errors,prior_retries_missing=sorted(seven))))
+          PYTHON
+          python - <<'PYTHON'
+          import json,sqlite3,zipfile,pathlib
+          fix=[json.loads(s) for s in pathlib.Path('/tmp/news-verified.jsonl').read_text().splitlines()]
+          with zipfile.ZipFile(next(pathlib.Path('delivery').glob('*.apk'))) as z:
+              pathlib.Path('/tmp/catalog.db').write_bytes(z.read('assets/catalog-ready-20261203.db'))
+          db=sqlite3.connect('/tmp/catalog.db')
+          for r in fix:
+              actual=db.execute("select f.url,f.size,f.duration_ms,f.observed_md5 from catalog_file_info f where source='news' and id=?",(r['id'],)).fetchone()
+              assert actual==(r['url'],r['size'],r['durationMs'],r['md5']),r['id']
+          PYTHON
+          cat delivery/coverage.json
+      - name: Keep verified links and measurements for subsequent builds
+        run: |
+          git add app/build.gradle app/src/main/java/com/musicupdater/app/SourceRepository.java catalog-seed/file-details-20261203.json.gz catalog-seed/verified-live.json.gz
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Repair verified archive filenames and retain measured metadata"
+          git push origin HEAD:feature/catalog-search-archive
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Music-Updater-corrected-inventory
+          path: delivery/
