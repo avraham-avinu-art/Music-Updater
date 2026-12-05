@@ -170,8 +170,6 @@ jobs:
     permissions:
       contents: write
       actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -180,7 +178,7 @@ jobs:
           path: deliver
       - name: Publish only the exact tested build as a prerelease
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
@@ -195,5 +193,31 @@ jobs:
           cp deliver/Music-Updater-native-preview.apk "publication/Music-Updater-$version.apk"
           (cd publication && sha256sum *.apk > SHA256SUMS.txt)
           tag="v$version"
-          if gh release view "$tag" >/dev/null 2>&1; then echo "Release exists; no overwrite"; exit 0; fi
-          gh release create "$tag" "publication/Music-Updater-$version.apk" publication/SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "$version - tested native preview" --notes "This exact build passed the Android 11 and 15 clean-install, upgrade, PSS/CPU and offline core regression gates. Disposable signature; do not uninstall a different signed installation to install it. Not a main-branch production release; physical-device and Gesher validation remain separate."
+          apk="publication/Music-Updater-$version.apk"
+          test -n "$GH_TOKEN" || { echo "::error::RELEASE_TOKEN is missing"; exit 1; }
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >"$response" 2>&1; then
+            test "$(jq -r .object.sha "$response")" = "$GITHUB_SHA" || { echo "::error::Existing tag points to a different source revision"; exit 1; }
+          elif grep -q 'HTTP 404' "$response"; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
+          else
+            echo "::error::Unable to inspect release tag with authorized credential"; exit 1
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --draft --prerelease --title "$version - tested native preview" --notes "This exact build passed Android 11 and 15 clean-install, upgrade, PSS/CPU and offline core regression gates. Test signing identity; preserve existing installation data. Physical-device and Gesher validation remain separate."
+          fi
+          release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
+          for file in "$apk" publication/SHA256SUMS.txt; do
+            filename=$(basename "$file")
+            expected="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
+            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")
+            if [ -z "$actual" ]; then
+              gh release upload "$tag" "$file"
+            fi
+            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")
+            test "$actual" = "$expected" || { echo "::error::Release asset SHA-256 mismatch: $filename"; exit 1; }
+          done
+          gh release edit "$tag" --draft=false --prerelease
+          gh release view "$tag" --json tagName,isDraft,isPrerelease,assets,url --jq '{tag: .tagName, draft: .isDraft, prerelease: .isPrerelease, assets: [.assets[] | {name,size}], url}'
