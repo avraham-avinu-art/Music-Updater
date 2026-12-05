@@ -395,7 +395,7 @@ public final class MainActivity extends Activity {
         ExecutorService target=("stop".equals(action)||"stopSearch".equals(action)) ? urgent : commands;
         target.execute(() -> {
             try {
-                App.prepareData(getApplicationContext());
+                if (!"stop".equals(action)&&!"stopSearch".equals(action))App.prepareData(getApplicationContext());
                 if ("saveSettings".equals(action)) {
                     // Legacy apply() treats an omitted lookupSearchSizes as false.
                     // Native individual setting edits must not silently reset it.
@@ -548,9 +548,8 @@ public final class MainActivity extends Activity {
                 if (!ManualUpdateService.cancelSearch(this)) SearchSizeResolver.cancelCurrent();
                 publish(); break;
             case "stop":
-                if (!ManualUpdateService.isSearchRequested()) {
-                    Scheduler.stop(this); message(AppText.main_activity_run_on_ui_thread, false);
-                }
+                if (ManualUpdateService.isSearchRequested())ManualUpdateService.cancelSearch(this);
+                else {Scheduler.stop(this); message(AppText.main_activity_run_on_ui_thread, false);}
                 publish(); break;
             case "openFile": {
                 String id = payload.optString("id"), uri = store.uriForSong(id); Song song = store.song(id);

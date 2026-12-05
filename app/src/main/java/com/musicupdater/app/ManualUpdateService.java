@@ -158,18 +158,22 @@ public final class ManualUpdateService extends Service {
     public static void cancel(Context context) { cancelRequest(context, false); }
     private static boolean cancelRequest(Context context, boolean searchOnly) {
         Request request;
-        synchronized (REQUESTS) {
-            request = requested;
-            if (request == null || searchOnly && !"search".equals(request.mode)) return false;
-            request.cancelled = true;
-            requested = null;
-            cancelWatchdog(request);
-            // Signal interruption before a durable status write, which may be
-            // waiting on the Store monitor held by a large query.
+        // Keep admission serialized until the durable cancellation is written,
+        // but never hold the request monitor during network or database cleanup.
+        synchronized(App.SETTINGS_LOCK){
+            synchronized(REQUESTS){
+                request=requested;
+                if(request==null||searchOnly&&!"search".equals(request.mode))return false;
+                request.cancelled=true;
+                requested=null;
+                cancelWatchdog(request);
+            }
+            Future<?> task=request.task;
+            if(task!=null)task.cancel(true);
             abort(request);
-            if ("search".equals(request.mode)) {
+            if("search".equals(request.mode)){
                 SearchSizeResolver.cancelCurrent();
-                Store.get(context).finishSearch(request.songId, "cancelled", AppText.search_cancelled);
+                Store.get(context).finishSearch(request.songId,"cancelled",AppText.search_cancelled);
             }
         }
         ManualUpdateService service = request.service;

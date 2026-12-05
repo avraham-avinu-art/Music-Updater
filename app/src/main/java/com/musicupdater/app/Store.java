@@ -1814,6 +1814,21 @@ public final class Store extends SQLiteOpenHelper {
         return events;
     }
 
+    // Only selected IDs can affect the current native checkbox state. Do not
+    // transfer the entire completion history to the UI after each state change.
+    synchronized Set<String> nativeHandledSelections(String query,List<String> ids){
+        Set<String> result=new HashSet<>();
+        if(!query.equals(searchQuery()))return result;
+        for(int at=0;at<ids.size();at+=200){
+            List<String> chunk=ids.subList(at,Math.min(at+200,ids.size()));
+            List<String> args=new ArrayList<>();args.add(query);args.addAll(chunk);
+            String slots=String.join(",",Collections.nCopies(chunk.size(),"?"));
+            try(Cursor c=getReadableDatabase().rawQuery("SELECT id FROM search_results WHERE query=? AND handled_sequence>0 AND id IN ("+slots+")",args.toArray(new String[0]))){
+                while(c.moveToNext())result.add(c.getString(0));
+            }
+        }
+        return result;
+    }
     synchronized JSONObject nativeSearchState() { return currentSearchState(); }
 
     private JSONObject currentSearchState() {

@@ -14,6 +14,11 @@ public final class App extends Application {
     public static final AtomicLong CANCEL_GENERATION = new AtomicLong();
     public static volatile boolean running;
     private static boolean dataPrepared;
+    private static final java.util.concurrent.atomic.AtomicBoolean trimming=new java.util.concurrent.atomic.AtomicBoolean();
+    private static void trimAsync(){
+        if(running||!trimming.compareAndSet(false,true))return;
+        new Thread(()->{try{if(!running)Store.trimIdleMemory();}finally{trimming.set(false);}},"music-idle-trim").start();
+    }
     @Override public void onCreate() {
         super.onCreate();
         NotificationManager manager = getSystemService(NotificationManager.class);
@@ -55,10 +60,10 @@ public final class App extends Application {
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         if (!running && level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
-            Store.trimIdleMemory();
+            trimAsync();
     }
     @Override public void onLowMemory() {
         super.onLowMemory();
-        if (!running) Store.trimIdleMemory();
+        trimAsync();
     }
 }
