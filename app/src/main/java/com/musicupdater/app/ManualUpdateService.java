@@ -217,9 +217,17 @@ public final class ManualUpdateService extends Service {
         synchronized (REQUESTS) {
             request = requested;
             if (request == null || request.token != token || request.cancelled()) {
-                // A late old intent must not stop a newer session in this instance.
-                if (owned != null && owned == requested) owned.startId = startId;
-                else stopSelfResult(startId);
+                // Every delivered startForegroundService intent must be promoted,
+                // even if its token was cancelled before Android dispatched it.
+                // Otherwise Android 11 can kill the process on the FGS deadline.
+                if (owned != null && owned == requested) {
+                    owned.startId = startId;
+                } else {
+                    if(intent!=null && ACTION_RUN.equals(intent.getAction())) {
+                        promote(progressNotification(this, AppText.search_cancelled, 0, null));
+                    }
+                    if(stopSelfResult(startId)) stopForeground(STOP_FOREGROUND_REMOVE);
+                }
                 return START_NOT_STICKY;
             }
             request.startId = startId;
@@ -236,9 +244,7 @@ public final class ManualUpdateService extends Service {
         try {
             Notification notification = notification(request, SyncSession.initialMessage(request.mode), 0);
             // Promotion happens on the service main thread, before any disk/network work.
-            if (Build.VERSION.SDK_INT >= 29)
-                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-            else startForeground(NOTIFICATION_ID, notification);
+            promote(notification);
             PowerManager power = getSystemService(PowerManager.class);
             if (power != null) {
                 PowerManager.WakeLock wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
@@ -273,6 +279,12 @@ public final class ManualUpdateService extends Service {
             failStartup(this, request, AppText.manual_update_service_fail_startup_2);
         }
         return START_NOT_STICKY;
+    }
+
+    private void promote(Notification notification) {
+        if (Build.VERSION.SDK_INT >= 29)
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        else startForeground(NOTIFICATION_ID, notification);
     }
 
     private void updateNotification(Request request, String message, int progress) {
@@ -325,10 +337,9 @@ public final class ManualUpdateService extends Service {
         main.post(() -> {
             if (owned != request) return;
             owned = null;
-            stopForeground(STOP_FOREGROUND_REMOVE);
-            // Android compares the latest delivered startId, so old cleanup cannot
-            // stop a newer start command that has already reached this instance.
-            stopSelfResult(request.startId);
+            // Do not remove foreground status before Android checks the latest
+            // start ID. A newer start may already be queued in the OS.
+            if(stopSelfResult(request.startId)) stopForeground(STOP_FOREGROUND_REMOVE);
         });
     }
 
