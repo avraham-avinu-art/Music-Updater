@@ -1,0 +1,93 @@
+name: Resume public inventory after Drive quota reset
+on:
+  workflow_dispatch:
+  push:
+    branches: [recovery/inventory-47226068498]
+    paths: [.github/workflows/resume-inventory.yml]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0c2a50287b4bf5d521f82d4258a780ff63bdf761
+      - run: |
+          python -m pip install requests beautifulsoup4
+          if ! command -v ffprobe; then
+            timeout 180 sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 update -qq
+            timeout 240 sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 install -y ffmpeg
+          fi
+      - run: python scripts/full-file-inventory.py --part ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measured-${{ matrix.part }}
+          path: part-*.gz
+  finish:
+    needs: scan
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/catalog-search-archive
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: measured-*
+          merge-multiple: true
+          path: parts
+      - run: python -m pip install requests beautifulsoup4
+      - name: Restore measured files from the previous retry
+        run: |
+          python - <<'PY'
+          import gzip,json,datetime
+          data=json.load(gzip.open('catalog-seed/verified-live.json.gz'))['items']
+          saved={'n:tqxgad':(8105022,198788),'n:1ef5ms5':(12276195,303120),'n:qhyigp':(13461766,329372),'n:gscw4n':(8411388,207957),'n:ytw3tc':(10617230,262657),'n:nn6ves':(9198290,225772),'n:7kchxh':(10916743,269579)}
+          observations=[]
+          checked=int(datetime.datetime(2026,12,4,tzinfo=datetime.timezone.utc).timestamp()*1000)
+          for r in data:
+              if r['source']!='nigun' or r['id'] not in saved:continue
+              size,ms=saved[r['id']]
+              base={k:r.get(k,'') for k in ('id','source','url','revision')}
+              fields={'size':size,'durationMs':ms}
+              method='whole-audio-packets'
+              observations.append(dict(base,**fields,method=method,checkedAt=checked,fieldEvidence={k:[v,method,checked] for k,v in fields.items()}))
+          assert len(observations)==7
+          with gzip.open('parts/part-prior-retry.gz','wt') as f:json.dump(dict(version=1,observations=observations,attempts=[]),f)
+          PY
+      - run: python scripts/full-file-inventory.py
+      - run: |
+          git add catalog-seed/file-details-20261203.json.gz
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain complete public audio inventory" || git diff --cached --quiet
+          git push origin HEAD:feature/catalog-search-archive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build test-signed release
+        run: |
+          export MUSIC_UPDATER_KEYSTORE="$RUNNER_TEMP/test-key.p12"
+          export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
+          export MUSIC_UPDATER_KEY_ALIAS=inventory
+          export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
+          keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias inventory -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Test'
+          ./gradlew --no-daemon assembleRelease
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+      - run: python3 scripts/packaged-coverage.py app/build/outputs/apk/release/app-release.apk > coverage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Music-Updater-full-inventory
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            coverage.json
