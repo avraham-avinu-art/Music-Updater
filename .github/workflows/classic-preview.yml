@@ -58,12 +58,16 @@ jobs:
           script: |
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
-            adb shell cmd connectivity airplane-mode enable
-            adb shell svc wifi disable
-            adb shell svc data disable
             adb install deliver/debug.apk
             adb install deliver/test.apk
             if [ ${{ matrix.api }} -ge 33 ]; then adb shell pm grant com.musicupdater.app android.permission.POST_NOTIFICATIONS; fi
+            adb shell cmd connectivity airplane-mode enable
+            sleep 3
+            adb shell svc wifi disable
+            adb shell svc data disable
+            sleep 5
+            for i in $(seq 1 20); do adb shell dumpsys connectivity | grep -Eqi 'Active default network: *(none|null)' && break; adb shell svc wifi disable; adb shell svc data disable; sleep 2; done
+            adb shell dumpsys connectivity | grep -Ei 'Active default network: *(none|null)'
             adb shell am instrument -w -e class com.musicupdater.app.OfflineSearchUiInstrumentedTest com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner > tests.txt
             cat tests.txt
             grep -F 'OK (3 tests)' tests.txt
