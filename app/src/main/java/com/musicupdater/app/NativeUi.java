@@ -47,6 +47,10 @@ final class NativeUi {
     private final ExecutorService reader=MainActivity.shortExecutor("music-ui-read");
     private final LinearLayout root, header, body, nav;
     private final TextView title, connection;
+    private final ImageView banner;
+    private int accentSoft;
+    private static final int[] NAV_ICONS = {R.drawable.nav_home, R.drawable.nav_search,
+            R.drawable.nav_library, R.drawable.nav_journal, R.drawable.nav_sources, R.drawable.nav_settings};
     private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
     private AppSettings settings;
     private String screen="home", journal="duplicates", sort="relevance", filter="", requestKey="", settingsPage="";
@@ -59,6 +63,7 @@ final class NativeUi {
     private JSONArray sourceDetails=new JSONArray();
     private ListView list;
     private RowAdapter adapter;
+    private TextView homeUsage, homeLibrary;
     private TextView summary, pageLabel, searchStatus, selectedLabel, folderLabel;
     private Button previous, next, searchStart, searchStop, searchDownload, updateStart, updateStop, refreshHome, cancelWaiting;
     private EditText queryField;
@@ -89,18 +94,32 @@ final class NativeUi {
         }
         colors();
         root=column();root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        header=column(); header.setPadding(dp(12),dp(7),dp(12),dp(7));
-        android.graphics.drawable.Drawable wordmark=host.nativeBrand();
-        if(wordmark!=null){ImageView logo=new ImageView(host);logo.setImageDrawable(wordmark);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            header.addView(logo,new LinearLayout.LayoutParams(-1,dp(42)));}
-        title=text("",20,true);connection=text("",12,false);
-        header.addView(title);header.addView(connection);
+        header=column();
+        banner=brandBanner();
+        header.addView(banner,new LinearLayout.LayoutParams(-1,dp(70)));
+        LinearLayout heading=row();
+        heading.setPadding(dp(14),dp(5),dp(14),dp(5));
+        title=text("",20,true);connection=caption("");
+        heading.addView(title,new LinearLayout.LayoutParams(-2,-2));
+        connection.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        heading.addView(connection,new LinearLayout.LayoutParams(0,-2,1));
+        header.addView(heading);
         root.addView(header);
         body=column();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         nav=new LinearLayout(host);nav.setOrientation(LinearLayout.HORIZONTAL);nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2)); rebuildNav();buildScreen();
     }
     View root(){return root;}
+    private ImageView brandBanner(){
+        ImageView image=new ImageView(host);
+        image.setImageDrawable(host.nativeBrand());
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setPadding(dp(8),dp(4),dp(8),dp(4));
+        image.setContentDescription("מעדכן music");
+        image.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff11035b,0xff050422}));
+        return image;
+    }
     private int dp(float n){float scale=100;try{scale=Float.parseFloat(settings.displayScale);}catch(Exception ignored){}return Math.round(n*host.getResources().getDisplayMetrics().density*scale/100);}
     private float sp(float n){try{return n*Float.parseFloat(settings.textScale)/100;}catch(Exception e){return n;}}
     private void colors(){
@@ -109,8 +128,9 @@ final class NativeUi {
         surface=Color.parseColor(light?"#FFFFFF":dim?"#303B4D":"#141E2A");
         foreground=Color.parseColor(light?"#182536":"#F1F5F9");
         muted=Color.parseColor(light?"#506176":"#A4B4C6");
-        border=Color.parseColor(light?"#DEE5EE":"#334155");
-        accent=Color.parseColor(light?"#176D84":"#52C4D5");
+        border=Color.parseColor(light?"#DCE3EE":dim?"#46546B":"#293444");
+        accentSoft=Color.parseColor(light?"#EEE8FA":dim?"#423D5F":"#2A2740");
+        accent=Color.parseColor(light?"#6844B3":dim?"#C4B2FF":"#B6A1FF");
     }
     private GradientDrawable bg(int color,boolean outline){
         GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(10));
@@ -127,7 +147,24 @@ final class NativeUi {
     private Button button(String label,Runnable action){
         Button b=new Button(host);b.setText(label);b.setTextSize(sp(13));b.setAllCaps(false);b.setTextColor(foreground);
         b.setMinHeight(dp(40));b.setMinimumHeight(dp(40));b.setPadding(dp(7),dp(3),dp(7),dp(3));
-        b.setBackgroundTintList(ColorStateList.valueOf(surface));b.setOnClickListener(v->action.run());return b;
+        styleButton(b,surface,foreground,true);
+        b.setOnClickListener(v->action.run());return b;
+    }
+    private void styleButton(Button button,int fill,int ink,boolean outline){
+        button.setBackgroundTintList(null);
+        button.setStateListAnimator(null);
+        button.setElevation(0);
+        android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
+        int[][] enabledStates={{-android.R.attr.state_enabled},{}};
+        states.addState(enabledStates[0],bg(background,true));
+        states.addState(enabledStates[1],bg(fill,outline));
+        button.setTextColor(new ColorStateList(enabledStates,new int[]{muted,ink}));
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf((accent & 0x00ffffff) | 0x33000000),states,null));
+    }
+    private void card(View view){
+        view.setBackground(bg(surface,true));
+        view.setPadding(dp(12),dp(8),dp(12),dp(8));
     }
     private void weighted(LinearLayout row,View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(2),0,dp(2),0);row.addView(v,p);}
     private void line(LinearLayout parent,View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);parent.addView(v,p);}
@@ -137,7 +174,14 @@ final class NativeUi {
         root.setBackgroundColor(background);header.setBackgroundColor(surface);title.setTextColor(foreground);title.setTextSize(sp(20));connection.setTextColor(muted);
         nav.removeAllViews();nav.setBackgroundColor(surface);
         for(int i=0;i<TABS.length;i++){final String dest=TABS[i];Button b=button(TAB_LABELS[i],()->navigate(dest));b.setTextSize(sp(11));
-            if(dest.equals(screen))b.setTextColor(accent);b.setMinimumWidth(0);b.setMinWidth(0);b.setPadding(0,0,0,0);weighted(nav,b);}
+            boolean current=dest.equals(screen);
+            int ink=current?accent:muted;
+            styleButton(b,current?accentSoft:surface,ink,false);
+            android.graphics.drawable.Drawable icon=host.getDrawable(NAV_ICONS[i]).mutate();
+            icon.setTint(ink);icon.setBounds(0,0,dp(19),dp(19));
+            b.setCompoundDrawables(null,icon,null,null);b.setCompoundDrawablePadding(dp(2));
+            b.setSelected(current);b.setMinimumWidth(0);b.setMinWidth(0);
+            b.setMinHeight(dp(48));b.setPadding(0,dp(3),0,dp(3));weighted(nav,b);}
     }
     private String tabLabel(){int i=Arrays.asList(TABS).indexOf(screen);return i<0?TAB_LABELS[0]:TAB_LABELS[i];}
     private void navigate(String dest){
@@ -212,8 +256,10 @@ final class NativeUi {
     }
     void message(String message,boolean error){if(active)Toast.makeText(host,message, error?Toast.LENGTH_LONG:Toast.LENGTH_SHORT).show();}
     private void buildScreen(){
+        homeUsage=null;homeLibrary=null;
         body.removeAllViews();body.setPadding(dp(10),dp(6),dp(10),dp(4));
-        title.setText("מעדכן music • "+tabLabel());
+        title.setText(tabLabel());
+        banner.setVisibility("home".equals(screen)?View.VISIBLE:View.GONE);
         list=null;adapter=null;summary=null;pageLabel=null;searchStatus=null;selectedLabel=null;folderLabel=null;previous=null;next=null;
         searchStart=null;searchStop=null;searchDownload=null;updateStart=null;updateStop=null;refreshHome=null;cancelWaiting=null;queryField=null;auto=null;detailsPanel=null;
         switch(screen){
@@ -224,7 +270,23 @@ final class NativeUi {
             default:buildSettingsShell();break;
         }
     }
+    private TextView metric(LinearLayout parent,String label){
+        LinearLayout tile=column();
+        card(tile);
+        tile.addView(caption(label));
+        TextView value=text("…",16,true);
+        value.setTextColor(accent);
+        tile.addView(value);
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(0,-1,1);
+        layout.setMargins(dp(2),0,dp(2),0);
+        parent.addView(tile,layout);
+        return value;
+    }
     private void buildHome(){
+        LinearLayout metrics=row();
+        homeUsage=metric(metrics,"נפח הורדות");
+        homeLibrary=metric(metrics,"שירים בספרייה");
+        line(body,metrics);
         summary=text("טוען נתונים מקומיים…",15,true);summary.setMaxLines(5);summary.setEllipsize(TextUtils.TruncateAt.END);line(body,summary);
         folderLabel=caption("");line(body,folderLabel);
         auto=new Switch(host);auto.setText("עדכון אוטומטי");auto.setTextColor(foreground);auto.setChecked(settings.autoEnabled);
@@ -234,7 +296,7 @@ final class NativeUi {
         });line(body,auto);
         LinearLayout actions=row();updateStart=button("עדכן עכשיו",()->command(connected?"sync":"refresh"));updateStop=button("עצור",()->command("stop"));
         refreshHome=button("רענן רשימה",()->command("refresh"));
-        weighted(actions,updateStart);weighted(actions,refreshHome);weighted(actions,updateStop);line(body,actions);
+        styleButton(updateStart,accent,background,false);weighted(actions,updateStart);weighted(actions,refreshHome);weighted(actions,updateStop);line(body,actions);
         updateStart.setEnabled(!busy);refreshHome.setEnabled(!busy);
         cancelWaiting=button("בטל המתנה לעדכון",()->command("cancelWaiting"));cancelWaiting.setVisibility(View.GONE);line(body,cancelWaiting);
         section(body,"עדכונים זמינים");buildList();
@@ -252,7 +314,7 @@ final class NativeUi {
             weighted(dates,button("עד "+dateLabel(dateTo,hebrew),()->pickDate(dateTo,hebrew,v->{dateTo=v;buildScreen();applyRows();})));line(body,dates);
             line(body,button(hebrew?"החלף לתאריך לועזי":"החלף לתאריך עברי",()->{hebrew=!hebrew;buildScreen();applyRows();}));
         }
-        LinearLayout actions=row();searchStart=button("חפש",this::startSearch);searchStop=button("עצור חיפוש",()->{searchStop.setEnabled(false);searchStatus.setText("עוצר חיפוש…");command("stopSearch");});weighted(actions,searchStart);weighted(actions,searchStop);line(body,actions);
+        LinearLayout actions=row();searchStart=button("חפש",this::startSearch);searchStop=button("עצור חיפוש",()->{searchStop.setEnabled(false);searchStatus.setText("עוצר חיפוש…");command("stopSearch");});styleButton(searchStart,accent,background,false);weighted(actions,searchStart);weighted(actions,searchStop);line(body,actions);
         searchStatus=caption("חיפוש במאגר המקומי");searchStatus.setMaxLines(3);line(body,searchStatus);
         line(body,button("פירוט מקורות החיפוש",this::showSourceDetails));
         LinearLayout ordering=row();TextView label=caption("מיון: ");ordering.addView(label);
@@ -292,7 +354,7 @@ final class NativeUi {
         confirm("להוריד את "+selected.size()+" הפריטים שנבחרו?",()->host.nativeCommand("downloadSearchSelected",payload));
     }
     private void buildLibrary(){
-        summary=text("הספרייה המקומית",16,true);line(body,summary);filterField("חיפוש בספרייה");
+        summary=text("הספרייה המקומית",16,true);card(summary);line(body,summary);filterField("חיפוש בספרייה");
         LinearLayout a=row();weighted(a,button("סרוק תיקייה",()->command("indexFolder")));weighted(a,button("בחר תיקייה",()->command("pickFolder")));line(body,a);
         buildList();
     }
@@ -300,7 +362,7 @@ final class NativeUi {
         LinearLayout tabs=row();
         for(String[] entry:new String[][]{{"duplicates","כפילויות"},{"failures","כשלים"},{"filtered","סינון"}}){
             String k=entry[0];Button b=button(entry[1],()->{journal=k;offset=0;epoch++;rows=new JSONArray();buildScreen();refresh();});
-            if(k.equals(journal))b.setTextColor(accent);weighted(tabs,b);}
+            if(k.equals(journal))styleButton(b,accentSoft,accent,true);weighted(tabs,b);}
         line(body,tabs);filterField("חיפוש ביומן הפעילות");buildList();
     }
     private void filterField(String hint){
@@ -308,7 +370,22 @@ final class NativeUi {
         r.addView(button("סנן",()->{filter=q.getText().toString().trim();if(filter.length()>256)filter=filter.substring(0,256);offset=0;epoch++;refresh();}));line(body,r);
     }
     private void buildList(){
-        list=new ListView(host);list.setDividerHeight(dp(1));list.setDivider(new android.graphics.drawable.ColorDrawable(border));
+        LinearLayout controls=column();
+        while(body.getChildCount()>0){
+            View control=body.getChildAt(0);
+            body.removeViewAt(0);
+            controls.addView(control);
+        }
+        ScrollView form=new ScrollView(host){
+            @Override protected void onMeasure(int width,int height){
+                int available=MeasureSpec.getSize(height);
+                int limit=Math.max(0,available-Math.min(dp(125),available/3));
+                super.onMeasure(width,MeasureSpec.makeMeasureSpec(limit,MeasureSpec.AT_MOST));
+            }
+        };
+        form.setFocusableInTouchMode(true);
+        form.addView(controls);body.addView(form,new LinearLayout.LayoutParams(-1,-2));
+        list=new ListView(host);list.setDivider(new android.graphics.drawable.ColorDrawable(background));list.setDividerHeight(dp(3));
         list.setCacheColorHint(Color.TRANSPARENT);list.setItemsCanFocus(true);adapter=new RowAdapter();list.setAdapter(adapter);
         body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout p=row();previous=button("הקודם",()->page(-PAGE));next=button("הבא",()->page(PAGE));pageLabel=caption("");
@@ -327,6 +404,7 @@ final class NativeUi {
         final TextView name,meta;final CheckBox check;
         RowView(){super(host);setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             setPadding(dp(6),dp("compact".equals(settings.listDensity)?3:"spacious".equals(settings.listDensity)?12:7),dp(6),dp("compact".equals(settings.listDensity)?3:"spacious".equals(settings.listDensity)?12:7));
+            setBackground(bg(surface,true));
             check=new CheckBox(host);check.setButtonTintList(ColorStateList.valueOf(accent));addView(check);
             LinearLayout content=column();name=text("",15,true);meta=caption("");name.setMaxLines(2);meta.setMaxLines(3);name.setEllipsize(TextUtils.TruncateAt.END);meta.setEllipsize(TextUtils.TruncateAt.END);
             content.addView(name);content.addView(meta);addView(content,new LinearLayout.LayoutParams(0,-2,1));}
@@ -431,8 +509,7 @@ final class NativeUi {
                 line(p,button(page[1]+"  ‹",()->openSettingsPage(page[0])));
             }
             hint(p,"גרסה "+BuildConfig.VERSION_NAME);
-            android.graphics.drawable.Drawable mark=host.nativeBrand();
-            if(mark!=null){ImageView logo=new ImageView(host);logo.setImageDrawable(mark);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);p.addView(logo,new LinearLayout.LayoutParams(-1,dp(45)));}
+            p.addView(brandBanner(),new LinearLayout.LayoutParams(-1,dp(70)));
             return;
         }
         line(p,button("חזרה להגדרות",()->openSettingsPage("")));
@@ -549,7 +626,7 @@ final class NativeUi {
     }
     private void words(){textEdit("מילים לסינון, אחת בכל שורה",String.join("\n",settings.excludedTitleWords),false,v->{JSONArray a=new JSONArray();for(String s:v.split("\\r?\\n"))if(!s.trim().isEmpty())a.put(s.trim());save("excludedTitleWords",a);});}
     private void time(String key,String value){LocalTime t=LocalTime.parse(value);new TimePickerDialog(host,(v,h,m)->save(key,String.format(Locale.ROOT,"%02d:%02d",h,m)),t.getHour(),t.getMinute(),true).show();}
-    private void toggle(LinearLayout p,String label,boolean value,Consumer<Boolean> change){Switch s=new Switch(host);s.setText(label);s.setTextColor(foreground);s.setTextSize(sp(15));s.setChecked(value);s.setOnCheckedChangeListener((v,b)->change.accept(b));line(p,s);}
+    private void toggle(LinearLayout p,String label,boolean value,Consumer<Boolean> change){Switch s=new Switch(host);card(s);s.setText(label);s.setTextColor(foreground);s.setTextSize(sp(15));s.setChecked(value);s.setOnCheckedChangeListener((v,b)->change.accept(b));line(p,s);}
     private void choice(LinearLayout p,String label,String key,String value,String[] values,String[] labels){choose(p,label,labels,Arrays.asList(values).indexOf(value),i->save(key,values[i]));}
     private void choose(LinearLayout p,String label,String[] labels,int index,java.util.function.IntConsumer chosen){line(p,button(label+(index>=0&&index<labels.length?": "+labels[index]:""),()->new AlertDialog.Builder(host).setTitle(label).setSingleChoiceItems(labels,index,(d,n)->{d.dismiss();chosen.accept(n);}).setNegativeButton("בטל",null).show()));}
     private void number(LinearLayout p,String label,String key,int value,int min,int max){line(p,button(label+": "+value,()->{
@@ -566,7 +643,7 @@ final class NativeUi {
             }).show();
         }));
     }
-    private EditText edit(String value,boolean secret){EditText e=new EditText(host);e.setText(value);e.setTextColor(foreground);e.setHintTextColor(muted);e.setTextSize(sp(15));e.setGravity(Gravity.RIGHT);if(secret)e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);return e;}
+    private EditText edit(String value,boolean secret){EditText e=new EditText(host);card(e);e.setText(value);e.setTextColor(foreground);e.setHintTextColor(muted);e.setTextSize(sp(15));e.setGravity(Gravity.RIGHT);if(secret)e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);return e;}
     private void textEdit(String label,String value,boolean secret,Consumer<String> save){EditText e=edit(value,secret);new AlertDialog.Builder(host).setTitle(label).setView(e).setNegativeButton("בטל",null).setPositiveButton("שמור",(d,w)->save.accept(e.getText().toString())).show();}
     private void save(String key,Object value){host.nativeCommand("saveSettings",obj(key,value));}
     private void command(String action){host.nativeCommand(action,obj());}
@@ -650,11 +727,13 @@ final class NativeUi {
         rows=d.rows;total=d.info.optInt("total",rows.length());
         if(total>0&&offset>=total){offset=Math.max(0,((total-1)/PAGE)*PAGE);epoch++;refresh();return;}
         if("home".equals(screen)){
-            String usage="הורדות היום: "+bytes(d.today)+"  •  החודש: "+bytes(d.month);
+            String usage="היום: "+bytes(d.today)+"\nהחודש: "+bytes(d.month);
             long daily=settings.activeDailyLimit(),monthly=settings.activeMonthlyLimit();
             if(daily>0&&daily<Long.MAX_VALUE&&d.today>daily*.75)usage+=" / יומית "+bytes(daily);
             if(monthly>0&&monthly<Long.MAX_VALUE&&d.month>monthly*.75)usage+=" / חודשית "+bytes(monthly);
-            summary.setText(usage+"\nספרייה: "+d.library+"  •  החודש: "+d.monthCount+"\n"+d.sync.optString("message","מוכן")+(d.schedulerError.isEmpty()?"":"\n"+d.schedulerError));
+            homeUsage.setText(usage);
+            homeLibrary.setText(d.library+" בסך הכול\n"+d.monthCount+" החודש");
+            summary.setText(d.sync.optString("message","מוכן")+(d.schedulerError.isEmpty()?"":"\n"+d.schedulerError));
             folderLabel.setText(settings.treeName.isEmpty()?"טרם נבחרה תיקייה":settings.treeName);
             auto.setOnCheckedChangeListener(null);auto.setChecked(settings.autoEnabled);auto.setOnCheckedChangeListener((v,b)->{if(b&&settings.treeUri.isEmpty()){command("pickFolder");}else host.nativeCommand("toggleAutomatic",obj("enabled",b));});
             updateStart.setEnabled(!d.busy);refreshHome.setEnabled(!d.busy);updateStop.setEnabled(d.busy&&!d.searching);
