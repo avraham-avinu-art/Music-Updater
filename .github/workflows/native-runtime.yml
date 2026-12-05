@@ -179,6 +179,8 @@ jobs:
           name: native-preview-apks
           path: deliver
       - name: Publish only the exact tested build as a prerelease
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
           set -euo pipefail
           test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
