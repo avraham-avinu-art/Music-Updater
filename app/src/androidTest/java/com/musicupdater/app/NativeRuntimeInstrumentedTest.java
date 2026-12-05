@@ -1,0 +1,163 @@
+package com.musicupdater.app;
+
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.TextView;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public final class NativeRuntimeInstrumentedTest {
+    private final Instrumentation ins=InstrumentationRegistry.getInstrumentation();
+    private final Context context=ins.getTargetContext();
+
+    @Test public void pagedSearchMatchesExistingResults() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("native-page")) {
+            Store store=fixture.open();AppSettings settings=new AppSettings();
+            String key=SongSearch.parseRequest(new JSONObject().put("query","NativeFixture"));
+            ArrayList<Song> items=new ArrayList<>();
+            for(int i=0;i<513;i++){
+                Song s=new Song();s.id="news:native-"+i;s.source="news";
+                s.title="NativeFixture "+i;s.artist="Artist "+i;
+                s.url="https://example.com/audio/"+i+".mp3";s.date=1770000000000L+i;
+                s.size=2000000+i;s.durationMs=100000+i;items.add(s);
+            }
+            store.beginSearch(key);
+            store.mergeSearchResults(key,items,new JSONArray().put(new JSONObject().put("id","news").put("status","ok")));
+            for(String sort:new String[]{"relevance","title","artist","newest","smallest","longest"}){
+                Store.SongPage full=store.searchPage(settings,5000,sort);
+                assertEquals(513,full.info.optInt("total"));
+                HashSet<String> seen=new HashSet<>();
+                for(int at=0;at<513;at+=40){
+                    Store.SongPage page=store.nativeSearchPage(settings,at,sort);
+                    assertTrue(page.rows.length()<=40);
+                    assertEquals(at,page.info.optInt("offset"));
+                    assertEquals(513,page.info.optInt("total"));
+                    for(int j=0;j<page.rows.length();j++){
+                        String id=page.rows.getJSONObject(j).getString("id");
+                        assertEquals(full.rows.getJSONObject(at+j).getString("id"),id);
+                        assertTrue(seen.add(id));
+                    }
+                }
+                assertEquals(513,seen.size());
+            }
+        }
+    }
+
+    @Test public void largeHistoryPageDoesNotMaterializeEntireLibrary() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("native-history")) {
+            Store store=fixture.open();AppSettings settings=new AppSettings();
+            android.database.sqlite.SQLiteDatabase db=store.getWritableDatabase();
+            db.beginTransaction();
+            try{
+                for(int i=0;i<12000;i++){
+                    Song s=new Song();s.id="news:history-"+i;s.source="news";s.title="History "+i;s.artist="Fixture";
+                    s.url="https://example.com/"+i+".mp3";
+                    android.content.ContentValues v=new android.content.ContentValues();
+                    v.put("id",s.id);v.put("source",s.source);v.put("json",s.toJson().toString());v.put("status","downloaded");
+                    v.put("updated",i+1);v.put("downloaded_at",i+1);v.put("library_visible",1);v.put("catalog_active",0);
+                    db.insertOrThrow("songs",null,v);
+                }
+                db.setTransactionSuccessful();
+            }finally{db.endTransaction();}
+            Store.SongPage first=store.nativeSongPage(true,settings,"",0);
+            Store.SongPage last=store.nativeSongPage(true,settings,"",11960);
+            assertEquals(12000,first.info.getInt("total"));assertEquals(40,first.rows.length());
+            assertEquals(40,last.rows.length());assertFalse(last.info.getBoolean("hasMore"));
+            assertEquals("news:history-11999",first.rows.getJSONObject(0).getString("id"));
+            assertEquals("news:history-0",last.rows.getJSONObject(39).getString("id"));
+        }
+    }
+
+    private View find(View v,Predicate<View> match){
+        if(match.test(v))return v;
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View found=find(g.getChildAt(i),match);if(found!=null)return found;}}
+        return null;
+    }
+    private View view(MainActivity a,Predicate<View> predicate) {
+        AtomicReference<View> ref=new AtomicReference<>();
+        ins.runOnMainSync(()->ref.set(find(a.getWindow().getDecorView(),predicate)));
+        return ref.get();
+    }
+    private void click(MainActivity a,String label) {
+        long deadline=SystemClock.elapsedRealtime()+15000;
+        do{
+            View v=view(a,x->x instanceof Button && ((Button)x).getText().toString().equals(label) && x.isEnabled() && x.isShown());
+            if(v!=null){ins.runOnMainSync(v::performClick);return;}
+            SystemClock.sleep(100);
+        }while(SystemClock.elapsedRealtime()<deadline);
+        fail("Enabled button not found: "+label);
+    }
+    private int listCount(MainActivity a){
+        AtomicReference<Integer> count=new AtomicReference<>(0);
+        ins.runOnMainSync(()->{View v=find(a.getWindow().getDecorView(),x->x instanceof ListView);if(v!=null)count.set(((ListView)v).getCount());});
+        return count.get();
+    }
+    private void waitRows(MainActivity a,int count) {
+        long deadline=SystemClock.elapsedRealtime()+120000;
+        do{if(listCount(a)==count)return;SystemClock.sleep(100);}while(SystemClock.elapsedRealtime()<deadline);
+        fail("Expected "+count+" native rows; got "+listCount(a));
+    }
+    private void awaitOffline(){
+        ConnectivityManager cm=context.getSystemService(ConnectivityManager.class);
+        long deadline=SystemClock.elapsedRealtime()+20000;
+        do{NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());if(caps==null||!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))return;SystemClock.sleep(200);}while(SystemClock.elapsedRealtime()<deadline);
+        fail("Device still online");
+    }
+
+    @Test public void actualNativeUiSearchesOfflineAndPagesRealCatalog() throws Exception {
+        assertTrue(BuildConfig.NATIVE_UI);
+        awaitOffline();
+        AppSettings settings=AppSettings.load(context),previous=AppSettings.load(context);
+        settings.sourceNews=settings.sourceNigun=settings.sourceShmil=settings.sourceBot=true;
+        settings.driveEnabled=false;settings.autoEnabled=false;settings.wifiOnly=true;settings.chargingOnly=true;
+        settings.lookupSearchSizes=false;settings.searchRetention="keep";settings.save(context);
+        Store store=Store.get(context);MainActivity activity=null;
+        try {
+            store.clearSearch();
+            activity=(MainActivity)ins.startActivitySync(new Intent(context,MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            assertNull(view(activity,v->v instanceof android.webkit.WebView));
+            click(activity,"חיפוש");
+            View query=view(activity,v->v instanceof EditText);
+            assertNotNull(query);
+            ins.runOnMainSync(()->((EditText)query).setText("ניגון"));
+            click(activity,"חפש");waitRows(activity,40);
+            Store.SongPage first=store.nativeSearchPage(settings,0,"relevance");
+            assertTrue(first.info.toString(),first.info.getInt("total")>40);
+            assertEquals("complete",first.info.optString("status"));
+            click(activity,"הבא");
+            long until=SystemClock.elapsedRealtime()+15000;
+            while(SystemClock.elapsedRealtime()<until){
+                if(view(activity,v->v instanceof TextView && ((TextView)v).getText().toString().startsWith("41–"))!=null)break;
+                SystemClock.sleep(100);
+            }
+            assertNotNull(view(activity,v->v instanceof TextView && ((TextView)v).getText().toString().startsWith("41–")));
+            click(activity,"בית");click(activity,"ספרייה");click(activity,"יומן");click(activity,"מקורות");click(activity,"הגדרות");click(activity,"חיפוש");
+            waitRows(activity,40);
+            assertNull(view(activity,v->v instanceof android.webkit.WebView));
+            android.util.Log.i("NativeQA","actual offline result count="+first.info.getInt("total"));
+        }finally{
+            ManualUpdateService.cancelSearch(context);SearchSizeResolver.cancelCurrent();
+            if(activity!=null){MainActivity a=activity;ins.runOnMainSync(a::finish);}
+            previous.save(context);
+        }
+    }
+}

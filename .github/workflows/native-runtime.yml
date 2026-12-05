@@ -1,0 +1,71 @@
+name: Build and verify native runtime
+on:
+  push:
+    branches: [feature/native-idle-runtime]
+    paths: [app/**, scripts/native-runtime/**, .github/workflows/native-runtime.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build signed native preview and tests
+        run: |
+          set -euo pipefail
+          mkdir -p deliver
+          export MUSIC_UPDATER_KEYSTORE="$RUNNER_TEMP/native-preview.p12" MUSIC_UPDATER_KEY_ALIAS=native
+          export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
+          export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
+          keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias native -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Native Preview'
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk deliver/Music-Updater-native-preview.apk
+          cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs deliver/Music-Updater-native-preview.apk > deliver/signing.txt
+          python3 scripts/packaged-coverage.py deliver/Music-Updater-native-preview.apk > deliver/catalog-coverage.json
+          python3 scripts/native-runtime/select-query.py deliver/Music-Updater-native-preview.apk > deliver/query.txt
+          git rev-parse HEAD > deliver/commit.txt
+          sha256sum deliver/*.apk > deliver/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-unit-test-reports
+          path: app/build/reports/tests/
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/native-runtime/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-verification-api-${{ matrix.api }}
+          path: metrics
