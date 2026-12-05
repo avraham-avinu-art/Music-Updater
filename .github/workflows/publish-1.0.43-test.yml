@@ -1,0 +1,72 @@
+name: Publish standalone tested native APK
+on:
+  push:
+    branches: [feature/native-idle-runtime]
+    paths: [.github/workflows/publish-1.0.43-test.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  direct-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          run-id: 47566640578
+          github-token: ${{ github.token }}
+          path: deliver
+      - name: Verify exact artifact and publish test release with existing verified tag
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo "::error::RELEASE_TOKEN is empty"; exit 1; }
+          target=c2af1d5a43f6b074d30eaa1966870990baddcdb9
+          test "$(cat deliver/commit.txt)" = "$target"
+          sha256sum -c deliver/sha256.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose deliver/Music-Updater-native-preview.apk
+          mkdir -p publication
+          apk=publication/Music-Updater-1.0.43-native-preview.apk
+          cp deliver/Music-Updater-native-preview.apk "$apk"
+          (cd publication && sha256sum *.apk > SHA256SUMS.txt)
+          tag=v1.0.43-native-test
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          show_denial() {
+            grep -iE '^(HTTP/|x-accepted-github-permissions:|gh: )' "$response" || true
+          }
+          # Normal GitHub release procedure: create a tag at the exact source
+          # revision first, then create the release referring to that tag.
+          # Both operations use the same repository-scoped authorized PAT.
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" >"$response" 2>&1; then
+            test "$(jq -r .object.sha "$response")" = "$target"
+          elif grep -q 'HTTP 404' "$response"; then
+            echo "Creating exact-source tag: $tag"
+            if ! gh api --include --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$target" >"$response" 2>&1; then
+              show_denial
+              echo "::error::Tag creation failed. No other credential or target will be attempted."
+              exit 1
+            fi
+          else
+            show_denial
+            echo "::error::Cannot read tag ref"
+            exit 1
+          fi
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$target"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Existing release; refusing to overwrite. Review its assets."
+            gh release view "$tag" --json tagName,isDraft,isPrerelease,assets,url --jq '{tag: .tagName, draft: .isDraft, prerelease: .isPrerelease, assets: [.assets[] | {name,size}], url}'
+            exit 0
+          fi
+          echo "Creating a draft release at the verified tag."
+          if ! gh release create "$tag" "$apk" publication/SHA256SUMS.txt --verify-tag --draft --prerelease --title "1.0.43 - TEST ONLY" --notes "Exact native APK from successful run 47566640578. All runtime and core gates passed in that run, but repeat testing exposed an intermittent AAC timing failure. Not a final release. Test signature; preserve existing installation and data."; then
+            echo "::error::Release creation or asset upload failed. No alternative permissions or target will be attempted."
+            exit 1
+          fi
+          gh release view "$tag" --json assets --jq '.assets[] | [.name,.size] | @tsv'
+          gh release edit "$tag" --draft=false --prerelease
+          gh release view "$tag" --json tagName,isDraft,isPrerelease,assets,url --jq '{tag: .tagName, draft: .isDraft, prerelease: .isPrerelease, assets: [.assets[] | {name,size}], url}'
