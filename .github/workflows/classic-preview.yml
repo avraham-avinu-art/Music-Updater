@@ -1,0 +1,106 @@
+name: Build and verify restored interface
+on:
+  push:
+    branches: [preview/restored-design]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify responsive layout and original artwork
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ui"
+          "$RUNNER_TEMP/ui/bin/pip" install pillow playwright
+          "$RUNNER_TEMP/ui/bin/python" scripts/verify-brand-assets.py
+          "$RUNNER_TEMP/ui/bin/python" scripts/test-ui-layout.py
+      - name: Test and build signed preview
+        run: |
+          set -eu
+          export MUSIC_UPDATER_KEYSTORE="$RUNNER_TEMP/preview.p12" MUSIC_UPDATER_KEY_ALIAS=preview
+          export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 24)"
+          export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
+          keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias preview -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Preview'
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease assembleDebug assembleDebugAndroidTest
+          mkdir deliver
+          cp app/build/outputs/apk/release/app-release.apk deliver/Music-Updater-1.0.45-classic-preview.apk
+          cp app/build/outputs/apk/debug/app-debug.apk deliver/debug.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose deliver/Music-Updater-1.0.45-classic-preview.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classic-build
+          path: deliver
+  device:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: classic-build
+          path: deliver
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb install deliver/debug.apk
+            adb install deliver/test.apk
+            adb shell am instrument -w -e class com.musicupdater.app.OfflineSearchUiInstrumentedTest com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner > tests.txt
+            cat tests.txt
+            grep -F 'OK (3 tests)' tests.txt
+            adb uninstall com.musicupdater.app
+            adb install deliver/Music-Updater-1.0.45-classic-preview.apk
+            if [ ${{ matrix.api }} -ge 33 ]; then adb shell pm grant com.musicupdater.app android.permission.POST_NOTIFICATIONS; fi
+            adb shell am start -W -n com.musicupdater.app/.MainActivity
+            sleep 35
+            adb shell uiautomator dump /sdcard/classic.xml
+            adb shell cat /sdcard/classic.xml | grep -q 'android.webkit.WebView'
+            adb exec-out screencap -p > home-api-${{ matrix.api }}.png
+            adb shell dumpsys meminfo com.musicupdater.app | tee memory.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: classic-api-${{ matrix.api }}
+          path: |
+            home-api-*.png
+            memory.txt
+            tests.txt
+  publish:
+    needs: device
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: classic-build
+          path: deliver
+      - uses: actions/download-artifact@v4
+        with:
+          name: classic-api-30
+          path: evidence
+      - name: Publish tested APK and Android 11 screenshot
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          tag=v1.0.45-classic-preview
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title '1.0.45 — הממשק המקורי המלא' --notes 'Full branded WebView interface. Preview signing identity.' deliver/Music-Updater-1.0.45-classic-preview.apk evidence/home-api-30.png
+          gh release view "$tag" --json assets,isDraft,url
