@@ -63,6 +63,7 @@ jobs:
             adb shell svc data disable
             adb install deliver/debug.apk
             adb install deliver/test.apk
+            if [ ${{ matrix.api }} -ge 33 ]; then adb shell pm grant com.musicupdater.app android.permission.POST_NOTIFICATIONS; fi
             adb shell am instrument -w -e class com.musicupdater.app.OfflineSearchUiInstrumentedTest com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner > tests.txt
             cat tests.txt
             grep -F 'OK (3 tests)' tests.txt
