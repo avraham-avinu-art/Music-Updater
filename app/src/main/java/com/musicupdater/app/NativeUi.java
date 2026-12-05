@@ -570,7 +570,9 @@ final class NativeUi {
             weighted(tabs,button);
         }
         line(body,tabs);
-        if("duplicates".equals(journal))help(body,AppText.journal_activity_log_intro);
+        String explanation="duplicates".equals(journal)?AppText.journal_activity_log_intro:
+                "failures".equals(journal)?AppText.journal_activity_log:AppText.journal_activity_log_2;
+        help(body,explanation);
         filterField("חיפוש ביומן הפעילות");
         buildList();
     }
@@ -613,7 +615,14 @@ final class NativeUi {
             body.addView(form,new LinearLayout.LayoutParams(-1,-2));
             FrameLayout results=new FrameLayout(host);
             results.addView(list,new FrameLayout.LayoutParams(-1,-1));
-            String label="library".equals(screen)?"אין שירים להצגה":"journal".equals(screen)?"אין רשומות להצגה":"אין תוצאות להצגה";
+            String label;
+            if("library".equals(screen))label="אין שירים להצגה";
+            else if("journal".equals(screen)){
+                if(!filter.isEmpty())label=AppText.journal_activity_log_5+"\n"+AppText.journal_activity_log_10;
+                else if("failures".equals(journal))label=AppText.journal_activity_log_6;
+                else if("filtered".equals(journal))label=AppText.journal_activity_log_7;
+                else label=AppText.journal_activity_log_8;
+            }else label="אין תוצאות להצגה";
             TextView empty=emptyResults(label);
             results.addView(empty,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
             list.setEmptyView(empty);
@@ -785,9 +794,12 @@ final class NativeUi {
             line(p,button("השתמש בתיקיית האפליקציה",()->command("useAppFolder")));
             help(p,AppText.storage_p);
             line(p,button("תיקיות משותפות",()->command("browseSharedFolders")));
-            help(p,AppText.storage_shared_folder_help);
+            help(p,RuntimePlatform.isGesher()?AppText.storage_access_8:AppText.storage_shared_folder_help);
             if(RuntimePlatform.isGesher())line(p,button("עיון בתיקיות המחשב",()->command("browseFolders")));
-            line(p,button("הרשאת גישה לאחסון",()->command("requestStorageAccess")));
+            boolean storageAccess=SharedMusicDirectory.hasAccess(host);
+            line(p,settingButton(storageAccess?AppText.storage_access_6:AppText.storage_access_button,
+                    ()->command("requestStorageAccess")));
+            help(p,storageAccess?AppText.storage_access_3:AppText.storage_access_4);
             choice(p,"ארגון תיקיות","folderMode",settings.folderMode,new String[]{"hebrew","gregorian","none"},new String[]{"חודשים עבריים","חודשים לועזיים","ללא תיקיות חודשיות"});
             help(p,AppText.storage_p_2);
             line(p,button("סריקת ספרייה",()->command("indexFolder")));
@@ -832,7 +844,7 @@ final class NativeUi {
             number(p,"יום איפוס מכסה","quotaResetDay",settings.quotaResetDay,1,31);
             help(p,AppText.quotas_monthly_quota_fields);
             help(p,AppText.quotas_quota_renewal_help);
-            help(p,AppText.quotas_quota_combined_help);
+            if("both".equals(settings.quotaMode))help(p,AppText.quotas_quota_combined_help);
             p=settingsGroup(detailsPanel,"מכסת גלישה כללית");
             help(p,AppText.quotas_p_3);
             choice(p,"מכסת תעבורה כללית","generalQuotaMode",settings.generalQuotaMode,new String[]{"none","monthly"},new String[]{"ללא","חודשית"});
@@ -936,6 +948,7 @@ final class NativeUi {
         if(drives.isEmpty())help(p,AppText.sources_drive_sources_empty);
         for(int i=0;i<drives.size();i++){final int index=i;DriveSource d=drives.get(i);line(p,button((d.enabled?"פעיל: ":"מושהה: ")+(d.name.isEmpty()?d.url:d.name),()->editDrive(index)));}
         line(p,button("הוסף תיקייה",()->editDrive(-1)));
+        help(p,AppText.sources_drive_source_limit);
         toggle(p,"כלול תיקיות משנה",settings.driveRecursive,v->save("driveRecursive",v));
         help(p,AppText.storage_small_2);
         toggle(p,"כלול אלבומים",settings.driveAlbums,v->save("driveAlbums",v));
