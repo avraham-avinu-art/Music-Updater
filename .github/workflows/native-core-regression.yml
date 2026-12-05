@@ -10,8 +10,8 @@ permissions:
   contents: read
   actions: read
 env:
-  VERIFIED_BUILD_RUN: '47563093487'
-  VERIFIED_BUILD_SHA: '879511388d5dde44d4c245a50e0d1610a51faa44'
+  VERIFIED_BUILD_RUN: '47564160445'
+  VERIFIED_BUILD_SHA: '0a23eef78c2a96388e8b822e197ab4d4f4998ed5'
 jobs:
   regression:
     runs-on: ubuntu-24.04
@@ -23,6 +23,19 @@ jobs:
         suite: [store, archive, storage]
     steps:
       - uses: actions/checkout@v4
+      - name: Wait for exact build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 90); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VERIFIED_BUILD_RUN")
+            test "$(jq -r .head_sha <<< "$run")" = "$VERIFIED_BUILD_SHA"
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VERIFIED_BUILD_RUN/artifacts" --jq '.artifacts[].name' | grep -Fxq native-preview-apks; then exit 0; fi
+            if [ "$(jq -r .status <<< "$run")" = completed ]; then exit 1; fi
+            sleep 10
+          done
+          exit 1
       - uses: actions/download-artifact@v4
         with:
           name: native-preview-apks
@@ -90,13 +103,13 @@ jobs:
           expected=$(awk '/Music-Updater-native-preview.apk$/ {print $1}' deliver/sha256.txt)
           test "$(sha256sum "$original" | cut -d ' ' -f 1)" = "$expected"
           mkdir -p publication
-          apk=publication/Music-Updater-1.0.41-native-preview.apk
+          apk=publication/Music-Updater-1.0.42-native-preview.apk
           cp "$original" "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
           (cd publication && sha256sum *.apk > SHA256SUMS.txt)
-          tag=v1.0.41-native-preview
+          tag=v1.0.42-native-preview
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists; no overwrite."
             exit 0
           fi
-          gh release create "$tag" "$apk" publication/SHA256SUMS.txt --target "$VERIFIED_BUILD_SHA" --prerelease --title '1.0.41 — verified native preview' --notes "Native Android UI preview. CI clean-install and upgrade runtime gates on API 30 and 35, plus offline core regression suites, all passed. PSS measured, not RSS. Disposable test signature: do not uninstall an existing app to install this preview. This is not a main-branch production release. Physical-device and Gesher verification remain separate."
+          gh release create "$tag" "$apk" publication/SHA256SUMS.txt --target "$VERIFIED_BUILD_SHA" --prerelease --title '1.0.42 — verified native preview' --notes "Native Android UI preview. CI clean-install and upgrade runtime gates on API 30 and 35, plus offline core regression suites, all passed. PSS measured, not RSS. Disposable test signature: do not uninstall an existing app to install this preview. This is not a main-branch production release. Physical-device and Gesher verification remain separate."

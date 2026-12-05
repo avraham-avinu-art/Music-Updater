@@ -5,7 +5,7 @@ pkg=com.musicupdater.app
 case "$1" in
   store) classes=(StoreInstrumentedTest StoreSelectionInstrumentedTest StoreJournalInstrumentedTest StoreMigrationInstrumentedTest DownloadHistoryInstrumentedTest CatalogPolicyInstrumentedTest ReleaseAuditInstrumentedTest BotSnapshotInstrumentedTest);;
   archive) classes=(HistoricalSearchInstrumentedTest CalendarInstrumentedTest CalendarStorageInstrumentedTest OfflineHomeInstrumentedTest);;
-  storage) classes=(FolderPickerInstrumentedTest ManagedStorageInstrumentedTest SharedStorageInstrumentedTest StorageIntegrationTest AlbumStorageInstrumentedTest AudioContentInstrumentedTest AcousticFingerprintInstrumentedTest DuplicateDetectorInstrumentedTest);;
+  storage) classes=(FolderPickerInstrumentedTest ManagedStorageInstrumentedTest StorageUiInstrumentedTest#realPermissionFolderAndSafFlow SharedStorageInstrumentedTest StorageIntegrationTest AlbumStorageInstrumentedTest AudioContentInstrumentedTest AcousticFingerprintInstrumentedTest DuplicateDetectorInstrumentedTest);;
   *) exit 2;;
 esac
 adb shell svc power stayon true
@@ -23,14 +23,28 @@ adb install -r deliver/native-tests.apk
 failures=0
 for class in "${classes[@]}"; do
   adb shell am force-stop "$pkg"
-  adb shell pm clear "$pkg"
+  # The real storage picker grants both all-files access and a SAF folder.
+  # Preserve those grants for the next two suites; do not silently skip them.
+  case "$class" in
+    SharedStorageInstrumentedTest|StorageIntegrationTest) ;;
+    *) adb shell pm clear "$pkg";;
+  esac
+  if [ "$class" = "StorageUiInstrumentedTest#realPermissionFolderAndSafFlow" ]; then
+    adb shell wm size 720x1440
+    adb shell wm density 320
+    adb shell settings put secure show_ime_with_hard_keyboard 0
+  fi
   if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
     adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
   fi
   adb logcat -c
   log="regression/$class.txt"
-  if adb shell am instrument -w -r -e class "$pkg.$class" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee "$log" && grep -E '^OK \([1-9][0-9]* tests?\)' "$log"; then
-    echo "REGRESSION PASS $class"
+  if adb shell am instrument -w -r -e class "$pkg.$class" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee "$log" && grep -E '^OK \([1-9][0-9]* tests?\)' "$log" && ! grep -E "AssumptionViolatedException|INSTRUMENTATION_FAILED" "$log"; then
+    if [ "$class" = "StorageIntegrationTest" ] && ! grep -q "^OK (4 tests)" "$log"; then
+      failures=$((failures+1)); echo "REGRESSION FAIL $class (not all four SAF tests ran)"
+    else
+      echo "REGRESSION PASS $class"
+    fi
   else
     failures=$((failures+1))
     echo "REGRESSION FAIL $class"
