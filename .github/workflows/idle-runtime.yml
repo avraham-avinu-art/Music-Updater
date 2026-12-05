@@ -1,0 +1,226 @@
+name: Verify idle and disconnected runtime
+on:
+  push:
+    branches: [recovery/inventory-47226068498]
+    paths: [.github/workflows/idle-runtime.yml]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/catalog-search-archive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          mkdir deliver
+          export MUSIC_UPDATER_KEYSTORE="$RUNNER_TEMP/idle.p12" MUSIC_UPDATER_KEY_ALIAS=idle
+          export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
+          export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
+          keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias idle -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Test'
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk deliver/before.apk
+          git apply - <<'PATCH'
+          diff --git a/app/src/main/assets/app.js b/app/src/main/assets/app.js
+          index b198d70..3813217 100644
+          --- a/app/src/main/assets/app.js
+          +++ b/app/src/main/assets/app.js
+          @@ -2897,16 +2897,20 @@
+               event.preventDefault();
+               navigate("home");
+             });
+          +  window.onStoreRevision = () => { if (!document.hidden) poll(true); };
+             let pollTimer = 0;
+             function schedulePoll() {
+               clearTimeout(pollTimer);
+               if (document.hidden || !window.Native) return;
+               const busy = operationBusy() && !state.sync.paused;
+               const liveSearch = activeTab === "search" && (searchActive() || searchSizesActive() || musicSearchPending);
+          +    // An unchanged idle screen only needs its next calendar-day rollover.
+          +    const midnight = new Date();
+          +    midnight.setHours(24, 0, 0, 0);
+               pollTimer = setTimeout(() => {
+                 if (!searchTimer) poll(true);
+                 schedulePoll();
+          -    }, liveSearch ? 500 : busy ? 2000 : 15000);
+          +    }, liveSearch ? 500 : busy ? 2000 : Math.max(1, midnight.getTime() - Date.now()));
+             }
+             document.addEventListener("visibilitychange", () => {
+               if (document.hidden) closeSelectMenu(false);
+          diff --git a/app/src/main/java/com/musicupdater/app/MainActivity.java b/app/src/main/java/com/musicupdater/app/MainActivity.java
+          index 68300e6..1ceb20a 100644
+          --- a/app/src/main/java/com/musicupdater/app/MainActivity.java
+          +++ b/app/src/main/java/com/musicupdater/app/MainActivity.java
+          @@ -150,7 +150,17 @@ public final class MainActivity extends Activity {
+                   int flags = decor.getSystemUiVisibility();
+                   decor.setSystemUiVisibility(light ? flags | lightBars : flags & ~lightBars);
+               }
+          -    @Override protected void onResume() { super.onResume(); uiVisible = true; if (web != null) { web.resumeTimers(); web.onResume(); publish(); } }
+          +    private final android.os.Handler refreshHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+          +    private final java.util.concurrent.atomic.AtomicBoolean refreshQueued = new java.util.concurrent.atomic.AtomicBoolean();
+          +    private final Runnable refreshChangedState = () -> {
+          +        refreshQueued.set(false);
+          +        if (uiVisible && !destroyed && web != null)
+          +            web.evaluateJavascript("window.onStoreRevision && window.onStoreRevision()", null);
+          +    };
+          +    private final Runnable storeObserver = () -> {
+          +        if (refreshQueued.compareAndSet(false, true)) refreshHandler.postDelayed(refreshChangedState, 500);
+          +    };
+          +    @Override protected void onResume() { super.onResume(); uiVisible = true; Store.observeUi(storeObserver); if (web != null) { web.resumeTimers(); web.onResume(); publish(); } }
+               @Override public void onConfigurationChanged(Configuration configuration) {
+                   super.onConfigurationChanged(configuration);
+                   if (localPicker != null) localPicker.close();
+          @@ -163,6 +173,9 @@ public final class MainActivity extends Activity {
+               @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+               @Override protected void onStop() {
+                   uiVisible = false;
+          +        Store.forgetUi(storeObserver);
+          +        refreshHandler.removeCallbacks(refreshChangedState);
+          +        refreshQueued.set(false);
+                   if (web != null) web.pauseTimers();
+                   boolean changing=isChangingConfigurations();
+                   commands.execute(() -> {
+          diff --git a/app/src/main/java/com/musicupdater/app/Store.java b/app/src/main/java/com/musicupdater/app/Store.java
+          index 0b151ec..282ebcf 100644
+          --- a/app/src/main/java/com/musicupdater/app/Store.java
+          +++ b/app/src/main/java/com/musicupdater/app/Store.java
+          @@ -66,10 +66,16 @@ public final class Store extends SQLiteOpenHelper {
+                   catalogPage = null;
+                   historyPage = null;
+                   searchPageCache = null;
+          -        UI_REVISION.incrementAndGet();
+          +        uiChanged();
+               }
+               static long uiRevision() { return UI_REVISION.get(); }
+          -    static void uiChanged() { UI_REVISION.incrementAndGet(); }
+          +    private static final java.util.concurrent.CopyOnWriteArraySet<Runnable> uiObservers = new java.util.concurrent.CopyOnWriteArraySet<>();
+          +    static void observeUi(Runnable observer) { uiObservers.add(observer); }
+          +    static void forgetUi(Runnable observer) { uiObservers.remove(observer); }
+          +    static void uiChanged() {
+          +        UI_REVISION.incrementAndGet();
+          +        for (Runnable observer : uiObservers) observer.run();
+          +    }
+               synchronized void releaseInactiveUiPages(String screen,String journal) {
+                   if(!"home".equals(screen)) catalogPage=null;
+                   if(!"library".equals(screen)) historyPage=null;
+          @@ -1007,7 +1013,7 @@ public final class Store extends SQLiteOpenHelper {
+                   duplicatePageRevision = duplicateRevision; duplicatePageKey = key; return duplicatePageCache;
+               }
+           
+          -    private void duplicateChanged() { duplicateRevision++; duplicatePageCache = null; UI_REVISION.incrementAndGet(); }
+          +    private void duplicateChanged() { duplicateRevision++; duplicatePageCache = null; uiChanged(); }
+           
+               /** Recover a private journal snapshot without activating it in ordinary updates or replacing a live row. */
+               public synchronized void ensureRetrySong(Song song) {
+          @@ -1115,7 +1121,7 @@ public final class Store extends SQLiteOpenHelper {
+                   failurePageCache = new FailureLog.Page(events, original, total);
+                   failurePageRevision = failureRevision; failurePageKey = key; return failurePageCache;
+               }
+          -    private void failureChanged() { failureRevision++; failurePageCache = null; UI_REVISION.incrementAndGet(); }
+          +    private void failureChanged() { failureRevision++; failurePageCache = null; uiChanged(); }
+           
+               /** Only a real ordinary update calls this: discovery/search does not create skipped-download events. */
+               public synchronized int recordFilteredSkips(AppSettings settings, String origin) {
+          @@ -1225,7 +1231,7 @@ public final class Store extends SQLiteOpenHelper {
+                   filteredPageCache = new FilteredLog.Page(events, original, total);
+                   filteredPageRevision = filteredRevision; filteredPageKey = key; return filteredPageCache;
+               }
+          -    private void filteredChanged() { filteredRevision++; filteredPageCache = null; UI_REVISION.incrementAndGet(); }
+          +    private void filteredChanged() { filteredRevision++; filteredPageCache = null; uiChanged(); }
+           
+               public synchronized List<Song> candidates(AppSettings settings, String requestedId) {
+                   List<Song> list = new ArrayList<>();
+          @@ -1435,7 +1441,7 @@ public final class Store extends SQLiteOpenHelper {
+                       }
+                       db.setTransactionSuccessful();
+                   } finally { db.endTransaction(); }
+          -        if (finalResult) songsChanged(); else { searchPageCache = null; UI_REVISION.incrementAndGet(); }
+          +        if (finalResult) songsChanged(); else { searchPageCache = null; uiChanged(); }
+               }
+           
+               // Read the exact search membership, not the possibly different automatic catalog record.
+          @@ -1453,7 +1459,7 @@ public final class Store extends SQLiteOpenHelper {
+                   member.size = length; member.sizeCheckedAt=System.currentTimeMillis();
+                   ContentValues value = new ContentValues(); value.put("json", member.toJson().toString()); searchSortValues(value,member);
+                   if (getWritableDatabase().update("search_results", value, "query=? AND id=?", new String[]{query,member.id}) > 0) {
+          -            searchPageCache = null; UI_REVISION.incrementAndGet();
+          +            searchPageCache = null; uiChanged();
+                   }
+               }
+           
+          @@ -2398,7 +2404,7 @@ public final class Store extends SQLiteOpenHelper {
+                           db.execSQL("INSERT OR IGNORE INTO usage(day,bytes) VALUES(?,0)", new Object[]{day});
+                           db.execSQL("UPDATE usage SET bytes=bytes+? WHERE day=?", new Object[]{n, day});
+                           if (!purpose.isEmpty()) assignUsage(db, day, purpose, transfer, n);
+          -                UI_REVISION.incrementAndGet();
+          +                uiChanged();
+                       }
+                       db.setTransactionSuccessful(); return new Reservation(day, n, purpose, transfer);
+                   } finally { db.endTransaction(); }
+          @@ -2412,7 +2418,7 @@ public final class Store extends SQLiteOpenHelper {
+                           db.execSQL("UPDATE network_usage SET bytes=MAX(0,bytes-?) WHERE day=? AND purpose=? AND transfer=?",
+                                   new Object[]{unused, r.day, r.purpose, r.transfer});
+                       db.setTransactionSuccessful();
+          -            UI_REVISION.incrementAndGet();
+          +            uiChanged();
+                   } finally { db.endTransaction(); }
+               }
+               private static void assignUsage(SQLiteDatabase db, String day, String purpose, String transfer, long bytes) {
+          @@ -2426,7 +2432,7 @@ public final class Store extends SQLiteOpenHelper {
+                   try {
+                       reclassifyTransfer(db, transfer, purpose);
+                       db.setTransactionSuccessful();
+          -            UI_REVISION.incrementAndGet();
+          +            uiChanged();
+                   } finally { db.endTransaction(); }
+               }
+               private static void reclassifyTransfer(SQLiteDatabase db, String transfer, String purpose) {
+          @@ -2443,7 +2449,7 @@ public final class Store extends SQLiteOpenHelper {
+               public synchronized void state(String key, String value) {
+                   ContentValues v = new ContentValues(); v.put("key", key); v.put("value", value);
+                   getWritableDatabase().insertWithOnConflict("state", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+          -        UI_REVISION.incrementAndGet();
+          +        uiChanged();
+               }
+               public synchronized String readState(String key, String fallback) {
+                   try (Cursor c = getReadableDatabase().rawQuery("SELECT value FROM state WHERE key=?", new String[]{key})) { return c.moveToFirst() ? c.getString(0) : fallback; }
+          PATCH
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk deliver/Music-Updater-idle.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify deliver/Music-Updater-idle.apk
+          python scripts/packaged-coverage.py deliver/Music-Updater-idle.apk > deliver/coverage.json
+          git add app/src/main
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Notify visible screens of changes instead of polling during idle"
+          git push origin HEAD:feature/catalog-search-archive
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idle-build
+          path: deliver
+  measure:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: idle-build
+          path: deliver
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          disable-animations: true
+          script: |
+            mkdir -p metrics
+            for apk in before Music-Updater-idle; do adb install -r deliver/$apk.apk && adb shell pm clear com.musicupdater.app && adb shell svc wifi enable && adb shell svc data enable && adb shell am start -W -n com.musicupdater.app/.MainActivity && sleep 45 && adb shell dumpsys meminfo com.musicupdater.app > metrics/$apk-visible && adb shell svc wifi disable && adb shell svc data disable && sleep 45 && adb shell dumpsys meminfo com.musicupdater.app > metrics/$apk-offline && adb shell top -b -n 2 -d 1 > metrics/$apk-offline-top && adb shell input keyevent KEYCODE_HOME && sleep 45 && adb shell dumpsys meminfo com.musicupdater.app > metrics/$apk-background && adb shell top -b -n 2 -d 1 > metrics/$apk-background-top || exit 1; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: idle-measurements
+          path: metrics
