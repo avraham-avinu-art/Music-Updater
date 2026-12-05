@@ -156,6 +156,16 @@ try:
             tree=dump()
             assert not any(n.get("class")=="android.webkit.WebView" for n in tree.iter("node"))
             (out/(screen+".png")).write_bytes(subprocess.check_output(["adb","exec-out","screencap","-p"]))
+        for section,label in [("schedule","עדכונים ותזמון"),("quotas","מכסות ונפח גלישה"),
+                              ("filter","העדפות וסינון הורדות"),("storage","אחסון ושמירה"),
+                              ("appearance","תצוגה")]:
+            click(label)
+            tree=dump()
+            assert any(n.get("content-desc")=="חזרה להגדרות" for n in tree.iter("node")), section
+            assert not any(n.get("class")=="android.webkit.WebView" for n in tree.iter("node")), section
+            (out/("settings-"+section+".png")).write_bytes(subprocess.check_output(["adb","exec-out","screencap","-p"]))
+            shell("input","keyevent","KEYCODE_BACK")
+
     assert not failures,failures
     print("Native memory and network gates passed",flush=True)
 except Exception:
