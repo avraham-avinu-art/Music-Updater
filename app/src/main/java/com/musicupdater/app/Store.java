@@ -66,10 +66,16 @@ public final class Store extends SQLiteOpenHelper {
         catalogPage = null;
         historyPage = null;
         searchPageCache = null;
-        UI_REVISION.incrementAndGet();
+        uiChanged();
     }
     static long uiRevision() { return UI_REVISION.get(); }
-    static void uiChanged() { UI_REVISION.incrementAndGet(); }
+    private static final java.util.concurrent.CopyOnWriteArraySet<Runnable> uiObservers = new java.util.concurrent.CopyOnWriteArraySet<>();
+    static void observeUi(Runnable observer) { uiObservers.add(observer); }
+    static void forgetUi(Runnable observer) { uiObservers.remove(observer); }
+    static void uiChanged() {
+        UI_REVISION.incrementAndGet();
+        for (Runnable observer : uiObservers) observer.run();
+    }
     synchronized void releaseInactiveUiPages(String screen,String journal) {
         if(!"home".equals(screen)) catalogPage=null;
         if(!"library".equals(screen)) historyPage=null;
@@ -1007,7 +1013,7 @@ public final class Store extends SQLiteOpenHelper {
         duplicatePageRevision = duplicateRevision; duplicatePageKey = key; return duplicatePageCache;
     }
 
-    private void duplicateChanged() { duplicateRevision++; duplicatePageCache = null; UI_REVISION.incrementAndGet(); }
+    private void duplicateChanged() { duplicateRevision++; duplicatePageCache = null; uiChanged(); }
 
     /** Recover a private journal snapshot without activating it in ordinary updates or replacing a live row. */
     public synchronized void ensureRetrySong(Song song) {
@@ -1115,7 +1121,7 @@ public final class Store extends SQLiteOpenHelper {
         failurePageCache = new FailureLog.Page(events, original, total);
         failurePageRevision = failureRevision; failurePageKey = key; return failurePageCache;
     }
-    private void failureChanged() { failureRevision++; failurePageCache = null; UI_REVISION.incrementAndGet(); }
+    private void failureChanged() { failureRevision++; failurePageCache = null; uiChanged(); }
 
     /** Only a real ordinary update calls this: discovery/search does not create skipped-download events. */
     public synchronized int recordFilteredSkips(AppSettings settings, String origin) {
@@ -1225,7 +1231,7 @@ public final class Store extends SQLiteOpenHelper {
         filteredPageCache = new FilteredLog.Page(events, original, total);
         filteredPageRevision = filteredRevision; filteredPageKey = key; return filteredPageCache;
     }
-    private void filteredChanged() { filteredRevision++; filteredPageCache = null; UI_REVISION.incrementAndGet(); }
+    private void filteredChanged() { filteredRevision++; filteredPageCache = null; uiChanged(); }
 
     public synchronized List<Song> candidates(AppSettings settings, String requestedId) {
         List<Song> list = new ArrayList<>();
@@ -1435,7 +1441,7 @@ public final class Store extends SQLiteOpenHelper {
             }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
-        if (finalResult) songsChanged(); else { searchPageCache = null; UI_REVISION.incrementAndGet(); }
+        if (finalResult) songsChanged(); else { searchPageCache = null; uiChanged(); }
     }
 
     // Read the exact search membership, not the possibly different automatic catalog record.
@@ -1453,7 +1459,7 @@ public final class Store extends SQLiteOpenHelper {
         member.size = length; member.sizeCheckedAt=System.currentTimeMillis();
         ContentValues value = new ContentValues(); value.put("json", member.toJson().toString()); searchSortValues(value,member);
         if (getWritableDatabase().update("search_results", value, "query=? AND id=?", new String[]{query,member.id}) > 0) {
-            searchPageCache = null; UI_REVISION.incrementAndGet();
+            searchPageCache = null; uiChanged();
         }
     }
 
@@ -2398,7 +2404,7 @@ public final class Store extends SQLiteOpenHelper {
                 db.execSQL("INSERT OR IGNORE INTO usage(day,bytes) VALUES(?,0)", new Object[]{day});
                 db.execSQL("UPDATE usage SET bytes=bytes+? WHERE day=?", new Object[]{n, day});
                 if (!purpose.isEmpty()) assignUsage(db, day, purpose, transfer, n);
-                UI_REVISION.incrementAndGet();
+                uiChanged();
             }
             db.setTransactionSuccessful(); return new Reservation(day, n, purpose, transfer);
         } finally { db.endTransaction(); }
@@ -2412,7 +2418,7 @@ public final class Store extends SQLiteOpenHelper {
                 db.execSQL("UPDATE network_usage SET bytes=MAX(0,bytes-?) WHERE day=? AND purpose=? AND transfer=?",
                         new Object[]{unused, r.day, r.purpose, r.transfer});
             db.setTransactionSuccessful();
-            UI_REVISION.incrementAndGet();
+            uiChanged();
         } finally { db.endTransaction(); }
     }
     private static void assignUsage(SQLiteDatabase db, String day, String purpose, String transfer, long bytes) {
@@ -2426,7 +2432,7 @@ public final class Store extends SQLiteOpenHelper {
         try {
             reclassifyTransfer(db, transfer, purpose);
             db.setTransactionSuccessful();
-            UI_REVISION.incrementAndGet();
+            uiChanged();
         } finally { db.endTransaction(); }
     }
     private static void reclassifyTransfer(SQLiteDatabase db, String transfer, String purpose) {
@@ -2443,7 +2449,7 @@ public final class Store extends SQLiteOpenHelper {
     public synchronized void state(String key, String value) {
         ContentValues v = new ContentValues(); v.put("key", key); v.put("value", value);
         getWritableDatabase().insertWithOnConflict("state", null, v, SQLiteDatabase.CONFLICT_REPLACE);
-        UI_REVISION.incrementAndGet();
+        uiChanged();
     }
     public synchronized String readState(String key, String fallback) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT value FROM state WHERE key=?", new String[]{key})) { return c.moveToFirst() ? c.getString(0) : fallback; }

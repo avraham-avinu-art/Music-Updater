@@ -150,7 +150,17 @@ public final class MainActivity extends Activity {
         int flags = decor.getSystemUiVisibility();
         decor.setSystemUiVisibility(light ? flags | lightBars : flags & ~lightBars);
     }
-    @Override protected void onResume() { super.onResume(); uiVisible = true; if (web != null) { web.resumeTimers(); web.onResume(); publish(); } }
+    private final android.os.Handler refreshHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final java.util.concurrent.atomic.AtomicBoolean refreshQueued = new java.util.concurrent.atomic.AtomicBoolean();
+    private final Runnable refreshChangedState = () -> {
+        refreshQueued.set(false);
+        if (uiVisible && !destroyed && web != null)
+            web.evaluateJavascript("window.onStoreRevision && window.onStoreRevision()", null);
+    };
+    private final Runnable storeObserver = () -> {
+        if (refreshQueued.compareAndSet(false, true)) refreshHandler.postDelayed(refreshChangedState, 500);
+    };
+    @Override protected void onResume() { super.onResume(); uiVisible = true; Store.observeUi(storeObserver); if (web != null) { web.resumeTimers(); web.onResume(); publish(); } }
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         if (localPicker != null) localPicker.close();
@@ -163,6 +173,9 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onStop() {
         uiVisible = false;
+        Store.forgetUi(storeObserver);
+        refreshHandler.removeCallbacks(refreshChangedState);
+        refreshQueued.set(false);
         if (web != null) web.pauseTimers();
         boolean changing=isChangingConfigurations();
         commands.execute(() -> {

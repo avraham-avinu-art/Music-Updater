@@ -2897,16 +2897,20 @@
     event.preventDefault();
     navigate("home");
   });
+  window.onStoreRevision = () => { if (!document.hidden) poll(true); };
   let pollTimer = 0;
   function schedulePoll() {
     clearTimeout(pollTimer);
     if (document.hidden || !window.Native) return;
     const busy = operationBusy() && !state.sync.paused;
     const liveSearch = activeTab === "search" && (searchActive() || searchSizesActive() || musicSearchPending);
+    // An unchanged idle screen only needs its next calendar-day rollover.
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
     pollTimer = setTimeout(() => {
       if (!searchTimer) poll(true);
       schedulePoll();
-    }, liveSearch ? 500 : busy ? 2000 : 15000);
+    }, liveSearch ? 500 : busy ? 2000 : Math.max(1, midnight.getTime() - Date.now()));
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) closeSelectMenu(false);
