@@ -1,0 +1,66 @@
+name: Isolate native idle memory
+on:
+  push:
+    branches: [feature/native-idle-runtime]
+    paths:
+      - .github/workflows/native-idle-runtime.yml
+      - scripts/idle-runtime/**
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build identical test-signed variants with and without WorkManager initialization
+        run: |
+          set -euo pipefail
+          mkdir deliver
+          export MUSIC_UPDATER_KEYSTORE="$RUNNER_TEMP/idle-probe.p12" MUSIC_UPDATER_KEY_ALIAS=idle
+          export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
+          export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
+          keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias idle -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Idle runtime QA'
+          python3 scripts/idle-runtime/prepare.py normal
+          ./gradlew testDebugUnitTest assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk deliver/normal.apk
+          python3 scripts/idle-runtime/prepare.py no-work
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk deliver/no-work.apk
+          for apk in deliver/*.apk; do "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idle-probe-apks
+          path: deliver
+  measure:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: idle-probe-apks
+          path: deliver
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/idle-runtime/measure.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-idle-api-${{ matrix.api }}
+          path: metrics
