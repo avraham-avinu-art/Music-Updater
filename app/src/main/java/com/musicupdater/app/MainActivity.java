@@ -63,7 +63,18 @@ public final class MainActivity extends Activity {
             return new ByteArrayInputStream(data);
         }
     }
-    private final ExecutorService commands = Executors.newSingleThreadExecutor();
+    /** Threads expire after short bursts instead of surviving a whole idle session. */
+    static java.util.concurrent.ThreadPoolExecutor shortExecutor(String name) {
+        java.util.concurrent.ThreadPoolExecutor pool = new java.util.concurrent.ThreadPoolExecutor(
+                1, 1, 2, java.util.concurrent.TimeUnit.SECONDS,
+                new java.util.concurrent.LinkedBlockingQueue<>(),
+                task -> new Thread(task, name));
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
+    }
+    private final ExecutorService commands = shortExecutor("music-ui-command");
+    private final ExecutorService urgent = shortExecutor("music-ui-cancel");
+    private NativeUi nativeUi;
     private WebView web; private volatile boolean destroyed, uiVisible;
     private FrameLayout content;
     private LocalFolderPicker localPicker;
@@ -71,12 +82,20 @@ public final class MainActivity extends Activity {
     private boolean duplicateRetryDialogOpen;
     private int pendingBrowse;
     @Override protected void onCreate(Bundle state) {
-        App.prepareData(this);
+        if (!BuildConfig.NATIVE_UI) App.prepareData(this);
         AppSettings appearance = AppSettings.load(this);
         setTheme(themeResource(appearance.theme));
         super.onCreate(state);
         if (state != null) pendingBrowse = state.getInt("pendingBrowse", 0);
         content = new FrameLayout(this);
+        if (BuildConfig.NATIVE_UI) {
+            applyNativeTheme(appearance.theme);
+            nativeUi = new NativeUi(this, appearance, state);
+            content.addView(nativeUi.root(), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            setContentView(content);
+            applySafeInsets();
+            return;
+        }
         web = new WebView(this); applyNativeTheme(appearance.theme);
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setAllowFileAccessFromFileURLs(false);
@@ -120,6 +139,9 @@ public final class MainActivity extends Activity {
         // parent own the safe area, so fixed web navigation and the wordmark stay
         // clear of Android 15's edge-to-edge system bars and display cutouts.
         content.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(content); applySafeInsets(); web.loadUrl(ORIGIN + "/index.html");
+    }
+    private void applySafeInsets() {
         content.setOnApplyWindowInsetsListener((view, insets) -> {
             int left = insets.getSystemWindowInsetLeft(), top = insets.getSystemWindowInsetTop();
             int right = insets.getSystemWindowInsetRight(), bottom = insets.getSystemWindowInsetBottom();
@@ -132,7 +154,7 @@ public final class MainActivity extends Activity {
             android.view.WindowInsets consumed = insets.consumeSystemWindowInsets();
             return Build.VERSION.SDK_INT >= 28 ? consumed.consumeDisplayCutout() : consumed;
         });
-        setContentView(content); content.requestApplyInsets(); web.loadUrl(ORIGIN + "/index.html");
+        content.requestApplyInsets();
     }
     private static int themeResource(String theme) {
         return "light".equals(theme) ? R.style.AppThemeLight : "dim".equals(theme) ? R.style.AppThemeDim : R.style.AppTheme;
@@ -145,6 +167,7 @@ public final class MainActivity extends Activity {
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));
         if (content != null) content.setBackgroundColor(background);
         if (web != null) web.setBackgroundColor(background);
+        if (nativeUi != null) nativeUi.refresh();
         int lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         View decor = getWindow().getDecorView();
         int flags = decor.getSystemUiVisibility();
@@ -154,13 +177,19 @@ public final class MainActivity extends Activity {
     private final java.util.concurrent.atomic.AtomicBoolean refreshQueued = new java.util.concurrent.atomic.AtomicBoolean();
     private final Runnable refreshChangedState = () -> {
         refreshQueued.set(false);
-        if (uiVisible && !destroyed && web != null)
-            web.evaluateJavascript("window.onStoreRevision && window.onStoreRevision()", null);
+        if (uiVisible && !destroyed) {
+            if (nativeUi != null) nativeUi.refresh();
+            else if (web != null) web.evaluateJavascript("window.onStoreRevision && window.onStoreRevision()", null);
+        }
     };
     private final Runnable storeObserver = () -> {
         if (refreshQueued.compareAndSet(false, true)) refreshHandler.postDelayed(refreshChangedState, 500);
     };
-    @Override protected void onResume() { super.onResume(); uiVisible = true; Store.observeUi(storeObserver); if (web != null) { web.resumeTimers(); web.onResume(); publish(); } }
+    @Override protected void onResume() {
+        super.onResume(); uiVisible = true; Store.observeUi(storeObserver);
+        if (nativeUi != null) nativeUi.resume();
+        if (web != null) { web.resumeTimers(); web.onResume(); publish(); }
+    }
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         if (localPicker != null) localPicker.close();
@@ -169,8 +198,13 @@ public final class MainActivity extends Activity {
             web.requestLayout();
         }
         if (content != null) content.requestApplyInsets();
+        if (nativeUi != null) nativeUi.configurationChanged();
     }
-    @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+    @Override protected void onPause() {
+        if (nativeUi != null) { uiVisible=false; nativeUi.pause(); }
+        if (web != null) web.onPause();
+        super.onPause();
+    }
     @Override protected void onStop() {
         uiVisible = false;
         Store.forgetUi(storeObserver);
@@ -186,10 +220,13 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
-        state.putInt("pendingBrowse", pendingBrowse); super.onSaveInstanceState(state);
+        state.putInt("pendingBrowse", pendingBrowse);
+        if (nativeUi != null) nativeUi.saveState(state);
+        super.onSaveInstanceState(state);
     }
     @Override protected void onDestroy() {
-        destroyed = true; commands.shutdown();
+        destroyed = true; commands.shutdown(); urgent.shutdown();
+        if (nativeUi != null) { nativeUi.destroy(); nativeUi = null; }
         if (inlinePlayer != null) inlinePlayer.close();
         if (localPicker != null) localPicker.close();
         if (web != null) {
@@ -201,6 +238,7 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
     @Override public void onBackPressed() {
+        if (nativeUi != null) { if (!nativeUi.back()) super.onBackPressed(); return; }
         if (web == null) { super.onBackPressed(); return; }
         web.evaluateJavascript("Boolean(window.onNativeBack && window.onNativeBack())", result -> { if (!"true".equals(result)) MainActivity.super.onBackPressed(); });
     }
@@ -338,10 +376,41 @@ public final class MainActivity extends Activity {
     }
     private void publish() {
         if (destroyed || !uiVisible) return;
-        runOnUiThread(() -> { if (!destroyed && uiVisible && web != null) web.evaluateJavascript("window.requestNativeState && window.requestNativeState()", null); });
+        runOnUiThread(() -> {
+            if (destroyed || !uiVisible) return;
+            if (nativeUi != null) nativeUi.refresh();
+            else if (web != null) web.evaluateJavascript("window.requestNativeState && window.requestNativeState()", null);
+        });
     }
     private void message(String message, boolean error) {
-        runOnUiThread(() -> { if (!destroyed && web != null) web.evaluateJavascript("window.onNativeMessage && window.onNativeMessage(" + JSONObject.quote(message) + "," + error + ")", null); });
+        runOnUiThread(() -> {
+            if (destroyed) return;
+            if (nativeUi != null) nativeUi.message(message,error);
+            else if (web != null) web.evaluateJavascript("window.onNativeMessage && window.onNativeMessage(" + JSONObject.quote(message) + "," + error + ")", null);
+        });
+    }
+    void nativeCommand(String action,JSONObject payload) {
+        if (destroyed) return;
+        // A stop request never waits behind a database page read or the normal command queue.
+        ExecutorService target=("stop".equals(action)||"stopSearch".equals(action)) ? urgent : commands;
+        target.execute(() -> {
+            try {
+                App.prepareData(getApplicationContext());
+                if ("saveSettings".equals(action)) {
+                    // Legacy apply() treats an omitted lookupSearchSizes as false.
+                    // Native individual setting edits must not silently reset it.
+                    if (!payload.has("lookupSearchSizes"))
+                        payload.put("lookupSearchSizes",AppSettings.load(this).lookupSearchSizes);
+                }
+                execute(action,payload);
+            } catch(Exception e) { message(SyncWorker.friendly(e),true); }
+            finally { publish(); }
+        });
+    }
+    android.graphics.drawable.Drawable nativeBrand() {
+        try(java.io.InputStream input=openPackagedAsset("brand-wordmark.webp")){
+            return android.graphics.drawable.Drawable.createFromStream(input,"brand-wordmark.webp");
+        }catch(Exception e){return null;}
     }
     private void execute(String action, JSONObject payload) throws Exception {
         Store store = Store.get(this);

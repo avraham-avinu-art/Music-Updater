@@ -33,12 +33,18 @@ public final class ManualUpdateService extends Service {
     private static final String EXTRA_TOKEN = "requestToken";
     private static final int NOTIFICATION_ID = 43;
     private static final Object REQUESTS = new Object();
-    private static final ScheduledExecutorService STARTUP_TIMER =
-            Executors.newSingleThreadScheduledExecutor(task -> {
-                Thread thread = new Thread(task, "manual-update-startup");
-                thread.setDaemon(true);
-                return thread;
-            });
+    private static final java.util.concurrent.ScheduledThreadPoolExecutor STARTUP_TIMER = startupTimer();
+    private static java.util.concurrent.ScheduledThreadPoolExecutor startupTimer() {
+        java.util.concurrent.ScheduledThreadPoolExecutor timer =
+                new java.util.concurrent.ScheduledThreadPoolExecutor(1, task -> {
+                    Thread thread = new Thread(task, "manual-update-startup");
+                    thread.setDaemon(true); return thread;
+                });
+        timer.setRemoveOnCancelPolicy(true);
+        timer.setKeepAliveTime(2, TimeUnit.SECONDS);
+        timer.allowCoreThreadTimeOut(true);
+        return timer;
+    }
     private static long nextToken;
     private static Request requested;
 
@@ -158,12 +164,14 @@ public final class ManualUpdateService extends Service {
             request.cancelled = true;
             requested = null;
             cancelWatchdog(request);
+            // Signal interruption before a durable status write, which may be
+            // waiting on the Store monitor held by a large query.
+            abort(request);
             if ("search".equals(request.mode)) {
                 SearchSizeResolver.cancelCurrent();
                 Store.get(context).finishSearch(request.songId, "cancelled", AppText.search_cancelled);
             }
         }
-        abort(request);
         ManualUpdateService service = request.service;
         if (service != null) service.finish(request);
         // If Android has not delivered onStartCommand yet, the invalid token
