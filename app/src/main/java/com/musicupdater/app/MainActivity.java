@@ -14,13 +14,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
-import android.webkit.JavascriptInterface;
-import android.webkit.RenderProcessGoneDetail;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import androidx.documentfile.provider.DocumentFile;
 import org.json.JSONArray;
@@ -34,17 +27,13 @@ import java.util.concurrent.Executors;
 
 /** Trusted packaged UI. Remote HTML is parsed by native providers and is never displayed here. */
 public final class MainActivity extends Activity {
-    private static final String ORIGIN = "https://music-updater.local";
     private static final int PICK_FOLDER = 100, NOTIFICATION_PERMISSION = 101, STORAGE_SETTINGS = 102, STORAGE_PERMISSION = 103, PICK_REFERENCE = 104;
-    private static final java.util.concurrent.atomic.AtomicLong SNAPSHOT_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
-    private static final Set<String> ASSETS = new java.util.HashSet<>(java.util.Arrays.asList("index.html", "style.css", "calendar.css", "texts.js", "app.js", "brand-logo.png", "brand-wordmark.webp",
-            "fonts/VarelaRound-Regular.ttf", "fonts/Yellowtail-Regular.ttf", "fonts/GveretLevin-Regular.ttf"));
     private static String brandHash(String name) {
         if ("brand-logo.png".equals(name)) return "f19b47bc5f453dce0368b4a05ea9f0f7849e9d7bbfaa01f11623dedf2e4ab97f";
         if ("brand-wordmark.webp".equals(name)) return "e1f567c367b8dee5418d7adaff0984d9db3e98be0917b1454c002a86e4cce82a";
         return "";
     }
-    // Reject corrupted or substituted local artwork; the WebView keeps its text fallback.
+    // Reject corrupted or substituted local artwork.
     private java.io.InputStream openPackagedAsset(String name) throws Exception {
         String expected = brandHash(name);
         if (expected.isEmpty()) return getAssets().open(name);
@@ -75,71 +64,23 @@ public final class MainActivity extends Activity {
     private final ExecutorService commands = shortExecutor("music-ui-command");
     private final ExecutorService urgent = shortExecutor("music-ui-cancel");
     private NativeUi nativeUi;
-    private WebView web; private volatile boolean destroyed, uiVisible;
+    private volatile boolean destroyed, uiVisible;
     private FrameLayout content;
     private LocalFolderPicker localPicker;
     private InlinePlayer inlinePlayer;
     private boolean duplicateRetryDialogOpen;
     private int pendingBrowse;
     @Override protected void onCreate(Bundle state) {
-        if (!BuildConfig.NATIVE_UI) App.prepareData(this);
         AppSettings appearance = AppSettings.load(this);
         setTheme(themeResource(appearance.theme));
         super.onCreate(state);
         if (state != null) pendingBrowse = state.getInt("pendingBrowse", 0);
         content = new FrameLayout(this);
-        if (BuildConfig.NATIVE_UI) {
-            applyNativeTheme(appearance.theme);
-            nativeUi = new NativeUi(this, appearance, state);
-            content.addView(nativeUi.root(), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-            setContentView(content);
-            applySafeInsets();
-            return;
-        }
-        web = new WebView(this); applyNativeTheme(appearance.theme);
-        WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setAllowFileAccessFromFileURLs(false);
-        s.setAllowUniversalAccessFromFileURLs(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setSupportMultipleWindows(false); s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setTextZoom(Math.round(getResources().getConfiguration().fontScale * 100));
-        s.setBuiltInZoomControls(false); s.setSafeBrowsingEnabled(true);
-        web.setVerticalScrollBarEnabled(false); web.addJavascriptInterface(new Bridge(), "Native");
-        web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true);
-        web.setWebViewClient(new WebViewClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl(); String path = uri.getPath();
-                if ("https".equals(uri.getScheme()) && "music-updater.local".equals(uri.getHost()) && path != null && request.getMethod().equals("GET")) {
-                    String name = path.startsWith("/") ? path.substring(1) : path;
-                    if (ASSETS.contains(name)) {
-                        try {
-                            String mime = name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : name.endsWith(".ttf") ? "font/ttf" : name.endsWith(".css") ? "text/css" : name.endsWith(".js") ? "application/javascript" : "text/html";
-                            WebResourceResponse response = new WebResourceResponse(mime, name.endsWith(".png") || name.endsWith(".webp") || name.endsWith(".ttf") ? null : "UTF-8", openPackagedAsset(name));
-                            response.setResponseHeaders(Collections.singletonMap("Cache-Control", "no-store")); return response;
-                        } catch (Exception ignored) { }
-                    }
-                }
-                return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
-            }
-            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                return !("https".equals(uri.getScheme()) && "music-updater.local".equals(uri.getHost()) && "/index.html".equals(uri.getPath()));
-            }
-            @Override public void onPageFinished(WebView view, String url) { publish(); }
-            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                if (content != null) content.removeView(view);
-                view.destroy();
-                if (web == view) {
-                    web = null;
-                    if (!destroyed && !isFinishing()) recreate();
-                }
-                return true;
-            }
-        });
-        // WebView padding does not reliably inset its HTML viewport. Let a native
-        // parent own the safe area, so fixed web navigation and the wordmark stay
-        // clear of Android 15's edge-to-edge system bars and display cutouts.
-        content.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        setContentView(content); applySafeInsets(); web.loadUrl(ORIGIN + "/index.html");
+        applyNativeTheme(appearance.theme);
+        nativeUi = new NativeUi(this, appearance, state);
+        content.addView(nativeUi.root(), new FrameLayout.LayoutParams(-1, -1));
+        setContentView(content);
+        applySafeInsets();
     }
     private void applySafeInsets() {
         content.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -166,7 +107,6 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(background); getWindow().setNavigationBarColor(background);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));
         if (content != null) content.setBackgroundColor(background);
-        if (web != null) web.setBackgroundColor(background);
         if (nativeUi != null) nativeUi.refresh();
         int lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         View decor = getWindow().getDecorView();
@@ -179,7 +119,6 @@ public final class MainActivity extends Activity {
         refreshQueued.set(false);
         if (uiVisible && !destroyed) {
             if (nativeUi != null) nativeUi.refresh();
-            else if (web != null) web.evaluateJavascript("window.onStoreRevision && window.onStoreRevision()", null);
         }
     };
     private final Runnable storeObserver = () -> {
@@ -188,21 +127,15 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume(); uiVisible = true; Store.observeUi(storeObserver);
         if (nativeUi != null) nativeUi.resume();
-        if (web != null) { web.resumeTimers(); web.onResume(); publish(); }
     }
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         if (localPicker != null) localPicker.close();
-        if (web != null) {
-            web.getSettings().setTextZoom(Math.round(configuration.fontScale * 100));
-            web.requestLayout();
-        }
         if (content != null) content.requestApplyInsets();
         if (nativeUi != null) nativeUi.configurationChanged();
     }
     @Override protected void onPause() {
         if (nativeUi != null) { uiVisible=false; nativeUi.pause(); }
-        if (web != null) web.onPause();
         super.onPause();
     }
     @Override protected void onStop() {
@@ -210,7 +143,6 @@ public final class MainActivity extends Activity {
         Store.forgetUi(storeObserver);
         refreshHandler.removeCallbacks(refreshChangedState);
         refreshQueued.set(false);
-        if (web != null) web.pauseTimers();
         boolean changing=isChangingConfigurations();
         commands.execute(() -> {
             String retention=AppSettings.load(this).searchRetention;
@@ -229,164 +161,23 @@ public final class MainActivity extends Activity {
         if (nativeUi != null) { nativeUi.destroy(); nativeUi = null; }
         if (inlinePlayer != null) inlinePlayer.close();
         if (localPicker != null) localPicker.close();
-        if (web != null) {
-            web.removeJavascriptInterface("Native");
-            if (content != null) content.removeView(web);
-            web.destroy(); web = null;
-        }
         content = null;
         super.onDestroy();
     }
     @Override public void onBackPressed() {
-        if (nativeUi != null) { if (!nativeUi.back()) super.onBackPressed(); return; }
-        if (web == null) { super.onBackPressed(); return; }
-        web.evaluateJavascript("Boolean(window.onNativeBack && window.onNativeBack())", result -> { if (!"true".equals(result)) MainActivity.super.onBackPressed(); });
-    }
-    private final class Bridge {
-        @JavascriptInterface public long uiRevision() { return Store.uiRevision(); }
-        @JavascriptInterface public String snapshot() { return buildSnapshot().toString(); }
-        @JavascriptInterface public String calendarDate(String iso) { return NativeCalendar.calendarDate(iso).toString(); }
-        @JavascriptInterface public String resolveHebrewDate(int year, int month, int day) {
-            return NativeCalendar.resolveHebrewDate(year, month, day).toString();
-        }
-        @JavascriptInterface public String snapshotWithQueries(String catalogQuery, String libraryQuery, String catalogFilter) {
-            return buildSnapshot(searchQuery(catalogQuery), searchQuery(libraryQuery), catalogFilter).toString();
-        }
-        @JavascriptInterface public String snapshotWithAllQueries(String catalogQuery, String libraryQuery, String catalogFilter, String logQuery) {
-            return buildSnapshot(searchQuery(catalogQuery), searchQuery(libraryQuery), catalogFilter, searchQuery(logQuery)).toString();
-        }
-        @JavascriptInterface public String snapshotForScreen(String screen, String journal, String libraryQuery, String logQuery) {
-            return buildSnapshot("", searchQuery(libraryQuery), "new", searchQuery(logQuery), screen, journal).toString();
-        }
-        @JavascriptInterface public String snapshotForScreenPage(String screen,String journal,String libraryQuery,String logQuery,int searchLimit) {
-            return buildSnapshot("",searchQuery(libraryQuery),"new",searchQuery(logQuery),screen,journal,searchLimit).toString();
-        }
-        @JavascriptInterface public String snapshotForScreenSortedPage(String screen,String journal,String libraryQuery,String logQuery,int searchLimit,String sort) {
-            return buildSnapshot("",searchQuery(libraryQuery),"new",searchQuery(logQuery),screen,journal,searchLimit,sort).toString();
-        }
-        @JavascriptInterface public void command(String action, String payload) {
-            if (destroyed || action == null || payload == null) return;
-            int limit = ("downloadSelected".equals(action) || "downloadSearchSelected".equals(action)) ? DownloadSelection.MAX_PAYLOAD_CHARS
-                    : "saveSettings".equals(action) ? 110000 : 32000;
-            if (payload.length() > limit) {
-                message(AppText.main_activity_message, true); return;
-            }
-            commands.execute(() -> {
-                try { execute(action, new JSONObject(payload)); }
-                catch (Exception e) { message(SyncWorker.friendly(e), true); }
-            });
-        }
-    }
-    private static String searchQuery(String value) {
-        if (value == null) return "";
-        String query = value.trim();
-        return query.length() > 256 ? query.substring(0, 256) : query;
-    }
-    private JSONObject buildSnapshot() {
-        return buildSnapshot("", "", "new");
-    }
-    private JSONObject buildSnapshot(String catalogQuery, String libraryQuery, String catalogFilter) {
-        return buildSnapshot(catalogQuery, libraryQuery, catalogFilter, "");
-    }
-    private JSONObject buildSnapshot(String catalogQuery, String libraryQuery, String catalogFilter, String logQuery) {
-        return buildSnapshot(catalogQuery, libraryQuery, catalogFilter, logQuery, "all", "");
-    }
-    private JSONObject buildSnapshot(String catalogQuery, String libraryQuery, String catalogFilter, String logQuery, String screen, String journal) {
-        return buildSnapshot(catalogQuery,libraryQuery,catalogFilter,logQuery,screen,journal,1500);
-    }
-    private JSONObject buildSnapshot(String catalogQuery,String libraryQuery,String catalogFilter,String logQuery,String screen,String journal,int searchLimit) {
-        return buildSnapshot(catalogQuery,libraryQuery,catalogFilter,logQuery,screen,journal,searchLimit,"relevance");
-    }
-    private JSONObject buildSnapshot(String catalogQuery,String libraryQuery,String catalogFilter,String logQuery,String screen,String journal,int searchLimit,String sort) {
-        long sequence = SNAPSHOT_SEQUENCE.incrementAndGet();
-        JSONObject out = new JSONObject();
-        try {
-            out.put("snapshotSequence", sequence);
-            AppSettings settings = AppSettings.load(this); Store store = Store.get(this);
-            JSONObject sync = new JSONObject(store.readState("sync", "{}"));
-            if (UpdatePause.isPaused()) sync.put("phase", "paused").put("message", AppText.sync_paused).put("paused", true);
-            sync.put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
-                    .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
-            out.put("schedulerError", Scheduler.error(this)).put("referenceIndex",store.referenceStatus())
-                    .put("operationBusy", App.running || ManualUpdateService.isRequested())
-                    .put("searchActive", ManualUpdateService.isSearchRequested());
-            boolean all="all".equals(screen);
-            if(!all) {
-                store.releaseInactiveUiPages(screen,journal);
-                out.put("screenScope",screen);
-            }
-            if(all || "home".equals(screen)){
-                Store.SongPage page=store.songPage(false,settings,catalogQuery,catalogFilter);
-                out.put("songs",page.rows).put("catalogInfo",page.info);
-            }
-            if(all || "library".equals(screen)){
-                Store.SongPage page=store.songPage(true,settings,libraryQuery);
-                out.put("history",page.rows).put("historyInfo",page.info);
-            }
-            if(all || "search".equals(screen)){
-                Store.SongPage page=store.searchPage(settings,searchLimit,sort);
-                out.put("searchSongs",page.rows).put("searchInfo",page.info).put("searchSources",store.searchSourceStates())
-                        .put("searchSizes",SearchSizeResolver.info(store.searchQuery()));
-            }
-            if(all || ("journal".equals(screen)&&"duplicates".equals(journal))){
-                DuplicateLog.Page page=store.duplicateLogPage(settings,logQuery);
-                out.put("duplicateLog",page.rows).put("duplicateLogInfo",page.info);
-            }
-            if(all || ("journal".equals(screen)&&"failures".equals(journal))){
-                FailureLog.Page page=store.failureLogPage(settings,logQuery);
-                out.put("failureLog",page.rows).put("failureLogInfo",page.info);
-            }
-            if(all || ("journal".equals(screen)&&"filtered".equals(journal))){
-                FilteredLog.Page page=store.filteredLogPage(settings,logQuery);
-                out.put("filteredLog",page.rows).put("filteredLogInfo",page.info);
-            }
-            out.put("settings", settings.toJson()).put("sync", sync)
-                    .put("calendarDefaults", NativeCalendar.defaults(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
-                    .put("folderExamples", Storage.folderExamples(System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
-                    .put("platform", new JSONObject().put("gesher", RuntimePlatform.isGesher())
-                            .put("desktopPlayerAvailable", RuntimePlatform.isDesktopRuntime()))
-                    .put("storageAccess", new JSONObject().put("granted", SharedMusicDirectory.hasAccess(this))
-                            .put("supported", true).put("permissionKind", Build.VERSION.SDK_INT >= 30 ? "allFiles" : "legacy")
-                            .put("pcVolumesAvailable", !SharedMusicDirectory.pcRoots(this).isEmpty())
-                            .put("sharedFoldersAvailable", !SharedMusicDirectory.sharedRoots(this).isEmpty()))
-                    .put("stats", new JSONObject().put("todayBytes", store.downloadTodayBytes()).put("dailyLimitBytes", settings.limitBytes())
-                            .put("generalTodayBytes", store.todayBytes()).put("generalMonthBytes", store.generalMonthBytes(settings))
-                            .put("networkUsage", store.networkUsage(settings))
-                            .put("monthBytes", store.downloadMonthBytes(settings)).put("monthlyLimitBytes", settings.monthlyLimitBytes())
-                            .put("downloadedCount", store.visibleLibrarySavedCount()).put("downloadedThisMonth", store.downloadedThisMonth(System.currentTimeMillis(), java.time.ZoneId.systemDefault())).put("duplicateCount", store.count("duplicate")))
-                    .put("searchCompletionEvents", store.searchCompletionEvents())
-                    .put("duplicateReview", DuplicateReview.snapshot())
-                    .put("selectionCompletedIds", selectionCompletedIds(store, "selectedDownloads"))
-                    .put("searchCompletedIds", selectionCompletedIds(store, "searchSelectedDownloads"))
-                    .put("selectionLimit", DownloadSelection.MAX_IDS)
-                    .put("version", BuildConfig.VERSION_NAME);
-            // Search already has its own source results. Avoid unrelated catalog counts on every search update.
-            if (!"search".equals(screen)) out.put("sources", store.sourceStates(settings));
-        } catch (Exception ignored) { }
-        return out;
-    }
-    private org.json.JSONArray selectionCompletedIds(Store store, String key) {
-        try {
-            String saved = store.readState(key, "[]");
-            if (saved.length() > DownloadSelection.MAX_PAYLOAD_CHARS) return new org.json.JSONArray();
-            org.json.JSONArray ids = new org.json.JSONArray(saved);
-            if (ids.length() == 0) return ids;
-            return new org.json.JSONArray(store.completedSelectionIds(DownloadSelection.parse(new JSONObject().put("ids", ids))));
-        } catch (Exception invalidSelection) { return new org.json.JSONArray(); }
+        if (nativeUi == null || !nativeUi.back()) super.onBackPressed();
     }
     private void publish() {
         if (destroyed || !uiVisible) return;
         runOnUiThread(() -> {
             if (destroyed || !uiVisible) return;
             if (nativeUi != null) nativeUi.refresh();
-            else if (web != null) web.evaluateJavascript("window.requestNativeState && window.requestNativeState()", null);
         });
     }
     private void message(String message, boolean error) {
         runOnUiThread(() -> {
             if (destroyed) return;
             if (nativeUi != null) nativeUi.message(message,error);
-            else if (web != null) web.evaluateJavascript("window.onNativeMessage && window.onNativeMessage(" + JSONObject.quote(message) + "," + error + ")", null);
         });
     }
     private final java.util.concurrent.atomic.AtomicLong nativeSearchGeneration=new java.util.concurrent.atomic.AtomicLong();

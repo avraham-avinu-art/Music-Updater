@@ -149,6 +149,13 @@ try:
     launch();time.sleep(25);capture("offline-resume")
     if large:
         click("ספרייה");time.sleep(25);capture("offline-large-library")
+    if not large:
+        for screen,label in [("home","בית"),("search","חיפוש"),("library","ספרייה"),
+                             ("journal","יומן"),("sources","מקורות"),("settings","הגדרות")]:
+            if screen!="home":click(label)
+            tree=dump()
+            assert not any(n.get("class")=="android.webkit.WebView" for n in tree.iter("node"))
+            (out/(screen+".png")).write_bytes(subprocess.check_output(["adb","exec-out","screencap","-p"]))
     assert not failures,failures
     print("Native memory and network gates passed",flush=True)
 except Exception:
