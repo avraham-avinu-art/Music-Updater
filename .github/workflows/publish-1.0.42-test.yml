@@ -32,5 +32,23 @@ jobs:
           cp deliver/Music-Updater-native-preview.apk publication/Music-Updater-1.0.42-native-preview.apk
           (cd publication && sha256sum *.apk > SHA256SUMS.txt)
           tag=v1.0.42-native-test
-          if gh release view "$tag" >/dev/null 2>&1; then echo "Already exists; not overwriting"; exit 0; fi
-          gh release create "$tag" publication/Music-Updater-1.0.42-native-preview.apk publication/SHA256SUMS.txt --target 0a23eef78c2a96388e8b822e197ab4d4f4998ed5 --prerelease --title "1.0.42 - TEST ONLY" --notes "Requested standalone APK for manual testing. Clean install, upgrade and memory gates passed on Android 11 and 15. Core storage and acoustic regression had unresolved failures; NOT an approved final release. Disposable signing identity; keep existing app data."
+          if gh release view "$tag" >/dev/null 2>&1; then echo "Release exists; not overwriting"; exit 0; fi
+          # Inspect only non-secret permission information. Never print the token,
+          # authorization headers, or a raw HTTP response to the job log.
+          echo "Repository permission preflight (authenticated release credential):"
+          gh api "repos/$GH_REPO" --jq '{push: .permissions.push, maintain: .permissions.maintain, admin: .permissions.admin}' || true
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          if ! gh api --include --method POST "repos/$GH_REPO/releases" \
+              -f tag_name="$tag" \
+              -f target_commitish=0a23eef78c2a96388e8b822e197ab4d4f4998ed5 \
+              -f name="1.0.42 - TEST ONLY" \
+              -f body="Standalone test APK. Clean install, upgrade and memory gates passed on Android 11 and 15. Core storage/acoustic regression was not fully approved. Disposable signing identity; keep existing app data." \
+              -F draft=true -F prerelease=true >"$response" 2>&1; then
+            grep -iE '^(HTTP/|x-accepted-github-permissions:|gh: |x-ratelimit-remaining:)' "$response" || true
+            echo "::error::Release creation was denied by GitHub. Review only repository Contents and Workflows write permissions and owner access."
+            exit 1
+          fi
+          gh release upload "$tag" publication/Music-Updater-1.0.42-native-preview.apk publication/SHA256SUMS.txt
+          gh release edit "$tag" --draft=false --prerelease
+          gh release view "$tag" --json tagName,isDraft,isPrerelease,assets,url --jq '{tag: .tagName, draft: .isDraft, prerelease: .isPrerelease, assets: [.assets[] | {name, size}], url}'
