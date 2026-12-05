@@ -29,6 +29,12 @@ public final class Store extends SQLiteOpenHelper {
     private static final java.util.concurrent.atomic.AtomicLong UI_REVISION = new java.util.concurrent.atomic.AtomicLong();
     private static final int SONG_PAGE_LIMIT = 1500;
     private long songRevision;
+    private long searchMembershipRevision;
+    private String nativeGroupingKey = "";
+    private int nativeGroupingHiddenCount;
+    // A derived disk index contains only duplicate -> representative IDs.
+    // It is never part of the authoritative archive or user download history.
+    private static final String NATIVE_GROUP_TABLE = "native_search_alternatives";
     private PageCache catalogPage, historyPage, searchPageCache;
     private Set<String> preparedAlternatives;
     private String alternativesKey = "";
@@ -77,7 +83,7 @@ public final class Store extends SQLiteOpenHelper {
         for (Runnable observer : uiObservers) observer.run();
     }
     synchronized void releaseInactiveUiPages(String screen,String journal) {
-        if(!"home".equals(screen)) catalogPage=null;
+        if(!"home".equals(screen)) { catalogPage=null; preparedAlternatives=null; cachedSummary=null; }
         if(!"library".equals(screen)) historyPage=null;
         if(!"search".equals(screen)) searchPageCache=null;
         if(!"journal".equals(screen)||!"duplicates".equals(journal)) duplicatePageCache=null;
@@ -1342,6 +1348,7 @@ public final class Store extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
             db.delete("search_results", null, null);
+            clearNativeGrouping(db);
             pruneUnusedSearchRows(db);
             state("search", searchState(validated, "running", AppText.sync_search_active).toString());
             state("searchSources", "[]");
@@ -1355,6 +1362,7 @@ public final class Store extends SQLiteOpenHelper {
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try {
             db.delete("search_results",null,null);
+            clearNativeGrouping(db);
             pruneUnusedSearchRows(db);
             state("search",searchState("","idle","").toString());
             state("searchSources","[]");
@@ -1462,6 +1470,7 @@ public final class Store extends SQLiteOpenHelper {
             }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+        searchMembershipRevision++;
         if (finalResult) songsChanged(); else { searchPageCache = null; uiChanged(); }
     }
 
@@ -1480,6 +1489,7 @@ public final class Store extends SQLiteOpenHelper {
         member.size = length; member.sizeCheckedAt=System.currentTimeMillis();
         ContentValues value = new ContentValues(); value.put("json", member.toJson().toString()); searchSortValues(value,member);
         if (getWritableDatabase().update("search_results", value, "query=? AND id=?", new String[]{query,member.id}) > 0) {
+            searchMembershipRevision++;
             searchPageCache = null; uiChanged();
         }
     }
@@ -1534,6 +1544,9 @@ public final class Store extends SQLiteOpenHelper {
             if (count.moveToFirst()) total = count.getInt(0);
         }
         int rawTotal=total;
+        // The native path uses a disk-backed ID index. Build only when the
+        // search membership or duplicate preference changes, not on each page.
+        if(nativePage) return readNativeSearchPage(settings,offset,order,sort,key,state,query,rawTotal,policy.toString());
         // The grouping policy is unchanged. Process one indexed group at a time;
         // keep only compact identifiers for the other groups, not Song/JSON graphs.
         Map<String,List<String>> alternativeGroups=new HashMap<>();
@@ -1609,6 +1622,117 @@ public final class Store extends SQLiteOpenHelper {
         }
         catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
         searchPageCache = new PageCache(key, songRevision, page); return page;
+    }
+
+    private void clearNativeGrouping(SQLiteDatabase db) {
+        searchMembershipRevision++;
+        nativeGroupingKey = "";
+        nativeGroupingHiddenCount = 0;
+        try(Cursor c=db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",new String[]{NATIVE_GROUP_TABLE})){
+            if(c.moveToFirst())db.delete(NATIVE_GROUP_TABLE,null,null);
+        }
+    }
+    private void ensureNativeGrouping(AppSettings settings,String query,String sourcePolicy) {
+        String groupingKey=query+"|"+searchMembershipRevision+"|"+sourcePolicy+"|"+settings.sourceOrder+"|"+settings.preferSmaller+"|"+settings.duplicatePriority+"|"+settings.duplicateMode+"|"+settings.deferFileMb;
+        if(groupingKey.equals(nativeGroupingKey))return;
+        SQLiteDatabase db=getWritableDatabase();
+        db.beginTransaction();
+        int count=0;
+        try {
+            db.execSQL("CREATE TABLE IF NOT EXISTS "+NATIVE_GROUP_TABLE+" (id TEXT PRIMARY KEY, representative TEXT NOT NULL, priority INTEGER NOT NULL)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS native_search_representative ON "+NATIVE_GROUP_TABLE+"(representative,priority)");
+            db.delete(NATIVE_GROUP_TABLE,null,null);
+            try(Cursor candidates=db.rawQuery("SELECT json,group_key FROM search_results WHERE query=? AND group_key<>'' AND group_key IN (SELECT group_key FROM search_results WHERE query=? AND group_key<>'' GROUP BY group_key HAVING count(*)>1) ORDER BY group_key,position,id",new String[]{query,query});
+                android.database.sqlite.SQLiteStatement insert=db.compileStatement("INSERT INTO "+NATIVE_GROUP_TABLE+"(id,representative,priority) VALUES(?,?,?)")){
+                String key=null;
+                ArrayList<Song> group=new ArrayList<>();
+                while(candidates.moveToNext()){
+                    String next=candidates.getString(1);
+                    if(!next.equals(key)){
+                        count+=persistNativeGroup(group,settings,insert);
+                        group.clear();key=next;
+                    }
+                    try{
+                        Song item=Song.fromJson(new JSONObject(candidates.getString(0)));
+                        if(settings.sourceEnabled(item.source))group.add(item);
+                    }catch(org.json.JSONException malformed){}
+                }
+                count+=persistNativeGroup(group,settings,insert);
+            }
+            db.setTransactionSuccessful();
+        } finally {db.endTransaction();}
+        nativeGroupingHiddenCount=count;nativeGroupingKey=groupingKey;
+    }
+    private static int persistNativeGroup(List<Song> group,AppSettings settings,android.database.sqlite.SQLiteStatement insert){
+        if(group.size()<2)return 0;
+        int count=0;
+        for(Map.Entry<String,List<Song>> e:UpdateQueue.representativeGroups(group,settings).entrySet()){
+            int priority=0;
+            for(Song song:e.getValue()){
+                insert.clearBindings();insert.bindString(1,song.id);insert.bindString(2,e.getKey());insert.bindLong(3,priority++);
+                insert.executeInsert();count++;
+            }
+        }
+        return count;
+    }
+    private SongPage readNativeSearchPage(AppSettings settings,int offset,String order,String sort,String key,JSONObject state,String query,int rawTotal,String sourcePolicy){
+        ensureNativeGrouping(settings,query,sourcePolicy);
+        final int total=Math.max(0,rawTotal-nativeGroupingHiddenCount);
+        JSONArray rows=new JSONArray();
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures,"
+                +"(SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" a WHERE a.representative=r.id)"
+                +" FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id"
+                +" WHERE r.query=? AND g.id IS NULL ORDER BY "+order+",r.position,r.id LIMIT 40 OFFSET ?",
+                new String[]{query,Integer.toString(offset)})){
+            while(c.moveToNext())try{
+                JSONObject song=new JSONObject(c.getString(1));String status=c.getString(3);
+                song.put("album",Song.albumLabel(song.optString("album","")));
+                boolean valid=c.getString(0).equals(song.optString("id"))&&c.getString(2).equals(song.optString("source"));
+                boolean selectable=valid&&selectionEligible(c.getString(2),"new",true,song.optString("url",""),song.optString("driveSourceId",""),settings);
+                String reason=blockedReason(c.getString(2),newStatus(status)?status:"new",true,song.optString("url",""),settings);
+                if(reason.isEmpty()&&!selectable)reason=AppText.store_reason;
+                JSONObject analysis=song.optJSONObject("catalogAnalysis");
+                if(analysis!=null)song.put("catalogGroup",analysis.optString("group")).put("catalogTitle",analysis.optString("title")).put("catalogArtist",analysis.optString("artist"));
+                song.remove("catalogAnalysis");song.remove("url");song.remove("resourceKey");
+                song.put("status",status).put("localUri",c.getString(4)).put("error",c.getString(5))
+                    .put("downloadedAt",c.getLong(6)).put("duplicateReason",c.getString(7))
+                    .put("technicalFailures",c.getInt(8)).put("autoBlocked",c.getInt(8)>=FailureLog.MAX_ATTEMPTS)
+                    .put("updateBlockedByWord",TitleFilter.matchedWord(song.optString("title",""),settings.excludedTitleWords))
+                    .put("selectionEligible",selectable).put("downloadAllowed",reason.isEmpty()).put("downloadBlockedReason",reason)
+                    .put("sourceLabel",sourceLabel(c.getString(2))).put("catalogAlternativeCount",c.getInt(9));
+                rows.put(song);
+            }catch(org.json.JSONException malformed){}
+        }
+        SongPage page=new SongPage(rows,SongSearch.displayQuery(query),total);
+        try {
+            page.info.put("count",total).put("rawTotal",rawTotal).put("limit",40).put("offset",offset)
+                .put("hasMore",offset+rows.length()<total).put("sort",sort).put("paged",true).put("requestKey",query)
+                .put("mode",SongSearch.isDateRequest(query)?"dates":"name")
+                .put("dateFrom",SongSearch.isDateRequest(query)?SongSearch.dateFrom(query):"")
+                .put("dateTo",SongSearch.isDateRequest(query)?SongSearch.dateTo(query):"")
+                .put("status",state.optString("status","idle")).put("message",state.optString("message",""));
+        }catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
+        searchPageCache=new PageCache(key,songRevision,page);
+        return page;
+    }
+    /** Load at most one page of alternate-source results only when the user opens it. */
+    synchronized SongPage nativeSearchAlternatives(AppSettings settings,String query,String representative,int offset){
+        if(!query.equals(searchQuery()))return new SongPage(new JSONArray(),"",0);
+        StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
+        for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
+        ensureNativeGrouping(settings,query,policy.toString());
+        JSONArray rows=new JSONArray();int total=0;
+        try(Cursor count=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" WHERE representative=?",new String[]{representative})){
+            if(count.moveToFirst())total=count.getInt(0);
+        }
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT r.json FROM "+NATIVE_GROUP_TABLE+" a JOIN search_results r ON r.id=a.id WHERE a.representative=? AND r.query=? ORDER BY a.priority LIMIT 40 OFFSET ?",
+                new String[]{representative,query,Integer.toString(Math.max(0,offset))})){
+            while(c.moveToNext())try{
+                JSONObject item=new JSONObject(c.getString(0));item.remove("url");item.remove("resourceKey");item.remove("catalogAnalysis");
+                item.put("sourceLabel",sourceLabel(item.optString("source")));rows.put(item);
+            }catch(org.json.JSONException malformed){}
+        }
+        return new SongPage(rows,query,total);
     }
 
     private static void collectSearchAlternatives(List<Song> group,AppSettings settings,Map<String,List<String>> alternatives,Set<String> hidden) {
