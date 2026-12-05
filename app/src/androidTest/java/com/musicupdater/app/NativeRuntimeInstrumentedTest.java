@@ -150,6 +150,101 @@ public final class NativeRuntimeInstrumentedTest {
         fail("Device still online");
     }
 
+
+    private boolean idle(){return !ManualUpdateService.isRequested()&&!App.running&&!App.SYNC_LOCK.isLocked();}
+    private void awaitIdle(long timeout){
+        long deadline=SystemClock.elapsedRealtime()+timeout;
+        do{if(idle())return;SystemClock.sleep(50);}while(SystemClock.elapsedRealtime()<deadline);
+        fail("Operation did not release its session lock");
+    }
+    @Test public void homeShowsLocalArchiveWhenOfflineEvenWithQuotaExhausted() throws Exception {
+        awaitOffline();
+        Store store=Store.get(context);
+        AppSettings prior=AppSettings.load(context),settings=AppSettings.load(context);
+        settings.sourceNigun=settings.sourceNews=settings.sourceShmil=true;
+        settings.sourceBot=settings.driveEnabled=false;settings.autoEnabled=false;
+        settings.continuousUpdates=false;settings.dateMode="range";settings.dateFrom="2026-10-12";settings.dateTo="2026-11-10";
+        settings.includeUndated=false;settings.excludedTitleWords=new ArrayList<>();settings.maxFileMb=0;
+        settings.generalQuotaMode="monthly";settings.generalMonthlyLimitMb=1;
+        settings.save(context);
+        Store.Reservation reserved=store.reserve(Integer.MAX_VALUE,settings);
+        MainActivity activity=null;
+        try{
+            store.state("sync",new JSONObject().put("phase","idle").put("running",false).toString());
+            activity=(MainActivity)ins.startActivitySync(new Intent(context,MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            String priorRefresh=store.readState("lastRefresh","0");
+            long start=SystemClock.elapsedRealtime();
+            click(activity,"עדכן עכשיו");
+            long end=start+90000;
+            boolean done=false;
+            while(SystemClock.elapsedRealtime()<end){
+                JSONObject state=new JSONObject(store.readState("sync","{}"));
+                if("waiting".equals(state.optString("phase"))&&idle()&&listCount(activity)>0){
+                    assertTrue(state.toString(),state.optString("message").contains(UpdateConditions.blockedReason(context,settings,false)));
+                    done=true;break;
+                }
+                SystemClock.sleep(100);
+            }
+            assertTrue("Offline home list not published",done);
+            assertEquals(priorRefresh,store.readState("lastRefresh","0"));
+            assertEquals(0L,store.remainingGeneralBytes(settings));
+            assertTrue(listCount(activity)<=40);
+            android.util.Log.i("NativeQA","offline-home rows="+listCount(activity)+" elapsedMs="+(SystemClock.elapsedRealtime()-start));
+        }finally{
+            ManualUpdateService.cancel(context);awaitIdle(15000);
+            if(activity!=null){MainActivity a=activity;ins.runOnMainSync(a::finish);}
+            store.refund(reserved,reserved.amount);prior.save(context);
+        }
+    }
+
+    @Test public void cancelledSearchReleasesSessionAndNextSearchWorks() throws Exception {
+        awaitOffline();
+        Store store=Store.get(context);
+        AppSettings prior=AppSettings.load(context),settings=AppSettings.load(context);
+        settings.sourceNigun=settings.sourceNews=settings.sourceShmil=true;
+        settings.sourceBot=settings.driveEnabled=false;settings.autoEnabled=false;settings.lookupSearchSizes=false;settings.searchRetention="keep";
+        settings.save(context);
+        MainActivity activity=null;
+        try{
+            store.clearSearch();
+            activity=(MainActivity)ins.startActivitySync(new Intent(context,MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            final MainActivity a=activity;
+            click(a,"חיפוש");
+            JSONObject wide=new JSONObject().put("mode","dates").put("dateFrom","2015-02-01").put("dateTo","2026-12-02");
+            // A stop queued immediately after a start must prevent late admission.
+            ins.runOnMainSync(()->{a.nativeCommand("searchSongs",wide);a.nativeCommand("stopSearch",new JSONObject());});
+            SystemClock.sleep(1000);awaitIdle(15000);SystemClock.sleep(500);
+            assertTrue("Search began after stop",idle());
+            assertFalse("running".equals(store.nativeSearchState().optString("status")));
+            store.clearSearch();
+            ins.runOnMainSync(()->a.nativeCommand("searchSongs",wide));
+            long deadline=SystemClock.elapsedRealtime()+15000;
+            while(!ManualUpdateService.isSearchRequested()&&SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(20);
+            assertTrue("Broad request was not admitted",ManualUpdateService.isSearchRequested());
+            long start=SystemClock.elapsedRealtime();
+            ins.runOnMainSync(()->a.nativeCommand("stopSearch",new JSONObject()));
+            awaitIdle(15000);
+            assertFalse("running".equals(store.nativeSearchState().optString("status")));
+            assertFalse(SearchSizeResolver.info(store.searchQuery()).optBoolean("active"));
+            android.util.Log.i("NativeQA","cancelled broad search elapsedMs="+(SystemClock.elapsedRealtime()-start));
+            ins.runOnMainSync(()->a.nativeCommand("clearSearch",new JSONObject()));
+            long cleared=SystemClock.elapsedRealtime()+10000;
+            while(store.searchResultCount()!=0&&SystemClock.elapsedRealtime()<cleared)SystemClock.sleep(50);
+            assertEquals(0,store.searchResultCount());
+            JSONObject next=new JSONObject().put("mode","name").put("query","ניגון");
+            ins.runOnMainSync(()->a.nativeCommand("searchSongs",next));
+            waitRows(a,40);awaitIdle(15000);
+            assertTrue(store.searchResultCount()>40);
+            assertEquals("complete",store.nativeSearchState().optString("status"));
+        }finally{
+            ManualUpdateService.cancelSearch(context);SearchSizeResolver.cancelCurrent();awaitIdle(15000);
+            if(activity!=null){MainActivity a=activity;ins.runOnMainSync(a::finish);}
+            prior.save(context);
+        }
+    }
+
     @Test public void actualNativeUiSearchesOfflineAndPagesRealCatalog() throws Exception {
         assertTrue(BuildConfig.NATIVE_UI);
         awaitOffline();

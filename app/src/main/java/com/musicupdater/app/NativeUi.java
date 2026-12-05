@@ -60,7 +60,7 @@ final class NativeUi {
     private ListView list;
     private RowAdapter adapter;
     private TextView summary, pageLabel, searchStatus, selectedLabel, folderLabel;
-    private Button previous, next, searchStart, searchStop, searchDownload, updateStart, updateStop, cancelWaiting;
+    private Button previous, next, searchStart, searchStop, searchDownload, updateStart, updateStop, refreshHome, cancelWaiting;
     private EditText queryField;
     private AlertDialog alternativesDialog;
     private JSONObject traffic=new JSONObject(),reference=new JSONObject();
@@ -207,7 +207,7 @@ final class NativeUi {
         connected=online();
         String label=connected?"חיבור לרשת זמין":"אין חיבור לרשת • ניתן לחפש במאגר המקומי";
         if(!label.contentEquals(connection.getText()))connection.setText(label);
-        if(updateStart!=null)updateStart.setEnabled(connected&&!busy);
+        if(updateStart!=null)updateStart.setEnabled(!busy);
         if(searchDownload!=null)searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
     }
     void message(String message,boolean error){if(active)Toast.makeText(host,message, error?Toast.LENGTH_LONG:Toast.LENGTH_SHORT).show();}
@@ -215,7 +215,7 @@ final class NativeUi {
         body.removeAllViews();body.setPadding(dp(10),dp(6),dp(10),dp(4));
         title.setText("מעדכן music • "+tabLabel());
         list=null;adapter=null;summary=null;pageLabel=null;searchStatus=null;selectedLabel=null;folderLabel=null;previous=null;next=null;
-        searchStart=null;searchStop=null;searchDownload=null;updateStart=null;updateStop=null;cancelWaiting=null;queryField=null;auto=null;detailsPanel=null;
+        searchStart=null;searchStop=null;searchDownload=null;updateStart=null;updateStop=null;refreshHome=null;cancelWaiting=null;queryField=null;auto=null;detailsPanel=null;
         switch(screen){
             case "home":buildHome();break;
             case "search":buildSearch();break;
@@ -225,16 +225,17 @@ final class NativeUi {
         }
     }
     private void buildHome(){
-        summary=text("טוען נתונים מקומיים…",15,true);line(body,summary);
+        summary=text("טוען נתונים מקומיים…",15,true);summary.setMaxLines(5);summary.setEllipsize(TextUtils.TruncateAt.END);line(body,summary);
         folderLabel=caption("");line(body,folderLabel);
         auto=new Switch(host);auto.setText("עדכון אוטומטי");auto.setTextColor(foreground);auto.setChecked(settings.autoEnabled);
         auto.setOnCheckedChangeListener((v,value)->{
             if(value&&settings.treeUri.isEmpty()){auto.setOnCheckedChangeListener(null);auto.setChecked(false);host.nativeCommand("pickFolder",obj());}
             else host.nativeCommand("toggleAutomatic",obj("enabled",value));
         });line(body,auto);
-        LinearLayout actions=row();updateStart=button("עדכן עכשיו",()->command("sync"));updateStop=button("עצור",()->command("stop"));
-        weighted(actions,updateStart);weighted(actions,button("רענן רשימה",()->command("refresh")));weighted(actions,updateStop);line(body,actions);
-        updateStart.setEnabled(connected&&!busy);
+        LinearLayout actions=row();updateStart=button("עדכן עכשיו",()->command(connected?"sync":"refresh"));updateStop=button("עצור",()->command("stop"));
+        refreshHome=button("רענן רשימה",()->command("refresh"));
+        weighted(actions,updateStart);weighted(actions,refreshHome);weighted(actions,updateStop);line(body,actions);
+        updateStart.setEnabled(!busy);refreshHome.setEnabled(!busy);
         cancelWaiting=button("בטל המתנה לעדכון",()->command("cancelWaiting"));cancelWaiting.setVisibility(View.GONE);line(body,cancelWaiting);
         section(body,"עדכונים זמינים");buildList();
     }
@@ -276,6 +277,7 @@ final class NativeUi {
         new AlertDialog.Builder(host).setTitle("מקורות החיפוש").setMessage(text.length()==0?"אין עדיין נתוני חיפוש":text.toString()).setPositiveButton("סגור",null).show();
     }
     private void startSearch(){
+        if(busy)return;
         try{
             JSONObject payload=dateMode?obj("mode","dates","dateFrom",dateFrom,"dateTo",dateTo):obj("mode","name","query",searchText);
             SongSearch.parseRequest(payload);restoredSearch=true;offset=0;epoch++;selected.clear();rows=new JSONArray();total=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setEnabled(true);
@@ -649,14 +651,14 @@ final class NativeUi {
         if(total>0&&offset>=total){offset=Math.max(0,((total-1)/PAGE)*PAGE);epoch++;refresh();return;}
         if("home".equals(screen)){
             String usage="הורדות היום: "+bytes(d.today)+"  •  החודש: "+bytes(d.month);
-            long daily=settings.limitBytes(),monthly=settings.monthlyLimitBytes();
+            long daily=settings.activeDailyLimit(),monthly=settings.activeMonthlyLimit();
             if(daily>0&&daily<Long.MAX_VALUE&&d.today>daily*.75)usage+=" / יומית "+bytes(daily);
             if(monthly>0&&monthly<Long.MAX_VALUE&&d.month>monthly*.75)usage+=" / חודשית "+bytes(monthly);
             summary.setText(usage+"\nספרייה: "+d.library+"  •  החודש: "+d.monthCount+"\n"+d.sync.optString("message","מוכן")+(d.schedulerError.isEmpty()?"":"\n"+d.schedulerError));
             folderLabel.setText(settings.treeName.isEmpty()?"טרם נבחרה תיקייה":settings.treeName);
             auto.setOnCheckedChangeListener(null);auto.setChecked(settings.autoEnabled);auto.setOnCheckedChangeListener((v,b)->{if(b&&settings.treeUri.isEmpty()){command("pickFolder");}else host.nativeCommand("toggleAutomatic",obj("enabled",b));});
-            updateStart.setEnabled(connected&&!d.busy);updateStop.setEnabled(d.busy&&!d.searching);
-            cancelWaiting.setVisibility(!d.busy&&Arrays.asList("waiting","quota","queued").contains(d.sync.optString("phase"))?View.VISIBLE:View.GONE);
+            updateStart.setEnabled(!d.busy);refreshHome.setEnabled(!d.busy);updateStop.setEnabled(d.busy&&!d.searching);
+            cancelWaiting.setVisibility(!d.busy&&Arrays.asList("waiting","quota","queued","error","stopped","partial").contains(d.sync.optString("phase"))?View.VISIBLE:View.GONE);
         }else if("search".equals(screen)){
             String newKey=d.info.optString("requestKey");
             if(!newKey.equals(requestKey)){selected.clear();requestKey=newKey;}

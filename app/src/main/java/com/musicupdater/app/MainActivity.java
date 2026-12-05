@@ -389,12 +389,19 @@ public final class MainActivity extends Activity {
             else if (web != null) web.evaluateJavascript("window.onNativeMessage && window.onNativeMessage(" + JSONObject.quote(message) + "," + error + ")", null);
         });
     }
+    private final java.util.concurrent.atomic.AtomicLong nativeSearchGeneration=new java.util.concurrent.atomic.AtomicLong();
+    private final Object nativeSearchAdmission=new Object();
     void nativeCommand(String action,JSONObject payload) {
         if (destroyed) return;
+        final boolean search="searchSongs".equals(action);
+        final boolean stop="stopSearch".equals(action);
+        final long generation=search||stop||"clearSearch".equals(action)
+                ?nativeSearchGeneration.incrementAndGet():nativeSearchGeneration.get();
         // A stop request never waits behind a database page read or the normal command queue.
         ExecutorService target=("stop".equals(action)||"stopSearch".equals(action)) ? urgent : commands;
         target.execute(() -> {
             try {
+                if(search&&generation!=nativeSearchGeneration.get())return;
                 if (!"stop".equals(action)&&!"stopSearch".equals(action))App.prepareData(getApplicationContext());
                 if ("saveSettings".equals(action)) {
                     // Legacy apply() treats an omitted lookupSearchSizes as false.
@@ -402,7 +409,14 @@ public final class MainActivity extends Activity {
                     if (!payload.has("lookupSearchSizes"))
                         payload.put("lookupSearchSizes",AppSettings.load(this).lookupSearchSizes);
                 }
-                execute(action,payload);
+                if(search){
+                    payload.put("_nativeSearchGeneration",generation);
+                    execute(action,payload);
+                }else if(stop){
+                    synchronized(nativeSearchAdmission){
+                        if(generation==nativeSearchGeneration.get())execute(action,payload);
+                    }
+                }else execute(action,payload);
             } catch(Exception e) { message(SyncWorker.friendly(e),true); }
             finally { publish(); }
         });
@@ -503,15 +517,22 @@ public final class MainActivity extends Activity {
             case "downloadSelected": enqueueSelected(DownloadSelection.parse(payload)); break;
             case "searchSongs": {
                 String query = SongSearch.parseRequest(payload);
+                final long generation=payload.optLong("_nativeSearchGeneration",-1);
+                CheckedAction start=()->{
+                    synchronized(nativeSearchAdmission){
+                        if(destroyed || generation>=0 && generation!=nativeSearchGeneration.get())return;
+                        enqueue("search",query);
+                    }
+                };
                 if (SongSearch.isDateRequest(query)) {
                     AppSettings requested = AppSettings.load(this);
                     requested.continuousUpdates = false;
                     requested.dateMode = "range"; requested.dateFrom = SongSearch.dateFrom(query); requested.dateTo = SongSearch.dateTo(query);
                     if (BotRangePolicy.requiresChoiceForDateSearch(store, requested)) {
-                        askBotRange(requested, () -> enqueue("search", query)); break;
+                        askBotRange(requested, start); break;
                     }
                 }
-                enqueue("search", query); break;
+                start.run(); break;
             }
             case "downloadSearchSelected": {
                 String query = payload.has("requestKey") ? SongSearch.validateRequestKey(payload.optString("requestKey", ""))
