@@ -49,6 +49,10 @@ for class in "${classes[@]}"; do
     failures=$((failures+1))
     echo "REGRESSION FAIL $class"
   fi
-  adb logcat -d -s MusicUpdater:W AndroidRuntime:E CatalogQA:I > "regression/$class-logcat.txt" || true
+  adb logcat -d -s MusicUpdater:W AndroidRuntime:E CatalogQA:I MusicUpdaterQA:I AcousticQA:D MediaCodec:D ACodec:I CCodec:I > "regression/$class-logcat.txt" || true
+  grep -E 'ACOUSTIC_BENCH|AcousticQA' "regression/$class-logcat.txt" || true
+  if [ "$class" = "StorageUiInstrumentedTest#realPermissionFolderAndSafFlow" ]; then
+    adb exec-out run-as "$pkg" tar -C files -cf - native-qa > regression/storage-ui-evidence.tar || true
+  fi
 done
 test "$failures" -eq 0

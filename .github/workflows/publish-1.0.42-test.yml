@@ -1,0 +1,33 @@
+name: Direct APK for 1.0.42 testing
+on:
+  push:
+    branches: [feature/native-idle-runtime]
+    paths: [.github/workflows/publish-1.0.42-test.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  direct-apk:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          run-id: 47564160445
+          github-token: ${{ github.token }}
+          path: deliver
+      - name: Verify and expose the unmodified test APK without a ZIP
+        run: |
+          set -euo pipefail
+          test "$(cat deliver/commit.txt)" = 0a23eef78c2a96388e8b822e197ab4d4f4998ed5
+          sha256sum -c deliver/sha256.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose deliver/Music-Updater-native-preview.apk
+          mkdir -p publication
+          cp deliver/Music-Updater-native-preview.apk publication/Music-Updater-1.0.42-native-preview.apk
+          (cd publication && sha256sum *.apk > SHA256SUMS.txt)
+          tag=v1.0.42-native-test
+          if gh release view "$tag" >/dev/null 2>&1; then echo "Already exists; not overwriting"; exit 0; fi
+          gh release create "$tag" publication/Music-Updater-1.0.42-native-preview.apk publication/SHA256SUMS.txt --target 0a23eef78c2a96388e8b822e197ab4d4f4998ed5 --prerelease --title "1.0.42 - TEST ONLY" --notes "Requested standalone APK for manual testing. Clean install, upgrade and memory gates passed on Android 11 and 15. Core storage and acoustic regression had unresolved failures; NOT an approved final release. Disposable signing identity; keep existing app data."

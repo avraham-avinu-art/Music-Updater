@@ -2,7 +2,7 @@ name: Build and verify native runtime
 on:
   push:
     branches: [feature/native-idle-runtime]
-    paths: [app/**, scripts/native-runtime/**, scripts/native-upgrade/**, .github/workflows/native-runtime.yml]
+    paths: [app/**, scripts/native-runtime/**, scripts/native-upgrade/**, scripts/native-regression/**, .github/workflows/native-runtime.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -135,3 +135,63 @@ jobs:
         with:
           name: native-upgrade-api-${{ matrix.api }}
           path: metrics
+
+  regression:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+        suite: [store, archive, storage]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+      - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/native-regression/run.sh ${{ matrix.suite }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-api-${{ matrix.api }}-${{ matrix.suite }}
+          path: regression
+  verified-preview:
+    needs: [build, verify, upgrade, regression]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+      - name: Publish only the exact tested build as a prerelease
+        run: |
+          set -euo pipefail
+          test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/feature/native-idle-runtime" --jq .object.sha)
+          if [ "$current" != "$GITHUB_SHA" ]; then echo "Superseded build; not publishing"; exit 0; fi
+          (sha256sum -c deliver/sha256.txt)
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" verify --verbose deliver/Music-Updater-native-preview.apk
+          version=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging deliver/Music-Updater-native-preview.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-native-preview$ ]]
+          mkdir -p publication
+          cp deliver/Music-Updater-native-preview.apk "publication/Music-Updater-$version.apk"
+          (cd publication && sha256sum *.apk > SHA256SUMS.txt)
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "Release exists; no overwrite"; exit 0; fi
+          gh release create "$tag" "publication/Music-Updater-$version.apk" publication/SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "$version - tested native preview" --notes "This exact build passed the Android 11 and 15 clean-install, upgrade, PSS/CPU and offline core regression gates. Disposable signature; do not uninstall a different signed installation to install it. Not a main-branch production release; physical-device and Gesher validation remain separate."

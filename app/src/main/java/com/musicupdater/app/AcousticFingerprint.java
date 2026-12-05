@@ -103,68 +103,100 @@ public final class AcousticFingerprint {
             if (!extractor.advance()) break;
         }
     }
+    /** Callback-driven compressed decoding. Android 11's synchronous OMX path
+     * can otherwise spend most of the analysis budget waiting per AAC packet.
+     * The callback thread owns no PCM data; all analysis stays on the caller. */
+    private static final class CodecEvent {
+        final int kind, index;
+        final MediaCodec.BufferInfo buffer;
+        final MediaFormat format;
+        final MediaCodec.CodecException error;
+        CodecEvent(int kind,int index,MediaCodec.BufferInfo buffer,MediaFormat format,MediaCodec.CodecException error) {
+            this.kind=kind;this.index=index;this.buffer=buffer;this.format=format;this.error=error;
+        }
+    }
     private static void decode(MediaExtractor extractor, MediaFormat format, PcmWindow pcm, Budget budget) throws Exception {
-        MediaCodec codec = null; boolean started = false;
+        MediaCodec codec=null;boolean started=false;
+        android.os.HandlerThread callbacks=new android.os.HandlerThread("acoustic-codec-callback");
+        final java.util.concurrent.ArrayBlockingQueue<CodecEvent> events=new java.util.concurrent.ArrayBlockingQueue<>(128);
+        final java.util.concurrent.atomic.AtomicBoolean overflow=new java.util.concurrent.atomic.AtomicBoolean();
+        long began=SystemClock.elapsedRealtime();
+        String codecName="";
         try {
+            budget.check();
             format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
-            codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
-            codec.configure(format, null, null, 0); codec.start(); started = true;
-            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo(); boolean inputDone = false, outputDone = false;
-            long lastProgress = SystemClock.elapsedRealtime();
-            while (!outputDone && !pcm.complete) {
+            codec=MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
+            codecName=codec.getName();
+            callbacks.start();
+            codec.setCallback(new MediaCodec.Callback(){
+                private void post(CodecEvent event){if(!events.offer(event))overflow.set(true);}
+                @Override public void onInputBufferAvailable(MediaCodec c,int index){
+                    post(new CodecEvent(0,index,null,null,null));
+                }
+                @Override public void onOutputBufferAvailable(MediaCodec c,int index,MediaCodec.BufferInfo info){
+                    MediaCodec.BufferInfo snapshot=new MediaCodec.BufferInfo();
+                    snapshot.set(info.offset,info.size,info.presentationTimeUs,info.flags);
+                    post(new CodecEvent(1,index,snapshot,null,null));
+                }
+                @Override public void onOutputFormatChanged(MediaCodec c,MediaFormat output){
+                    post(new CodecEvent(2,-1,null,output,null));
+                }
+                @Override public void onError(MediaCodec c,MediaCodec.CodecException failure){
+                    post(new CodecEvent(3,-1,null,null,failure));
+                }
+            },new android.os.Handler(callbacks.getLooper()));
+            codec.configure(format,null,null,0);codec.start();started=true;
+            boolean inputDone=false,outputDone=false;
+            long lastProgress=SystemClock.elapsedRealtime();
+            while(!outputDone&&!pcm.complete){
                 budget.check();
-                if (SystemClock.elapsedRealtime() - lastProgress > 3000) throw new BudgetExceeded("decoder stalled");
-                // Feed a bounded batch of immediately available input packets. A
-                // synchronous 10 ms output wait after EVERY AAC packet can consume
-                // the entire analysis budget on a slower Android 11 codec.
-                boolean fedInput = false;
-                for (int batch = 0; batch < 8 && !inputDone; batch++) {
-                    budget.check();
-                    int index = codec.dequeueInputBuffer(0);
-                    if (index < 0) break;
-                    ByteBuffer buffer = codec.getInputBuffer(index);
-                    if (buffer == null) throw new IOException("decoder input unavailable");
-                    buffer.clear(); long time = extractor.getSampleTime();
-                    int size = time < 0 || time >= pcm.endUs + 500000 ? -1 : extractor.readSampleData(buffer, 0);
-                    if (size < 0) { codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inputDone = true; }
-                    else {
-                        int flags = extractor.getSampleFlags();
-                        if ((flags & MediaExtractor.SAMPLE_FLAG_ENCRYPTED) != 0) throw new IOException("encrypted audio");
+                if(overflow.get())throw new IOException("decoder callback overflow");
+                if(SystemClock.elapsedRealtime()-lastProgress>3000)throw new BudgetExceeded("decoder stalled");
+                CodecEvent event=events.poll(25,java.util.concurrent.TimeUnit.MILLISECONDS);
+                if(event==null)continue;
+                if(event.kind==3)throw event.error;
+                if(event.kind==2){
+                    pcm.format(event.format);lastProgress=SystemClock.elapsedRealtime();
+                }else if(event.kind==0){
+                    if(inputDone)continue;
+                    ByteBuffer buffer=codec.getInputBuffer(event.index);
+                    if(buffer==null)throw new IOException("decoder input unavailable");
+                    buffer.clear();long time=extractor.getSampleTime();
+                    int size=time<0||time>=pcm.endUs+500000?-1:extractor.readSampleData(buffer,0);
+                    if(size<0){
+                        codec.queueInputBuffer(event.index,0,0,0,MediaCodec.BUFFER_FLAG_END_OF_STREAM);inputDone=true;
+                    }else{
+                        int flags=extractor.getSampleFlags();
+                        if((flags&MediaExtractor.SAMPLE_FLAG_ENCRYPTED)!=0)throw new IOException("encrypted audio");
                         budget.bytes(size);
-                        codec.queueInputBuffer(index, 0, size, time,
-                                (flags & MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME) != 0 ? MediaCodec.BUFFER_FLAG_PARTIAL_FRAME : 0);
+                        codec.queueInputBuffer(event.index,0,size,time,
+                            (flags&MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME)!=0?MediaCodec.BUFFER_FLAG_PARTIAL_FRAME:0);
                         extractor.advance();
                     }
-                    fedInput = true;
-                    lastProgress = SystemClock.elapsedRealtime();
-                }
-                // Drain output without sleeping when input made progress. Block
-                // briefly only when the decoder cannot accept any more input;
-                // the existing stall, cancellation, byte and wall-clock guards
-                // remain in force for every sampled window.
-                int index = codec.dequeueOutputBuffer(info, fedInput ? 0 : 10000);
-                if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { pcm.format(codec.getOutputFormat()); lastProgress = SystemClock.elapsedRealtime(); }
-                else if (index >= 0) {
-                    try {
-                        if (info.size > 0 && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
-                            // The codec announces a new PCM format through
-                            // INFO_OUTPUT_FORMAT_CHANGED. Avoid allocating a
-                            // MediaFormat / native call for every audio packet.
-                            if(pcm.collector==null)pcm.format(codec.getOutputFormat(index));
-                            ByteBuffer output = codec.getOutputBuffer(index);
-                            if (output == null || info.offset < 0 || info.size > output.capacity() - info.offset) throw new IOException("invalid decoded buffer");
-                            output.limit(info.offset + info.size); output.position(info.offset); pcm.accept(output, info.presentationTimeUs);
+                    lastProgress=SystemClock.elapsedRealtime();
+                }else if(event.kind==1){
+                    MediaCodec.BufferInfo info=event.buffer;
+                    try{
+                        if(info.size>0&&(info.flags&MediaCodec.BUFFER_FLAG_CODEC_CONFIG)==0){
+                            if(pcm.collector==null)pcm.format(codec.getOutputFormat(event.index));
+                            ByteBuffer output=codec.getOutputBuffer(event.index);
+                            if(output==null||info.offset<0||info.size>output.capacity()-info.offset)throw new IOException("invalid decoded buffer");
+                            output.limit(info.offset+info.size);output.position(info.offset);pcm.accept(output,info.presentationTimeUs);
                         }
-                        outputDone = (info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
-                    } finally { codec.releaseOutputBuffer(index, false); }
-                    lastProgress = SystemClock.elapsedRealtime();
+                        outputDone=(info.flags&MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0;
+                    }finally{codec.releaseOutputBuffer(event.index,false);}
+                    lastProgress=SystemClock.elapsedRealtime();
                 }
             }
-        } finally {
-            if (codec != null) {
-                if (started) try { codec.stop(); } catch (RuntimeException ignored) { }
-                try { codec.release(); } catch (RuntimeException ignored) { }
+        }finally{
+            if(codec!=null){
+                if(started)try{codec.stop();}catch(RuntimeException ignored){}
+                try{codec.release();}catch(RuntimeException ignored){}
             }
+            callbacks.quit();
+            if(callbacks.isAlive())callbacks.join(500);
+            events.clear();
+            android.util.Log.d("AcousticQA","decoder="+codecName+" windowMs="+(SystemClock.elapsedRealtime()-began)+" frames="+pcm.inputFrames);
         }
     }
     private static final class PcmWindow {

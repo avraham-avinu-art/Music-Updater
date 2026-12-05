@@ -72,9 +72,10 @@ public final class StorageUiInstrumentedTest {
     }
     private void describe(AccessibilityNodeInfo node, StringBuilder out, int depth) {
         if (node == null || depth > 18 || out.length() > 16000) return;
-        if (node.getText() != null || node.getContentDescription() != null)
-            out.append(node.getClassName()).append(" text=").append(node.getText())
-                    .append(" description=").append(node.getContentDescription()).append('\n');
+        out.append(node.getClassName()).append(" text=").append(node.getText())
+                .append(" description=").append(node.getContentDescription())
+                .append(" id=").append(node.getViewIdResourceName()).append(" checkable=").append(node.isCheckable())
+                .append(" checked=").append(node.isChecked()).append(" clickable=").append(node.isClickable()).append('\n');
         for (int i = 0; i < node.getChildCount(); i++) describe(node.getChild(i), out, depth + 1);
     }
     private AccessibilityNodeInfo find(AccessibilityNodeInfo root, Predicate<AccessibilityNodeInfo> condition) {
@@ -197,11 +198,39 @@ public final class StorageUiInstrumentedTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         onCurrentActivity("focused current MainActivity after launch", current -> { });
     }
+    private boolean settingsNode(AccessibilityNodeInfo node) {
+        return node.isEnabled()&&node.getPackageName()!=null&&"com.android.settings".contentEquals(node.getPackageName());
+    }
     private AccessibilityNodeInfo accessSwitch() throws Exception {
-        return awaitNode("Android all-files Settings switch", node -> node.isEnabled()
-                && node.getPackageName() != null && "com.android.settings".contentEquals(node.getPackageName())
-                && node.isCheckable() && ((node.getClassName() != null && "android.widget.Switch".contentEquals(node.getClassName()))
-                || "android:id/switch_widget".equals(node.getViewIdResourceName())));
+        // API35 exposes the permission preference as a labelled clickable
+        // row; it need not expose an android.widget.Switch accessibility node.
+        final AccessibilityNodeInfo[] control={null};
+        waitFor("Android all-files Settings control",()->{
+            AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+            AccessibilityNodeInfo label=find(root,n->settingsNode(n)&&text(n,"Allow access to manage all files"));
+            if(label==null)return false;
+            AccessibilityNodeInfo toggle=find(root,n->settingsNode(n)&&n.isCheckable()&&
+                (n.getClassName()!=null&&n.getClassName().toString().endsWith("Switch")
+                 ||n.getViewIdResourceName()!=null&&n.getViewIdResourceName().endsWith("/switch_widget")));
+            control[0]=toggle==null?label:toggle;
+            return true;
+        });
+        return control[0];
+    }
+    private void toggleAccess() throws Exception {
+        AccessibilityNodeInfo node=accessSwitch(),clickable=node;
+        while(clickable!=null&&!clickable.isClickable())clickable=clickable.getParent();
+        if(clickable!=null&&clickable.isEnabled()&&clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK))return;
+        // Some platform releases expose only the text node. Tap its actual
+        // screen bounds and verify the permission through the production API.
+        Rect bounds=new Rect();node.getBoundsInScreen(bounds);
+        assertFalse("Permission control has nonempty bounds",bounds.isEmpty());
+        long now=SystemClock.uptimeMillis();
+        MotionEvent down=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,bounds.centerX(),bounds.centerY(),0);
+        MotionEvent up=MotionEvent.obtain(now,now+50,MotionEvent.ACTION_UP,bounds.centerX(),bounds.centerY(),0);
+        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        try{assertTrue(ui.injectInputEvent(down,true));assertTrue(ui.injectInputEvent(up,true));}
+        finally{down.recycle();up.recycle();}
     }
     private void capture(String name) throws Exception {
         if (evidence == null) return;
@@ -230,7 +259,8 @@ public final class StorageUiInstrumentedTest {
             launch();
             assertFalse("Fresh CI app must begin without all-files access", SharedMusicDirectory.hasAccess(context));
             invoke("requestStorageAccess", int.class, 0);
-            assertFalse(accessSwitch().isChecked());
+            accessSwitch();
+            assertFalse(SharedMusicDirectory.hasAccess(context));
             capture("all-files-denied");
             back();
             assertFalse("Returning without approval must keep access denied", SharedMusicDirectory.hasAccess(context));
@@ -238,7 +268,7 @@ public final class StorageUiInstrumentedTest {
             // The app's own rationale button resumes its native browser after approval.
             invoke("browseFolders", boolean.class, false);
             clickText("פתיחת ההרשאה");
-            click(accessSwitch());
+            toggleAccess();
             waitFor("real user all-files approval", () -> SharedMusicDirectory.hasAccess(context));
             back();
             String rootPath = Environment.getExternalStorageDirectory().getAbsolutePath();
