@@ -103,7 +103,7 @@ public final class MainActivity extends Activity {
     private void applyNativeTheme(String theme) {
         boolean light = "light".equals(theme);
         setTheme(themeResource(theme));
-        int background = Color.parseColor(light ? "#F5F6FA" : "dim".equals(theme) ? "#242D3D" : "#0B1017");
+        int background = Color.parseColor(light ? "#F1F5F5" : "dim".equals(theme) ? "#25313A" : "#0D1319");
         getWindow().setStatusBarColor(background); getWindow().setNavigationBarColor(background);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));
         if (content != null) content.setBackgroundColor(background);
