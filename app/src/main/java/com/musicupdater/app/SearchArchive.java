@@ -98,13 +98,19 @@ final class SearchArchive extends SQLiteOpenHelper {
             return c.moveToFirst()&&c.getInt(0)==4;
         }
     }
+    private static long freeBytes(SQLiteDatabase db){
+        long pages=0,size=0;
+        try(Cursor c=db.rawQuery("PRAGMA freelist_count",null)){if(c.moveToFirst())pages=c.getLong(0);}
+        try(Cursor c=db.rawQuery("PRAGMA page_size",null)){if(c.moveToFirst())size=c.getLong(0);}
+        return pages*size;
+    }
     /** A new, compact seed is the base, not an ever-growing in-place merge.
      * Only one durable archive remains. Old live-only observations and metadata
      * are merged into a staged file before an atomic same-directory rename.
      * Called before the singleton is exposed to any readers. */
     private static void replaceOutdatedArchive(Context context,java.io.File target,String version) throws Exception {
         try(SQLiteDatabase old=SQLiteDatabase.openDatabase(target.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
-            if(current(old,version)){cleanupReplacementFiles(context,target);return;}
+            if(current(old,version)&&freeBytes(old)<8L*1024*1024){cleanupReplacementFiles(context,target);return;}
             // Resolve any old rollback/WAL journal before replacement.
             try(Cursor journal=old.rawQuery("PRAGMA journal_mode=DELETE",null)){
                 if(!journal.moveToFirst()||!"delete".equalsIgnoreCase(journal.getString(0)))

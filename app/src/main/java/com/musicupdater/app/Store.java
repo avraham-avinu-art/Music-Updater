@@ -1680,7 +1680,7 @@ public final class Store extends SQLiteOpenHelper {
         final int total=Math.max(0,rawTotal-nativeGroupingHiddenCount);
         JSONArray rows=new JSONArray();
         try(Cursor c=getReadableDatabase().rawQuery("SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures,"
-                +"(SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" a WHERE a.representative=r.id)"
+                +"(SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" a WHERE a.representative=r.id),r.handled_sequence"
                 +" FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id"
                 +" WHERE r.query=? AND g.id IS NULL ORDER BY "+order+",r.position,r.id LIMIT 40 OFFSET ?",
                 new String[]{query,Integer.toString(offset)})){
@@ -1699,7 +1699,7 @@ public final class Store extends SQLiteOpenHelper {
                     .put("technicalFailures",c.getInt(8)).put("autoBlocked",c.getInt(8)>=FailureLog.MAX_ATTEMPTS)
                     .put("updateBlockedByWord",TitleFilter.matchedWord(song.optString("title",""),settings.excludedTitleWords))
                     .put("selectionEligible",selectable).put("downloadAllowed",reason.isEmpty()).put("downloadBlockedReason",reason)
-                    .put("sourceLabel",sourceLabel(c.getString(2))).put("catalogAlternativeCount",c.getInt(9));
+                    .put("sourceLabel",sourceLabel(c.getString(2))).put("catalogAlternativeCount",c.getInt(9)).put("handledSequence",c.getLong(10));
                 rows.put(song);
             }catch(org.json.JSONException malformed){}
         }
@@ -1816,15 +1816,16 @@ public final class Store extends SQLiteOpenHelper {
 
     // Only selected IDs can affect the current native checkbox state. Do not
     // transfer the entire completion history to the UI after each state change.
-    synchronized Set<String> nativeHandledSelections(String query,List<String> ids){
+    synchronized Set<String> nativeHandledSelections(String query,Map<String,Long> baseline){
+        List<String> ids=new ArrayList<>(baseline.keySet());
         Set<String> result=new HashSet<>();
         if(!query.equals(searchQuery()))return result;
         for(int at=0;at<ids.size();at+=200){
             List<String> chunk=ids.subList(at,Math.min(at+200,ids.size()));
             List<String> args=new ArrayList<>();args.add(query);args.addAll(chunk);
             String slots=String.join(",",Collections.nCopies(chunk.size(),"?"));
-            try(Cursor c=getReadableDatabase().rawQuery("SELECT id FROM search_results WHERE query=? AND handled_sequence>0 AND id IN ("+slots+")",args.toArray(new String[0]))){
-                while(c.moveToNext())result.add(c.getString(0));
+            try(Cursor c=getReadableDatabase().rawQuery("SELECT id,handled_sequence FROM search_results WHERE query=? AND handled_sequence>0 AND id IN ("+slots+")",args.toArray(new String[0]))){
+                while(c.moveToNext())if(c.getLong(1)>baseline.getOrDefault(c.getString(0),0L))result.add(c.getString(0));
             }
         }
         return result;

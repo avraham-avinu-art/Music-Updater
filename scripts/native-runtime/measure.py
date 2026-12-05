@@ -42,12 +42,18 @@ def capture(label):
 def launch():
     result=shell("am","start","-W","-n",pkg+"/.MainActivity")
     assert "Error" not in result,result
-shell("svc","wifi","enable");shell("svc","data","enable");time.sleep(5)
+shell("cmd","connectivity","airplane-mode","disable");shell("svc","wifi","enable");shell("svc","data","enable");time.sleep(8)
 initial_sandboxes={l.strip() for l in shell("ps","-A","-o","PID,NAME").splitlines() if "sandboxed_process" in l}
 launch();time.sleep(35);capture("visible-idle")
-shell("svc","wifi","disable");shell("svc","data","disable");time.sleep(35);capture("offline-idle")
+shell("cmd","connectivity","airplane-mode","enable");shell("svc","wifi","disable");shell("svc","data","disable");time.sleep(35)
+assert any("אין חיבור לרשת" in n.get("text","") for n in dump().iter("node")), "Device still online in release offline phase"
+capture("offline-idle")
 click("חיפוש")
-click("שם או אמן")
+for n in dump().iter("node"):
+    if n.get("class")=="android.widget.EditText":
+        x,y,X,Y=map(int,re.findall(r"\d+",n.get("bounds")))
+        shell("input","tap",str((x+X)//2),str((y+Y)//2));break
+else:raise AssertionError("No native search input")
 query=pathlib.Path("deliver/query.txt").read_text().strip()
 shell("input","text",query);click("חפש")
 deadline=time.monotonic()+150

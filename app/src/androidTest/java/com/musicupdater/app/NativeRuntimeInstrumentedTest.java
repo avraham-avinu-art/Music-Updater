@@ -61,6 +61,34 @@ public final class NativeRuntimeInstrumentedTest {
         }
     }
 
+    @Test public void representativeIndexAndCompletionWatermarksPreserveAlternatives() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("native-group")){
+            Store store=fixture.open();AppSettings settings=new AppSettings();
+            String key="Native Group";
+            Song a=new Song();a.id="news:group-a";a.source="news";a.title="Native Group";a.artist="Fixture Artist";a.url="https://example.com/a.mp3";a.durationMs=120000;
+            Song b=Song.fromJson(a.toJson());b.id="shmil:group-b";b.source="shmil";b.url="https://example.com/b.mp3";
+            CatalogAnalysis.prepare(a);CatalogAnalysis.prepare(b);
+            store.beginSearch(key);
+            store.mergeSearchResults(key,Arrays.asList(a,b),new JSONArray().put(new JSONObject().put("id","news").put("status","ok")).put(new JSONObject().put("id","shmil").put("status","ok")));
+            Store.SongPage old=store.searchPage(settings,40,"relevance");
+            Store.SongPage page=store.nativeSearchPage(settings,0,"relevance");
+            assertEquals(old.info.getInt("total"),page.info.getInt("total"));
+            assertEquals(1,page.rows.length());JSONObject first=page.rows.getJSONObject(0);
+            String id=first.getString("id");assertEquals(old.rows.getJSONObject(0).getString("id"),id);
+            assertEquals(1,first.getInt("catalogAlternativeCount"));assertFalse(first.has("catalogAlternatives"));
+            Store.SongPage alternatives=store.nativeSearchAlternatives(settings,key,id,0);
+            assertEquals(1,alternatives.rows.length());
+            assertEquals(old.rows.getJSONObject(0).getJSONArray("catalogAlternatives").getJSONObject(0).getString("id"),alternatives.rows.getJSONObject(0).getString("id"));
+            Map<String,Long> selection=new HashMap<>();selection.put(id,0L);
+            long handled=store.markSearchHandled(id);
+            assertTrue(store.nativeHandledSelections(key,selection).contains(id));
+            selection.put(id,handled);
+            assertFalse(store.nativeHandledSelections(key,selection).contains(id));
+            store.clearSearch();
+            assertEquals(0,store.nativeSearchPage(settings,0,"relevance").rows.length());
+        }
+    }
+
     @Test public void largeHistoryPageDoesNotMaterializeEntireLibrary() throws Exception {
         try(StoreTestFixture fixture=new StoreTestFixture("native-history")) {
             Store store=fixture.open();AppSettings settings=new AppSettings();

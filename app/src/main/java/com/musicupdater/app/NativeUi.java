@@ -55,7 +55,8 @@ final class NativeUi {
     private int epoch, offset, total;
     private int background, surface, foreground, muted, accent, border;
     private JSONArray rows=new JSONArray();
-    private final LinkedHashSet<String> selected=new LinkedHashSet<>();
+    private final LinkedHashMap<String,Long> selected=new LinkedHashMap<>();
+    private JSONArray sourceDetails=new JSONArray();
     private ListView list;
     private RowAdapter adapter;
     private TextView summary, pageLabel, searchStatus, selectedLabel, folderLabel;
@@ -142,7 +143,7 @@ final class NativeUi {
         if("search".equals(screen)&&"screen".equals(settings.searchRetention)){
             host.nativeCommand("clearSearch",obj());selected.clear();requestKey="";
         }
-        screen=dest;offset=0;filter="";epoch++;rows=new JSONArray();total=0;renderedSettings="";settingsPage="";pageLoading=false;
+        screen=dest;offset=0;filter="";epoch++;rows=new JSONArray();sourceDetails=new JSONArray();total=0;renderedSettings="";settingsPage="";pageLoading=false;
         rebuildNav();buildScreen();refresh();
     }
     boolean back(){if("settings".equals(screen)&&!settingsPage.isEmpty()){openSettingsPage("");return true;}if(!"home".equals(screen)){navigate("home");return true;}return false;}
@@ -236,7 +237,8 @@ final class NativeUi {
             line(body,button(hebrew?"החלף לתאריך לועזי":"החלף לתאריך עברי",()->{hebrew=!hebrew;buildScreen();applyRows();}));
         }
         LinearLayout actions=row();searchStart=button("חפש",this::startSearch);searchStop=button("עצור חיפוש",()->{searchStop.setEnabled(false);searchStatus.setText("עוצר חיפוש…");command("stopSearch");});weighted(actions,searchStart);weighted(actions,searchStop);line(body,actions);
-        searchStatus=caption("חיפוש במאגר המקומי");line(body,searchStatus);
+        searchStatus=caption("חיפוש במאגר המקומי");searchStatus.setMaxLines(3);line(body,searchStatus);
+        line(body,button("פירוט מקורות החיפוש",this::showSourceDetails));
         LinearLayout ordering=row();TextView label=caption("מיון: ");ordering.addView(label);
         Spinner spinner=new Spinner(host);ArrayAdapter<String> choices=new ArrayAdapter<>(host,android.R.layout.simple_spinner_dropdown_item,SORT_LABELS);
         spinner.setAdapter(choices);spinner.setSelection(Math.max(0,Arrays.asList(SORTS).indexOf(sort)));
@@ -245,8 +247,18 @@ final class NativeUi {
             public void onItemSelected(AdapterView<?> p,View v,int index,long id){if(!SORTS[index].equals(sort)){sort=SORTS[index];offset=0;epoch++;refresh();}}
         });ordering.addView(spinner,new LinearLayout.LayoutParams(0,-2,1));line(body,ordering);
         selectedLabel=caption("");searchDownload=button("הורדת נבחרים",this::downloadSelected);
-        LinearLayout select=row();weighted(select,button("בחר עמוד",()->{for(int i=0;i<rows.length()&&selected.size()<DownloadSelection.MAX_IDS;i++){JSONObject item=rows.optJSONObject(i);if(item!=null&&item.optBoolean("selectionEligible"))selected.add(item.optString("id"));}applyRows();}));
+        LinearLayout select=row();weighted(select,button("בחר עמוד",()->{for(int i=0;i<rows.length()&&selected.size()<DownloadSelection.MAX_IDS;i++){JSONObject item=rows.optJSONObject(i);if(item!=null&&item.optBoolean("selectionEligible"))selected.put(item.optString("id"),item.optLong("handledSequence"));}applyRows();}));
         weighted(select,button("בטל בחירה",()->{selected.clear();applyRows();}));weighted(select,searchDownload);line(body,select);line(body,selectedLabel);buildList();
+    }
+    private void showSourceDetails(){
+        StringBuilder text=new StringBuilder();
+        for(int i=0;i<sourceDetails.length();i++){
+            JSONObject source=sourceDetails.optJSONObject(i);
+            if(source==null||"disabled".equals(source.optString("status")))continue;
+            if(text.length()>0)text.append('\n');
+            text.append(source.optString("label",sourceLabel(source.optString("id")))).append(": ").append(source.optString("message")).append(" (").append(source.optInt("count")).append(")");
+        }
+        new AlertDialog.Builder(host).setTitle("מקורות החיפוש").setMessage(text.length()==0?"אין עדיין נתוני חיפוש":text.toString()).setPositiveButton("סגור",null).show();
     }
     private void startSearch(){
         try{
@@ -259,7 +271,7 @@ final class NativeUi {
     }
     private void downloadSelected(){
         if(selected.isEmpty()||requestKey.isEmpty()||!connected||busy)return;
-        final JSONObject payload=obj("ids",new JSONArray(selected),"requestKey",requestKey);
+        final JSONObject payload=obj("ids",new JSONArray(selected.keySet()),"requestKey",requestKey);
         confirm("להוריד את "+selected.size()+" הפריטים שנבחרו?",()->host.nativeCommand("downloadSearchSelected",payload));
     }
     private void buildLibrary(){
@@ -312,8 +324,8 @@ final class NativeUi {
             String id=item.optString("id");r.name.setText(item.optString("title",item.optString("fileName","")));
             r.meta.setText(rowText(item));r.check.setOnCheckedChangeListener(null);
             boolean selectable="search".equals(screen)&&item.optBoolean("selectionEligible");
-            r.check.setVisibility(selectable?View.VISIBLE:View.GONE);r.check.setChecked(selected.contains(id));
-            r.check.setOnCheckedChangeListener((b,checked)->{if(checked){if(selected.size()>=DownloadSelection.MAX_IDS){b.setChecked(false);return;}selected.add(id);}else selected.remove(id);if(selectedLabel!=null)selectedLabel.setText("נבחרו "+selected.size()+" פריטים");if(searchDownload!=null)searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);});
+            r.check.setVisibility(selectable?View.VISIBLE:View.GONE);r.check.setChecked(selected.containsKey(id));
+            r.check.setOnCheckedChangeListener((b,checked)->{if(checked){if(selected.size()>=DownloadSelection.MAX_IDS){b.setChecked(false);return;}selected.put(id,item.optLong("handledSequence"));}else selected.remove(id);if(selectedLabel!=null)selectedLabel.setText("נבחרו "+selected.size()+" פריטים");if(searchDownload!=null)searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);});
             r.setOnClickListener(v->showItem(item));return r;
         }
     }
@@ -564,14 +576,14 @@ final class NativeUi {
     }
     private static final class Data{
         AppSettings settings;JSONArray rows=new JSONArray(),sources=new JSONArray();JSONObject info=new JSONObject(),sync=new JSONObject(),review=new JSONObject(),sizes=new JSONObject(),traffic=new JSONObject(),reference=new JSONObject();
-        Set<String> handled=new HashSet<>();
+        Set<String> handled=new HashSet<>();Map<String,Long> selectionBaseline=Collections.emptyMap();
         long today,month,library,monthCount;boolean busy,searching;String schedulerError="";
     }
     void refresh(){
         if(!active||destroyed)return;
         if(reading){pending=true;return;}reading=true;pending=false;
         final int generation=epoch,at=offset;final String tab=screen,kind=journal,order=sort,q=filter,subpage=settingsPage;
-        final ArrayList<String> selection=new ArrayList<>(selected);
+        final Map<String,Long> selection=new LinkedHashMap<>(selected);
         reader.execute(()->{
             Data data=null;Exception failure=null;
             try{
@@ -592,7 +604,7 @@ final class NativeUi {
                     if(!out.searching&&!"running".equals(state.optString("status"))){
                         Store.SongPage p=store.nativeSearchPage(out.settings,at,order);out.rows=p.rows;out.info=p.info;
                     }else{out.info.put("requestKey",key).put("total",store.searchResultCount());}
-                    if(!selection.isEmpty())out.handled=store.nativeHandledSelections(key,selection);
+                    if(!selection.isEmpty()){out.selectionBaseline=selection;out.handled=store.nativeHandledSelections(key,selection); }
                 }else if("library".equals(tab)){
                     out.library=store.visibleLibrarySavedCount();out.monthCount=store.downloadedThisMonth(System.currentTimeMillis(),ZoneId.systemDefault());
                     Store.SongPage p=store.nativeSongPage(true,out.settings,q,at);out.rows=p.rows;out.info=p.info;
@@ -638,10 +650,10 @@ final class NativeUi {
                 if(SongSearch.isDateRequest(requestKey)){dateMode=true;dateFrom=SongSearch.dateFrom(requestKey);dateTo=SongSearch.dateTo(requestKey);buildScreen();}
                 else if(searchText.isEmpty()){searchText=requestKey;if(queryField!=null)queryField.setText(searchText);}
             }
-            selected.removeAll(d.handled);
+            for(String id:d.handled)if(Objects.equals(selected.get(id),d.selectionBaseline.get(id)))selected.remove(id);
             String status=d.info.optString("message","");if(status.isEmpty())status="חיפוש במאגר המקומי";
             if(d.sizes.optBoolean("active"))status+="\nבדיקת נפח: "+d.sizes.optInt("checked")+" / "+d.sizes.optInt("total");
-            for(int i=0;i<d.sources.length();i++){JSONObject source=d.sources.optJSONObject(i);if(source!=null&&!"disabled".equals(source.optString("status")))status+="\n"+source.optString("label",sourceLabel(source.optString("id")))+": "+source.optString("message")+" ("+source.optInt("count")+")";}
+            sourceDetails=d.sources;
             searchStatus.setText(status);searchStart.setEnabled(!d.busy);searchStop.setEnabled(d.searching||d.sizes.optBoolean("active"));
         }else if("library".equals(screen))summary.setText("בספרייה: "+d.library+"  •  החודש: "+d.monthCount);
         else if(detailsPanel!=null){
