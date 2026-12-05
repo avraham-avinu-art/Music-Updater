@@ -755,7 +755,10 @@ final class NativeUi {
         });
     }
     private void openSettingsPage(String page){
-        settingsPage=page;renderedSettings="";epoch++;renderSettings();refresh();
+        settingsPage=page;renderedSettings="";epoch++;
+        renderSettings();
+        ((ScrollView)detailsPanel.getParent()).scrollTo(0,0);
+        refresh();
     }
     private void buildSettingsShell(){
         ScrollView scroll=new ScrollView(host);scroll.setFillViewport(true);detailsPanel=column();scroll.addView(detailsPanel);

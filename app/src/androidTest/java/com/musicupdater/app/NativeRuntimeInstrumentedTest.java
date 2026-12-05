@@ -11,6 +11,8 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ListView;
+import android.widget.ListAdapter;
+import android.widget.HeaderViewListAdapter;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -135,7 +137,14 @@ public final class NativeRuntimeInstrumentedTest {
     }
     private int listCount(MainActivity a){
         AtomicReference<Integer> count=new AtomicReference<>(0);
-        ins.runOnMainSync(()->{View v=find(a.getWindow().getDecorView(),x->x instanceof ListView);if(v!=null)count.set(((ListView)v).getCount());});
+        ins.runOnMainSync(()->{
+            View v=find(a.getWindow().getDecorView(),x->x instanceof ListView);
+            if(v==null)return;
+            ListAdapter adapter=((ListView)v).getAdapter();
+            if(adapter instanceof HeaderViewListAdapter)
+                adapter=((HeaderViewListAdapter)adapter).getWrappedAdapter();
+            count.set(adapter.getCount());
+        });
         return count.get();
     }
     private void waitRows(MainActivity a,int count) {
