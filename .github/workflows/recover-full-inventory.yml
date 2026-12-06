@@ -1,0 +1,46 @@
+name: Recover retained public file measurements
+on:
+  push:
+    branches: [fix/native-parity-inventory-1.0.51]
+    paths: ['.github/workflows/recover-full-inventory.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: inventory-recovery-1-0-51
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/native-parity-inventory-1.0.51
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47543556519
+          pattern: measured-*
+          merge-multiple: true
+          path: parts
+      - name: Verify merge rules and recover compatible evidence
+        run: |
+          python3 scripts/recover-file-inventory.py --self-test
+          python3 scripts/recover-full-inventory.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovered-file-inventory
+          path: |
+            catalog-seed/file-details-20261203.json.gz
+            inventory-recovery-report.json
+          if-no-files-found: error
+      - name: Retain measurements in source control
+        run: |
+          git add catalog-seed/file-details-20261203.json.gz
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Recover retained metadata from full public inventory run 47543556519"
+            git push origin HEAD:fix/native-parity-inventory-1.0.51
+          fi
+          git rev-parse HEAD
