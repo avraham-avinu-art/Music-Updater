@@ -4,18 +4,12 @@
       "after_both": 4074,
       "after_durationMs": 4074,
       "after_size": 10213,
-      "attempted": 1348,
-      "before_durationMs": 2906,
+      "before_durationMs": 4074,
       "before_size": 10213,
-      "eligible": 7331,
-      "missing_at_start": 7331,
-      "rows": 10237,
-      "status_CalledProcessError": 27,
-      "status_drive-download-quota": 78,
-      "status_http-404": 7,
-      "status_size-only": 66,
-      "status_verified": 1168,
-      "status_video-file": 2
+      "cooldown": 154,
+      "missing_at_start": 6163,
+      "provider_cooldown": 6009,
+      "rows": 10237
     },
     "news": {
       "after_both": 5123,
@@ -23,21 +17,22 @@
       "after_size": 5127,
       "before_durationMs": 5123,
       "before_size": 5127,
-      "eligible": 8,
+      "cooldown": 4,
       "missing_at_start": 8,
+      "provider_cooldown": 4,
       "rows": 5131
     },
     "nigun": {
       "after_both": 9496,
       "after_durationMs": 9496,
       "after_size": 9505,
-      "attempted": 56,
+      "attempted": 55,
       "before_durationMs": 9496,
       "before_size": 9505,
-      "eligible": 56,
+      "cooldown": 1,
+      "eligible": 55,
       "missing_at_start": 56,
       "rows": 9552,
-      "status_http-404": 1,
       "status_http-502": 46,
       "status_size-only": 9
     },
@@ -47,23 +42,25 @@
       "after_size": 705,
       "before_durationMs": 705,
       "before_size": 705,
-      "eligible": 210,
+      "cooldown": 210,
       "missing_at_start": 210,
       "rows": 915
     }
   },
-  "fresh_pass": true,
+  "fresh_pass": false,
   "paused_families": {
     "drive": "consecutive-file-quota"
   },
   "requests": {
-    "drive": 1348,
-    "nigun": 56
+    "nigun": 55
   },
-  "started_at_ms": 1796543666248,
+  "retry_at_ms": {
+    "drive": 1796568064302
+  },
+  "started_at_ms": 1796547961064,
   "unattempted": {
     "archive": 0,
-    "drive": 6201,
+    "drive": 0,
     "nigun": 0,
     "shmil": 0
   }
