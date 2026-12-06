@@ -18,6 +18,19 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Import verified metadata from the approved daily scan branch
+        run: |
+          set -euo pipefail
+          python3 scripts/recover-file-inventory.py --self-test
+          python3 scripts/import-scan-inventory.py --self-test
+          mkdir -p deliver/catalog-inputs
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git rev-parse FETCH_HEAD > deliver/catalog-inputs/scan-commit.txt
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/daily-file-details.json.gz"
+          git show FETCH_HEAD:fresh-scan-report.json > deliver/catalog-inputs/scan-report.json
+          python3 scripts/import-scan-inventory.py --snapshot catalog-seed/verified-live.json.gz --inventory catalog-seed/file-details-20261203.json.gz --scan "$RUNNER_TEMP/daily-file-details.json.gz" --report deliver/catalog-inputs/merge-report.json
+          cp catalog-seed/file-details-20261203.json.gz deliver/catalog-inputs/
+          (cd deliver/catalog-inputs && sha256sum file-details-20261203.json.gz scan-commit.txt scan-report.json merge-report.json > SHA256SUMS)
       - name: Build signed native preview and tests
         run: |
           set -euo pipefail
@@ -26,7 +39,7 @@ jobs:
           export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
           export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
           keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias native -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Native Preview'
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease
           cp app/build/outputs/apk/release/app-release.apk deliver/Music-Updater-native-preview.apk
           cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
