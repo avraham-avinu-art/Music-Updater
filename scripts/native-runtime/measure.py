@@ -81,6 +81,31 @@ def click(text,timeout=30):
         time.sleep(1)
     diagnostic("missing-control")
     raise AssertionError("Missing enabled UI control: "+text)
+def submit_query(query):
+    def field():
+        return next((n for n in dump().iter("node")
+                     if n.get("package")==pkg and n.get("class")=="android.widget.EditText"),None)
+    for _ in range(3):
+        node=field()
+        if node is None:
+            time.sleep(1)
+            continue
+        x,y,X,Y=map(int,re.findall(r"\d+",node.get("bounds")))
+        shell("input","tap",str((x+X)//2),str((y+Y)//2))
+        node=field()
+        if node is None or node.get("focused")!="true":
+            continue
+        if node.get("text")!=query:
+            if node.get("text") and node.get("text")!="שם שיר או אמן":
+                shell("input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*len(node.get("text"))))
+            shell("input","text",query)
+        node=field()
+        if node is not None and node.get("focused")=="true" and node.get("text")==query:
+            shell("input","keyevent","KEYCODE_ENTER")
+            return
+    diagnostic("search-input")
+    raise AssertionError("Could not enter the query in the focused native search field")
+
 def capture(label):
     if label.startswith("offline"):assert not active_route(),"Unexpected network route in "+label
     pids=shell("pidof",pkg).split()
@@ -129,14 +154,8 @@ try:
     wait_network(False)
     time.sleep(35);capture("offline-idle")
     click("חיפוש")
-    for n in dump().iter("node"):
-        if n.get("package")==pkg and n.get("class")=="android.widget.EditText":
-            x,y,X,Y=map(int,re.findall(r"\d+",n.get("bounds")))
-            shell("input","tap",str((x+X)//2),str((y+Y)//2));break
-    else:raise AssertionError("No native search input")
     query=pathlib.Path("deliver/query.txt").read_text().strip()
-    shell("input","text",query)
-    shell("input","keyevent","KEYCODE_ENTER")
+    submit_query(query)
     deadline=time.monotonic()+150
     while time.monotonic()<deadline:
         tree=dump()

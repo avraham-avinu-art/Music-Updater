@@ -50,8 +50,10 @@ final class NativeUi {
     private final ImageView screenIcon;
     private final Button settingsBack;
     private int accentSoft, primaryInk, control, raised, navy, controlLine, mint, mintSoft;
-    private LinearLayout searchSelection, searchResults, pagination;
-    private boolean keyboardVisible, revealSearchResults;
+    private LinearLayout searchSelection;
+    private ScrollView searchForm;
+    private Button openSearchForm;
+    private boolean revealSearchResults;
     private static final int[] NAV_ICONS = {R.drawable.nav_home, R.drawable.nav_search,
             R.drawable.nav_library, R.drawable.nav_journal, R.drawable.nav_sources, R.drawable.nav_settings};
     private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -127,9 +129,6 @@ final class NativeUi {
         body=column();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         nav=new LinearLayout(host);nav.setOrientation(LinearLayout.HORIZONTAL);nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
-        root.addOnLayoutChangeListener((view,l,t,r,b,oldL,oldT,oldR,oldB)->{
-            if(b-t!=oldB-oldT)root.post(this::updateKeyboardLayout);
-        });
         rebuildNav();buildScreen();
     }
     View root(){return root;}
@@ -379,26 +378,11 @@ final class NativeUi {
         if(changed&&adapter!=null&&"search".equals(screen))adapter.notifyDataSetChanged();
     }
     void message(String message,boolean error){if(active)Toast.makeText(host,message, error?Toast.LENGTH_LONG:Toast.LENGTH_SHORT).show();}
-    private void updateKeyboardLayout(){
-        if(destroyed)return;
-        boolean shown=false;
-        if(Build.VERSION.SDK_INT>=30&&"search".equals(screen)&&queryField!=null&&queryField.hasFocus()){
-            android.view.WindowInsets insets=root.getRootWindowInsets();
-            shown=insets!=null&&insets.isVisible(android.view.WindowInsets.Type.ime());
-        }
-        if(keyboardVisible==shown)return;
-        keyboardVisible=shown;
-        nav.setVisibility(shown?View.GONE:View.VISIBLE);
-        if(searchResults!=null)searchResults.setVisibility(shown?View.GONE:View.VISIBLE);
-        if(pagination!=null)pagination.setVisibility(shown?View.GONE:View.VISIBLE);
-        updateSelection();
-    }
     private void buildScreen(){
         usageComparison=null;libraryComparison=null;monthUsageBar=null;allSongsBar=null;
         updateProgress=null;screenCount=null;libraryCount=null;libraryMonth=null;
         homeEmpty=null;homeUsage=null;homeLibrary=null;usageDetail=null;libraryDetail=null;
-        searchSelection=null;searchResults=null;pagination=null;
-        keyboardVisible=false;nav.setVisibility(View.VISIBLE);
+        searchSelection=null;searchForm=null;openSearchForm=null;
         int available=host.getResources().getDisplayMetrics().widthPixels;
         int gutter=Math.max(dp(16),(available-dp(760))/2);
         body.removeAllViews();body.setPadding(gutter,dp(4),gutter,dp(4));
@@ -770,24 +754,42 @@ final class NativeUi {
             controls.addView(control,layout);
         }
         boolean wideSearch=resultPanel!=null&&host.getResources().getConfiguration().screenWidthDp>=720;
-        searchResults=resultPanel;
         list=new ListView(host);
         list.setDivider(new android.graphics.drawable.ColorDrawable(background));
         list.setDividerHeight(dp(6));
         list.setCacheColorHint(Color.TRANSPARENT);
         list.setItemsCanFocus(true);
-        if(wideSearch){
-            ScrollView form=new ScrollView(host);
+        if(resultPanel!=null){
+            ScrollView form=new ScrollView(host){
+                @Override protected void onMeasure(int width,int height){
+                    int available=MeasureSpec.getSize(height);
+                    int cap=wideSearch?available:available-Math.min(dp(195),available/3);
+                    super.onMeasure(width,MeasureSpec.makeMeasureSpec(cap,MeasureSpec.AT_MOST));
+                }
+            };
             form.setFocusableInTouchMode(true);
             form.setVerticalScrollBarEnabled(false);
             form.addView(controls);
-            LinearLayout columns=row();
-            columns.setGravity(Gravity.TOP);
-            LinearLayout.LayoutParams formLayout=new LinearLayout.LayoutParams(0,-1,1);
-            formLayout.setMarginEnd(dp(12));
-            columns.addView(form,formLayout);
-            columns.addView(resultPanel,new LinearLayout.LayoutParams(0,-1,1));
-            body.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
+            if(wideSearch){
+                LinearLayout columns=row();
+                columns.setGravity(Gravity.TOP);
+                LinearLayout.LayoutParams formLayout=new LinearLayout.LayoutParams(0,-1,1);
+                formLayout.setMarginEnd(dp(12));
+                columns.addView(form,formLayout);
+                columns.addView(resultPanel,new LinearLayout.LayoutParams(0,-1,1));
+                body.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
+            }else{
+                searchForm=form;
+                body.addView(form,new LinearLayout.LayoutParams(-1,-2));
+                openSearchForm=button(AppText.search_form_title,()->{
+                    searchForm.setVisibility(View.VISIBLE);
+                    openSearchForm.setVisibility(View.GONE);
+                    searchForm.scrollTo(0,0);
+                });
+                openSearchForm.setVisibility(View.GONE);
+                line(body,openSearchForm);
+                body.addView(resultPanel,new LinearLayout.LayoutParams(-1,0,1));
+            }
             FrameLayout results=new FrameLayout(host);
             results.addView(list,new FrameLayout.LayoutParams(-1,-1));
             TextView empty=emptyResults(emptyLabel());
@@ -795,9 +797,7 @@ final class NativeUi {
             list.setEmptyView(empty);
             resultPanel.addView(results,new LinearLayout.LayoutParams(-1,0,1));
         }else{
-            // On phones the form and results share one scroll, while only the active page is bound.
             list.addHeaderView(controls,null,false);
-            if(resultPanel!=null)list.addHeaderView(resultPanel,null,false);
             TextView empty=emptyResults(emptyLabel());
             LinearLayout footer=column();
             footer.addView(empty);
@@ -807,7 +807,7 @@ final class NativeUi {
         }
         adapter=new RowAdapter();
         list.setAdapter(adapter);
-        pagination=row();
+        LinearLayout pagination=row();
         previous=button("הקודם",()->page(-PAGE));
         next=button("הבא",()->page(PAGE));
         pageLabel=caption("");
@@ -838,7 +838,7 @@ final class NativeUi {
     }
     private void updateSelection(){
         if(searchSelection==null)return;
-        searchSelection.setVisibility(selected.isEmpty()||keyboardVisible?View.GONE:View.VISIBLE);
+        searchSelection.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);
         selectedLabel.setText("נבחרו "+selected.size()+" פריטים");
         searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
     }
@@ -1544,9 +1544,9 @@ final class NativeUi {
             searchStop.setVisibility(searchStop.isEnabled()?View.VISIBLE:View.GONE);
             if(revealSearchResults&&!d.searching&&!d.busy){
                 revealSearchResults=false;
-                if(list.getHeaderViewsCount()>1&&d.rows.length()>0){
-                    ListView current=list;
-                    current.post(()->{if(current==list)current.setSelection(1);});
+                if(searchForm!=null&&d.rows.length()>0){
+                    searchForm.setVisibility(View.GONE);
+                    openSearchForm.setVisibility(View.VISIBLE);
                 }
             }
         }else if("library".equals(screen)){
