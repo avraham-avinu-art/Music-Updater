@@ -205,7 +205,7 @@ jobs:
           profile: pixel_4
           disable-animations: true
           emulator-boot-timeout: 600
-          script: bash scripts/native-runtime/responsive.sh
+          script: bash scripts/qa/run-responsive.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -221,7 +221,7 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - {api: 26, image: 'google_apis', case: small-low-density, pixels: '320x640', density: '160', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 26, image: 'default', case: small-low-density, pixels: '320x640', density: '160', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
           - {api: 27, image: 'default', case: compact-portrait, pixels: '720x1440', density: '320', width: '360', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
           - {api: 28, image: 'google_apis', case: narrow-high-density, pixels: '720x1440', density: '360', width: '320', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
           - {api: 31, image: 'google_apis', case: standard-landscape, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'light', font: '1.0', text: '100', scale: '100'}
@@ -251,7 +251,7 @@ jobs:
           profile: pixel_4
           disable-animations: true
           emulator-boot-timeout: 600
-          script: bash scripts/native-runtime/responsive.sh
+          script: bash scripts/qa/run-responsive.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

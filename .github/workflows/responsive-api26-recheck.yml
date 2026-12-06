@@ -1,0 +1,51 @@
+name: Recheck Android 8.0 on the exact native candidate
+on:
+  push:
+    branches: [fix/native-parity-inventory-1.0.51]
+    paths: ['.github/workflows/responsive-api26-recheck.yml', 'scripts/qa/run-responsive.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  api26:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          github-token: ${{ github.token }}
+          run-id: 47637305963
+          path: deliver
+      - name: Verify the previously built 1.0.59 candidate
+        run: |
+          test "$(cat deliver/commit.txt)" = "17a7712df11b72c915babce1a64befbdee2e1586"
+          sha256sum -c deliver/sha256.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging deliver/native-debug.apk | grep -F "versionName='1.0.59-native-preview'"
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PIXELS: '320x640'
+          DENSITY: '160'
+          WIDTH_DP: '320'
+          LANDSCAPE: 'false'
+          THEME: dark
+          SYSTEM_FONT: '1.0'
+          TEXT_SCALE: '100'
+          DISPLAY_SCALE: '100'
+        with:
+          api-level: 26
+          target: default
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/qa/run-responsive.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-api26-recheck-1.0.59
+          path: responsive/
+          if-no-files-found: warn
