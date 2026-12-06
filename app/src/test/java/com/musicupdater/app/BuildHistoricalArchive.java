@@ -110,14 +110,14 @@ public final class BuildHistoricalArchive {
     private void schema() throws Exception {
         try(Statement s=db.createStatement()) {
             s.execute("PRAGMA journal_mode=DELETE");
-            s.execute("PRAGMA user_version=5");
+            s.execute("PRAGMA user_version=6");
             s.execute(CatalogAnalysis.CREATE);
             s.execute(CatalogAnalysis.INDEX);
             s.execute(CatalogAnalysis.FILES);
             s.execute(CatalogAnalysis.CHECKSUM_INDEX);
             s.execute(PreparedDuplicates.CREATE);
             s.execute(PreparedDuplicates.SMART_INDEX);s.execute(PreparedDuplicates.EXACT_INDEX);
-            s.execute(PreparedDuplicates.KEYS);s.execute(PreparedDuplicates.KEY_NUMBER);
+            s.execute(PreparedDuplicates.KEYS);s.execute(PreparedDuplicates.CREATE_COUNTER);
             s.execute("CREATE TABLE items(source TEXT NOT NULL,id TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,item TEXT NOT NULL,words TEXT NOT NULL,PRIMARY KEY(source,id))");
             s.execute("CREATE INDEX item_dates ON items(source,start,end)");
             s.execute("CREATE TABLE coverage(source TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,checked_at INTEGER NOT NULL,PRIMARY KEY(source,start,end))");

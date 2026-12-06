@@ -272,7 +272,8 @@ public final class HistoricalSearchInstrumentedTest {
     }
     private static void removePreparedFixture(android.database.sqlite.SQLiteDatabase db,Song song){
         String[] identity={song.source,song.id};
-        db.execSQL("DELETE FROM catalog_duplicate_keys WHERE number IN (SELECT number FROM catalog_duplicate_index WHERE source=? AND id=?)",identity);
+        // The monotonic posting number is never reused. Test cleanup removes
+        // the authoritative membership; any old posting cannot resolve.
         for(String table:new String[]{"catalog_duplicate_index","catalog_analysis","catalog_file_info","items"})db.delete(table,"source=? AND id=?",identity);
     }
     @Test public void nativeGroupingFindsAliasesBeforePaginationAndSorting() throws Exception {

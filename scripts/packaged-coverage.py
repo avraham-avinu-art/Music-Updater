@@ -77,8 +77,26 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
         raise ValueError(f"Duplicate index incomplete: {total}/{expected_total}")
     if db.execute("SELECT count(*) FROM items i LEFT JOIN catalog_duplicate_index d USING(source,id) WHERE d.id IS NULL").fetchone()[0]:
         raise ValueError("Unclassified catalog identity")
-    if db.execute("SELECT count(*) FROM catalog_duplicate_keys k LEFT JOIN catalog_duplicate_index d USING(number) WHERE d.number IS NULL").fetchone()[0]:
-        raise ValueError("Orphan duplicate candidate key")
+    members = {row[0] for row in db.execute("SELECT number FROM catalog_duplicate_index")}
+    associations = 0
+    for (packed,) in db.execute("SELECT numbers FROM catalog_duplicate_postings"):
+        previous = value = shift = 0
+        if not packed:
+            raise ValueError("Empty duplicate candidate bucket")
+        for byte in packed:
+            value |= (byte & 127) << shift
+            if byte & 128:
+                shift += 7
+                if shift >= 35:
+                    raise ValueError("Invalid posting varint")
+                continue
+            previous += value
+            if value <= 0 or previous not in members:
+                raise ValueError("Invalid or orphan duplicate posting")
+            associations += 1
+            value = shift = 0
+        if shift:
+            raise ValueError("Truncated duplicate posting")
     for source, identity, stamp, smart, exact in db.execute(
             "SELECT source,id,stamp,smart_group,exact_group FROM catalog_duplicate_index"):
         if smart <= 0 or exact <= 0 or not stamp.startswith(f"pd:{generation}:{smart}:{exact}:"):
@@ -86,7 +104,8 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
     duplicate_audit = {"classified_rows": total, "smart_groups": groups,
                        "smart_alternatives": total - groups, "exact_groups": exact_groups,
                        "exact_alternatives": total - exact_groups,
-                       "candidate_keys": db.execute("SELECT count(*) FROM catalog_duplicate_keys").fetchone()[0],
+                       "candidate_keys": associations,
+                       "candidate_buckets": db.execute("SELECT count(*) FROM catalog_duplicate_postings").fetchone()[0],
                        "archive_bytes": path.stat().st_size,
                        "archive_compressed_bytes": apk.getinfo("assets/catalog-ready-20261203.db").compress_size}
     db.close()

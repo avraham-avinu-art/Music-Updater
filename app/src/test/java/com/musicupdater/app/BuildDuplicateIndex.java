@@ -79,8 +79,13 @@ final class BuildDuplicateIndex {
     }
     static void write(Connection db,List<Song> songs,String generation) throws Exception {
         List<Membership> entries=compile(songs);
+        try(Statement schema=db.createStatement()){
+            // Temporary relational staging is convenient for the host.
+            // It is deliberately not retained in the packaged database.
+            schema.execute("CREATE TEMP TABLE build_duplicate_keys(key_hash INTEGER NOT NULL,number INTEGER NOT NULL,PRIMARY KEY(key_hash,number)) WITHOUT ROWID");
+        }
         try(PreparedStatement insert=db.prepareStatement("INSERT INTO "+PreparedDuplicates.TABLE+"(source,id,stamp,smart_group,exact_group,number) VALUES(?,?,?,?,?,?)");
-            PreparedStatement key=db.prepareStatement("INSERT OR IGNORE INTO "+PreparedDuplicates.KEY_TABLE+"(key_hash,number) VALUES(?,?)")){
+            PreparedStatement key=db.prepareStatement("INSERT OR IGNORE INTO build_duplicate_keys(key_hash,number) VALUES(?,?)")){
             int n=0;
             for(Membership member:entries){
                 insert.setString(1,member.song.source);insert.setString(2,member.song.id);
@@ -93,6 +98,27 @@ final class BuildDuplicateIndex {
             }
             insert.executeBatch();key.executeBatch();
         }
+        long associations=0,buckets=0;
+        try(Statement query=db.createStatement();ResultSet rows=query.executeQuery("SELECT key_hash,number FROM build_duplicate_keys ORDER BY key_hash,number");
+            PreparedStatement put=db.prepareStatement("INSERT INTO "+PreparedDuplicates.KEY_TABLE+"(key_hash,numbers) VALUES(?,?)")){
+            java.io.ByteArrayOutputStream packed=new java.io.ByteArrayOutputStream();
+            long previousKey=0;int previousNumber=0;boolean started=false;
+            while(rows.next()){
+                long key=rows.getLong(1);int number=rows.getInt(2);
+                if(!started||key!=previousKey){
+                    if(started){put.setLong(1,previousKey);put.setBytes(2,packed.toByteArray());put.addBatch();if(++buckets%1024==0)put.executeBatch();}
+                    packed.reset();previousNumber=0;previousKey=key;started=true;
+                }
+                CatalogPostings.writeDelta(packed,number-previousNumber);previousNumber=number;associations++;
+            }
+            if(started){put.setLong(1,previousKey);put.setBytes(2,packed.toByteArray());put.addBatch();buckets++;}
+            put.executeBatch();
+        }
+        try(Statement schema=db.createStatement()){
+            schema.execute("DROP TABLE build_duplicate_keys");
+            schema.execute("INSERT INTO "+PreparedDuplicates.COUNTER+" VALUES(1,"+(entries.size()+1)+")");
+        }
+        System.out.println("CATALOG_POSTINGS buckets="+buckets+" associations="+associations);
         try(Statement query=db.createStatement();ResultSet rows=query.executeQuery("SELECT COUNT(*),COUNT(DISTINCT smart_group),COUNT(DISTINCT exact_group) FROM "+PreparedDuplicates.TABLE)){
             if(!rows.next()||rows.getLong(1)!=songs.size())throw new IllegalStateException("Incomplete duplicate index");
             System.out.println("CATALOG_DUPLICATES rows="+rows.getLong(1)+" smartGroups="+rows.getLong(2)

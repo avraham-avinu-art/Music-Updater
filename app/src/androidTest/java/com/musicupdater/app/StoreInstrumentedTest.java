@@ -587,6 +587,7 @@ public final class StoreInstrumentedTest {
         AppSettings settings = new AppSettings();
         settings.sourceNigun = source.equals("nigun"); settings.sourceNews = source.equals("news");
         settings.sourceBot = source.equals("bot"); settings.driveEnabled = source.equals("drive");
+        if(settings.driveEnabled)settings.driveSources=Collections.singletonList(new DriveSource("https://drive.google.com/drive/folders/qa-fixture-folder-123","Fixture",true));
         settings.sourceShmil = source.equals("shmil");
         // These source/catalog fixtures intentionally include old and undated songs.
         // Keep the production new-only default intact; date-policy tests override this mode.

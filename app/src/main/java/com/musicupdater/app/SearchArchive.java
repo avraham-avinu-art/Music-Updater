@@ -68,7 +68,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     private SearchArchive(Context context) {
-        super(context, "search-archive.db", null, 5);
+        super(context, "search-archive.db", null, 6);
         this.context = context;
         this.packagedVersion=packagedVersion(context);
         // ATTACH is used only for an upgrade from an earlier snapshot.
@@ -253,7 +253,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         db.execSQL(CatalogAnalysis.CHECKSUM_INDEX);
         db.execSQL(PreparedDuplicates.CREATE);
         db.execSQL(PreparedDuplicates.SMART_INDEX);db.execSQL(PreparedDuplicates.EXACT_INDEX);
-        db.execSQL(PreparedDuplicates.KEYS);db.execSQL(PreparedDuplicates.KEY_NUMBER);
+        db.execSQL(PreparedDuplicates.KEYS);db.execSQL(PreparedDuplicates.CREATE_COUNTER);
         db.execSQL("CREATE TABLE IF NOT EXISTS seed_imports(source TEXT PRIMARY KEY,version TEXT NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS full_catalog(source TEXT PRIMARY KEY,checked_at INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS query_coverage(source TEXT,query TEXT,checked_at INTEGER NOT NULL,PRIMARY KEY(source,query))");
@@ -262,6 +262,10 @@ final class SearchArchive extends SQLiteOpenHelper {
     @Override public void onUpgrade(SQLiteDatabase db,int before,int after) {
         // Normal upgrades replace the seed atomically. If replacement fails,
         // a legacy archive remains readable and falls back for unscreened rows.
+        if(after==6){
+            if(before==5){createMeta(db);return;}
+            onUpgrade(db,before,5);createMeta(db);return;
+        }
         if(after==5){
             if(before==4){createMeta(db);return;}
             onUpgrade(db,before,4);createMeta(db);return;

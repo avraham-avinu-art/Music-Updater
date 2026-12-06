@@ -15,9 +15,10 @@ final class PreparedDuplicates {
     static final String CREATE="CREATE TABLE IF NOT EXISTS "+TABLE+" (source TEXT NOT NULL,id TEXT NOT NULL,stamp TEXT NOT NULL,smart_group INTEGER NOT NULL,exact_group INTEGER NOT NULL,number INTEGER NOT NULL UNIQUE,PRIMARY KEY(source,id))";
     static final String SMART_INDEX="CREATE INDEX IF NOT EXISTS catalog_duplicate_smart ON "+TABLE+"(smart_group)";
     static final String EXACT_INDEX="CREATE INDEX IF NOT EXISTS catalog_duplicate_exact ON "+TABLE+"(exact_group)";
-    static final String KEY_TABLE="catalog_duplicate_keys";
-    static final String KEYS="CREATE TABLE IF NOT EXISTS "+KEY_TABLE+" (key_hash INTEGER NOT NULL,number INTEGER NOT NULL,PRIMARY KEY(key_hash,number)) WITHOUT ROWID";
-    static final String KEY_NUMBER="CREATE INDEX IF NOT EXISTS catalog_duplicate_key_number ON "+KEY_TABLE+"(number)";
+    static final String KEY_TABLE="catalog_duplicate_postings";
+    static final String KEYS="CREATE TABLE IF NOT EXISTS "+KEY_TABLE+" (key_hash INTEGER PRIMARY KEY,numbers BLOB NOT NULL)";
+    static final String COUNTER="catalog_duplicate_counter";
+    static final String CREATE_COUNTER="CREATE TABLE IF NOT EXISTS "+COUNTER+" (id INTEGER PRIMARY KEY CHECK(id=1),next INTEGER NOT NULL)";
     private static volatile String generation="";
     private PreparedDuplicates(){}
     static void setGeneration(String value){
