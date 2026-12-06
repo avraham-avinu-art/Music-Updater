@@ -128,9 +128,10 @@ public final class HistoricalSearchInstrumentedTest {
         AppSettings settings=new AppSettings();
         assertFalse(settings.lookupUpdateDetails);
         assertFalse(AppSettings.fromPersistedJson(new org.json.JSONObject()).lookupUpdateDetails);
-        settings.apply(new org.json.JSONObject().put("lookupUpdateDetails",true));
+        settings.apply(new org.json.JSONObject().put("lookupUpdateDetails",true).put("lookupSearchSizes",true));
         settings.apply(new org.json.JSONObject().put("theme","light"));
         assertTrue(settings.lookupUpdateDetails);
+        assertTrue("Unrelated settings edit must not disable search enrichment",settings.lookupSearchSizes);
         assertTrue(AppSettings.fromPersistedJson(settings.toJson()).lookupUpdateDetails);
         assertFalse(AppSettings.fromPersistedJson(settings.toJson().put("lookupUpdateDetails",false)).lookupUpdateDetails);
     }

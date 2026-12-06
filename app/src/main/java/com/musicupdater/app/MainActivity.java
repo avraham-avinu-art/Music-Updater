@@ -237,6 +237,28 @@ public final class MainActivity extends Activity {
                 publish();
                 break;
             }
+            case "setDriveFolderEnabled":
+            case "removeDriveFolder":
+            case "editDriveFolder": {
+                // Read the latest saved list on the serial command executor.
+                // Independent rapid edits cannot overwrite each other's changes.
+                AppSettings current=AppSettings.load(this);
+                java.util.List<DriveSource> folders=new java.util.ArrayList<>(current.effectiveDriveSources());
+                String id=payload.optString("id",payload.optString("oldId"));int index=-1;
+                for(int i=0;i<folders.size();i++)if(id.equals(folders.get(i).id)){index=i;break;}
+                if("editDriveFolder".equals(action)){
+                    DriveSource folder=DriveSource.fromJson(payload.getJSONObject("folder"));
+                    if(id.isEmpty()){if(folders.size()>=20)throw new UserMessage.Input(AppText.sources_drive_editor_4);folders.add(folder);}
+                    else if(index>=0)folders.set(index,folder);else throw new UserMessage.Input(AppText.sources_drive_unchecked);
+                }else if(index>=0){
+                    if("removeDriveFolder".equals(action))folders.remove(index);
+                    else {DriveSource folder=folders.get(index);folders.set(index,new DriveSource(folder.url,folder.name,payload.getBoolean("enabled")));}
+                }else break;
+                org.json.JSONArray array=new org.json.JSONArray();for(DriveSource folder:folders)array.put(folder.toJson());
+                JSONObject change=new JSONObject().put("driveSources",array);
+                if(folders.isEmpty())change.put("driveEnabled",false);
+                execute("saveSettings",change);break;
+            }
             case "saveSettings": {
                 // Destinations are accepted only by the native folder selection flows, never by text fields.
                 payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince"); payload.remove("continuousUpdates"); payload.remove("dateTo");

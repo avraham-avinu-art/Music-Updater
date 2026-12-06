@@ -291,7 +291,7 @@ public final class AppSettings {
         maxFileMb = j.optInt("maxFileMb", maxFileMb); deferFileMb = j.optInt("deferFileMb", deferFileMb);
         updateDays = j.optInt("updateDays", updateDays);
         scanIntervalMinutes = j.optInt("scanIntervalMinutes", scanIntervalMinutes);
-        lookupSearchSizes = j.optBoolean("lookupSearchSizes", false);
+        lookupSearchSizes = j.optBoolean("lookupSearchSizes", lookupSearchSizes);
         lookupUpdateDetails = j.optBoolean("lookupUpdateDetails", lookupUpdateDetails);
         searchRetention = j.optString("searchRetention", searchRetention);
         preferSmaller = j.optBoolean("preferSmaller", preferSmaller);

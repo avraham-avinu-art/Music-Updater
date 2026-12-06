@@ -303,6 +303,19 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Evidence must contain the real result, not just the search form",rowRef.get().getGlobalVisibleRect(shown));
                 assertTrue("Result title must be visible in the screenshot",titleView.getGlobalVisibleRect(new Rect()));
             });
+            // waitForIdleSync alone can precede the emulator's rendered frame.
+            SystemClock.sleep(500);
+            ins.getUiAutomation().waitForIdle(300,5000);
+            android.view.accessibility.AccessibilityNodeInfo window=ins.getUiAutomation().getRootInActiveWindow();
+            assertNotNull("No accessibility window for real result evidence",window);
+            boolean visibleResult=false;
+            for(android.view.accessibility.AccessibilityNodeInfo node:window.findAccessibilityNodeInfosByText("אברהם כהן - שירת המלך בע״מ 0")){
+                Rect bounds=new Rect();node.getBoundsInScreen(bounds);
+                if(node.isVisibleToUser()&&!bounds.isEmpty())visibleResult=true;
+                node.recycle();
+            }
+            window.recycle();
+            assertTrue("Actual accessibility window does not show the result",visibleResult);
             capture(a,dir,"search-real-result-rows");
             ins.runOnMainSync(()->{
                 View root=a.getWindow().getDecorView();View row=rowRef.get();
@@ -532,6 +545,18 @@ public final class ResponsiveNativeInstrumentedTest {
                     checkOpenDateMenu(a,dir,"open-gregorian-month",1);
                     open(a,AppText.calendar_hebrew,false);
                 }else if(i==2||i==3){
+                    EditText field=(EditText)waitView(a,v->v instanceof EditText);
+                    ins.runOnMainSync(()->field.setText("מסנן מקומי"));
+                    NativeUi current=actualUi(a);
+                    java.lang.reflect.Field filterState=NativeUi.class.getDeclaredField("filter");filterState.setAccessible(true);
+                    long until=SystemClock.elapsedRealtime()+10000;
+                    boolean applied=false;
+                    while(SystemClock.elapsedRealtime()<until){
+                        AtomicReference<String> value=new AtomicReference<>();
+                        ins.runOnMainSync(()->{try{value.set((String)filterState.get(current));}catch(IllegalAccessException ex){throw new AssertionError(ex);}});
+                        if("מסנן מקומי".equals(value.get())){applied=true;break;}SystemClock.sleep(100);
+                    }
+                    assertTrue("Reference live filter requires a search click",applied);
                     checkClear(a);
                 }
             }

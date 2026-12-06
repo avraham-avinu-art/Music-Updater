@@ -108,6 +108,7 @@ final class NativeUi {
     private ConnectivityManager.NetworkCallback networkCallback;
     private BroadcastReceiver dayReceiver;
     private String renderedSettings="";
+    private Runnable filterDebounce;
     private final Runnable refreshLater=this::refresh;
     // One deferred reconciliation after an actual connectivity event. No idle polling.
     private final Runnable networkSettled=this::networkChanged;
@@ -556,6 +557,7 @@ final class NativeUi {
         if(destroyed)return;active=true;connectivity();refresh();
     }
     void pause(){
+        if(filterDebounce!=null){handler.removeCallbacks(filterDebounce);filterDebounce=null;}
         closeReferenceChoice();active=false;pending=false;epoch++;handler.removeCallbacks(refreshLater);handler.removeCallbacks(networkSettled);handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);
         if(cm!=null&&networkCallback!=null){try{cm.unregisterNetworkCallback(networkCallback);}catch(RuntimeException ignored){}networkCallback=null;}
         if(dayReceiver!=null){try{host.unregisterReceiver(dayReceiver);}catch(RuntimeException ignored){}dayReceiver=null;}
@@ -642,6 +644,7 @@ final class NativeUi {
         positionNotice();notice.setVisibility(View.VISIBLE);handler.postDelayed(hideNotice,error?7000:4000);
     }
     private void buildScreen(){
+        if(filterDebounce!=null){handler.removeCallbacks(filterDebounce);filterDebounce=null;}
         closeReferenceChoice();usageComparison=null;libraryComparison=null;monthUsageBar=null;allSongsBar=null;
         updateProgress=null;screenCount=null;libraryCount=null;libraryMonth=null;libraryMonthValue=null;
         homeEmpty=null;homeUsage=null;homeLibrary=null;usageDetail=null;libraryDetail=null;
@@ -854,6 +857,7 @@ final class NativeUi {
             queryField=q;
             q.setHint(AppText.search_query_placeholder);
             q.setSingleLine(true);
+            q.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(256)});
             q.setMinHeight(dp(48));
             q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
             q.addTextChangedListener(new android.text.TextWatcher(){
@@ -1182,16 +1186,29 @@ final class NativeUi {
         input.setHint(hint);
         if("journal".equals(screen))input.setContentDescription(AppText.journal_query_label);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(256)});
+        final String owner=screen,kind=journal;
         Runnable apply=()->{
+            if(filterDebounce!=null){handler.removeCallbacks(filterDebounce);filterDebounce=null;}
+            if(!input.isAttachedToWindow()||!owner.equals(screen)||!kind.equals(journal))return;
             String query=input.getText().toString().trim();
-            filter=query.substring(0,Math.min(256,query.length()));
-            offset=0;
-            epoch++;
-            refresh();
+            if(query.equals(filter))return;
+            filter=query;offset=0;epoch++;refresh();
         };
+        // Reference 1.0.38 filtered Library/Journal while typing.
+        // One short, cancellable debounce; no idle worker or polling.
+        input.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){
+                if(filterDebounce!=null)handler.removeCallbacks(filterDebounce);
+                filterDebounce=apply;handler.postDelayed(apply,250);
+            }
+            public void afterTextChanged(android.text.Editable e){}
+        });
         input.setOnEditorActionListener((v,action,event)->{
-            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;
-            apply.run();
+            boolean enter=event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER;
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH&&!enter)return false;
+            if(!enter||event.getAction()==android.view.KeyEvent.ACTION_DOWN)apply.run();
             return true;
         });
         Button run=iconButton(R.drawable.nav_search,"סנן",apply);
@@ -1497,15 +1514,15 @@ final class NativeUi {
             if(visible&&download==null)download=actionIcon(R.drawable.entry_download,"הורד");
             if(download!=null){download.setVisibility(visible?View.VISIBLE:View.GONE);download.setOnClickListener(visible?v->action.run():null);}
         }
-        void moreActions(int count,Runnable open,boolean canRetry,Runnable tryAgain){
+        void moreActions(int count,Runnable open,boolean showRetry,boolean canRetry,String retryLabel,Runnable tryAgain){
             if(count>0&&alternatives==null){alternatives=resultLink("",()->{});alternatives.setTag("result-alternatives");line(this,alternatives);}
             if(alternatives!=null){
                 alternatives.setVisibility(count>0?View.VISIBLE:View.GONE);
                 alternatives.setText(count>0?"מקורות חלופיים ("+count+")":"");
                 alternatives.setOnClickListener(count>0?v->open.run():null);
             }
-            if(canRetry&&retry==null){retry=resultLink("נסה להוריד שוב",()->{});retry.setTag("journal-retry");line(this,retry);}
-            if(retry!=null){retry.setVisibility(canRetry?View.VISIBLE:View.GONE);retry.setOnClickListener(canRetry?v->tryAgain.run():null);}
+            if(showRetry&&retry==null){retry=resultLink(retryLabel,()->{});retry.setTag("journal-retry");line(this,retry);}
+            if(retry!=null){retry.setText(retryLabel);retry.setVisibility(showRetry?View.VISIBLE:View.GONE);retry.setEnabled(canRetry);retry.setOnClickListener(canRetry?v->tryAgain.run():null);}
             if(actions!=null)actions.setVisibility((play!=null&&play.getVisibility()==View.VISIBLE)||(download!=null&&download.getVisibility()==View.VISIBLE)?View.VISIBLE:View.GONE);
         }
     }
@@ -1582,10 +1599,28 @@ final class NativeUi {
             value.append(" • ");int start=value.length();value.append("מקור: ").append(source);
             value.setSpan(new android.text.style.ForegroundColorSpan(mint),start,value.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
-        if(journalRow){
-            String reason=item.optString("reason"),duplicate=item.optString("duplicateReason");
-            if(!reason.isEmpty())value.append("\n").append(reason);
-            if(!duplicate.isEmpty()&&!duplicate.equals(reason))value.append("\n").append(duplicate);
+        if(journalRow&&item.has("eventId")){
+            boolean failure="failures".equals(journal),filtered="filtered".equals(journal);
+            String resolution=item.optString("resolution");
+            JSONObject existing=item.optJSONObject("existing");
+            String status="existing".equals(resolution)?AppText.journal_activity_row_status:
+                    "downloaded".equals(resolution)?(failure?AppText.journal_activity_row_status_2:AppText.journal_activity_row_status_3):
+                    failure?AppText.format(AppText.journal_failed_attempts,Math.max(1,item.optInt("attempts",3))):
+                    filtered?AppText.journal_activity_row_2:existing!=null&&"history".equals(existing.optString("evidence"))?AppText.journal_activity_row_3:AppText.journal_duplicate_title;
+            long at=item.optLong("createdAt");
+            value.append("\n").append(status).append(" · ").append(at<=0?AppText.journal_log_timestamp:ltrToken(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.uuuu HH:mm",Locale.ROOT))));
+            if(failure)value.append("\n").append(item.optString("reason",AppText.journal_activity_row_7));
+            else if(filtered)value.append("\n").append("size".equals(item.optString("filterKind"))?AppText.journal_activity_row_4:AppText.journal_activity_row_5)
+                    .append(item.optString("word",AppText.journal_activity_row_6));
+            else{
+                String album=item.optString("album"),file=item.optString("fileName");
+                if(!album.isEmpty())value.append("\n").append(AppText.journal_album_label).append(album);
+                if(!file.isEmpty()&&!file.equals(item.optString("title")))value.append("\n").append(AppText.journal_filename_label).append(file);
+            }
+            if(!"downloaded".equals(resolution)&&!"existing".equals(resolution)){
+                String blocked=busy?AppText.journal_activity_row_blocked:!connected?networkLabel():item.optString("retryBlockedReason");
+                if(!blocked.isEmpty())value.append("\n").append(blocked);
+            }
         }
         return value;
     }
@@ -1617,6 +1652,11 @@ final class NativeUi {
         }
         JSONObject existing=item.optJSONObject("existing");
         String existingTitle=existing==null?"":originalResultTitle(existing);
+        if(existing!=null&&!existingTitle.isEmpty()){
+            String album=existing.optString("album"),file=existing.optString("name");
+            if(!album.isEmpty())existingTitle+="\n"+AppText.journal_album_label+album;
+            if(!file.isEmpty()&&!file.equals(existing.optString("title")))existingTitle+="\n"+AppText.journal_filename_label+file;
+        }
         row.existing(existingTitle.isEmpty()?"":AppText.journal_comparison_card_2+"\n"+existingTitle);
         boolean local=!alternate&&(library||!item.optString("localUri").isEmpty());
         row.showPlay(local||search&&connected,()->host.nativeCommand(local?"openFile":"previewSong",
@@ -1627,8 +1667,11 @@ final class NativeUi {
             else host.nativeCommand("download",obj("id",id));
         });
         final long eventId=item.optLong("eventId");
+        String resolution=item.optString("resolution");
+        boolean showRetry=journalRow&&!"downloaded".equals(resolution)&&!"existing".equals(resolution);
         row.moreActions(search&&!alternate?item.optInt("catalogAlternativeCount"):0,()->showAlternatives(key,id,0),
-                journalRow&&connected&&!busy&&item.optBoolean("retryAvailable"),()->{
+                showRetry,showRetry&&connected&&!busy&&item.optBoolean("retryAvailable"),
+                "failures".equals(journal)?AppText.journal_retry:AppText.journal_download_anyway,()->{
                     String action="duplicates".equals(journal)?"retryDuplicate":"filtered".equals(journal)?"retryFiltered":"retryFailure";
                     host.nativeCommand(action,obj("eventId",eventId));
                 });
@@ -1960,7 +2003,7 @@ final class NativeUi {
         section(siteColumn,AppText.sources_p_3);
         LinearLayout sites=column();
         line(siteColumn,sites);
-        for(String source:new String[]{"nigun","news","shmil","bot"}){
+        for(String source:new String[]{"nigun","news","bot","shmil"}){
             switch(source){
                 case "nigun":sourceCard(sites,source,settings.sourceNigun,v->save("sourceNigun",v));break;
                 case "news":sourceCard(sites,source,settings.sourceNews,v->save("sourceNews",v));break;
@@ -1976,13 +2019,10 @@ final class NativeUi {
         help(drive,AppText.sources_p_5);
         List<DriveSource> drives=settings.effectiveDriveSources();
         if(drives.isEmpty())help(drive,AppText.sources_drive_sources_empty);
-        for(int i=0;i<drives.size();i++){
-            final int index=i;
-            DriveSource source=drives.get(i);
-            line(drive,settingButton(source.name.isEmpty()?source.url:source.name,()->editDrive(index)));
-        }
-        line(drive,button(AppText.sources_add_drive_folder,()->editDrive(-1)));
-        help(drive,AppText.sources_drive_source_limit);
+        for(int i=0;i<drives.size();i++)driveFolderCard(drive,drives.get(i),i);
+        Button add=button(AppText.sources_add_drive_folder,()->editDrive(-1));
+        add.setEnabled(drives.size()<20);line(drive,add);
+        help(drive,drives.size()>=20?AppText.sources_drive_editor_4:drives.isEmpty()?AppText.sources_drive_source_limit:AppText.format(AppText.drive_folder_count,drives.size()));
         toggle(drive,AppText.storage_strong_2,settings.driveRecursive,v->save("driveRecursive",v));
         help(drive,AppText.storage_small_2);
 
@@ -2008,23 +2048,84 @@ final class NativeUi {
         statusForSource(cardBody,source);
         lineGap(parent,cardBody,12);
     }
+    private JSONObject recordedSource(String source){
+        for(int i=0;i<sourceDetails.length();i++){
+            JSONObject value=sourceDetails.optJSONObject(i);
+            if(value!=null&&source.equals(value.optString("id")))return value;
+        }
+        return null;
+    }
+    private static String songCount(long count){return String.format(Locale.US,"%,d",count)+(count==1?" שיר":" שירים");}
+    private String sourceCounts(JSONObject status){
+        long matching=status.optLong("matchingCount"),eligible=status.optLong("eligibleCount");
+        long undated=status.optLong("undatedCount"),filtered=status.optLong("wordFilteredCount");
+        if(settings.continuousUpdates)return songCount(matching)+(settings.newOnly()?AppText.sources_source_counts_text:AppText.sources_source_counts_text_2)
+                +" · "+songCount(eligible)+AppText.sources_source_counts_text_3
+                +(filtered>0?" "+songCount(filtered)+AppText.sources_source_counts_text_4:"");
+        boolean bot="bot".equals(status.optString("id"));
+        String result=songCount(matching)+(bot?AppText.sources_source_counts_text_8:AppText.sources_source_counts_text_5+" · ")
+                +eligible+(eligible==1?AppText.sources_source_counts_text_6:AppText.sources_source_counts_text_7);
+        if(bot&&undated>0)result+=AppText.sources_source_counts_text_9;
+        long included=bot?0:status.optLong("includedUndatedCount");
+        if(included>0)result+=AppText.sources_source_counts_text_10+songCount(included)+AppText.sources_source_counts_text_11;
+        if(!bot&&undated>included)result+=" "+songCount(undated-included)+AppText.home_catalog_range_19
+                +(undated-included==1?AppText.sources_source_counts_text_12:AppText.sources_source_counts_text_13);
+        if(filtered>0)result+=" "+songCount(filtered)+AppText.sources_source_counts_text_4;
+        return result;
+    }
+    private String recordedStatus(JSONObject status,boolean folder){
+        if(status==null)return folder?AppText.sources_drive_unchecked:AppText.home_never_updated;
+        String phase=status.optString("status"),message=status.optString("message"),error=status.optString("error");
+        if("error".equals(phase)||"failed".equals(phase)||!error.isEmpty())
+            return !message.isEmpty()?message:!error.isEmpty()?error:folder?AppText.sources_drive_source_health_2:AppText.sources_sources_2;
+        if("partial".equals(phase))return message.isEmpty()?(folder?AppText.sources_drive_source_health_3:AppText.sources_sources_3):message;
+        if("disabled".equals(phase))return folder?AppText.sources_drive_source_health_4:AppText.sources_disabled;
+        // A stored local count is not a live provider check. Never call a
+        // previously untested source available just because its catalog exists.
+        if("ok".equals(phase)||"success".equals(phase))return message.isEmpty()?(folder?AppText.sources_drive_available:AppText.sources_available):message;
+        return message.isEmpty()?(folder?AppText.sources_drive_unchecked:AppText.home_never_updated):message;
+    }
     private void statusForSource(LinearLayout parent,String source){
         if(!settings.sourceEnabled(source)){help(parent,AppText.sources_disabled);return;}
-        for(int i=0;i<sourceDetails.length();i++){
-            JSONObject status=sourceDetails.optJSONObject(i);
-            if(status==null||!source.equals(status.optString("id")))continue;
-            long eligible=status.optLong("eligibleCount"),matching=status.optLong("matchingCount");
-            if(matching>0){
-                help(parent,eligible+" זמינים להורדה מתוך "+matching);
-                int color="error".equals(status.optString("status"))?0xffff9a9a:mint;
-                rail(parent,color,AppText.graphic_source_ratio).setProgress(comparison(eligible,matching));
-            }
-            String message=status.optString("message");
-            if(!message.isEmpty())help(parent,message);
-            return;
+        if("drive".equals(source)&&settings.effectiveDriveSources().stream().noneMatch(d->d.enabled)){
+            help(parent,AppText.sources_sources);return;
         }
-        TextView status=caption(AppText.home_never_updated);
-        status.setCompoundDrawablesRelative(tintedIcon(R.drawable.status_dot,muted,6),null,null,null);status.setCompoundDrawablePadding(dp(5));lineGap(parent,status,0);
+        JSONObject status=recordedSource(source);
+        String phase=status==null?"":status.optString("status");
+        int tone="error".equals(phase)||"failed".equals(phase)?("light".equals(settings.theme)?0xffa32936:0xffff9a9a):
+                "partial".equals(phase)?("light".equals(settings.theme)?0xff845923:0xffe9b674):
+                "ok".equals(phase)||"success".equals(phase)?mint:muted;
+        TextView line=caption(recordedStatus(status,false));line.setTextColor(tone);
+        line.setCompoundDrawablesRelative(tintedIcon(R.drawable.status_dot,tone,6),null,null,null);line.setCompoundDrawablePadding(dp(5));
+        lineGap(parent,line,6);
+        if(status!=null&&status.has("matchingCount")){
+            help(parent,sourceCounts(status));
+            if(status.optLong("matchingCount")>0)
+                rail(parent,tone,AppText.graphic_source_ratio).setProgress(comparison(status.optLong("eligibleCount"),status.optLong("matchingCount")));
+        }
+    }
+    private void driveFolderCard(LinearLayout parent,DriveSource source,int index){
+        LinearLayout entry=column();entry.setTag("drive-folder:"+source.id);
+        entry.setBackground(cardSurface(raised,surface,12));entry.setPadding(dp(10),dp(10),dp(10),dp(10));
+        String label=source.name.isEmpty()?AppText.format(AppText.drive_folder_number,index+1):source.name;
+        LinearLayout title=row();title.addView(text(label,16,true),new LinearLayout.LayoutParams(0,-2,1));
+        Button edit=iconButton(R.drawable.entry_folder,"עריכת "+label,()->editDrive(index));
+        title.addView(edit,new LinearLayout.LayoutParams(dp(44),dp(44)));lineGap(entry,title,5);
+        TextView link=caption(source.url);link.setTextDirection(View.TEXT_DIRECTION_LTR);link.setGravity(Gravity.RIGHT);link.setMaxLines(2);link.setEllipsize(TextUtils.TruncateAt.END);lineGap(entry,link,6);
+        Switch enabled=settingSwitch(AppText.sources_drive_editor_3,source.enabled);
+        enabled.setContentDescription(AppText.sources_drive_editor_3+" — "+label);enabled.setTag("drive-folder-toggle:"+source.id);
+        enabled.setOnCheckedChangeListener((v,on)->host.nativeCommand("setDriveFolderEnabled",obj("id",source.id,"enabled",on)));lineGap(entry,enabled,6);
+        JSONObject drive=recordedSource("drive"),status=null;
+        JSONArray folders=drive==null?null:drive.optJSONArray("folders");
+        if(folders!=null)for(int i=0;i<folders.length();i++){
+            JSONObject f=folders.optJSONObject(i);if(f!=null&&source.id.equals(f.optString("id"))){status=f;break;}
+        }
+        TextView health=caption(!source.enabled?AppText.sources_drive_folder_disabled:!settings.driveEnabled?AppText.sources_drive_disabled:recordedStatus(status,true));
+        health.setTag("drive-folder-health:"+source.id);lineGap(entry,health,5);
+        if(source.enabled&&settings.driveEnabled&&status!=null&&status.has("matchingCount"))help(entry,sourceCounts(status));
+        Button remove=resultLink(AppText.sources_drive_editor_remove,()->confirm("להסיר את "+label+" מרשימת המקורות?",()->host.nativeCommand("removeDriveFolder",obj("id",source.id))));
+        remove.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);remove.setContentDescription(AppText.format(AppText.drive_folder_remove_accessibility,label));lineGap(entry,remove,0);
+        lineGap(parent,entry,8);
     }
     private void renderSourceOrder(LinearLayout parent){
         section(parent,AppText.sources_order);
@@ -2053,16 +2154,33 @@ final class NativeUi {
         save("sourceOrder",new JSONArray(order));
     }
     private void editDrive(int index){
-        List<DriveSource> current=new ArrayList<>(settings.effectiveDriveSources());DriveSource old=index<0?null:current.get(index);
-        LinearLayout p=column();p.setPadding(dp(16),0,dp(16),0);EditText name=edit(old==null?"":old.name,false),url=edit(old==null?"":old.url,false);
-        name.setHint("שם התיקייה");url.setHint("קישור או מזהה תיקייה");line(p,name);line(p,url);Switch enabled=settingSwitch("פעיל",old==null||old.enabled);line(p,enabled);
-        AlertDialog.Builder d=NativeDialogs.builder(host).setTitle("תיקיית Google Drive").setView(p).setNegativeButton("בטל",null).setPositiveButton("שמור",(a,w)->{
-            try{DriveSource item=new DriveSource(url.getText().toString(),name.getText().toString(),enabled.isChecked());if(index<0)current.add(item);else current.set(index,item);saveDrives(current);}
-            catch(Exception e){message(SyncWorker.friendly(e),true);}
+        List<DriveSource> current=settings.effectiveDriveSources();
+        DriveSource old=index<0?null:current.get(index);
+        if(old==null&&current.size()>=20){message(AppText.sources_drive_editor_4,true);return;}
+        LinearLayout p=column();p.setPadding(dp(16),0,dp(16),0);
+        EditText name=edit(old==null?"":old.name,false),url=edit(old==null?"":old.url,false);
+        name.setSingleLine(true);name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
+        url.setSingleLine(true);url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
+        url.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4096)});
+        name.setHint(AppText.sources_drive_editor_2);url.setHint(AppText.sources_drive_editor);
+        line(p,text(AppText.sources_drive_editor_label,15,false));
+        LinearLayout nameField=row();nameField.addView(name,new LinearLayout.LayoutParams(0,-2,1));clearTextButton(nameField,name,null);lineGap(p,nameField,10);
+        line(p,text(AppText.sources_drive_editor_label_2,15,false));
+        LinearLayout urlField=row();urlField.addView(url,new LinearLayout.LayoutParams(0,-2,1));clearTextButton(urlField,url,null);lineGap(p,urlField,10);
+        Switch enabled=settingSwitch(AppText.sources_drive_editor_3,old==null||old.enabled);line(p,enabled);
+        ScrollView scroll=new ScrollView(host);scroll.addView(p);
+        AlertDialog dialog=NativeDialogs.builder(host).setTitle("תיקיית Google Drive").setView(scroll)
+                .setNegativeButton(AppText.cancel,null).setPositiveButton("שמור",null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            try{
+                DriveSource item=new DriveSource(url.getText().toString(),name.getText().toString(),enabled.isChecked());
+                for(DriveSource saved:current)if(item.id.equals(saved.id)&&(old==null||!old.id.equals(saved.id)))
+                    throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_16);
+                host.nativeCommand("editDriveFolder",obj("oldId",old==null?"":old.id,"folder",item.toJson()));dialog.dismiss();
+            }catch(Exception e){url.setError(SyncWorker.friendly(e));}
         });
-        if(index>=0)d.setNeutralButton("מחק",(a,w)->{current.remove(index);saveDrives(current);});d.show();
     }
-    private void saveDrives(List<DriveSource> drives){JSONArray a=new JSONArray();for(DriveSource d:drives)a.put(d.toJson());save("driveSources",a);}
     private void weekdayPicker(LinearLayout parent){
         line(parent,text(AppText.auto_when,15,true));
         String[] days={"א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"};
