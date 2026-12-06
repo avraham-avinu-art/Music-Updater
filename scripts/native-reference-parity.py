@@ -29,6 +29,7 @@ W,H,THEME,TEXT,DISPLAY,DENSITY=CASES[CASE]
 ACTUAL={}
 NAV_POINTS={}
 NAV_TOP=0
+CURRENT_TAB="ראשי"
 NAV_LABELS={"ראשי","חיפוש","ספרייה","יומן","מקורות","הגדרות"}
 
 def adb(*args,check=True,**kwargs):
@@ -55,7 +56,8 @@ def initialize_navigation(tree):
     # The original WebView draws a fixed bottom bar, but Android 11 reports
     # stale scrolled accessibility coordinates for those same fixed buttons.
     # Capture and validate the real unscrolled navigation positions once per APK.
-    global NAV_TOP
+    global NAV_TOP,CURRENT_TAB
+    CURRENT_TAB="ראשי"
     NAV_POINTS.clear()
     width,height=ACTUAL["pixels"]
     for label in NAV_LABELS:
@@ -82,11 +84,18 @@ def navigation_top(tree):
 
 def swipe_column(tree):
     width,height=screen_size(tree)
-    # On a wide reference screen the right search controls have their own
-    # scrolling surface; the center gutter does not scroll that surface.
-    if ACTUAL.get("width_dp",0)>=760 and any(
-            "אפשרויות חיפוש" in (n.get("text",""),n.get("content-desc",""))
-            for n in tree.iter("node")):
+    # Keep the right search column selected after its heading scrolls off
+    # screen. Use actual native pane bounds, with a WebView fallback.
+    if ACTUAL.get("width_dp",0)>=760 and CURRENT_TAB=="חיפוש":
+        panes=[]
+        for n in tree.iter("node"):
+            if n.get("package")!=PACKAGE or n.get("class")!="android.widget.ScrollView":continue
+            x,y,X,Y=bounds(n)
+            if x>=width*.46 and X-x>=width*.22 and Y-y>=height*.20:
+                panes.append((Y-y,X-x,x,X))
+        if panes:
+            _,_,x,X=max(panes)
+            return (x+X)//2
         return int(width*.76)
     return width//2
 
@@ -111,7 +120,9 @@ def screen_size(tree):
     width,height=ACTUAL.get("pixels",[W,H])
     return min(width,max((b[2] for b in sizes),default=width)),min(navigation_top(tree),height)
 def click(label,scroll=False,allow_prefix=False):
+    global CURRENT_TAB
     if label in NAV_POINTS:
+        CURRENT_TAB=label
         x,y,X,Y=NAV_POINTS[label]
         shell("input","tap",str((x+X)//2),str((y+Y)//2));time.sleep(1.2)
         return
@@ -240,7 +251,9 @@ def capture_date_choice(folder,name,native,part):
                 match=node.get("class")=="android.widget.Spinner" and any(x.strip().startswith(part+" ") for x in (node.get("text",""),node.get("content-desc","")))
             if not match:continue
             x,y,X,Y=bounds(node)
-            if X-x>=12 and y>0 and Y<=navigation_top(tree)-2 and Y-y>=12:
+            # Tap only the visible intersection above fixed navigation.
+            y=max(0,y);Y=min(Y,navigation_top(tree)-8)
+            if X-x>=12 and Y-y>=max(12,round(24*ACTUAL["density"]/160)):
                 choices.append((y,x,X,Y))
         if choices:
             y,x,X,Y=min(choices)
@@ -268,9 +281,11 @@ def capture_date_choice(folder,name,native,part):
         x=swipe_column(tree)
         shell("input","swipe",str(x),str(int(height*.70)),str(x),str(int(height*.35)),"320")
         time.sleep(.35)
-    (OUT/"missing-date-selector.xml").write_text(ET.tostring(hierarchy(),encoding="unicode"),encoding="utf-8")
+    diagnostic=hierarchy()
+    (OUT/"missing-date-selector.xml").write_text(ET.tostring(diagnostic,encoding="unicode"),encoding="utf-8")
     (OUT/"missing-date-selector.png").write_bytes(adb("exec-out","screencap","-p"))
-    raise AssertionError("Date selector not found: "+part)
+    labels=[(n.get("text"),n.get("content-desc"),n.get("bounds")) for n in diagnostic.iter("node") if n.get("package")==PACKAGE and (n.get("text") or n.get("content-desc"))]
+    raise AssertionError("Date selector not found: "+part+"; role="+folder.name+"; tab="+CURRENT_TAB+"; visible="+repr(labels[:50]))
 
 def dp_top():
     return int(ACTUAL["density"]/160*32)
