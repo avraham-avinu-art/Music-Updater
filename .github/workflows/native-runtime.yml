@@ -174,9 +174,11 @@ jobs:
       matrix:
         include:
           - {api: 26, case: small-low-density, pixels: '320x640', density: '160', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 27, case: compact-portrait, pixels: '720x1440', density: '320', width: '360', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
           - {api: 28, case: narrow-high-density, pixels: '720x1440', density: '360', width: '320', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
           - {api: 29, case: standard-dim, pixels: '1080x2160', density: '440', width: '393', landscape: 'false', theme: 'dim', font: '1.0', text: '100', scale: '100'}
           - {api: 30, case: small-large-text, pixels: '640x1136', density: '320', width: '320', landscape: 'false', theme: 'light', font: '1.15', text: '120', scale: '110'}
+          - {api: 31, case: standard-landscape, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'light', font: '1.0', text: '100', scale: '100'}
           - {api: 32, case: large-phone, pixels: '1080x2160', density: '360', width: '480', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
           - {api: 33, case: tablet-portrait, pixels: '1600x2400', density: '320', width: '800', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
           - {api: 34, case: wide-short, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'dim', font: '1.0', text: '100', scale: '100'}

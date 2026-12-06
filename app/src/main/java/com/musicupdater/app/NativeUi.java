@@ -1816,8 +1816,15 @@ final class NativeUi {
         android.graphics.drawable.StateListDrawable thumb=new android.graphics.drawable.StateListDrawable();
         for(int i=0;i<states.length;i++){
             boolean checked=i==0;
-            GradientDrawable trackShape=gradient(checked?accent:this.control,checked?accent:this.control,checked?0:controlLine,14);
-            trackShape.setSize(dp(48),dp(28));trackShape.setPadding(dp(4),0,dp(4),0);
+            // GradientDrawable.setPadding was only introduced in API 29.
+            // Use Drawable.getPadding on every supported release, preserving the same switch dimensions.
+            final int horizontalPadding=dp(4);
+            GradientDrawable trackShape=new GradientDrawable(){
+                @Override public boolean getPadding(android.graphics.Rect padding){padding.set(horizontalPadding,0,horizontalPadding,0);return true;}
+            };
+            trackShape.setColor(checked?accent:this.control);trackShape.setCornerRadius(dp(14));
+            if(!checked)trackShape.setStroke(dp(1),controlLine);
+            trackShape.setSize(dp(48),dp(28));
             track.addState(states[i],trackShape);
             int tone=checked?(light?Color.WHITE:0xff251d3a):(light?Color.WHITE:0xffa4b0be);
             GradientDrawable thumbShape=gradient(tone,tone,0,10);thumbShape.setSize(dp(20),dp(20));

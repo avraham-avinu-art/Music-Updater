@@ -14,9 +14,20 @@ adb shell wm dismiss-keyguard || true
 adb install -r deliver/native-debug.apk
 adb install -r deliver/native-tests.apk
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS; fi
-adb shell cmd connectivity airplane-mode enable || true
+sdk="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+if [ "$sdk" -ge 29 ]; then
+  adb shell cmd connectivity airplane-mode enable
+else
+  adb shell settings put global airplane_mode_on 1
+  adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
+fi
 adb shell svc wifi disable
 adb shell svc data disable
+adb shell dumpsys connectivity > responsive/connectivity.txt
+# Fail rather than accidentally exercising a supposedly offline device online.
+if grep -E "Active default network: [0-9]+" responsive/connectivity.txt; then
+  echo "Unexpected active network on offline profile"; exit 1
+fi
 adb shell am get-config > responsive/config.txt
 adb shell wm size >> responsive/config.txt
 adb shell wm density >> responsive/config.txt
