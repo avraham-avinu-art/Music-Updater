@@ -186,25 +186,51 @@ public final class MainActivity extends Activity {
     }
     private final java.util.concurrent.atomic.AtomicLong nativeSearchGeneration=new java.util.concurrent.atomic.AtomicLong();
     private final Object nativeSearchAdmission=new Object();
+    // Stop invalidates update commands that were queued but have not been admitted.
+    private final java.util.concurrent.atomic.AtomicLong nativeUpdateGeneration=new java.util.concurrent.atomic.AtomicLong();
+    private final Object nativeUpdateAdmission=new Object();
+    private long nativeUpdateStopApplied;
     void nativeCommand(String action,JSONObject payload) {
         if (destroyed) return;
         final boolean search="searchSongs".equals(action);
         final boolean stop="stopSearch".equals(action);
+        final boolean updateStop="stop".equals(action)||"cancelWaiting".equals(action);
+        final boolean updateStart=java.util.Arrays.asList("sync","refresh","download","downloadSelected",
+                "downloadSearchSelected","retryFailure","retryFiltered","scanReferenceFolder","indexFolder").contains(action);
+        final long updateGeneration=updateStop?nativeUpdateGeneration.incrementAndGet():nativeUpdateGeneration.get();
         final long generation=search||stop||"clearSearch".equals(action)
                 ?nativeSearchGeneration.incrementAndGet():nativeSearchGeneration.get();
         // A stop request never waits behind a database page read or the normal command queue.
-        ExecutorService target=("stop".equals(action)||"stopSearch".equals(action)) ? urgent : commands;
+        ExecutorService target=(updateStop||stop) ? urgent : commands;
         target.execute(() -> {
             try {
                 if(search&&generation!=nativeSearchGeneration.get())return;
-                if (!"stop".equals(action)&&!"stopSearch".equals(action))App.prepareData(getApplicationContext());
+                if(updateStart&&updateGeneration!=nativeUpdateGeneration.get())return;
+                if (!updateStop&&!stop)App.prepareData(getApplicationContext());
                 if ("saveSettings".equals(action)) {
                     // Legacy apply() treats an omitted lookupSearchSizes as false.
                     // Native individual setting edits must not silently reset it.
                     if (!payload.has("lookupSearchSizes"))
                         payload.put("lookupSearchSizes",AppSettings.load(this).lookupSearchSizes);
                 }
-                if(search){
+                if(updateStop){
+                    synchronized(nativeUpdateAdmission){
+                        try{execute(action,payload);}
+                        finally{nativeUpdateStopApplied=Math.max(nativeUpdateStopApplied,updateGeneration);nativeUpdateAdmission.notifyAll();}
+                    }
+                }else if(updateStart){
+                    synchronized(nativeUpdateAdmission){
+                        // A new command issued after Stop must not race ahead of Stop itself.
+                        long deadline=android.os.SystemClock.elapsedRealtime()+15000;
+                        while(!destroyed&&updateGeneration==nativeUpdateGeneration.get()&&nativeUpdateStopApplied<updateGeneration){
+                            long remaining=deadline-android.os.SystemClock.elapsedRealtime();
+                            if(remaining<=0)throw new UserMessage.State(AppText.main_activity_enqueue);
+                            nativeUpdateAdmission.wait(remaining);
+                        }
+                        if(destroyed||updateGeneration!=nativeUpdateGeneration.get())return;
+                        execute(action,payload);
+                    }
+                }else if(search){
                     payload.put("_nativeSearchGeneration",generation);
                     execute(action,payload);
                 }else if(stop){
@@ -472,7 +498,12 @@ public final class MainActivity extends Activity {
         if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
         if (("sync".equals(mode) || "refresh".equals(mode)) && BotRangePolicy.requiresChoice(Store.get(this), settings)) {
-            askBotRange(settings, () -> enqueue(mode, id)); return;
+            final long generation=nativeUpdateGeneration.get();
+            askBotRange(settings, () -> {
+                synchronized(nativeUpdateAdmission){
+                    if(!destroyed&&generation==nativeUpdateGeneration.get()&&nativeUpdateStopApplied>=generation)enqueue(mode,id);
+                }
+            }); return;
         }
         if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
         if(SyncSession.reuseBlockedPreparedCatalog(this,mode)){publish();return;}

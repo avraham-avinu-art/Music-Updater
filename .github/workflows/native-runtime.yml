@@ -258,8 +258,39 @@ jobs:
           name: responsive-api-${{ matrix.api }}-${{ matrix.case }}
           path: responsive/
           if-no-files-found: warn
+  pipeline:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+      - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/native-regression/online.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-online-api-${{ matrix.api }}
+          path: online/
+          if-no-files-found: error
   publish-preview:
-    needs: [build, verify, pair, upgrade, regression, responsive-established, responsive-extended]
+    needs: [build, verify, pair, upgrade, regression, responsive-established, responsive-extended, pipeline]
     if: github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51'
     permissions:
       contents: write

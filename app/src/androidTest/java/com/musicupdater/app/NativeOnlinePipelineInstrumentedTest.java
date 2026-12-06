@@ -1,0 +1,220 @@
+package com.musicupdater.app;
+
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
+import android.database.DatabaseErrorHandler;
+import android.database.sqlite.SQLiteDatabase;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.os.SystemClock;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.work.Data;
+import androidx.work.ExistingWorkPolicy;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkInfo;
+import androidx.work.WorkManager;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import java.io.File;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import static org.junit.Assert.*;
+
+/** Real native dispatch, TLS, foreground service, saved bytes and WorkManager. */
+@RunWith(AndroidJUnit4.class)
+public final class NativeOnlinePipelineInstrumentedTest {
+    private final Instrumentation instrumentation=InstrumentationRegistry.getInstrumentation();
+    private final Context context=instrumentation.getTargetContext();
+    private final List<UUID> workIds=new ArrayList<>();
+    private MainActivity activity;
+    private Store previousStore,store;
+    private SearchArchive previousArchive,archive;
+    private Field storeField,archiveField;
+    private AppSettings previousSettings;
+    private File databaseDirectory;
+
+    private void await(String label,BooleanSupplier ready) {
+        long deadline=SystemClock.elapsedRealtime()+45000;
+        while(SystemClock.elapsedRealtime()<deadline){
+            if(ready.getAsBoolean())return;
+            SystemClock.sleep(50);
+        }
+        fail(label+"; state="+(store==null?"":store.readState("sync","{}")));
+    }
+    @Before public void prepare() throws Exception {
+        assertTrue(BuildConfig.NATIVE_UI);
+        ConnectivityManager network=context.getSystemService(ConnectivityManager.class);
+        await("Actual Internet-capable route required",()->{
+            NetworkCapabilities caps=network==null?null:network.getNetworkCapabilities(network.getActiveNetwork());
+            return caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        });
+        WorkManager.getInstance(context).cancelUniqueWork(Scheduler.PERIODIC).getResult().get(10,TimeUnit.SECONDS);
+        WorkManager.getInstance(context).cancelUniqueWork(Scheduler.MANUAL).getResult().get(10,TimeUnit.SECONDS);
+        await("Previous session must be idle",ManualUpdateProbe::idle);
+        App.prepareData(context);
+        previousSettings=AppSettings.load(context);
+        previousStore=Store.get(context);
+        storeField=Store.class.getDeclaredField("instance");storeField.setAccessible(true);
+        databaseDirectory=new File(context.getCacheDir(),"native-online-db-"+UUID.randomUUID());
+        assertTrue(databaseDirectory.mkdirs());
+        Context isolated=new ContextWrapper(context){
+            @Override public Context getApplicationContext(){return this;}
+            @Override public File getDatabasePath(String name){return new File(databaseDirectory,name);}
+            @Override public SQLiteDatabase openOrCreateDatabase(String name,int mode,SQLiteDatabase.CursorFactory factory){
+                return SQLiteDatabase.openOrCreateDatabase(getDatabasePath(name),factory);
+            }
+            @Override public SQLiteDatabase openOrCreateDatabase(String name,int mode,SQLiteDatabase.CursorFactory factory,DatabaseErrorHandler handler){
+                return SQLiteDatabase.openOrCreateDatabase(getDatabasePath(name).getPath(),factory,handler);
+            }
+        };
+        Constructor<Store> constructor=Store.class.getDeclaredConstructor(Context.class);constructor.setAccessible(true);
+        store=constructor.newInstance(isolated);storeField.set(null,store);
+        archiveField=SearchArchive.class.getDeclaredField("instance");archiveField.setAccessible(true);
+        previousArchive=(SearchArchive)archiveField.get(null);
+        Constructor<SearchArchive> ac=SearchArchive.class.getDeclaredConstructor(Context.class);ac.setAccessible(true);
+        archive=ac.newInstance(isolated);archiveField.set(null,archive);
+        AppSettings settings=new AppSettings();settings.apply(previousSettings.toJson());
+        settings.treeUri=Uri.fromFile(ManagedMusicDirectory.create(context)).toString();
+        settings.treeName="Native online QA";settings.autoEnabled=false;settings.folderMode="none";
+        settings.searchRetention="keep";settings.save(context);
+        store.state("lastSync","0");store.state("lastAttempt","0");store.state("sync","{\"phase\":\"idle\",\"running\":false}");
+    }
+    private void launch(){
+        activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        instrumentation.waitForIdleSync();
+    }
+    private ExecutorService executor(String name) throws Exception {
+        Field f=MainActivity.class.getDeclaredField(name);f.setAccessible(true);return (ExecutorService)f.get(activity);
+    }
+    private void fence(String name) throws Exception {
+        executor(name).submit(()->{}).get(15,TimeUnit.SECONDS);
+    }
+    private void command(String action,JSONObject payload) throws Exception {
+        instrumentation.runOnMainSync(()->activity.nativeCommand(action,payload));
+        fence("stop".equals(action)||"stopSearch".equals(action)||"cancelWaiting".equals(action)?"urgent":"commands");
+    }
+    private void dispatch(String action) throws Exception {command(action,new JSONObject());}
+    private ManualUpdateProbe probe(boolean second) throws Exception {
+        ManualUpdateProbe result=new ManualUpdateProbe(context,instrumentation.getContext(),this::dispatch,
+                "MainActivity.nativeCommand / foreground service",LocalDate.now().toString(),second);
+        try{launch();return result;}catch(Throwable failure){result.close();throw failure;}
+    }
+    private long attempt(){return Long.parseLong(store.readState("lastAttempt","0"));}
+    private JSONObject terminal() throws Exception {return new JSONObject(store.readState("sync","{}"));}
+    private void complete(String action,JSONObject payload) throws Exception {
+        long before=attempt();command(action,payload);
+        await("Actual session must start: "+action,()->attempt()>before);
+        await("Actual session must finish: "+action,ManualUpdateProbe::idle);
+        assertEquals(terminal().toString(),"done",terminal().getString("phase"));
+    }
+    @Test public void completeManualUpdateAndAvoidDuplicate() throws Exception {
+        try(ManualUpdateProbe p=probe(false)){p.successfulUpdateThenNoDuplicate();}
+    }
+    @Test public void allSourceErrorsDoNotReportSuccess() throws Exception {
+        try(ManualUpdateProbe p=probe(false)){p.allSourcesFailureIsTerminal();}
+    }
+    @Test public void cancelAndResumeWithoutLosingTransferOnThemeChange() throws Exception {
+        try(ManualUpdateProbe p=probe(false)){
+            SyncSession late=new SyncSession(context,"sync","",()->false,null);
+            p.cancelThenResume(()->{
+                long generation=App.CANCEL_GENERATION.get(),stamp=attempt();
+                String theme=AppSettings.load(context).theme.equals("dark")?"light":"dark";
+                command("saveSettings",new JSONObject().put("theme",theme));
+                assertEquals(theme,AppSettings.load(context).theme);
+                assertEquals(generation,App.CANCEL_GENERATION.get());assertEquals(stamp,attempt());
+                assertEquals("downloading",terminal().getString("phase"));
+                assertTrue(ManualUpdateService.isRequested());
+            });
+            String done=store.readState("sync","{}");
+            assertEquals(SyncSession.Outcome.SUCCESS,late.run());
+            assertEquals(done,store.readState("sync","{}"));
+        }
+    }
+    @Test public void realAutomaticWorkerCompletes() throws Exception {
+        WorkManager manager=WorkManager.getInstance(context);
+        ManualUpdateProbe.Dispatch dispatch=action->{
+            if("stop".equals(action)){
+                for(UUID id:workIds)manager.cancelWorkById(id).getResult().get(10,TimeUnit.SECONDS);
+                return;
+            }
+            OneTimeWorkRequest request=new OneTimeWorkRequest.Builder(SyncWorker.class)
+                .setInputData(new Data.Builder().putString("mode","auto").build())
+                .setConstraints(Scheduler.constraints(AppSettings.load(context),false)).build();
+            workIds.add(request.getId());
+            manager.enqueueUniqueWork("native-online-"+request.getId(),ExistingWorkPolicy.KEEP,request).getResult().get(10,TimeUnit.SECONDS);
+        };
+        try(ManualUpdateProbe p=new ManualUpdateProbe(context,instrumentation.getContext(),dispatch,"Real WorkManager / SyncWorker")){
+            p.scheduledOneTimeUpdate();
+            assertEquals(1,workIds.size());
+            await("WorkManager must finish successfully",()->{
+                try{return manager.getWorkInfoById(workIds.get(0)).get(5,TimeUnit.SECONDS).getState()==WorkInfo.State.SUCCEEDED;}
+                catch(Exception failure){return false;}
+            });
+        }
+    }
+    @Test public void selectedDownloadAfterRefreshNeverRescansOrDownloadsUnselected() throws Exception {
+        try(ManualUpdateProbe p=probe(true)){
+            p.server.releaseCatalog();p.server.releaseAudio();
+            AppSettings settings=AppSettings.load(context);
+            settings.duplicateMode="content";settings.freshUpdatesPolicy="newFirst";settings.save(context);
+            complete("refresh",new JSONObject());
+            assertEquals(1,p.server.catalogRequests.get());assertEquals(0,p.server.audioRequests.get());
+            assertEquals("new",store.statusForSong(p.server.songId));assertEquals("new",store.statusForSong(p.server.dateSongId));
+            long before=attempt();
+            command("downloadSelected",new JSONObject().put("ids",new JSONArray().put(p.server.dateSongId).put(7)));
+            assertEquals(before,attempt());assertTrue(ManualUpdateProbe.idle());
+            complete("downloadSelected",new JSONObject().put("ids",new JSONArray().put(p.server.dateSongId)));
+            assertEquals("Selected download must not scan again",1,p.server.catalogRequests.get());
+            assertEquals(1,p.server.audioRequests.get());assertEquals(1,p.server.dateAudioRequests.get());
+            assertEquals("new",store.statusForSong(p.server.songId));assertEquals("",store.uriForSong(p.server.songId));
+            assertEquals("downloaded",store.statusForSong(p.server.dateSongId));
+            File saved=ManagedMusicDirectory.requireFile(context,Uri.parse(store.uriForSong(p.server.dateSongId)),false);
+            assertEquals(p.server.dateSha256,AudioHasher.hash(saved,()->false).fullSha256);
+            assertEquals(0,store.pendingFiles().length());assertTrue(p.server.failures.toString(),p.server.failures.isEmpty());
+        }
+    }
+    @Test public void stopInvalidatesQueuedUpdateBeforeAdmission() throws Exception {
+        try(ManualUpdateProbe p=probe(false)){
+            long before=attempt();
+            CountDownLatch entered=new CountDownLatch(1),release=new CountDownLatch(1);
+            executor("commands").submit(()->{entered.countDown();try{release.await(20,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}});
+            try{
+                assertTrue(entered.await(5,TimeUnit.SECONDS));
+                instrumentation.runOnMainSync(()->activity.nativeCommand("sync",new JSONObject()));
+                dispatch("stop");
+            }finally{release.countDown();}
+            fence("commands");
+            assertEquals("A stopped queued command must not start later",before,attempt());
+            assertTrue(ManualUpdateProbe.idle());assertEquals(0,p.server.catalogRequests.get());assertEquals(0,p.server.audioRequests.get());
+        }
+    }
+    @After public void cleanup() throws Exception {
+        try{
+            for(UUID id:workIds)WorkManager.getInstance(context).cancelWorkById(id).getResult().get(10,TimeUnit.SECONDS);
+            if(!ManualUpdateProbe.idle()){Scheduler.stop(context);await("Session must release",ManualUpdateProbe::idle);}
+            if(activity!=null){fence("commands");fence("urgent");instrumentation.runOnMainSync(activity::finish);instrumentation.waitForIdleSync();}
+        }finally{
+            if(previousSettings!=null)previousSettings.save(context);
+            if(storeField!=null&&previousStore!=null)storeField.set(null,previousStore);
+            if(archiveField!=null)archiveField.set(null,previousArchive);
+            if(store!=null)store.close();if(archive!=null)archive.close();
+            if(databaseDirectory!=null){File[] files=databaseDirectory.listFiles();if(files!=null)for(File f:files)assertTrue(f.delete());assertTrue(databaseDirectory.delete());}
+        }
+    }
+}
