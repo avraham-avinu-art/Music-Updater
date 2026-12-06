@@ -31,6 +31,7 @@ public final class SyncSession {
     private volatile DownloadEngine engine;
     private volatile SearchSizeResolver searchSizes;
     private volatile boolean ownsLock, aborted, localCatalogPhase;
+    private String originalPreparationKey;
     private volatile String conditionReason = "";
     private AppSettings settings;
     private String origin = "sync";
@@ -113,6 +114,9 @@ public final class SyncSession {
             if (aborted || externalCancelled.getAsBoolean() || Thread.currentThread().isInterrupted()
                     || generation != App.CANCEL_GENERATION.get()) return Outcome.SUCCESS;
             settings = AppSettings.load(ctx);
+            // Capture the saved policy before converting Hebrew-month/recent ranges
+            // into the fixed range used by this individual session.
+            originalPreparationKey=preparationKey(store,settings);
             localCatalogPhase="refresh".equals(mode)||"sync".equals(mode);
             if (!settings.newOnly() && !"range".equals(settings.dateMode) && !"recent".equals(settings.dateMode)) {
                 // Keep this session's inclusive range stable even if a fresh-items poll crosses midnight.
@@ -265,10 +269,12 @@ public final class SyncSession {
             // A completed explicit scan already prepared the current catalog.
             // Reuse it for an immediate manual update instead of requesting every
             // source twice. A policy change or a stale/failed scan invalidates it.
-            boolean reusePrepared = "sync".equals(mode) && preparedCatalogIsFresh(store, settings, System.currentTimeMillis());
+            boolean reusePrepared = "sync".equals(mode) && preparedCatalogMatches(store, originalPreparationKey)
+                    && !store.candidates(settings,"").isEmpty();
             if (reusePrepared) {
-                long age = System.currentTimeMillis() - Long.parseLong(store.readState("preparedCatalogAt", "0"));
-                nextFreshCheck = android.os.SystemClock.elapsedRealtime() + Math.max(0, settings.scanIntervalMillis() - age);
+                // A user choosing to download the already displayed list must
+                // not trigger another provider scan, even after a partial scan.
+                nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
             }
             // Explicit selections never refresh providers.
             if (selectedIds.isEmpty() && journalSong == null && !reusePrepared) {
@@ -305,6 +311,7 @@ public final class SyncSession {
                 String blocked=catalog.networkBlockedReason;
                 if(localCatalogPhase&&!blocked.isEmpty()) {
                     int count=store.catalogSummary(settings).optInt("eligibleCount");
+                    if("refresh".equals(mode)&&count>0)markPreparedCatalog();
                     String message=AppText.format(AppText.sync_local_catalog_waiting,count,blocked);
                     state("waiting",message,100,false,message);completed=true;return Outcome.SUCCESS;
                 }
@@ -324,18 +331,15 @@ public final class SyncSession {
                 store.state("lastRefresh", Long.toString(System.currentTimeMillis()));
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
                 if ("refresh".equals(mode)) {
-                    boolean prepared = sourceErrors == 0;
-                    // Only a policy requiring actual file lengths triggers
-                    // network probes. Resolve them before the prepared catalog
-                    // is exposed; the next download reuses the same evidence.
-                    if(prepared && needsFileLengths(settings)) resolveSizes(store.candidates(settings,""),"catalog");
+                    // Even a partial scan can have valid, downloadable candidates.
+                    // Probe missing lengths for the currently displayed representatives;
+                    // never infer a size from a missing response.
+                    if(store.remainingGeneralBytes(settings)>0&&UpdateConditions.blockedReason(ctx,settings,false).isEmpty())
+                        resolveSizes(store.candidates(settings,""),"catalog");
                     if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                     check();
-                    if (prepared && store.remainingGeneralBytes(settings) > 0) {
-                        store.state("preparedCatalogKey", settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(store, settings));
-                        store.state("preparedCatalogAt", Long.toString(System.currentTimeMillis()));
-                    }
                     int matching = store.catalogSummary(settings).optInt("eligibleCount");
+                    if(matching>0)markPreparedCatalog();
                     String result = AppText.format(AppText.sync_refresh_complete, matching);
                     state(sourceErrors > 0 ? "partial" : "done", result
                             + (sourceErrors > 0 ? AppText.sync_sources_partial : ""), 100, false,
@@ -353,8 +357,7 @@ public final class SyncSession {
                 localCatalogPhase=false;nextConditionsCheck=0;check();storage.root();
             }
             if (selectedIds.isEmpty() && journalSong == null) {
-                if (reusePrepared) precheckDuplicates(storage, detector, store.candidates(settings, ""));
-                if (needsFileLengths(settings)) resolveSizes(store.candidates(settings, ""), "catalog");
+                if (!reusePrepared && needsFileLengths(settings)) resolveSizes(store.candidates(settings, ""), "catalog");
             }
             if (("auto".equals(mode) || "sync".equals(mode)) && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0)) {
                 check(); store.recordFilteredSkips(settings, origin); check();
@@ -365,7 +368,7 @@ public final class SyncSession {
             total = queue.size();
             UpdateQueue updates = selectedIds.isEmpty() && journalSong == null ? new UpdateQueue(queue, settings) : null;
             java.util.Iterator<Song> selection = queue.iterator();
-            boolean checkFresh = updates != null && ("sync".equals(mode) || "auto".equals(mode))
+            boolean checkFresh = updates != null && !reusePrepared && ("sync".equals(mode) || "auto".equals(mode))
                     && "newFirst".equals(settings.freshUpdatesPolicy);
             if (nextFreshCheck == 0) nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
             engine = new DownloadEngine(ctx, store, settings, this::cancelled, scheduled);
@@ -593,12 +596,21 @@ public final class SyncSession {
      * identity, then a header-only network probe. No audio bytes are consumed.
      * Unavailable lengths remain unknown, not zero-byte estimates.
      */
+    private static String preparationKey(Store store,AppSettings settings){return settings.catalogPreparationKey()+"|"+BotRangePolicy.choice(store,settings);}
+    private void markPreparedCatalog(){
+        store.state("preparedCatalogKey",originalPreparationKey);
+        store.state("preparedCatalogAt",Long.toString(System.currentTimeMillis()));
+    }
+    static boolean preparedCatalogMatches(Store store,String key){
+        try{return Long.parseLong(store.readState("preparedCatalogAt","0"))>0&&key.equals(store.readState("preparedCatalogKey",""));}
+        catch(NumberFormatException invalid){return false;}
+    }
     static boolean preparedCatalogIsFresh(Store store, AppSettings settings, long now) {
         long scanned;
         try { scanned = Long.parseLong(store.readState("preparedCatalogAt", "0")); }
         catch (NumberFormatException invalid) { return false; }
         return scanned > 0 && now >= scanned && now - scanned < PREPARED_CATALOG_MAX_AGE_MS
-                && (settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(store, settings)).equals(store.readState("preparedCatalogKey", ""));
+                && preparedCatalogMatches(store,preparationKey(store,settings));
     }
     static boolean needsFileLengths(AppSettings settings) {
         return settings.preferSmaller||settings.deferFileMb>0||settings.maxFileMb>0;
@@ -614,6 +626,7 @@ public final class SyncSession {
         for (Song song : songs) {
             if (song.size > 0 || song.url.isEmpty() || hidden.contains(song.id)) continue;
             check();
+            if(!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
             Song cached = store.song(song.id);
             if (cached != null && cached.size > 0 && cached.url.equals(song.url) && cached.revision.equals(song.revision))
                 song.size = cached.size;
