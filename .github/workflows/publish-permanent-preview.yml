@@ -1,0 +1,119 @@
+name: Publish permanently signed native preview
+on:
+  workflow_call:
+    inputs:
+      source_run:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
+      expected_version:
+        required: false
+        type: string
+        default: ''
+    secrets:
+      MUSIC_UPDATER_SIGNING_BACKUP_B64:
+        required: false
+      RELEASE_TOKEN:
+        required: false
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: permanent-preview-${{ inputs.source_sha }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check exact successful source build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq .head_sha)" = "$SOURCE_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" > jobs.json
+          jq -e 'any(.jobs[]; .name=="build" and .conclusion=="success")' jobs.json >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run }}
+          path: deliver
+      - name: Verify source provenance and artifact checksums
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$(cat deliver/commit.txt)" = "$SOURCE_SHA"
+          sha256sum -c deliver/sha256.txt
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+      - name: Sign the exact APK with the permanent original identity
+        env:
+          MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+          EXPECTED_VERSION: ${{ inputs.expected_version }}
+        run: python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk publication
+      - name: Publish a clearly marked preview and verify asset digests
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          version=$(cat publication/version.txt)
+          tag="v$version"
+          apk="publication/Music-Updater-$version.apk"
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >"$response" 2>&1; then
+            test "$(jq -r .object.sha "$response")" = "$SOURCE_SHA" || { echo "::error::Existing version tag refers to different source; increment version"; exit 1; }
+          elif grep -q 'HTTP 404' "$response"; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$SOURCE_SHA" >/dev/null
+          else
+            echo "::error::Cannot inspect release tag"; exit 1
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$SOURCE_SHA"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            {
+              echo 'Native development preview. Not a final or fully visually verified release.'
+              echo "Source commit: $SOURCE_SHA"
+              echo "Build and tests: https://github.com/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
+              echo 'Signed with the original permanent Music Updater certificate (v1/v2/v3).'
+              echo 'The APK payload was checked against the exact built artifact.'
+              echo 'Test status at publication:'
+              jq -r '.jobs[] | "- " + .name + ": " + (.conclusion // .status)' jobs.json
+              echo 'A previously installed test-signed preview has a different signing identity and may require migration/reinstallation; preserve your data before changing signing identities.'
+            } > release-notes.md
+            gh release create "$tag" --verify-tag --draft --prerelease --title "$version - permanent-signed test build" --notes-file release-notes.md
+          fi
+          release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
+          for file in "$apk" publication/SHA256SUMS.txt publication/signing-verification.txt; do
+            filename=$(basename "$file")
+            expected="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
+            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")
+            if [ -z "$actual" ]; then gh release upload "$tag" "$file"; fi
+            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")
+            test "$actual" = "$expected" || { echo "::error::Existing asset differs; no overwrite performed: $filename"; exit 1; }
+          done
+          gh release edit "$tag" --draft=false --prerelease --latest=false
+          gh release view "$tag" --json tagName,isDraft,isPrerelease,assets,url
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: permanently-signed-preview
+          path: |
+            publication/*.apk
+            publication/SHA256SUMS.txt
+            publication/signing-verification.txt

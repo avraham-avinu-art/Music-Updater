@@ -2,7 +2,7 @@ name: Build and verify native runtime
 on:
   push:
     branches: [feature/native-idle-runtime, fix/native-parity-inventory-1.0.51]
-    paths: [app/**, catalog-seed/**, scripts/native-runtime/**, scripts/native-upgrade/**, scripts/native-regression/**, .github/workflows/native-runtime.yml]
+    paths: [app/**, catalog-seed/**, scripts/native-runtime/**, scripts/native-upgrade/**, scripts/native-regression/**]
   workflow_dispatch:
 permissions:
   contents: read
@@ -164,65 +164,16 @@ jobs:
         with:
           name: regression-api-${{ matrix.api }}-${{ matrix.suite }}
           path: regression
-  verified-preview:
-    if: github.ref == 'refs/heads/feature/native-idle-runtime'
-    needs: [build, verify, upgrade, regression]
-    runs-on: ubuntu-24.04
+  publish-preview:
+    needs: build
+    if: github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51'
     permissions:
       contents: write
       actions: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-preview-apks
-          path: deliver
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-verification-api-30
-          path: screenshots
-      - name: Publish only the exact tested build as a prerelease
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-        run: |
-          set -euo pipefail
-          test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/feature/native-idle-runtime" --jq .object.sha)
-          if [ "$current" != "$GITHUB_SHA" ]; then echo "Superseded build; not publishing"; exit 0; fi
-          (sha256sum -c deliver/sha256.txt)
-          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          "$signer" verify --verbose deliver/Music-Updater-native-preview.apk
-          version=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging deliver/Music-Updater-native-preview.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-native-preview$ ]]
-          mkdir -p publication
-          cp deliver/Music-Updater-native-preview.apk "publication/Music-Updater-$version.apk"
-          (cd publication && sha256sum *.apk > SHA256SUMS.txt)
-          tag="v$version"
-          apk="publication/Music-Updater-$version.apk"
-          test -n "$GH_TOKEN" || { echo "::error::RELEASE_TOKEN is missing"; exit 1; }
-          response=$(mktemp)
-          trap 'rm -f "$response"' EXIT
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >"$response" 2>&1; then
-            test "$(jq -r .object.sha "$response")" = "$GITHUB_SHA" || { echo "::error::Existing tag points to a different source revision"; exit 1; }
-          elif grep -q 'HTTP 404' "$response"; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
-          else
-            echo "::error::Unable to inspect release tag with authorized credential"; exit 1
-          fi
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --verify-tag --draft --prerelease --title "$version - tested native preview" --notes "This exact build passed Android 11 and 15 clean-install, upgrade, PSS/CPU and offline core regression gates. Test signing identity; preserve existing installation data. Physical-device and Gesher validation remain separate."
-          fi
-          release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
-          for file in "$apk" publication/SHA256SUMS.txt screenshots/{home,search,search-results,library,journal,sources,settings,settings-schedule,settings-quotas,settings-filter,settings-storage,settings-appearance}.png; do
-            filename=$(basename "$file")
-            expected="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
-            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")
-            if [ -z "$actual" ]; then
-              gh release upload "$tag" "$file"
-            fi
-            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")
-            test "$actual" = "$expected" || { echo "::error::Release asset SHA-256 mismatch: $filename"; exit 1; }
-          done
-          gh release edit "$tag" --draft=false --prerelease
-          gh release view "$tag" --json tagName,isDraft,isPrerelease,assets,url --jq '{tag: .tagName, draft: .isDraft, prerelease: .isPrerelease, assets: [.assets[] | {name,size}], url}'
+    uses: ./.github/workflows/publish-permanent-preview.yml
+    with:
+      source_run: ${{ format('{0}', github.run_id) }}
+      source_sha: ${{ github.sha }}
+    secrets:
+      MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}

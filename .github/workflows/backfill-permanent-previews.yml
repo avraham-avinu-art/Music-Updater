@@ -1,0 +1,42 @@
+name: Publish missing permanent-signed preview versions
+on:
+  push:
+    branches: [fix/native-parity-inventory-1.0.51]
+    paths: ['.github/workflows/backfill-permanent-previews.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - run: '47618951565'
+            sha: '8c73f872a44581ea16dae15867e88ff5c680d181'
+            version: '1.0.50-native-preview'
+          - run: '47623665366'
+            sha: '4eff0bf7838cee632b0dbe98a7fa882ed75b688c'
+            version: '1.0.51-native-preview'
+          - run: '47625438109'
+            sha: '5d236c3f8e19483568b1829e8b520399585e7ad2'
+            version: '1.0.52-native-preview'
+          - run: '47627593342'
+            sha: '7f7b3fe82c76da2233956003b32d9260deafc48f'
+            version: '1.0.53-native-preview'
+          - run: '47627943705'
+            sha: 'd0ba16de2b8ed763e11dcbd5903f5a1fbbad413c'
+            version: '1.0.54-native-preview'
+          - run: '47628644558'
+            sha: '39431936b649be04f307edb1d9658227bc5e8b95'
+            version: '1.0.55-native-preview'
+    uses: ./.github/workflows/publish-permanent-preview.yml
+    with:
+      source_run: ${{ matrix.run }}
+      source_sha: ${{ matrix.sha }}
+      expected_version: ${{ matrix.version }}
+    secrets:
+      MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
