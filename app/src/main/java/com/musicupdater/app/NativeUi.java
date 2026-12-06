@@ -74,6 +74,7 @@ final class NativeUi {
     private TextView libraryCount, libraryMonth, screenCount, homeMode, lastSync;
     private Button homeAutomatic;
     private boolean sourceOrderOpen;
+    private String trafficPeriod="cycle";
     private TextView summary, pageLabel, searchStatus, selectedLabel, folderLabel;
     private Button previous, next, searchStart, searchStop, searchDownload, updateStart, updateStop, refreshHome, cancelWaiting;
     private EditText queryField;
@@ -149,7 +150,7 @@ final class NativeUi {
             }
             @Override protected void onDraw(android.graphics.Canvas canvas){
                 android.graphics.drawable.Drawable art=getDrawable();
-                if(art==null)return;
+                if(art==null||art.getIntrinsicWidth()<=0||art.getIntrinsicHeight()<=0)return;
                 int pad=dp(10), width=getWidth()-2*pad, height=getHeight()-2*pad;
                 if(width<=0||height<=0)return;
                 canvas.save();
@@ -160,11 +161,13 @@ final class NativeUi {
                 int original=Math.round(width*420f/438f);
                 canvas.save();
                 canvas.clipRect(0,0,width*308f/438f,height);
-                art.setBounds(0,0,original,height);
+                // Keep drawable bounds stable: changing them while painting schedules another frame.
+                canvas.scale(original/(float)art.getIntrinsicWidth(),height/(float)art.getIntrinsicHeight());
                 art.draw(canvas);
                 canvas.restore();
                 canvas.clipRect(width*326f/438f,0,width,height);
-                art.setBounds(width-original,0,width,height);
+                canvas.translate(width-original,0);
+                canvas.scale(original/(float)art.getIntrinsicWidth(),height/(float)art.getIntrinsicHeight());
                 art.draw(canvas);
                 canvas.restore();
             }
@@ -1158,13 +1161,16 @@ final class NativeUi {
         }
         if("storage".equals(settingsPage)){
             p=settingsGroup(p,"תיקיית שמירה וסידור קבצים",R.drawable.entry_folder);
-            hint(p,settings.treeName.isEmpty()?"לא נבחרה תיקייה":settings.treeName);
+            hint(p,AppText.settings_storage_select);
+            hint(p,settings.treeName.isEmpty()?AppText.storage_settings_folder:settings.treeName);
             line(p,button(AppText.storage_span,()->command("pickFolder")));
             line(p,button(AppText.storage_span_2,()->command("useAppFolder")));
             help(p,AppText.storage_p);
+            section(p,AppText.settings_storage_shared);
             line(p,button(AppText.storage_shared_folder_action_label,()->command("browseSharedFolders")));
             help(p,RuntimePlatform.isGesher()?AppText.storage_access_8:AppText.storage_shared_folder_help);
             if(RuntimePlatform.isGesher())line(p,button("עיון בתיקיות המחשב",()->command("browseFolders")));
+            section(p,AppText.storage_access_title);
             boolean storageAccess=SharedMusicDirectory.hasAccess(host);
             line(p,settingButton(storageAccess?AppText.storage_access_6:AppText.storage_access_button,
                     ()->command("requestStorageAccess")));
@@ -1238,61 +1244,85 @@ final class NativeUi {
             if("both".equals(settings.quotaMode))help(p,AppText.quotas_quota_combined_help);
             p=settingsGroup(detailsPanel,AppText.quotas_h2_2);
             help(p,AppText.quotas_p_3);
-            choice(p,AppText.quotas_general_quota_mode,"generalQuotaMode",settings.generalQuotaMode,new String[]{"none","monthly"},new String[]{"ללא","חודשית"});
-            gigabytes(p,"מכסת תעבורה (GB)","generalMonthlyLimitMb",settings.generalMonthlyLimitMb);
-            number(p,AppText.quotas_general_quota_reset_day,"generalQuotaResetDay",settings.generalQuotaResetDay,1,31);
-            help(p,AppText.quotas_general_monthly_fields);
-            help(p,AppText.quotas_general_monthly_fields_2);
-            p=settingsGroup(detailsPanel,AppText.traffic_dashboard_title);
-            help(p,AppText.traffic_measurement_help);
-            if(traffic.length()>0){
-                hint(p,traffic.optString("from")+" עד "+traffic.optString("through"));
-                for(String[] period:new String[][]{{"today","היום"},{"cycle","המחזור הנוכחי"}}){
-                    JSONObject use=traffic.optJSONObject(period[0]);if(use==null)continue;
-                    section(p,period[1]+": "+bytes(use.optLong("total")));JSONObject breakdown=use.optJSONObject("breakdown");if(breakdown==null)continue;
-                    String[][] purposes={{"saved",AppText.traffic_saved},{"scan",AppText.traffic_scan},{"search",AppText.traffic_search},{"metadata",AppText.traffic_metadata},{"preview",AppText.traffic_preview},{"failed",AppText.traffic_failed},{"duplicate",AppText.traffic_duplicate},{"interrupted",AppText.traffic_interrupted},{"filtered",AppText.traffic_filtered},{"transfer",AppText.traffic_transfer},{"unclassified",AppText.traffic_unclassified}};
-                    for(String[] purpose:purposes){
-                        long amount=breakdown.optLong(purpose[0]);
-                        if(amount<=0)continue;
-                        hint(p,purpose[1]+": "+bytes(amount));
-                        rail(p,mint,AppText.graphic_traffic_ratio).setProgress(comparison(amount,use.optLong("total")));
-                    }
-                }
+            choice(p,AppText.quotas_general_quota_mode,"generalQuotaMode",settings.generalQuotaMode,new String[]{"none","monthly"},new String[]{AppText.settings_quota_none,AppText.settings_quota_monthly});
+            if("monthly".equals(settings.generalQuotaMode)){
+                gigabytes(p,AppText.quotas_monthly_limit_mb,"generalMonthlyLimitMb",settings.generalMonthlyLimitMb);
+                help(p,AppText.quotas_general_monthly_fields);
+                number(p,AppText.quotas_general_quota_reset_day,"generalQuotaResetDay",settings.generalQuotaResetDay,1,31);
+                help(p,AppText.quotas_general_monthly_fields_2);
             }
+            trafficReport(settingsGroup(detailsPanel,AppText.traffic_dashboard_title));
         }
         if("filter".equals(settingsPage)){
-            p=settingsGroup(p,"סריקה למניעת כפילויות",R.drawable.nav_library);
+            p=settingsGroup(detailsPanel,"העדפות הורדה",R.drawable.entry_download);
+            choice(p,AppText.schedule_fresh_updates_policy,"freshUpdatesPolicy",settings.freshUpdatesPolicy,new String[]{"newFirst","continue"},new String[]{AppText.schedule_fresh_updates_policy_new_first,AppText.schedule_fresh_updates_policy_continue});
+            help(p,AppText.schedule_p_5);
+            section(p,AppText.schedule_h3);
+            choice(p,AppText.search_retention,"searchRetention",settings.searchRetention,new String[]{"keep","screen","close"},new String[]{AppText.search_retention_keep,AppText.search_retention_screen,AppText.search_retention_close});
+            help(p,AppText.search_retention_help);
+            toggle(p,AppText.lookup_search_sizes,settings.lookupSearchSizes,v->save("lookupSearchSizes",v));
+            help(p,AppText.lookup_search_sizes_hint);
+            toggle(p,AppText.schedule_strong_4,settings.preferSmaller,v->save("preferSmaller",v));
+            help(p,AppText.schedule_small_4);
+            choice(p,AppText.schedule_duplicate_priority,"duplicatePriority",settings.duplicatePriority,new String[]{"hebrew","size"},new String[]{AppText.schedule_duplicate_priority_hebrew,AppText.schedule_strong_4});
+            section(p,AppText.schedule_h3_2);
+            number(p,AppText.schedule_defer_file_mb+" (MB)","deferFileMb",settings.deferFileMb,0,1024);
+            help(p,AppText.schedule_p_6);
+            p=settingsGroup(detailsPanel,"סריקה למניעת כפילויות",R.drawable.nav_library);
             help(p,AppText.reference_help);
+            hint(p,AppText.reference_count_label);
             TextView indexed=text(String.format(Locale.US,"%,d",reference.optLong("count")),23,true);
             indexed.setTextColor(mint);
             line(p,indexed);
-            hint(p,reference.optString("name","לא נבחרה תיקייה")+" • "+reference.optLong("count")+" קבצים");
+            String folder=reference.optString("name");
+            hint(p,folder.isEmpty()?AppText.reference_no_folder:AppText.format(AppText.reference_selected,folder));
+            String result=reference.optString("lastResult");
+            if(!result.isEmpty())hint(p,result);
             line(p,button(AppText.reference_choose,()->command("pickReferenceFolder")));
             line(p,button(AppText.reference_scan,()->command("scanReferenceFolder")));
             line(p,button(AppText.reference_reset,()->command("resetReferenceIndex")));
-            p=settingsGroup(detailsPanel,"העדפות הורדה",R.drawable.entry_download);
-            toggle(p,"בדיקת נפח קבצים בחיפוש",settings.lookupSearchSizes,v->save("lookupSearchSizes",v));
-            help(p,AppText.lookup_search_sizes_hint);
-            choice(p,AppText.search_retention,"searchRetention",settings.searchRetention,new String[]{"keep","screen","close"},new String[]{AppText.search_retention_keep,AppText.search_retention_screen,AppText.search_retention_close});
-            help(p,AppText.search_retention_help);
-            toggle(p,AppText.schedule_strong_4,settings.preferSmaller,v->save("preferSmaller",v));
-            help(p,AppText.schedule_small_4);
-            choice(p,AppText.schedule_duplicate_priority,"duplicatePriority",settings.duplicatePriority,new String[]{"hebrew","size"},new String[]{"שם עברי","נפח קובץ"});
-            choice(p,AppText.schedule_fresh_updates_policy,"freshUpdatesPolicy",settings.freshUpdatesPolicy,new String[]{"newFirst","continue"},new String[]{AppText.schedule_fresh_updates_policy_new_first,AppText.schedule_fresh_updates_policy_continue});
-            help(p,AppText.schedule_p_5);
             p=settingsGroup(detailsPanel,"סינון לפי נפח קובץ",R.drawable.entry_usage);
-            number(p,"נפח מרבי לקובץ (MB, 0 ללא הגבלה)","maxFileMb",settings.maxFileMb,0,1024);
+            number(p,AppText.quotas_max_file_mb+" (MB)","maxFileMb",settings.maxFileMb,0,1024);
             help(p,AppText.quotas_p_4);
-            number(p,"דחה קבצים מעל (MB, 0 ללא הגבלה)","deferFileMb",settings.deferFileMb,0,1024);
-            help(p,AppText.schedule_p_6);
-            p=settingsGroup(detailsPanel,"סינון לפי מילים",R.drawable.nav_search);
-            line(p,button("מילים לסינון ("+settings.excludedTitleWords.size()+")",this::words));
+            p=settingsGroup(detailsPanel,AppText.settings_download_title_filter,R.drawable.entry_shield);
             help(p,AppText.quotas_p_5);
+            wordFilters(p);
             help(p,AppText.quotas_p_6);
             line(p,button("נקה שגיאות",()->confirm("לנקות שגיאות?",()->command("clearErrors"))));
         }
 
         arrangeCards(detailsPanel);
+    }
+    private void trafficReport(LinearLayout panel){
+        LinearLayout periods=row();
+        periods.setContentDescription(AppText.traffic_period_label);
+        for(String key:new String[]{"today","cycle"}){
+            String label="today".equals(key)?AppText.today:AppText.traffic_cycle;
+            boolean selected=key.equals(trafficPeriod);
+            Button period=button(label,()->{trafficPeriod=key;renderSettings();});
+            styleButton(period,selected?accentSoft:control,selected?accent:foreground,true);
+            period.setSelected(selected);
+            weighted(periods,period);
+        }
+        line(panel,periods);
+        JSONObject use=traffic.optJSONObject(trafficPeriod);
+        if(use!=null){
+            if("cycle".equals(trafficPeriod))hint(panel,AppText.format(AppText.traffic_cycle_dates,traffic.optString("from"),traffic.optString("through")));
+            long totalBytes=use.optLong("total");
+            section(panel,AppText.traffic_total+"   "+bytes(totalBytes));
+            JSONObject breakdown=use.optJSONObject("breakdown");
+            String[][] purposes={{"saved",AppText.traffic_saved},{"scan",AppText.traffic_scan},{"search",AppText.traffic_search},{"metadata",AppText.traffic_metadata},{"preview",AppText.traffic_preview},{"failed",AppText.traffic_failed},{"duplicate",AppText.traffic_duplicate},{"interrupted",AppText.traffic_interrupted},{"filtered",AppText.traffic_filtered},{"transfer",AppText.traffic_transfer},{"unclassified",AppText.traffic_unclassified}};
+            for(String[] purpose:purposes){
+                long amount=breakdown==null?0:breakdown.optLong(purpose[0]);
+                TextView amountLabel=text(bytes(amount),14,true);
+                LinearLayout entry=row();
+                entry.addView(caption(purpose[1]),new LinearLayout.LayoutParams(0,-2,1));
+                entry.addView(amountLabel);
+                panel.addView(entry);
+                rail(panel,mint,AppText.graphic_traffic_ratio).setProgress(comparison(amount,totalBytes));
+            }
+        }
+        help(panel,AppText.traffic_measurement_help);
     }
     private void arrangeCards(LinearLayout parent){
         if(host.getResources().getConfiguration().screenWidthDp<760||parent.getChildCount()<2)return;
@@ -1490,7 +1520,35 @@ final class NativeUi {
         }
         if(settings.updateDays==0)help(parent,AppText.auto_no_days);
     }
-    private void words(){textEdit("מילים לסינון, אחת בכל שורה",String.join("\n",settings.excludedTitleWords),false,v->{JSONArray a=new JSONArray();for(String s:v.split("\\r?\\n"))if(!s.trim().isEmpty())a.put(s.trim());save("excludedTitleWords",a);});}
+    private void wordFilters(LinearLayout panel){
+        line(panel,text(AppText.quotas_excluded_word_input,16,true));
+        EditText input=edit("",false);
+        input.setSingleLine(true);
+        input.setHint(AppText.quotas_excluded_word_input_placeholder);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(TitleFilter.MAX_WORD_CHARS)});
+        LinearLayout entry=row();
+        entry.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+        Runnable add=()->{
+            JSONArray values=new JSONArray(settings.excludedTitleWords);
+            values.put(input.getText().toString().trim());
+            try{TitleFilter.parse(values);save("excludedTitleWords",values);}
+            catch(IllegalArgumentException error){input.setError(error.getMessage());}
+        };
+        entry.addView(button(AppText.quotas_excluded_word_add,add));
+        line(panel,entry);
+        for(String word:settings.excludedTitleWords){
+            LinearLayout item=row();
+            item.addView(text(word,16,false),new LinearLayout.LayoutParams(0,-2,1));
+            Button remove=iconButton(R.drawable.action_clear,AppText.format(AppText.filter_remove_word_accessibility,word),()->{
+                List<String> remaining=new ArrayList<>(settings.excludedTitleWords);
+                remaining.remove(word);save("excludedTitleWords",new JSONArray(remaining));
+            });
+            item.addView(remove,new LinearLayout.LayoutParams(dp(44),dp(44)));
+            line(panel,item);
+        }
+        if(settings.excludedTitleWords.isEmpty())help(panel,AppText.quotas_excluded_words_empty);
+        help(panel,AppText.format(AppText.filter_word_count,settings.excludedTitleWords.size()));
+    }
     private void time(String key,String value){LocalTime t=LocalTime.parse(value);new TimePickerDialog(host,(v,h,m)->save(key,String.format(Locale.ROOT,"%02d:%02d",h,m)),t.getHour(),t.getMinute(),true).show();}
     private Switch settingSwitch(String label,boolean value){
         Switch control=new Switch(host);
