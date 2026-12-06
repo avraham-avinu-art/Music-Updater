@@ -61,7 +61,8 @@ final class NativeUi {
     private LinearLayout searchSelection,searchResultActions,searchDownloadArea;
     private TextView catalogSize,catalogRange;
     private Button clearSelection,selectVisible,clearResults,sourceDetailsButton,searchSortButton;
-    private ScrollView searchScroll, screenScroll;
+    private ScrollView searchScroll, screenScroll, resultsPaneScroll;
+    private int screenViewportHeight;
     private View pageAnchor;
     private boolean scrollPageAfterLoad;
     private int screenGutter;
@@ -241,6 +242,7 @@ final class NativeUi {
         try{display=Math.max(.9f,Float.parseFloat(settings.displayScale)/100f);text=Math.max(1f,Float.parseFloat(settings.textScale)/100f*c.fontScale);}catch(Exception ignored){}
         return Math.max(1,(int)(c.screenWidthDp/(display*text)));
     }
+    private int wideGap(){return dp(layoutWidth()>=1100?28:24);}
     private int windowPixels(){
         android.util.DisplayMetrics m=host.getResources().getDisplayMetrics();
         return Math.min(m.widthPixels,Math.round(host.getResources().getConfiguration().screenWidthDp*m.density));
@@ -449,6 +451,7 @@ final class NativeUi {
         connection.setTextColor(muted);
         nav.removeAllViews();nav.setContentDescription(AppText.main_nav_aria_label);
         boolean wide=layoutWidth()>=760;
+        boolean inlineNav=layoutWidth()>=960;
         nav.setPadding(dp(wide?8:4),dp(6),dp(wide?8:4),dp(6));
         nav.setMinimumHeight(dp(wide?72:80));
         nav.setGravity(Gravity.CENTER_VERTICAL);
@@ -471,7 +474,7 @@ final class NativeUi {
             styleButton(b,navy,ink,false);
             android.graphics.drawable.Drawable icon=host.getDrawable(NAV_ICONS[i]).mutate();
             icon.setTint(ink);icon.setBounds(0,0,dp(22),dp(22));
-            if(wide){
+            if(inlineNav){
                 styleButton(b,current?accentSoft:navy,ink,false);
                 b.setCompoundDrawablesRelative(icon,null,null,null);
                 b.setGravity(Gravity.CENTER);
@@ -637,14 +640,14 @@ final class NativeUi {
         closeReferenceChoice();usageComparison=null;libraryComparison=null;monthUsageBar=null;allSongsBar=null;
         updateProgress=null;screenCount=null;libraryCount=null;libraryMonth=null;libraryMonthValue=null;
         homeEmpty=null;homeUsage=null;homeLibrary=null;usageDetail=null;libraryDetail=null;
-        searchSelection=null;searchScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
+        searchSelection=null;searchScroll=null;resultsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;
         int available=windowPixels();
         int width=layoutWidth();
-        int gutter=Math.max(dp(width>=760?28:width<=330?10:width<=420?14:16),(available-dp(1600))/2);
+        int gutter=Math.max(dp(width>=1100?36:width>=760?28:width<=330?10:width<=420?14:16),(available-dp(1600))/2);
         if(header.getParent() instanceof ViewGroup)((ViewGroup)header.getParent()).removeView(header);
         body.removeAllViews();body.setContentDescription(null);body.setPadding(0,0,0,0);
-        screenGutter=gutter;screenScroll=null;pageAnchor=null;homePickDestination=null;
+        screenGutter=gutter;screenScroll=null;screenViewportHeight=0;pageAnchor=null;homePickDestination=null;
         header.setPadding(0,0,0,0);
         renderTitle();
         list=null;adapter=null;summary=null;pageLabel=null;searchStatus=null;selectedLabel=null;previous=null;next=null;
@@ -1066,7 +1069,9 @@ final class NativeUi {
         hero.addView(stateArt(R.drawable.nav_library,layoutWidth()<=390?64:80,68,muted,36));
         if(layoutWidth()>=760){
             LinearLayout overview=row(),search=column();filterField(search,AppText.library_find);
-            LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1);left.setMarginEnd(dp(16));overview.addView(hero,left);overview.addView(search,new LinearLayout.LayoutParams(0,-2,1));lineGap(body,overview,14);
+            overview.setTag("wide-library-overview");overview.setGravity(Gravity.CENTER_VERTICAL);
+            search.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1);left.setMarginEnd(wideGap());overview.addView(hero,left);overview.addView(search,new LinearLayout.LayoutParams(0,-2,1));lineGap(body,overview,14);
         }else{lineGap(body,hero,14);filterField(body,AppText.library_find);}
         LinearLayout results=column();card(results);graphicHeading(results,AppText.library_recent,R.drawable.entry_time,false);line(body,results);
         buildList(results);
@@ -1156,7 +1161,13 @@ final class NativeUi {
         });
     }
     private LinearLayout scrollContent(){
-        screenScroll=new ScrollView(host);screenScroll.setTag("screen-scroll");
+        screenScroll=new ScrollView(host){
+            @Override protected void onMeasure(int w,int h){
+                // The real body height includes keyboard, split-window and inset changes.
+                screenViewportHeight=MeasureSpec.getMode(h)==MeasureSpec.UNSPECIFIED?0:MeasureSpec.getSize(h);
+                super.onMeasure(w,h);
+            }
+        };screenScroll.setTag("screen-scroll");
         screenScroll.setFillViewport(false);screenScroll.setVerticalScrollBarEnabled(false);
         LinearLayout content=column();content.setTag("scroll-content");content.setPadding(screenGutter,dp("home".equals(screen)?12:0),screenGutter,dp(12));content.setFocusableInTouchMode(true);
         screenScroll.addView(content,new ScrollView.LayoutParams(-1,-2));body.addView(screenScroll,new LinearLayout.LayoutParams(-1,-1));
@@ -1165,11 +1176,57 @@ final class NativeUi {
     }
     private void scrollTo(View target){
         if(screenScroll==null||target==null)return;
+        if(resultsPaneScroll!=null&&(target==pageAnchor||target==searchResultsPanel)){
+            ScrollView pane=resultsPaneScroll;
+            pane.post(()->{if(resultsPaneScroll==pane&&pane.isAttachedToWindow())pane.smoothScrollTo(0,0);});
+            return;
+        }
         ScrollView scroller=screenScroll;
         scroller.post(()->{if(screenScroll!=scroller||!target.isAttachedToWindow())return;
             android.graphics.Rect rect=new android.graphics.Rect(0,0,target.getWidth(),target.getHeight());
             scroller.offsetDescendantRectToMyCoords(target,rect);scroller.smoothScrollTo(0,rect.top);
         });
+    }
+    /** Native counterpart of the 1.0.38 desktop layout. The Home catalog
+     * stretches to its overview; the Search panes share a real viewport height.
+     * The outer screen remains scrollable on short windows. No WebView or
+     * unbounded database page is introduced. */
+    private final class ReferenceColumns extends LinearLayout {
+        final LinearLayout controls;
+        final boolean home;
+        ReferenceColumns(LinearLayout controls,LinearLayout results,boolean home){
+            super(host);this.controls=controls;this.home=home;
+            setOrientation(HORIZONTAL);setLayoutDirection(View.LAYOUT_DIRECTION_RTL);setGravity(Gravity.TOP);
+            setTag(home?"wide-home-columns":"wide-search-columns");
+            if(!home&&controls.getChildCount()==1){
+                // Stretch the search card itself, not only the transparent wrapper.
+                controls.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(-1,-2,1));
+            }
+            View first=home?controls:pane(controls,"wide-search-controls-scroll");
+            resultsPaneScroll=pane(results,"wide-results-scroll");
+            LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-1,1);right.setMarginEnd(wideGap());
+            addView(first,right);addView(resultsPaneScroll,new LinearLayout.LayoutParams(0,-1,1));
+        }
+        @Override protected void onMeasure(int width,int height){
+            int available=Math.max(2,MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight()-wideGap());
+            int target;
+            if(home){
+                controls.measure(MeasureSpec.makeMeasureSpec(available/2,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+                target=Math.max(dp(210),controls.getMeasuredHeight());
+            }else{
+                int heading=header.getVisibility()==View.GONE?0:header.getMeasuredHeight();
+                int usable=screenViewportHeight-heading-dp(12);
+                target=Math.max(dp(210),usable);
+            }
+            super.onMeasure(width,MeasureSpec.makeMeasureSpec(target,MeasureSpec.EXACTLY));
+        }
+    }
+    private ScrollView pane(LinearLayout content,String tag){
+        ScrollView pane=new ScrollView(host);
+        pane.setTag(tag);pane.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        pane.setFillViewport(true);pane.setVerticalScrollBarEnabled(true);
+        pane.setNestedScrollingEnabled(true);
+        pane.addView(content,new ScrollView.LayoutParams(-1,-2));return pane;
     }
     private void buildList(){buildList(null);}
     private void buildList(LinearLayout resultPanel){
@@ -1179,15 +1236,14 @@ final class NativeUi {
         LinearLayout content=scrollContent();
         if(twoColumns){
             if("home".equals(screen)&&controls.getChildCount()>0){View topbar=controls.getChildAt(0);controls.removeViewAt(0);line(content,topbar);}
-            LinearLayout columns=row();columns.setGravity(Gravity.TOP);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,"home".equals(screen)?0.9f:1f);lp.setMarginEnd(dp(12));columns.addView(controls,lp);
-            columns.addView(resultPanel,new LinearLayout.LayoutParams(0,-2,"home".equals(screen)?1.1f:1f));lineGap(content,columns,0);
+            ReferenceColumns columns=new ReferenceColumns(controls,resultPanel,"home".equals(screen));
+            lineGap(content,columns,0);
         }else{
             content.addView(controls,new LinearLayout.LayoutParams(-1,-2));
             if(resultPanel!=null&&resultPanel.getParent()==null)lineGap(controls,resultPanel,12);
         }
         LinearLayout destination=resultPanel==null?controls:resultPanel;pageAnchor=destination;
-        if("search".equals(screen)){searchScroll=screenScroll;searchResultsPanel=destination;}
+        if("search".equals(screen)){searchScroll=resultsPaneScroll==null?screenScroll:resultsPaneScroll;searchResultsPanel=destination;}
         previous=button("הצגת תוצאות קודמות",()->page(-PAGE));
         next=button("הצגת תוצאות נוספות",()->page(PAGE));
         previous.setTag("results-previous");next.setTag("results-more");
@@ -1267,6 +1323,7 @@ final class NativeUi {
         if(scrollPageAfterLoad&&!pageLoading&&rows.length()>0){scrollPageAfterLoad=false;scrollTo(pageAnchor);}
         updateSelection();
     }
+    private boolean libraryGrid(){return "library".equals(screen)&&layoutWidth()>=760;}
     private final class RowView extends LinearLayout{
         final TextView name,meta,existing,sourceBadge;
         final CheckBox check;
@@ -1315,17 +1372,34 @@ final class NativeUi {
             LinearLayout.LayoutParams downloadLayout=new LinearLayout.LayoutParams(dp(40),dp(40));
             downloadLayout.setMarginStart(dp(6));
             actions.addView(download,downloadLayout);
-            if(("library".equals(screen)||"search".equals(screen)||"home".equals(screen))&&layoutWidth()>340)
+            if(("search".equals(screen)&&layoutWidth()>=1280)
+                    ||("library".equals(screen)&&(libraryGrid()?layoutWidth()/2-36:layoutWidth())>340)
+                    ||("home".equals(screen)&&(layoutWidth()>=760?layoutWidth()/2-36:layoutWidth())>340))
                 heading.addView(actions,new LinearLayout.LayoutParams(-2,-2));
             else addView(actions);
         }
     }
     private final class RowAdapter extends BaseAdapter{
-        public int getCount(){return rows.length();}
-        public Object getItem(int index){return rows.optJSONObject(index);}
+        public int getCount(){return libraryGrid()?(rows.length()+1)/2:rows.length();}
+        public Object getItem(int index){return rows.optJSONObject(libraryGrid()?index*2:index);}
         public long getItemId(int index){return index;}
         public View getView(int index,View reused,ViewGroup parent){
-            RowView row=reused instanceof RowView?(RowView)reused:new RowView();
+            if(!libraryGrid())return bind(index,reused instanceof RowView?(RowView)reused:new RowView());
+            LinearLayout pair;
+            if(reused instanceof LinearLayout&&"wide-library-grid-row".equals(reused.getTag()))pair=(LinearLayout)reused;
+            else{
+                pair=row();pair.setTag("wide-library-grid-row");pair.setGravity(Gravity.TOP);
+                LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-2,1);first.setMarginEnd(dp(12));
+                pair.addView(new RowView(),first);pair.addView(new RowView(),new LinearLayout.LayoutParams(0,-2,1));
+            }
+            RowView first=(RowView)pair.getChildAt(0),second=(RowView)pair.getChildAt(1);
+            bind(index*2,first);
+            boolean hasSecond=index*2+1<rows.length();
+            second.setVisibility(hasSecond?View.VISIBLE:View.INVISIBLE);
+            if(hasSecond)bind(index*2+1,second);
+            return pair;
+        }
+        private RowView bind(int index,RowView row){
             JSONObject item=rows.optJSONObject(index);
             if(item==null)return row;
             String id=item.optString("id");
@@ -1647,9 +1721,11 @@ final class NativeUi {
         }
         for(int i=0;i<cards.size();){
             View first=cards.get(i++);if("full-width".equals(first.getTag())){lineGap(parent,first,12);continue;}
-            LinearLayout pair=row();pair.setGravity(Gravity.TOP);weighted(pair,first);
-            if(i<cards.size()&&!"full-width".equals(cards.get(i).getTag()))weighted(pair,cards.get(i++));
-            lineGap(parent,pair,12);
+            if(i>=cards.size()||"full-width".equals(cards.get(i).getTag())){lineGap(parent,first,12);continue;}
+            LinearLayout pair=row();pair.setTag("wide-settings-card-row");pair.setGravity(Gravity.TOP);
+            LinearLayout.LayoutParams firstSlot=new LinearLayout.LayoutParams(0,-2,1);firstSlot.setMarginEnd(wideGap());
+            pair.addView(first,firstSlot);pair.addView(cards.get(i++),new LinearLayout.LayoutParams(0,-2,1));
+            lineGap(parent,pair,18);
         }
     }
     private LinearLayout quotaPanel(LinearLayout parent,String label){LinearLayout panel=column();panel.setPadding(dp(14),dp(14),dp(14),dp(14));panel.setBackground(cardSurface(raised,raised,14));lineGap(panel,text(label,17,true),6);lineGap(parent,panel,12);return panel;}
@@ -1722,9 +1798,15 @@ final class NativeUi {
         orderButton.setCompoundDrawablesRelative(null,null,tintedIcon(sourceOrderOpen?R.drawable.entry_up:R.drawable.entry_expand,accent,14),null);
         lineGap(orderPanel,orderButton,0);
         if(sourceOrderOpen)renderSourceOrder(orderPanel);
-        section(parent,AppText.sources_p_3);
+        boolean wide=layoutWidth()>=760;
+        LinearLayout sourceColumns=wide?row():column();sourceColumns.setTag(wide?"wide-source-columns":"source-columns");sourceColumns.setGravity(Gravity.TOP);
+        LinearLayout siteColumn=column(),driveColumn=column();
+        if(wide){LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);slot.setMarginEnd(wideGap());sourceColumns.addView(siteColumn,slot);sourceColumns.addView(driveColumn,new LinearLayout.LayoutParams(0,-2,1));}
+        else{line(sourceColumns,siteColumn);line(sourceColumns,driveColumn);}
+        line(parent,sourceColumns);
+        section(siteColumn,AppText.sources_p_3);
         LinearLayout sites=column();
-        line(parent,sites);
+        line(siteColumn,sites);
         for(String source:new String[]{"nigun","news","shmil","bot"}){
             switch(source){
                 case "nigun":sourceCard(sites,source,settings.sourceNigun,v->save("sourceNigun",v));break;
@@ -1734,9 +1816,8 @@ final class NativeUi {
                 default:break;
             }
         }
-        arrangeCards(sites);
-        section(parent,AppText.sources_summary);
-        LinearLayout drive=settingsGroup(parent,AppText.sources_p_4,R.drawable.nav_sources);
+        section(driveColumn,AppText.sources_summary);
+        LinearLayout drive=settingsGroup(driveColumn,AppText.sources_p_4,R.drawable.nav_sources);
         Switch driveToggle=settingSwitch("Google Drive",settings.driveEnabled);driveToggle.setContentDescription(AppText.sources_drive_enabled_aria_label);driveToggle.setOnCheckedChangeListener((v,checked)->save("driveEnabled",checked));lineGap(drive,driveToggle,8);
         if(settings.effectiveDriveSources().isEmpty())help(drive,AppText.sources_drive_none);else statusForSource(drive,"drive");
         help(drive,AppText.sources_p_5);
