@@ -303,19 +303,53 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Evidence must contain the real result, not just the search form",rowRef.get().getGlobalVisibleRect(shown));
                 assertTrue("Result title must be visible in the screenshot",titleView.getGlobalVisibleRect(new Rect()));
             });
-            // waitForIdleSync alone can precede the emulator's rendered frame.
-            SystemClock.sleep(500);
-            ins.getUiAutomation().waitForIdle(300,5000);
-            android.view.accessibility.AccessibilityNodeInfo window=ins.getUiAutomation().getRootInActiveWindow();
-            assertNotNull("No accessibility window for real result evidence",window);
+            // The preceding typing scenario can leave an IME window active
+            // even after the EditText loses focus. Require an unobscured actual
+            // result in the application's accessibility window before capture.
+            ins.runOnMainSync(()->{
+                View decor=a.getWindow().getDecorView();
+                android.view.inputmethod.InputMethodManager ime=(android.view.inputmethod.InputMethodManager)
+                        a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+                if(ime!=null)ime.hideSoftInputFromWindow(decor.getWindowToken(),0);
+            });
+            long visibleUntil=SystemClock.elapsedRealtime()+20000;
             boolean visibleResult=false;
-            for(android.view.accessibility.AccessibilityNodeInfo node:window.findAccessibilityNodeInfosByText("אברהם כהן - שירת המלך בע״מ 0")){
-                Rect bounds=new Rect();node.getBoundsInScreen(bounds);
-                if(node.isVisibleToUser()&&!bounds.isEmpty())visibleResult=true;
-                node.recycle();
+            String diagnostic="no active window";
+            final String expected="אברהם כהן - שירת המלך בע״מ 0";
+            while(SystemClock.elapsedRealtime()<visibleUntil&&!visibleResult){
+                final AtomicReference<Rect> actualBounds=new AtomicReference<>();
+                ins.runOnMainSync(()->{
+                    // The asynchronous state refresh may replace the adapter's
+                    // view. Always resolve the currently attached title.
+                    View current=find(a.getWindow().getDecorView(),v->v.getId()==R.id.native_result_title
+                            &&v instanceof TextView&&expected.contentEquals(((TextView)v).getText()));
+                    if(current==null||!current.isAttachedToWindow())return;
+                    View row=current;
+                    while(row.getParent() instanceof View&&!"result-row".equals(row.getTag()))row=(View)row.getParent();
+                    if(!"result-row".equals(row.getTag()))return;
+                    rowRef.set(row);
+                    current.requestRectangleOnScreen(new Rect(0,0,current.getWidth(),current.getHeight()),true);
+                    Rect bounds=new Rect();
+                    if(current.getGlobalVisibleRect(bounds)&&!bounds.isEmpty())actualBounds.set(bounds);
+                });
+                android.view.accessibility.AccessibilityNodeInfo window=ins.getUiAutomation().getRootInActiveWindow();
+                if(window!=null){
+                    try{
+                        diagnostic="package="+window.getPackageName()+", viewBounds="+actualBounds.get();
+                        if(context.getPackageName().contentEquals(window.getPackageName())&&actualBounds.get()!=null){
+                            for(android.view.accessibility.AccessibilityNodeInfo node:window.findAccessibilityNodeInfosByText(expected)){
+                                try{
+                                    Rect bounds=new Rect();node.getBoundsInScreen(bounds);
+                                    if(node.isVisibleToUser()&&!bounds.isEmpty()&&Rect.intersects(bounds,actualBounds.get())
+                                            &&node.getText()!=null&&expected.contentEquals(node.getText()))visibleResult=true;
+                                }finally{node.recycle();}
+                            }
+                        }
+                    }finally{window.recycle();}
+                }
+                if(!visibleResult)SystemClock.sleep(200);
             }
-            window.recycle();
-            assertTrue("Actual accessibility window does not show the result",visibleResult);
+            assertTrue("Actual accessibility window does not show the result: "+diagnostic,visibleResult);
             capture(a,dir,"search-real-result-rows");
             ins.runOnMainSync(()->{
                 View root=a.getWindow().getDecorView();View row=rowRef.get();

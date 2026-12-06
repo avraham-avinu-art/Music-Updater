@@ -1,8 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p metrics
-adb root
-adb wait-for-device
+# A newly booted AVD may disconnect adbd during its first root request.
+# Retry only the transport setup, and still require actual root privileges.
+root_ready=0
+for try in 1 2 3 4 5; do
+  timeout 20s adb wait-for-device || true
+  timeout 20s adb root || true
+  timeout 30s adb wait-for-device || true
+  if [ "$(timeout 10s adb shell id -u 2>/dev/null | tr -d '\r' || true)" = 0 ]; then
+    root_ready=1
+    break
+  fi
+  sleep 3
+done
+test "$root_ready" = 1
 adb shell svc power stayon true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard

@@ -1459,7 +1459,9 @@ final class NativeUi {
             heading=row();copy=column();
             name=text("",16,true);name.setId(R.id.native_result_title);name.setTag("result-original-title");
             name.setMaxLines(Integer.MAX_VALUE);name.setEllipsize(null);
+            name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             meta=caption("");meta.setTag("result-details");meta.setMaxLines(Integer.MAX_VALUE);meta.setEllipsize(null);
+            meta.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             lineGap(copy,name,3);copy.addView(meta);
             heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));addView(heading);
         }
