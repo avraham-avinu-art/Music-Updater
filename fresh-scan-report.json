@@ -4,37 +4,42 @@
       "after_both": 4074,
       "after_durationMs": 4074,
       "after_size": 10213,
+      "attempted": 12,
       "before_durationMs": 4074,
       "before_size": 10213,
-      "cooldown": 91,
+      "cooldown": 13,
+      "eligible": 6150,
       "missing_at_start": 6163,
-      "provider_cooldown": 6072,
-      "rows": 10237
+      "rows": 10237,
+      "status_drive-download-quota": 12
     },
     "news": {
       "after_both": 5123,
       "after_durationMs": 5123,
       "after_size": 5127,
+      "attempted": 4,
       "before_durationMs": 5123,
       "before_size": 5127,
       "cooldown": 4,
+      "eligible": 4,
       "missing_at_start": 8,
-      "provider_cooldown": 4,
-      "rows": 5131
+      "rows": 5131,
+      "status_CalledProcessError": 2,
+      "status_size-only": 2
     },
     "nigun": {
       "after_both": 9496,
       "after_durationMs": 9496,
       "after_size": 9505,
-      "attempted": 55,
+      "attempted": 7,
       "before_durationMs": 9496,
       "before_size": 9505,
       "cooldown": 1,
       "eligible": 55,
       "missing_at_start": 56,
       "rows": 9552,
-      "status_http-502": 46,
-      "status_size-only": 9
+      "status_http-502": 1,
+      "status_size-only": 6
     },
     "shmil": {
       "after_both": 705,
@@ -63,27 +68,30 @@
     }
   },
   "next_eligible_at_ms": {
-    "drive": 1796568064302,
-    "nigun": 1796563806097
+    "drive": 1796590072115,
+    "nigun": 1796572051573
   },
   "paused_families": {
-    "drive": "consecutive-file-quota"
+    "drive": "consecutive-file-quota",
+    "nigun": "provider-retry-after"
   },
   "provider_failure_counts": {
     "drive": 1,
-    "nigun": 0
+    "nigun": 1
   },
   "requests": {
-    "nigun": 55
+    "drive": 16,
+    "nigun": 7
   },
   "retry_at_ms": {
-    "drive": 1796568064302
+    "drive": 1796590072115,
+    "nigun": 1796572051573
   },
-  "started_at_ms": 1796556604690,
+  "started_at_ms": 1796568444792,
   "unattempted": {
     "archive": 0,
-    "drive": 0,
-    "nigun": 0,
+    "drive": 6138,
+    "nigun": 48,
     "shmil": 0
   }
 }
