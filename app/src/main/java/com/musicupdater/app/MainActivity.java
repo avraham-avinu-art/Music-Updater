@@ -164,6 +164,10 @@ public final class MainActivity extends Activity {
         content = null;
         super.onDestroy();
     }
+    @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){
+        if(nativeUi!=null&&nativeUi.dispatchWheel(event))return true;
+        return super.dispatchGenericMotionEvent(event);
+    }
     @Override public void onBackPressed() {
         if (nativeUi == null || !nativeUi.back()) super.onBackPressed();
     }

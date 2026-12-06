@@ -207,6 +207,55 @@ public final class HistoricalSearchInstrumentedTest {
             assertEquals(second.id,page.rows.getJSONObject(1).getJSONArray("catalogAlternatives").getJSONObject(0).getString("id"));
         } finally {store.clearSearch();}
     }
+    @Test public void nativeGroupingFindsAliasesBeforePaginationAndSorting() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Store store=Store.get(ctx);AppSettings settings=new AppSettings();
+        settings.sourceBot=settings.sourceNews=settings.sourceNigun=settings.sourceShmil=true;
+        Song preferred=fixture("alias-preferred","nigun","כוכב קטן","נועם ארבל",123000);
+        Song transliterated=fixture("alias-other","news","Kokhav Katan","Noam Arbel",123000);
+        Song longer=fixture("alias-long","news","כוכב קטן","נועם ארבל",900000);
+        Song driveOne=fixture("drive-one","bot","Recording A","Artist A",200000);
+        Song driveTwo=fixture("drive-two","bot","Alternate file label","",200000);
+        driveOne.driveId=driveTwo.driveId="qaSharedDriveId";
+        java.util.ArrayList<Song> sample=new java.util.ArrayList<>();
+        sample.add(preferred);sample.add(longer);sample.add(driveOne);
+        for(int i=0;i<42;i++)sample.add(fixture("filler-"+i,"shmil","Fixture song "+i,"Unrelated Artist "+i,340000L+i*60000L));
+        sample.add(transliterated);sample.add(driveTwo);
+        for(Song song:sample){CatalogAnalysis.prepare(song);CatalogAnalysis.trimForSearch(song);}
+        // Primary metadata group keys differ between Hebrew and Latin names.
+        assertNotEquals(preferred.catalogAnalysis.optString("group"),transliterated.catalogAnalysis.optString("group"));
+        assertTrue(MusicIdentity.compare(CatalogAnalysis.profile(preferred),CatalogAnalysis.profile(transliterated)).automaticMatch());
+        String query="qa global duplicates";
+        store.beginSearch(query);
+        try{
+            store.appendSearchResults(query,sample,null,"");
+            store.finishSearch(query,"complete","fixture");
+            for(String sort:new String[]{"relevance","title","newest","largest"}){
+                Store.SongPage first=store.nativeSearchPage(settings,0,sort);
+                Store.SongPage second=store.nativeSearchPage(settings,40,sort);
+                assertEquals(sample.size(),first.info.getInt("rawTotal"));
+                java.util.Set<String> shown=new java.util.HashSet<>();
+                for(Store.SongPage page:java.util.Arrays.asList(first,second))
+                    for(int i=0;i<page.rows.length();i++)assertTrue(shown.add(page.rows.getJSONObject(i).getString("id")));
+                assertTrue("Hebrew representative missing",shown.contains(preferred.id));
+                assertFalse("Transliterated duplicate leaked",shown.contains(transliterated.id));
+                assertTrue("Different duration incorrectly grouped",shown.contains(longer.id));
+                assertEquals("Exact Drive alias must have one representative",1,(shown.contains(driveOne.id)?1:0)+(shown.contains(driveTwo.id)?1:0));
+                assertEquals(shown.size(),first.info.getInt("total"));
+            }
+            Store.SongPage alternate=store.nativeSearchAlternatives(settings,query,preferred.id,0);
+            assertEquals(1,alternate.rows.length());
+            assertEquals(transliterated.id,alternate.rows.getJSONObject(0).getString("id"));
+            assertEquals("One exact alias also in pending Home grouping",1,UpdateQueue.alternativeIds(java.util.Arrays.asList(driveOne,driveTwo),settings).size());
+            settings.duplicateMode="content";
+            Store.SongPage exactOnly=store.nativeSearchPage(settings,0,"relevance");
+            assertEquals("Content-only policy keeps different metadata spellings",sample.size()-1,exactOnly.info.getInt("total"));
+        }finally{store.clearSearch();}
+    }
+    private static Song fixture(String id,String source,String title,String artist,long duration){
+        Song song=new Song();song.id="qa:global-group:"+id;song.source=source;song.title=title;song.artist=artist;
+        song.durationMs=duration;song.size=2097152;song.url="https://example.com/"+id+".mp3";return song;
+    }
     @Test public void offlineMonthReturnsFourSourcesTwiceWithoutChangingDownloadHistory() throws Exception {
         Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
         AppSettings settings = new AppSettings();

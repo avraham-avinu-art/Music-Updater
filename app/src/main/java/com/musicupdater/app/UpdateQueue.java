@@ -39,7 +39,9 @@ final class UpdateQueue {
         LinkedHashMap<String, Song> unique = new LinkedHashMap<>();
         Set<String> identities = new HashSet<>();
         for (Song song : current) {
-            String identity = identity(song);
+            // A display grouping must account for every distinct result ID,
+            // including two archive entries with the same Drive identity.
+            String identity = buildQueue ? identity(song) : song.id;
             if (promote && seen.add(identity) && (!"bot".equals(song.source) || song.observedNew)) fresh.add(song.id);
             if (!attempted.contains(identity) && identities.add(identity)) unique.putIfAbsent(song.id, song);
         }
@@ -56,8 +58,9 @@ final class UpdateQueue {
         Map<String, List<Group>> byArtist = new HashMap<>();
         Map<String, Group> exact = new HashMap<>();
         for (Song item : ordered) {
-            Group group = exact.get("drive:" + item.driveId);
-            if (group == null) group = exact.get("md5:" + item.md5.toLowerCase(Locale.ROOT));
+            Group group = null;
+            List<String> exactKeys=exactKeys(item);
+            for(String key:exactKeys){group=exact.get(key);if(group!=null)break;}
             if (group == null) {
                 MusicIdentity.Profile profile = CatalogAnalysis.profile(item);
                 Set<String> keys = MusicIdentity.candidateArtistKeys(profile);
@@ -79,10 +82,8 @@ final class UpdateQueue {
                 }
             }
             group.members.add(item);
-            if (!item.driveId.isEmpty()) exact.put("drive:" + item.driveId, group);
-            if (!item.md5.isEmpty()) exact.put("md5:" + item.md5.toLowerCase(Locale.ROOT), group);
+            for(String key:exactKeys)exact.putIfAbsent(key,group);
         }
-        Comparator<Song> language = Comparator.comparingInt(item -> HEBREW.matcher(item.title).find() ? 0 : 1);
         List<Song> deferred = new ArrayList<>();
         long threshold = settings.deferFileBytes();
         pending.clear();
@@ -90,21 +91,7 @@ final class UpdateQueue {
         representativeGroups.clear();
         for (Group cluster : groups) {
             List<Song> group = cluster.members;
-            group.sort(language);
-            if (settings.preferSmaller) {
-                // An unknown size cannot win or lose a size comparison. Keep its fallback position.
-                List<Song> sized = new ArrayList<>();
-                for (Song item : group) if (item.size > 0) sized.add(item);
-                Comparator<Song> bySize = Comparator.comparingLong(item -> item.size);
-                sized.sort("size".equals(settings.duplicatePriority) ? bySize : language.thenComparing(bySize));
-                int index = 0;
-                for (int i = 0; i < group.size(); i++) if (group.get(i).size > 0) group.set(i, sized.get(index++));
-            }
-            // Deferred files follow ordinary files in the real download queue.
-            Song representative = group.get(0);
-            for (Song item : group) {
-                if (Math.max(item.size, item.sizeLowerBound) <= threshold) { representative = item; break; }
-            }
+            Song representative=preferredRepresentative(group,settings);
             for (Song item : group) {
                 if (item != representative) {
                     alternatives.add(item.id);
@@ -117,6 +104,38 @@ final class UpdateQueue {
             }
         }
         pending.addAll(deferred);
+    }
+
+    /** Same source/language/size preference for download queue and search. */
+    static Song preferredRepresentative(List<Song> group,AppSettings settings){
+        Comparator<Song> language=Comparator.comparingInt(item->HEBREW.matcher(item.title).find()?0:1);
+        group.sort(language);
+        if (settings.preferSmaller) {
+            // An unknown size cannot win or lose a size comparison. Keep its fallback position.
+            List<Song> sized = new ArrayList<>();
+            for (Song item : group) if (item.size > 0) sized.add(item);
+            Comparator<Song> bySize = Comparator.comparingLong(item -> item.size);
+            sized.sort("size".equals(settings.duplicatePriority) ? bySize : language.thenComparing(bySize));
+            int index = 0;
+            for (int i = 0; i < group.size(); i++) if (group.get(i).size > 0) group.set(i, sized.get(index++));
+        }
+        long threshold=settings.deferFileBytes();
+        // Deferred files follow ordinary files in the real download queue.
+        Song representative = group.get(0);
+        for (Song item : group) {
+            if (Math.max(item.size, item.sizeLowerBound) <= threshold) { representative = item; break; }
+        }
+        return representative;
+    }
+    static List<String> exactKeys(Song song){
+        List<String> keys=new ArrayList<>(3);
+        if(!song.driveId.isEmpty())keys.add("drive:"+song.driveId);
+        if(!song.md5.isEmpty())keys.add("md5:"+song.md5.toLowerCase(Locale.ROOT));
+        if(!song.observedMd5.isEmpty()){
+            String key="md5:"+song.observedMd5.toLowerCase(Locale.ROOT);
+            if(!keys.contains(key))keys.add(key);
+        }
+        return keys;
     }
 
     private static final class Group {

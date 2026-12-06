@@ -59,7 +59,10 @@ final class NativeUi {
     private final Button settingsBack;
     private int accentSoft, primaryInk, control, raised, navy, controlLine, mint, mintSoft;
     private LinearLayout searchSelection,searchResultActions,searchDownloadArea;
-    private TextView catalogSize,catalogRange;
+    private TextView catalogSize,catalogRange,searchResultSummary;
+    private LinearLayout searchSourcePanel;
+    private boolean searchSourcesExpanded;
+    private String shownSearchSources="";
     private Button clearSelection,selectVisible,clearResults,sourceDetailsButton,searchSortButton;
     private ScrollView searchScroll, screenScroll, resultsPaneScroll;
     private int screenViewportHeight;
@@ -650,6 +653,7 @@ final class NativeUi {
         if(list!=null)list.setAdapter(null);
         searchSelection=null;searchScroll=null;resultsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;
+        searchResultSummary=null;searchSourcePanel=null;shownSearchSources="";
         int available=windowPixels();
         int width=layoutWidth();
         int gutter=Math.max(dp(width>=1100?36:width>=760?28:width<=330?10:width<=420?14:16),(available-dp(1600))/2);
@@ -892,10 +896,17 @@ final class NativeUi {
         panel.addView(searchStatus);
         line(panel,searchStop);
         sourceDetailsButton=settingButton(AppText.search_music_search_source_details,this::showSourceDetails);
-        styleButton(sourceDetailsButton,Color.TRANSPARENT,accent,false);sourceDetailsButton.setVisibility(View.GONE);line(panel,sourceDetailsButton);
+        styleButton(sourceDetailsButton,Color.TRANSPARENT,accent,false);
+        sourceDetailsButton.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        sourceDetailsButton.setTag("search-source-disclosure");
+        sourceDetailsButton.setVisibility(View.GONE);line(panel,sourceDetailsButton);
+        searchSourcePanel=column();searchSourcePanel.setTag("search-source-results");
+        searchSourcePanel.setVisibility(View.GONE);lineGap(panel,searchSourcePanel,6);
         LinearLayout resultPanel=column();
         card(resultPanel);
         graphicHeading(resultPanel,AppText.search_results_title,R.drawable.nav_search,true);
+        searchResultSummary=caption("");searchResultSummary.setTag("search-result-summary");
+        searchResultSummary.setVisibility(View.GONE);lineGap(resultPanel,searchResultSummary,6);
         searchResultActions=column();
         lineGap(searchResultActions,caption(AppText.search_sort),6);
         searchSortButton=settingButton(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))],()->{});
@@ -1039,14 +1050,37 @@ final class NativeUi {
         return "none".equals(settings.folderMode)?AppText.search_destination_text_3:AppText.search_destination_text_4;
     }
     private void showSourceDetails(){
-        StringBuilder text=new StringBuilder();
+        searchSourcesExpanded=!searchSourcesExpanded;
+        renderSearchSourceDetails();
+    }
+    /** Restore the original inline source disclosure, without opening
+     * another dialog or constructing rows when the disclosure is closed. */
+    private void renderSearchSourceDetails(){
+        if(sourceDetailsButton==null||searchSourcePanel==null)return;
+        ArrayList<JSONObject> visible=new ArrayList<>();
         for(int i=0;i<sourceDetails.length();i++){
             JSONObject source=sourceDetails.optJSONObject(i);
-            if(source==null||"disabled".equals(source.optString("status")))continue;
-            if(text.length()>0)text.append('\n');
-            text.append(source.optString("label",sourceLabel(source.optString("id")))).append(": ").append(source.optString("message")).append(" (").append(source.optInt("count")).append(")");
+            if(source!=null&&!"disabled".equals(source.optString("status"))&&settings.sourceEnabled(source.optString("id")))visible.add(source);
         }
-        NativeDialogs.builder(host).setTitle("מקורות החיפוש").setMessage(text.length()==0?"אין עדיין נתוני חיפוש":text.toString()).setPositiveButton("סגור",null).show();
+        sourceDetailsButton.setVisibility(visible.isEmpty()?View.GONE:View.VISIBLE);
+        sourceDetailsButton.setCompoundDrawablesRelative(null,null,tintedIcon(searchSourcesExpanded?R.drawable.entry_up:R.drawable.entry_expand,accent,16),null);
+        sourceDetailsButton.setCompoundDrawablePadding(dp(6));
+        boolean expanded=searchSourcesExpanded&&!visible.isEmpty();
+        searchSourcePanel.setVisibility(expanded?View.VISIBLE:View.GONE);
+        if(!expanded){searchSourcePanel.removeAllViews();shownSearchSources="";return;}
+        String signature=visible.toString();
+        if(signature.equals(shownSearchSources))return;
+        shownSearchSources=signature;searchSourcePanel.removeAllViews();
+        for(JSONObject source:visible){
+            LinearLayout entry=column();entry.setBackground(gradient(surface,surface,border,10));entry.setPadding(dp(10),dp(8),dp(10),dp(8));
+            LinearLayout heading=row();
+            heading.addView(text(source.optString("label",sourceLabel(source.optString("id"))),15,true),new LinearLayout.LayoutParams(0,-2,1));
+            if(source.has("count"))heading.addView(caption(source.optInt("count")+" שירים"));
+            lineGap(entry,heading,4);
+            String status=source.optString("message");
+            if(!status.isEmpty())help(entry,status);
+            lineGap(searchSourcePanel,entry,6);
+        }
     }
     private void startSearch(){
         if(busy)return;
@@ -1063,7 +1097,8 @@ final class NativeUi {
         clearingSearch=true;revealSearchResults=false;restoredSearch=true;scrollPageAfterLoad=false;pageLoading=false;
         offset=0;total=0;epoch++;selected.clear();requestKey="";rows=new JSONArray();sourceDetails=new JSONArray();
         if(searchStatus!=null){searchStatus.setText("");searchStatus.setVisibility(View.GONE);}
-        if(sourceDetailsButton!=null)sourceDetailsButton.setVisibility(View.GONE);
+        searchSourcesExpanded=false;renderSearchSourceDetails();
+        if(searchResultSummary!=null){searchResultSummary.setText("");searchResultSummary.setVisibility(View.GONE);}
         applyRows();command("clearSearch");
     }
     private void downloadSelected(){
@@ -1190,6 +1225,39 @@ final class NativeUi {
         if(header.getParent() instanceof ViewGroup)((ViewGroup)header.getParent()).removeView(header);
         content.addView(header,new LinearLayout.LayoutParams(-1,-2));return content;
     }
+    /** Physical mouse wheels and desktop touchpads emit ACTION_SCROLL,
+     * not touch drag events. A fully expanded ListView must not swallow
+     * these events before its real scrolling ancestor can handle them. */
+    boolean dispatchWheel(android.view.MotionEvent event){
+        if(!active||screenScroll==null||event.getActionMasked()!=android.view.MotionEvent.ACTION_SCROLL)return false;
+        if(referenceChoice!=null&&referenceChoice.isShowing()
+                ||reviewDialog!=null&&reviewDialog.isShowing()
+                ||alternativesDialog!=null&&alternativesDialog.isShowing())return false;
+        float vertical=event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL);
+        if(vertical==0)vertical=event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL);
+        if(vertical==0||!Float.isFinite(vertical))return false;
+        float factor=android.view.ViewConfiguration.get(host).getScaledVerticalScrollFactor();
+        int delta=Math.round(-vertical*factor);
+        if(delta==0)delta=vertical>0?-1:1;
+        // Coordinates are local to the Activity window. getGlobalVisibleRect
+        // returns the corresponding root-view coordinates including clipping.
+        int x=Math.round(event.getX()),y=Math.round(event.getY());
+        return scrollWheel(screenScroll,x,y,delta);
+    }
+    private boolean scrollWheel(View view,int x,int y,int delta){
+        if(!view.isShown())return false;
+        android.graphics.Rect visible=new android.graphics.Rect();
+        if(!view.getGlobalVisibleRect(visible)||!visible.contains(x,y))return false;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=group.getChildCount()-1;i>=0;i--)
+                if(scrollWheel(group.getChildAt(i),x,y,delta))return true;
+        }
+        if(view instanceof ScrollView&&view.canScrollVertically(delta>0?1:-1)){
+            view.scrollBy(0,delta);return true;
+        }
+        return false;
+    }
     private void scrollTo(View target){
         if(screenScroll==null||target==null)return;
         if(resultsPaneScroll!=null&&(target==pageAnchor||target==searchResultsPanel)){
@@ -1269,6 +1337,12 @@ final class NativeUi {
         // A single scrolling surface, with at most PAGE (40) result rows.
         // No database materialization beyond the existing bounded page.
         list=new ListView(host){
+            @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){
+                if(event.getActionMasked()==android.view.MotionEvent.ACTION_SCROLL
+                        &&(event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL)!=0
+                        ||event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL)!=0))return false;
+                return super.dispatchGenericMotionEvent(event);
+            }
             @Override protected void onMeasure(int width,int height){
                 if(MeasureSpec.getMode(height)==MeasureSpec.UNSPECIFIED)
                     super.onMeasure(width,MeasureSpec.makeMeasureSpec(1000000,MeasureSpec.AT_MOST));
@@ -1719,7 +1793,7 @@ final class NativeUi {
             help(p,AppText.lookup_update_details_hint);
             toggle(p,AppText.schedule_strong_4,settings.preferSmaller,v->save("preferSmaller",v));
             help(p,AppText.schedule_small_4);
-            choice(p,AppText.schedule_duplicate_priority,"duplicatePriority",settings.duplicatePriority,new String[]{"hebrew","size"},new String[]{AppText.schedule_duplicate_priority_hebrew,AppText.schedule_strong_4});
+            if(settings.preferSmaller)choice(p,AppText.schedule_duplicate_priority,"duplicatePriority",settings.duplicatePriority,new String[]{"hebrew","size"},new String[]{AppText.schedule_duplicate_priority_hebrew,AppText.schedule_strong_4});
             section(p,AppText.schedule_h3_2);
             number(p,AppText.schedule_defer_file_mb+" (MB)","deferFileMb",settings.deferFileMb,0,1024);
             help(p,AppText.schedule_p_6);
@@ -2401,8 +2475,17 @@ final class NativeUi {
             for(String id:d.handled)if(Objects.equals(selected.get(id),d.selectionBaseline.get(id)))selected.remove(id);
             String status=d.info.optString("message","");if(status.isEmpty()&&!requestKey.isEmpty())status="חיפוש במאגר המקומי";
             if(d.sizes.optBoolean("active"))status+="\nבדיקת נפח ומשך: "+d.sizes.optInt("checked")+" / "+d.sizes.optInt("total");
-            sourceDetails=d.sources;
-            if(sourceDetailsButton!=null)sourceDetailsButton.setVisibility(sourceDetails.length()>0?View.VISIBLE:View.GONE);
+            sourceDetails=d.sources;renderSearchSourceDetails();
+            if(searchResultSummary!=null){
+                String result="";
+                if(!requestKey.isEmpty()){
+                    if(SongSearch.isDateRequest(requestKey))result=AppText.format(AppText.search_result_dates,
+                            dateLabel(SongSearch.dateFrom(requestKey),hebrew),dateLabel(SongSearch.dateTo(requestKey),hebrew));
+                    else result=AppText.format(AppText.search_result_name,SongSearch.displayQuery(requestKey));
+                }
+                searchResultSummary.setText(result);searchResultSummary.setVisibility(result.isEmpty()?View.GONE:View.VISIBLE);
+            }
+            searchStop.setText(d.searching?AppText.search_stop:AppText.search_stop_sizes);
             searchStatus.setText(status);searchStatus.setVisibility(status.isEmpty()?View.GONE:View.VISIBLE);
             searchStart.setEnabled(!d.busy);
             searchStop.setEnabled(d.searching||d.sizes.optBoolean("active"));

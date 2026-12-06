@@ -1613,33 +1613,16 @@ public final class Store extends SQLiteOpenHelper {
         // The native path uses a disk-backed ID index. Build only when the
         // search membership or duplicate preference changes, not on each page.
         if(nativePage) return readNativeSearchPage(settings,offset,order,sort,key,state,query,rawTotal,policy.toString());
-        // The grouping policy is unchanged. Process one indexed group at a time;
-        // keep only compact identifiers for the other groups, not Song/JSON graphs.
-        Map<String,List<String>> alternativeGroups=new HashMap<>();
-        Set<String> hidden=new HashSet<>();
-        try(Cursor candidates=getReadableDatabase().rawQuery("SELECT json,group_key FROM search_results WHERE query=? AND group_key<>'' AND group_key IN (SELECT group_key FROM search_results WHERE query=? AND group_key<>'' GROUP BY group_key HAVING count(*)>1) ORDER BY group_key,position,id",new String[]{query,query})){
-            String groupKey=null;
-            List<Song> group=new ArrayList<>();
-            while(candidates.moveToNext()){
-                String next=candidates.getString(1);
-                if(!next.equals(groupKey)){
-                    collectSearchAlternatives(group,settings,alternativeGroups,hidden);
-                    group.clear(); groupKey=next;
-                }
-                try{
-                    Song item=Song.fromJson(new JSONObject(candidates.getString(0)));
-                    if(settings.sourceEnabled(item.source))group.add(item);
-                }catch(org.json.JSONException malformed){}
-            }
-            collectSearchAlternatives(group,settings,alternativeGroups,hidden);
-        }
-        total=Math.max(0,rawTotal-hidden.size());
+        // Both interfaces use the same global representative index, before
+        // sorting or pagination. The compatibility path only expands the
+        // alternatives of returned rows.
+        ensureNativeGrouping(settings,query,policy.toString());
+        total=Math.max(0,rawTotal-nativeGroupingHiddenCount);
         try (Cursor c = getReadableDatabase().rawQuery("SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures"
-                + " FROM search_results r JOIN songs s ON s.id=r.id WHERE r.query=? ORDER BY " + order + ",r.position,r.id",
+                + " FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id WHERE r.query=? AND g.id IS NULL ORDER BY " + order + ",r.position,r.id",
                 new String[]{query})) {
             int skipped=0;
             while (rows.length()<limit && c.moveToNext()) {
-                if(hidden.contains(c.getString(0)))continue;
                 if(skipped<offset){skipped++;continue;}
                 try {
                     JSONObject song = new JSONObject(c.getString(1)); String status = c.getString(3);
@@ -1660,21 +1643,15 @@ public final class Store extends SQLiteOpenHelper {
                             .put("updateBlockedByWord", TitleFilter.matchedWord(song.optString("title", ""), settings.excludedTitleWords))
                             .put("selectionEligible", canSelect).put("downloadAllowed", reason.isEmpty())
                             .put("downloadBlockedReason", reason).put("sourceLabel", sourceLabel(c.getString(2)));
-                    List<String> alternatives=alternativeGroups.get(c.getString(0));
-                    if(alternatives!=null&&!alternatives.isEmpty()){
-                        JSONArray other=new JSONArray();
-                        for(String alternateId:alternatives){
-                            // Fetch only alternatives belonging to rows in the returned page.
-                            try(Cursor alt=getReadableDatabase().rawQuery("SELECT json FROM search_results WHERE query=? AND id=?",new String[]{query,alternateId})){
-                                if(alt.moveToFirst()){
-                                    JSONObject row=new JSONObject(alt.getString(0));
-                                    row.remove("url");row.remove("resourceKey");row.remove("catalogAnalysis");
-                                    row.put("sourceLabel",sourceLabel(row.optString("source")));other.put(row);
-                                }
-                            }
+                    JSONArray other=new JSONArray();
+                    try(Cursor alt=getReadableDatabase().rawQuery("SELECT r.json FROM "+NATIVE_GROUP_TABLE+" a JOIN search_results r ON r.id=a.id WHERE a.representative=? AND r.query=? ORDER BY a.priority",new String[]{c.getString(0),query})){
+                        while(alt.moveToNext()){
+                            JSONObject row=new JSONObject(alt.getString(0));
+                            row.remove("url");row.remove("resourceKey");row.remove("catalogAnalysis");
+                            row.put("sourceLabel",sourceLabel(row.optString("source")));other.put(row);
                         }
-                        song.put("catalogAlternatives",other);
                     }
+                    if(other.length()>0)song.put("catalogAlternatives",other);
                     rows.put(song);
                 } catch (org.json.JSONException invalid) { /* Isolate malformed search metadata. */ }
             }
@@ -1708,38 +1685,10 @@ public final class Store extends SQLiteOpenHelper {
             db.execSQL("CREATE TABLE IF NOT EXISTS "+NATIVE_GROUP_TABLE+" (id TEXT PRIMARY KEY, representative TEXT NOT NULL, priority INTEGER NOT NULL)");
             db.execSQL("CREATE INDEX IF NOT EXISTS native_search_representative ON "+NATIVE_GROUP_TABLE+"(representative,priority)");
             db.delete(NATIVE_GROUP_TABLE,null,null);
-            try(Cursor candidates=db.rawQuery("SELECT json,group_key FROM search_results WHERE query=? AND group_key<>'' AND group_key IN (SELECT group_key FROM search_results WHERE query=? AND group_key<>'' GROUP BY group_key HAVING count(*)>1) ORDER BY group_key,position,id",new String[]{query,query});
-                android.database.sqlite.SQLiteStatement insert=db.compileStatement("INSERT INTO "+NATIVE_GROUP_TABLE+"(id,representative,priority) VALUES(?,?,?)")){
-                String key=null;
-                ArrayList<Song> group=new ArrayList<>();
-                while(candidates.moveToNext()){
-                    String next=candidates.getString(1);
-                    if(!next.equals(key)){
-                        count+=persistNativeGroup(group,settings,insert);
-                        group.clear();key=next;
-                    }
-                    try{
-                        Song item=Song.fromJson(new JSONObject(candidates.getString(0)));
-                        if(settings.sourceEnabled(item.source))group.add(item);
-                    }catch(org.json.JSONException malformed){}
-                }
-                count+=persistNativeGroup(group,settings,insert);
-            }
+            count=SearchGrouping.build(db,query,settings,NATIVE_GROUP_TABLE);
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
         nativeGroupingHiddenCount=count;nativeGroupingKey=groupingKey;
-    }
-    private static int persistNativeGroup(List<Song> group,AppSettings settings,android.database.sqlite.SQLiteStatement insert){
-        if(group.size()<2)return 0;
-        int count=0;
-        for(Map.Entry<String,List<Song>> e:UpdateQueue.representativeGroups(group,settings).entrySet()){
-            int priority=0;
-            for(Song song:e.getValue()){
-                insert.clearBindings();insert.bindString(1,song.id);insert.bindString(2,e.getKey());insert.bindLong(3,priority++);
-                insert.executeInsert();count++;
-            }
-        }
-        return count;
     }
     private SongPage readNativeSearchPage(AppSettings settings,int offset,String order,String sort,String key,JSONObject state,String query,int rawTotal,String sourcePolicy){
         ensureNativeGrouping(settings,query,sourcePolicy);
@@ -1801,14 +1750,7 @@ public final class Store extends SQLiteOpenHelper {
         return new SongPage(rows,query,total);
     }
 
-    private static void collectSearchAlternatives(List<Song> group,AppSettings settings,Map<String,List<String>> alternatives,Set<String> hidden) {
-        if(group.size()<2)return;
-        for(Map.Entry<String,List<Song>> e:UpdateQueue.representativeGroups(group,settings).entrySet()){
-            List<String> ids=new ArrayList<>();
-            for(Song alternate:e.getValue()){ids.add(alternate.id);hidden.add(alternate.id);}
-            alternatives.put(e.getKey(),ids);
-        }
-    }
+
 
     /** Explicit search downloads may ignore dates, but can only use the current search result set. */
     public synchronized List<Song> selectedSearchCandidates(AppSettings settings, List<String> ids) {

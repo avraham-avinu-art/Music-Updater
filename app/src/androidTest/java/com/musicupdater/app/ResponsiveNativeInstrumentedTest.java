@@ -142,9 +142,30 @@ public final class ResponsiveNativeInstrumentedTest {
                 scroll.scrollTo(0,Integer.MAX_VALUE);
                 assertTrue("Long content cannot scroll",scroll.getScrollY()>0);
                 nav.getLocationOnScreen(navAfter);assertArrayEquals("Navigation moved with content",navBefore,navAfter);
+                scroll.scrollTo(0,0);
+                // Point at the visible content, not at navigation or an
+                // independently scrolling wide pane.
+                Rect visible=new Rect();assertTrue(scroll.getGlobalVisibleRect(visible));
+                int x=visible.left+Math.min(8,Math.max(1,visible.width()/4));
+                int y=visible.top+Math.min(24,Math.max(1,visible.height()/4));
+                sendWheel(a,x,y,-3f,android.view.InputDevice.SOURCE_MOUSE);
+                assertTrue("Real mouse wheel did not move long screen "+screen,scroll.getScrollY()>0);
+                sendWheel(a,x,y,3f,android.view.InputDevice.SOURCE_TOUCHPAD);
+                assertEquals("Touchpad reverse wheel did not restore top",0,scroll.getScrollY());
             }
             scroll.scrollTo(0,old);
         });
+    }
+    private static void sendWheel(MainActivity activity,int x,int y,float vertical,int source){
+        android.view.MotionEvent.PointerProperties property=new android.view.MotionEvent.PointerProperties();
+        property.id=0;property.toolType=android.view.MotionEvent.TOOL_TYPE_MOUSE;
+        android.view.MotionEvent.PointerCoords coordinate=new android.view.MotionEvent.PointerCoords();
+        coordinate.x=x;coordinate.y=y;coordinate.setAxisValue(android.view.MotionEvent.AXIS_VSCROLL,vertical);
+        long time=SystemClock.uptimeMillis();
+        android.view.MotionEvent event=android.view.MotionEvent.obtain(time,time,android.view.MotionEvent.ACTION_SCROLL,1,
+                new android.view.MotionEvent.PointerProperties[]{property},new android.view.MotionEvent.PointerCoords[]{coordinate},
+                0,0,1f,1f,0,0,source,0);
+        try{assertTrue("Wheel event not consumed",activity.dispatchGenericMotionEvent(event));}finally{event.recycle();}
     }
     private void checkHome(MainActivity a){
         ins.runOnMainSync(()->{
@@ -283,6 +304,22 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Result title must be visible in the screenshot",titleView.getGlobalVisibleRect(new Rect()));
             });
             capture(a,dir,"search-real-result-rows");
+            ins.runOnMainSync(()->{
+                View root=a.getWindow().getDecorView();View row=rowRef.get();
+                Rect point=new Rect();assertTrue(row.getGlobalVisibleRect(point));
+                ScrollView scroll=null;View parent=row;
+                while(parent.getParent() instanceof View){
+                    parent=(View)parent.getParent();
+                    if(parent instanceof ScrollView&&parent.canScrollVertically(1)){scroll=(ScrollView)parent;break;}
+                }
+                assertNotNull("Results must have a real scrolling ancestor",scroll);
+                int before=scroll.getScrollY();
+                sendWheel(a,point.centerX(),point.centerY(),-2f,android.view.InputDevice.SOURCE_MOUSE);
+                assertTrue("Wheel above a result row did not reach its ancestor",scroll.getScrollY()>before);
+                int after=scroll.getScrollY();
+                sendWheel(a,point.centerX(),point.centerY(),2f,android.view.InputDevice.SOURCE_TOUCHPAD);
+                assertTrue("Touchpad above results did not reverse scroll",scroll.getScrollY()<after);
+            });
             View more=waitView(a,v->"results-more".equals(v.getTag())&&v.isEnabled());
             ins.runOnMainSync(()->assertTrue(more.performClick()));
             waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 40"));
