@@ -55,6 +55,11 @@ def family(url):
     if host=="nigun.pages.dev":return "nigun"
     return "shmil"
 
+def storage_provider(row,attempt):
+    origin=family(row["url"])
+    recorded=(attempt or {}).get("provider")
+    return recorded if recorded in FAMILIES else origin
+
 def retry_hours(status,failures=1):
     count=max(1,min(8,int(failures)))
     if "quota" in status or "429" in status or "rate-limit" in status:
@@ -62,6 +67,11 @@ def retry_hours(status,failures=1):
     if "404" in status or "permission" in status or "403" in status or status in ("video-file","no-audio-stream","not-public-audio"):
         return min(168,24*2**(count-1))
     return min(24,2**(count-1))
+
+def failure_series(status):
+    if "quota" in status or "429" in status or "rate-limit" in status:return "quota"
+    if status.startswith("http-5") or status in ("size-only","decode-timeout","ReadTimeout","ConnectionError"):return "transient"
+    return status
 
 def retry_at(attempt):
     if not attempt:return 0
@@ -133,11 +143,11 @@ class Limiter:
         time.sleep(max(0,slot-time.monotonic()))
         with self.lock:
             if f in self.paused:raise Deferred(self.paused[f],f)
-    def pause(self,f,reason,retry_after=None):
+    def pause(self,f,reason,retry_after=None,status="http-429"):
         with self.lock:
             self.paused[f]=reason
             self.failures[f]+=1
-            self.retry_at[f]=max(self.retry_at.get(f,0),provider_deadline(retry_after,min(24,6*2**min(2,self.failures[f]-1))))
+            self.retry_at[f]=max(self.retry_at.get(f,0),provider_deadline(retry_after,retry_hours(status,self.failures[f])))
     def result(self,f,status):
         with self.lock:
             if status=="drive-download-quota":
@@ -161,6 +171,7 @@ def download(row,path,limiter):
     deadline=min(limiter.end,time.monotonic()+180)
     for _ in range(7):
         f=family(url)
+        LOCAL.provider=f
         limiter.reserve(f)
         if time.monotonic()>=deadline:raise Unavailable("file-time-budget")
         with session().get(url,stream=True,allow_redirects=False,timeout=(10,25)) as res:
@@ -169,17 +180,21 @@ def download(row,path,limiter):
                 if not res.headers.get("Location"):raise Unavailable("missing-redirect")
                 url=urllib.parse.urljoin(url,res.headers["Location"])
                 PROBE["safe_url"](url)
+                if res.headers.get("Retry-After"):
+                    delay=Unavailable("redirect-retry-after",family(url))
+                    delay.retry_at=provider_deadline(res.headers["Retry-After"],0)
+                    raise delay
                 continue
-            if status in (429,503) and (status==429 or res.headers.get("Retry-After")):
-                limiter.pause(f,"provider-rate-limit" if status==429 else "provider-retry-after",res.headers.get("Retry-After"))
-                raise Unavailable("http-"+str(status))
+            if status==429 or (status>=400 and res.headers.get("Retry-After")):
+                limiter.pause(f,"provider-rate-limit" if status==429 else "provider-retry-after",res.headers.get("Retry-After"),"http-"+str(status))
+                raise Unavailable("http-"+str(status),f)
             if status==403:
                 data=res.raw.read(MAX_HTML+1,decode_content=True)
                 msg=data.decode("utf-8","replace")
                 if f==DRIVE and quota_page(msg):raise Unavailable("drive-download-quota",f)
                 if "rate limit" in msg.lower() or res.headers.get("Retry-After"):limiter.pause(f,"provider-rate-limit",res.headers.get("Retry-After"))
                 raise Unavailable("http-403-permission")
-            if status!=200:raise Unavailable("http-"+str(status))
+            if status!=200:raise Unavailable("http-"+str(status),f)
             mime=res.headers.get("Content-Type","").split(";",1)[0].lower().strip()
             if mime.startswith("text/") or mime in ("application/json","application/xhtml+xml"):
                 data=res.raw.read(MAX_HTML+1,decode_content=True)
@@ -295,7 +310,7 @@ def run(args):
             latest=0
             for k,attempt in past.items():
                 if k not in rows:continue
-                try:origin=family(rows[k]["url"])
+                try:origin=storage_provider(rows[k],attempt)
                 except ValueError:continue
                 if origin==f:latest=max(latest,int(attempt.get("checkedAt",0)))
             deadline=latest+6*3600000
@@ -308,7 +323,7 @@ def run(args):
     for row in missing:
         source=row["source"]
         counts[source]["missing_at_start"]+=1
-        try:f=family(row["url"])
+        try:f=storage_provider(row,past.get(KEY(row)))
         except ValueError:counts[source]["unsupported_origin"]+=1;continue
         origin_counts[source][f]+=1
         if not status_due(past.get(KEY(row)),now,args.fresh):
@@ -334,11 +349,13 @@ def run(args):
                 c["after_both"]+=int(bool(new.get("size") and new.get("durationMs")))
                 c["rows"]+=1
             merged_attempts={KEY(r):r for r in merged["attempts"]}
+            origin_counts.clear()
             for k,r in rows.items():
                 v=after.get(k,{})
                 if v.get("size") and v.get("durationMs"):continue
-                try:f=family(r["url"])
+                try:f=storage_provider(r,merged_attempts.get(k))
                 except ValueError:continue
+                origin_counts[r["source"]][f]+=1
                 at=max(retry_at(merged_attempts.get(k)),limiter.retry_at.get(f,0),int(time.time()*1000))
                 if f not in next_eligible or at<next_eligible[f]:next_eligible[f]=at
             write(target,merged)
@@ -356,9 +373,11 @@ def run(args):
             except queue.Empty:break
             result=None
             blocked_until=0
+            LOCAL.provider=f
             actual_provider=f
             try:
                 result=measure(row,limiter)
+                actual_provider=LOCAL.provider
                 status="verified" if result.get("durationMs") else "size-only"
             except Deferred as e:
                 if e.provider==f or str(e)=="time-budget":
@@ -371,14 +390,16 @@ def run(args):
                 status="provider-deferred"
             except Unavailable as e:
                 status=str(e)[:100]
-                actual_provider=e.provider or f
+                actual_provider=e.provider or LOCAL.provider
+                blocked_until=getattr(e,"retry_at",0)
             except (requests.RequestException,subprocess.SubprocessError,OSError,ValueError,KeyError) as e:
+                actual_provider=LOCAL.provider
                 status=type(e).__name__
             checked=int(time.time()*1000)
             k=KEY(row);base=dict(zip(("source","id","url","revision"),k),checkedAt=checked)
             limiter.result(actual_provider,status)
             previous=past.get(k,{})
-            failures=0 if status=="verified" else 1+int(previous.get("failureCount",0)) if previous.get("status")==status else 1
+            failures=0 if status=="verified" else 1+int(previous.get("failureCount",0)) if previous.get("provider",actual_provider)==actual_provider and failure_series(previous.get("status",""))==failure_series(status) else 1
             defer_at=max(blocked_until,limiter.retry_at.get(actual_provider,0),checked+retry_hours(status,failures)*3600000) if status!="verified" else 0
             with lock:
                 counts[row["source"]]["attempted"]+=1
@@ -409,6 +430,33 @@ class Tests(unittest.TestCase):
         self.assertEqual([retry_hours("drive-download-quota",n) for n in (1,2,3,4)],[6,12,24,24])
         self.assertEqual([retry_hours("http-502",n) for n in (1,2,3,4,5,6)],[1,2,4,8,16,24])
         self.assertFalse(status_due({"status":"provider-deferred","checkedAt":1000,"retryAt":200000000},10000000,True))
+    def test_redirect_provider_next_pass(self):
+        row={"url":"https://nigun.pages.dev/d/example"}
+        self.assertEqual(storage_provider(row,{"provider":"drive"}),"drive")
+        self.assertEqual(storage_provider(row,{}),"nigun")
+        self.assertEqual(storage_provider(row,{"provider":"invalid"}),"nigun")
+
+    def test_redirect_502_respects_actual_host_retry_after(self):
+        from unittest.mock import MagicMock, patch
+        origin="https://nigun.pages.dev/d/example"
+        target="https://drive.usercontent.google.com/download?id=example"
+        responses=[]
+        for status,headers in [(302,{"Location":target}),(502,{"Retry-After":"172800"})]:
+            response=MagicMock()
+            response.__enter__.return_value=response
+            response.status_code=status
+            response.headers=headers
+            responses.append(response)
+        limiter=Limiter(time.monotonic()+60)
+        start=int(time.time()*1000)
+        with patch(__name__+".session") as client:
+            client.return_value.get.side_effect=responses
+            with self.assertRaises(Unavailable) as failed:
+                download({"url":origin},pathlib.Path("unused"),limiter)
+        self.assertEqual(failed.exception.provider,DRIVE)
+        self.assertGreaterEqual(limiter.retry_at[DRIVE],start+172800000)
+        self.assertNotIn("nigun",limiter.paused)
+
     def test_confirmation_exact_id(self):
         html='<form id="download-form" action="https://drive.usercontent.google.com/download" method="get"><input name="id" value="abc"><input name="confirm" value="t"></form>'
         self.assertEqual(confirm_url(html,"abc"),"https://drive.usercontent.google.com/download?id=abc&confirm=t")
