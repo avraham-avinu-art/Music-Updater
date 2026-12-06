@@ -1,4 +1,5 @@
 name: Publish missing permanent-signed preview versions
+# Re-run after repository owner configured the original signing secret.
 on:
   push:
     branches: [fix/native-parity-inventory-1.0.51]
