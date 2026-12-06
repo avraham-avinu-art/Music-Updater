@@ -164,6 +164,57 @@ jobs:
         with:
           name: regression-api-${{ matrix.api }}-${{ matrix.suite }}
           path: regression
+  responsive:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {api: 26, case: small-low-density, pixels: '320x640', density: '160', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 28, case: narrow-high-density, pixels: '720x1440', density: '360', width: '320', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
+          - {api: 29, case: standard-dim, pixels: '1080x2160', density: '440', width: '393', landscape: 'false', theme: 'dim', font: '1.0', text: '100', scale: '100'}
+          - {api: 30, case: small-large-text, pixels: '640x1136', density: '320', width: '320', landscape: 'false', theme: 'light', font: '1.15', text: '120', scale: '110'}
+          - {api: 32, case: large-phone, pixels: '1080x2160', density: '360', width: '480', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 33, case: tablet-portrait, pixels: '1600x2400', density: '320', width: '800', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
+          - {api: 34, case: wide-short, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'dim', font: '1.0', text: '100', scale: '100'}
+          - {api: 35, case: standard-large-text, pixels: '1080x2160', density: '440', width: '393', landscape: 'false', theme: 'dark', font: '1.2', text: '110', scale: '110'}
+          - {api: 35, case: large-tablet, pixels: '1920x2560', density: '240', width: '1280', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 36, case: modern-narrow, pixels: '720x1440', density: '320', width: '360', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+      - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PIXELS: ${{ matrix.pixels }}
+          DENSITY: ${{ matrix.density }}
+          WIDTH_DP: ${{ matrix.width }}
+          LANDSCAPE: ${{ matrix.landscape }}
+          THEME: ${{ matrix.theme }}
+          SYSTEM_FONT: ${{ matrix.font }}
+          TEXT_SCALE: ${{ matrix.text }}
+          DISPLAY_SCALE: ${{ matrix.scale }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/native-runtime/responsive.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-api-${{ matrix.api }}-${{ matrix.case }}
+          path: responsive/
+          if-no-files-found: warn
   publish-preview:
     needs: build
     if: github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51'

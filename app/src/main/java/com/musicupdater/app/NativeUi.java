@@ -158,7 +158,7 @@ final class NativeUi {
     }
     private void addBrand(LinearLayout parent){
         ImageView banner=brandBanner();
-        boolean narrow=host.getResources().getConfiguration().screenWidthDp<=540;
+        boolean narrow=layoutWidth()<=540;
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(narrow?-1:dp(280),-2);
         layout.gravity=Gravity.CENTER_HORIZONTAL;
         layout.bottomMargin=dp("home".equals(screen)?0:14);
@@ -203,6 +203,17 @@ final class NativeUi {
         image.setClipToOutline(true);
         return image;
     }
+    // Breakpoints use the current window, not physical device size. Large user text/display scales need more room.
+    private int layoutWidth(){
+        android.content.res.Configuration c=host.getResources().getConfiguration();
+        float display=1f,text=1f;
+        try{display=Math.max(.9f,Float.parseFloat(settings.displayScale)/100f);text=Math.max(1f,Float.parseFloat(settings.textScale)/100f*c.fontScale);}catch(Exception ignored){}
+        return Math.max(1,(int)(c.screenWidthDp/(display*text)));
+    }
+    private int windowPixels(){
+        android.util.DisplayMetrics m=host.getResources().getDisplayMetrics();
+        return Math.min(m.widthPixels,Math.round(host.getResources().getConfiguration().screenWidthDp*m.density));
+    }
     private int dp(float n){float scale=100;try{scale=Float.parseFloat(settings.displayScale);}catch(Exception ignored){}return Math.round(n*host.getResources().getDisplayMetrics().density*scale/100);}
     private float sp(float n){try{return n*Float.parseFloat(settings.textScale)*Float.parseFloat(settings.displayScale)/10000;}catch(Exception e){return n;}}
     private void colors(){
@@ -245,7 +256,7 @@ final class NativeUi {
     private Button button(String label,Runnable action){
         Button b=new Button(host);b.setText(label);b.setTextSize(sp(15));b.setLetterSpacing(0);b.setAllCaps(false);b.setTextColor(foreground);
         b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));
-        b.setIncludeFontPadding(false);b.setTypeface(Typeface.DEFAULT,Typeface.NORMAL);b.setMinWidth(0);b.setMinimumWidth(0);
+        b.setIncludeFontPadding(false);b.setTypeface(Typeface.DEFAULT,Typeface.NORMAL);b.setMinWidth(0);b.setMinimumWidth(0);b.setSingleLine(false);b.setHorizontallyScrolling(false);
         styleButton(b,control,foreground,true);
         b.setPadding(dp(10),dp(5),dp(10),dp(5));
         b.setOnClickListener(v->action.run());return b;
@@ -275,7 +286,7 @@ final class NativeUi {
     }
     private void card(View view){
         view.setBackground(gradient(raised,surface,border,20));
-        int padding=host.getResources().getConfiguration().screenWidthDp>=760?22:host.getResources().getConfiguration().screenWidthDp<=420?16:18;
+        int padding=layoutWidth()>=760?22:layoutWidth()<=330?12:layoutWidth()<=420?16:18;
         view.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));
     }
     private Button iconButton(int icon,String label,Runnable action){
@@ -342,7 +353,7 @@ final class NativeUi {
         copy.addView(text(label,19,true));
         if(count){screenCount=countBadge();LinearLayout.LayoutParams badge=new LinearLayout.LayoutParams(-2,-2);badge.topMargin=dp(4);copy.addView(screenCount,badge);}
         heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        boolean narrow=host.getResources().getConfiguration().screenWidthDp<=390;
+        boolean narrow=layoutWidth()<=390;
         heading.addView(stateArt(icon,narrow?40:64,narrow?40:52,muted,narrow?18:24));
         lineGap(parent,heading,8);
     }
@@ -357,18 +368,18 @@ final class NativeUi {
         connection.setTextSize(sp(12));
         connection.setTextColor(muted);
         nav.removeAllViews();nav.setContentDescription(AppText.main_nav_aria_label);
-        boolean wide=host.getResources().getConfiguration().screenWidthDp>=760;
+        boolean wide=layoutWidth()>=760;
         nav.setPadding(dp(wide?8:4),dp(6),dp(wide?8:4),dp(6));
         nav.setMinimumHeight(dp(wide?72:80));
         nav.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams navLayout=(LinearLayout.LayoutParams)nav.getLayoutParams();
-        navLayout.width=wide?Math.min(dp(1168),Math.max(dp(300),host.getResources().getDisplayMetrics().widthPixels-dp(48))):-1;
+        navLayout.width=wide?Math.min(dp(1168),Math.max(dp(300),windowPixels()-dp(48))):-1;
         navLayout.gravity=Gravity.CENTER_HORIZONTAL;
         nav.setLayoutParams(navLayout);
         GradientDrawable navBackground=gradient(navy,navy,border,0);
         if(wide){float radius=dp(20);navBackground.setCornerRadii(new float[]{radius,radius,radius,radius,0,0,0,0});}
         nav.setBackground(navBackground);
-        for(int i=0;i<TABS.length;i++){final String dest=TABS[i];Button b=button(TAB_LABELS[i],()->navigate(dest));b.setTextSize(Math.min(sp(13),host.getResources().getConfiguration().screenWidthDp*.038f));
+        for(int i=0;i<TABS.length;i++){final String dest=TABS[i];Button b=button(TAB_LABELS[i],()->navigate(dest));b.setTextSize(Math.max(11,Math.min(sp(13),layoutWidth()*.038f)));b.setMaxLines(2);
             boolean current=dest.equals(screen);
             int ink=current?accent:muted;
             styleButton(b,navy,ink,false);
@@ -441,7 +452,7 @@ final class NativeUi {
         b.putString("nativeFilter",filter);b.putString("nativeSearchText",searchText);b.putString("nativeFrom",dateFrom);b.putString("nativeTo",dateTo);
         b.putBoolean("nativeDateMode",dateMode);b.putBoolean("nativeHebrew",hebrew);b.putInt("nativeOffset",offset);b.putString("nativeRequestKey",requestKey);
     }
-    void configurationChanged(){epoch++;rebuildNav();buildScreen();refresh();}
+    void configurationChanged(){epoch++;renderedSettings="";rebuildNav();buildScreen();refresh();}
     void resume(){
         if(destroyed)return;active=true;connectivity();refresh();
     }
@@ -519,9 +530,9 @@ final class NativeUi {
         homeEmpty=null;homeUsage=null;homeLibrary=null;usageDetail=null;libraryDetail=null;
         searchSelection=null;searchScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;
-        int available=host.getResources().getDisplayMetrics().widthPixels;
-        int width=host.getResources().getConfiguration().screenWidthDp;
-        int gutter=Math.max(dp(width>=760?28:width<=420?14:16),(available-dp(1600))/2);
+        int available=windowPixels();
+        int width=layoutWidth();
+        int gutter=Math.max(dp(width>=760?28:width<=330?10:width<=420?14:16),(available-dp(1600))/2);
         body.removeAllViews();body.setContentDescription(null);body.setPadding(gutter,dp("home".equals(screen)?16:0),gutter,0);
         header.setPadding(gutter,0,gutter,0);
         renderTitle();
@@ -557,13 +568,13 @@ final class NativeUi {
         }else{
             homeLibrary=current;libraryDetail=month;allSongsBar=first;libraryComparison=second;
         }
-        LinearLayout.LayoutParams weight=new LinearLayout.LayoutParams(0,-1,1);
-        weight.setMargins(dp(3),0,dp(3),0);
+        LinearLayout.LayoutParams weight=parent.getOrientation()==LinearLayout.VERTICAL?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-1,1);
+        if(parent.getOrientation()==LinearLayout.VERTICAL)weight.bottomMargin=dp(8);else weight.setMargins(dp(3),0,dp(3),0);
         parent.addView(tile,weight);
     }
     private void buildHome(){
-        boolean wide=host.getResources().getConfiguration().screenWidthDp>=760;
-        boolean horizontalBrand=host.getResources().getConfiguration().screenWidthDp>540;
+        boolean wide=layoutWidth()>=760;
+        boolean horizontalBrand=layoutWidth()>540;
         body.setContentDescription(AppText.home_title);
         if(!horizontalBrand)addBrand(body);
         LinearLayout status=row();
@@ -661,7 +672,7 @@ final class NativeUi {
         dividerLayout.setMargins(0,dp(6),0,dp(13));
         panel.addView(heroDivider,dividerLayout);
         line(panel,lastSync);
-        LinearLayout metrics=row();
+        LinearLayout metrics=layoutWidth()<=330?column():row();
         metric(metrics,true);
         metric(metrics,false);
         line(body,metrics);
@@ -812,7 +823,7 @@ final class NativeUi {
         String[] values=useHebrew&&parts.optBoolean("ok")
                 ?new String[]{HebrewYearFormatter.format(parts.optInt("day")),parts.optString("monthLabel"),parts.optString("yearLabel")}
                 :new String[]{String.valueOf(date.getDayOfMonth()),date.getMonth().getDisplayName(java.time.format.TextStyle.FULL,new Locale("he")),String.valueOf(date.getYear())};
-        boolean narrow=host.getResources().getConfiguration().screenWidthDp<=430;
+        boolean narrow=layoutWidth()<=430;
         for(int i=0;i<names.length;i++){
             final int part=i;
             LinearLayout field=column();
@@ -944,8 +955,8 @@ final class NativeUi {
         month.addView(libraryMonth,new LinearLayout.LayoutParams(0,-2,1));month.addView(libraryMonthValue);
         copy.addView(month);libraryComparison=rail(copy,mint,AppText.graphic_song_comparison);
         hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        hero.addView(stateArt(R.drawable.nav_library,host.getResources().getConfiguration().screenWidthDp<=390?64:80,68,muted,36));
-        if(host.getResources().getConfiguration().screenWidthDp>=760){
+        hero.addView(stateArt(R.drawable.nav_library,layoutWidth()<=390?64:80,68,muted,36));
+        if(layoutWidth()>=760){
             LinearLayout overview=row(),search=column();filterField(search,AppText.library_find);
             LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1);left.setMarginEnd(dp(16));overview.addView(hero,left);overview.addView(search,new LinearLayout.LayoutParams(0,-2,1));lineGap(body,overview,14);
         }else{lineGap(body,hero,14);filterField(body,AppText.library_find);}
@@ -1033,7 +1044,7 @@ final class NativeUi {
             body.removeViewAt(0);
             controls.addView(control,layout);
         }
-        boolean wideSearch=resultPanel!=null&&resultPanel.getParent()==null&&host.getResources().getConfiguration().screenWidthDp>=760&&("search".equals(screen)||"home".equals(screen));
+        boolean wideSearch=resultPanel!=null&&resultPanel.getParent()==null&&layoutWidth()>=760&&("search".equals(screen)||"home".equals(screen));
         // Keep the branding/status bar full width on desktop, outside the scrollable overview.
         if(wideSearch&&"home".equals(screen)&&controls.getChildCount()>0){
             View topbar=controls.getChildAt(0);
@@ -1201,7 +1212,7 @@ final class NativeUi {
             LinearLayout.LayoutParams downloadLayout=new LinearLayout.LayoutParams(dp(40),dp(40));
             downloadLayout.setMarginStart(dp(6));
             actions.addView(download,downloadLayout);
-            if(("library".equals(screen)||"search".equals(screen)||"home".equals(screen))&&host.getResources().getConfiguration().screenWidthDp>340)
+            if(("library".equals(screen)||"search".equals(screen)||"home".equals(screen))&&layoutWidth()>340)
                 heading.addView(actions,new LinearLayout.LayoutParams(-2,-2));
             else addView(actions);
         }
@@ -1386,7 +1397,7 @@ final class NativeUi {
             p=settingsGroup(p,AppText.schedule_strong,R.drawable.entry_time);
             toggleWithHelp(p,AppText.auto_toggle_label,settings.autoEnabled?AppText.auto_enabled:settings.autoEverEnabled?AppText.auto_paused:AppText.auto_disabled,settings.autoEnabled,v->{if(v&&settings.treeUri.isEmpty())command("pickFolder");else host.nativeCommand("toggleAutomatic",obj("enabled",v));});
             weekdayPicker(p);
-            if(host.getResources().getConfiguration().screenWidthDp>=1100){
+            if(layoutWidth()>=1100){
                 LinearLayout hours=row(),from=column(),to=column();weighted(hours,from);weighted(hours,to);
                 timeParts(from,AppText.schedule_window_start,"windowStart",settings.windowStart);timeParts(to,AppText.schedule_window_end,"windowEnd",settings.windowEnd);line(p,hours);
             }else{timeParts(p,AppText.schedule_window_start,"windowStart",settings.windowStart);timeParts(p,AppText.schedule_window_end,"windowEnd",settings.windowEnd);}
@@ -1507,7 +1518,7 @@ final class NativeUi {
         help(panel,AppText.traffic_measurement_help);
     }
     private void arrangeCards(LinearLayout parent){
-        if(host.getResources().getConfiguration().screenWidthDp<760||parent.getChildCount()<2)return;
+        if(layoutWidth()<760||parent.getChildCount()<2)return;
         java.util.ArrayList<View> cards=new java.util.ArrayList<>();
         while(parent.getChildCount()>0){
             cards.add(parent.getChildAt(0));
@@ -1702,7 +1713,7 @@ final class NativeUi {
         String[] days={"א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"};
         String[] accessible={"ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"};
         LinearLayout week=null;
-        int width=host.getResources().getConfiguration().screenWidthDp;
+        int width=layoutWidth();
         boolean twoRows=width<=430||(width>=760&&width<1100);
         for(int i=0;i<days.length;i++){
             if(i==0||i==4&&twoRows){week=row();week.setContentDescription(AppText.settings_weekdays);lineGap(parent,week,6);}
