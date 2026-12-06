@@ -150,7 +150,7 @@ def compare():
         draw.text((10,8),"Reference 1.0.38",fill="white")
         draw.text((im1.width+10,8),"Native candidate",fill="white")
         panel.save(OUT/("compare-"+a.name))
-    assert len(report["screens"])==14,report["screens"].keys()
+    assert len(report["screens"])==15,report["screens"].keys()
     (OUT/"comparison.json").write_text(json.dumps(report,indent=2,sort_keys=True))
     print(json.dumps(report,sort_keys=True),flush=True)
 
