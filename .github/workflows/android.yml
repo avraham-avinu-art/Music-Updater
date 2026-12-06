@@ -1,10 +1,9 @@
-name: Android build
+name: Legacy Android build (WebView reference)
 
+# Native builds, online transfer, storage, upgrade and visual comparison now run
+# in native-runtime.yml. Keep this historical workflow available explicitly
+# for old WebView source refs; it must not test a new APK against an old manifest.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['**.md', 'docs/**']
-  pull_request:
   workflow_dispatch:
 
 permissions:

@@ -47,7 +47,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" > jobs.json
           jq -e 'any(.jobs[]; .name=="build" and .conclusion=="success")' jobs.json >/dev/null
           # Backfill and direct callers must satisfy the same QA gate as the native workflow.
-          jq -e '[.jobs[] | select(.name == "build" or .name == "pair" or (.name | test("^(verify|upgrade|regression|responsive-established|responsive-extended|pipeline) \\(")))] | length == 26 and all(.[]; .conclusion == "success")' jobs.json >/dev/null
+          jq -e '[.jobs[] | select(.name == "build" or .name == "pair" or .name == "visual-reference" or (.name | test("^(verify|upgrade|regression|responsive-established|responsive-extended|pipeline|visual-parity) \\(")))] | length == 33 and all(.[]; .conclusion == "success")' jobs.json >/dev/null
       - uses: actions/download-artifact@v4
         with:
           name: native-preview-apks

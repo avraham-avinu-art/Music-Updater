@@ -1,7 +1,7 @@
 name: Build and verify native runtime
 on:
   push:
-    branches: [feature/native-idle-runtime, fix/native-parity-inventory-1.0.51]
+    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51]
     paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
 permissions:
@@ -310,9 +310,75 @@ jobs:
           name: native-online-api-${{ matrix.api }}
           path: online/
           if-no-files-found: error
+  visual-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 83349146436c04779ebde601cae9a8c5558e27d8
+          path: reference
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and verify the exact 1.0.38 reference
+        working-directory: reference
+        run: |
+          test "$(git rev-parse HEAD)" = "83349146436c04779ebde601cae9a8c5558e27d8"
+          ./gradlew --no-daemon assembleDebug
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "versionName='1.0.38'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-reference-1.0.38
+          path: reference/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+  visual-parity:
+    needs: [build, visual-reference]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [phone-dark, phone-dim, phone-light, wide-dark, tablet-light, narrow-stress]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-reference-1.0.38
+          path: reference
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+      - name: Verify the candidate's commit and prepare actual screenshot comparison
+        run: |
+          test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+          sha256sum -c deliver/sha256.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-pil
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PARITY_CASE: ${{ matrix.case }}
+        with:
+          api-level: 30
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: /usr/bin/python3 scripts/native-reference-parity.py reference/app-debug.apk deliver/native-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-parity-${{ matrix.case }}
+          path: parity-evidence/
+          if-no-files-found: error
   publish-preview:
-    needs: [build, verify, pair, upgrade, regression, responsive-established, responsive-extended, pipeline]
-    if: github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51'
+    needs: [build, verify, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, visual-reference, visual-parity]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51'
     permissions:
       contents: write
       actions: read
