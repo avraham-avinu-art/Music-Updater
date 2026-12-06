@@ -1,8 +1,8 @@
 name: Build and verify native runtime
 on:
   push:
-    branches: [feature/native-idle-runtime]
-    paths: [app/**, scripts/native-runtime/**, scripts/native-upgrade/**, scripts/native-regression/**, .github/workflows/native-runtime.yml]
+    branches: [feature/native-idle-runtime, fix/native-parity-inventory-1.0.51]
+    paths: [app/**, catalog-seed/**, scripts/native-runtime/**, scripts/native-upgrade/**, scripts/native-regression/**, .github/workflows/native-runtime.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -165,6 +165,7 @@ jobs:
           name: regression-api-${{ matrix.api }}-${{ matrix.suite }}
           path: regression
   verified-preview:
+    if: github.ref == 'refs/heads/feature/native-idle-runtime'
     needs: [build, verify, upgrade, regression]
     runs-on: ubuntu-24.04
     permissions:
