@@ -2,7 +2,7 @@ name: Build and verify native runtime
 on:
   push:
     branches: [feature/native-idle-runtime, fix/native-parity-inventory-1.0.51]
-    paths: [app/**, catalog-seed/**, scripts/native-runtime/**, scripts/native-upgrade/**, scripts/native-regression/**]
+    paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -259,7 +259,7 @@ jobs:
           path: responsive/
           if-no-files-found: warn
   publish-preview:
-    needs: build
+    needs: [build, verify, pair, upgrade, regression, responsive-established, responsive-extended]
     if: github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51'
     permissions:
       contents: write
