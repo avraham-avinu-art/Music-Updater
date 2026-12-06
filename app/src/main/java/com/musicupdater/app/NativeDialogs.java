@@ -32,7 +32,8 @@ final class NativeDialogs {
             }
         };
     }
-    private static void style(AlertDialog dialog,String theme){
+    static int pickerTheme(String theme){return "light".equals(theme)?R.style.AppPickerDialogThemeLight:"dim".equals(theme)?R.style.AppPickerDialogThemeDim:R.style.AppPickerDialogTheme;}
+    static void style(AlertDialog dialog,String theme){
         Window window=dialog.getWindow();if(window==null||!dialog.isShowing())return;
         View decor=window.getDecorView();decor.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         boolean light="light".equals(theme),dim="dim".equals(theme);

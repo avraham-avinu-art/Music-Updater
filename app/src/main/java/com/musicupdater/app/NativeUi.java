@@ -79,7 +79,7 @@ final class NativeUi {
     private JSONArray sourceDetails=new JSONArray();
     private ListView list;
     private RowAdapter adapter;
-    private TextView homeUsage, homeLibrary, usageDetail, libraryDetail;
+    private TextView homeUsage, homeLibrary, usageDetail, libraryDetail, dailyLimitNote, monthlyLimitNote;
     private EmptyState homeEmpty;
     private TextView heroTitle,folderHelp;
     private ProgressBar usageComparison, libraryComparison, monthUsageBar, allSongsBar, updateProgress;
@@ -118,7 +118,7 @@ final class NativeUi {
         root=column();root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         frame=new FrameLayout(host);frame.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);frame.addView(root,new FrameLayout.LayoutParams(-1,-1));
         repairPanel=column();repairText=caption("");repairPanel.addView(repairText);Button repair=button(AppText.main_sources,()->navigate("sources"));repairPanel.addView(repair);repairPanel.setVisibility(View.GONE);root.addView(repairPanel,new LinearLayout.LayoutParams(-1,-2));
-        header=column();
+        header=column();header.setTag("screen-heading");
         LinearLayout heading=row();
         heading.setPadding(0,dp(16),0,dp(12));
         heading.setGravity(Gravity.TOP);
@@ -144,8 +144,8 @@ final class NativeUi {
         connection=caption(AppText.home_standby);
         connection.setOnClickListener(v->showHelp(AppText.home_standby,AppText.home_standby_help+"\n"+networkLabel()));
         header.addView(heading);
-        body=column();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-        nav=new LinearLayout(host);nav.setOrientation(LinearLayout.HORIZONTAL);nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        body=column();body.setTag("screen-body");root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        nav=new LinearLayout(host);nav.setTag("bottom-navigation");nav.setOrientation(LinearLayout.HORIZONTAL);nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         notice=row();noticeText=text("",15,false);noticeText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);notice.addView(noticeText,new LinearLayout.LayoutParams(0,-2,1));
         Button closeNotice=iconButton(R.drawable.action_clear,AppText.main_toast_aria_label,()->{handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);});notice.addView(closeNotice,new LinearLayout.LayoutParams(dp(44),dp(44)));notice.setVisibility(View.GONE);
@@ -578,6 +578,10 @@ final class NativeUi {
             default:buildSettingsShell();break;
         }
     }
+    private void fitMetric(TextView value,int maximum){
+        value.setMaxLines(1);value.setHorizontallyScrolling(false);
+        value.setAutoSizeTextTypeUniformWithConfiguration(11,Math.max(11,(int)sp(maximum)),1,android.util.TypedValue.COMPLEX_UNIT_SP);
+    }
     private void metric(LinearLayout parent,boolean usage){
         LinearLayout tile=column();
         card(tile);
@@ -590,11 +594,15 @@ final class NativeUi {
         line(tile,label);
         tile.addView(caption(usage?AppText.today:AppText.home_span_2));
         TextView current=text("…",layoutWidth()<=330?17:24,true);
+        current.setTag(usage?"metric-daily-bytes":"metric-total-tracks");fitMetric(current,layoutWidth()<=330?17:24);
         tile.addView(current);
+        if(usage){dailyLimitNote=caption("");dailyLimitNote.setVisibility(View.GONE);tile.addView(dailyLimitNote);}
         ProgressBar first=rail(tile,tone,usage?AppText.graphic_volume_comparison:AppText.graphic_song_comparison);
         tile.addView(caption(usage?AppText.this_month:AppText.home_span_3));
         TextView month=text("…",layoutWidth()<=330?17:22,true);
+        month.setTag(usage?"metric-month-bytes":"metric-month-tracks");fitMetric(month,layoutWidth()<=330?17:22);
         tile.addView(month);
+        if(usage){monthlyLimitNote=caption("");monthlyLimitNote.setVisibility(View.GONE);tile.addView(monthlyLimitNote);}
         ProgressBar second=rail(tile,tone,usage?AppText.graphic_volume_comparison:AppText.graphic_song_comparison);
         if(usage){
             homeUsage=current;usageDetail=month;usageComparison=first;monthUsageBar=second;
@@ -675,19 +683,19 @@ final class NativeUi {
         updateProgress.setVisibility(View.GONE);
         updateStart=button(AppText.home_update_now,()->command(connected?"sync":"refresh"));
         styleButton(updateStart,accent,primaryInk,false);
-        heroAction(updateStart,R.drawable.entry_download,primaryInk);
+        heroAction(updateStart,R.drawable.entry_download,primaryInk);updateStart.setTag("home-action-update");
         line(panel,updateStart);
-        updateStop=button("עצור",()->command("stop"));heroAction(updateStop,R.drawable.action_stop,foreground);
+        updateStop=button("עצור",()->command("stop"));heroAction(updateStop,R.drawable.action_stop,foreground);updateStop.setTag("home-action-stop");
         updateStop.setVisibility(View.GONE);
         line(panel,updateStop);
-        cancelWaiting=button(AppText.home_cancel_waiting,()->command("cancelWaiting"));heroAction(cancelWaiting,R.drawable.action_clear,foreground);
+        cancelWaiting=button(AppText.home_cancel_waiting,()->command("cancelWaiting"));heroAction(cancelWaiting,R.drawable.action_clear,foreground);cancelWaiting.setTag("home-action-cancel");
         cancelWaiting.setVisibility(View.GONE);
         line(panel,cancelWaiting);
         homeAutomatic=button(AppText.auto_enable,()->{
             if(!settings.autoEnabled&&settings.treeUri.isEmpty())command("pickFolder");
             else host.nativeCommand("toggleAutomatic",obj("enabled",!settings.autoEnabled));
         });
-        heroAction(homeAutomatic,R.drawable.entry_time,accent);
+        heroAction(homeAutomatic,R.drawable.entry_time,accent);homeAutomatic.setTag("home-action-automatic");
         line(panel,homeAutomatic);
         homePickDestination=button(AppText.home_folder_select,()->command("pickFolder"));
         heroAction(homePickDestination,R.drawable.entry_folder,accent);homePickDestination.setTag("home-pick-destination");
@@ -837,7 +845,7 @@ final class NativeUi {
         LinearLayout box=column();
         lineGap(box,text(label,18,true),10);
         if(changeCalendar!=null)calendarChoice(box,useHebrew,AppText.schedule_date_range_fields_aria_label,changeCalendar);
-        LinearLayout fields=row();
+        LinearLayout fields=row();fields.setGravity(Gravity.TOP);
         String[] names={AppText.day,AppText.month,AppText.year};
         String[] values=useHebrew&&parts.optBoolean("ok")
                 ?new String[]{HebrewYearFormatter.format(parts.optInt("day")),parts.optString("monthLabel"),parts.optString("yearLabel")}
@@ -1103,7 +1111,7 @@ final class NativeUi {
         next=button("הצגת תוצאות נוספות",()->page(PAGE));
         previous.setTag("results-previous");next.setTag("results-more");
         styleButton(previous,accentSoft,accent,false);styleButton(next,accentSoft,accent,false);
-        pageLabel=caption("");pageLabel.setTag("results-range");pageLabel.setGravity(Gravity.CENTER);
+        pageLabel=caption("");pageLabel.setTag("results-loading");pageLabel.setGravity(Gravity.CENTER);
         lineGap(destination,previous,6);lineGap(destination,pageLabel,6);
         homeEmpty=emptyResults(emptyLabel());lineGap(destination,homeEmpty,0);
         // A single scrolling surface, with at most PAGE (40) result rows.
@@ -1164,7 +1172,7 @@ final class NativeUi {
     private void page(int delta){int value=Math.max(0,offset+delta);if(pageLoading||value==offset||delta>0&&value>=total)return;offset=value;epoch++;pageLoading=true;scrollPageAfterLoad=true;rows=new JSONArray();applyRows();refresh();}
     private void applyRows(){
         if(adapter!=null){adapter.notifyDataSetChanged();if(list!=null)list.requestLayout();}
-        if(pageLabel!=null)pageLabel.setText(pageLoading?"טוען…":total==0?"0 תוצאות":rows.length()==0?total+" תוצאות":(offset+1)+"–"+Math.min(offset+rows.length(),total)+" מתוך "+total);
+        if(pageLabel!=null)pageLabel.setText(pageLoading?"טוען…":"");
         if(previous!=null)previous.setVisibility(offset>0?View.VISIBLE:View.GONE);
         if(next!=null)next.setVisibility(offset+PAGE<total?View.VISIBLE:View.GONE);
         if(previous!=null)previous.setEnabled(!pageLoading&&offset>0);
@@ -1174,7 +1182,7 @@ final class NativeUi {
             homeEmpty.setVisibility(rows.length()==0?View.VISIBLE:View.GONE);
         }
         if(screenCount!=null)screenCount.setText(total+("journal".equals(screen)?" רשומות":" שירים"));
-        if(pageLabel!=null)pageLabel.setVisibility(offset>0||pageLoading?View.VISIBLE:View.GONE);
+        if(pageLabel!=null)pageLabel.setVisibility(pageLoading?View.VISIBLE:View.GONE);
         if(scrollPageAfterLoad&&!pageLoading&&rows.length()>0){scrollPageAfterLoad=false;scrollTo(pageAnchor);}
         updateSelection();
     }
@@ -1755,7 +1763,8 @@ final class NativeUi {
         LinearLayout field=column();TextView name=caption(label);lineGap(field,name,6);
         Button choose=settingButton(value,()->time(key,value));choose.setTag("schedule-time:"+key);
         choose.setGravity(Gravity.CENTER);choose.setTextDirection(View.TEXT_DIRECTION_LTR);choose.setPadding(dp(6),dp(4),dp(6),dp(4));
-        choose.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_time,muted,16),null,null,null);choose.setCompoundDrawablePadding(dp(5));centerCompoundButton(choose,16,5);
+        if(layoutWidth()>430){choose.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_time,muted,16),null,null,null);choose.setCompoundDrawablePadding(dp(5));centerCompoundButton(choose,16,5);}else choose.setCompoundDrawablesRelative(null,null,null,null);
+        fitMetric(choose,15);
         choose.setContentDescription(label+" — "+value);lineGap(field,choose,0);return field;
     }
     private LinearLayout disclosure(LinearLayout parent,String label){
@@ -1768,7 +1777,7 @@ final class NativeUi {
     private void updateDateControls(LinearLayout parent){
         boolean historical=!settings.newOnly();LocalDate today=LocalDate.now();
         LocalDate start=historical?("range".equals(settings.dateMode)?LocalDate.parse(settings.dateFrom):"hebrewMonth".equals(settings.dateMode)?NativeCalendar.monthStart(today,ZoneId.systemDefault()):today.minusDays(settings.lookbackDays-1L)):NativeCalendar.monthStart(today,ZoneId.systemDefault());
-        LinearLayout options=row();options.setContentDescription(AppText.schedule_date_mode_aria_label);
+        LinearLayout options=row();options.setTag("historical-date-policy");options.setContentDescription(AppText.schedule_date_mode_aria_label);
         Button onlyNew=button(AppText.schedule_new,()->{}),earlier=button(AppText.range_include_earlier,()->{});
         segment(onlyNew,!historical);segment(earlier,historical);options.setBackground(gradient(control,control,border,12));options.setPadding(dp(3),dp(3),dp(3),dp(3));
         onlyNew.setOnClickListener(v->{if(!historical)return;segment(onlyNew,true);segment(earlier,false);onlyNew.setEnabled(false);earlier.setEnabled(false);save("dateMode","new");});
@@ -1816,7 +1825,7 @@ final class NativeUi {
         help(panel,AppText.format(AppText.filter_word_count,settings.excludedTitleWords.size()));
         help(panel,AppText.quotas_excluded_word_count);
     }
-    private void time(String key,String value){LocalTime t=LocalTime.parse(value);new TimePickerDialog(host,(v,h,m)->save(key,String.format(Locale.ROOT,"%02d:%02d",h,m)),t.getHour(),t.getMinute(),true).show();}
+    private void time(String key,String value){LocalTime t=LocalTime.parse(value);TimePickerDialog picker=new TimePickerDialog(host,NativeDialogs.pickerTheme(settings.theme),(v,h,m)->save(key,String.format(Locale.ROOT,"%02d:%02d",h,m)),t.getHour(),t.getMinute(),true);picker.show();NativeDialogs.style(picker,settings.theme);}
     private Switch settingSwitch(String label,boolean value){
         Switch control=new Switch(host);
         // Match the original switch thumb direction without reversing the surrounding RTL row.
@@ -1922,7 +1931,7 @@ final class NativeUi {
     private static String dateLabel(String iso,boolean hebrew){return hebrew?NativeCalendar.calendarDate(iso).optString("label",iso):iso;}
     private void pickDate(String iso,boolean hebrew,Consumer<String> result){
         LocalDate d;try{d=LocalDate.parse(iso);}catch(Exception e){d=LocalDate.now();}
-        if(!hebrew){new DatePickerDialog(host,(p,y,m,day)->result.accept(LocalDate.of(y,m+1,day).toString()),d.getYear(),d.getMonthValue()-1,d.getDayOfMonth()).show();return;}
+        if(!hebrew){DatePickerDialog picker=new DatePickerDialog(host,NativeDialogs.pickerTheme(settings.theme),(p,y,m,day)->result.accept(LocalDate.of(y,m+1,day).toString()),d.getYear(),d.getMonthValue()-1,d.getDayOfMonth());picker.show();NativeDialogs.style(picker,settings.theme);return;}
         JSONObject current=NativeCalendar.calendarDate(d.toString());
         if(!current.optBoolean("ok")){message("תאריך אינו נתמך",true);return;}
         LinearLayout row=row();NumberPicker year=new NumberPicker(host),month=new NumberPicker(host),day=new NumberPicker(host);
@@ -2003,10 +2012,11 @@ final class NativeUi {
             long daily=settings.activeDailyLimit(),monthly=settings.activeMonthlyLimit();
             String dayNote=daily>0&&daily<Long.MAX_VALUE&&d.today>daily*.75?"\nמתוך "+bytes(daily):"";
             String monthNote=monthly>0&&monthly<Long.MAX_VALUE&&d.month>monthly*.75?"\nמתוך "+bytes(monthly):"";
-            homeUsage.setText(homeBytes(d.today)+dayNote);
-            usageDetail.setText(homeBytes(d.month)+monthNote);
-            homeLibrary.setText(d.library+" "+AppText.home_span);
-            libraryDetail.setText(d.monthCount+" "+AppText.home_span);
+            homeUsage.setText(homeBytes(d.today));usageDetail.setText(homeBytes(d.month));
+            dailyLimitNote.setText(dayNote.trim());dailyLimitNote.setVisibility(dayNote.isEmpty()?View.GONE:View.VISIBLE);
+            monthlyLimitNote.setText(monthNote.trim());monthlyLimitNote.setVisibility(monthNote.isEmpty()?View.GONE:View.VISIBLE);
+            homeLibrary.setText(d.library+"\u00a0"+AppText.home_span);
+            libraryDetail.setText(d.monthCount+"\u00a0"+AppText.home_span);
             if(catalogSize!=null){long size=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");catalogSize.setText(unknown>0?(size>0?AppText.format(AppText.home_catalog_size_measured,homeBytes(size)):"")+AppText.format(AppText.home_catalog_size_unknown,unknown):AppText.format(AppText.home_catalog_size,homeBytes(size)));}
             if(catalogRange!=null){String range;if(settings.newOnly())range=AppText.home_catalog_range_2;else if("recent".equals(settings.dateMode))range=AppText.format(AppText.home_update_range_recent,settings.lookbackDays);else{boolean heb="hebrew".equals(settings.dateCalendar);LocalDate start="hebrewMonth".equals(settings.dateMode)?NativeCalendar.monthStart(LocalDate.now(),ZoneId.systemDefault()):LocalDate.parse(settings.dateFrom);range=settings.continuousUpdates?AppText.format(AppText.home_update_range_since,dateLabel(start.toString(),heb)):AppText.format(AppText.home_update_range_dates,dateLabel(start.toString(),heb),dateLabel(settings.dateTo,heb));}catalogRange.setText(range);}
             usageComparison.setProgress(comparison(d.today,dayNote.isEmpty()?d.month:daily));

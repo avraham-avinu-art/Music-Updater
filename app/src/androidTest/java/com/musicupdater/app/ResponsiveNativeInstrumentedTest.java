@@ -15,6 +15,9 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.EditText;
+import android.widget.ScrollView;
+import android.widget.LinearLayout;
+import android.text.Layout;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.File;
@@ -78,6 +81,94 @@ public final class ResponsiveNativeInstrumentedTest {
             }
         });
     }
+    private static View tagged(View root,String tag){return find(root,x->tag.equals(x.getTag()));}
+    private static boolean inside(View child,View parent){
+        for(View v=child;v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)if(v==parent)return true;
+        return false;
+    }
+    private static void completeText(TextView view){
+        assertTrue("Zero-width control: "+view.getText(),view.getWidth()>0);
+        Layout l=view.getLayout();
+        assertNotNull("Unmeasured control: "+view.getText(),l);
+        assertTrue("Incomplete text: "+view.getText(),l.getLineCount()>0&&l.getLineEnd(l.getLineCount()-1)>=view.length());
+        for(int i=0;i<l.getLineCount();i++)assertEquals("Ellipsized text: "+view.getText(),0,l.getEllipsisCount(i));
+        assertTrue("Text extends beyond control height: "+view.getText(),l.getHeight()<=view.getHeight()-view.getCompoundPaddingTop()-view.getCompoundPaddingBottom()+3);
+    }
+    private static void horizontalGroup(View root,String tag,int count){
+        View view=tagged(root,tag);
+        assertTrue("Missing group: "+tag,view instanceof LinearLayout);
+        LinearLayout group=(LinearLayout)view;
+        assertEquals("Vertical regression: "+tag,LinearLayout.HORIZONTAL,group.getOrientation());
+        assertEquals("Missing fields: "+tag,count,group.getChildCount());
+        int previousRight=0;
+        ArrayList<Rect> bounds=new ArrayList<>();
+        for(int i=0;i<count;i++){
+            View child=group.getChildAt(i);assertTrue("Zero-width field: "+tag,child.getWidth()>0);
+            Rect rect=new Rect(child.getLeft(),child.getTop(),child.getRight(),child.getBottom());
+            assertTrue("Field outside row: "+tag,rect.left>=0&&rect.right<=group.getWidth()+1);
+            for(Rect prior:bounds)assertFalse("Overlapping fields: "+tag,Rect.intersects(rect,prior));
+            bounds.add(rect);
+            checkButtons(child);
+        }
+    }
+    private static void checkButtons(View view){
+        if(!view.isShown())return;
+        if(view instanceof Button&&!((Button)view).getText().toString().isEmpty())completeText((Button)view);
+        if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)checkButtons(group.getChildAt(i));}
+    }
+    private void checkScroll(MainActivity a,int screen){
+        ins.runOnMainSync(()->{
+            View root=a.getWindow().getDecorView();
+            View body=tagged(root,"screen-body"),nav=tagged(root,"bottom-navigation"),heading=tagged(root,"screen-heading");
+            View scroller=tagged(root,"screen-scroll");assertTrue("No screen scroll",scroller instanceof ScrollView);
+            ScrollView scroll=(ScrollView)scroller;
+            assertNotNull(body);assertNotNull(nav);
+            assertEquals("Unused space in scroll viewport",body.getHeight(),scroll.getHeight());
+            assertFalse("Navigation must remain outside content",inside(nav,scroll));
+            if(screen!=0){assertNotNull("Missing heading",heading);assertTrue("Heading pinned outside scrolling region",inside(heading,scroll));}
+            int old=scroll.getScrollY();
+            int[] navBefore=new int[2],navAfter=new int[2];nav.getLocationOnScreen(navBefore);
+            scroll.scrollTo(0,0);
+            if(scroll.getChildAt(0).getHeight()>scroll.getHeight()+4){
+                scroll.scrollTo(0,Integer.MAX_VALUE);
+                assertTrue("Long content cannot scroll",scroll.getScrollY()>0);
+                nav.getLocationOnScreen(navAfter);assertArrayEquals("Navigation moved with content",navBefore,navAfter);
+            }
+            scroll.scrollTo(0,old);
+        });
+    }
+    private void checkHome(MainActivity a){
+        ins.runOnMainSync(()->{
+            View root=a.getWindow().getDecorView();
+            horizontalGroup(root,"home-metrics",2);
+            for(String tag:new String[]{"metric-daily-bytes","metric-month-bytes","metric-total-tracks","metric-month-tracks"}){
+                View view=tagged(root,tag);assertTrue("Missing metric: "+tag,view instanceof TextView);
+                completeText((TextView)view);
+                if(tag.endsWith("bytes")&&!((TextView)view).getText().toString().equals("…"))
+                    assertTrue("Separated numeric unit",((TextView)view).getText().toString().contains("\u00a0MB"));
+            }
+            Button update=(Button)tagged(root,"home-action-update"),automatic=(Button)tagged(root,"home-action-automatic");
+            assertNotNull(update);assertNotNull(automatic);
+            assertEquals("Mismatched action heights",update.getMinimumHeight(),automatic.getMinimumHeight());
+            for(Button b:new Button[]{update,automatic}){
+                assertEquals("Uncentered action",android.view.Gravity.CENTER,b.getGravity());
+                assertNotNull("Missing action icon",b.getCompoundDrawablesRelative()[0]);completeText(b);
+            }
+        });
+    }
+    private void checkClear(MainActivity a){
+        EditText input=(EditText)waitView(a,v->v instanceof EditText);
+        ins.runOnMainSync(()->input.setText("בדיקת ניקוי"));
+        View clear=waitView(a,v->"clear-search-text".equals(v.getTag()));
+        ins.runOnMainSync(()->{assertTrue(clear.performClick());assertEquals("",input.getText().toString());assertEquals(View.GONE,clear.getVisibility());});
+    }
+    private void checkDates(MainActivity a,boolean range){
+        ins.runOnMainSync(()->{
+            View root=a.getWindow().getDecorView();horizontalGroup(root,"calendar-choice",2);
+            horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
+            if(range)horizontalGroup(root,"date-fields:"+AppText.calendar_end,3);
+        });
+    }
     private void capture(MainActivity a,File dir,String name) throws Exception {
         checkNav(a);
         Bitmap bitmap=ins.getUiAutomation().takeScreenshot();
@@ -103,7 +194,10 @@ public final class ResponsiveNativeInstrumentedTest {
         int width=Integer.parseInt(args.getString("widthDp","393"));
         boolean landscape=Boolean.parseBoolean(args.getString("landscape","false"));
         AppSettings previous=AppSettings.load(context),settings=AppSettings.load(context);
-        settings.autoEnabled=false;
+        settings.autoEnabled=false;settings.sourceBot=false;
+        settings.dateMode="range";settings.dateCalendar="hebrew";
+        settings.dateFrom=java.time.LocalDate.now().minusDays(10).toString();settings.dateTo=java.time.LocalDate.now().toString();
+        settings.quotaMode="both";settings.generalQuotaMode="monthly";
         settings.theme=args.getString("theme","dark");
         settings.textScale=args.getString("textScale","100");
         settings.displayScale=args.getString("displayScale","100");
@@ -118,19 +212,42 @@ public final class ResponsiveNativeInstrumentedTest {
             ins.waitForIdleSync();SystemClock.sleep(1200);
             for(int i=0;i<NAV.length;i++){
                 if(i>0)open(a,NAV[i],true);
+                checkScroll(a,i);
                 capture(a,dir,"screen-"+i);
+                if(i==0)checkHome(a);
                 if(i==1){
                     EditText q=(EditText)waitView(a,v->v instanceof EditText);
                     ins.runOnMainSync(()->{q.requestFocus();q.setText("בדיקת חיפוש");});
                     assertTrue(q.getText().toString().contains("בדיקת"));
                     ins.runOnMainSync(()->q.clearFocus());
-                    open(a,AppText.search_mode_dates,false);
-                    capture(a,dir,"search-dates");
+                    checkClear(a);open(a,AppText.search_mode_dates,false);
+                    checkDates(a,true);capture(a,dir,"search-dates");
+                    open(a,AppText.calendar_gregorian,false);checkDates(a,true);capture(a,dir,"search-dates-gregorian");
+                    open(a,AppText.calendar_hebrew,false);
+                }else if(i==2||i==3){
+                    checkClear(a);
                 }
             }
             for(int i=0;i<DETAILS.length;i++){
                 open(a,DETAILS[i],false);
                 waitView(a,v->label(v,AppText.settings_back_aria_label));
+                checkScroll(a,5);
+                final int section=i;final MainActivity current=a;
+                ins.runOnMainSync(()->{
+                    View root=current.getWindow().getDecorView();
+                    if(section==0){
+                        horizontalGroup(root,"schedule-window",2);horizontalGroup(root,"calendar-choice",2);
+                        horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
+                    }else if(section==1){
+                        assertNotNull("Missing general usage card",tagged(root,"general-usage-card"));
+                        assertNotNull("Missing compact numeric field",tagged(root,"compact-numeric"));
+                        assertNotNull("Missing compact selector",tagged(root,"compact-choice"));
+                    }else if(section==2){
+                        View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
+                    }else if(section==3&&!RuntimePlatform.isDesktopRuntime()){
+                        assertNull("Windows folder exposed on a physical Android device",find(root,x->label(x,AppText.settings_storage_shared)));
+                    }
+                });
                 capture(a,dir,"settings-"+i);
                 open(a,AppText.settings_back_aria_label,false);
             }

@@ -275,13 +275,27 @@ public final class NativeRuntimeInstrumentedTest {
             Store.SongPage first=store.nativeSearchPage(settings,0,"relevance");
             assertTrue(first.info.toString(),first.info.getInt("total")>40);
             assertEquals("complete",first.info.optString("status"));
+            Store.SongPage second=store.nativeSearchPage(settings,40,"relevance");
+            assertTrue(second.rows.length()>0);
+            String expected=second.rows.getJSONObject(0).getString("id");
             click(activity,"הצגת תוצאות נוספות");
-            long until=SystemClock.elapsedRealtime()+15000;
+            long until=SystemClock.elapsedRealtime()+20000;
+            boolean matched=false;
             while(SystemClock.elapsedRealtime()<until){
-                if(view(activity,v->v instanceof TextView && ((TextView)v).getText().toString().startsWith("41–"))!=null)break;
+                AtomicReference<String> identity=new AtomicReference<>("");
+                MainActivity current=activity;
+                ins.runOnMainSync(()->{
+                    View list=find(current.getWindow().getDecorView(),v->"bounded-results-list".equals(v.getTag()));
+                    if(list instanceof ListView){
+                        ListAdapter adapter=((ListView)list).getAdapter();
+                        if(adapter.getCount()>0&&adapter.getItem(0) instanceof JSONObject)
+                            identity.set(((JSONObject)adapter.getItem(0)).optString("id"));
+                    }
+                });
+                if(expected.equals(identity.get())){matched=true;break;}
                 SystemClock.sleep(100);
             }
-            assertNotNull(view(activity,v->v instanceof TextView && ((TextView)v).getText().toString().startsWith("41–")));
+            assertTrue("Actual next page identity did not match the store",matched);
             click(activity,"ראשי");click(activity,"ספרייה");click(activity,"יומן");click(activity,"מקורות");click(activity,"הגדרות");click(activity,"חיפוש");
             waitRows(activity,40);
             assertNull(view(activity,v->v instanceof android.webkit.WebView));
