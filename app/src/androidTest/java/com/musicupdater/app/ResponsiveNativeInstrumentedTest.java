@@ -82,6 +82,11 @@ public final class ResponsiveNativeInstrumentedTest {
         });
     }
     private static View tagged(View root,String tag){return find(root,x->tag.equals(x.getTag()));}
+    private static View taggedIncludingHidden(View view,String tag){
+        if(tag.equals(view.getTag()))return view;
+        if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++){View hit=taggedIncludingHidden(g.getChildAt(i),tag);if(hit!=null)return hit;}}
+        return null;
+    }
     private static int countTagged(View view,String tag){int count=tag.equals(view.getTag())?1:0;if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++)count+=countTagged(g.getChildAt(i),tag);}return count;}
     private static void assertFullWidth(View root,String tag){View v=tagged(root,tag);assertNotNull("Missing restored field "+tag,v);View parent=(View)v.getParent();assertEquals("Unexpected narrow field "+tag,parent.getWidth()-parent.getPaddingLeft()-parent.getPaddingRight(),v.getWidth(),2);}
     private static void checkReferenceBack(View root){View back=tagged(root,"reference-settings-back");assertTrue(back instanceof Button);assertEquals("Back button rotated as a whole",0f,back.getRotation(),0.01f);assertEquals("Back button not square",back.getWidth(),back.getHeight(),1);assertNotNull(((Button)back).getCompoundDrawables()[1]);assertTrue("Wrong RTL back placement",back.getRight()>((View)back.getParent()).getWidth()/2);}
@@ -153,6 +158,29 @@ public final class ResponsiveNativeInstrumentedTest {
             }
             Button update=(Button)tagged(root,"home-action-update"),automatic=(Button)tagged(root,"home-action-automatic");
             assertNotNull(update);assertNotNull(automatic);
+            Button cancel=(Button)taggedIncludingHidden(root,"home-action-cancel");
+            assertNotNull("Missing cancel action",cancel);
+            assertNotNull("Missing cancel artwork",cancel.getCompoundDrawablesRelative()[0]);
+            android.content.res.ColorStateList cancelTint=cancel.getCompoundDrawableTintList();
+            assertNotNull("Cancel artwork is not state-tinted",cancelTint);
+            String theme=AppSettings.load(context).theme;
+            int expected="light".equals(theme)?0xff1b2434:"dim".equals(theme)?0xfff4f7fc:0xffd3dbea;
+            assertEquals("Incorrect reference cancel color",expected,cancel.getTextColors().getDefaultColor());
+            for(int[] states:new int[][]{{android.R.attr.state_enabled},{-android.R.attr.state_enabled}}){
+                assertEquals("Cancel icon color differs from its text",cancel.getTextColors().getColorForState(states,0),cancelTint.getColorForState(states,0));
+            }
+            LinearLayout metrics=(LinearLayout)tagged(root,"home-metrics");
+            for(int i=0;i<metrics.getChildCount();i++)assertTrue("Missing subtle brand frame",metrics.getChildAt(i).getBackground() instanceof LogoFrameDrawable);
+            // Exercise the actual drawable on a small canvas: distinct outline
+            // hues, unchanged fill. Works for each tested Android/theme profile.
+            android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(120,64,android.graphics.Bitmap.Config.ARGB_8888);
+            try{
+                int fill=0xff242d3d;
+                LogoFrameDrawable sample=new LogoFrameDrawable(new int[]{fill,fill},0xff46546b,8,2,0.24f);
+                sample.setBounds(0,0,120,64);sample.draw(new android.graphics.Canvas(bitmap));
+                assertNotEquals("Frame is flat instead of a brand gradient",bitmap.getPixel(12,1),bitmap.getPixel(108,1));
+                assertEquals("Brand tint leaked into the card fill",fill,bitmap.getPixel(60,32));
+            }finally{bitmap.recycle();}
             assertEquals("Mismatched action heights",update.getMinimumHeight(),automatic.getMinimumHeight());
             for(Button b:new Button[]{update,automatic}){
                 assertEquals("Uncentered action",android.view.Gravity.CENTER,b.getGravity());

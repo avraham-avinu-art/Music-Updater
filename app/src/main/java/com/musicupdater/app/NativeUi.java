@@ -241,10 +241,18 @@ final class NativeUi {
         return gradient(color,color,outline?controlLine:0,12);
     }
     private GradientDrawable gradient(int start,int finish,int stroke,int radius){
+        // Tint neutral card/frame outlines only. Preserve control, selected,
+        // error and focus colors, background fills and the existing geometry.
+        if(stroke==border&&stroke!=0&&radius>=12)
+            return logoFrame(new int[]{start,finish},stroke,radius);
         GradientDrawable shape=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,finish});
         shape.setCornerRadius(dp(radius));
         if(stroke!=0)shape.setStroke(dp(1),stroke);
         return shape;
+    }
+    private GradientDrawable logoFrame(int[] fills,int stroke,int radius){
+        return new LogoFrameDrawable(fills,stroke,dp(radius),Math.max(1,dp(1)),
+                "light".equals(settings.theme)?0.18f:0.24f);
     }
     private LinearLayout column(){LinearLayout v=new LinearLayout(host);v.setOrientation(LinearLayout.VERTICAL);v.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);return v;}
     private LinearLayout row(){LinearLayout v=new LinearLayout(host);v.setOrientation(LinearLayout.HORIZONTAL);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
@@ -665,11 +673,10 @@ final class NativeUi {
         panel.setOrientation(LinearLayout.VERTICAL);
         card(panel);
         boolean light="light".equals(settings.theme),dim="dim".equals(settings.theme);
-        GradientDrawable hero=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{
+        GradientDrawable hero=logoFrame(new int[]{
                 light?0xffeee6fb:dim?0xff363344:0xff292239,light?0xfff3eefc:dim?0xff302c40:0xff211b32,
-                light?0xffe7edf8:dim?0xff343042:0xff252034});
-        hero.setCornerRadius(dp(22));
-        hero.setStroke(dp(1),light?0xffd6cce9:dim?0xff656581:0xff494261);
+                light?0xffe7edf8:dim?0xff343042:0xff252034},
+                light?0xffd6cce9:dim?0xff656581:0xff494261,22);
         panel.setBackground(hero);
         int heroPadding=dp(wide?22:20);
         panel.setPadding(heroPadding,heroPadding,heroPadding,dp(14));
@@ -694,7 +701,16 @@ final class NativeUi {
         updateStop=button("עצור",()->command("stop"));heroAction(updateStop,R.drawable.action_stop,foreground);updateStop.setTag("home-action-stop");
         updateStop.setVisibility(View.GONE);
         line(panel,updateStop);
-        cancelWaiting=button(AppText.home_cancel_waiting,()->command("cancelWaiting"));heroAction(cancelWaiting,R.drawable.action_clear,foreground);cancelWaiting.setTag("home-action-cancel");
+        cancelWaiting=button(AppText.home_cancel_waiting,()->command("cancelWaiting"));
+        // 1.0.38 secondary-button uses #d3dbea in dark mode and --text
+        // in the other themes. Its SVG inherits the button's currentColor.
+        int cancelInk=light||dim?foreground:0xffd3dbea;
+        styleButton(cancelWaiting,control,cancelInk,true);
+        heroAction(cancelWaiting,R.drawable.action_clear,cancelInk);
+        // Keep the artwork in sync with the actual text ColorStateList,
+        // including disabled states and after rebuilding for another theme.
+        cancelWaiting.setCompoundDrawableTintList(cancelWaiting.getTextColors());
+        cancelWaiting.setTag("home-action-cancel");
         cancelWaiting.setVisibility(View.GONE);
         line(panel,cancelWaiting);
         homeAutomatic=button(AppText.auto_enable,()->{
