@@ -284,7 +284,7 @@ final class NativeUi {
     private GradientDrawable cardSurface(int start,int finish,int radius){
         // Very restrained color transitions in the card fill itself, as
         // requested. Keep the neutral outline and the semantic colors intact.
-        float intensity="light".equals(settings.theme)?0.04f:"dim".equals(settings.theme)?0.05f:0.055f;
+        float intensity="light".equals(settings.theme)?0.018f:"dim".equals(settings.theme)?0.023f:0.025f;
         return new CardSurfaceDrawable(start,finish,border,dp(radius),Math.max(1,dp(1)),intensity);
     }
     private LinearLayout column(){LinearLayout v=new LinearLayout(host);v.setOrientation(LinearLayout.VERTICAL);v.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);return v;}
@@ -477,14 +477,14 @@ final class NativeUi {
         for(int i=0;i<TABS.length;i++){final String dest=TABS[i];Button b=button(TAB_LABELS[i],()->navigate(dest));b.setTextSize(Math.max(11,Math.min(sp(13),layoutWidth()*.038f)));b.setMaxLines(2);
             boolean current=dest.equals(screen);
             int ink=current?accent:muted;
-            styleButton(b,navy,ink,false);
+            styleButton(b,wide&&current?accentSoft:navy,ink,false);
             android.graphics.drawable.Drawable icon=host.getDrawable(NAV_ICONS[i]).mutate();
             icon.setTint(ink);icon.setBounds(0,0,dp(22),dp(22));
             if(inlineNav){
                 styleButton(b,current?accentSoft:navy,ink,false);
                 b.setCompoundDrawablesRelative(icon,null,null,null);
                 b.setGravity(Gravity.CENTER);
-            }else if(current){
+            }else if(current&&!wide){
                 GradientDrawable pill=gradient(accentSoft,accentSoft,0,11);
                 android.graphics.drawable.LayerDrawable marker=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{pill,icon});
                 marker.setLayerInset(1,dp(10),dp(3),dp(10),dp(3));
@@ -722,11 +722,13 @@ final class NativeUi {
         connection.setCompoundDrawablePadding(dp(6));connection.setMinHeight(dp(30));
         connection.setBackground(gradient(surface,surface,border,18));
         updateConnectionDescription();
-        status.addView(connection,new LinearLayout.LayoutParams(0,-2,1));
+        // Wide layouts keep the compact connection chip beside the refresh control.
+        status.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        status.addView(connection,horizontalBrand?new LinearLayout.LayoutParams(-2,-2):new LinearLayout.LayoutParams(0,-2,1));
         refreshHome=iconButton(R.drawable.action_refresh,AppText.home_refresh_accessibility,()->command("refresh"));
         refreshHome.setCompoundDrawables(null,tintedIcon(R.drawable.action_refresh,foreground,24),null,null);
         LinearLayout.LayoutParams refreshLayout=new LinearLayout.LayoutParams(dp(44),dp(44));
-        refreshLayout.setMarginStart(dp(2));
+        refreshLayout.setMarginStart(dp(horizontalBrand?10:2));
         status.addView(refreshHome,refreshLayout);
         if(horizontalBrand){
             LinearLayout topbar=row();
@@ -1145,7 +1147,7 @@ final class NativeUi {
         LinearLayout panel=column();
         card(panel);
         line(body,panel);
-        lineGap(panel,text(AppText.journal_activity_log_panel_aria_label,17,true),10);
+        // In the reference this group label is accessibility metadata, not a second heading.
         LinearLayout tabs=row();tabs.setContentDescription(AppText.journal_activity_log_panel_aria_label);
         String[][] entries={{"duplicates",AppText.journal_duplicates},{"failures",AppText.journal_failures},{"filtered",AppText.journal_filtered}};
         for(String[] entry:entries){
@@ -1738,11 +1740,17 @@ final class NativeUi {
             settingsEntry(p,"filter",AppText.filters_settings_title,AppText.filters_settings_menu,R.drawable.entry_shield);
             settingsEntry(p,"storage",AppText.settings_storage_title,AppText.settings_storage,R.drawable.entry_folder);
             settingsEntry(p,"appearance",AppText.settings_appearance_title,AppText.settings_appearance,R.drawable.nav_settings);
-            arrangeCards(p);
-            addBrand(p);
+            arrangeSettingsMenu(p);
+            LinearLayout brandFooter=column();
+            brandFooter.setGravity(Gravity.CENTER_HORIZONTAL);
+            brandFooter.setBackground(gradient(0xff11035b,0xff050422,0,16));
+            brandFooter.addView(brandBanner(),new LinearLayout.LayoutParams(-1,-2));
             TextView version=caption(AppText.format(AppText.app_version,BuildConfig.VERSION_NAME));
-            version.setGravity(Gravity.CENTER);
-            line(p,version);
+            version.setTextColor(0xffd9d6f1);version.setGravity(Gravity.CENTER);
+            version.setPadding(dp(8),0,dp(8),dp(10));brandFooter.addView(version);
+            LinearLayout.LayoutParams footerSlot=new LinearLayout.LayoutParams(layoutWidth()<=540?-1:dp(280),-2);
+            footerSlot.gravity=Gravity.CENTER_HORIZONTAL;footerSlot.topMargin=dp(6);footerSlot.bottomMargin=dp(14);
+            p.addView(brandFooter,footerSlot);
             return;
         }
         if("storage".equals(settingsPage)){
@@ -1909,6 +1917,24 @@ final class NativeUi {
             }
         }else help(usage,"טרם התקבלו נתוני שימוש לתקופה זו.");
         help(panel,AppText.traffic_measurement_help);
+    }
+    /** Reference settings index uses an auto-fit grid, including the incomplete last row. */
+    private void arrangeSettingsMenu(LinearLayout parent){
+        if(layoutWidth()<760)return;
+        int available=Math.max(dp(280),windowPixels()-2*screenGutter);
+        int columns=Math.max(2,Math.min(5,(available+dp(12))/dp(292)));
+        ArrayList<View> tiles=new ArrayList<>();
+        while(parent.getChildCount()>0){tiles.add(parent.getChildAt(0));parent.removeViewAt(0);}
+        for(int at=0;at<tiles.size();){
+            LinearLayout line=row();line.setTag("wide-settings-card-row");line.setGravity(Gravity.TOP);
+            for(int col=0;col<columns;col++){
+                View item=at<tiles.size()?tiles.get(at++):new View(host);
+                if(!(item instanceof LinearLayout)){item.setVisibility(View.INVISIBLE);item.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
+                LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);
+                if(col<columns-1)slot.setMarginEnd(dp(12));line.addView(item,slot);
+            }
+            lineGap(parent,line,12);
+        }
     }
     private void arrangeCards(LinearLayout parent){
         if(layoutWidth()<760||parent.getChildCount()<2)return;
