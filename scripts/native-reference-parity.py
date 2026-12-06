@@ -40,27 +40,40 @@ def hierarchy():
 def bounds(node):
     values=re.findall(r"-?\d+",node.get("bounds",""))
     return tuple(map(int,values)) if len(values)==4 else (0,0,0,0)
-def find_label(tree,label):
+def find_label(tree,label,allow_prefix=False):
     matches=[]
     for node in tree.iter("node"):
         if node.get("package")!=PACKAGE or node.get("enabled")=="false":continue
-        if label not in (node.get("text","").strip(),node.get("content-desc","").strip()):continue
+        values=(node.get("text","").strip(),node.get("content-desc","").strip())
+        exact=label in values
+        composite=allow_prefix and node.get("clickable")=="true" and any(v.startswith(label+" ") for v in values)
+        if not exact and not composite:continue
         x,y,X,Y=bounds(node)
-        if X>x and Y>y:matches.append((node.get("clickable")=="true",(X-x)*(Y-y),x,y,X,Y))
-    return sorted(matches,reverse=True)[0] if matches else None
-def click(label,scroll=False):
+        if X>x and Y>y:matches.append((exact,node.get("clickable")=="true",-(X-x)*(Y-y),x,y,X,Y))
+    if not matches:return None
+    _,clickable,area,x,y,X,Y=sorted(matches,reverse=True)[0]
+    return clickable,-area,x,y,X,Y
+def screen_size(tree):
+    sizes=[bounds(n) for n in tree.iter("node") if n.get("package")==PACKAGE]
+    return max((b[2] for b in sizes),default=W),max((b[3] for b in sizes),default=H)
+def click(label,scroll=False,allow_prefix=False):
     for i in range(8):
         tree=hierarchy()
-        item=find_label(tree,label)
+        item=find_label(tree,label,allow_prefix)
         if item:
             _,_,x,y,X,Y=item
             shell("input","tap",str((x+X)//2),str((y+Y)//2))
             time.sleep(.65)
             return
         if scroll and i in (2,4,6):
-            shell("input","swipe",str(W//2),str(int(H*.7)),str(W//2),str(int(H*.28)),"350")
+            width,height=screen_size(tree)
+            shell("input","swipe",str(width//2),str(int(height*.72)),str(width//2),str(int(height*.27)),"350")
         time.sleep(.45)
-    raise AssertionError("Missing enabled UI control: "+label)
+    diagnostic=hierarchy()
+    (OUT/"missing-control.xml").write_text(ET.tostring(diagnostic,encoding="unicode"),encoding="utf-8")
+    (OUT/"missing-control.png").write_bytes(adb("exec-out","screencap","-p"))
+    available=[n.get("text") or n.get("content-desc") for n in diagnostic.iter("node") if n.get("package")==PACKAGE and (n.get("text") or n.get("content-desc"))]
+    raise AssertionError("Missing enabled UI control: "+label+"; visible="+repr(available[:50]))
 def capture(folder,name,native):
     tree=hierarchy()
     assert any(n.get("package")==PACKAGE for n in tree.iter("node")),name
@@ -70,6 +83,38 @@ def capture(folder,name,native):
     data=adb("exec-out","screencap","-p")
     (folder/(name+".png")).write_bytes(data)
     print("CAPTURE",folder.name,name,flush=True)
+    return tree
+
+def semantic_signature(tree):
+    return tuple((n.get("text"),n.get("content-desc"),n.get("bounds")) for n in tree.iter("node")
+                 if n.get("package")==PACKAGE and (n.get("text") or n.get("content-desc")) and bounds(n)[2]>bounds(n)[0])
+def capture_scroll(folder,name,native,max_pages=8):
+    """Record every visible portion, stop at the end and restore the top."""
+    tree=capture(folder,name,native)
+    previous=semantic_signature(tree)
+    count=0
+    for i in range(1,max_pages+1):
+        width,height=screen_size(tree)
+        shell("input","swipe",str(width//2),str(int(height*.73)),str(width//2),str(int(height*.25)),"350")
+        time.sleep(.65)
+        new=hierarchy()
+        signature=semantic_signature(new)
+        if signature==previous:break
+        capture(folder,name+"--scroll-%02d"%i,native)
+        previous=signature
+        tree=new;count+=1
+    for _ in range(count+1 if count else 0):
+        width,height=screen_size(tree)
+        shell("input","swipe",str(width//2),str(int(height*.25)),str(width//2),str(int(height*.76)),"300")
+        time.sleep(.3)
+    return count
+
+def assert_visible(label,allow_prefix=False):
+    tree=hierarchy()
+    if not any(label in (n.get("text","").strip(),n.get("content-desc","").strip()) or
+               allow_prefix and any(v.startswith(label+" ") for v in (n.get("text","").strip(),n.get("content-desc","").strip()))
+               for n in tree.iter("node") if n.get("package")==PACKAGE):
+        raise AssertionError("Wrong screen or missing title: "+label)
 
 def seed():
     values={"theme":THEME,"textScale":TEXT,"displayScale":DISPLAY,"listDensity":DENSITY,
@@ -98,28 +143,29 @@ def collect(apk,role,native):
         if find_label(hierarchy(),"חיפוש"):break
         time.sleep(1)
     else:raise AssertionError("Application navigation not available")
-    capture(folder,"home",native)
-    click("חיפוש")
-    capture(folder,"search-name",native)
-    click("לפי תאריכים")
-    capture(folder,"search-dates",native)
-    click("ספרייה")
-    capture(folder,"library",native)
-    click("יומן")
-    capture(folder,"journal-duplicates",native)
-    click("הורדות שנכשלו")
-    capture(folder,"journal-failures",native)
-    click("נחסמו בסינון")
-    capture(folder,"journal-filtered",native)
-    click("מקורות")
-    capture(folder,"sources",native)
+    capture_scroll(folder,"home",native)
+    click("חיפוש");assert_visible("אפשרויות חיפוש")
+    capture_scroll(folder,"search-name",native)
+    click("לפי תאריכים");assert_visible("מתאריך")
+    capture_scroll(folder,"search-dates",native)
+    click("ספרייה");assert_visible("הספרייה")
+    capture_scroll(folder,"library",native)
+    click("יומן");assert_visible("שירים שדולגו ככפולים")
+    capture_scroll(folder,"journal-duplicates",native)
+    click("הורדות שנכשלו");assert_visible("הורדות שלא הושלמו")
+    capture_scroll(folder,"journal-failures",native)
+    click("נחסמו בסינון");assert_visible("שירים שנחסמו בסינון")
+    capture_scroll(folder,"journal-filtered",native)
+    click("מקורות");assert_visible("מקורות להורדה")
+    capture_scroll(folder,"sources",native)
     click("סדר המקורות",scroll=True)
-    capture(folder,"sources-order",native)
-    click("הגדרות")
-    capture(folder,"settings",native)
+    capture_scroll(folder,"sources-order",native)
+    click("הגדרות");assert_visible("עדכונים ותזמון",True)
+    capture_scroll(folder,"settings",native)
     for name,label in (("schedule","עדכונים ותזמון"),("quotas","מכסות ונפח גלישה"),("filter","העדפות וסינון הורדות"),("storage","אחסון ושמירה"),("appearance","תצוגה")):
-        click(label,scroll=True)
-        capture(folder,"settings-"+name,native)
+        click(label,scroll=True,allow_prefix=True)
+        assert_visible(label)
+        capture_scroll(folder,"settings-"+name,native)
         try:click("חזרה להגדרות")
         except AssertionError:
             shell("input","keyevent","KEYCODE_BACK")
@@ -131,9 +177,12 @@ def compare():
     current=OUT/"native"
     report={"case":CASE,"viewport_px":[W,H],"theme":THEME,"textScale":TEXT,"displayScale":DISPLAY,
             "reference":"1.0.38 (source commit 83349146436c04779ebde601cae9a8c5558e27d8)","screens":{}}
+    report["scroll_counts"]={}
     for a in sorted(reference.glob("*.png")):
+        if "--scroll-" in a.stem:continue
         b=current/a.name
         if not b.is_file():raise AssertionError("Missing matching native screenshot: "+a.name)
+        report["scroll_counts"][a.stem]={"reference":len(list(reference.glob(a.stem+"--scroll-*.png"))),"native":len(list(current.glob(a.stem+"--scroll-*.png")))}
         im1=Image.open(a).convert("RGB")
         im2=Image.open(b).convert("RGB")
         if im1.size!=im2.size:raise AssertionError("Different screen dimensions")
@@ -158,6 +207,7 @@ if __name__=="__main__":
     shell("settings","put","system","font_scale","1.0")
     shell("wm","size",f"{W}x{H}")
     shell("wm","density","320")
+    print("DISPLAY",shell("wm","size"),shell("wm","density"),flush=True)
     shell("settings","put","system","accelerometer_rotation","0")
     shell("settings","put","system","user_rotation","0")
     shell("svc","power","stayon","true")
