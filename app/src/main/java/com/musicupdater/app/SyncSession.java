@@ -601,6 +601,7 @@ public final class SyncSession {
      * Unavailable lengths remain unknown, not zero-byte estimates.
      */
     private static String preparationKey(Store store,AppSettings settings){return settings.catalogPreparationKey()+"|"+BotRangePolicy.choice(store,settings);}
+    static boolean hasPreparedCatalog(Store store,AppSettings settings){return preparedCatalogMatches(store,preparationKey(store,settings));}
     private void markPreparedCatalog(){
         store.state("preparedCatalogKey",originalPreparationKey);
         store.state("preparedCatalogAt",Long.toString(System.currentTimeMillis()));
@@ -655,7 +656,10 @@ public final class SyncSession {
                     store.cacheProbe(song,now);
                     if(song.size>0){store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,song.size);}
                 }
-            }catch(java.io.IOException unavailable){check();}
+            }catch(java.io.IOException unavailable){
+                check();
+                if(durationDue&&UpdateConditions.blockedReason(ctx,settings,false).isEmpty())store.recordProbedDetails(song,0,0,now);
+            }
         }
     }
     private void resolveSizes(List<Song> songs, String phase) throws Exception {
