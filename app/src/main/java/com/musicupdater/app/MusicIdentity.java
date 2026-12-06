@@ -205,6 +205,28 @@ public final class MusicIdentity {
     }
 
     /**
+     * Necessary title retrieval hints for every STRONG metadata match.
+     * Exact compact names and cross-script phonetics already have index keys.
+     * Same-script bounded edits preserve word count and initials: ordinary
+     * strong edits require artistWordSafe, and Hebrew weakSkeleton retains
+     * the first character. These are retrieval hints, never identity proof.
+     */
+    static Set<String> candidateTitleKeys(Profile profile) {
+        if(profile==null||!profile.meaningfulTitle)return Collections.emptySet();
+        LinkedHashSet<String> keys=new LinkedHashSet<>();
+        for(String key:profile.indexKeys)if(key.startsWith("t:"))keys.add(key);
+        for(String alias:profile.titleAliases){
+            if(alias.replace(" ","").length()<7)continue;
+            String[] words=alias.split(" ");
+            if(words.length>12)continue;
+            StringBuilder initials=new StringBuilder();
+            for(String word:words)if(!word.isEmpty())initials.append(word.charAt(0));
+            if(initials.length()>0)keys.add("t:i:"+words.length+":"+initials);
+        }
+        return Collections.unmodifiableSet(keys);
+    }
+
+    /**
      * Source fields, embedded tags and filename are independent identity clues.
      * An informative artist/title filename may contradict structured metadata.
      * An arbitrary title-only rename is not a contradictory complete identity.

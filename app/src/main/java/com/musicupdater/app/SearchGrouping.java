@@ -44,11 +44,18 @@ final class SearchGrouping {
             return c.moveToFirst()?c.getString(0):"";
         }
     }
-    private static String metadataAnchor(SQLiteDatabase db,Set<String> keys,MusicIdentity.Profile profile,long duration,Map<String,Anchor> cache){
-        if(keys.isEmpty())return "";
+    private static String metadataAnchor(SQLiteDatabase db,Set<String> artistKeys,Set<String> titleKeys,MusicIdentity.Profile profile,long duration,Map<String,Anchor> cache){
+        if(artistKeys.isEmpty()||titleKeys.isEmpty())return "";
+        List<String> args=new ArrayList<>(artistKeys);
+        args.addAll(titleKeys);
         // Match the anchor, not an arbitrary member. This prevents transitive
         // chains of approximate titles from hiding a genuinely different song.
-        try(Cursor c=db.rawQuery("SELECT k.anchor,r.json FROM "+KEYS+" k JOIN search_results r ON r.id=k.anchor WHERE k.match_key IN ("+slots(keys.size())+") GROUP BY k.anchor ORDER BY MIN(k.ordinal),k.anchor",keys.toArray(new String[0]))){
+        // Intersect artist and title hints on disk. Without this condition a
+        // search for a prolific artist repeatedly decodes every earlier title.
+        // The final duration and STRONG checks below remain authoritative.
+        try(Cursor c=db.rawQuery("SELECT k.anchor,r.json FROM "+KEYS+" k JOIN search_results r ON r.id=k.anchor WHERE k.match_key IN ("+slots(artistKeys.size())+")"
+                +" AND EXISTS (SELECT 1 FROM "+KEYS+" t WHERE t.anchor=k.anchor AND t.match_key IN ("+slots(titleKeys.size())+"))"
+                +" GROUP BY k.anchor ORDER BY MIN(k.ordinal),k.anchor",args.toArray(new String[0]))){
             while(c.moveToNext()){
                 String id=c.getString(0);Anchor anchor=cache.get(id);
                 if(anchor==null)try{
@@ -70,6 +77,7 @@ final class SearchGrouping {
         db.execSQL("DROP TABLE IF EXISTS "+KEYS);
         db.execSQL("DROP TABLE IF EXISTS "+CLUSTERS);
         db.execSQL("CREATE TABLE "+KEYS+" (match_key TEXT NOT NULL,anchor TEXT NOT NULL,ordinal INTEGER NOT NULL,PRIMARY KEY(match_key,anchor)) WITHOUT ROWID");
+        db.execSQL("CREATE INDEX native_search_match_anchor ON "+KEYS+"(anchor,match_key)");
         db.execSQL("CREATE TABLE "+CLUSTERS+" (id TEXT PRIMARY KEY,anchor TEXT NOT NULL,ordinal INTEGER NOT NULL)");
         db.execSQL("CREATE INDEX native_search_cluster_anchor ON "+CLUSTERS+"(anchor,ordinal)");
         Map<String,Anchor> cache=new LinkedHashMap<String,Anchor>(CACHE_LIMIT,0.75f,true){
@@ -88,16 +96,20 @@ final class SearchGrouping {
                     int order=ordinal++;
                     List<String> exact=UpdateQueue.exactKeys(song);
                     String anchor=exactAnchor(db,exact);
-                    MusicIdentity.Profile profile=null;Set<String> artistKeys=Collections.emptySet();
+                    MusicIdentity.Profile profile=null;Set<String> artistKeys=Collections.emptySet(),titleKeys=Collections.emptySet();
                     if(anchor.isEmpty()&&!"content".equals(settings.duplicateMode)){
                         profile=CatalogAnalysis.profile(song);artistKeys=MusicIdentity.candidateArtistKeys(profile);
-                        anchor=metadataAnchor(db,artistKeys,profile,song.durationMs,cache);
+                        titleKeys=MusicIdentity.candidateTitleKeys(profile);
+                        anchor=metadataAnchor(db,artistKeys,titleKeys,profile,song.durationMs,cache);
                     }
                     if(anchor.isEmpty()){
                         anchor=song.id;
                         if(profile!=null){
-                            if(!artistKeys.isEmpty())cache.put(anchor,new Anchor(song,profile));
-                            for(String key:artistKeys)putKey(put,key,anchor,order);
+                            if(!artistKeys.isEmpty()&&!titleKeys.isEmpty()){
+                                cache.put(anchor,new Anchor(song,profile));
+                                for(String key:artistKeys)putKey(put,key,anchor,order);
+                                for(String key:titleKeys)putKey(put,key,anchor,order);
+                            }
                         }
                     }
                     for(String key:exact)putKey(put,key,anchor,order);

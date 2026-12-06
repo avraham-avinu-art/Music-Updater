@@ -18,6 +18,8 @@ public final class MusicIdentityTest {
         MusicIdentity.Match result = MusicIdentity.compare(a, b);
         if (result.automaticMatch()) {
             assertArtistRetrieval(a, b);
+            assertFalse("Every STRONG pair must survive title candidate retrieval: "+a+" / "+b,
+                    Collections.disjoint(MusicIdentity.candidateTitleKeys(a),MusicIdentity.candidateTitleKeys(b)));
             // Every STRONG identity fixture must retain a compatible search
             // alias in both directions. No separate hand-written spelling list.
             assertSearchAliases(a.titleAliases,b.titleAliases);
@@ -77,6 +79,13 @@ public final class MusicIdentityTest {
         assertFalse(MusicIdentity.websiteCredit("חדשות המוזיקה והצלילים"));
     }
 
+    @Test public void titleRetrievalFiltersUnrelatedTracksByTheSameArtist() {
+        MusicIdentity.Profile first=p("Morning Lanterns","Daniel Moran");
+        MusicIdentity.Profile second=p("Evening Rivers","Daniel Moran");
+        assertFalse(Collections.disjoint(MusicIdentity.candidateArtistKeys(first),MusicIdentity.candidateArtistKeys(second)));
+        assertTrue(Collections.disjoint(MusicIdentity.candidateTitleKeys(first),MusicIdentity.candidateTitleKeys(second)));
+        assertFalse(MusicIdentity.compare(first,second).automaticMatch());
+    }
     @Test public void exactTitleArtistIgnoreCasePunctuationAndExtension() {
         strong(match("Morning, Waves!.mp3", "Daniel Moran", "MORNING WAVES", "daniel moran"));
     }
