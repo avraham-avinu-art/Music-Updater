@@ -196,11 +196,29 @@ public final class ResponsiveNativeInstrumentedTest {
             }
         });
     }
-    private void checkClear(MainActivity a){
+    private void checkClear(MainActivity a) throws Exception {
         EditText input=(EditText)waitView(a,v->v instanceof EditText);
         ins.runOnMainSync(()->input.setText("בדיקת ניקוי"));
         View clear=waitView(a,v->"clear-search-text".equals(v.getTag()));
         ins.runOnMainSync(()->{assertTrue(clear.performClick());assertEquals("",input.getText().toString());assertEquals(View.GONE,clear.getVisibility());});
+        // The real X schedules a clear on the command executor. Do not inject
+        // the next fixture until that command AND the UI acknowledgment finish.
+        java.lang.reflect.Field commandsField=MainActivity.class.getDeclaredField("commands");commandsField.setAccessible(true);
+        ((java.util.concurrent.ExecutorService)commandsField.get(a)).submit(()->{}).get(20,java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals("",Store.get(context).searchQuery());
+        NativeUi nativeUi=actualUi(a);
+        java.lang.reflect.Field clearing=NativeUi.class.getDeclaredField("clearingSearch");clearing.setAccessible(true);
+        long until=SystemClock.elapsedRealtime()+20000;
+        do{
+            AtomicReference<Boolean> waiting=new AtomicReference<>();
+            ins.runOnMainSync(()->{
+                try{waiting.set(clearing.getBoolean(nativeUi));}
+                catch(IllegalAccessException e){throw new AssertionError(e);}
+            });
+            if(Boolean.FALSE.equals(waiting.get()))return;
+            SystemClock.sleep(100);
+        }while(SystemClock.elapsedRealtime()<until);
+        fail("Cleared search was not acknowledged by the native UI");
     }
     private void checkOriginalSongRows(MainActivity a,File dir) throws Exception {
         Store store=Store.get(context);
@@ -244,9 +262,27 @@ public final class ResponsiveNativeInstrumentedTest {
                 Button more=(Button)tagged(a.getWindow().getDecorView(),"results-more");
                 assertTrue(more.getBackground() instanceof android.graphics.drawable.ColorDrawable);
                 assertEquals(android.graphics.Color.TRANSPARENT,((android.graphics.drawable.ColorDrawable)more.getBackground()).getColor());
-                row.requestRectangleOnScreen(new Rect(0,0,row.getWidth(),row.getHeight()),true);
+                // ListView is inside the shared screen scroll surface on
+                // phones, and a result pane on tablets. Scroll real ancestors
+                // rather than capture the search controls above the rows.
+                View parent=row;
+                while(parent.getParent() instanceof View){
+                    parent=(View)parent.getParent();
+                    if(parent instanceof android.widget.ScrollView){
+                        android.widget.ScrollView scroller=(android.widget.ScrollView)parent;
+                        int[] rloc=new int[2],sloc=new int[2];
+                        row.getLocationOnScreen(rloc);scroller.getLocationOnScreen(sloc);
+                        scroller.scrollTo(0,Math.max(0,scroller.getScrollY()+rloc[1]-sloc[1]-8));
+                    }
+                }
             });
-            ins.waitForIdleSync();capture(a,dir,"search-real-result-rows");
+            ins.waitForIdleSync();
+            ins.runOnMainSync(()->{
+                Rect shown=new Rect();
+                assertTrue("Evidence must contain the real result, not just the search form",rowRef.get().getGlobalVisibleRect(shown));
+                assertTrue("Result title must be visible in the screenshot",titleView.getGlobalVisibleRect(new Rect()));
+            });
+            capture(a,dir,"search-real-result-rows");
             View more=waitView(a,v->"results-more".equals(v.getTag())&&v.isEnabled());
             ins.runOnMainSync(()->assertTrue(more.performClick()));
             waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 40"));

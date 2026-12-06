@@ -68,7 +68,7 @@ final class NativeUi {
     private int screenGutter;
     private LinearLayout searchResultsPanel;
     private Button homePickDestination;
-    private boolean revealSearchResults;
+    private boolean revealSearchResults,clearingSearch;
     private static final int[] NAV_ICONS = {R.drawable.nav_home, R.drawable.nav_search,
             R.drawable.nav_library, R.drawable.nav_journal, R.drawable.nav_sources, R.drawable.nav_settings};
     private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -536,7 +536,7 @@ final class NativeUi {
     private void navigate(String dest){
         if(screen.equals(dest))return;
         if("search".equals(screen)&&"screen".equals(settings.searchRetention)){
-            host.nativeCommand("clearSearch",obj());selected.clear();requestKey="";
+            clearingSearch=true;host.nativeCommand("clearSearch",obj());selected.clear();requestKey="";
         }
         revealSearchResults=false;scrollPageAfterLoad=false;
         screen=dest;offset=0;filter="";epoch++;rows=new JSONArray();sourceDetails=new JSONArray();total=0;renderedSettings="";settingsPage="";pageLoading=false;
@@ -903,7 +903,7 @@ final class NativeUi {
         searchSortButton.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
         searchSortButton.setMinHeight(dp(48));lineGap(searchResultActions,searchSortButton,6);
         clearResults=button(AppText.search_reset_results,()->confirm("לנקות את רשימת התוצאות?\n\n"+AppText.search_retention_help,()->{
-            selected.clear();requestKey="";offset=0;total=0;rows=new JSONArray();applyRows();command("clearSearch");
+            clearNameSearch();
         }));
         styleButton(clearResults,Color.TRANSPARENT,accent,false);clearResults.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);line(searchResultActions,clearResults);
         lineGap(resultPanel,searchResultActions,6);
@@ -1022,8 +1022,7 @@ final class NativeUi {
                     break;
                 case 4:selected.clear();applyRows();break;
                 case 5:confirm("לנקות את רשימת התוצאות?\n\n"+AppText.search_retention_help,()->{
-                    selected.clear();requestKey="";offset=0;total=0;rows=new JSONArray();
-                    applyRows();command("clearSearch");
+                    clearNameSearch();
                 });break;
                 case 6:showHelp("שמירת שירים",searchDestination());break;
                 default:return false;
@@ -1053,7 +1052,7 @@ final class NativeUi {
         if(busy)return;
         try{
             JSONObject payload=dateMode?obj("mode","dates","dateFrom",dateFrom,"dateTo",dateTo):obj("mode","name","query",searchText);
-            SongSearch.parseRequest(payload);revealSearchResults=true;restoredSearch=true;offset=0;epoch++;selected.clear();rows=new JSONArray();total=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
+            SongSearch.parseRequest(payload);clearingSearch=false;revealSearchResults=true;restoredSearch=true;offset=0;epoch++;selected.clear();rows=new JSONArray();total=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
             if(searchStatus!=null){searchStatus.setText(AppText.search_music_search_notice);searchStatus.setVisibility(View.VISIBLE);}
             ((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
             if(queryField!=null)queryField.clearFocus();
@@ -1061,7 +1060,7 @@ final class NativeUi {
         }catch(Exception e){message(SyncWorker.friendly(e),true);}
     }
     private void clearNameSearch(){
-        revealSearchResults=false;restoredSearch=true;scrollPageAfterLoad=false;pageLoading=false;
+        clearingSearch=true;revealSearchResults=false;restoredSearch=true;scrollPageAfterLoad=false;pageLoading=false;
         offset=0;total=0;epoch++;selected.clear();requestKey="";rows=new JSONArray();sourceDetails=new JSONArray();
         if(searchStatus!=null){searchStatus.setText("");searchStatus.setVisibility(View.GONE);}
         if(sourceDetailsButton!=null)sourceDetailsButton.setVisibility(View.GONE);
@@ -2338,6 +2337,15 @@ final class NativeUi {
     }
 
     private void receive(Data d){
+        // Clearing the UI and committing the clear to SQLite are asynchronous.
+        // A read begun in that interval must not redisplay the old search.
+        if(clearingSearch&&"search".equals(screen)){
+            if(d.info.optString("requestKey").isEmpty()&&!d.searching)clearingSearch=false;
+            else {
+                d.rows=new JSONArray();d.info=new JSONObject();d.sources=new JSONArray();
+                d.sizes=new JSONObject();d.handled=Collections.emptySet();
+            }
+        }
         String oldAppearance=settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity;
         settings=d.settings;busy=d.busy;traffic=d.traffic;reference=d.reference;updateRepairNotice();
         boolean appearanceChanged=!oldAppearance.equals(settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity);
