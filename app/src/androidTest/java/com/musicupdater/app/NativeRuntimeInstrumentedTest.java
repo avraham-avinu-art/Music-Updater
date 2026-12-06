@@ -282,7 +282,7 @@ public final class NativeRuntimeInstrumentedTest {
                 SystemClock.sleep(100);
             }
             assertNotNull(view(activity,v->v instanceof TextView && ((TextView)v).getText().toString().startsWith("41–")));
-            click(activity,"בית");click(activity,"ספרייה");click(activity,"יומן");click(activity,"מקורות");click(activity,"הגדרות");click(activity,"חיפוש");
+            click(activity,"ראשי");click(activity,"ספרייה");click(activity,"יומן");click(activity,"מקורות");click(activity,"הגדרות");click(activity,"חיפוש");
             waitRows(activity,40);
             assertNull(view(activity,v->v instanceof android.webkit.WebView));
             android.util.Log.i("NativeQA","actual offline result count="+first.info.getInt("total"));

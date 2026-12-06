@@ -150,7 +150,7 @@ try:
         time.sleep(35)
         assert any(n.get("text","").replace(",","")=="12000" for n in dump().iter("node")),"Large library count not displayed"
         capture("visible-large-library")
-        click("בית")
+        click("ראשי")
     wait_network(False)
     time.sleep(35);capture("offline-idle")
     click("חיפוש")
@@ -169,13 +169,13 @@ try:
     if not large:
         (out/"search-results.png").write_bytes(subprocess.check_output(["adb","exec-out","screencap","-p"]))
     time.sleep(35);capture("offline-retained-search")
-    click("בית");time.sleep(35);capture("offline-home-after-search")
+    click("ראשי");time.sleep(35);capture("offline-home-after-search")
     shell("input","keyevent","KEYCODE_HOME");time.sleep(35);capture("offline-background-after-search")
     launch();time.sleep(25);capture("offline-resume")
     if large:
         click("ספרייה");time.sleep(25);capture("offline-large-library")
     if not large:
-        for screen,label in [("home","בית"),("search","חיפוש"),("library","ספרייה"),
+        for screen,label in [("home","ראשי"),("search","חיפוש"),("library","ספרייה"),
                              ("journal","יומן"),("sources","מקורות"),("settings","הגדרות")]:
             if screen!="home":click(label)
             tree=dump()

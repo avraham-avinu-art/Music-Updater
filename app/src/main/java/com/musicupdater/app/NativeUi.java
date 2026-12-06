@@ -38,7 +38,7 @@ import java.util.function.Consumer;
 final class NativeUi {
     static final int PAGE = 40;
     private static final String[] TABS={"home","search","library","journal","sources","settings"};
-    private static final String[] TAB_LABELS={"בית","חיפוש","ספרייה","יומן","מקורות","הגדרות"};
+    private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
     private static final String[] SORTS={"relevance","title","artist","album","source","newest","oldest","smallest","largest","shortest","longest"};
     private static final String[] SORT_LABELS={AppText.search_sort_relevance,AppText.search_sort_title,AppText.search_sort_artist,AppText.search_sort_album,AppText.search_sort_source,AppText.search_sort_newest,AppText.search_sort_oldest,AppText.search_sort_smallest,AppText.search_sort_largest,AppText.search_sort_shortest,AppText.search_sort_longest};
     private static final String[] SOURCES={"nigun","news","shmil","bot","drive"};
@@ -282,6 +282,8 @@ final class NativeUi {
         connection.setTextColor(muted);
         nav.removeAllViews();
         nav.setPadding(dp(4),dp(6),dp(4),dp(6));
+        nav.setMinimumHeight(dp(host.getResources().getConfiguration().screenWidthDp<760?80:72));
+        nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setBackground(gradient(navy,navy,border,0));
         for(int i=0;i<TABS.length;i++){final String dest=TABS[i];Button b=button(TAB_LABELS[i],()->navigate(dest));b.setTextSize(Math.min(sp(13),host.getResources().getConfiguration().screenWidthDp*.038f));
             boolean current=dest.equals(screen);
@@ -601,27 +603,26 @@ final class NativeUi {
             line(panel,query);
             line(panel,searchStart);
         }else{
-            LinearLayout dates=row();
-            weighted(dates,button("מ־ "+dateLabel(dateFrom,hebrew),()->pickDate(dateFrom,hebrew,v->{
-                dateFrom=v;buildScreen();applyRows();refresh();
-            })));
-            weighted(dates,button("עד "+dateLabel(dateTo,hebrew),()->pickDate(dateTo,hebrew,v->{
-                dateTo=v;buildScreen();applyRows();refresh();
-            })));
-            line(panel,dates);
-            LinearLayout dateActions=row();
-            weighted(dateActions,button(hebrew?"לוח לועזי":"לוח עברי",()->{
-                hebrew=!hebrew;buildScreen();applyRows();refresh();
-            }));
-            weighted(dateActions,searchStart);
-            line(panel,dateActions);
+            LinearLayout calendars=row();
+            for(boolean useHebrew:new boolean[]{true,false}){
+                Button option=button(useHebrew?AppText.calendar_hebrew:AppText.calendar_gregorian,()->{
+                    hebrew=useHebrew;buildScreen();applyRows();refresh();
+                });
+                styleButton(option,hebrew==useHebrew?accentSoft:control,hebrew==useHebrew?accent:foreground,true);
+                option.setSelected(hebrew==useHebrew);
+                weighted(calendars,option);
+            }
+            line(panel,calendars);
+            dateEndpoint(panel,true);
+            dateEndpoint(panel,false);
             help(panel,AppText.search_date_fields);
+            line(panel,searchStart);
         }
-        line(panel,searchStop);
+        help(panel,searchDestinationFor(dateMode));
         searchStatus=caption(connected?"חיפוש במאגר המקומי":"חיפוש זמין במאגר המקומי ללא רשת");
         searchStatus.setMaxLines(3);
         panel.addView(searchStatus);
-        help(panel,searchDestinationFor(dateMode));
+        line(panel,searchStop);
         LinearLayout resultPanel=column();
         card(resultPanel);
         panelTitle(resultPanel,AppText.search_results_title,R.drawable.entry_download);
@@ -641,6 +642,36 @@ final class NativeUi {
         searchSelection.addView(searchDownload);
         line(body,searchSelection);
         applyRows();
+    }
+    private void dateEndpoint(LinearLayout panel,boolean start){
+        String iso=start?dateFrom:dateTo;
+        LocalDate date=LocalDate.parse(iso);
+        JSONObject parts=NativeCalendar.calendarDate(iso);
+        String label=start?AppText.calendar_start:AppText.calendar_end;
+        LinearLayout box=column();
+        box.setBackground(bg(control,true));
+        box.setPadding(dp(10),dp(8),dp(10),dp(8));
+        line(box,text(label,16,true));
+        LinearLayout fields=row();
+        String[] names={AppText.day,AppText.month,AppText.year};
+        String[] values=hebrew&&parts.optBoolean("ok")
+                ?new String[]{HebrewYearFormatter.format(parts.optInt("day")),parts.optString("monthLabel"),parts.optString("yearLabel")}
+                :new String[]{String.valueOf(date.getDayOfMonth()),String.valueOf(date.getMonthValue()),String.valueOf(date.getYear())};
+        for(int i=0;i<names.length;i++){
+            LinearLayout field=column();
+            field.addView(caption(names[i]));
+            Button value=button(values[i],()->pickDate(iso,hebrew,chosen->{
+                if(start)dateFrom=chosen;else dateTo=chosen;
+                buildScreen();applyRows();refresh();
+            }));
+            value.setMinimumWidth(0);value.setMinWidth(0);
+            value.setContentDescription(label+" — "+names[i]+" — "+values[i]);
+            field.addView(value,new LinearLayout.LayoutParams(-1,-2));
+            weighted(fields,field);
+        }
+        line(box,fields);
+        box.addView(caption(hebrew?iso:dateLabel(iso,true)));
+        line(panel,box);
     }
     private void switchDateMode(boolean dates){
         if(dateMode==dates)return;
@@ -972,7 +1003,9 @@ final class NativeUi {
             LinearLayout.LayoutParams downloadLayout=new LinearLayout.LayoutParams(dp(40),dp(40));
             downloadLayout.setMarginStart(dp(6));
             actions.addView(download,downloadLayout);
-            addView(actions);
+            if("library".equals(screen)&&host.getResources().getConfiguration().screenWidthDp>340)
+                heading.addView(actions,new LinearLayout.LayoutParams(-2,-2));
+            else addView(actions);
         }
     }
     private final class RowAdapter extends BaseAdapter{
@@ -1009,7 +1042,7 @@ final class NativeUi {
             JSONObject existing=item.optJSONObject("existing");
             String existingTitle=existing==null?"":existing.optString("title",existing.optString("name"));
             row.existing.setVisibility(existingTitle.isEmpty()?View.GONE:View.VISIBLE);
-            row.existing.setText("הקובץ שנמצא בבדיקה\n"+existingTitle);
+            row.existing.setText(AppText.journal_comparison_card_2+"\n"+existingTitle);
             String key=requestKey;
             boolean local=library||!item.optString("localUri").isEmpty();
             row.play.setVisibility(local||search&&connected?View.VISIBLE:View.GONE);
