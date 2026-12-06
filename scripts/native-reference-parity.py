@@ -456,17 +456,28 @@ def configure_display():
     print("DISPLAY_ACTUAL",json.dumps(ACTUAL),shell("wm","size"),shell("wm","density"),flush=True)
 
 if __name__=="__main__":
-    configure_display()
-    shell("svc","power","stayon","true")
-    shell("input","keyevent","KEYCODE_WAKEUP")
-    shell("wm","dismiss-keyguard")
-    shell("cmd","connectivity","airplane-mode","enable")
-    shell("svc","wifi","disable")
-    shell("svc","data","disable")
     try:
+        configure_display()
+        shell("svc","power","stayon","true")
+        # Input service may briefly restart after a display override. Verify
+        # the device is actually awake, rather than failing on a transient key.
+        for _ in range(5):
+            shell("input","keyevent","KEYCODE_WAKEUP",check=False)
+            shell("wm","dismiss-keyguard",check=False)
+            if re.search(r"mWakefulness=Awake|Display Power: state=ON",shell("dumpsys","power")):break
+            time.sleep(2)
+        else:raise RuntimeError("Emulator did not become awake")
+        shell("cmd","connectivity","airplane-mode","enable")
+        shell("svc","wifi","disable")
+        shell("svc","data","disable")
         collect(sys.argv[1],"reference",False)
         collect(sys.argv[2],"native",True)
         compare()
+    except Exception:
+        (OUT/"failure-screen.png").write_bytes(adb("exec-out","screencap","-p",check=False))
+        (OUT/"failure-logcat.txt").write_bytes(adb("logcat","-d",check=False))
+        (OUT/"failure-windows.txt").write_text(shell("dumpsys","window",check=False),encoding="utf-8")
+        raise
     finally:
         shell("wm","size","reset",check=False)
         shell("wm","density","reset",check=False)

@@ -3,7 +3,7 @@ set -euo pipefail
 mkdir -p responsive
 # Stream stage evidence even if an older emulator kills an adb subprocess.
 set -x
-trap 'rc=$?; if [ "$rc" -ne 0 ]; then adb logcat -d -t 300 > responsive/failure-logcat.txt 2>&1 || true; adb shell dumpsys connectivity > responsive/failure-connectivity.txt 2>&1 || true; fi' EXIT
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then adb logcat -d > responsive/failure-logcat.txt 2>&1 || true; adb shell dumpsys window > responsive/failure-windows.txt 2>&1 || true; adb exec-out screencap -p > responsive/failure-screen.png 2>/dev/null || true; adb shell dumpsys connectivity > responsive/failure-connectivity.txt 2>&1 || true; fi' EXIT
 pkg=com.musicupdater.app
 adb wait-for-device
 adb shell settings put system accelerometer_rotation 0
@@ -12,8 +12,13 @@ adb shell wm size "$PIXELS"
 adb shell wm density "$DENSITY"
 adb shell settings put system font_scale "$SYSTEM_FONT"
 adb shell svc power stayon true
-adb shell input keyevent KEYCODE_WAKEUP
-adb shell wm dismiss-keyguard || true
+for attempt in $(seq 1 5); do
+  adb shell input keyevent KEYCODE_WAKEUP || true
+  adb shell wm dismiss-keyguard || true
+  if adb shell dumpsys power | grep -E "mWakefulness=Awake|Display Power: state=ON" >/dev/null; then break; fi
+  sleep 2
+done
+adb shell dumpsys power | grep -E "mWakefulness=Awake|Display Power: state=ON"
 adb install -r deliver/native-debug.apk
 adb install -r deliver/native-tests.apk
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS; fi

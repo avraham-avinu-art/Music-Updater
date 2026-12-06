@@ -61,6 +61,8 @@ public final class ResponsiveNativeInstrumentedTest {
             assertTrue("Click rejected: "+text,target.performClick());
         });
         ins.waitForIdleSync();SystemClock.sleep(500);
+        File evidence=new File(context.getFilesDir(),"responsive-evidence");
+        if(evidence.isDirectory())dismissLauncherAnr(evidence);
     }
     private void checkNav(MainActivity a){
         ins.runOnMainSync(()->{
@@ -317,6 +319,7 @@ public final class ResponsiveNativeInstrumentedTest {
             String diagnostic="no active window";
             final String expected="אברהם כהן - שירת המלך בע״מ 0";
             while(SystemClock.elapsedRealtime()<visibleUntil&&!visibleResult){
+                if(dismissLauncherAnr(dir))continue;
                 final AtomicReference<Rect> actualBounds=new AtomicReference<>();
                 ins.runOnMainSync(()->{
                     // The asynchronous state refresh may replace the adapter's
@@ -423,7 +426,47 @@ public final class ResponsiveNativeInstrumentedTest {
     private void capture(MainActivity a,File dir,String name) throws Exception {
         checkNav(a);captureWindow(dir,name);
     }
+    // The API 34/35 Google APIs images can show a background Pixel Launcher
+    // ANR after changing their display size. It is not the tested application.
+    // Dismiss only this identified system dialog, retain evidence of it, and
+    // never dismiss an ANR or error for Music Updater.
+    private boolean dismissLauncherAnr(File dir) {
+        android.view.accessibility.AccessibilityNodeInfo root=ins.getUiAutomation().getRootInActiveWindow();
+        if(root==null)return false;
+        try{
+            if(!"android".contentEquals(root.getPackageName()))return false;
+            boolean launcherAnr=false;
+            for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText("Pixel Launcher isn't responding")){
+                try{if(node.getText()!=null&&"Pixel Launcher isn't responding".contentEquals(node.getText()))launcherAnr=true;}
+                finally{node.recycle();}
+            }
+            if(!launcherAnr)return false;
+            Bitmap evidence=ins.getUiAutomation().takeScreenshot();
+            if(evidence!=null){
+                try(FileOutputStream out=new FileOutputStream(new File(dir,"external-pixel-launcher-anr-"+SystemClock.elapsedRealtime()+".png"))){
+                    if(!evidence.compress(Bitmap.CompressFormat.PNG,100,out))throw new AssertionError("Cannot save external ANR evidence");
+                }catch(java.io.IOException error){throw new AssertionError(error);}
+                finally{evidence.recycle();}
+            }
+            boolean closed=false;
+            for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByViewId("android:id/aerr_close")){
+                try{if(node.isEnabled()&&node.isClickable())closed|=node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);}
+                finally{node.recycle();}
+            }
+            if(!closed){
+                for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText("Close app")){
+                    try{if(node.getText()!=null&&"Close app".contentEquals(node.getText())&&node.isEnabled()&&node.isClickable())closed|=node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);}
+                    finally{node.recycle();}
+                }
+            }
+            assertTrue("Could not dismiss the identified external Pixel Launcher ANR",closed);
+            android.util.Log.w("MusicUpdaterQA","Dismissed external Pixel Launcher ANR; app ANR checks remain enabled");
+            SystemClock.sleep(350);
+            return true;
+        }finally{root.recycle();}
+    }
     private void captureWindow(File dir,String name) throws Exception {
+        dismissLauncherAnr(dir);
         Bitmap bitmap=ins.getUiAutomation().takeScreenshot();
         assertNotNull("Screenshot unavailable",bitmap);
         try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
