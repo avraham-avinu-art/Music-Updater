@@ -2009,6 +2009,7 @@ public final class Store extends SQLiteOpenHelper {
         Set<String> alternatives = history ? Collections.emptySet() : pendingAlternatives(settings, policy);
         boolean inspectRows = inspectTitles || !search.isEmpty() || !alternatives.isEmpty();
         int total = 0, all = 0, fresh = 0, downloaded = 0;
+        long pendingBytes=0, pendingUnknown=0;
         if (!inspectRows) {
             try (Cursor count = getReadableDatabase().rawQuery("SELECT COUNT(*),SUM(CASE WHEN " + statusPredicate("new")
                     + " THEN 1 ELSE 0 END),SUM(CASE WHEN " + statusPredicate("downloaded") + " THEN 1 ELSE 0 END) FROM songs WHERE " + baseWhere, args)) {
@@ -2035,7 +2036,7 @@ public final class Store extends SQLiteOpenHelper {
                     }
                     if (inspectRows) {
                         boolean pending = newStatus(status) && c.getInt(9) < FailureLog.MAX_ATTEMPTS;
-                        all++; if (pending) fresh++; if (savedStatus(status)) downloaded++;
+                        all++; if (pending) {fresh++;if(!history&&nativePage){long size=j.optLong("size");if(size>0)pendingBytes+=size;else pendingUnknown++;}} if (savedStatus(status)) downloaded++;
                         if (("new".equals(filter) && !pending) || ("downloaded".equals(filter) && !savedStatus(status))) continue;
                         total++; if (total<=offset || rows.length() >= limit) continue;
                     }
@@ -2058,6 +2059,11 @@ public final class Store extends SQLiteOpenHelper {
         SongPage page = new SongPage(rows, originalQuery, total);
         try {
             page.info.put("filter", filter).put("offset",offset).put("limit",limit).put("hasMore",offset+rows.length()<total).put("byStatus", new JSONObject().put("all", all).put("new", fresh).put("downloaded", downloaded));
+            if(!history&&nativePage){
+                if(inspectRows)page.info.put("eligibleBytes",pendingBytes).put("unknownSizeCount",pendingUnknown);
+                else if(total==0)page.info.put("eligibleBytes",0).put("unknownSizeCount",0);
+                else {JSONObject summary=catalogSummary(settings);page.info.put("eligibleBytes",summary.optLong("eligibleBytes")).put("unknownSizeCount",summary.optLong("unknownSizeCount"));}
+            }
             if (!history && !nativePage) {
                 JSONObject summary = catalogSummary(settings);
                 for (String field : new String[]{"totalAvailable","matchingCount","undatedCount","eligibleCount","includedUndatedCount","outsideRangeCount","wordFilteredCount","eligibleBytes","unknownSizeCount","rangeStart","rangeEnd","includeUndated"})
