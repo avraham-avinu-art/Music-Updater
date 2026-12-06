@@ -91,6 +91,7 @@ final class NativeUi {
     private Button previous, next, searchStart, searchStop, searchDownload, updateStart, updateStop, refreshHome, cancelWaiting;
     private EditText queryField;
     private AlertDialog alternativesDialog;
+    private ListPopupWindow referenceChoice;
     private JSONObject traffic=new JSONObject(),reference=new JSONObject();
     private LinearLayout detailsPanel,datePolicyControls;
     private AlertDialog reviewDialog;
@@ -481,7 +482,7 @@ final class NativeUi {
         screen=dest;offset=0;filter="";epoch++;rows=new JSONArray();sourceDetails=new JSONArray();total=0;renderedSettings="";settingsPage="";pageLoading=false;
         rebuildNav();buildScreen();refresh();
     }
-    boolean back(){if("settings".equals(screen)&&!settingsPage.isEmpty()){openSettingsPage("");return true;}if(!"home".equals(screen)){navigate("home");return true;}return false;}
+    boolean back(){if(referenceChoice!=null&&referenceChoice.isShowing()){closeReferenceChoice();return true;}if("settings".equals(screen)&&!settingsPage.isEmpty()){openSettingsPage("");return true;}if(!"home".equals(screen)){navigate("home");return true;}return false;}
     void saveState(Bundle b){
         b.putString("nativeScreen",screen);b.putString("nativeJournal",journal);b.putString("nativeSort",sort);b.putString("nativeSettingsPage",settingsPage);
         b.putString("nativeFilter",filter);b.putString("nativeSearchText",searchText);b.putString("nativeFrom",dateFrom);b.putString("nativeTo",dateTo);
@@ -492,7 +493,7 @@ final class NativeUi {
         if(destroyed)return;active=true;connectivity();refresh();
     }
     void pause(){
-        active=false;pending=false;epoch++;handler.removeCallbacks(refreshLater);handler.removeCallbacks(networkSettled);handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);
+        closeReferenceChoice();active=false;pending=false;epoch++;handler.removeCallbacks(refreshLater);handler.removeCallbacks(networkSettled);handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);
         if(cm!=null&&networkCallback!=null){try{cm.unregisterNetworkCallback(networkCallback);}catch(RuntimeException ignored){}networkCallback=null;}
         if(dayReceiver!=null){try{host.unregisterReceiver(dayReceiver);}catch(RuntimeException ignored){}dayReceiver=null;}
         if(reviewDialog!=null){reviewDialog.dismiss();reviewDialog=null;reviewToken="";}
@@ -560,7 +561,7 @@ final class NativeUi {
         notice.setVisibility(View.VISIBLE);handler.postDelayed(hideNotice,error?7000:4000);
     }
     private void buildScreen(){
-        usageComparison=null;libraryComparison=null;monthUsageBar=null;allSongsBar=null;
+        closeReferenceChoice();usageComparison=null;libraryComparison=null;monthUsageBar=null;allSongsBar=null;
         updateProgress=null;screenCount=null;libraryCount=null;libraryMonth=null;libraryMonthValue=null;
         homeEmpty=null;homeUsage=null;homeLibrary=null;usageDetail=null;libraryDetail=null;
         searchSelection=null;searchScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
@@ -809,10 +810,8 @@ final class NativeUi {
         graphicHeading(resultPanel,AppText.search_results_title,R.drawable.entry_download,true);
         searchResultActions=column();
         lineGap(searchResultActions,caption(AppText.search_sort),6);
-        searchSortButton=settingButton(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))],()->NativeDialogs.builder(host).setTitle(AppText.search_sort)
-                .setSingleChoiceItems(SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),(d,index)->{
-                    d.dismiss();if(SORTS[index].equals(sort))return;sort=SORTS[index];offset=0;epoch++;if(searchSortButton!=null)searchSortButton.setText(SORT_LABELS[index]);refresh();
-                }).setNegativeButton(AppText.cancel,null).show());
+        searchSortButton=settingButton(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))],()->{});
+        searchSortButton.setOnClickListener(v->openReferenceChoice(v,SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),this::selectSearchSort));
         searchSortButton.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
         searchSortButton.setMinHeight(dp(48));lineGap(searchResultActions,searchSortButton,6);
         clearResults=button(AppText.search_reset_results,()->confirm("לנקות את רשימת התוצאות?\n\n"+AppText.search_retention_help,()->{
@@ -860,7 +859,8 @@ final class NativeUi {
             final int part=i;
             LinearLayout field=column();
             lineGap(field,caption(names[i]),6);
-            Button value=settingButton(values[i],()->pickDatePart(iso,useHebrew,part,chosen));
+            Button value=settingButton(values[i],()->{});
+            value.setOnClickListener(v->pickDatePart(v,iso,useHebrew,part,chosen));
             value.setCompoundDrawablesRelative(null,null,narrow?null:tintedIcon(R.drawable.entry_expand,muted,14),null);
             value.setMinimumWidth(0);value.setMinWidth(0);value.setMinHeight(dp(44));value.setMinimumHeight(dp(44));
             value.setGravity(Gravity.CENTER);value.setPadding(dp(3),dp(5),dp(3),dp(5));value.setTextSize(sp(narrow?14:15));
@@ -872,7 +872,7 @@ final class NativeUi {
         box.addView(caption(useHebrew?date.format(java.time.format.DateTimeFormatter.ofPattern("d בMMM yyyy",new Locale("he"))):dateLabel(iso,true)));
         lineGap(panel,box,18);
     }
-    private void pickDatePart(String iso,boolean useHebrew,int part,Consumer<String> result){
+    private void pickDatePart(View anchor,String iso,boolean useHebrew,int part,Consumer<String> result){
         LocalDate d=LocalDate.parse(iso);ArrayList<String> labels=new ArrayList<>();ArrayList<Integer> values=new ArrayList<>();
         int selected;
         if(useHebrew){
@@ -881,20 +881,19 @@ final class NativeUi {
             if(part==0){for(int n=1;n<=info.optInt("monthLength");n++){values.add(n);labels.add(HebrewYearFormatter.format(n));}}
             else if(part==1){JSONArray months=info.optJSONArray("months");for(int i=0;i<months.length();i++){JSONObject item=months.optJSONObject(i);values.add(item.optInt("value"));labels.add(item.optString("label"));}}
             else for(int n=NativeCalendar.MAX_YEAR;n>=NativeCalendar.MIN_YEAR;n--){values.add(n);labels.add(HebrewYearFormatter.format(n));}
-            NativeDialogs.builder(host).setTitle(new String[]{AppText.day,AppText.month,AppText.year}[part]).setSingleChoiceItems(labels.toArray(new String[0]),values.indexOf(selected),(dialog,index)->{
+            openReferenceChoice(anchor,labels.toArray(new String[0]),values.indexOf(selected),index->{
                 int yy=part==2?values.get(index):y,mm=part==1?values.get(index):m,dd=part==0?values.get(index):day;
                 JSONObject month=NativeCalendar.resolveHebrewDate(yy,mm,1);
                 if(!month.optBoolean("ok")&&mm==5){mm=6;month=NativeCalendar.resolveHebrewDate(yy,mm,1);}
                 if(month.optBoolean("ok")){JSONObject chosen=NativeCalendar.resolveHebrewDate(yy,mm,Math.min(dd,month.optInt("monthLength")));if(chosen.optBoolean("ok"))result.accept(chosen.optString("iso"));}
-                dialog.dismiss();
-            }).setNegativeButton("בטל",null).show();
+            });
         }else{
             selected=part==0?d.getDayOfMonth():part==1?d.getMonthValue():d.getYear();
             int first=part==0?1:part==1?1:1740,last=part==0?d.lengthOfMonth():part==1?12:2440;
             for(int n=first;n<=last;n++){values.add(n);labels.add(part==1?java.time.Month.of(n).getDisplayName(java.time.format.TextStyle.FULL,new Locale("he")):Integer.toString(n));}
-            NativeDialogs.builder(host).setTitle(new String[]{AppText.day,AppText.month,AppText.year}[part]).setSingleChoiceItems(labels.toArray(new String[0]),values.indexOf(selected),(dialog,index)->{
-                int n=values.get(index);LocalDate chosen=part==0?d.withDayOfMonth(n):part==1?d.withMonth(n):d.withYear(n);result.accept(chosen.toString());dialog.dismiss();
-            }).setNegativeButton("בטל",null).show();
+            openReferenceChoice(anchor,labels.toArray(new String[0]),values.indexOf(selected),index->{
+                int n=values.get(index);LocalDate chosen=part==0?d.withDayOfMonth(n):part==1?d.withMonth(n):d.withYear(n);result.accept(chosen.toString());
+            });
         }
     }
     private void switchDateMode(boolean dates){
@@ -903,6 +902,11 @@ final class NativeUi {
         buildScreen();
         applyRows();
         refresh();
+    }
+    private void selectSearchSort(int index){
+        if(index<0||index>=SORTS.length||SORTS[index].equals(sort))return;
+        sort=SORTS[index];offset=0;epoch++;
+        if(searchSortButton!=null)searchSortButton.setText(SORT_LABELS[index]);refresh();
     }
     private void showSearchOptions(View anchor){
         PopupMenu options=new PopupMenu(host,anchor);
@@ -915,12 +919,7 @@ final class NativeUi {
         options.setOnMenuItemClickListener(item->{
             switch(item.getItemId()){
                 case 1:
-                    NativeDialogs.builder(host).setTitle(AppText.search_sort)
-                            .setSingleChoiceItems(SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),(d,i)->{
-                                d.dismiss();
-                                if(SORTS[i].equals(sort))return;
-                                sort=SORTS[i];offset=0;epoch++;refresh();
-                            }).setNegativeButton("בטל",null).show();
+                    anchor.post(()->openReferenceChoice(anchor,SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),this::selectSearchSort));
                     break;
                 case 2:showSourceDetails();break;
                 case 3:
@@ -1377,6 +1376,7 @@ final class NativeUi {
     }
     private void renderSettings(){
         if(detailsPanel==null)return;
+        closeReferenceChoice();
         final ScrollView scroller=screenScroll;
         final int top=scroller==null?0:scroller.getScrollY();
         renderSettingsContent();
@@ -1875,14 +1875,81 @@ final class NativeUi {
         control.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_back,muted,16),null);
         return control;
     }
+    private void closeReferenceChoice(){
+        ListPopupWindow popup=referenceChoice;referenceChoice=null;
+        if(popup!=null&&popup.isShowing())popup.dismiss();
+    }
+    /** Restore the reference dropdown as an anchored, scrollable native list,
+     * not a centered Android radio-dialog. Keep one popup per screen. */
+    private void openReferenceChoice(View anchor,String[] labels,int selected,java.util.function.IntConsumer chosen){
+        if(labels.length==0||!anchor.isAttachedToWindow()||!anchor.isShown())return;
+        closeReferenceChoice();
+        android.graphics.Rect visible=new android.graphics.Rect();
+        anchor.getWindowVisibleDisplayFrame(visible);
+        if(visible.width()<=0||visible.height()<=0)return;
+        int[] pos=new int[2];anchor.getLocationOnScreen(pos);
+        int margin=dp(12),maxWidth=Math.max(1,visible.width()-2*margin);
+        TextView probe=text("",16,false);
+        int widest=0;for(String label:labels)widest=Math.max(widest,(int)Math.ceil(probe.getPaint().measureText(label)));
+        int popupWidth=Math.min(maxWidth,Math.max(anchor.getWidth(),Math.max(dp(160),widest+dp(66))));
+        int left=Math.max(visible.left+margin,Math.min(pos[0]+anchor.getWidth()-popupWidth,visible.right-margin-popupWidth));
+        int available=Math.max(visible.bottom-pos[1]-anchor.getHeight(),pos[1]-visible.top)-dp(8);
+        // Let the system place the popup above/below the anchor as necessary.
+        // The cap prevents tall date/year lists from filling a tablet window.
+        int popupHeight=Math.min(dp(360),Math.max(dp(52),available));
+        if(available<dp(52))popupHeight=ListPopupWindow.WRAP_CONTENT;
+        final ListPopupWindow popup=new ListPopupWindow(host);referenceChoice=popup;
+        popup.setAnchorView(anchor);popup.setModal(true);popup.setDropDownGravity(Gravity.LEFT);
+        popup.setHorizontalOffset(left-pos[0]);popup.setVerticalOffset(dp(5));
+        popup.setBackgroundDrawable(gradient(surface,surface,border,13));
+        popup.setWidth(popupWidth);popup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NOT_NEEDED);
+        BaseAdapter options=new BaseAdapter(){
+            public int getCount(){return labels.length;}
+            public Object getItem(int i){return labels[i];}
+            public long getItemId(int i){return i;}
+            public View getView(int i,View reused,ViewGroup parent){
+                LinearLayout entry=row();entry.setPadding(dp(12),dp(9),dp(12),dp(9));entry.setMinimumHeight(dp(48));
+                boolean checked=i==selected;
+                TextView caption=text(labels[i],16,checked);caption.setId(R.id.reference_choice_option);
+                caption.setTextColor(checked?accent:foreground);caption.setSelected(checked);
+                caption.setLineSpacing(dp(2),1.15f);
+                entry.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
+                TextView check=text(checked?"✓":"",16,true);check.setGravity(Gravity.CENTER);check.setTextColor(accent);
+                check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                entry.addView(check,new LinearLayout.LayoutParams(dp(24),-2));
+                entry.setBackground(new android.graphics.drawable.RippleDrawable(
+                    ColorStateList.valueOf((accent&0xffffff)|0x22000000),gradient(checked?accentSoft:surface,checked?accentSoft:surface,0,8),null));
+                return entry;
+            }
+        };
+        popup.setAdapter(options);
+        // Measure only enough rows to reach the visible height cap, never all
+        // hundreds of calendar years. Preserve multiline option heights.
+        if(popupHeight>0){
+            int height=dp(12),rowWidth=Math.max(1,popupWidth-dp(12));
+            for(int i=0;i<labels.length&&height<popupHeight;i++){
+                View item=options.getView(i,null,null);
+                item.measure(View.MeasureSpec.makeMeasureSpec(rowWidth,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                height+=item.getMeasuredHeight()+dp(3);
+            }
+            popup.setHeight(Math.min(height,popupHeight));
+        }else popup.setHeight(ListPopupWindow.WRAP_CONTENT);
+        popup.setOnDismissListener(()->{if(referenceChoice==popup)referenceChoice=null;});
+        popup.setOnItemClickListener((parent,view,index,id)->{closeReferenceChoice();chosen.accept(index);});
+        popup.show();
+        ListView list=popup.getListView();
+        if(list!=null){
+            list.setId(R.id.reference_choice_list);list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            list.setPadding(dp(6),dp(6),dp(6),dp(6));list.setClipToPadding(false);
+            list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));list.setDividerHeight(dp(3));
+            list.setCacheColorHint(Color.TRANSPARENT);list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+            if(selected>=0&&selected<labels.length){list.setItemChecked(selected,true);popup.setSelection(selected);}
+        }
+    }
     private void choose(LinearLayout parent,String label,String[] labels,int index,java.util.function.IntConsumer chosen){
         lineGap(parent,text(label,15,false),8);
-        Button field=settingButton(index>=0&&index<labels.length?labels[index]:"בחרו אפשרות",()->{
-            AlertDialog dialog=NativeDialogs.builder(host).setTitle(label)
-                    .setSingleChoiceItems(labels,index,(d,n)->{d.dismiss();chosen.accept(n);})
-                    .setNegativeButton("בטל",null).create();
-            dialog.show();
-        });
+        Button field=settingButton(index>=0&&index<labels.length?labels[index]:"בחרו אפשרות",()->{});
+        field.setOnClickListener(v->openReferenceChoice(v,labels,index,chosen));
         field.setContentDescription(label+" — "+field.getText());
         field.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
         field.setMinHeight(dp(48));field.setMinimumHeight(dp(48));field.setPadding(dp(12),dp(7),dp(12),dp(7));field.setTag("full-width-choice");

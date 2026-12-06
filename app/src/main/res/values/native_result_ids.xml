@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><item type="id" name="native_result_title"/></resources>
+<resources><item type="id" name="native_result_title"/><item type="id" name="reference_choice_list"/><item type="id" name="reference_choice_option"/></resources>
