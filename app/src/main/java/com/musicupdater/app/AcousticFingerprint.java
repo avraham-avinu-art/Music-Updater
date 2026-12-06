@@ -20,7 +20,8 @@ import java.util.function.BooleanSupplier;
 /** Bounded, streaming, local-only audio analysis. Unavailable analysis never means duplicate. */
 public final class AcousticFingerprint {
     public static final int ANALYSIS_VERSION = AcousticSignature.VERSION;
-    private static final long MAX_WALL_MS = 12000, MAX_INPUT_BYTES = 64 * 1024 * 1024L;
+    // Independent deadlines keep a slow codec from consuming the entire three-window budget.
+    private static final long MAX_WINDOW_MS = 8000, MAX_WALL_MS = 26000, MAX_INPUT_BYTES = 64 * 1024 * 1024L;
     private AcousticFingerprint() { }
 
     public static final class Result {
@@ -79,7 +80,7 @@ public final class AcousticFingerprint {
         extractor.selectTrack(track); String mime = format.getString(MediaFormat.KEY_MIME);
         List<AcousticSignature.Segment> segments = new ArrayList<>();
         for (long startMs : AcousticSignature.windowStarts(durationMs)) {
-            budget.check();
+            budget.beginWindow();
             long startUs = startMs * 1000, endUs = (startMs + AcousticSignature.windowLength(durationMs)) * 1000;
             extractor.seekTo(Math.max(0, startUs - 300000), MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
             PcmWindow pcm = new PcmWindow(startUs, endUs, budget);
@@ -257,11 +258,19 @@ public final class AcousticFingerprint {
     private static final class Budget {
         private final BooleanSupplier cancelled;
         private final long deadline = SystemClock.elapsedRealtime() + MAX_WALL_MS;
+        private long windowDeadline = Long.MAX_VALUE;
         private long bytes;
         Budget(BooleanSupplier cancelled) { this.cancelled = cancelled; }
+        void beginWindow() throws InterruptedException, BudgetExceeded {
+            windowDeadline = Long.MAX_VALUE;
+            check();
+            windowDeadline = SystemClock.elapsedRealtime() + MAX_WINDOW_MS;
+        }
         void check() throws InterruptedException, BudgetExceeded {
             checkCancelled(cancelled);
-            if (SystemClock.elapsedRealtime() > deadline) throw new BudgetExceeded("wall clock");
+            long now = SystemClock.elapsedRealtime();
+            if (now > deadline) throw new BudgetExceeded("wall clock");
+            if (now > windowDeadline) throw new BudgetExceeded("window wall clock");
         }
         void bytes(int count) throws BudgetExceeded { bytes += count; if (bytes > MAX_INPUT_BYTES) throw new BudgetExceeded("input bytes"); }
     }
