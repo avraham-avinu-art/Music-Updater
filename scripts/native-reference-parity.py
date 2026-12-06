@@ -22,10 +22,12 @@ CASES={
     "phone-dim":(786,1704,"dim","100","100","normal"),
     "phone-light":(786,1704,"light","100","100","normal"),
     "wide-dark":(1600,1200,"dark","100","100","normal"),
+    "tablet-light":(1200,1600,"light","100","100","normal"),
     "narrow-stress":(640,1136,"light","120","110","spacious"),
 }
 W,H,THEME,TEXT,DISPLAY,DENSITY=CASES[CASE]
 ACTUAL={}
+NAV_POINTS={}
 NAV_LABELS={"ראשי","חיפוש","ספרייה","יומן","מקורות","הגדרות"}
 
 def adb(*args,check=True,**kwargs):
@@ -45,17 +47,28 @@ def hierarchy():
 def bounds(node):
     values=re.findall(r"-?\d+",node.get("bounds",""))
     return tuple(map(int,values)) if len(values)==4 else (0,0,0,0)
+def initialize_navigation(tree):
+    # The original WebView draws a fixed bottom bar, but Android 11 reports
+    # stale scrolled accessibility coordinates for those same fixed buttons.
+    # Capture and validate the real unscrolled navigation positions once per APK.
+    NAV_POINTS.clear()
+    width,height=ACTUAL["pixels"]
+    for label in NAV_LABELS:
+        choices=[]
+        for node in tree.iter("node"):
+            if node.get("package")!=PACKAGE or node.get("clickable")!="true":continue
+            if label not in (node.get("text","").strip(),node.get("content-desc","").strip()):continue
+            x,y,X,Y=bounds(node)
+            if 0<=x<X<=width and height*.6<=y<Y<=height:choices.append((y,x,X,Y))
+        if not choices:raise AssertionError("Missing actual bottom navigation position: "+label)
+        y,x,X,Y=max(choices)
+        NAV_POINTS[label]=(x,y,X,Y)
+    centers=[(b[0]+b[2])/2 for b in NAV_POINTS.values()]
+    if len(set(centers))!=len(NAV_LABELS):raise AssertionError("Ambiguous navigation locations")
+    print("FIXED_NAV",NAV_POINTS,flush=True)
+
 def navigation_top(tree):
-    matches=[]
-    for node in tree.iter("node"):
-        if node.get("package")!=PACKAGE or node.get("clickable")!="true":continue
-        if not any(v in NAV_LABELS for v in (node.get("text","").strip(),node.get("content-desc","").strip())):continue
-        x,y,X,Y=bounds(node)
-        if X>x and Y>y:matches.append((y,Y))
-    if not matches:return H
-    bottom=max(Y for y,Y in matches)
-    near=[y for y,Y in matches if abs(bottom-Y)<=24]
-    return min(near) if len(near)>=4 else H
+    return min(b[1] for b in NAV_POINTS.values()) if NAV_POINTS else ACTUAL.get("pixels",[W,H])[1]
 
 def find_label(tree,label,allow_prefix=False):
     matches=[]
@@ -74,8 +87,13 @@ def find_label(tree,label,allow_prefix=False):
     return clickable,-area,x,y,X,Y
 def screen_size(tree):
     sizes=[bounds(n) for n in tree.iter("node") if n.get("package")==PACKAGE]
-    return max((b[2] for b in sizes),default=W),min(navigation_top(tree),max((b[3] for b in sizes),default=H))
+    width,height=ACTUAL.get("pixels",[W,H])
+    return min(width,max((b[2] for b in sizes),default=width)),min(navigation_top(tree),height)
 def click(label,scroll=False,allow_prefix=False):
+    if label in NAV_POINTS:
+        x,y,X,Y=NAV_POINTS[label]
+        shell("input","tap",str((x+X)//2),str((y+Y)//2));time.sleep(1.2)
+        return
     for i in range(8):
         tree=hierarchy()
         item=find_label(tree,label,allow_prefix)
@@ -132,11 +150,13 @@ def capture_scroll(folder,name,native,max_pages=8):
     return count
 
 def assert_visible(label,allow_prefix=False):
-    tree=hierarchy()
-    if not any(label in (n.get("text","").strip(),n.get("content-desc","").strip()) or
-               allow_prefix and any(v.startswith(label+" ") for v in (n.get("text","").strip(),n.get("content-desc","").strip()))
-               for n in tree.iter("node") if n.get("package")==PACKAGE):
-        raise AssertionError("Wrong screen or missing title: "+label)
+    for _ in range(6):
+        tree=hierarchy()
+        if find_label(tree,label,allow_prefix):return
+        time.sleep(.5)
+    (OUT/"wrong-screen.xml").write_text(ET.tostring(tree,encoding="unicode"),encoding="utf-8")
+    (OUT/"wrong-screen.png").write_bytes(adb("exec-out","screencap","-p"))
+    raise AssertionError("Wrong screen or missing visible title: "+label)
 
 def seed():
     values={"theme":THEME,"textScale":TEXT,"displayScale":DISPLAY,"listDensity":DENSITY,
@@ -165,6 +185,7 @@ def collect(apk,role,native):
         if find_label(hierarchy(),"חיפוש"):break
         time.sleep(1)
     else:raise AssertionError("Application navigation not available")
+    initialize_navigation(hierarchy())
     capture_scroll(folder,"home",native)
     click("חיפוש");assert_visible("אפשרויות חיפוש")
     capture_scroll(folder,"search-name",native)
@@ -282,14 +303,15 @@ def compare():
 def configure_display():
     shell("settings","put","system","font_scale","1.0")
     shell("settings","put","system","accelerometer_rotation","0")
-    wide=CASE=="wide-dark"
-    # wm size may clamp each dimension to twice the emulator physical size.
-    # Use actual screenshot pixels and rotation, then calculate density to hit the intended DP width.
-    shell("wm","size",f"{1200 if wide else W}x{1600 if wide else H}")
-    shell("settings","put","system","user_rotation","1" if wide else "0")
+    wide=CASE in ("wide-dark","tablet-light")
+    # Use actual landscape dimensions directly; Android 11 may ignore the
+    # user_rotation setting before an Activity is started.
+    shell("wm","size",f"{W}x{H}")
+    shell("settings","put","system","user_rotation","0")
     time.sleep(1.5)
     with Image.open(io.BytesIO(adb("exec-out","screencap","-p"))) as shot:width,height=shot.size
-    if wide and width<=height:raise AssertionError("Wide case is not actually landscape: "+str((width,height)))
+    if CASE=="wide-dark" and width<=height:raise AssertionError("Landscape case is not landscape: "+str((width,height)))
+    if CASE=="tablet-light" and width>=height:raise AssertionError("Tablet portrait case is not portrait: "+str((width,height)))
     target_dp=800 if wide else 320 if CASE=="narrow-stress" else 393
     density=max(72,round(width*160/target_dp))
     shell("wm","density",str(density));time.sleep(1.0)
