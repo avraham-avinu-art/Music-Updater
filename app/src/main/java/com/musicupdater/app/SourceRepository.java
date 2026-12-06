@@ -87,6 +87,7 @@ public final class SourceRepository {
         final Map<String,Long> checkpoints = new java.util.LinkedHashMap<>();
         String networkBlockedReason = "";
         boolean networkAttempted;
+        final Set<String> liveIds=new HashSet<>();
     }
 
     private static final class Batch {
@@ -349,6 +350,7 @@ public final class SourceRepository {
         String status = enabled ? "ok" : "disabled";
         String message = enabled ? AppText.sources_available : AppText.sources_disabled;
         long lastSuccess = lastSuccess(id);
+        boolean attemptedLive=false;
         if (enabled) {
             String checkpoint = "continuous-scan:" + settings.newSince + ":" + settings.dateMode + ":"
                     + settings.dateFrom + ":" + settings.dateTo + ":" + settings.lookbackDays + ":" + id;
@@ -394,7 +396,7 @@ public final class SourceRepository {
                         activeSearchFrom=archive.firstMissing(id,from,to);
                         from=queryStart(id,true);
                     }
-                    result.networkAttempted=true;
+                    result.networkAttempted=true;attemptedLive=true;
                     loader.load(batch);
                     if (archive != null) {
                         boolean complete = (search || localHistory) && !name && !batch.partial && batch.songs.size() < batch.limit
@@ -424,6 +426,7 @@ public final class SourceRepository {
                 message = friendlyError(error);
             } finally { settings.fetchSince = 0; activeSearchFrom=0; }
         }
+        if(attemptedLive&&searchKey.isEmpty())result.liveIds.addAll(batch.songs.keySet());
         // Preserve visible history on a refresh, including when a link or
         // provider is currently unavailable. Live observations win by identity.
         if (!local.songs.isEmpty()) {
@@ -1049,7 +1052,7 @@ public final class SourceRepository {
             if (!title.isEmpty()) song.title = title;
             song.artist = properties.optString("artist", "").trim();
             song.album = Song.albumLabel(properties.optString("album", ""));
-            song.durationMs = trackDuration(properties.optString("duration", ""));
+            song.durationMs = sourceDuration(properties);
         }
         song.resourceKey = value.optString("resourceKey", "");
         String md5 = value.optString("md5Checksum", "").toLowerCase(Locale.ROOT);
@@ -1256,7 +1259,16 @@ public final class SourceRepository {
         if (song.artist.isEmpty()) song.artist = detail(container, track, audio, "artist",
                 "[itemprop=byArtist], .song-artist, .track-artist, .song-singer");
         if (song.album.isEmpty()) song.album = Song.albumLabel(detail(container, track, audio, "album", "[itemprop=inAlbum], .track-album"));
-        if (song.durationMs <= 0) song.durationMs = trackDuration(detail(container, track, audio, "duration", "[itemprop=duration], .track-duration"));
+        if (song.durationMs <= 0) {
+            for(Element element:new Element[]{track,audio,container}){
+                if(element==null)continue;
+                String ms=element.attr("data-duration-ms").trim();
+                try{long n=Long.parseLong(ms);if(n>0&&n<=86400000L){song.durationMs=n;break;}}catch(NumberFormatException ignored){}
+                long declared=trackDuration(element.attr("data-duration-seconds").trim());
+                if(declared>0){song.durationMs=declared;break;}
+            }
+            if(song.durationMs<=0)song.durationMs=trackDuration(detail(container, track, audio, "duration", "[itemprop=duration], .track-duration"));
+        }
         // Only explicitly byte-valued fields can supply an exact file length.
         for(Element element:new Element[]{track,audio,container}) {
             if(element==null)continue;
@@ -1284,7 +1296,8 @@ public final class SourceRepository {
     static long sourceDuration(JSONObject value) {
         long millis=value.optLong("durationMs",value.optLong("duration_ms",0));
         if(millis>0&&millis<=86400000L)return millis;
-        return trackDuration(value.optString("duration",""));
+        long seconds=trackDuration(value.optString("durationSeconds",value.optString("duration_seconds","")));
+        return seconds>0?seconds:trackDuration(value.optString("duration",""));
     }
 
     private static long trackDuration(String value) {
