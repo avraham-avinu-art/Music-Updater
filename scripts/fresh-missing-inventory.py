@@ -132,6 +132,11 @@ class Limiter:
         self.failures=collections.Counter()
         self.quota=collections.Counter()
         self.requests=collections.Counter()
+    def restore_failure_counts(self,counts):
+        for provider,count in counts.items():
+            if provider in FAMILIES:
+                self.failures[provider]=max(0,int(count))
+
     def reserve(self,f):
         with self.lock:
             if f in self.paused:raise Deferred(self.paused[f],f)
@@ -301,8 +306,7 @@ def run(args):
     # Persist origin-wide cooldowns across runs, including the original report format.
     report_path=pathlib.Path("fresh-scan-report.json")
     previous_report=json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else {}
-    for f,count in previous_report.get("provider_failure_counts",{}).items():
-        if f in FAMILIES:limiter.failures[f]=max(0,min(3,int(count)))
+    limiter.restore_failure_counts(previous_report.get("provider_failure_counts",{}))
     for f,reason in previous_report.get("paused_families",{}).items():
         if f not in FAMILIES:continue
         deadline=int(previous_report.get("retry_at_ms",{}).get(f,0))
@@ -430,6 +434,17 @@ class Tests(unittest.TestCase):
         self.assertEqual([retry_hours("drive-download-quota",n) for n in (1,2,3,4)],[6,12,24,24])
         self.assertEqual([retry_hours("http-502",n) for n in (1,2,3,4,5,6)],[1,2,4,8,16,24])
         self.assertFalse(status_due({"status":"provider-deferred","checkedAt":1000,"retryAt":200000000},10000000,True))
+    def test_provider_backoff_survives_restarts(self):
+        from unittest.mock import patch
+        saved={}
+        for hours in (1,2,4,8,16,24,24):
+            limiter=Limiter(time.monotonic()+60)
+            limiter.restore_failure_counts(saved)
+            with patch("time.time",return_value=1000):
+                limiter.pause("nigun","provider-retry-after","60","http-502")
+            self.assertEqual(limiter.retry_at["nigun"],1000000+hours*3600000)
+            saved=dict(limiter.failures)
+
     def test_redirect_provider_next_pass(self):
         row={"url":"https://nigun.pages.dev/d/example"}
         self.assertEqual(storage_provider(row,{"provider":"drive"}),"drive")
