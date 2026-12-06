@@ -23,7 +23,9 @@ def run(args, env=None):
     return p.stdout
 
 def verify(signer, path):
-    report = run([signer, "verify", "--verbose", "--print-certs", str(path)]).decode()
+    # Verify all three signature schemes, including V1 on an Android level
+    # below V2 support. The declared app minSdk remains unchanged (26).
+    report = run([signer, "verify", "--min-sdk-version", "23", "--verbose", "--print-certs", str(path)]).decode()
     fingerprints = re.findall(r"Signer #\d+ certificate SHA-256 digest:\s*([0-9a-fA-F]+)", report)
     if fingerprints != [CERT]:
         raise ValueError("APK does not use the original permanent signing certificate")
@@ -61,13 +63,17 @@ def main():
     backup=os.environ.pop("MUSIC_UPDATER_SIGNING_BACKUP_B64","")
     if not backup:
         raise SystemExit("Missing repository Actions secret MUSIC_UPDATER_SIGNING_BACKUP_B64. Permanent signing required; no fallback.")
+    stage="decode-base64"
     try:
-        raw=base64.b64decode(backup,validate=True)
+        raw=base64.b64decode("".join(backup.split()),validate=True)
+        print("Signing secret decoded",flush=True)
+        stage="validate-backup-structure"
         with tempfile.TemporaryDirectory(prefix="music-signing-") as td:
             td=pathlib.Path(td)
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
                 if len(raw)>32768 or set(z.namelist()) != {"music-updater-release.p12","signing.json","README-PRIVATE.txt"}:
                     raise ValueError("Unexpected private signing backup format")
+                stage="validate-key-configuration"
                 config=json.loads(z.read("signing.json"))
                 if config.get("application_id") != PACKAGE or config.get("keystore_filename") != "music-updater-release.p12":
                     raise ValueError("Unexpected key configuration")
@@ -76,26 +82,34 @@ def main():
                 key.chmod(0o600)
             env=os.environ.copy()
             env["SIGNING_PASS"]=config["store_password"]
+            env["SIGNING_KEY_PASS"]=config.get("key_password",config["store_password"])
             alias=config["alias"]
+            stage="export-certificate"
             der=run(["keytool","-exportcert","-keystore",str(key),"-storetype","PKCS12","-alias",alias,"-storepass:env","SIGNING_PASS"],env)
+            stage="compare-original-certificate"
             if hashlib.sha256(der).hexdigest()!=CERT:
                 raise ValueError("Signing key certificate differs from original release")
+            print("Original signing certificate verified",flush=True)
+            stage="sign-apk"
             out.mkdir(exist_ok=True)
             signed=out/f"Music-Updater-{version}.apk"
             run([signer,"sign","--ks",str(key),"--ks-key-alias",alias,
-                 "--ks-pass","env:SIGNING_PASS","--key-pass","env:SIGNING_PASS",
+                 "--ks-pass","env:SIGNING_PASS","--key-pass","env:SIGNING_KEY_PASS",
                  "--v1-signing-enabled","true","--v2-signing-enabled","true",
                  "--v3-signing-enabled","true","--v4-signing-enabled","false",
                  "--out",str(signed),str(source)],env)
+            stage="verify-apk-signatures"
             report=verify(signer,signed)
+            print("All original-certificate signature schemes verified",flush=True)
+            stage="verify-unchanged-apk-payload"
             if identity(aapt,signed)!=(package,code,version) or payload(source)!=payload(signed):
                 raise ValueError("APK application content or version changed during signing")
             (out/"signing-verification.txt").write_text(report,encoding="utf-8")
             (out/"SHA256SUMS.txt").write_text(hashlib.sha256(signed.read_bytes()).hexdigest()+"  "+signed.name+"\n",encoding="ascii")
             (out/"version.txt").write_text(version+"\n",encoding="ascii")
             print("Verified original release certificate, v1/v2/v3 and unchanged APK payload:",version)
-    except (ValueError,KeyError,zipfile.BadZipFile,RuntimeError):
-        raise SystemExit("Permanent signing failed: invalid backup, certificate, or APK. No publication attempted.") from None
+    except (ValueError,KeyError,zipfile.BadZipFile,RuntimeError,OSError):
+        raise SystemExit("Permanent signing failed at stage: "+stage+". No publication attempted.") from None
 
 if __name__=="__main__":
     main()

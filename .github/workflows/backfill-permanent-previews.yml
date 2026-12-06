@@ -33,6 +33,9 @@ jobs:
           - run: '47628644558'
             sha: '39431936b649be04f307edb1d9658227bc5e8b95'
             version: '1.0.55-native-preview'
+          - run: '47630442340'
+            sha: '5a530a25535c9a54917a3e88eff3699988c97714'
+            version: '1.0.56-native-preview'
     uses: ./.github/workflows/publish-permanent-preview.yml
     with:
       source_run: ${{ matrix.run }}
