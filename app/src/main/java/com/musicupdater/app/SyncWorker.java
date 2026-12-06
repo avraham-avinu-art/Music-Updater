@@ -76,7 +76,7 @@ public final class SyncWorker extends Worker {
     }
     @Override public void onStopped() {
         SyncSession active = session;
-        android.util.Log.w("MusicUpdater", "Automatic worker stopped; reason=" + getStopReason() + ", activeSession=" + (active != null));
+        android.util.Log.w("MusicUpdater", "Automatic worker stopped; reason=" + (Build.VERSION.SDK_INT >= 31 ? getStopReason() : "unavailable") + ", activeSession=" + (active != null));
         if (active != null) active.abort();
         super.onStopped();
     }
