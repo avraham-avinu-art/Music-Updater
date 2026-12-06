@@ -14,7 +14,7 @@ public final class Song {
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
     public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
-    public long sizeEstimate, sizeCheckedAt;
+    public long sizeEstimate, sizeCheckedAt, durationCheckedAt;
     // Provider-reported encoding bitrate, in kbps. Zero denotes unknown.
     public int bitrateKbps, sampleRateHz, channels;
     public String codec="";
@@ -74,7 +74,7 @@ public final class Song {
                     .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
                     .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("sizeLowerBound", sizeLowerBound).put("durationMs", durationMs)
                     .put("codec",codec).put("sampleRateHz",sampleRateHz).put("channels",channels)
-                    .put("bitrateKbps",bitrateKbps).put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt)
+                    .put("bitrateKbps",bitrateKbps).put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt).put("durationCheckedAt",durationCheckedAt)
                     .put("observedMd5",observedMd5).put("fileInfoMethod",fileInfoMethod)
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
@@ -110,6 +110,7 @@ public final class Song {
         song.channels=Math.max(0,value.optInt("channels"));
         song.bitrateKbps = Math.max(0,value.optInt("bitrateKbps",0));
         song.sizeEstimate = Math.max(0,value.optLong("sizeEstimate",0));
+        song.durationCheckedAt=Math.max(0,value.optLong("durationCheckedAt",0));
         song.sizeCheckedAt = Math.max(0,value.optLong("sizeCheckedAt",0));
         song.fileEvidence=value.optJSONObject("fileEvidence");
         song.catalogAnalysis=value.optJSONObject("catalogAnalysis");
