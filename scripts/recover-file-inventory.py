@@ -19,7 +19,7 @@ import unittest
 import zipfile
 
 SOURCES={"bot","news","nigun","shmil"}
-METHODS={"whole-audio-packets","archive-file-metadata","audio-header","embedded-duration-tag","public-drive-viewer","verified-audio-header","content-range","provider-catalog-metadata","same-file-identity"}
+METHODS={"whole-audio-packets","archive-file-metadata","audio-header","embedded-duration-tag","public-drive-viewer","verified-audio-header","content-range","provider-catalog-metadata","same-file-identity","full-file-bytes","full-decoded-audio"}
 BRANCHES={"feature/catalog-search-archive","feature/weekly-catalog-distribution","main"}
 LIMIT=64*1024*1024
 NAME="file-details-20261203.json.gz"

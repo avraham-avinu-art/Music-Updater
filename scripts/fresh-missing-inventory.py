@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""Fresh measurements of missing public audio fields, respecting provider denials.
+
+No media persists outside a temporary directory. Old failures are not permanent.
+A fresh pass retries every missing identity once; later passes respect cooldowns.
+"""
+import argparse
+import collections
+import concurrent.futures
+import gzip
+import hashlib
+import json
+import pathlib
+import queue
+import re
+import runpy
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.parse
+import unittest
+
+import requests
+from bs4 import BeautifulSoup
+
+REC=runpy.run_path("scripts/recover-file-inventory.py")
+PROBE=runpy.run_path("scripts/enrich-catalog-file-info.py")
+KEY=REC["key"]
+ROOT=pathlib.Path("catalog-seed")
+MAX_FILE=512*1024*1024
+MAX_HTML=512*1024
+MAX_MS=86400000
+FORMATS="mp3,mov,aac,flac,ogg,wav,asf,ape,matroska,amr,mp4,m4a"
+DRIVE="drive"
+FAMILIES=("drive","archive","nigun","shmil")
+LOCAL=threading.local()
+
+class Deferred(Exception):pass
+class Unavailable(Exception):pass
+
+def family(url):
+    host=PROBE["safe_url"](url).hostname
+    if host in ("drive.google.com","drive.usercontent.google.com","docs.google.com","googleusercontent.com") or host.endswith(".googleusercontent.com"):
+        return DRIVE
+    if host=="archive.org" or host.endswith(".archive.org"):return "archive"
+    if host=="nigun.pages.dev":return "nigun"
+    return "shmil"
+
+def status_due(attempt,now,fresh):
+    if fresh or not attempt:return True
+    status=attempt.get("status","")
+    hours=6 if "quota" in status or "429" in status or "rate-limit" in status else 24 if "404" in status or "permission" in status or "403" in status else 1
+    return now-int(attempt.get("checkedAt",0))>=hours*3600000
+
+def quota_page(text):
+    text=text.lower()
+    return any(x in text for x in ("download quota", "download limit", "quota exceeded", "too many users have viewed or downloaded", "too many users have accessed", "rate limit exceeded"))
+
+def confirm_url(raw,expected_id):
+    soup=BeautifulSoup(raw,"html.parser")
+    form=soup.select_one("form#download-form")
+    if form is None or not expected_id:return None
+    if str(form.get("method","get")).lower()!="get":return None
+    pairs={}
+    for i in form.select("input[name]"):
+        k=i["name"]
+        if k in pairs:return None
+        pairs[k]=i.get("value","")
+    if pairs.get("id")!=expected_id or not pairs.get("confirm"):return None
+    # Only the public file's normal download confirmation, never another ID,
+    # another endpoint inferred from a denial, an authenticated link or cookies.
+    target=urllib.parse.urljoin("https://drive.usercontent.google.com/",form.get("action",""))
+    p=PROBE["safe_url"](target)
+    if p.hostname!="drive.usercontent.google.com" or p.path!="/download" or p.query or p.fragment:return None
+    return target+"?"+urllib.parse.urlencode(pairs)
+
+class Limiter:
+    def __init__(self,end):
+        self.end=end
+        self.lock=threading.Lock()
+        self.next_at={}
+        self.paused={}
+        self.quota=collections.Counter()
+        self.requests=collections.Counter()
+    def reserve(self,f):
+        with self.lock:
+            if f in self.paused:raise Deferred(self.paused[f])
+            now=time.monotonic()
+            slot=max(now,self.next_at.get(f,now))
+            if slot>=self.end:raise Deferred("time-budget")
+            self.next_at[f]=slot+(1.5 if f==DRIVE else 0.9)
+            self.requests[f]+=1
+        time.sleep(max(0,slot-time.monotonic()))
+        with self.lock:
+            if f in self.paused:raise Deferred(self.paused[f])
+    def pause(self,f,reason):
+        with self.lock:self.paused[f]=reason
+    def result(self,f,status):
+        with self.lock:
+            if status=="drive-download-quota":
+                self.quota[f]+=1
+                if self.quota[f]>=8:self.paused[f]="consecutive-file-quota"
+            elif status in ("verified","size-only"):
+                self.quota[f]=0
+
+def session():
+    if not hasattr(LOCAL,"session"):
+        LOCAL.session=requests.Session()
+        LOCAL.session.headers.update({"User-Agent":"MusicUpdater-CatalogMetadata/1.0","Accept-Encoding":"identity"})
+    return LOCAL.session
+
+def download(row,path,limiter):
+    url=row["url"]
+    deadline=min(limiter.end,time.monotonic()+180)
+    for _ in range(7):
+        f=family(url)
+        limiter.reserve(f)
+        if time.monotonic()>=deadline:raise Unavailable("file-time-budget")
+        with session().get(url,stream=True,allow_redirects=False,timeout=(10,25)) as res:
+            status=res.status_code
+            if status in (301,302,303,307,308):
+                if not res.headers.get("Location"):raise Unavailable("missing-redirect")
+                url=urllib.parse.urljoin(url,res.headers["Location"])
+                PROBE["safe_url"](url)
+                continue
+            if status in (429,503) and (status==429 or res.headers.get("Retry-After")):
+                limiter.pause(f,"provider-rate-limit" if status==429 else "provider-retry-after")
+                raise Unavailable("http-"+str(status))
+            if status==403:
+                data=res.raw.read(MAX_HTML+1,decode_content=True)
+                msg=data.decode("utf-8","replace")
+                if f==DRIVE and quota_page(msg):raise Unavailable("drive-download-quota")
+                if "rate limit" in msg.lower() or res.headers.get("Retry-After"):limiter.pause(f,"provider-rate-limit")
+                raise Unavailable("http-403-permission")
+            if status!=200:raise Unavailable("http-"+str(status))
+            mime=res.headers.get("Content-Type","").split(";",1)[0].lower().strip()
+            if mime.startswith("text/") or mime in ("application/json","application/xhtml+xml"):
+                data=res.raw.read(MAX_HTML+1,decode_content=True)
+                if len(data)>MAX_HTML:raise Unavailable("html-too-large")
+                msg=data.decode("utf-8","replace")
+                if f==DRIVE:
+                    if quota_page(msg):raise Unavailable("drive-download-quota")
+                    target=confirm_url(msg,row.get("driveId",""))
+                    if target:
+                        url=target
+                        continue
+                raise Unavailable("not-public-audio")
+            if not (mime.startswith("audio/") or mime in ("application/octet-stream","application/ogg","application/x-flac","video/mp4")):
+                raise Unavailable("not-audio-content-type")
+            declared=res.headers.get("Content-Length")
+            if declared and (not declared.isdigit() or not 0<int(declared)<=MAX_FILE):raise Unavailable("file-size-limit")
+            if res.headers.get("Content-Encoding","").lower() not in ("","identity"):raise Unavailable("encoded-response")
+            length=0
+            digest=hashlib.md5(usedforsecurity=False)
+            with path.open("wb") as out:
+                for block in res.iter_content(262144):
+                    if time.monotonic()>=deadline:raise Unavailable("file-time-budget")
+                    length+=len(block)
+                    if length>MAX_FILE:raise Unavailable("file-size-limit")
+                    out.write(block)
+                    digest.update(block)
+            if length<=0 or (declared and length!=int(declared)):raise Unavailable("incomplete-file")
+            return length,digest.hexdigest()
+    raise Unavailable("redirect-limit")
+
+def audio_measure(path,size,md5):
+    common=["-v","error","-protocol_whitelist","file,pipe","-format_whitelist",FORMATS]
+    cmd=["ffprobe",*common,"-show_entries","stream=codec_type,codec_name,sample_rate,channels","-of","json",str(path)]
+    info=subprocess.run(cmd,capture_output=True,check=True,timeout=40)
+    streams=json.loads(info.stdout)["streams"]
+    audio=next((x for x in streams if x.get("codec_type")=="audio"),None)
+    if audio is None:raise Unavailable("no-audio-stream")
+    if any(s.get("codec_type")=="video" and s.get("codec_name") not in ("mjpeg","png") for s in streams):
+        raise Unavailable("video-file")
+    result={"size":size,"md5":md5,"method":"full-file-bytes"}
+    pcm=path.with_suffix(".pcm")
+    try:
+        # Count actual decoded playback samples instead of extrapolating bitrate.
+        command=["ffmpeg","-nostdin",*common,"-xerror","-i",str(path),"-map","0:a:0","-vn","-sn","-dn",
+                 "-ac","1","-ar","8000","-t","86401","-f","s16le","-y",str(pcm)]
+        p=subprocess.run(command,capture_output=True,timeout=180)
+        if p.returncode==0 and not p.stderr and pcm.exists():
+            count=pcm.stat().st_size
+            ms=round(count/16)
+            if count%2==0 and 0<ms<=MAX_MS:
+                result.update(durationMs=ms,method="full-decoded-audio")
+        return result
+    finally:
+        pcm.unlink(missing_ok=True)
+
+def measure(row,limiter):
+    with tempfile.TemporaryDirectory() as td:
+        path=pathlib.Path(td)/"audio.bin"
+        size,md5=download(row,path,limiter)
+        return audio_measure(path,size,md5)
+
+def write(path,data):
+    tmp=path.with_suffix(".incoming")
+    tmp.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0))
+    tmp.replace(path)
+
+def run(args):
+    catalog=json.loads(gzip.decompress((ROOT/"verified-live.json.gz").read_bytes()))["items"]
+    rows={KEY(r):r for r in catalog if r.get("source") in REC["SOURCES"] and r.get("id") and r.get("url")}
+    target=ROOT/REC["NAME"]
+    prior=REC["load_gzip"](target.read_bytes())
+    old={KEY(r):r for r in prior["observations"]}
+    past={KEY(r):r for r in prior["attempts"]}
+    observations=[];attempts=[]
+    counts=collections.defaultdict(collections.Counter)
+    limiter=Limiter(time.monotonic()+args.seconds)
+    lock=threading.Lock()
+    queues={f:queue.Queue() for f in FAMILIES}
+    now=int(time.time()*1000)
+    missing=sorted((r for r in rows.values() if not (old.get(KEY(r),{}).get("size") and old.get(KEY(r),{}).get("durationMs"))),
+                   key=lambda r:(past.get(KEY(r),{}).get("checkedAt",0),-int(r.get("date") or 0),r["id"]))
+    for row in missing:
+        source=row["source"]
+        counts[source]["missing_at_start"]+=1
+        if not status_due(past.get(KEY(row)),now,args.fresh):
+            counts[source]["cooldown"]+=1;continue
+        try:f=family(row["url"])
+        except ValueError:counts[source]["unsupported_origin"]+=1;continue
+        queues[f].put(row)
+        counts[source]["eligible"]+=1
+
+    def checkpoint(final=False):
+        write(pathlib.Path("fresh-observations.gz"),{"version":1,"observations":observations,"attempts":attempts})
+        if final:
+            merged=REC["merge"](list(rows.values()),[prior,{"version":1,"observations":observations,"attempts":attempts}])
+            after={KEY(r):r for r in merged["observations"]}
+            for k,r in rows.items():
+                c=counts[r["source"]];prev=old.get(k,{});new=after.get(k,{})
+                for field in ("size","durationMs"):
+                    c["before_"+field]+=int(bool(prev.get(field)))
+                    c["after_"+field]+=int(bool(new.get(field)))
+                c["after_both"]+=int(bool(new.get("size") and new.get("durationMs")))
+                c["rows"]+=1
+            write(target,merged)
+        report={"fresh_pass":args.fresh,"started_at_ms":now,"by_source":counts,
+                "requests":dict(limiter.requests),"paused_families":dict(limiter.paused),
+                "unattempted":{f:q.qsize() for f,q in queues.items()}}
+        pathlib.Path("fresh-scan-report.json").write_text(json.dumps(report,sort_keys=True,indent=2),encoding="utf-8")
+        print("FRESH_SCAN",json.dumps(report,sort_keys=True),flush=True)
+
+    def worker(f):
+        while time.monotonic()<limiter.end:
+            if f in limiter.paused:break
+            try:row=queues[f].get_nowait()
+            except queue.Empty:break
+            result=None
+            try:
+                result=measure(row,limiter)
+                status="verified" if result.get("durationMs") else "size-only"
+            except Deferred:
+                queues[f].put(row)
+                break
+            except Unavailable as e:status=str(e)[:100]
+            except (requests.RequestException,subprocess.SubprocessError,OSError,ValueError,KeyError) as e:
+                status=type(e).__name__
+            checked=int(time.time()*1000)
+            k=KEY(row);base=dict(zip(("source","id","url","revision"),k),checkedAt=checked)
+            limiter.result(f,status)
+            with lock:
+                counts[row["source"]]["attempted"]+=1
+                counts[row["source"]]["status_"+status]+=1
+                attempts.append(dict(base,status=status))
+                if result:
+                    fields={"size":[result["size"],"full-file-bytes",checked]}
+                    if result.get("durationMs"):
+                        fields["durationMs"]=[result["durationMs"],"full-decoded-audio",checked]
+                    observations.append(dict(base,**result,fieldEvidence=fields))
+                if len(attempts)%25==0:checkpoint()
+    try:
+        # One worker per origin family: no multi-runner quota amplification.
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(FAMILIES)) as pool:
+            for future in [pool.submit(worker,f) for f in FAMILIES]:future.result()
+    finally:
+        with lock:checkpoint(final=True)
+
+class Tests(unittest.TestCase):
+    def test_quota_temporarily_deferred(self):
+        row={"status":"drive-download-quota","checkedAt":1000}
+        self.assertTrue(status_due(row,1001,True))
+        self.assertFalse(status_due(row,1000+5*3600000,False))
+        self.assertTrue(status_due(row,1000+6*3600000,False))
+        self.assertTrue(quota_page("Too many users have viewed or downloaded this file recently."))
+        self.assertFalse(quota_page("Google Drive cannot scan this file for viruses"))
+    def test_confirmation_exact_id(self):
+        html='<form id="download-form" action="https://drive.usercontent.google.com/download" method="get"><input name="id" value="abc"><input name="confirm" value="t"></form>'
+        self.assertEqual(confirm_url(html,"abc"),"https://drive.usercontent.google.com/download?id=abc&confirm=t")
+        self.assertIsNone(confirm_url(html,"def"))
+        self.assertIsNone(confirm_url(html.replace('method="get"','method="post"'),"abc"))
+    def test_pause_after_consecutive_quota(self):
+        l=Limiter(time.monotonic()+20)
+        for _ in range(7):l.result(DRIVE,"drive-download-quota")
+        self.assertNotIn(DRIVE,l.paused)
+        l.result(DRIVE,"verified")
+        for _ in range(8):l.result(DRIVE,"drive-download-quota")
+        self.assertIn(DRIVE,l.paused)
+    def test_decode_fixture(self):
+        with tempfile.TemporaryDirectory() as td:
+            path=pathlib.Path(td)/"fixture.wav"
+            subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","sine=frequency=440:duration=2.5","-y",str(path)],check=True)
+            data=audio_measure(path,path.stat().st_size,"")
+            self.assertEqual(data["durationMs"],2500)
+            self.assertEqual(data["size"],path.stat().st_size)
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--fresh",action="store_true")
+    p.add_argument("--seconds",type=int,default=12600)
+    p.add_argument("--self-test",action="store_true")
+    a=p.parse_args()
+    if a.self_test:unittest.main(argv=["fresh-inventory"])
+    else:run(a)
