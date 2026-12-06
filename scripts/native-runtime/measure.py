@@ -62,7 +62,7 @@ def wait_network(connected,require_ui=True):
         while time.monotonic()<deadline:
             try:
                 tree=dump()
-                if active_route()==connected and any(n.get("package")==pkg and expected in n.get("text","") for n in tree.iter("node")):
+                if active_route()==connected and any(n.get("package")==pkg and (expected in n.get("text","") or expected in n.get("content-desc","")) for n in tree.iter("node")):
                     (out/(label+"-ui.xml")).write_text(ET.tostring(tree,encoding="unicode"))
                     (out/(label+"-connectivity.txt")).write_text(shell("dumpsys","connectivity"))
                     print("NETWORK TRANSITION VERIFIED",label,flush=True);return
