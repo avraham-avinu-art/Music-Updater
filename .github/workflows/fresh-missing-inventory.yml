@@ -33,7 +33,7 @@ jobs:
           /usr/bin/python3 scripts/fresh-missing-inventory.py --self-test
       - name: Scan missing public identities using current provider responses
         env:
-          FRESH: ${{ github.event_name == 'push' || inputs.fresh }}
+          FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
         run: |
           if [ "$FRESH" = true ]; then
             /usr/bin/python3 scripts/fresh-missing-inventory.py --fresh

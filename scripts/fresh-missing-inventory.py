@@ -7,6 +7,8 @@ A fresh pass retries every missing identity once; later passes respect cooldowns
 import argparse
 import collections
 import concurrent.futures
+import email.utils
+import fractions
 import gzip
 import hashlib
 import json
@@ -31,7 +33,7 @@ ROOT=pathlib.Path("catalog-seed")
 MAX_FILE=512*1024*1024
 MAX_HTML=512*1024
 MAX_MS=86400000
-FORMATS="mp3,mov,aac,flac,ogg,wav,asf,ape,matroska,amr,mp4,m4a"
+FORMATS="mp3,mov,aac,flac,ogg,wav,asf,ape,matroska,amr,mp4,m4a,aiff,au,ac3,tta,wv"
 DRIVE="drive"
 FAMILIES=("drive","archive","nigun","shmil")
 LOCAL=threading.local()
@@ -52,6 +54,24 @@ def status_due(attempt,now,fresh):
     status=attempt.get("status","")
     hours=6 if "quota" in status or "429" in status or "rate-limit" in status else 24 if "404" in status or "permission" in status or "403" in status else 1
     return now-int(attempt.get("checkedAt",0))>=hours*3600000
+
+def balanced_rows(buckets):
+    """Fairly interleave sources behind one provider without adding connections."""
+    pending={s:collections.deque(items) for s,items in buckets.items() if items}
+    while pending:
+        for source in list(pending):
+            yield pending[source].popleft()
+            if not pending[source]:del pending[source]
+
+def provider_deadline(retry_after=None):
+    now=int(time.time()*1000)
+    deadline=now+6*3600000
+    if retry_after:
+        try:deadline=max(deadline,now+int(retry_after)*1000)
+        except ValueError:
+            try:deadline=max(deadline,int(email.utils.parsedate_to_datetime(retry_after).timestamp()*1000))
+            except (ValueError,TypeError,OverflowError):pass
+    return deadline
 
 def quota_page(text):
     text=text.lower()
@@ -81,6 +101,7 @@ class Limiter:
         self.lock=threading.Lock()
         self.next_at={}
         self.paused={}
+        self.retry_at={}
         self.quota=collections.Counter()
         self.requests=collections.Counter()
     def reserve(self,f):
@@ -94,13 +115,17 @@ class Limiter:
         time.sleep(max(0,slot-time.monotonic()))
         with self.lock:
             if f in self.paused:raise Deferred(self.paused[f])
-    def pause(self,f,reason):
-        with self.lock:self.paused[f]=reason
+    def pause(self,f,reason,retry_after=None):
+        with self.lock:
+            self.paused[f]=reason
+            self.retry_at[f]=max(self.retry_at.get(f,0),provider_deadline(retry_after))
     def result(self,f,status):
         with self.lock:
             if status=="drive-download-quota":
                 self.quota[f]+=1
-                if self.quota[f]>=8:self.paused[f]="consecutive-file-quota"
+                if self.quota[f]>=8:
+                    self.paused[f]="consecutive-file-quota"
+                    self.retry_at[f]=max(self.retry_at.get(f,0),provider_deadline())
             elif status in ("verified","size-only"):
                 self.quota[f]=0
 
@@ -125,13 +150,13 @@ def download(row,path,limiter):
                 PROBE["safe_url"](url)
                 continue
             if status in (429,503) and (status==429 or res.headers.get("Retry-After")):
-                limiter.pause(f,"provider-rate-limit" if status==429 else "provider-retry-after")
+                limiter.pause(f,"provider-rate-limit" if status==429 else "provider-retry-after",res.headers.get("Retry-After"))
                 raise Unavailable("http-"+str(status))
             if status==403:
                 data=res.raw.read(MAX_HTML+1,decode_content=True)
                 msg=data.decode("utf-8","replace")
                 if f==DRIVE and quota_page(msg):raise Unavailable("drive-download-quota")
-                if "rate limit" in msg.lower() or res.headers.get("Retry-After"):limiter.pause(f,"provider-rate-limit")
+                if "rate limit" in msg.lower() or res.headers.get("Retry-After"):limiter.pause(f,"provider-rate-limit",res.headers.get("Retry-After"))
                 raise Unavailable("http-403-permission")
             if status!=200:raise Unavailable("http-"+str(status))
             mime=res.headers.get("Content-Type","").split(";",1)[0].lower().strip()
@@ -166,12 +191,12 @@ def download(row,path,limiter):
 
 def audio_measure(path,size,md5):
     common=["-v","error","-protocol_whitelist","file,pipe","-format_whitelist",FORMATS]
-    cmd=["ffprobe",*common,"-show_entries","stream=codec_type,codec_name,sample_rate,channels","-of","json",str(path)]
+    cmd=["ffprobe",*common,"-show_entries","stream=codec_type,codec_name,sample_rate,channels:stream_disposition=attached_pic","-of","json",str(path)]
     info=subprocess.run(cmd,capture_output=True,check=True,timeout=40)
     streams=json.loads(info.stdout)["streams"]
     audio=next((x for x in streams if x.get("codec_type")=="audio"),None)
     if audio is None:raise Unavailable("no-audio-stream")
-    if any(s.get("codec_type")=="video" and s.get("codec_name") not in ("mjpeg","png") for s in streams):
+    if any(s.get("codec_type")=="video" and not s.get("disposition",{}).get("attached_pic") for s in streams):
         raise Unavailable("video-file")
     result={"size":size,"md5":md5,"method":"full-file-bytes"}
     pcm=path.with_suffix(".pcm")
@@ -179,15 +204,39 @@ def audio_measure(path,size,md5):
         # Count actual decoded playback samples instead of extrapolating bitrate.
         command=["ffmpeg","-nostdin",*common,"-xerror","-i",str(path),"-map","0:a:0","-vn","-sn","-dn",
                  "-ac","1","-ar","8000","-t","86401","-f","s16le","-y",str(pcm)]
-        p=subprocess.run(command,capture_output=True,timeout=180)
-        if p.returncode==0 and not p.stderr and pcm.exists():
+        try:p=subprocess.run(command,capture_output=True,timeout=180)
+        except subprocess.TimeoutExpired:p=None
+        if p is not None and p.returncode==0 and not p.stderr and pcm.exists():
             count=pcm.stat().st_size
             ms=round(count/16)
             if count%2==0 and 0<ms<=MAX_MS:
                 result.update(durationMs=ms,method="full-decoded-audio")
+        if not result.get("durationMs"):
+            # Alternate exact method: decoded frame sample counts, with no bitrate estimate.
+            try:
+                frame_run=subprocess.run(["ffprobe",*common,"-select_streams","a:0","-show_frames","-show_entries","frame=nb_samples,sample_rate:stream=sample_rate","-of","json",str(path)],capture_output=True,timeout=180)
+                if frame_run.returncode==0 and not frame_run.stderr:
+                    frame_data=json.loads(frame_run.stdout)
+                    rate=int(audio.get("sample_rate",0))
+                    duration=frame_duration(frame_data.get("frames",[]),rate)
+                    if duration:result.update(durationMs=duration,method="full-decoded-audio")
+            except (subprocess.SubprocessError,OSError,ValueError,KeyError):pass
         return result
     finally:
         pcm.unlink(missing_ok=True)
+
+def frame_duration(frames,default_rate):
+    if not frames:return 0
+    total=fractions.Fraction(0)
+    try:
+        for frame in frames:
+            samples=int(frame.get("nb_samples",0));rate=int(frame.get("sample_rate") or default_rate)
+            if not 0<samples<=10000000 or not 0<rate<=768000:return 0
+            total+=fractions.Fraction(samples,rate)
+            if total>86400:return 0
+        ms=round(total*1000)
+        return ms if 0<ms<=MAX_MS else 0
+    except (ValueError,TypeError,ZeroDivisionError):return 0
 
 def measure(row,limiter):
     with tempfile.TemporaryDirectory() as td:
@@ -213,6 +262,22 @@ def run(args):
     lock=threading.Lock()
     queues={f:queue.Queue() for f in FAMILIES}
     now=int(time.time()*1000)
+    # Persist origin-wide cooldowns across runs, including the original report format.
+    report_path=pathlib.Path("fresh-scan-report.json")
+    previous_report=json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else {}
+    for f,reason in previous_report.get("paused_families",{}).items():
+        if f not in FAMILIES:continue
+        deadline=int(previous_report.get("retry_at_ms",{}).get(f,0))
+        if not deadline:
+            latest=0
+            for k,attempt in past.items():
+                if k not in rows:continue
+                try:origin=family(rows[k]["url"])
+                except ValueError:continue
+                if origin==f:latest=max(latest,int(attempt.get("checkedAt",0)))
+            deadline=latest+6*3600000
+        if now<deadline:limiter.paused[f]=reason;limiter.retry_at[f]=deadline
+    buckets={f:collections.defaultdict(list) for f in FAMILIES}
     missing=sorted((r for r in rows.values() if not (old.get(KEY(r),{}).get("size") and old.get(KEY(r),{}).get("durationMs"))),
                    key=lambda r:(past.get(KEY(r),{}).get("checkedAt",0),-int(r.get("date") or 0),r["id"]))
     for row in missing:
@@ -222,8 +287,12 @@ def run(args):
             counts[source]["cooldown"]+=1;continue
         try:f=family(row["url"])
         except ValueError:counts[source]["unsupported_origin"]+=1;continue
-        queues[f].put(row)
+        if f in limiter.paused:
+            counts[source]["provider_cooldown"]+=1;continue
+        buckets[f][source].append(row)
         counts[source]["eligible"]+=1
+    for f in FAMILIES:
+        for row in balanced_rows(buckets[f]):queues[f].put(row)
 
     def checkpoint(final=False):
         write(pathlib.Path("fresh-observations.gz"),{"version":1,"observations":observations,"attempts":attempts})
@@ -239,7 +308,7 @@ def run(args):
                 c["rows"]+=1
             write(target,merged)
         report={"fresh_pass":args.fresh,"started_at_ms":now,"by_source":counts,
-                "requests":dict(limiter.requests),"paused_families":dict(limiter.paused),
+                "requests":dict(limiter.requests),"paused_families":dict(limiter.paused),"retry_at_ms":dict(limiter.retry_at),
                 "unattempted":{f:q.qsize() for f,q in queues.items()}}
         pathlib.Path("fresh-scan-report.json").write_text(json.dumps(report,sort_keys=True,indent=2),encoding="utf-8")
         print("FRESH_SCAN",json.dumps(report,sort_keys=True),flush=True)
@@ -299,6 +368,13 @@ class Tests(unittest.TestCase):
         l.result(DRIVE,"verified")
         for _ in range(8):l.result(DRIVE,"drive-download-quota")
         self.assertIn(DRIVE,l.paused)
+    def test_balanced_source_order(self):
+        self.assertEqual(list(balanced_rows({"bot":[1,2,3],"news":[4],"shmil":[5,6]})),[1,4,5,2,6,3])
+    def test_frame_duration(self):
+        self.assertEqual(frame_duration([{"nb_samples":24000},{"nb_samples":24000}],48000),1000)
+        self.assertEqual(frame_duration([{"nb_samples":24000},{"nb_samples":0}],48000),0)
+    def test_retry_after_not_shortened(self):
+        self.assertGreaterEqual(provider_deadline("28800"),int(time.time()*1000)+28799000)
     def test_decode_fixture(self):
         with tempfile.TemporaryDirectory() as td:
             path=pathlib.Path(td)/"fixture.wav"
