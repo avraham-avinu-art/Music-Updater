@@ -62,7 +62,7 @@ final class NativeUi {
     private View pageAnchor;
     private boolean scrollPageAfterLoad;
     private int screenGutter;
-    private LinearLayout searchResultsPanel,folderCard;
+    private LinearLayout searchResultsPanel;
     private Button homePickDestination;
     private boolean revealSearchResults;
     private static final int[] NAV_ICONS = {R.drawable.nav_home, R.drawable.nav_search,
@@ -81,13 +81,13 @@ final class NativeUi {
     private RowAdapter adapter;
     private TextView homeUsage, homeLibrary, usageDetail, libraryDetail, dailyLimitNote, monthlyLimitNote;
     private EmptyState homeEmpty;
-    private TextView heroTitle,folderHelp;
+    private TextView heroTitle;
     private ProgressBar usageComparison, libraryComparison, monthUsageBar, allSongsBar, updateProgress;
     private TextView libraryCount, libraryMonth, libraryMonthValue, screenCount, homeMode, lastSync;
     private Button homeAutomatic;
     private boolean sourceOrderOpen;
     private String trafficPeriod="cycle";
-    private TextView summary, pageLabel, searchStatus, selectedLabel, folderLabel;
+    private TextView summary, pageLabel, searchStatus, selectedLabel;
     private Button previous, next, searchStart, searchStop, searchDownload, updateStart, updateStop, refreshHome, cancelWaiting;
     private EditText queryField;
     private AlertDialog alternativesDialog;
@@ -241,18 +241,16 @@ final class NativeUi {
         return gradient(color,color,outline?controlLine:0,12);
     }
     private GradientDrawable gradient(int start,int finish,int stroke,int radius){
-        // Tint neutral card/frame outlines only. Preserve control, selected,
-        // error and focus colors, background fills and the existing geometry.
-        if(stroke==border&&stroke!=0&&radius>=12)
-            return logoFrame(new int[]{start,finish},stroke,radius);
         GradientDrawable shape=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,finish});
         shape.setCornerRadius(dp(radius));
         if(stroke!=0)shape.setStroke(dp(1),stroke);
         return shape;
     }
-    private GradientDrawable logoFrame(int[] fills,int stroke,int radius){
-        return new LogoFrameDrawable(fills,stroke,dp(radius),Math.max(1,dp(1)),
-                "light".equals(settings.theme)?0.18f:0.24f);
+    private GradientDrawable cardSurface(int start,int finish,int radius){
+        // Very restrained color transitions in the card fill itself, as
+        // requested. Keep the neutral outline and the semantic colors intact.
+        float intensity="light".equals(settings.theme)?0.04f:"dim".equals(settings.theme)?0.05f:0.055f;
+        return new CardSurfaceDrawable(start,finish,border,dp(radius),Math.max(1,dp(1)),intensity);
     }
     private LinearLayout column(){LinearLayout v=new LinearLayout(host);v.setOrientation(LinearLayout.VERTICAL);v.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);return v;}
     private LinearLayout row(){LinearLayout v=new LinearLayout(host);v.setOrientation(LinearLayout.HORIZONTAL);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
@@ -313,7 +311,7 @@ final class NativeUi {
         icon.setTint(color);icon.setBounds(0,0,dp(size),dp(size));return icon;
     }
     private void card(View view){
-        view.setBackground(gradient(raised,surface,border,20));
+        view.setBackground(cardSurface(raised,surface,20));
         int padding=layoutWidth()>=760?22:layoutWidth()<=330?12:layoutWidth()<=420?16:18;
         view.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));
     }
@@ -579,10 +577,10 @@ final class NativeUi {
         int gutter=Math.max(dp(width>=760?28:width<=330?10:width<=420?14:16),(available-dp(1600))/2);
         if(header.getParent() instanceof ViewGroup)((ViewGroup)header.getParent()).removeView(header);
         body.removeAllViews();body.setContentDescription(null);body.setPadding(0,0,0,0);
-        screenGutter=gutter;screenScroll=null;pageAnchor=null;folderCard=null;
+        screenGutter=gutter;screenScroll=null;pageAnchor=null;homePickDestination=null;
         header.setPadding(0,0,0,0);
         renderTitle();
-        list=null;adapter=null;summary=null;pageLabel=null;searchStatus=null;selectedLabel=null;folderLabel=null;previous=null;next=null;
+        list=null;adapter=null;summary=null;pageLabel=null;searchStatus=null;selectedLabel=null;previous=null;next=null;
         searchStart=null;searchStop=null;searchDownload=null;updateStart=null;updateStop=null;refreshHome=null;cancelWaiting=null;queryField=null;detailsPanel=null;
         switch(screen){
             case "home":buildHome();break;
@@ -673,10 +671,12 @@ final class NativeUi {
         panel.setOrientation(LinearLayout.VERTICAL);
         card(panel);
         boolean light="light".equals(settings.theme),dim="dim".equals(settings.theme);
-        GradientDrawable hero=logoFrame(new int[]{
+        // Preserve the two existing reference gradients without adding a colored outline.
+        GradientDrawable hero=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{
                 light?0xffeee6fb:dim?0xff363344:0xff292239,light?0xfff3eefc:dim?0xff302c40:0xff211b32,
-                light?0xffe7edf8:dim?0xff343042:0xff252034},
-                light?0xffd6cce9:dim?0xff656581:0xff494261,22);
+                light?0xffe7edf8:dim?0xff343042:0xff252034});
+        hero.setCornerRadius(dp(22));
+        hero.setStroke(dp(1),light?0xffd6cce9:dim?0xff656581:0xff494261);
         panel.setBackground(hero);
         int heroPadding=dp(wide?22:20);
         panel.setPadding(heroPadding,heroPadding,heroPadding,dp(14));
@@ -719,7 +719,12 @@ final class NativeUi {
         });
         heroAction(homeAutomatic,R.drawable.entry_time,accent);homeAutomatic.setTag("home-action-automatic");
         line(panel,homeAutomatic);
-        homePickDestination=button(AppText.home_folder_select,()->command("pickFolder"));
+        homePickDestination=button(AppText.home_folder_select,()->{
+            // A folder can only be selected on Home when there is no saved
+            // destination. Check persisted state as well as the visible state.
+            if(AppSettings.load(host).treeUri.isEmpty())command("pickFolder");
+            else{homePickDestination.setVisibility(View.GONE);refresh();}
+        });
         heroAction(homePickDestination,R.drawable.entry_folder,accent);homePickDestination.setTag("home-pick-destination");
         homePickDestination.setVisibility(settings.treeUri.isEmpty()?View.VISIBLE:View.GONE);line(panel,homePickDestination);
         lastSync=caption(AppText.home_never_updated);
@@ -736,18 +741,6 @@ final class NativeUi {
         metric(metrics,true);
         metric(metrics,false);
         line(body,metrics);
-        LinearLayout folder=column();folderCard=folder;
-        card(folder);folder.setPadding(dp(14),dp(10),dp(14),dp(10));
-        folder.setVisibility(settings.treeUri.isEmpty()?View.GONE:View.VISIBLE);
-        folderLabel=text(AppText.home_folder_select,15,true);
-        folderLabel.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_folder,mint,22),null,tintedIcon(R.drawable.entry_back,muted,16),null);
-        folderLabel.setCompoundDrawablePadding(dp(9));
-        folder.addView(folderLabel);
-        folderHelp=caption(AppText.home_folder_help);
-        folder.addView(folderHelp);
-        folder.setOnClickListener(v->command("pickFolder"));
-        folder.setFocusable(true);
-        line(body,folder);
         LinearLayout catalog=column();card(catalog);graphicHeading(catalog,AppText.home_catalog_title,R.drawable.entry_download,true);
         catalogSize=caption("");catalogRange=caption(AppText.home_catalog_range);lineGap(catalog,catalogSize,8);lineGap(catalog,catalogRange,12);
         if(!wide)line(body,catalog);buildList(catalog);
@@ -1417,10 +1410,10 @@ final class NativeUi {
         if("storage".equals(settingsPage)){
             p=settingsGroup(p,AppText.storage_h2,R.drawable.entry_folder);
             LinearLayout folder=row(),copy=column();ImageView folderIcon=new ImageView(host);folderIcon.setScaleType(ImageView.ScaleType.CENTER);folderIcon.setImageDrawable(tintedIcon(R.drawable.entry_folder,mint,20));folderIcon.setBackground(gradient(mintSoft,mintSoft,0,11));folder.addView(folderIcon,new LinearLayout.LayoutParams(dp(36),dp(36)));
-            copy.setPadding(dp(10),0,dp(10),0);lineGap(copy,text(AppText.settings_storage_select,15,true),5);copy.addView(caption(settings.treeName.isEmpty()?AppText.storage_settings_folder:settings.treeName));folder.addView(copy,new LinearLayout.LayoutParams(0,-2,1));ImageView chevron=new ImageView(host);chevron.setImageDrawable(tintedIcon(R.drawable.entry_back,muted,16));folder.addView(chevron,new LinearLayout.LayoutParams(dp(18),dp(18)));folder.setMinimumHeight(dp(60));folder.setOnClickListener(v->command("pickFolder"));folder.setFocusable(true);lineGap(p,folder,12);
+            copy.setPadding(dp(10),0,dp(10),0);lineGap(copy,text(AppText.settings_storage_select,15,true),5);copy.addView(caption(settings.treeName.isEmpty()?AppText.storage_settings_folder:settings.treeName));folder.addView(copy,new LinearLayout.LayoutParams(0,-2,1));ImageView chevron=new ImageView(host);chevron.setImageDrawable(tintedIcon(R.drawable.entry_back,muted,16));folder.addView(chevron,new LinearLayout.LayoutParams(dp(18),dp(18)));folder.setMinimumHeight(dp(60));folder.setTag("settings-change-destination");folder.setOnClickListener(v->command("pickFolder"));folder.setFocusable(true);lineGap(p,folder,12);
             Button browse=button(AppText.storage_span,()->command("browseFolders"));browse.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_folder,foreground,18),null,null,null);browse.setCompoundDrawablePadding(dp(6));centerCompoundButton(browse,18,6);lineGap(p,browse,14);
             boolean storageAccess=SharedMusicDirectory.hasAccess(host);
-            LinearLayout access=column();access.setBackground(gradient(raised,raised,border,12));access.setPadding(dp(12),dp(12),dp(12),dp(12));lineGap(access,text(AppText.storage_access_title,16,true),8);help(access,storageAccess?AppText.storage_access_3:AppText.storage_access_4);
+            LinearLayout access=column();access.setBackground(cardSurface(raised,raised,12));access.setPadding(dp(12),dp(12),dp(12),dp(12));lineGap(access,text(AppText.storage_access_title,16,true),8);help(access,storageAccess?AppText.storage_access_3:AppText.storage_access_4);
             Button accessButton=button(storageAccess?AppText.storage_access_6:AppText.storage_access_button,()->command("requestStorageAccess"));styleButton(accessButton,Color.TRANSPARENT,accent,false);accessButton.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);lineGap(access,accessButton,0);lineGap(p,access,14);
             Button managed=button(AppText.storage_span_2,()->command("useAppFolder"));styleButton(managed,Color.TRANSPARENT,accent,false);managed.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);managed.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_folder,accent,18),null,null,null);managed.setCompoundDrawablePadding(dp(8));lineGap(p,managed,4);help(p,AppText.storage_p);
             if(RuntimePlatform.isDesktopRuntime()){
@@ -1591,7 +1584,7 @@ final class NativeUi {
             lineGap(parent,pair,12);
         }
     }
-    private LinearLayout quotaPanel(LinearLayout parent,String label){LinearLayout panel=column();panel.setPadding(dp(14),dp(14),dp(14),dp(14));panel.setBackground(gradient(raised,raised,border,14));lineGap(panel,text(label,17,true),6);lineGap(parent,panel,12);return panel;}
+    private LinearLayout quotaPanel(LinearLayout parent,String label){LinearLayout panel=column();panel.setPadding(dp(14),dp(14),dp(14),dp(14));panel.setBackground(cardSurface(raised,raised,14));lineGap(panel,text(label,17,true),6);lineGap(parent,panel,12);return panel;}
     private void addQuotaPresets(LinearLayout parent){
         int[] limits={500,100,2048,1024};
         String[] labels={"500 MB","100 MB","2 GB","1 GB"};
@@ -2098,7 +2091,6 @@ final class NativeUi {
             if(status.isEmpty()||!d.busy&&"idle".equals(d.sync.optString("phase"))&&settings.treeUri.isEmpty())
                 status=settings.treeUri.isEmpty()?AppText.home_hero_message:AppText.home_summary_13;
             summary.setText(status+(d.schedulerError.isEmpty()?"":"\n"+d.schedulerError));
-            folderLabel.setText(settings.treeName.isEmpty()?AppText.home_folder_select:settings.treeName);
             String phase=d.sync.optString("phase");
             boolean running=d.busy&&!d.searching;
             connection.setText(d.busy?(d.searching?AppText.home_summary_4:AppText.brand_hebrew):"waiting".equals(phase)?AppText.home_summary_5:"error".equals(phase)?AppText.home_status_stopped:AppText.home_standby);
@@ -2107,8 +2099,6 @@ final class NativeUi {
                     "waiting".equals(phase)?AppText.home_waiting_title:"error".equals(phase)?AppText.home_error_title:
                     settings.treeUri.isEmpty()?AppText.home_folder_required:AppText.home_updates_check);
             homeMode.setText(running?AppText.home_summary_8:settings.autoEnabled?AppText.home_update_auto_on:AppText.home_update_manual);
-            folderHelp.setText(AppText.home_summary_19);
-            folderCard.setVisibility(settings.treeUri.isEmpty()?View.GONE:View.VISIBLE);
             homePickDestination.setVisibility(settings.treeUri.isEmpty()?View.VISIBLE:View.GONE);
             homeAutomatic.setText(settings.autoEnabled?AppText.auto_pause:settings.autoEverEnabled?AppText.auto_resume:AppText.auto_enable);
             long last=d.sync.optLong("lastSync");

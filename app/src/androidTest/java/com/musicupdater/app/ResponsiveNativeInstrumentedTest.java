@@ -170,17 +170,25 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertEquals("Cancel icon color differs from its text",cancel.getTextColors().getColorForState(states,0),cancelTint.getColorForState(states,0));
             }
             LinearLayout metrics=(LinearLayout)tagged(root,"home-metrics");
-            for(int i=0;i<metrics.getChildCount();i++)assertTrue("Missing subtle brand frame",metrics.getChildAt(i).getBackground() instanceof LogoFrameDrawable);
-            // Exercise the actual drawable on a small canvas: distinct outline
-            // hues, unchanged fill. Works for each tested Android/theme profile.
+            for(int i=0;i<metrics.getChildCount();i++)assertTrue("Missing restrained card background",metrics.getChildAt(i).getBackground() instanceof CardSurfaceDrawable);
+            // The interior varies, but the border is still neutral, and the
+            // color shift from an existing surface never exceeds 7 percent.
             android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(120,64,android.graphics.Bitmap.Config.ARGB_8888);
             try{
-                int fill=0xff242d3d;
-                LogoFrameDrawable sample=new LogoFrameDrawable(new int[]{fill,fill},0xff46546b,8,2,0.24f);
+                int fill=0xff242d3d,border=0xff46546b;
+                CardSurfaceDrawable sample=new CardSurfaceDrawable(fill,fill,border,8,2,0.055f);
                 sample.setBounds(0,0,120,64);sample.draw(new android.graphics.Canvas(bitmap));
-                assertNotEquals("Frame is flat instead of a brand gradient",bitmap.getPixel(12,1),bitmap.getPixel(108,1));
-                assertEquals("Brand tint leaked into the card fill",fill,bitmap.getPixel(60,32));
+                int first=bitmap.getPixel(16,12),last=bitmap.getPixel(103,51);
+                assertNotEquals("Card fill lost its subtle color transition",first,last);
+                assertEquals("Unexpected colored border",border,bitmap.getPixel(24,0));
+                assertEquals("Unexpected colored border",border,bitmap.getPixel(96,0));
+                for(int c:new int[]{first,last})for(int shift:new int[]{0,8,16})
+                    assertTrue("Excessive color tint",Math.abs(((c>>shift)&255)-((fill>>shift)&255))<=18);
             }finally{bitmap.recycle();}
+            View picker=taggedIncludingHidden(root,"home-pick-destination");
+            assertNotNull(picker);
+            assertEquals("Home folder button must be visible only before a destination is saved",
+                    AppSettings.load(context).treeUri.isEmpty()?View.VISIBLE:View.GONE,picker.getVisibility());
             assertEquals("Mismatched action heights",update.getMinimumHeight(),automatic.getMinimumHeight());
             for(Button b:new Button[]{update,automatic}){
                 assertEquals("Uncentered action",android.view.Gravity.CENTER,b.getGravity());
@@ -226,7 +234,7 @@ public final class ResponsiveNativeInstrumentedTest {
         int width=Integer.parseInt(args.getString("widthDp","393"));
         boolean landscape=Boolean.parseBoolean(args.getString("landscape","false"));
         AppSettings previous=AppSettings.load(context),settings=AppSettings.load(context);
-        settings.autoEnabled=false;settings.sourceBot=false;
+        settings.autoEnabled=false;settings.sourceBot=false;settings.treeUri="";settings.treeName="";
         settings.dateMode="range";settings.dateCalendar="hebrew";
         settings.dateFrom=java.time.LocalDate.now().minusDays(10).toString();settings.dateTo=java.time.LocalDate.now().toString();
         settings.quotaMode="both";settings.generalQuotaMode="monthly";
@@ -246,7 +254,32 @@ public final class ResponsiveNativeInstrumentedTest {
                 if(i>0)open(a,NAV[i],true);
                 checkScroll(a,i);
                 capture(a,dir,"screen-"+i);
-                if(i==0)checkHome(a);
+                if(i==0){
+                    checkHome(a);
+                    // Simulate the persisted result of a real first selection,
+                    // using the app's permitted, writable managed directory.
+                    AppSettings chosen=AppSettings.load(context);
+                    File destination=ManagedMusicDirectory.create(context);
+                    chosen.treeUri=android.net.Uri.fromFile(destination).toString();
+                    chosen.treeName=destination.getName();chosen.save(context);
+                    open(a,NAV[1],true);open(a,NAV[0],true);
+                    final MainActivity current=a;
+                    long deadline=SystemClock.elapsedRealtime()+20000;
+                    boolean hidden=false;
+                    while(SystemClock.elapsedRealtime()<deadline){
+                        AtomicReference<Boolean> result=new AtomicReference<>(false);
+                        ins.runOnMainSync(()->{
+                            View root=current.getWindow().getDecorView();
+                            View picker=taggedIncludingHidden(root,"home-pick-destination");
+                            result.set(picker!=null&&picker.getVisibility()==View.GONE
+                                    &&find(root,x->x.isClickable()&&label(x,AppText.home_folder_select))==null
+                                    &&find(root,x->x.isClickable()&&label(x,chosen.treeName))==null);
+                        });
+                        if(result.get()){hidden=true;break;}SystemClock.sleep(100);
+                    }
+                    assertTrue("A Home folder change remains after selecting the destination",hidden);
+                    capture(a,dir,"home-with-destination");
+                }
                 if(i==1){
                     EditText q=(EditText)waitView(a,v->v instanceof EditText);
                     ins.runOnMainSync(()->{q.requestFocus();q.setText("בדיקת חיפוש");});
@@ -278,8 +311,12 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertFullWidth(root,"full-width-numeric");assertFullWidth(root,"full-width-choice");
                     }else if(section==2){
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
-                    }else if(section==3&&!RuntimePlatform.isDesktopRuntime()){
-                        assertNull("Windows folder exposed on a physical Android device",find(root,x->label(x,AppText.settings_storage_shared)));
+                    }else if(section==3){
+                        View change=tagged(root,"settings-change-destination");
+                        assertNotNull("Folder change must remain available in settings",change);
+                        assertTrue(change.isClickable());
+                        if(!RuntimePlatform.isDesktopRuntime())
+                            assertNull("Windows folder exposed on a physical Android device",find(root,x->label(x,AppText.settings_storage_shared)));
                     }
                 });
                 capture(a,dir,"settings-"+i);
