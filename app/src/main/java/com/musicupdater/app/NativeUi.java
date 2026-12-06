@@ -50,6 +50,9 @@ final class NativeUi {
     private final TextView repairText;
     private final LinearLayout notice;
     private final TextView noticeText;
+    private final ImageView noticeIcon;
+    private final Button noticeClose;
+    private final ScrollView noticeScroll;
     private final Runnable hideNotice=()->{if(noticeView()!=null)noticeView().setVisibility(View.GONE);};
     private final TextView title, subtitle, connection;
     private final ImageView screenIcon;
@@ -148,9 +151,33 @@ final class NativeUi {
         body=column();body.setTag("screen-body");root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         nav=new LinearLayout(host);nav.setTag("bottom-navigation");nav.setOrientation(LinearLayout.HORIZONTAL);nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
-        notice=row();noticeText=text("",15,false);noticeText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);notice.addView(noticeText,new LinearLayout.LayoutParams(0,-2,1));
-        Button closeNotice=iconButton(R.drawable.action_clear,AppText.main_toast_aria_label,()->{handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);});notice.addView(closeNotice,new LinearLayout.LayoutParams(dp(44),dp(44)));notice.setVisibility(View.GONE);
-        FrameLayout.LayoutParams noticeLayout=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);noticeLayout.setMargins(dp(14),0,dp(14),dp(94));frame.addView(notice,noticeLayout);
+        notice=row();notice.setTag("reference-notice");notice.setGravity(Gravity.TOP);
+        noticeIcon=new ImageView(host);noticeIcon.setTag("reference-notice-icon");
+        noticeIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        noticeIcon.setScaleType(ImageView.ScaleType.CENTER);
+        LinearLayout.LayoutParams iconSlot=new LinearLayout.LayoutParams(dp(24),dp(24));
+        iconSlot.setMarginEnd(dp(9));iconSlot.topMargin=dp(2);notice.addView(noticeIcon,iconSlot);
+        noticeText=text("",15,false);noticeText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        noticeText.setTag("reference-notice-text");noticeText.setLineSpacing(dp(3),1.28f);
+        // Long notices remain readable on short or landscape windows.
+        noticeScroll=new ScrollView(host){
+            @Override protected void onMeasure(int w,int h){
+                int available=frame.getHeight()-nav.getHeight()-dp(75);
+                int cap=Math.max(dp(40),available>0?available:dp(220));
+                int limit=MeasureSpec.getMode(h)==MeasureSpec.UNSPECIFIED?cap:Math.min(cap,MeasureSpec.getSize(h));
+                super.onMeasure(w,MeasureSpec.makeMeasureSpec(limit,MeasureSpec.AT_MOST));
+            }
+        };
+        noticeScroll.setFillViewport(false);noticeScroll.addView(noticeText,new ScrollView.LayoutParams(-1,-2));
+        notice.addView(noticeScroll,new LinearLayout.LayoutParams(0,-2,1));
+        noticeClose=iconButton(R.drawable.action_clear,AppText.main_toast_aria_label,()->{handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);});
+        noticeClose.setTag("reference-notice-close");
+        LinearLayout.LayoutParams closeSlot=new LinearLayout.LayoutParams(dp(44),dp(44));closeSlot.setMarginStart(dp(4));notice.addView(noticeClose,closeSlot);
+        notice.setVisibility(View.GONE);
+        FrameLayout.LayoutParams noticeLayout=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        frame.addView(notice,noticeLayout);
+        frame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->positionNotice());
+        nav.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->positionNotice());
         rebuildNav();buildScreen();updateRepairNotice();
     }
     private LinearLayout noticeView(){return notice;}
@@ -278,6 +305,24 @@ final class NativeUi {
             android.graphics.drawable.ColorDrawable spacer=new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);
             spacer.setBounds(0,0,dp(iconWidth),dp(iconWidth));b.setCompoundDrawablesRelative(icons[0],icons[1],spacer,icons[3]);
         }
+        b.setCompoundDrawablePadding(dp(gap));
+        // Keep the text centered and bring the visible icon next to it.
+        // Reserve sufficient space for the longest line and both drawables;
+        // on narrow screens use only the original padding, allowing wrapping.
+        Runnable align=()->{
+            if(b.getWidth()<=0||b.getAutoSizeTextType()!=TextView.AUTO_SIZE_TEXT_TYPE_NONE)return;
+            float width=android.text.Layout.getDesiredWidth(b.getText(),b.getPaint());
+            int reserved=2*(dp(iconWidth)+b.getCompoundDrawablePadding())+dp(4);
+            int inset=Math.max(dp(8),(b.getWidth()-(int)Math.ceil(width)-reserved)/2);
+            if(b.getPaddingLeft()!=inset||b.getPaddingRight()!=inset)
+                b.setPadding(inset,b.getPaddingTop(),inset,b.getPaddingBottom());
+        };
+        b.addOnLayoutChangeListener((v,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->align.run());
+        b.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable e){align.run();}
+        });
     }
     private void heroAction(Button b,int icon,int ink){
         b.setTextSize(sp(15));b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
@@ -286,7 +331,11 @@ final class NativeUi {
         b.setCompoundDrawablePadding(dp(7));centerCompoundButton(b,20,7);
     }
     private void segment(Button b,boolean selected){
-        styleButton(b,selected?accentSoft:Color.TRANSPARENT,selected?accent:foreground,false);
+        styleButton(b,selected?accentSoft:Color.TRANSPARENT,selected?accent:muted,false);
+        android.graphics.drawable.StateListDrawable choices=new android.graphics.drawable.StateListDrawable();
+        choices.addState(new int[]{-android.R.attr.state_enabled},gradient(surface,surface,selected?border:0,7));
+        choices.addState(new int[]{},gradient(selected?accentSoft:Color.TRANSPARENT,selected?accentSoft:Color.TRANSPARENT,selected?accent:0,7));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x22000000),choices,null));
         b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));b.setSelected(selected);
         b.setPadding(dp(6),dp(5),dp(6),dp(5));
     }
@@ -558,13 +607,31 @@ final class NativeUi {
         connection.setContentDescription(status+" — "+networkLabel());
         connection.setTooltipText(AppText.home_standby_help+"\n"+networkLabel());
     }
+    private void positionNotice(){
+        int width=frame.getWidth();if(width<=0)width=windowPixels();
+        int target=Math.max(1,Math.min(dp(614),width-dp(36)));
+        int bottom=(nav.getHeight()>0?nav.getHeight():dp(layoutWidth()>=760?72:80))+dp(14);
+        FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)notice.getLayoutParams();
+        if(lp.width!=target||lp.bottomMargin!=bottom){
+            lp.width=target;lp.bottomMargin=bottom;notice.setLayoutParams(lp);
+        }
+    }
     void message(String message,boolean error){
         if(!active||message==null||message.isEmpty())return;
-        handler.removeCallbacks(hideNotice);boolean light="light".equals(settings.theme);
-        int fill=error?(light?0xfffff0f1:0xff42232d):(light?0xffe5f4ec:0xff19332f), ink=error?(light?0xff8c2538:0xffffb3bf):(light?0xff164f3c:0xffa3e8c9);
-        notice.setPadding(dp(14),dp(8),dp(8),dp(8));notice.setBackground(gradient(fill,fill,ink,14));noticeText.setText(message);noticeText.setTextColor(ink);
-        noticeText.setMaxLines(6);Button close=(Button)notice.getChildAt(1);styleButton(close,Color.TRANSPARENT,ink,false);close.setCompoundDrawables(null,tintedIcon(R.drawable.action_clear,ink,20),null,null);
-        notice.setVisibility(View.VISIBLE);handler.postDelayed(hideNotice,error?7000:4000);
+        handler.removeCallbacks(hideNotice);
+        boolean light="light".equals(settings.theme),dim="dim".equals(settings.theme);
+        // Final reference 1.0.38 toast colors; success and error stay distinct.
+        int fill=error?(light?0xfffff0f1:dim?0xff533640:0xff3e282c):(light?0xffe5f4ec:dim?mintSoft:0xff263a34);
+        int edge=error?(light?0xffe1afb7:dim?0xffc88c9a:0xff81474c):(light?0xff98cbb2:dim?0xff6bb39d:0xff417962);
+        int ink=error?(light?0xff8c2538:dim?0xffffe3e7:0xffffdfe0):(light?0xff164f3c:dim?0xffddfff0:0xffdbfff1);
+        int iconColor=error?(light?0xffb3455a:0xffff9ca6):mint;
+        notice.setPadding(dp(12),dp(13),dp(12),dp(13));notice.setBackground(gradient(fill,fill,edge,13));
+        notice.setElevation(dp(8));noticeText.setText(message);noticeText.setTextColor(ink);noticeScroll.scrollTo(0,0);
+        noticeIcon.setImageDrawable(tintedIcon(R.drawable.notice_check,iconColor,21));
+        styleButton(noticeClose,Color.TRANSPARENT,ink,false);
+        noticeClose.setCompoundDrawables(null,tintedIcon(R.drawable.action_clear,ink,16),null,null);
+        noticeClose.setGravity(Gravity.CENTER);noticeClose.setPadding(0,dp(14),0,dp(14));
+        positionNotice();notice.setVisibility(View.VISIBLE);handler.postDelayed(hideNotice,error?7000:4000);
     }
     private void buildScreen(){
         closeReferenceChoice();usageComparison=null;libraryComparison=null;monthUsageBar=null;allSongsBar=null;
@@ -749,8 +816,9 @@ final class NativeUi {
         LinearLayout panel=column();card(panel);line(body,panel);
         panelTitle(panel,AppText.search_form_title,R.drawable.nav_search);
         LinearLayout mode=row();
-        mode.setBackground(gradient(control,control,border,12));
-        mode.setContentDescription(AppText.search_mode);mode.setPadding(dp(3),dp(3),dp(3),dp(3));
+        mode.setBackground(gradient(control,control,controlLine,12));
+        mode.setTag("reference-search-mode");
+        mode.setContentDescription(AppText.search_mode);mode.setPadding(dp(4),dp(4),dp(4),dp(4));
         Button names=button(AppText.search_mode_name,()->switchDateMode(false));
         Button datesTab=button(AppText.search_mode_dates,()->switchDateMode(true));
         segment(names,!dateMode);segment(datesTab,dateMode);segmentItem(mode,names);segmentItem(mode,datesTab);
@@ -816,7 +884,7 @@ final class NativeUi {
         styleButton(sourceDetailsButton,Color.TRANSPARENT,accent,false);sourceDetailsButton.setVisibility(View.GONE);line(panel,sourceDetailsButton);
         LinearLayout resultPanel=column();
         card(resultPanel);
-        graphicHeading(resultPanel,AppText.search_results_title,R.drawable.entry_download,true);
+        graphicHeading(resultPanel,AppText.search_results_title,R.drawable.nav_search,true);
         searchResultActions=column();
         lineGap(searchResultActions,caption(AppText.search_sort),6);
         searchSortButton=settingButton(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))],()->{});
@@ -845,7 +913,7 @@ final class NativeUi {
     }
     private void calendarChoice(LinearLayout panel,boolean heb,String description,Consumer<Boolean> change){
         LinearLayout group=row();group.setTag("calendar-choice");group.setContentDescription(description);
-        group.setBackground(gradient(control,control,border,12));group.setPadding(dp(3),dp(3),dp(3),dp(3));
+        group.setBackground(gradient(control,control,controlLine,12));group.setPadding(dp(4),dp(4),dp(4),dp(4));
         for(boolean choice:new boolean[]{true,false}){Button option=button(choice?AppText.calendar_hebrew:AppText.calendar_gregorian,()->change.accept(choice));segment(option,choice==heb);segmentItem(group,option);}
         lineGap(panel,group,12);
     }
@@ -1910,7 +1978,7 @@ final class NativeUi {
         final ListPopupWindow popup=new ListPopupWindow(host);referenceChoice=popup;
         popup.setAnchorView(anchor);popup.setModal(true);popup.setDropDownGravity(Gravity.LEFT);
         popup.setHorizontalOffset(left-pos[0]);popup.setVerticalOffset(dp(5));
-        popup.setBackgroundDrawable(gradient(surface,surface,border,13));
+        popup.setBackgroundDrawable(gradient(surface,surface,controlLine,13));
         popup.setWidth(popupWidth);popup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NOT_NEEDED);
         BaseAdapter options=new BaseAdapter(){
             public int getCount(){return labels.length;}

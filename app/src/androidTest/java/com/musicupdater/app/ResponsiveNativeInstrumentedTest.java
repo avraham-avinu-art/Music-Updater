@@ -210,11 +210,70 @@ public final class ResponsiveNativeInstrumentedTest {
         });
     }
     private void capture(MainActivity a,File dir,String name) throws Exception {
-        checkNav(a);
+        checkNav(a);captureWindow(dir,name);
+    }
+    private void captureWindow(File dir,String name) throws Exception {
         Bitmap bitmap=ins.getUiAutomation().takeScreenshot();
         assertNotNull("Screenshot unavailable",bitmap);
         try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
         bitmap.recycle();
+    }
+    private NativeUi actualUi(MainActivity a) throws Exception {
+        java.lang.reflect.Field field=MainActivity.class.getDeclaredField("nativeUi");field.setAccessible(true);
+        NativeUi nativeUi=(NativeUi)field.get(a);assertNotNull(nativeUi);return nativeUi;
+    }
+    private void checkOpenDateMenu(MainActivity a,File dir,String name,int part) throws Exception {
+        NativeUi nativeUi=actualUi(a);
+        java.lang.reflect.Field popupField=NativeUi.class.getDeclaredField("referenceChoice");popupField.setAccessible(true);
+        AtomicReference<android.widget.ListPopupWindow> popupRef=new AtomicReference<>();
+        ins.runOnMainSync(()->{
+            LinearLayout group=(LinearLayout)tagged(a.getWindow().getDecorView(),"date-fields:"+AppText.calendar_start);
+            assertNotNull(group);
+            LinearLayout field=(LinearLayout)group.getChildAt(part);
+            Button anchor=(Button)field.getChildAt(1);
+            anchor.requestRectangleOnScreen(new Rect(0,0,anchor.getWidth(),anchor.getHeight()),true);
+            assertTrue(anchor.performClick());
+        });
+        ins.waitForIdleSync();SystemClock.sleep(500);
+        ins.runOnMainSync(()->{
+            try{popupRef.set((android.widget.ListPopupWindow)popupField.get(nativeUi));}catch(IllegalAccessException e){throw new AssertionError(e);}
+            android.widget.ListPopupWindow popup=popupRef.get();assertNotNull("Reference dropdown missing",popup);
+            assertTrue("Reference dropdown closed before selection",popup.isShowing());
+            android.widget.ListView list=popup.getListView();assertNotNull(list);
+            assertEquals(R.id.reference_choice_list,list.getId());
+            assertTrue("Missing multiple options",list.getAdapter().getCount()>1);
+            assertTrue("Current option not selected",list.getCheckedItemPosition()>=0);
+            Rect visible=new Rect();assertTrue("Popup not visible",list.getGlobalVisibleRect(visible));
+            int[] location=new int[2];list.getLocationOnScreen(location);
+            Rect screen=new Rect();a.getWindow().getDecorView().getWindowVisibleDisplayFrame(screen);
+            assertTrue("Popup outside visible window",location[0]>=screen.left-2&&location[1]>=screen.top-2&&location[0]+list.getWidth()<=screen.right+2&&location[1]+list.getHeight()<=screen.bottom+2);
+        });
+        captureWindow(dir,name);
+        ins.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);ins.waitForIdleSync();
+        ins.runOnMainSync(()->assertFalse("Dropdown did not dismiss",popupRef.get().isShowing()));
+    }
+    private void checkNotices(MainActivity a,File dir) throws Exception {
+        NativeUi nativeUi=actualUi(a);
+        for(boolean error:new boolean[]{false,true}){
+            String message=error?"בדיקת הודעת שגיאה":"בדיקת הודעת הצלחה";
+            ins.runOnMainSync(()->nativeUi.message(message,error));ins.waitForIdleSync();
+            ins.runOnMainSync(()->{
+                View root=a.getWindow().getDecorView();
+                View notice=tagged(root,"reference-notice"),nav=tagged(root,"bottom-navigation");
+                assertNotNull(notice);assertNotNull(nav);
+                assertNotNull(tagged(root,"reference-notice-icon"));
+                TextView text=(TextView)tagged(root,"reference-notice-text");assertNotNull(text);assertEquals(message,text.getText().toString());
+                int[] noteLocation=new int[2],navLocation=new int[2];notice.getLocationOnScreen(noteLocation);nav.getLocationOnScreen(navLocation);
+                assertTrue("Notice overlaps navigation",noteLocation[1]+notice.getHeight()<navLocation[1]);
+                assertTrue("Notice outside window",noteLocation[0]>=0&&noteLocation[1]>=0);
+                completeText(text);
+            });
+            captureWindow(dir,error?"notice-error":"notice-success");
+            ins.runOnMainSync(()->{
+                View root=a.getWindow().getDecorView();View close=tagged(root,"reference-notice-close");
+                assertNotNull(close);assertTrue(close.performClick());assertNull(tagged(root,"reference-notice"));
+            });
+        }
     }
     private void verifyOffline() {
         ConnectivityManager connectivity=(ConnectivityManager)context.getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -255,7 +314,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 checkScroll(a,i);
                 capture(a,dir,"screen-"+i);
                 if(i==0){
-                    checkHome(a);
+                    checkHome(a);checkNotices(a,dir);
                     // Simulate the persisted result of a real first selection,
                     // using the app's permitted, writable managed directory.
                     AppSettings chosen=AppSettings.load(context);
@@ -287,7 +346,10 @@ public final class ResponsiveNativeInstrumentedTest {
                     ins.runOnMainSync(()->q.clearFocus());
                     checkClear(a);open(a,AppText.search_mode_dates,false);
                     checkDates(a,true);capture(a,dir,"search-dates");
+                    checkOpenDateMenu(a,dir,"open-hebrew-month",1);
+                    checkOpenDateMenu(a,dir,"open-hebrew-year",2);
                     open(a,AppText.calendar_gregorian,false);checkDates(a,true);capture(a,dir,"search-dates-gregorian");
+                    checkOpenDateMenu(a,dir,"open-gregorian-month",1);
                     open(a,AppText.calendar_hebrew,false);
                 }else if(i==2||i==3){
                     checkClear(a);
