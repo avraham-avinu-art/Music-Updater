@@ -337,6 +337,33 @@ public final class CatalogPolicyInstrumentedTest {
         assertCounts(restoredMonth, 8, 4, 4, 2, 0);
     }
 
+    @Test public void disabledAndRemovedDriveFoldersNeverEnterPreparedQueueOrHome() throws Exception {
+        DriveSource first=new DriveSource("folderNumber001","First",true);
+        DriveSource second=new DriveSource("folderNumber002","Second",true);
+        AppSettings settings=onlySource("drive");
+        settings.driveSources=new ArrayList<>(Arrays.asList(first,second));
+        Song a=driveSong("enabled-folder-song",first,day(0));
+        Song b=driveSong("disabled-folder-song",second,day(0));
+        store.merge(Arrays.asList(a,b));
+        assertEquals(set(a.id,b.id),candidateIds(settings));
+        assertEquals(2,store.nativeSongPage(false,settings,"",0).info.getInt("total"));
+        settings.driveSources.set(1,new DriveSource(second.url,second.name,false));
+        assertEquals(set(a.id),candidateIds(settings));
+        assertTrue(store.candidates(settings,b.id).isEmpty());
+        assertEquals(set(a.id),ids(store.nativeSongPage(false,settings,"",0).rows));
+        assertEquals(1,store.catalogSummary(settings).getInt("eligibleCount"));
+        assertFalse(store.selectedDownloadBlockedReason(b.id,settings).isEmpty());
+        assertEquals(1,store.selectedCandidates(settings,Arrays.asList(a.id,b.id)).size());
+        // Retain the disabled folder's historical count and do not delete its rows.
+        assertEquals(1,store.catalogSummary(settings).getJSONObject("byDriveSource").getJSONObject(second.id).getInt("totalAvailable"));
+        settings.driveSources.remove(1);
+        assertEquals(set(a.id),candidateIds(settings));
+        assertNotNull(store.song(b.id));
+        settings.driveSources.add(second);
+        assertEquals(set(a.id,b.id),candidateIds(settings));
+        assertEquals(2,store.nativeSongPage(false,settings,"",0).info.getInt("total"));
+    }
+
     @Test public void incrementalPollPreservesBacklogRetiresRevisedDriveFilesAndKeepsTheOriginalDatePolicy() throws Exception {
         DriveSource drive = new DriveSource("folderNumber001", "Incremental fixture", true);
         AppSettings settings = onlySource("nigun"); settings.driveEnabled = true;

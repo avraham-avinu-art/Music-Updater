@@ -1311,7 +1311,7 @@ public final class Store extends SQLiteOpenHelper {
             while (c.moveToNext()) {
                 try {
                     Song s = Song.fromJson(new JSONObject(c.getString(0)));
-                    if (settings.sourceEnabled(s.source) && (requestedId.length() > 0
+                    if (sourceEnabledForSong(settings,s.source,s.driveSourceId) && (requestedId.length() > 0
                             || (matchesSettingsDate(settings, s)
                             && !settings.sizeBlocked(s) && !TitleFilter.matches(s.title, settings.excludedTitleWords)))) list.add(s);
                 } catch (Exception ignored) { /* A malformed legacy row is isolated. */ }
@@ -1364,15 +1364,20 @@ public final class Store extends SQLiteOpenHelper {
         return Collections.unmodifiableList(result);
     }
 
+    /** A saved catalog row remains historical evidence, not permission to download
+     * from a subsequently disabled or removed Drive folder. Legacy rows without
+     * a folder ID remain eligible only while at least one configured root is on. */
+    static boolean sourceEnabledForSong(AppSettings settings,String source,String driveSourceId) {
+        if(!settings.sourceEnabled(source))return false;
+        if(!"drive".equals(source))return true;
+        for(DriveSource root:settings.effectiveDriveSources())
+            if(root.enabled&&(driveSourceId.isEmpty()||root.id.equals(driveSourceId)))return true;
+        return false;
+    }
+
     private static boolean selectionEligible(String source, String status, boolean active, String url,
                                              String driveSourceId, AppSettings settings) {
-        if (!active || !newStatus(status) || !settings.sourceEnabled(source)) return false;
-        if ("drive".equals(source)) {
-            boolean enabled = false;
-            for (DriveSource root : settings.effectiveDriveSources())
-                if (root.enabled && (driveSourceId.isEmpty() || root.id.equals(driveSourceId))) { enabled = true; break; }
-            if (!enabled) return false;
-        }
+        if (!active || !newStatus(status) || !sourceEnabledForSong(settings,source,driveSourceId)) return false;
         try { NetClient.validatedUrl(url); return true; }
         catch (Exception invalidUrl) { return false; }
     }
@@ -1689,6 +1694,9 @@ public final class Store extends SQLiteOpenHelper {
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
         nativeGroupingHiddenCount=count;nativeGroupingKey=groupingKey;
+        // Scratch-table cursors and statements are now closed. Release native
+        // page-cache memory even if the user stays on the same search screen.
+        SQLiteDatabase.releaseMemory();
     }
     private SongPage readNativeSearchPage(AppSettings settings,int offset,String order,String sort,String key,JSONObject state,String query,int rawTotal,String sourcePolicy){
         ensureNativeGrouping(settings,query,sourcePolicy);
@@ -1924,7 +1932,7 @@ public final class Store extends SQLiteOpenHelper {
                     JSONObject source = sources.optJSONObject(sourceId);
                     if (source == null) { source = summaryCount(); sources.put(sourceId, source); }
                     addSummaryCount(source, dated, rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
-                    if (settings.sourceEnabled(sourceId)) addSummaryCount(total, dated, rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
+                    if (sourceEnabledForSong(settings,sourceId,dated.driveSourceId)) addSummaryCount(total, dated, rows.getString(3), rows.getInt(4), blocked, settings, earliest, latest);
                     String folderId = song.optString("driveSourceId", "");
                     if ("drive".equals(sourceId) && !folderId.isEmpty()) {
                         JSONObject folder = folders.optJSONObject(folderId);
@@ -2011,7 +2019,7 @@ public final class Store extends SQLiteOpenHelper {
         String[] args = history || enabled.isEmpty() ? null : enabled.toArray(new String[0]);
         String order = history ? "downloaded_at DESC, updated DESC, id ASC"
                 : "CASE WHEN " + statusPredicate("new") + " THEN 0 WHEN status IN ('downloaded','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
-        boolean inspectTitles = !history && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0 || settings.newOnly() || settings.continuousUpdates || settings.sourceBot);
+        boolean inspectTitles = !history && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0 || settings.newOnly() || settings.continuousUpdates || settings.sourceBot || settings.driveEnabled);
         Set<String> alternatives = history ? Collections.emptySet() : pendingAlternatives(settings, policy);
         boolean inspectRows = inspectTitles || !search.isEmpty() || !alternatives.isEmpty();
         int total = 0, all = 0, fresh = 0, downloaded = 0;
@@ -2034,7 +2042,7 @@ public final class Store extends SQLiteOpenHelper {
                     j.put("album",Song.albumLabel(j.optString("album","")));
                     if (inspectTitles) {
                         Song candidate = Song.fromJson(j);
-                        if (!matchesSettingsDate(settings, candidate) || settings.sizeBlocked(candidate) || TitleFilter.matches(candidate.title, settings.excludedTitleWords)) continue;
+                        if (!sourceEnabledForSong(settings,candidate.source,candidate.driveSourceId) || !matchesSettingsDate(settings, candidate) || settings.sizeBlocked(candidate) || TitleFilter.matches(candidate.title, settings.excludedTitleWords)) continue;
                     }
                     if (!search.isEmpty()) {
                         String searchable = j.optString("title", "") + " " + j.optString("artist", "") + " " + j.optString("album", "");
@@ -2087,6 +2095,7 @@ public final class Store extends SQLiteOpenHelper {
                 "id=?", new String[]{id}, null, null, null)) {
             if (!c.moveToFirst()) return AppText.store_selected_download_blocked_reason;
             JSONObject item = new JSONObject(c.getString(3));
+            if(!sourceEnabledForSong(settings,c.getString(0),item.optString("driveSourceId")))return AppText.duplicate_log_source_blocked_reason;
             return blockedReason(c.getString(0), c.getString(1), c.getInt(2) != 0, item.optString("url", ""), settings);
         } catch (org.json.JSONException malformed) {
             return AppText.store_blocked_reason;

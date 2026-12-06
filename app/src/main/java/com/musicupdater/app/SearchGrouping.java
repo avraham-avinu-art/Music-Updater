@@ -21,7 +21,7 @@ import java.util.Set;
 final class SearchGrouping {
     private static final String KEYS="native_search_match_scratch";
     private static final String CLUSTERS="native_search_cluster_scratch";
-    private static final int CACHE_LIMIT=48;
+    private static final int CACHE_LIMIT=16;
     private SearchGrouping(){}
     private static final class Anchor {
         final MusicIdentity.Profile profile;
@@ -92,7 +92,7 @@ final class SearchGrouping {
                 while(candidates.moveToNext()){
                     Song song;
                     try{song=Song.fromJson(new JSONObject(candidates.getString(1)));}catch(JSONException malformed){continue;}
-                    if(!candidates.getString(0).equals(song.id)||!settings.sourceEnabled(song.source))continue;
+                    if(!candidates.getString(0).equals(song.id)||!Store.sourceEnabledForSong(settings,song.source,song.driveSourceId))continue;
                     int order=ordinal++;
                     List<String> exact=UpdateQueue.exactKeys(song);
                     String anchor=exactAnchor(db,exact);
