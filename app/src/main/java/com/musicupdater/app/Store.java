@@ -883,8 +883,11 @@ public final class Store extends SQLiteOpenHelper {
     private static final long PROBE_TTL_MS = 30L * 60 * 1000;
     // Access-order bound. Cache also covers manual search results before they enter songs.
     private final java.util.LinkedHashMap<String, long[]> recentProbes = new java.util.LinkedHashMap<>(64, 0.75f, true);
+    private static String probeKey(Song song) {
+        return song.source+"\n"+song.id+"\n"+song.url+"\n"+song.revision;
+    }
     synchronized Long cachedProbe(Song song, long now) {
-        String key = song.url + "\n" + song.revision;
+        String key = probeKey(song);
         long[] probe = recentProbes.get(key);
         if (probe == null) return null;
         if (now >= probe[0] && now - probe[0] < (probe[1] > 0 ? PROBE_TTL_MS : 5L * 60 * 1000)) return probe[1];
@@ -892,7 +895,7 @@ public final class Store extends SQLiteOpenHelper {
         return null;
     }
     synchronized void cacheProbe(Song song, long now) {
-        recentProbes.put(song.url + "\n" + song.revision, new long[]{now, song.size});
+        recentProbes.put(probeKey(song), new long[]{now, song.size});
         if (recentProbes.size() > 1024) recentProbes.remove(recentProbes.keySet().iterator().next());
     }
 
@@ -902,9 +905,11 @@ public final class Store extends SQLiteOpenHelper {
     public synchronized void recordProbedSize(Song probed) {
         if (probed == null || probed.size <= 0) return;
         Song current = song(probed.id);
-        if (current == null || current.size > 0 || !current.url.equals(probed.url)
+        if (current == null || current.size > 0 || !current.source.equals(probed.source) || !current.url.equals(probed.url)
                 || !current.revision.equals(probed.revision)) return;
         current.size = probed.size;
+        current.sizeCheckedAt=System.currentTimeMillis();
+        current.recordEvidence("size",current.size,"audio-header",current.sizeCheckedAt);
         ContentValues values = new ContentValues(); values.put("json", current.toJson().toString());
         if (getWritableDatabase().update("songs", values, "id=?", new String[]{current.id}) > 0) songsChanged();
     }
@@ -1453,12 +1458,14 @@ public final class Store extends SQLiteOpenHelper {
                     if (song.size<=0 && length != null && length > 0) song.size = length;
                     Song previous = searchSizeCandidate(validated,song.id);
                     if(previous==null)previous=song(song.id);
-                    if (previous != null && previous.url.equals(song.url) && previous.revision.equals(song.revision)
+                    if (previous != null && previous.source.equals(song.source) && previous.url.equals(song.url) && previous.revision.equals(song.revision)
                             && (song.size<=0||previous.size<=0||song.size==previous.size)
                             && (song.observedMd5.isEmpty()||previous.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(previous.observedMd5))) {
                         if(song.size<=0)song.size=previous.size;
                         if(song.sizeEstimate<=0)song.sizeEstimate=previous.sizeEstimate;
                         if(song.durationMs<=0)song.durationMs=previous.durationMs;
+                        song.durationCheckedAt=Math.max(song.durationCheckedAt,previous.durationCheckedAt);
+                        song.retainEvidence(previous.fileEvidence);
                         if(song.observedMd5.isEmpty())song.observedMd5=previous.observedMd5;
                         if(song.sizeCheckedAt<=0)song.sizeCheckedAt=previous.sizeCheckedAt;
                         if(song.fileInfoMethod.isEmpty())song.fileInfoMethod=previous.fileInfoMethod;
@@ -1511,15 +1518,34 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     synchronized void applySearchSize(String query, Song probed, long length, java.util.function.BooleanSupplier current) {
-        if (length <= 0 || !current.getAsBoolean()) return;
-        Song member = searchSizeCandidate(query, probed.id);
-        if (member == null || member.size > 0 || !member.url.equals(probed.url) || !member.revision.equals(probed.revision)) return;
-        member.size = length; member.sizeCheckedAt=System.currentTimeMillis();
-        ContentValues value = new ContentValues(); value.put("json", member.toJson().toString()); searchSortValues(value,member);
-        if (getWritableDatabase().update("search_results", value, "query=? AND id=?", new String[]{query,member.id}) > 0) {
-            searchMembershipRevision++;
-            searchPageCache = null; uiChanged();
+        applySearchDetails(query,probed,length,0,0,current);
+    }
+
+    /** Update only the exact search membership. A header probe may fill missing
+     * fields but cannot replace existing measurements or a different revision. */
+    synchronized boolean applySearchDetails(String query,Song probed,long length,long duration,long durationChecked,
+                                            java.util.function.BooleanSupplier current) {
+        if(probed==null||!current.getAsBoolean())return false;
+        Song member=searchSizeCandidate(query,probed.id);
+        if(member==null||!member.source.equals(probed.source)||!member.url.equals(probed.url)
+                ||!member.revision.equals(probed.revision)||(length>0&&member.size>0&&member.size!=length))return false;
+        boolean changed=false;
+        long now=System.currentTimeMillis();
+        if(length>0&&member.size<=0){
+            member.size=length;member.sizeCheckedAt=now;
+            member.recordEvidence("size",length,"audio-header",now);changed=true;
         }
+        if(length>0&&duration>0&&member.durationMs<=0){
+            member.durationMs=duration;member.recordEvidence("durationMs",duration,"audio-container-header",now);changed=true;
+        }
+        if(durationChecked>member.durationCheckedAt){member.durationCheckedAt=durationChecked;changed=true;}
+        if(changed&&current.getAsBoolean()){
+            ContentValues value=new ContentValues();value.put("json",member.toJson().toString());searchSortValues(value,member);
+            if(getWritableDatabase().update("search_results",value,"query=? AND id=?",new String[]{query,member.id})>0){
+                searchMembershipRevision++;searchPageCache=null;uiChanged();
+            }
+        }
+        return current.getAsBoolean();
     }
 
     public synchronized SongPage searchPage(AppSettings settings) {

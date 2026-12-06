@@ -2303,7 +2303,7 @@ final class NativeUi {
             }
             for(String id:d.handled)if(Objects.equals(selected.get(id),d.selectionBaseline.get(id)))selected.remove(id);
             String status=d.info.optString("message","");if(status.isEmpty()&&!requestKey.isEmpty())status="חיפוש במאגר המקומי";
-            if(d.sizes.optBoolean("active"))status+="\nבדיקת נפח: "+d.sizes.optInt("checked")+" / "+d.sizes.optInt("total");
+            if(d.sizes.optBoolean("active"))status+="\nבדיקת נפח ומשך: "+d.sizes.optInt("checked")+" / "+d.sizes.optInt("total");
             sourceDetails=d.sources;
             if(sourceDetailsButton!=null)sourceDetailsButton.setVisibility(sourceDetails.length()>0?View.VISIBLE:View.GONE);
             searchStatus.setText(status);searchStatus.setVisibility(status.isEmpty()?View.GONE:View.VISIBLE);

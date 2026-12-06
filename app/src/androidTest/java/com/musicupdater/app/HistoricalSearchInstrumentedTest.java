@@ -124,6 +124,37 @@ public final class HistoricalSearchInstrumentedTest {
             assertTrue("A genuine partial month still requires a choice",BotRangePolicy.requiresChoiceForDateSearch(store,range));
         } finally {store.state(key,previous);}
     }
+    @Test public void headerDetailsFillOnlyUnchangedSearchMembership() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Store store=Store.get(ctx);
+        Song song=new Song();song.id="qa:search-header-details";song.source="nigun";song.title="Header details";
+        song.url="https://example.com/header.mp3";song.revision="a";
+        String query="qa header details";
+        store.beginSearch(query);
+        try{
+            store.appendSearchResults(query,java.util.Collections.singletonList(song),null,"");
+            long now=System.currentTimeMillis();
+            assertFalse(store.applySearchDetails(query,song,10000,9000,now,()->false));
+            Song wrong=Song.fromJson(song.toJson());wrong.revision="b";
+            assertFalse(store.applySearchDetails(query,wrong,10000,9000,now,()->true));
+            wrong.revision="a";wrong.source="news";
+            assertFalse(store.applySearchDetails(query,wrong,10000,9000,now,()->true));
+            assertTrue(store.applySearchDetails(query,song,10000,9000,now,()->true));
+            Song saved=store.searchSizeCandidate(query,song.id);
+            assertEquals(10000,saved.size);assertEquals(9000,saved.durationMs);
+            assertEquals(now,saved.durationCheckedAt);
+            assertEquals("audio-container-header",saved.fileEvidence.getJSONArray("durationMs").getString(1));
+            assertFalse(store.applySearchDetails(query,song,10001,8000,now+1,()->true));
+            assertTrue(store.applySearchDetails(query,song,10000,8000,now+1,()->true));
+            assertEquals(9000,store.searchSizeCandidate(query,song.id).durationMs);
+            store.recordProbedDetails(song,10000,9000,now);
+            store.appendSearchResults(query,java.util.Collections.singletonList(song),null,"");
+            assertEquals(9000,store.searchSizeCandidate(query,song.id).durationMs);
+            assertFalse(SearchSizeResolver.durationDue(store.searchSizeCandidate(query,song.id),now));
+            store.clearSearch();
+            assertFalse(store.applySearchDetails(query,song,10000,9000,now,()->true));
+        }finally{store.clearSearch();}
+    }
     @Test public void searchSortAndClearOnlyAffectSearchMembership() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         Store store=Store.get(ctx);AppSettings settings=AppSettings.load(ctx);

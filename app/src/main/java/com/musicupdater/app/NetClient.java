@@ -146,7 +146,10 @@ public final class NetClient {
         }
     }
     static long probeSearchSize(String address, BooleanSupplier cancelled, SizeProbeScope scope) throws IOException {
-        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(7);
+        return probeSearchSize(address,cancelled,scope,7000);
+    }
+    static long probeSearchSize(String address, BooleanSupplier cancelled, SizeProbeScope scope,long remainingMs) throws IOException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(7000,Math.max(0,remainingMs)));
         BooleanSupplier stopped = () -> scope.closed || cancelled.getAsBoolean();
         HttpURLConnection response = null;
         boolean rangeFallback = false;
@@ -178,13 +181,32 @@ public final class NetClient {
     /** One bounded range request. Never consume a full response from a server
      * ignoring Range. Body bytes count toward the general network quota. */
     static HeaderDetails probeAudioDetails(String address,BooleanSupplier cancelled) throws IOException {
-        final int limit=65536;
-        final long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(7);
         SizeProbeScope scope=new SizeProbeScope();
+        try {
+            return probeDetails(address,cancelled,scope,7000,true);
+        } finally {scope.close();}
+    }
+    /** Search workers own a detached connection; never cancel a concurrent download. */
+    static HeaderDetails probeSearchDetails(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs) throws IOException {
+        if(BUDGET.get()==null)throw new IllegalStateException("Search metadata body requires a quota budget");
+        return probeDetails(address,cancelled,scope,remainingMs,false);
+    }
+    private static HeaderDetails probeDetails(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs,boolean tracked) throws IOException {
+        final int limit=65536;
+        final long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(7000,Math.max(0,remainingMs)));
+        BooleanSupplier stopped=()->scope.closed||cancelled.getAsBoolean();
         HttpURLConnection response=null;
         try {
-            response=openInternal(address,Collections.singletonMap("Range","bytes=0-"+(limit-1)),cancelled,true,"GET",true,scope,deadline);
+            response=openInternal(address,Collections.singletonMap("Range","bytes=0-"+(limit-1)),stopped,tracked,"GET",true,scope,deadline);
             int code=responseCode(response);
+            if(code==405||code==501){
+                response.disconnect();scope.release(response);
+                if(tracked&&currentConnection==response)currentConnection=null;
+                response=null;
+                checkCancelled(stopped);
+                response=openInternal(address,Collections.emptyMap(),stopped,tracked,"HEAD",true,scope,deadline);
+                return new HeaderDetails(audioLength(response,responseCode(response)),0);
+            }
             long size=audioLength(response,code);
             if(size<=0)return new HeaderDetails(0,0);
             if(code!=206)return new HeaderDetails(size,0);
@@ -200,16 +222,17 @@ public final class NetClient {
             try(InputStream input=responseBody(response);
                 TransferReader reader=new TransferReader(input,BUDGET.get(),length,AppText.net_client_check_cancelled)){
                 while(used<length){
-                    checkCancelled(cancelled);
-                    if(System.nanoTime()>=deadline)break;
+                    checkCancelled(stopped);
+                    long remaining=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
+                    if(remaining<=0)break;
+                    response.setReadTimeout((int)Math.min(5000,Math.max(1,remaining)));
                     int n=reader.read(prefix,used,length-used);if(n<0)break;used+=n;
                 }
             }
-            checkCancelled(cancelled);
+            checkCancelled(stopped);
             return new HeaderDetails(size,used==length?AudioHeaderDuration.milliseconds(prefix,size):0);
         } finally {
-            if(response!=null){response.disconnect();scope.release(response);if(currentConnection==response)currentConnection=null;}
-            scope.close();
+            if(response!=null){response.disconnect();scope.release(response);if(tracked&&currentConnection==response)currentConnection=null;}
         }
     }
     private static boolean possibleAudio(String type) {

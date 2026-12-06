@@ -419,6 +419,21 @@ final class SearchArchive extends SQLiteOpenHelper {
                         Song saved=Song.fromJson(new JSONObject(row.getString(0)));
                         if(saved.url.equals(observed.url)&&saved.revision.equals(observed.revision)) {
                             enrichFileInfo(db,saved);
+                            // Header observations fill gaps only. A conflicting
+                            // length cannot invalidate a stronger measurement.
+                            if("audio-container-header".equals(method)){
+                                if(saved.size>0&&saved.size!=exact)return;
+                                boolean changed=false;
+                                long now=System.currentTimeMillis();
+                                if(saved.size<=0){saved.size=exact;saved.sizeCheckedAt=now;saved.fileInfoMethod="audio-header";saved.recordEvidence("size",exact,"audio-header",now);changed=true;}
+                                if(saved.durationMs<=0&&duration>0){saved.durationMs=duration;saved.recordEvidence("durationMs",duration,method,now);changed=true;}
+                                if(changed){
+                                    db.execSQL("UPDATE items SET item=? WHERE source=? AND id=?",
+                                            new Object[]{CatalogAnalysis.archiveItem(saved).toString(),saved.source,saved.id});
+                                    storeFileInfo(db,saved);
+                                }
+                                db.setTransactionSuccessful();return;
+                            }
                             if(saved.size>0&&saved.size!=exact || !checksum.isEmpty()&&!saved.observedMd5.isEmpty()&&!checksum.equalsIgnoreCase(saved.observedMd5)) {
                                 // A mutable URL may have changed. Do not keep a checksum
                                 // or duration from a different observed byte stream.
