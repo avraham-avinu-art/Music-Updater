@@ -1,6 +1,6 @@
 name: Fresh missing audio file measurements
 # Resume eligible providers independently; persistent retry deadlines are enforced by the scanner.
-# Resume eligible rows after the December 6 Drive and Nigun deadlines (14:46 UTC).
+# Resume eligible Nigun rows after deadline 1796572051573; preserve Drive cooldown.
 on:
   push:
     branches: [scan/fresh-missing-20261206]
