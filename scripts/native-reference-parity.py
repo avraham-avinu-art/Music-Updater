@@ -194,6 +194,51 @@ def seed():
     saved=shell("run-as",PACKAGE,"cat","shared_prefs/settings.xml")
     assert json.loads(ET.fromstring(saved).find("string").text)["theme"]==THEME
 
+def capture_date_choice(folder,name,native,part):
+    restore_top()
+    for _ in range(28):
+        tree=hierarchy()
+        choices=[]
+        for node in tree.iter("node"):
+            if node.get("package")!=PACKAGE or node.get("clickable")!="true":continue
+            label=node.get("content-desc","")+" "+node.get("text","")
+            if native:
+                match=("מתאריך — "+part+" —") in label
+            else:
+                match=node.get("class")=="android.widget.Spinner" and any(x.strip().startswith(part+" ") for x in (node.get("text",""),node.get("content-desc","")))
+            if not match:continue
+            x,y,X,Y=bounds(node)
+            if X-x>=12 and y>0 and Y<=navigation_top(tree)-2 and Y-y>=12:
+                choices.append((y,x,X,Y))
+        if choices:
+            y,x,X,Y=min(choices)
+            shell("input","tap",str((x+X)//2),str((y+Y)//2))
+            time.sleep(.6)
+            popup=hierarchy()
+            if native:
+                assert any(n.get("resource-id")==PACKAGE+":id/reference_choice_list" for n in popup.iter("node")),"Native dropdown did not open"
+            else:
+                # WebView select-menu exposes its options, not Android's dialog.
+                assert any(n.get("class")=="android.widget.CheckedTextView" or n.get("selected")=="true" and n.get("text") for n in popup.iter("node")) or semantic_signature(tree)!=semantic_signature(popup),"Reference dropdown did not open"
+            capture(folder,name,native)
+            if native:
+                shell("input","keyevent","KEYCODE_BACK")
+            else:
+                # A second click outside the original select-menu dismisses it
+                # without modifying the date or leaving the screen.
+                shell("input","tap",str(ACTUAL["pixels"][0]//2),str(max(40,dp_top())))
+            time.sleep(.5)
+            if native:
+                assert not any(n.get("resource-id")==PACKAGE+":id/reference_choice_list" for n in hierarchy().iter("node")),"Dropdown still open"
+            return
+        width,height=screen_size(tree)
+        shell("input","swipe",str(width//2),str(int(height*.70)),str(width//2),str(int(height*.35)),"320")
+        time.sleep(.35)
+    raise AssertionError("Date selector not found: "+part)
+
+def dp_top():
+    return int(ACTUAL["density"]/160*32)
+
 def collect(apk,role,native):
     folder=OUT/role
     folder.mkdir(exist_ok=True)
@@ -216,6 +261,8 @@ def collect(apk,role,native):
     # heading is below the fixed navigation at first. Verify it by scrolling,
     # rather than falsely failing a successful mode change.
     capture_scroll(folder,"search-dates",native,required_label="מתאריך")
+    capture_date_choice(folder,"open-hebrew-month",native,"חודש")
+    capture_date_choice(folder,"open-hebrew-year",native,"שנה")
     click("ספרייה");assert_visible("הספרייה")
     capture_scroll(folder,"library",native)
     click("יומן");assert_visible("שירים שדולגו ככפולים")
@@ -278,7 +325,13 @@ def compare_pair(a,b):
     width,height=im1.size
     box1=body_box(a.parent,a.stem,im1.size)
     box2=body_box(b.parent,b.stem,im2.size)
-    shared=(max(box1[0],box2[0]),max(box1[1],box2[1]),min(box1[2],box2[2]),min(box1[3],box2[3]))
+    if a.stem.startswith("open-"):
+        # A modal native list can be the only accessible window; compare the
+        # whole visible display below the status bar, not a cropped popup.
+        inset=round(24*ACTUAL["density"]/160)
+        shared=(0,inset,width,height-round(48*ACTUAL["density"]/160))
+    else:
+        shared=(max(box1[0],box2[0]),max(box1[1],box2[1]),min(box1[2],box2[2]),min(box1[3],box2[3]))
     if shared[2]<=shared[0] or shared[3]<=shared[1]:raise AssertionError("No shared app viewport")
     region1=im1.crop(shared)
     region2=im2.crop(shared)
