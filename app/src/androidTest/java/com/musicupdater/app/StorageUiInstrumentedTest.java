@@ -304,6 +304,22 @@ public final class StorageUiInstrumentedTest {
             }
             assertTrue(SharedMusicDirectory.requireFile(context, Uri.parse(saved), false).delete());
             assertTrue(generated.delete());
+            // A real writable file-backed destination can stage directly on its
+            // own volume; publishing must retain the bytes and remove pending state.
+            File directRoot=storage.downloadStagingDirectory();
+            assertEquals(directory.getCanonicalFile(),directRoot.getCanonicalFile());
+            File partial=AcousticFingerprintInstrumentedTest.wave(directRoot,".mu-"+UUID.randomUUID()+".part",1,t->Math.sin(t*420));
+            AudioHasher.Hashes directHash=AudioHasher.hash(partial,()->false);
+            Song directSong=new Song();directSong.id="ui-qa:"+UUID.randomUUID();directSong.title="direct-staging-probe";
+            directSong.source="nigun";directSong.mime="audio/wav";store.merge(Collections.singletonList(directSong));
+            String pending=Uri.fromFile(partial).toString();
+            store.pending(pending,directSong.id,settings.treeUri,partial.length());
+            String directSaved=storage.save(partial,directSong,directHash,()->false);
+            assertFalse("Direct staging was not moved",partial.exists());
+            File published=SharedMusicDirectory.requireFile(context,Uri.parse(directSaved),false);
+            assertEquals(directHash.fullSha256,AudioHasher.hash(published,()->false).fullSha256);
+            assertFalse(store.pendingFiles().toString().contains(pending));
+            assertTrue(published.delete());
             assertTrue(context.getSharedPreferences("native_ui_qa", 0).edit().putString("fileTree", fileTree).commit());
 
             // Production launch/result code, with a navigation hint to our one new directory.
