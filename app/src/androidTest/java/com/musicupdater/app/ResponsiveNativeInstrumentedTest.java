@@ -82,6 +82,9 @@ public final class ResponsiveNativeInstrumentedTest {
         });
     }
     private static View tagged(View root,String tag){return find(root,x->tag.equals(x.getTag()));}
+    private static void assertFullWidth(View root,String tag){View v=tagged(root,tag);assertNotNull("Missing restored field "+tag,v);View parent=(View)v.getParent();assertEquals("Unexpected narrow field "+tag,parent.getWidth()-parent.getPaddingLeft()-parent.getPaddingRight(),v.getWidth(),2);}
+    private static void checkReferenceBack(View root){View back=tagged(root,"reference-settings-back");assertTrue(back instanceof Button);assertEquals("Back button rotated as a whole",0f,back.getRotation(),0.01f);assertEquals("Back button not square",back.getWidth(),back.getHeight(),1);assertNotNull(((Button)back).getCompoundDrawables()[1]);assertTrue("Wrong RTL back placement",back.getRight()>((View)back.getParent()).getWidth()/2);}
+    private static void checkReferenceSwitch(View root){View toggle=tagged(root,"reference-switch");assertTrue("Original switch artwork missing",toggle instanceof ReferenceSwitch);assertTrue("Switch clipped",toggle.getWidth()>0&&toggle.getHeight()>0);}
     private static boolean inside(View child,View parent){
         for(View v=child;v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)if(v==parent)return true;
         return false;
@@ -235,13 +238,13 @@ public final class ResponsiveNativeInstrumentedTest {
                 final int section=i;final MainActivity current=a;
                 ins.runOnMainSync(()->{
                     View root=current.getWindow().getDecorView();
+                    checkReferenceBack(root);
                     if(section==0){
-                        horizontalGroup(root,"schedule-window",2);horizontalGroup(root,"calendar-choice",2);
+                        checkReferenceSwitch(root);horizontalGroup(root,"schedule-window",2);horizontalGroup(root,"calendar-choice",2);
                         horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
                     }else if(section==1){
                         assertNotNull("Missing general usage card",tagged(root,"general-usage-card"));
-                        assertNotNull("Missing compact numeric field",tagged(root,"compact-numeric"));
-                        assertNotNull("Missing compact selector",tagged(root,"compact-choice"));
+                        assertFullWidth(root,"full-width-numeric");assertFullWidth(root,"full-width-choice");
                     }else if(section==2){
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
                     }else if(section==3&&!RuntimePlatform.isDesktopRuntime()){

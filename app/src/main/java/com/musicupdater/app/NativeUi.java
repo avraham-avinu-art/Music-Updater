@@ -122,10 +122,10 @@ final class NativeUi {
         LinearLayout heading=row();
         heading.setPadding(0,dp(16),0,dp(12));
         heading.setGravity(Gravity.TOP);
-        settingsBack=iconButton(R.drawable.entry_back,AppText.settings_back_aria_label,()->openSettingsPage(""));
-        settingsBack.setRotation(180);
+        settingsBack=iconButton(R.drawable.settings_back_right,AppText.settings_back_aria_label,()->openSettingsPage(""));
+        settingsBack.setTag("reference-settings-back");settingsBack.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams backLayout=new LinearLayout.LayoutParams(dp(44),dp(44));
-        backLayout.setMarginEnd(dp(12));
+        backLayout.setMarginEnd(dp(14));backLayout.gravity=Gravity.CENTER_VERTICAL;
         heading.addView(settingsBack,backLayout);
         LinearLayout labels=column();
         title=text("",26,true);
@@ -465,7 +465,12 @@ final class NativeUi {
         title.setMinimumHeight(dp(35));
         screenIcon.setImageDrawable(tintedIcon(NAV_ICONS[index],accent,22));
         screenIcon.setBackground(gradient(accentSoft,accentSoft,0,13));
-        if(detail)styleButton(settingsBack,control,accent,true);
+        if(detail){
+            LinearLayout headingRow=(LinearLayout)settingsBack.getParent();headingRow.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams backSize=(LinearLayout.LayoutParams)settingsBack.getLayoutParams();backSize.width=dp(44);backSize.height=dp(44);backSize.setMarginEnd(dp(14));settingsBack.setLayoutParams(backSize);
+            styleButton(settingsBack,control,accent,true);settingsBack.setMinHeight(0);settingsBack.setMinimumHeight(0);settingsBack.setMinWidth(0);settingsBack.setMinimumWidth(0);
+            settingsBack.setCompoundDrawables(null,tintedIcon(R.drawable.settings_back_right,accent,17),null,null);settingsBack.setPadding(0,dp(13.5f),0,dp(13.5f));
+        }else ((LinearLayout)settingsBack.getParent()).setGravity(Gravity.TOP);
     }
     private void navigate(String dest){
         if(screen.equals(dest))return;
@@ -1679,7 +1684,7 @@ final class NativeUi {
         logo.setBackground(gradient(news?mintSoft:accentSoft,news?mintSoft:accentSoft,0,12));
         LinearLayout.LayoutParams logoSize=new LinearLayout.LayoutParams(dp(38),dp(38));logoSize.setMarginEnd(dp(9));top.addView(logo,logoSize);
         top.addView(text(sourceLabel(source),19,true),new LinearLayout.LayoutParams(0,-2,1));
-        toggle.setShowText(false);toggle.setSwitchMinWidth(dp(42));toggle.setMinimumHeight(dp(44));top.addView(toggle,new LinearLayout.LayoutParams(-2,dp(44)));
+        toggle.setShowText(false);toggle.setSwitchMinWidth(dp(48));toggle.setMinimumHeight(dp(44));top.addView(toggle,new LinearLayout.LayoutParams(-2,dp(44)));
         toggle.setOnCheckedChangeListener((v,checked)->change.accept(checked));
         cardBody.addView(top);divider(cardBody,14,10);
         statusForSource(cardBody,source);
@@ -1827,41 +1832,18 @@ final class NativeUi {
     }
     private void time(String key,String value){LocalTime t=LocalTime.parse(value);TimePickerDialog picker=new TimePickerDialog(host,NativeDialogs.pickerTheme(settings.theme),(v,h,m)->save(key,String.format(Locale.ROOT,"%02d:%02d",h,m)),t.getHour(),t.getMinute(),true);picker.show();NativeDialogs.style(picker,settings.theme);}
     private Switch settingSwitch(String label,boolean value){
-        Switch control=new Switch(host);
-        // Match the original switch thumb direction without reversing the surrounding RTL row.
-        control.setLayoutDirection(label.isEmpty()?View.LAYOUT_DIRECTION_LTR:View.LAYOUT_DIRECTION_RTL);
-        control.setGravity(label.isEmpty()?Gravity.CENTER:Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        control.setText(label);
-        control.setTextColor(foreground);
-        control.setTextSize(sp(15));
-        control.setMinimumHeight(dp(48));
-        control.setPadding(label.isEmpty()?0:dp(6),dp(4),label.isEmpty()?0:dp(6),dp(4));
-        control.setSwitchPadding(dp(12));
-        int[][] states={{android.R.attr.state_checked},{}};
-        boolean light="light".equals(settings.theme);
-        android.graphics.drawable.StateListDrawable track=new android.graphics.drawable.StateListDrawable();
-        android.graphics.drawable.StateListDrawable thumb=new android.graphics.drawable.StateListDrawable();
-        for(int i=0;i<states.length;i++){
-            boolean checked=i==0;
-            // GradientDrawable.setPadding was only introduced in API 29.
-            // Use Drawable.getPadding on every supported release, preserving the same switch dimensions.
-            final int horizontalPadding=dp(3);
-            GradientDrawable trackShape=new GradientDrawable(){
-                @Override public boolean getPadding(android.graphics.Rect padding){padding.set(horizontalPadding,0,horizontalPadding,0);return true;}
-            };
-            trackShape.setColor(checked?accent:this.control);trackShape.setCornerRadius(dp(10));
-            if(!checked)trackShape.setStroke(dp(1),controlLine);
-            trackShape.setSize(dp(42),dp(20));
-            track.addState(states[i],trackShape);
-            int tone=checked?(light?Color.WHITE:0xff251d3a):(light?Color.WHITE:0xffa4b0be);
-            GradientDrawable thumbShape=gradient(tone,tone,0,8);thumbShape.setSize(dp(16),dp(16));
-            thumb.addState(states[i],thumbShape);
-        }
-        control.setThumbTintList(null);control.setTrackTintList(null);
-        control.setTrackDrawable(track);control.setThumbDrawable(thumb);
-        control.setSwitchMinWidth(dp(42));control.setSplitTrack(false);
-        control.setChecked(value);
-        return control;
+        boolean light="light".equals(settings.theme),dim="dim".equals(settings.theme);
+        // Original 1.0.38: 48 x 28 track, 20 dp thumb, 4 dp inset,
+        // checked thumb moves physically right even in an RTL settings row.
+        Switch toggle=new ReferenceSwitch(host,dp(48),dp(28),dp(20),dp(4),
+                control,controlLine,accent,light?Color.WHITE:dim?0xfff4f7fc:0xff99a4b4,
+                light?Color.WHITE:dim?0xff242d3d:0xff251d3a,light);
+        toggle.setTag("reference-switch");toggle.setLayoutDirection(label.isEmpty()?View.LAYOUT_DIRECTION_LTR:View.LAYOUT_DIRECTION_RTL);
+        toggle.setGravity(label.isEmpty()?Gravity.CENTER:Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        toggle.setText(label);toggle.setTextColor(foreground);toggle.setTextSize(sp(15));
+        toggle.setMinHeight(dp(44));toggle.setMinimumHeight(dp(44));toggle.setSwitchPadding(dp(12));
+        toggle.setPadding(label.isEmpty()?0:dp(6),0,label.isEmpty()?0:dp(6),0);
+        toggle.setChecked(value);return toggle;
     }
     private void toggle(LinearLayout parent,String label,boolean value,Consumer<Boolean> change){
         LinearLayout group=row();
@@ -1896,21 +1878,20 @@ final class NativeUi {
         });
         field.setContentDescription(label+" — "+field.getText());
         field.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
-        field.setMinHeight(dp(44));field.setMinimumHeight(dp(44));field.setMaxWidth(dp(340));field.setMinimumWidth(dp(140));field.setTag("compact-choice");
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.gravity=Gravity.START;lp.bottomMargin=dp(12);parent.addView(field,lp);
+        field.setMinHeight(dp(48));field.setMinimumHeight(dp(48));field.setPadding(dp(12),dp(7),dp(12),dp(7));field.setTag("full-width-choice");
+        lineGap(parent,field,14);
     }
     private void numericField(LinearLayout parent,String label,String shown,boolean decimal,String unit,Consumer<String> commit){
         lineGap(parent,text(label,15,false),8);
-        LinearLayout field=new LinearLayout(host){@Override protected void onMeasure(int width,int height){int cap=dp(290);int available=MeasureSpec.getMode(width)==MeasureSpec.UNSPECIFIED?cap:Math.min(cap,MeasureSpec.getSize(width));super.onMeasure(MeasureSpec.makeMeasureSpec(available,MeasureSpec.EXACTLY),height);}};
-        field.setOrientation(LinearLayout.HORIZONTAL);field.setGravity(Gravity.CENTER_VERTICAL);field.setTag("compact-numeric");field.setBackground(bg(control,true));field.setPadding(dp(8),0,dp(8),0);
+        LinearLayout field=row();field.setTag("full-width-numeric");field.setBackground(bg(control,true));field.setPadding(dp(10),0,dp(10),0);
         EditText input=edit(shown,false);input.setBackgroundColor(Color.TRANSPARENT);input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_NUMBER|(decimal?InputType.TYPE_NUMBER_FLAG_DECIMAL:0));
-        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);input.setTextDirection(View.TEXT_DIRECTION_LTR);input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);input.setMinHeight(dp(44));input.setContentDescription(label);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);input.setTextDirection(View.TEXT_DIRECTION_LTR);input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);input.setMinHeight(dp(48));input.setContentDescription(label);
         field.addView(input,new LinearLayout.LayoutParams(0,-2,1));if(!unit.isEmpty()){TextView suffix=caption(unit);suffix.setMaxWidth(dp(145));field.addView(suffix,new LinearLayout.LayoutParams(-2,-2));}
         Runnable apply=()->{String raw=input.getText().toString().trim();if(raw.equals(shown))return;try{commit.accept(raw);input.setError(null);}catch(Exception e){input.setError("ערך מחוץ לטווח");}};
         input.setOnEditorActionListener((v,id,event)->{boolean enter=event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER;if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE&&!enter)return false;if(!enter||event.getAction()==android.view.KeyEvent.ACTION_DOWN){apply.run();((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);}return true;});
         input.setOnFocusChangeListener((v,focused)->{field.setBackground(gradient(control,control,focused?accent:controlLine,12));if(!focused&&input.isAttachedToWindow())apply.run();});
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.gravity=Gravity.START;lp.bottomMargin=dp(12);parent.addView(field,lp);
+        lineGap(parent,field,12);
     }
     private void number(LinearLayout p,String label,String key,int value,int min,int max){
         numericField(p,label,Integer.toString(value),false,"",raw->{int n=Integer.parseInt(raw);if(n<min||n>max)throw new IllegalArgumentException();save(key,n);});
