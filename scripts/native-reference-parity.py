@@ -28,6 +28,7 @@ CASES={
 W,H,THEME,TEXT,DISPLAY,DENSITY=CASES[CASE]
 ACTUAL={}
 NAV_POINTS={}
+NAV_TOP=0
 NAV_LABELS={"ראשי","חיפוש","ספרייה","יומן","מקורות","הגדרות"}
 
 def adb(*args,check=True,**kwargs):
@@ -35,15 +36,18 @@ def adb(*args,check=True,**kwargs):
 def shell(*args,check=True):
     return adb("shell",*args,check=check).decode("utf-8","replace").replace("\r","")
 def hierarchy():
-    for _ in range(4):
+    last_error=None
+    for _ in range(8):
         try:
             shell("rm","-f","/sdcard/parity-window.xml")
             result=shell("uiautomator","dump","/sdcard/parity-window.xml")
             if "ERROR" in result.upper():raise ValueError(result)
             return ET.fromstring(shell("cat","/sdcard/parity-window.xml"))
-        except (ET.ParseError,ValueError,subprocess.CalledProcessError):
+        except (ET.ParseError,ValueError,subprocess.CalledProcessError) as error:
+            last_error=error
             time.sleep(1)
-    raise RuntimeError("Could not obtain fresh Android UI hierarchy")
+    (OUT/"hierarchy-failed.png").write_bytes(adb("exec-out","screencap","-p",check=False))
+    raise RuntimeError("Could not obtain fresh Android UI hierarchy") from last_error
 def bounds(node):
     values=re.findall(r"-?\d+",node.get("bounds",""))
     return tuple(map(int,values)) if len(values)==4 else (0,0,0,0)
@@ -51,6 +55,7 @@ def initialize_navigation(tree):
     # The original WebView draws a fixed bottom bar, but Android 11 reports
     # stale scrolled accessibility coordinates for those same fixed buttons.
     # Capture and validate the real unscrolled navigation positions once per APK.
+    global NAV_TOP
     NAV_POINTS.clear()
     width,height=ACTUAL["pixels"]
     for label in NAV_LABELS:
@@ -65,12 +70,27 @@ def initialize_navigation(tree):
         NAV_POINTS[label]=(x,y,X,Y)
     centers=[(b[0]+b[2])/2 for b in NAV_POINTS.values()]
     if len(set(centers))!=len(NAV_LABELS):raise AssertionError("Ambiguous navigation locations")
-    print("FIXED_NAV",NAV_POINTS,flush=True)
+    button_top=min(b[1] for b in NAV_POINTS.values())
+    container_tops=[bounds(n)[1] for n in tree.iter("node")
+                    if n.get("package")==PACKAGE and "ניווט ראשי" in (n.get("text",""),n.get("content-desc",""))
+                    and height*.55<bounds(n)[1]<=button_top and bounds(n)[3]>=button_top]
+    NAV_TOP=min(container_tops) if container_tops else button_top-round(6*ACTUAL["density"]/160)
+    print("FIXED_NAV",NAV_POINTS,"top",NAV_TOP,flush=True)
 
 def navigation_top(tree):
-    return min(b[1] for b in NAV_POINTS.values()) if NAV_POINTS else ACTUAL.get("pixels",[W,H])[1]
+    return NAV_TOP or ACTUAL.get("pixels",[W,H])[1]
 
-def find_label(tree,label,allow_prefix=False):
+def swipe_column(tree):
+    width,height=screen_size(tree)
+    # On a wide reference screen the right search controls have their own
+    # scrolling surface; the center gutter does not scroll that surface.
+    if ACTUAL.get("width_dp",0)>=760 and any(
+            "אפשרויות חיפוש" in (n.get("text",""),n.get("content-desc",""))
+            for n in tree.iter("node")):
+        return int(width*.76)
+    return width//2
+
+def find_label(tree,label,allow_prefix=False,for_click=False):
     matches=[]
     bottom=navigation_top(tree)
     for node in tree.iter("node"):
@@ -80,8 +100,9 @@ def find_label(tree,label,allow_prefix=False):
         composite=allow_prefix and node.get("clickable")=="true" and any(v.startswith(label+" ") for v in values)
         if not exact and not composite:continue
         x,y,X,Y=bounds(node)
+        minimum=min(Y-y,round(44*ACTUAL["density"]/160)) if for_click else 12
         if label not in NAV_LABELS:Y=min(Y,bottom-8)
-        if X>x and Y-y>=12:matches.append((exact,node.get("clickable")=="true",-(X-x)*(Y-y),x,y,X,Y))
+        if X>x and Y-y>=max(12,minimum):matches.append((exact,node.get("clickable")=="true",-(X-x)*(Y-y),x,y,X,Y))
     if not matches:return None
     _,clickable,area,x,y,X,Y=sorted(matches,reverse=True)[0]
     return clickable,-area,x,y,X,Y
@@ -97,7 +118,7 @@ def click(label,scroll=False,allow_prefix=False):
     if scroll:restore_top()
     for i in range(32 if scroll else 8):
         tree=hierarchy()
-        item=find_label(tree,label,allow_prefix)
+        item=find_label(tree,label,allow_prefix,for_click=True)
         if item:
             _,_,x,y,X,Y=item
             shell("input","tap",str((x+X)//2),str((y+Y)//2))
@@ -105,7 +126,8 @@ def click(label,scroll=False,allow_prefix=False):
             return
         if scroll and i%2==1:
             width,height=screen_size(tree)
-            shell("input","swipe",str(width//2),str(int(height*.72)),str(width//2),str(int(height*.27)),"350")
+            x=swipe_column(tree)
+            shell("input","swipe",str(x),str(int(height*.72)),str(x),str(int(height*.27)),"350")
         time.sleep(.45)
     diagnostic=hierarchy()
     (OUT/"missing-control.xml").write_text(ET.tostring(diagnostic,encoding="unicode"),encoding="utf-8")
@@ -137,7 +159,8 @@ def restore_top(limit=None):
     previous=semantic_signature(tree)
     for _ in range(limit):
         width,height=screen_size(tree)
-        shell("input","swipe",str(width//2),str(int(height*.25)),str(width//2),str(int(height*.77)),"300")
+        x=swipe_column(tree)
+        shell("input","swipe",str(x),str(int(height*.25)),str(x),str(int(height*.77)),"300")
         time.sleep(.35)
         tree=hierarchy()
         signature=semantic_signature(tree)
@@ -154,7 +177,8 @@ def capture_scroll(folder,name,native,max_pages=None,required_label=None):
     count=0
     for i in range(1,max_pages+1):
         width,height=screen_size(tree)
-        shell("input","swipe",str(width//2),str(int(height*.73)),str(width//2),str(int(height*.25)),"350")
+        x=swipe_column(tree)
+        shell("input","swipe",str(x),str(int(height*.73)),str(x),str(int(height*.25)),"350")
         time.sleep(.65)
         new=hierarchy()
         signature=semantic_signature(new)
@@ -194,6 +218,14 @@ def seed():
     saved=shell("run-as",PACKAGE,"cat","shared_prefs/settings.xml")
     assert json.loads(ET.fromstring(saved).find("string").text)["theme"]==THEME
 
+def date_popup(tree,native,part):
+    for node in tree.iter("node"):
+        if node.get("package")!=PACKAGE or node.get("class")!="android.widget.ListView":continue
+        rid=node.get("resource-id","")
+        if native and rid==PACKAGE+":id/reference_choice_list":return node
+        if not native and rid.endswith("-menu") and part in (node.get("text"),node.get("content-desc")):return node
+    return None
+
 def capture_date_choice(folder,name,native,part):
     restore_top()
     for _ in range(28):
@@ -215,11 +247,9 @@ def capture_date_choice(folder,name,native,part):
             shell("input","tap",str((x+X)//2),str((y+Y)//2))
             time.sleep(.6)
             popup=hierarchy()
-            if native:
-                assert any(n.get("resource-id")==PACKAGE+":id/reference_choice_list" for n in popup.iter("node")),"Native dropdown did not open"
-            else:
-                # WebView select-menu exposes its options, not Android's dialog.
-                assert any(n.get("class")=="android.widget.CheckedTextView" or n.get("selected")=="true" and n.get("text") for n in popup.iter("node")) or semantic_signature(tree)!=semantic_signature(popup),"Reference dropdown did not open"
+            menu=date_popup(popup,native,part)
+            assert menu is not None,("Dropdown did not open",name,folder.name)
+            assert len([n for n in menu.iter("node") if n.get("text") and bounds(n)[2]>bounds(n)[0]])>=2,("No real visible options",name)
             capture(folder,name,native)
             if native:
                 shell("input","keyevent","KEYCODE_BACK")
@@ -227,13 +257,19 @@ def capture_date_choice(folder,name,native,part):
                 # A second click outside the original select-menu dismisses it
                 # without modifying the date or leaving the screen.
                 shell("input","tap",str(ACTUAL["pixels"][0]//2),str(max(40,dp_top())))
-            time.sleep(.5)
-            if native:
-                assert not any(n.get("resource-id")==PACKAGE+":id/reference_choice_list" for n in hierarchy().iter("node")),"Dropdown still open"
+            for _ in range(5):
+                time.sleep(.5)
+                if date_popup(hierarchy(),native,part) is None:break
+            else:
+                (OUT/"dropdown-still-open.png").write_bytes(adb("exec-out","screencap","-p"))
+                raise AssertionError("Dropdown still open: "+name)
             return
         width,height=screen_size(tree)
-        shell("input","swipe",str(width//2),str(int(height*.70)),str(width//2),str(int(height*.35)),"320")
+        x=swipe_column(tree)
+        shell("input","swipe",str(x),str(int(height*.70)),str(x),str(int(height*.35)),"320")
         time.sleep(.35)
+    (OUT/"missing-date-selector.xml").write_text(ET.tostring(hierarchy(),encoding="unicode"),encoding="utf-8")
+    (OUT/"missing-date-selector.png").write_bytes(adb("exec-out","screencap","-p"))
     raise AssertionError("Date selector not found: "+part)
 
 def dp_top():
@@ -374,7 +410,10 @@ def compare():
             "reference_labels":len(ref),"native_labels":len(nat),
             "reference_not_found":{label:loc for label,loc in ref.items() if not found(label,nat)},
             "native_not_found":{label:loc for label,loc in nat.items() if not found(label,ref)}}
-    assert len(report["screens"])==15,report["screens"].keys()
+    required={"home","search-name","search-dates","open-hebrew-month","open-hebrew-year","library",
+              "journal-duplicates","journal-failures","journal-filtered","sources","sources-order","settings",
+              "settings-schedule","settings-quotas","settings-filter","settings-storage","settings-appearance"}
+    assert set(report["screens"])==required,(required-set(report["screens"]),set(report["screens"])-required)
     (OUT/"comparison.json").write_text(json.dumps(report,indent=2,sort_keys=True,ensure_ascii=False),encoding="utf-8")
     print(json.dumps({k:v for k,v in report.items() if k not in ("text_audit","scroll_comparisons")},sort_keys=True),flush=True)
 
