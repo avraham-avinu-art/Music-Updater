@@ -335,7 +335,7 @@ public final class Storage {
                 while ((n = in.read(buffer)) != -1) { if (cancelled.getAsBoolean()) throw new InterruptedException(AppText.download_engine_check); out.write(buffer, 0, n); }
                 out.flush();
             }
-            if (dest.length() != source.length()) throw new UserMessage.Io(AppText.storage_save_6);
+            if (dest.length() != hashes.size || source.length()!=hashes.size) throw new UserMessage.Io(AppText.storage_save_6);
             if (cancelled.getAsBoolean()) throw new InterruptedException(AppText.download_engine_check);
             if ("file".equals(dest.getUri().getScheme())) {
                 File temporary = localFile(dest.getUri(), false);
