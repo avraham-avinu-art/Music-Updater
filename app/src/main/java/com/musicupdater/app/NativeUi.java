@@ -284,17 +284,28 @@ final class NativeUi {
         connection.setTextSize(sp(12));
         connection.setTextColor(muted);
         nav.removeAllViews();
-        nav.setPadding(dp(4),dp(6),dp(4),dp(6));
-        nav.setMinimumHeight(dp(host.getResources().getConfiguration().screenWidthDp<760?80:72));
+        boolean wide=host.getResources().getConfiguration().screenWidthDp>=760;
+        nav.setPadding(dp(8),dp(6),dp(8),dp(6));
+        nav.setMinimumHeight(dp(wide?72:80));
         nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.setBackground(gradient(navy,navy,border,0));
+        LinearLayout.LayoutParams navLayout=(LinearLayout.LayoutParams)nav.getLayoutParams();
+        navLayout.width=wide?Math.min(dp(1168),Math.max(dp(300),host.getResources().getDisplayMetrics().widthPixels-dp(48))):-1;
+        navLayout.gravity=Gravity.CENTER_HORIZONTAL;
+        nav.setLayoutParams(navLayout);
+        GradientDrawable navBackground=gradient(navy,navy,border,0);
+        if(wide){float radius=dp(20);navBackground.setCornerRadii(new float[]{radius,radius,radius,radius,0,0,0,0});}
+        nav.setBackground(navBackground);
         for(int i=0;i<TABS.length;i++){final String dest=TABS[i];Button b=button(TAB_LABELS[i],()->navigate(dest));b.setTextSize(Math.min(sp(13),host.getResources().getConfiguration().screenWidthDp*.038f));
             boolean current=dest.equals(screen);
             int ink=current?accent:muted;
             styleButton(b,navy,ink,false);
             android.graphics.drawable.Drawable icon=host.getDrawable(NAV_ICONS[i]).mutate();
             icon.setTint(ink);icon.setBounds(0,0,dp(19),dp(19));
-            if(current){
+            if(wide){
+                styleButton(b,current?accentSoft:navy,ink,false);
+                b.setCompoundDrawablesRelative(icon,null,null,null);
+                b.setGravity(Gravity.CENTER);
+            }else if(current){
                 GradientDrawable pill=gradient(accentSoft,accentSoft,0,11);
                 android.graphics.drawable.LayerDrawable marker=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{pill,icon});
                 marker.setLayerInset(1,dp(11),dp(4),dp(11),dp(4));
@@ -307,7 +318,7 @@ final class NativeUi {
             }
             b.setCompoundDrawablePadding(dp(2));
             b.setSelected(current);b.setMinimumWidth(0);b.setMinWidth(0);
-            b.setMinHeight(dp(56));b.setMinimumHeight(dp(56));b.setPadding(0,dp(4),0,dp(4));weighted(nav,b);}
+            b.setMinHeight(dp(wide?52:56));b.setMinimumHeight(dp(wide?52:56));b.setPadding(dp(wide?6:0),dp(4),dp(wide?6:0),dp(4));weighted(nav,b);}
     }
     private void renderTitle(){
         boolean home="home".equals(screen);
@@ -466,7 +477,8 @@ final class NativeUi {
         parent.addView(tile,weight);
     }
     private void buildHome(){
-        addBrand(body);
+        boolean wide=host.getResources().getConfiguration().screenWidthDp>=760;
+        if(!wide)addBrand(body);
         LinearLayout status=row();
         if(connection.getParent() instanceof ViewGroup)((ViewGroup)connection.getParent()).removeView(connection);
         connection.setPadding(dp(10),dp(4),dp(10),dp(4));
@@ -476,7 +488,17 @@ final class NativeUi {
         LinearLayout.LayoutParams refreshLayout=new LinearLayout.LayoutParams(dp(44),dp(44));
         refreshLayout.setMarginStart(dp(9));
         status.addView(refreshHome,refreshLayout);
-        line(body,status);
+        if(wide){
+            LinearLayout topbar=row();
+            ImageView brand=brandBanner();
+            topbar.addView(brand,new LinearLayout.LayoutParams(dp(230),-2));
+            View gap=new View(host);
+            topbar.addView(gap,new LinearLayout.LayoutParams(0,1,1));
+            LinearLayout.LayoutParams statusLayout=new LinearLayout.LayoutParams(dp(270),-2);
+            statusLayout.setMarginStart(dp(12));
+            topbar.addView(status,statusLayout);
+            line(body,topbar);
+        }else line(body,status);
 
         LinearLayout panel=new LinearLayout(host){
             final android.graphics.Paint bars=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -547,10 +569,19 @@ final class NativeUi {
         folder.setOnClickListener(v->command("pickFolder"));
         folder.setFocusable(true);
         line(body,folder);
-        LinearLayout catalog=settingsGroup(body,AppText.home_catalog_title,R.drawable.entry_download);
-        screenCount=countBadge();
-        catalog.addView(screenCount,new LinearLayout.LayoutParams(-2,-2));
-        buildList();
+        if(wide){
+            LinearLayout catalog=column();
+            card(catalog);
+            panelTitle(catalog,AppText.home_catalog_title,R.drawable.entry_download);
+            screenCount=countBadge();
+            catalog.addView(screenCount,new LinearLayout.LayoutParams(-2,-2));
+            buildList(catalog);
+        }else{
+            LinearLayout catalog=settingsGroup(body,AppText.home_catalog_title,R.drawable.entry_download);
+            screenCount=countBadge();
+            catalog.addView(screenCount,new LinearLayout.LayoutParams(-2,-2));
+            buildList();
+        }
     }
     private void buildSearch(){
         LinearLayout panel=column();card(panel);line(body,panel);
@@ -856,6 +887,12 @@ final class NativeUi {
             controls.addView(control,layout);
         }
         boolean wideSearch=resultPanel!=null&&host.getResources().getConfiguration().screenWidthDp>=760;
+        // Keep the branding/status bar full width on desktop, outside the scrollable overview.
+        if(wideSearch&&"home".equals(screen)&&controls.getChildCount()>0){
+            View topbar=controls.getChildAt(0);
+            controls.removeViewAt(0);
+            line(body,topbar);
+        }
         list=new ListView(host);
         list.setDivider(new android.graphics.drawable.ColorDrawable(background));
         list.setDividerHeight(dp(6));
@@ -878,7 +915,8 @@ final class NativeUi {
                 LinearLayout.LayoutParams formLayout=new LinearLayout.LayoutParams(0,-1,1);
                 formLayout.setMarginEnd(dp(12));
                 columns.addView(form,formLayout);
-                columns.addView(resultPanel,new LinearLayout.LayoutParams(0,-1,1));
+                if("home".equals(screen))formLayout.weight=0.9f;
+                columns.addView(resultPanel,new LinearLayout.LayoutParams(0,-1,"home".equals(screen)?1.1f:1f));
                 body.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
             }else{
                 searchForm=form;
@@ -897,6 +935,7 @@ final class NativeUi {
             TextView empty=emptyResults(emptyLabel());
             results.addView(empty,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
             list.setEmptyView(empty);
+            if("home".equals(screen))homeEmpty=empty;
             resultPanel.addView(results,new LinearLayout.LayoutParams(-1,0,1));
         }else{
             list.addHeaderView(controls,null,false);
