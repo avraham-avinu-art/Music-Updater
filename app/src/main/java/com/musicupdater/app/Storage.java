@@ -282,6 +282,12 @@ public final class Storage {
         return examples;
     }
     static boolean isHebrewLeapYear(int year) { return ((7 * year + 1) % 19) < 7; }
+    /** A file-backed target permits direct hidden staging in the selected root.
+     * SAF content providers still need their separately validated publish path. */
+    File downloadStagingDirectory() throws IOException {
+        DocumentFile selected=root();
+        return "file".equals(selected.getUri().getScheme())?localFile(selected.getUri(),true):null;
+    }
     public String save(File source, Song song, AudioHasher.Hashes hashes, BooleanSupplier cancelled) throws Exception {
         return save(source, song, hashes, cancelled, null, null);
     }
@@ -292,6 +298,8 @@ public final class Storage {
     String save(File source, Song song, AudioHasher.Hashes hashes, BooleanSupplier cancelled,
                 AudioMetadata.Value metadata, AcousticFingerprint.Result acoustic, String transfer) throws Exception {
         DocumentFile folder = root(); String month = searchDownload ? "" : monthFolder(song.date);
+        boolean direct="file".equals(folder.getUri().getScheme())&&source.getName().startsWith(".mu-")
+                &&source.getName().endsWith(".part")&&source.getCanonicalFile().getParentFile().equals(localFile(folder.getUri(),true));
         if (searchDownload) folder = directory(folder, SEARCH_FOLDER, AppText.storage_save);
         AlbumGrouping.Group album = settings.driveAlbums ? AlbumGrouping.identify(song, metadata) : new AlbumGrouping.Group("", "");
         String albumScope = settings.treeUri + (searchDownload ? "\u0000search" : "");
@@ -313,13 +321,15 @@ public final class Storage {
         if (folder.findFile(name) != null) name = stem + " [" + hashes.fullSha256.substring(0, 10) + "]" + hashes.extension;
         // A content collision with a different existing file never overwrites it.
         for (int n = 2; folder.findFile(name) != null; n++) name = stem + " [" + hashes.fullSha256.substring(0, 10) + "-" + n + "]" + hashes.extension;
-        DocumentFile dest = folder.createFile(hashes.mime, ".mu-" + UUID.randomUUID() + ".part");
+        DocumentFile dest = direct?DocumentFile.fromFile(source):folder.createFile(hashes.mime, ".mu-" + UUID.randomUUID() + ".part");
         if (dest == null) throw new UserMessage.Io(AppText.storage_save_4);
         if ("file".equals(dest.getUri().getScheme())) dest = document(dest.getUri(), false);
-        String pendingUri = dest.getUri().toString(); store.pending(pendingUri, song.id, settings.treeUri, source.length());
+        String pendingUri = dest.getUri().toString();
+        // Direct staging is already registered before downloading its first byte.
+        if(!direct)store.pending(pendingUri, song.id, settings.treeUri, source.length());
         boolean saved = false;
         try {
-            try (InputStream in = new FileInputStream(source); OutputStream out = output(dest.getUri())) {
+            if(!direct)try (InputStream in = new FileInputStream(source); OutputStream out = output(dest.getUri())) {
                 if (out == null) throw new UserMessage.Io(AppText.storage_save_5);
                 byte[] buffer = new byte[65536]; int n;
                 while ((n = in.read(buffer)) != -1) { if (cancelled.getAsBoolean()) throw new InterruptedException(AppText.download_engine_check); out.write(buffer, 0, n); }
@@ -329,7 +339,7 @@ public final class Storage {
             if (cancelled.getAsBoolean()) throw new InterruptedException(AppText.download_engine_check);
             if ("file".equals(dest.getUri().getScheme())) {
                 File temporary = localFile(dest.getUri(), false);
-                File target = localFile(Uri.fromFile(new File(temporary.getParentFile(), name)), false);
+                File target = localFile(Uri.fromFile(new File(localFile(folder.getUri(),false), name)), false);
                 // No REPLACE_EXISTING: a file created after our name check must never be overwritten.
                 java.nio.file.Files.move(temporary.toPath(), target.toPath());
                 dest = DocumentFile.fromFile(target);
