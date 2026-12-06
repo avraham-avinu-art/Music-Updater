@@ -935,7 +935,9 @@ final class NativeUi {
                 ?new String[]{HebrewYearFormatter.format(parts.optInt("day")),parts.optString("monthLabel"),parts.optString("yearLabel")}
                 :new String[]{String.valueOf(date.getDayOfMonth()),date.getMonth().getDisplayName(java.time.format.TextStyle.FULL,new Locale("he")),String.valueOf(date.getYear())};
         boolean narrow=layoutWidth()<=430;fields.setTag("date-fields:"+label);
-        for(int i=0;i<names.length;i++){
+        // RTL order: Hebrew day/month/year; Gregorian year/month/day.
+        for(int visual=0;visual<names.length;visual++){
+            final int i=useHebrew?visual:2-visual;
             final int part=i;
             LinearLayout field=column();
             lineGap(field,caption(names[i]),6);
@@ -946,7 +948,7 @@ final class NativeUi {
             value.setGravity(Gravity.CENTER);value.setPadding(dp(3),dp(5),dp(3),dp(5));value.setTextSize(sp(narrow?14:15));
             value.setContentDescription(label+" — "+names[i]+" — "+values[i]);
             field.addView(value,new LinearLayout.LayoutParams(-1,-2));
-            LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(0,-2,i==1?1.35f:i==2?1.15f:0.8f);if(i>0)fp.setMarginStart(dp(narrow?4:8));fields.addView(field,fp);
+            LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(0,-2,i==1?1.35f:i==2?1.15f:0.8f);if(visual>0)fp.setMarginStart(dp(narrow?4:8));fields.addView(field,fp);
         }
         lineGap(box,fields,6);
         box.addView(caption(useHebrew?date.format(java.time.format.DateTimeFormatter.ofPattern("d בMMM yyyy",new Locale("he"))):dateLabel(iso,true)));
@@ -1450,10 +1452,10 @@ final class NativeUi {
         for(String key:new String[]{"artist","album"})if(!item.optString(key).isEmpty())parts.add(item.optString(key));
         String source=item.optString("sourceLabel",sourceLabel(item.optString("source")));
         long duration=item.optLong("durationMs"),size=item.optLong("size"),date=item.optLong("date");
-        if(duration>0){long seconds=duration/1000;parts.add(String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60));}
+        if(duration>0){long seconds=duration/1000;parts.add(ltrToken(String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60)));}
         if(size>0)parts.add(bytes(size));else if(item.optLong("sizeEstimate")>0)parts.add("כ־"+bytes(item.optLong("sizeEstimate")));
         if(!item.optString("archiveMonthLabel").isEmpty())parts.add(item.optString("archiveMonthLabel"));
-        else if(date>0)parts.add(Instant.ofEpochMilli(date).atZone(ZoneId.systemDefault()).toLocalDate().toString());
+        else if(date>0)parts.add(ltrToken(Instant.ofEpochMilli(date).atZone(ZoneId.systemDefault()).toLocalDate().toString()));
         if(!item.optString("reason").isEmpty())parts.add(item.optString("reason"));
         if(!item.optString("duplicateReason").isEmpty())parts.add(item.optString("duplicateReason"));
 
@@ -2138,10 +2140,12 @@ final class NativeUi {
     private void command(String action){host.nativeCommand(action,obj());}
     private void confirm(String message,Runnable action){NativeDialogs.builder(host).setMessage(message).setNegativeButton("בטל",null).setPositiveButton("אישור",(d,w)->action.run()).show();}
     private static JSONObject obj(Object... values){JSONObject j=new JSONObject();try{for(int i=0;i<values.length;i+=2)j.put((String)values[i],values[i+1]);return j;}catch(Exception e){throw new IllegalArgumentException(e);}}
-    private static String homeBytes(long b){java.text.NumberFormat format=java.text.NumberFormat.getNumberInstance(Locale.US);format.setMaximumFractionDigits(2);return format.format(Math.max(0,b)/1048576.0)+"\u00a0MB";}
-    private static String trafficBytes(long b){if(b<1048576)return String.format(Locale.ROOT,"%.0f\u00a0KB",Math.max(0,b)/1024.0);if(b>=1073741824L)return String.format(Locale.ROOT,"%.1f\u00a0GB",b/1073741824.0);return String.format(Locale.ROOT,"%.1f\u00a0MB",b/1048576.0);}
-    private static String bytes(long b){if(b>=1073741824L)return String.format(Locale.ROOT,"%.2f\u00a0GB",b/1073741824.0);return String.format(Locale.ROOT,"%.1f\u00a0MB",b/1048576.0);}
-    private static String dateLabel(String iso,boolean hebrew){return hebrew?NativeCalendar.calendarDate(iso).optString("label",iso):iso;}
+    // Isolate the full number/unit token in mixed Hebrew text. NBSP alone does not fix bidi order.
+    static String ltrToken(String value){return "\u2066"+value+"\u2069";}
+    private static String homeBytes(long b){java.text.NumberFormat format=java.text.NumberFormat.getNumberInstance(Locale.US);format.setMaximumFractionDigits(2);return ltrToken(format.format(Math.max(0,b)/1048576.0)+"\u00a0MB");}
+    private static String trafficBytes(long b){if(b<1048576)return ltrToken(String.format(Locale.ROOT,"%.0f\u00a0KB",Math.max(0,b)/1024.0));if(b>=1073741824L)return ltrToken(String.format(Locale.ROOT,"%.1f\u00a0GB",b/1073741824.0));return ltrToken(String.format(Locale.ROOT,"%.1f\u00a0MB",b/1048576.0));}
+    private static String bytes(long b){if(b>=1073741824L)return ltrToken(String.format(Locale.ROOT,"%.2f\u00a0GB",b/1073741824.0));return ltrToken(String.format(Locale.ROOT,"%.1f\u00a0MB",b/1048576.0));}
+    private static String dateLabel(String iso,boolean hebrew){return hebrew?NativeCalendar.calendarDate(iso).optString("label",iso):ltrToken(iso);}
     private void pickDate(String iso,boolean hebrew,Consumer<String> result){
         LocalDate d;try{d=LocalDate.parse(iso);}catch(Exception e){d=LocalDate.now();}
         if(!hebrew){DatePickerDialog picker=new DatePickerDialog(host,NativeDialogs.pickerTheme(settings.theme),(p,y,m,day)->result.accept(LocalDate.of(y,m+1,day).toString()),d.getYear(),d.getMonthValue()-1,d.getDayOfMonth());picker.show();NativeDialogs.style(picker,settings.theme);return;}
@@ -2230,7 +2234,7 @@ final class NativeUi {
             monthlyLimitNote.setText(monthNote.trim());monthlyLimitNote.setVisibility(monthNote.isEmpty()?View.GONE:View.VISIBLE);
             homeLibrary.setText(d.library+"\u00a0"+AppText.home_span);
             libraryDetail.setText(d.monthCount+"\u00a0"+AppText.home_span);
-            if(catalogSize!=null){long size=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");catalogSize.setText(unknown>0?(size>0?AppText.format(AppText.home_catalog_size_measured,homeBytes(size)):"")+AppText.format(AppText.home_catalog_size_unknown,unknown):AppText.format(AppText.home_catalog_size,homeBytes(size)));}
+            if(catalogSize!=null){long size=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");catalogSize.setText(unknown>0?(size>0?AppText.format(AppText.home_catalog_size_measured,homeBytes(size))+"\n":"")+unknown+" קבצים שנפחם טרם ידוע":AppText.format(AppText.home_catalog_size,homeBytes(size)));}
             if(catalogRange!=null){String range;if(settings.newOnly())range=AppText.home_catalog_range_2;else if("recent".equals(settings.dateMode))range=AppText.format(AppText.home_update_range_recent,settings.lookbackDays);else{boolean heb="hebrew".equals(settings.dateCalendar);LocalDate start="hebrewMonth".equals(settings.dateMode)?NativeCalendar.monthStart(LocalDate.now(),ZoneId.systemDefault()):LocalDate.parse(settings.dateFrom);range=settings.continuousUpdates?AppText.format(AppText.home_update_range_since,dateLabel(start.toString(),heb)):AppText.format(AppText.home_update_range_dates,dateLabel(start.toString(),heb),dateLabel(settings.dateTo,heb));}catalogRange.setText(range);}
             usageComparison.setProgress(comparison(d.today,dayNote.isEmpty()?d.month:daily));
             monthUsageBar.setProgress(comparison(d.month,monthNote.isEmpty()?d.month:monthly));
