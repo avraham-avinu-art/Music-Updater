@@ -1,4 +1,5 @@
 name: Fresh missing audio file measurements
+# Resume eligible providers independently; persistent retry deadlines are enforced by the scanner.
 on:
   push:
     branches: [scan/fresh-missing-20261206]
@@ -6,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       fresh:
-        description: 'Retry every missing identity once; normally respect cooldowns'
+        description: 'Refresh eligible missing identities; never bypass provider cooldowns'
         type: boolean
         default: false
 permissions:

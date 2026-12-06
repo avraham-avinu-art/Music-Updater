@@ -38,8 +38,14 @@ DRIVE="drive"
 FAMILIES=("drive","archive","nigun","shmil")
 LOCAL=threading.local()
 
-class Deferred(Exception):pass
-class Unavailable(Exception):pass
+class Deferred(Exception):
+    def __init__(self,reason,provider):
+        super().__init__(reason)
+        self.provider=provider
+class Unavailable(Exception):
+    def __init__(self,reason,provider=None):
+        super().__init__(reason)
+        self.provider=provider
 
 def family(url):
     host=PROBE["safe_url"](url).hostname
@@ -49,11 +55,22 @@ def family(url):
     if host=="nigun.pages.dev":return "nigun"
     return "shmil"
 
+def retry_hours(status,failures=1):
+    count=max(1,min(8,int(failures)))
+    if "quota" in status or "429" in status or "rate-limit" in status:
+        return min(24,6*2**(count-1))
+    if "404" in status or "permission" in status or "403" in status or status in ("video-file","no-audio-stream","not-public-audio"):
+        return min(168,24*2**(count-1))
+    return min(24,2**(count-1))
+
+def retry_at(attempt):
+    if not attempt:return 0
+    checked=int(attempt.get("checkedAt",0))
+    return max(int(attempt.get("retryAt",0)),checked+retry_hours(attempt.get("status",""),attempt.get("failureCount",1))*3600000)
+
 def status_due(attempt,now,fresh):
-    if fresh or not attempt:return True
-    status=attempt.get("status","")
-    hours=6 if "quota" in status or "429" in status or "rate-limit" in status else 24 if "404" in status or "permission" in status or "403" in status else 1
-    return now-int(attempt.get("checkedAt",0))>=hours*3600000
+    # Even an explicit fresh pass must honor actual provider and file cooldown.
+    return not attempt or now>=retry_at(attempt)
 
 def balanced_rows(buckets):
     """Fairly interleave sources behind one provider without adding connections."""
@@ -63,9 +80,9 @@ def balanced_rows(buckets):
             yield pending[source].popleft()
             if not pending[source]:del pending[source]
 
-def provider_deadline(retry_after=None):
+def provider_deadline(retry_after=None,hours=6):
     now=int(time.time()*1000)
-    deadline=now+6*3600000
+    deadline=now+hours*3600000
     if retry_after:
         try:deadline=max(deadline,now+int(retry_after)*1000)
         except ValueError:
@@ -102,32 +119,36 @@ class Limiter:
         self.next_at={}
         self.paused={}
         self.retry_at={}
+        self.failures=collections.Counter()
         self.quota=collections.Counter()
         self.requests=collections.Counter()
     def reserve(self,f):
         with self.lock:
-            if f in self.paused:raise Deferred(self.paused[f])
+            if f in self.paused:raise Deferred(self.paused[f],f)
             now=time.monotonic()
             slot=max(now,self.next_at.get(f,now))
-            if slot>=self.end:raise Deferred("time-budget")
+            if slot>=self.end:raise Deferred("time-budget",f)
             self.next_at[f]=slot+(1.5 if f==DRIVE else 0.9)
             self.requests[f]+=1
         time.sleep(max(0,slot-time.monotonic()))
         with self.lock:
-            if f in self.paused:raise Deferred(self.paused[f])
+            if f in self.paused:raise Deferred(self.paused[f],f)
     def pause(self,f,reason,retry_after=None):
         with self.lock:
             self.paused[f]=reason
-            self.retry_at[f]=max(self.retry_at.get(f,0),provider_deadline(retry_after))
+            self.failures[f]+=1
+            self.retry_at[f]=max(self.retry_at.get(f,0),provider_deadline(retry_after,min(24,6*2**min(2,self.failures[f]-1))))
     def result(self,f,status):
         with self.lock:
             if status=="drive-download-quota":
                 self.quota[f]+=1
                 if self.quota[f]>=8:
                     self.paused[f]="consecutive-file-quota"
-                    self.retry_at[f]=max(self.retry_at.get(f,0),provider_deadline())
+                    self.failures[f]+=1
+                    self.retry_at[f]=max(self.retry_at.get(f,0),provider_deadline(hours=min(24,6*2**min(2,self.failures[f]-1))))
             elif status in ("verified","size-only"):
                 self.quota[f]=0
+                if f not in self.paused:self.failures[f]=0
 
 def session():
     if not hasattr(LOCAL,"session"):
@@ -155,7 +176,7 @@ def download(row,path,limiter):
             if status==403:
                 data=res.raw.read(MAX_HTML+1,decode_content=True)
                 msg=data.decode("utf-8","replace")
-                if f==DRIVE and quota_page(msg):raise Unavailable("drive-download-quota")
+                if f==DRIVE and quota_page(msg):raise Unavailable("drive-download-quota",f)
                 if "rate limit" in msg.lower() or res.headers.get("Retry-After"):limiter.pause(f,"provider-rate-limit",res.headers.get("Retry-After"))
                 raise Unavailable("http-403-permission")
             if status!=200:raise Unavailable("http-"+str(status))
@@ -165,7 +186,7 @@ def download(row,path,limiter):
                 if len(data)>MAX_HTML:raise Unavailable("html-too-large")
                 msg=data.decode("utf-8","replace")
                 if f==DRIVE:
-                    if quota_page(msg):raise Unavailable("drive-download-quota")
+                    if quota_page(msg):raise Unavailable("drive-download-quota",f)
                     target=confirm_url(msg,row.get("driveId",""))
                     if target:
                         url=target
@@ -265,6 +286,8 @@ def run(args):
     # Persist origin-wide cooldowns across runs, including the original report format.
     report_path=pathlib.Path("fresh-scan-report.json")
     previous_report=json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else {}
+    for f,count in previous_report.get("provider_failure_counts",{}).items():
+        if f in FAMILIES:limiter.failures[f]=max(0,min(3,int(count)))
     for f,reason in previous_report.get("paused_families",{}).items():
         if f not in FAMILIES:continue
         deadline=int(previous_report.get("retry_at_ms",{}).get(f,0))
@@ -276,17 +299,20 @@ def run(args):
                 except ValueError:continue
                 if origin==f:latest=max(latest,int(attempt.get("checkedAt",0)))
             deadline=latest+6*3600000
+        if not limiter.failures[f]:limiter.failures[f]=1
         if now<deadline:limiter.paused[f]=reason;limiter.retry_at[f]=deadline
     buckets={f:collections.defaultdict(list) for f in FAMILIES}
+    origin_counts=collections.defaultdict(collections.Counter)
     missing=sorted((r for r in rows.values() if not (old.get(KEY(r),{}).get("size") and old.get(KEY(r),{}).get("durationMs"))),
                    key=lambda r:(past.get(KEY(r),{}).get("checkedAt",0),-int(r.get("date") or 0),r["id"]))
     for row in missing:
         source=row["source"]
         counts[source]["missing_at_start"]+=1
-        if not status_due(past.get(KEY(row)),now,args.fresh):
-            counts[source]["cooldown"]+=1;continue
         try:f=family(row["url"])
         except ValueError:counts[source]["unsupported_origin"]+=1;continue
+        origin_counts[source][f]+=1
+        if not status_due(past.get(KEY(row)),now,args.fresh):
+            counts[source]["cooldown"]+=1;continue
         if f in limiter.paused:
             counts[source]["provider_cooldown"]+=1;continue
         buckets[f][source].append(row)
@@ -295,6 +321,7 @@ def run(args):
         for row in balanced_rows(buckets[f]):queues[f].put(row)
 
     def checkpoint(final=False):
+        next_eligible={}
         write(pathlib.Path("fresh-observations.gz"),{"version":1,"observations":observations,"attempts":attempts})
         if final:
             merged=REC["merge"](list(rows.values()),[prior,{"version":1,"observations":observations,"attempts":attempts}])
@@ -306,9 +333,18 @@ def run(args):
                     c["after_"+field]+=int(bool(new.get(field)))
                 c["after_both"]+=int(bool(new.get("size") and new.get("durationMs")))
                 c["rows"]+=1
+            merged_attempts={KEY(r):r for r in merged["attempts"]}
+            for k,r in rows.items():
+                v=after.get(k,{})
+                if v.get("size") and v.get("durationMs"):continue
+                try:f=family(r["url"])
+                except ValueError:continue
+                at=max(retry_at(merged_attempts.get(k)),limiter.retry_at.get(f,0),int(time.time()*1000))
+                if f not in next_eligible or at<next_eligible[f]:next_eligible[f]=at
             write(target,merged)
         report={"fresh_pass":args.fresh,"started_at_ms":now,"by_source":counts,
-                "requests":dict(limiter.requests),"paused_families":dict(limiter.paused),"retry_at_ms":dict(limiter.retry_at),
+                "requests":dict(limiter.requests),"paused_families":dict(limiter.paused),"retry_at_ms":dict(limiter.retry_at),"provider_failure_counts":dict(limiter.failures),
+                "missing_by_source_and_provider":origin_counts,"next_eligible_at_ms":next_eligible,
                 "unattempted":{f:q.qsize() for f,q in queues.items()}}
         pathlib.Path("fresh-scan-report.json").write_text(json.dumps(report,sort_keys=True,indent=2),encoding="utf-8")
         print("FRESH_SCAN",json.dumps(report,sort_keys=True),flush=True)
@@ -319,22 +355,35 @@ def run(args):
             try:row=queues[f].get_nowait()
             except queue.Empty:break
             result=None
+            blocked_until=0
+            actual_provider=f
             try:
                 result=measure(row,limiter)
                 status="verified" if result.get("durationMs") else "size-only"
-            except Deferred:
-                queues[f].put(row)
-                break
-            except Unavailable as e:status=str(e)[:100]
+            except Deferred as e:
+                if e.provider==f or str(e)=="time-budget":
+                    queues[f].put(row)
+                    break
+                # A redirected identity points at another provider in cooldown.
+                # Defer just that identity, not unrelated files in this worker.
+                actual_provider=e.provider
+                blocked_until=limiter.retry_at.get(e.provider,0)
+                status="provider-deferred"
+            except Unavailable as e:
+                status=str(e)[:100]
+                actual_provider=e.provider or f
             except (requests.RequestException,subprocess.SubprocessError,OSError,ValueError,KeyError) as e:
                 status=type(e).__name__
             checked=int(time.time()*1000)
             k=KEY(row);base=dict(zip(("source","id","url","revision"),k),checkedAt=checked)
-            limiter.result(f,status)
+            limiter.result(actual_provider,status)
+            previous=past.get(k,{})
+            failures=0 if status=="verified" else 1+int(previous.get("failureCount",0)) if previous.get("status")==status else 1
+            defer_at=max(blocked_until,limiter.retry_at.get(actual_provider,0),checked+retry_hours(status,failures)*3600000) if status!="verified" else 0
             with lock:
                 counts[row["source"]]["attempted"]+=1
                 counts[row["source"]]["status_"+status]+=1
-                attempts.append(dict(base,status=status))
+                attempts.append(dict(base,status=status,failureCount=failures,retryAt=defer_at,provider=actual_provider))
                 if result:
                     fields={"size":[result["size"],"full-file-bytes",checked]}
                     if result.get("durationMs"):
@@ -351,11 +400,15 @@ def run(args):
 class Tests(unittest.TestCase):
     def test_quota_temporarily_deferred(self):
         row={"status":"drive-download-quota","checkedAt":1000}
-        self.assertTrue(status_due(row,1001,True))
+        self.assertFalse(status_due(row,1001,True))
         self.assertFalse(status_due(row,1000+5*3600000,False))
         self.assertTrue(status_due(row,1000+6*3600000,False))
         self.assertTrue(quota_page("Too many users have viewed or downloaded this file recently."))
         self.assertFalse(quota_page("Google Drive cannot scan this file for viruses"))
+    def test_retry_backoff_and_explicit_cooldown(self):
+        self.assertEqual([retry_hours("drive-download-quota",n) for n in (1,2,3,4)],[6,12,24,24])
+        self.assertEqual([retry_hours("http-502",n) for n in (1,2,3,4,5,6)],[1,2,4,8,16,24])
+        self.assertFalse(status_due({"status":"provider-deferred","checkedAt":1000,"retryAt":200000000},10000000,True))
     def test_confirmation_exact_id(self):
         html='<form id="download-form" action="https://drive.usercontent.google.com/download" method="get"><input name="id" value="abc"><input name="confirm" value="t"></form>'
         self.assertEqual(confirm_url(html,"abc"),"https://drive.usercontent.google.com/download?id=abc&confirm=t")
