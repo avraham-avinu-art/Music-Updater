@@ -94,7 +94,8 @@ def click(label,scroll=False,allow_prefix=False):
         x,y,X,Y=NAV_POINTS[label]
         shell("input","tap",str((x+X)//2),str((y+Y)//2));time.sleep(1.2)
         return
-    for i in range(8):
+    if scroll:restore_top()
+    for i in range(32 if scroll else 8):
         tree=hierarchy()
         item=find_label(tree,label,allow_prefix)
         if item:
@@ -102,7 +103,7 @@ def click(label,scroll=False,allow_prefix=False):
             shell("input","tap",str((x+X)//2),str((y+Y)//2))
             time.sleep(.65)
             return
-        if scroll and i in (2,4,6):
+        if scroll and i%2==1:
             width,height=screen_size(tree)
             shell("input","swipe",str(width//2),str(int(height*.72)),str(width//2),str(int(height*.27)),"350")
         time.sleep(.45)
@@ -128,6 +129,21 @@ def capture(folder,name,native):
 def semantic_signature(tree):
     return tuple((n.get("text"),n.get("content-desc"),n.get("bounds")) for n in tree.iter("node")
                  if n.get("package")==PACKAGE and (n.get("text") or n.get("content-desc")) and bounds(n)[2]>bounds(n)[0])
+def restore_top(limit=None):
+    # With a single long native scrolling surface the old equal-count reverse
+    # swipes did not guarantee the starting viewport had been restored.
+    limit=limit if limit is not None else (36 if CASE=="narrow-stress" else 20)
+    tree=hierarchy()
+    previous=semantic_signature(tree)
+    for _ in range(limit):
+        width,height=screen_size(tree)
+        shell("input","swipe",str(width//2),str(int(height*.25)),str(width//2),str(int(height*.77)),"300")
+        time.sleep(.35)
+        tree=hierarchy()
+        signature=semantic_signature(tree)
+        if signature==previous:return
+        previous=signature
+
 def capture_scroll(folder,name,native,max_pages=None,required_label=None):
     """Record the initial viewport and scroll evidence; require the requested
     state to become genuinely visible at least once, even below the fold."""
@@ -147,10 +163,7 @@ def capture_scroll(folder,name,native,max_pages=None,required_label=None):
         seen=seen or bool(required_label and find_label(new,required_label))
         previous=semantic_signature(new)
         tree=new;count+=1
-    for _ in range(count+1 if count else 0):
-        width,height=screen_size(tree)
-        shell("input","swipe",str(width//2),str(int(height*.25)),str(width//2),str(int(height*.76)),"300")
-        time.sleep(.3)
+    if count:restore_top()
     if not seen:
         diagnostic=hierarchy()
         (OUT/"wrong-screen.xml").write_text(ET.tostring(diagnostic,encoding="unicode"),encoding="utf-8")
@@ -198,7 +211,7 @@ def collect(apk,role,native):
     capture_scroll(folder,"home",native)
     click("חיפוש");assert_visible("אפשרויות חיפוש")
     capture_scroll(folder,"search-name",native)
-    click("לפי תאריכים")
+    click("לפי תאריכים",scroll=True)
     # At 320dp with 120% text and 110% display scale, the reference date
     # heading is below the fixed navigation at first. Verify it by scrolling,
     # rather than falsely failing a successful mode change.
@@ -207,10 +220,10 @@ def collect(apk,role,native):
     capture_scroll(folder,"library",native)
     click("יומן");assert_visible("שירים שדולגו ככפולים")
     capture_scroll(folder,"journal-duplicates",native)
-    click("הורדות שנכשלו");assert_visible("הורדות שלא הושלמו")
-    capture_scroll(folder,"journal-failures",native)
-    click("נחסמו בסינון");assert_visible("שירים שנחסמו בסינון")
-    capture_scroll(folder,"journal-filtered",native)
+    click("הורדות שנכשלו",scroll=True)
+    capture_scroll(folder,"journal-failures",native,required_label="הורדות שלא הושלמו")
+    click("נחסמו בסינון",scroll=True)
+    capture_scroll(folder,"journal-filtered",native,required_label="שירים שנחסמו בסינון")
     click("מקורות");assert_visible("מקורות להורדה")
     capture_scroll(folder,"sources",native)
     click("סדר המקורות",scroll=True)
@@ -221,7 +234,7 @@ def collect(apk,role,native):
         click(label,scroll=True,allow_prefix=True)
         assert_visible(label)
         capture_scroll(folder,"settings-"+name,native)
-        try:click("חזרה להגדרות")
+        try:click("חזרה להגדרות",scroll=True)
         except AssertionError:
             shell("input","keyevent","KEYCODE_BACK")
             time.sleep(.7)
