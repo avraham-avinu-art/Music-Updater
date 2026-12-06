@@ -559,7 +559,7 @@ final class NativeUi {
         if(reviewDialog!=null){reviewDialog.dismiss();reviewDialog=null;reviewToken="";}
         if(alternativesDialog!=null){alternativesDialog.dismiss();alternativesDialog=null;}
         pageLoading=false;
-        rows=new JSONArray();if(adapter!=null)adapter.notifyDataSetChanged();
+        rows=new JSONArray();if(adapter!=null)adapter.refreshIfChanged();
         if(!"keep".equals(settings.searchRetention)){selected.clear();requestKey="";}
     }
     void destroy(){pause();destroyed=true;reader.shutdownNow();body.removeAllViews();}
@@ -604,7 +604,7 @@ final class NativeUi {
         updateConnectionDescription();
         if(updateStart!=null)updateStart.setEnabled(!busy);
         if(searchDownload!=null)searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
-        if(changed&&adapter!=null)adapter.notifyDataSetChanged();
+        if(changed&&adapter!=null)adapter.refreshIfChanged();
     }
     private String networkLabel(){return connected?"חיבור לרשת זמין":"אין חיבור לרשת";}
     private void updateConnectionDescription(){
@@ -1326,7 +1326,7 @@ final class NativeUi {
     }
     private void page(int delta){int value=Math.max(0,offset+delta);if(pageLoading||value==offset||delta>0&&value>=total)return;offset=value;epoch++;pageLoading=true;scrollPageAfterLoad=true;rows=new JSONArray();applyRows();refresh();}
     private void applyRows(){
-        if(adapter!=null){adapter.notifyDataSetChanged();if(list!=null)list.requestLayout();}
+        if(adapter!=null&&adapter.refreshIfChanged()&&list!=null)list.requestLayout();
         if(pageLabel!=null)pageLabel.setText(pageLoading?"טוען…":"");
         if(previous!=null)previous.setVisibility(offset>0?View.VISIBLE:View.GONE);
         if(next!=null)next.setVisibility(offset+PAGE<total?View.VISIBLE:View.GONE);
@@ -1358,6 +1358,9 @@ final class NativeUi {
         TextView existing;
         LinearLayout actions;
         Button play,download,alternatives,retry;
+        JSONObject boundItem;
+        String boundKey="";
+        boolean boundAlternate,boundConnected,boundBusy,boundChecked;
         RowView(){
             super(host);setTag("result-row");setOrientation(VERTICAL);setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             boolean search="search".equals(screen);
@@ -1434,6 +1437,23 @@ final class NativeUi {
         }
     }
     private final class RowAdapter extends BaseAdapter{
+        private JSONArray shownRows;
+        private String shownKey="";
+        private boolean shownConnected,shownBusy;
+        private long shownSelection;
+        /** A state notification does not necessarily change the displayed page.
+         * Preserve native row layouts when only a status/counter was updated. */
+        boolean refreshIfChanged(){
+            long mask=0;
+            for(int i=0;i<rows.length()&&i<64;i++){
+                JSONObject item=rows.optJSONObject(i);
+                if(item!=null&&selected.containsKey(item.optString("id")))mask|=1L<<i;
+            }
+            if(shownRows==rows&&shownConnected==connected&&shownBusy==busy
+                    &&shownSelection==mask&&shownKey.equals(requestKey))return false;
+            shownRows=rows;shownConnected=connected;shownBusy=busy;shownSelection=mask;shownKey=requestKey;
+            notifyDataSetChanged();return true;
+        }
         public int getCount(){return libraryGrid()?(rows.length()+1)/2:rows.length();}
         public Object getItem(int index){return rows.optJSONObject(libraryGrid()?index*2:index);}
         public long getItemId(int index){return index;}
@@ -1500,9 +1520,15 @@ final class NativeUi {
         if(item==null)return row;
         final String id=item.optString("id");
         boolean search="search".equals(screen),library="library".equals(screen),journalRow="journal".equals(screen);
-        String title=originalResultTitle(item);row.name.setText(title);row.meta.setText(resultDetailsWithSource(item,journalRow));
         boolean selectable=search&&!alternate&&item.optBoolean("selectionEligible");
         boolean checked=selectable&&selected.containsKey(id);
+        // ListView may measure a row several times before displaying it.
+        // Do not recreate formatted strings, gradients and listeners on every pass.
+        if(row.boundItem==item&&row.boundAlternate==alternate&&row.boundConnected==connected
+                &&row.boundBusy==busy&&row.boundChecked==checked&&row.boundKey.equals(key))return row;
+        row.boundItem=item;row.boundAlternate=alternate;row.boundConnected=connected;
+        row.boundBusy=busy;row.boundChecked=checked;row.boundKey=key;
+        String title=originalResultTitle(item);row.name.setText(title);row.meta.setText(resultDetailsWithSource(item,journalRow));
         row.setBackground(gradient(checked?accentSoft:surface,checked?accentSoft:surface,checked?accent:border,14));
         row.leading(selectable);
         if(selectable){
@@ -1513,7 +1539,7 @@ final class NativeUi {
                     if(selected.size()>=DownloadSelection.MAX_IDS){view.setChecked(false);return;}
                     selected.put(id,sequence);
                 }else selected.remove(id);
-                row.setBackground(gradient(on?accentSoft:surface,on?accentSoft:surface,on?accent:border,14));updateSelection();
+                row.boundChecked=on;row.setBackground(gradient(on?accentSoft:surface,on?accentSoft:surface,on?accent:border,14));updateSelection();
             });
         }
         JSONObject existing=item.optJSONObject("existing");
@@ -2091,6 +2117,21 @@ final class NativeUi {
         ListPopupWindow popup=referenceChoice;referenceChoice=null;
         if(popup!=null&&popup.isShowing())popup.dismiss();
     }
+    /** Android 13+ dispatches Back to the focused window, including popups.
+     * Keep the API-specific classes out of the older-device code path. */
+    private static final class PopupBackApi33 {
+        static Runnable install(View view,MainActivity host,Runnable dismiss){
+            android.window.OnBackInvokedDispatcher popup=view.findOnBackInvokedDispatcher();
+            android.window.OnBackInvokedDispatcher activity=host.getOnBackInvokedDispatcher();
+            android.window.OnBackInvokedCallback callback=dismiss::run;
+            if(popup!=null)popup.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY,callback);
+            if(activity!=popup)activity.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY,callback);
+            return ()->{
+                if(popup!=null)popup.unregisterOnBackInvokedCallback(callback);
+                if(activity!=popup)activity.unregisterOnBackInvokedCallback(callback);
+            };
+        }
+    }
     /** Restore the reference dropdown as an anchored, scrollable native list,
      * not a centered Android radio-dialog. Keep one popup per screen. */
     private void openReferenceChoice(View anchor,String[] labels,int selected,java.util.function.IntConsumer chosen){
@@ -2146,7 +2187,11 @@ final class NativeUi {
             }
             popup.setHeight(Math.min(height,popupHeight));
         }else popup.setHeight(ListPopupWindow.WRAP_CONTENT);
-        popup.setOnDismissListener(()->{if(referenceChoice==popup)referenceChoice=null;});
+        final Runnable[] unregisterBack={null};
+        popup.setOnDismissListener(()->{
+            if(unregisterBack[0]!=null){unregisterBack[0].run();unregisterBack[0]=null;}
+            if(referenceChoice==popup)referenceChoice=null;
+        });
         popup.setOnItemClickListener((parent,view,index,id)->{closeReferenceChoice();chosen.accept(index);});
         popup.show();
         ListView list=popup.getListView();
@@ -2157,11 +2202,18 @@ final class NativeUi {
             list.setCacheColorHint(Color.TRANSPARENT);list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
             list.setFocusableInTouchMode(true);
             list.requestFocus();
-            // The popup owns focus; Escape is also meaningful on desktop.
+            // Keep legacy key navigation and desktop Escape as well as
+            // the newer window-level back dispatch.
             list.setOnKeyListener((v,key,event)->{
-                if(key!=android.view.KeyEvent.KEYCODE_ESCAPE)return false;
-                if(event.getAction()==android.view.KeyEvent.ACTION_UP)closeReferenceChoice();
+                if(key!=android.view.KeyEvent.KEYCODE_ESCAPE&&key!=android.view.KeyEvent.KEYCODE_BACK)return false;
+                if(event.getAction()==android.view.KeyEvent.ACTION_UP&&referenceChoice==popup)closeReferenceChoice();
                 return true;
+            });
+            if(Build.VERSION.SDK_INT>=33)list.post(()->{
+                if(referenceChoice==popup&&popup.isShowing()&&list.isAttachedToWindow())
+                    unregisterBack[0]=PopupBackApi33.install(list,host,()->{
+                        if(referenceChoice==popup)closeReferenceChoice();
+                    });
             });
             if(selected>=0&&selected<labels.length){list.setItemChecked(selected,true);popup.setSelection(selected);}
         }

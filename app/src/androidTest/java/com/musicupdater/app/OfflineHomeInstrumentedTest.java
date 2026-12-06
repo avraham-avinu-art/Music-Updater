@@ -49,6 +49,14 @@ public final class OfflineHomeInstrumentedTest {
                 assertEquals("No network consumed",0L,store.remainingGeneralBytes(s));
                 android.util.Log.i("CatalogQA","HOME offline "+mode+" eligible="+info.optInt("eligibleCount")+" status="+state.optString("phase"));
             }
+            for(String mode:new String[]{"refresh","sync","refresh","sync"}){
+                assertTrue("Prepared offline list must be handled before starting a service",SyncSession.reuseBlockedPreparedCatalog(context,mode));
+                assertFalse("No foreground service should be reserved",ManualUpdateService.isRequested());
+                assertFalse(App.running);
+                assertEquals(preparedAt,store.readState("preparedCatalogAt","0"));
+                assertEquals(oldRefresh,store.readState("lastRefresh","0"));
+            }
+            assertFalse("Local indexing has its own admission path",SyncSession.reuseBlockedPreparedCatalog(context,"index"));
             SourceRepository.Result local=new SourceRepository(context,s,()->false).loadForUpdate(rows->{});
             assertFalse("No provider should be attempted with no route",local.networkAttempted);
             assertTrue("Offline run must not discover any live IDs",local.liveIds.isEmpty());

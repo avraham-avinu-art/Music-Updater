@@ -449,6 +449,7 @@ public final class MainActivity extends Activity {
             askBotRange(settings, () -> enqueue(mode, id)); return;
         }
         if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
+        if(SyncSession.reuseBlockedPreparedCatalog(this,mode)){publish();return;}
         requestUpdateNotifications();
         Scheduler.enqueue(this, mode, id); publish();
     }

@@ -544,7 +544,7 @@ public final class SyncSession {
                 synchronized (lifecycle) {
                     UpdatePause.finish(); App.running = false; ownsLock = false; App.SYNC_LOCK.unlock(); Store.uiChanged();
                 }
-                Store.trimIdleMemory("search".equals(mode));
+                Store.trimIdleMemory("search".equals(mode)||localCatalogPhase);
             }
         }
     }
@@ -614,6 +614,31 @@ public final class SyncSession {
      */
     private static String preparationKey(Store store,AppSettings settings){return settings.catalogPreparationKey()+"|"+BotRangePolicy.choice(store,settings);}
     static boolean hasPreparedCatalog(Store store,AppSettings settings){return preparedCatalogMatches(store,preparationKey(store,settings));}
+    /** A prepared offline list needs neither a foreground service nor another
+     * local scan. Use the same admission lock as a normal session so scheduled
+     * work cannot race this waiting-state update. */
+    static boolean reuseBlockedPreparedCatalog(Context context,String mode){
+        if(!"sync".equals(mode)&&!"refresh".equals(mode))return false;
+        synchronized(App.SETTINGS_LOCK){
+            if(App.running||ManualUpdateService.isRequested()||!App.SYNC_LOCK.tryLock())return false;
+            try{
+                AppSettings settings=AppSettings.load(context);
+                String blocked=UpdateConditions.blockedReason(context,settings,false);
+                Store store=Store.get(context);
+                if(blocked.isEmpty()&&store.remainingGeneralBytes(settings)<=0)blocked=AppText.sync_session_state_6;
+                if(blocked.isEmpty()||!hasPreparedCatalog(store,settings))return false;
+                int count=store.catalogSummary(settings).optInt("eligibleCount");
+                String message=AppText.format(AppText.sync_local_catalog_waiting,count,blocked);
+                try{
+                    JSONObject previous=new JSONObject(store.readState("sync","{}"));
+                    if(!previous.optBoolean("running")&&"waiting".equals(previous.optString("phase"))
+                            &&message.equals(previous.optString("homeMessage")))return true;
+                }catch(org.json.JSONException malformed){}
+                writeState(context,"waiting",message,100,false,0,0,message);
+                return true;
+            }finally{App.SYNC_LOCK.unlock();}
+        }
+    }
     private void markPreparedCatalog(boolean liveChecked){
         String at=Long.toString(System.currentTimeMillis());
         store.state("preparedCatalogKey",originalPreparationKey);
