@@ -96,6 +96,9 @@ def click(label,scroll=False,allow_prefix=False):
 def capture(folder,name,native):
     tree=hierarchy()
     assert any(n.get("package")==PACKAGE for n in tree.iter("node")),name
+    with Image.open(io.BytesIO(adb("exec-out","screencap","-p"))) as shot:
+        width,height=shot.size
+        assert [width,height]==ACTUAL["pixels"],(name,"Display rotated or resized inside app",shot.size,ACTUAL)
     if native:
         assert not any(n.get("class")=="android.webkit.WebView" for n in tree.iter("node")),name
     (folder/(name+".xml")).write_text(ET.tostring(tree,encoding="unicode"),encoding="utf-8")
@@ -283,7 +286,7 @@ def configure_display():
     # wm size may clamp each dimension to twice the emulator physical size.
     # Use actual screenshot pixels and rotation, then calculate density to hit the intended DP width.
     shell("wm","size",f"{1200 if wide else W}x{1600 if wide else H}")
-    shell("wm","user-rotation","lock","1" if wide else "0")
+    shell("settings","put","system","user_rotation","1" if wide else "0")
     time.sleep(1.5)
     with Image.open(io.BytesIO(adb("exec-out","screencap","-p"))) as shot:width,height=shot.size
     if wide and width<=height:raise AssertionError("Wide case is not actually landscape: "+str((width,height)))
@@ -291,7 +294,7 @@ def configure_display():
     density=max(72,round(width*160/target_dp))
     shell("wm","density",str(density));time.sleep(1.0)
     config=shell("am","get-config")
-    match=re.search(r"(?:^|-)w(\d+)dp",config)
+    match=re.search(r"(?:^|[\s-])w(\d+)dp",config)
     actual_dp=int(match.group(1)) if match else round(width*160/density)
     if wide and actual_dp<760 or not wide and abs(actual_dp-target_dp)>16:
         raise AssertionError("Incorrect actual UI width: "+str(actual_dp)+"; "+config)
@@ -313,4 +316,4 @@ if __name__=="__main__":
     finally:
         shell("wm","size","reset",check=False)
         shell("wm","density","reset",check=False)
-        shell("wm","user-rotation","free",check=False)
+        shell("settings","put","system","user_rotation","0",check=False)

@@ -76,6 +76,7 @@ jobs:
         with:
           api-level: 30
           arch: x86_64
+          profile: pixel_2
           disable-animations: true
           script: /usr/bin/python3 scripts/native-reference-parity.py reference/app-debug.apk candidate/native-debug.apk
       - uses: actions/upload-artifact@v4
