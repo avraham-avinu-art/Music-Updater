@@ -394,6 +394,11 @@ final class SearchArchive extends SQLiteOpenHelper {
         } catch(Exception unavailable){android.util.Log.w("MusicUpdater","Could not persist catalog size",unavailable);}
     }
 
+    static void rememberHeaderDetails(Context context,Song observed,long size,long duration) {
+        if(size<=0||observed==null||!CatalogAnalysis.publicSource(observed.source))return;
+        try{get(context).recordDetails(observed,size,"",duration,"audio-container-header");}
+        catch(Exception unavailable){android.util.Log.w("MusicUpdater","Could not persist audio header details",unavailable);}
+    }
     static void rememberDownloadedMetadata(Context context,Song observed,long size,String checksum,long duration) {
         if(size<=0||observed==null||!CatalogAnalysis.publicSource(observed.source))return;
         try {get(context).recordDetails(observed,size,checksum,duration,"validated-download");}
