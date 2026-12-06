@@ -1,6 +1,7 @@
 package com.musicupdater.app;
 
 import android.content.Context;
+import android.net.Uri;
 import android.os.SystemClock;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -56,12 +57,19 @@ public final class DownloadEngine {
     }
     public File download(Song song, Progress progress) throws Exception { return download(song, progress, true, ""); }
     File download(Song song, Progress progress, boolean enforceSize, String transfer) throws Exception {
+        return download(song,progress,enforceSize,transfer,null);
+    }
+    File download(Song song, Progress progress, boolean enforceSize, String transfer, File destinationDirectory) throws Exception {
         check(true);
-        if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.size, song.sizeLowerBound), song.size > 0); File dir = new File(ctx.getCacheDir(), "staging");
-        if (!dir.exists() && !dir.mkdirs()) throw new UserMessage.Io(AppText.download_engine_check_2);
-        File file = File.createTempFile("download-", ".part", dir); boolean completed = false;
+        if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.size, song.sizeLowerBound), song.size > 0);
+        boolean direct=destinationDirectory!=null;
+        File dir = direct?destinationDirectory:new File(ctx.getCacheDir(), "staging");
+        if (!dir.exists() && (direct||!dir.mkdirs())) throw new UserMessage.Io(AppText.download_engine_check_2);
+        File file = File.createTempFile(direct?".mu-":"download-", ".part", dir); boolean completed = false;
+        String pendingUri=direct?Uri.fromFile(file).toString():"";
         long pauseSerial = UpdatePause.serial();
         try {
+            if(direct)store.pending(pendingUri,song.id,settings.treeUri,Math.max(0,song.size));
             HttpURLConnection connection = NetClient.open(song.url, Collections.emptyMap(), cancelled); active = connection;
             int code = NetClient.responseCode(connection);
             if (code < 200 || code >= 300) {
@@ -145,6 +153,15 @@ public final class DownloadEngine {
             if (!(interruptedTransfer instanceof DownloadFailurePolicy.ControlException) && pauseSerial != UpdatePause.serial() && !cancelled.getAsBoolean())
                 throw new PausedTransferException();
             throw interruptedTransfer;
-        } finally { HttpURLConnection connection = active; active = null; if (connection != null) connection.disconnect(); if (!completed) file.delete(); }
+        } finally { HttpURLConnection connection = active; active = null; if (connection != null) connection.disconnect(); if (!completed) discardStagedFile(store,file); }
+    }
+    // A failed or duplicate transfer must not leave a partial audio file in the
+    // user directory. Retain the durable pending entry if deletion fails.
+    static void discardStagedFile(Store store,File file) {
+        if(file==null)return;
+        try {
+            if((!file.exists()||file.delete())&&file.getName().startsWith(".mu-"))
+                store.removePending(Uri.fromFile(file).toString());
+        }catch(RuntimeException failure){android.util.Log.w("MusicUpdater","Staging cleanup deferred",failure);}
     }
 }
