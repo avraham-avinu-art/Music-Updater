@@ -2312,6 +2312,7 @@ final class NativeUi {
     }
     /** Android 13+ dispatches Back to the focused window, including popups.
      * Keep the API-specific classes out of the older-device code path. */
+    @android.annotation.TargetApi(33)
     private static final class PopupBackApi33 {
         static Runnable install(View view,MainActivity host,Runnable dismiss){
             android.window.OnBackInvokedDispatcher popup=view.findOnBackInvokedDispatcher();
