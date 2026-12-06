@@ -715,7 +715,7 @@ public final class SyncSession {
             store.status(song.id, "downloading", "");
             state("downloading", AppText.format(AppText.sync_current_download, song.title), 0, true);
             file = engine.download(song, (received, length) -> state("downloading", AppText.format(AppText.sync_current_download, song.title),
-                    length > 0 ? (int)Math.min(99, received * 100 / length) : 0, true), filteredRetryId <= 0, trafficId);
+                    length > 0 ? (int)Math.min(99, received * 100 / length) : 0, true), filteredRetryId <= 0, trafficId, storage.downloadStagingDirectory());
             check(); state("checking", AppText.sync_session_check_5, 100, true);
             AudioContent.validate(file);
             AudioHasher.Hashes hashes = AudioHasher.hash(file, this::cancelled);
@@ -778,7 +778,7 @@ public final class SyncSession {
             usageResult = NetworkUsage.INTERRUPTED;
             throw interrupted;
         } finally {
-            if (file != null) file.delete();
+            DownloadEngine.discardStagedFile(store,file);
             if (!NetworkUsage.SAVED.equals(usageResult)) {
                 try { store.finishNetworkTransfer(trafficId, usageResult); }
                 catch (android.database.sqlite.SQLiteException unavailable) {
