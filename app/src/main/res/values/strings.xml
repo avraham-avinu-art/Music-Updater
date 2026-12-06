@@ -1143,6 +1143,8 @@
     <string name="storage_search_folder">שירים מחיפוש</string>
     <string name="lookup_search_sizes">בירור נפח ומשך בתוצאות החיפוש</string>
     <string name="lookup_search_sizes_hint">בירור פרטים חסרים לאחר הצגת התוצאות, עד 64 בדיקות קצרות במשך דקה, בהתאם למכסת הגלישה. הבדיקה אינה מורידה את השירים בשלמותם. מידע שלא ניתן לברר נשאר חסר.</string>
+    <string name="lookup_update_details">בירור נפח ומשך בזמן עדכון</string>
+    <string name="lookup_update_details_hint">כבוי כברירת מחדל לחיסכון במשאבים. בהפעלה יתבצעו בדיקות כותרות קצרות לרשומות חדשות שחסר בהן מידע, עד 64 בדיקות בדקה. מידע שכבר קיים במאגר או שמגיע מהמקור מוצג תמיד. בדיקות נפח הנדרשות לסינון או למכסות אינן מתבטלות.</string>
     <string name="drive_quota_later">מכסת ההורדות של המקור מוצתה. אפשר לנסות שוב מאוחר יותר.</string>
     <string name="link_not_found">קישור ההורדה לא נמצא (404).</string>
     <string name="search_live_spelling_partial">הוצגו גם התאמות מהמאגר השמור. חיפוש השרת אינו מבטיח איתור של כל צורות הכתיב החדשות.</string>

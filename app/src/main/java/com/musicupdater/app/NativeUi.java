@@ -604,7 +604,7 @@ final class NativeUi {
         updateConnectionDescription();
         if(updateStart!=null)updateStart.setEnabled(!busy);
         if(searchDownload!=null)searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
-        if(changed&&adapter!=null&&"search".equals(screen))adapter.notifyDataSetChanged();
+        if(changed&&adapter!=null)adapter.notifyDataSetChanged();
     }
     private String networkLabel(){return connected?"חיבור לרשת זמין":"אין חיבור לרשת";}
     private void updateConnectionDescription(){
@@ -1261,10 +1261,9 @@ final class NativeUi {
         }
         LinearLayout destination=resultPanel==null?controls:resultPanel;pageAnchor=destination;
         if("search".equals(screen)){searchScroll=resultsPaneScroll==null?screenScroll:resultsPaneScroll;searchResultsPanel=destination;}
-        previous=button("הצגת תוצאות קודמות",()->page(-PAGE));
-        next=button("הצגת תוצאות נוספות",()->page(PAGE));
+        previous=resultLink("הצגת תוצאות קודמות",()->page(-PAGE));
+        next=resultLink("הצגת תוצאות נוספות",()->page(PAGE));
         previous.setTag("results-previous");next.setTag("results-more");
-        styleButton(previous,accentSoft,accent,false);styleButton(next,accentSoft,accent,false);
         pageLabel=caption("");pageLabel.setTag("results-loading");pageLabel.setGravity(Gravity.CENTER);
         lineGap(destination,previous,6);lineGap(destination,pageLabel,6);
         homeEmpty=emptyResults(emptyLabel());lineGap(destination,homeEmpty,0);
@@ -1277,7 +1276,9 @@ final class NativeUi {
                 else super.onMeasure(width,height);
             }
         };
-        list.setTag("bounded-results-list");list.setDivider(new android.graphics.drawable.ColorDrawable(background));list.setDividerHeight(dp(6));
+        list.setTag("bounded-results-list");list.setBackgroundColor(Color.TRANSPARENT);
+        list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));list.setDividerHeight(dp(6));
+        list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         list.setCacheColorHint(Color.TRANSPARENT);list.setItemsCanFocus(true);list.setVerticalScrollBarEnabled(false);list.setNestedScrollingEnabled(false);
         adapter=new RowAdapter();list.setAdapter(adapter);destination.addView(list,new LinearLayout.LayoutParams(-1,-2));lineGap(destination,next,8);
         if("library".equals(screen))libraryNote(content);
@@ -1341,59 +1342,95 @@ final class NativeUi {
         updateSelection();
     }
     private boolean libraryGrid(){return "library".equals(screen)&&layoutWidth()>=760;}
+    /** A plain text action, with an accessible target but no card or fill. */
+    private Button resultLink(String label,Runnable action){
+        Button link=button(label,action);
+        link.setBackgroundTintList(null);link.setStateListAnimator(null);link.setElevation(0);
+        link.setBackground(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        link.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{muted,accent}));
+        link.setGravity(Gravity.CENTER);return link;
+    }
     private final class RowView extends LinearLayout{
-        final TextView name,meta,existing,sourceBadge;
-        final CheckBox check;
-        final ImageView icon;
-        final Button play,download;
+        final LinearLayout heading,copy;
+        final TextView name,meta;
+        CheckBox check;
+        ImageView icon;
+        TextView existing;
+        LinearLayout actions;
+        Button play,download,alternatives,retry;
         RowView(){
-            super(host);
-            setOrientation(VERTICAL);
-            setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            super(host);setTag("result-row");setOrientation(VERTICAL);setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             boolean search="search".equals(screen);
-            int vertical=dp("compact".equals(settings.listDensity)?3:"spacious".equals(settings.listDensity)?14:search?5:10);
-            setPadding(dp(search?6:11),vertical,dp(search?6:11),vertical);
-            LinearLayout heading=row();
-            icon=new ImageView(host);
-            icon.setImageDrawable(tintedIcon("journal".equals(screen)?R.drawable.nav_journal:R.drawable.track_note,accent,17));
-            icon.setBackground(bg(accentSoft,false));
-            icon.setScaleType(ImageView.ScaleType.CENTER);
-            LinearLayout.LayoutParams artwork=new LinearLayout.LayoutParams(dp(33),dp(33));
-            artwork.setMarginEnd(dp(8));
-            heading.addView(icon,artwork);
-            check=new CheckBox(host);
-            check.setButtonTintList(ColorStateList.valueOf(accent));
-            check.setMinWidth(0);check.setMinimumWidth(0);heading.addView(check,new LinearLayout.LayoutParams(dp(36),dp(44)));
-            LinearLayout copy=column();
-            name=text("",16,true);name.setId(R.id.native_result_title);
-            name.setMaxLines(2);
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            meta=caption("");
-            meta.setMaxLines("journal".equals(screen)?4:3);
-            meta.setEllipsize(TextUtils.TruncateAt.END);
-            copy.addView(name);
-            copy.addView(meta);
-            sourceBadge=caption("");sourceBadge.setTag("result-source-badge");sourceBadge.setTextColor(mint);sourceBadge.setTextSize(sp(12));sourceBadge.setPadding(dp(7),dp(3),dp(7),dp(3));sourceBadge.setBackground(gradient(mintSoft,mintSoft,0,8));
-            LinearLayout.LayoutParams badge=new LinearLayout.LayoutParams(-2,-2);badge.topMargin=dp(5);copy.addView(sourceBadge,badge);
-            heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-            addView(heading);
-            existing=caption("");
-            existing.setPadding(dp(10),dp(8),dp(10),dp(8));
-            existing.setBackground(bg(mintSoft,false));
-            line(this,existing);
-            LinearLayout actions=row();
-            actions.setGravity(Gravity.END);
-            play=iconButton(R.drawable.action_play,"השמע",()->{});
-            download=iconButton(R.drawable.entry_download,"הורד",()->{});
-            actions.addView(play,new LinearLayout.LayoutParams(dp(40),dp(40)));
-            LinearLayout.LayoutParams downloadLayout=new LinearLayout.LayoutParams(dp(40),dp(40));
-            downloadLayout.setMarginStart(dp(6));
-            actions.addView(download,downloadLayout);
-            if(("search".equals(screen)&&layoutWidth()>=1280)
-                    ||("library".equals(screen)&&(libraryGrid()?layoutWidth()/2-36:layoutWidth())>340)
-                    ||("home".equals(screen)&&(layoutWidth()>=760?layoutWidth()/2-36:layoutWidth())>340))
-                heading.addView(actions,new LinearLayout.LayoutParams(-2,-2));
+            int vertical=dp("compact".equals(settings.listDensity)?3:"spacious".equals(settings.listDensity)?12:7);
+            setPadding(dp(search?8:11),vertical,dp(search?8:11),vertical);
+            heading=row();copy=column();
+            name=text("",16,true);name.setId(R.id.native_result_title);name.setTag("result-original-title");
+            name.setMaxLines(Integer.MAX_VALUE);name.setEllipsize(null);
+            meta=caption("");meta.setTag("result-details");meta.setMaxLines(Integer.MAX_VALUE);meta.setEllipsize(null);
+            lineGap(copy,name,3);copy.addView(meta);
+            heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));addView(heading);
+        }
+        void leading(boolean selectable){
+            if(selectable){
+                if(check==null){
+                    check=new CheckBox(host);check.setButtonTintList(ColorStateList.valueOf(accent));
+                    check.setMinWidth(0);check.setMinimumWidth(0);
+                    heading.addView(check,0,new LinearLayout.LayoutParams(dp(36),dp(44)));
+                }
+                check.setVisibility(View.VISIBLE);
+                if(icon!=null)icon.setVisibility(View.GONE);
+            }else{
+                if(check!=null){check.setOnCheckedChangeListener(null);check.setVisibility(View.GONE);}
+                // Journal retains its semantic icon; ordinary rows are text-first.
+                boolean showIcon="journal".equals(screen);
+                if(showIcon&&icon==null){
+                    icon=new ImageView(host);icon.setImageDrawable(tintedIcon(R.drawable.nav_journal,accent,17));
+                    icon.setBackground(bg(accentSoft,false));icon.setScaleType(ImageView.ScaleType.CENTER);
+                    icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    LinearLayout.LayoutParams artwork=new LinearLayout.LayoutParams(dp(33),dp(33));artwork.setMarginEnd(dp(8));
+                    heading.addView(icon,0,artwork);
+                }
+                if(icon!=null)icon.setVisibility(showIcon?View.VISIBLE:View.GONE);
+            }
+        }
+        void existing(String value){
+            if(!value.isEmpty()&&existing==null){
+                existing=caption("");existing.setPadding(dp(10),dp(8),dp(10),dp(8));
+                existing.setBackground(bg(mintSoft,false));line(this,existing);
+            }
+            if(existing!=null){existing.setText(value);existing.setVisibility(value.isEmpty()?View.GONE:View.VISIBLE);}
+        }
+        void ensureActions(){
+            if(actions!=null)return;
+            actions=row();actions.setGravity(Gravity.END);
+            int pane=layoutWidth()>=760?layoutWidth()/2-36:layoutWidth();
+            if("library".equals(screen)&&!libraryGrid())pane=layoutWidth();
+            if(pane>=420)heading.addView(actions,new LinearLayout.LayoutParams(-2,-2));
             else addView(actions);
+        }
+        Button actionIcon(int resource,String label){
+            ensureActions();Button action=iconButton(resource,label,()->{});
+            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(dp(44),dp(44));slot.setMarginStart(dp(3));actions.addView(action,slot);
+            return action;
+        }
+        void showPlay(boolean visible,Runnable action){
+            if(visible&&play==null)play=actionIcon(R.drawable.action_play,"השמע");
+            if(play!=null){play.setVisibility(visible?View.VISIBLE:View.GONE);play.setOnClickListener(visible?v->action.run():null);}
+        }
+        void showDownload(boolean visible,Runnable action){
+            if(visible&&download==null)download=actionIcon(R.drawable.entry_download,"הורד");
+            if(download!=null){download.setVisibility(visible?View.VISIBLE:View.GONE);download.setOnClickListener(visible?v->action.run():null);}
+        }
+        void moreActions(int count,Runnable open,boolean canRetry,Runnable tryAgain){
+            if(count>0&&alternatives==null){alternatives=resultLink("",()->{});alternatives.setTag("result-alternatives");line(this,alternatives);}
+            if(alternatives!=null){
+                alternatives.setVisibility(count>0?View.VISIBLE:View.GONE);
+                alternatives.setText(count>0?"מקורות חלופיים ("+count+")":"");
+                alternatives.setOnClickListener(count>0?v->open.run():null);
+            }
+            if(canRetry&&retry==null){retry=resultLink("נסה להוריד שוב",()->{});retry.setTag("journal-retry");line(this,retry);}
+            if(retry!=null){retry.setVisibility(canRetry?View.VISIBLE:View.GONE);retry.setOnClickListener(canRetry?v->tryAgain.run():null);}
+            if(actions!=null)actions.setVisibility((play!=null&&play.getVisibility()==View.VISIBLE)||(download!=null&&download.getVisibility()==View.VISIBLE)?View.VISIBLE:View.GONE);
         }
     }
     private final class RowAdapter extends BaseAdapter{
@@ -1401,7 +1438,7 @@ final class NativeUi {
         public Object getItem(int index){return rows.optJSONObject(libraryGrid()?index*2:index);}
         public long getItemId(int index){return index;}
         public View getView(int index,View reused,ViewGroup parent){
-            if(!libraryGrid())return bind(index,reused instanceof RowView?(RowView)reused:new RowView());
+            if(!libraryGrid())return bindResult(rows.optJSONObject(index),reused instanceof RowView?(RowView)reused:new RowView(),false,requestKey);
             LinearLayout pair;
             if(reused instanceof LinearLayout&&"wide-library-grid-row".equals(reused.getTag()))pair=(LinearLayout)reused;
             else{
@@ -1410,98 +1447,96 @@ final class NativeUi {
                 pair.addView(new RowView(),first);pair.addView(new RowView(),new LinearLayout.LayoutParams(0,-2,1));
             }
             RowView first=(RowView)pair.getChildAt(0),second=(RowView)pair.getChildAt(1);
-            bind(index*2,first);
-            boolean hasSecond=index*2+1<rows.length();
-            second.setVisibility(hasSecond?View.VISIBLE:View.INVISIBLE);
-            if(hasSecond)bind(index*2+1,second);
+            bindResult(rows.optJSONObject(index*2),first,false,requestKey);
+            boolean hasSecond=index*2+1<rows.length();second.setVisibility(hasSecond?View.VISIBLE:View.INVISIBLE);
+            if(hasSecond)bindResult(rows.optJSONObject(index*2+1),second,false,requestKey);
             return pair;
         }
-        private RowView bind(int index,RowView row){
-            JSONObject item=rows.optJSONObject(index);
-            if(item==null)return row;
-            String id=item.optString("id");
-            boolean search="search".equals(screen),library="library".equals(screen);
-            String title=item.optString(library?"title":"catalogTitle");
-            if(title.isEmpty())title=item.optString("title",item.optString("fileName",""));
-            row.name.setText(title);
-            row.meta.setText(rowText(item,false));String origin=item.optString("sourceLabel",sourceLabel(item.optString("source")));row.sourceBadge.setText(origin);row.sourceBadge.setVisibility(origin.isEmpty()?View.GONE:View.VISIBLE);
-            row.check.setOnCheckedChangeListener(null);
-            boolean selectable=search&&item.optBoolean("selectionEligible");
-            boolean checked=selectable&&selected.containsKey(id);
-            row.setBackground(gradient(checked?accentSoft:surface,checked?accentSoft:surface,checked?accent:border,14));
-            row.icon.setVisibility(selectable?View.GONE:View.VISIBLE);
-            row.check.setVisibility(selectable?View.VISIBLE:View.GONE);
-            row.check.setContentDescription("בחירת "+title);
-            row.check.setChecked(checked);
+    }
+    /** Matching/normalization fields are never display names. */
+    static String originalResultTitle(JSONObject item){
+        String title=item.optString("title").trim();
+        if(title.isEmpty())title=item.optString("fileName",item.optString("name")).trim();
+        String artist=item.optString("artist").trim();
+        if(artist.isEmpty()||MusicIdentity.websiteCredit(artist))return title;
+        if(title.isEmpty())return artist;
+        for(String separator:new String[]{" - "," – "," — "}){
+            int end=title.indexOf(separator);
+            if(end>0&&MusicIdentity.normalize(title.substring(0,end)).equals(MusicIdentity.normalize(artist)))return title;
+        }
+        return artist+" - "+title;
+    }
+    static String resultDetails(JSONObject item){
+        ArrayList<String> parts=new ArrayList<>();
+        long duration=item.optLong("durationMs"),size=item.optLong("size"),date=item.optLong("date");
+        if(duration>0){long seconds=duration/1000;parts.add(ltrToken(String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60)));}
+        else parts.add("משך לא ידוע");
+        if(size>0)parts.add(size<1048576?trafficBytes(size):bytes(size));
+        else if(item.optLong("sizeEstimate")>0){long estimate=item.optLong("sizeEstimate");parts.add("כ־"+(estimate<1048576?trafficBytes(estimate):bytes(estimate)));}
+        else parts.add("נפח לא ידוע");
+        String kind=item.optString("dateKind"),month=item.optString("archiveMonthLabel");
+        if(!month.isEmpty()&&!"publication".equals(kind))parts.add(month);
+        else if(date>0){
+            String day=gregorianLabel(Instant.ofEpochMilli(date).atZone(ZoneId.systemDefault()).toLocalDate());
+            parts.add(kind.startsWith("drive-")?"תאריך קובץ "+day:day);
+        }else parts.add("תאריך לא ידוע");
+        return String.join(" • ",parts);
+    }
+    private CharSequence resultDetailsWithSource(JSONObject item,boolean journalRow){
+        android.text.SpannableStringBuilder value=new android.text.SpannableStringBuilder(resultDetails(item));
+        String source=item.optString("sourceLabel",sourceLabel(item.optString("source")));
+        if(!source.isEmpty()){
+            value.append(" • ");int start=value.length();value.append("מקור: ").append(source);
+            value.setSpan(new android.text.style.ForegroundColorSpan(mint),start,value.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if(journalRow){
+            String reason=item.optString("reason"),duplicate=item.optString("duplicateReason");
+            if(!reason.isEmpty())value.append("\n").append(reason);
+            if(!duplicate.isEmpty()&&!duplicate.equals(reason))value.append("\n").append(duplicate);
+        }
+        return value;
+    }
+    private RowView bindResult(JSONObject item,RowView row,boolean alternate,String key){
+        if(item==null)return row;
+        final String id=item.optString("id");
+        boolean search="search".equals(screen),library="library".equals(screen),journalRow="journal".equals(screen);
+        String title=originalResultTitle(item);row.name.setText(title);row.meta.setText(resultDetailsWithSource(item,journalRow));
+        boolean selectable=search&&!alternate&&item.optBoolean("selectionEligible");
+        boolean checked=selectable&&selected.containsKey(id);
+        row.setBackground(gradient(checked?accentSoft:surface,checked?accentSoft:surface,checked?accent:border,14));
+        row.leading(selectable);
+        if(selectable){
+            final long sequence=item.optLong("handledSequence");
+            row.check.setOnCheckedChangeListener(null);row.check.setContentDescription("בחירת "+title);row.check.setChecked(checked);
             row.check.setOnCheckedChangeListener((view,on)->{
                 if(on){
                     if(selected.size()>=DownloadSelection.MAX_IDS){view.setChecked(false);return;}
-                    selected.put(id,item.optLong("handledSequence"));
+                    selected.put(id,sequence);
                 }else selected.remove(id);
-                row.setBackground(gradient(on?accentSoft:surface,on?accentSoft:surface,on?accent:border,14));
-                updateSelection();
+                row.setBackground(gradient(on?accentSoft:surface,on?accentSoft:surface,on?accent:border,14));updateSelection();
             });
-
-            JSONObject existing=item.optJSONObject("existing");
-            String existingTitle=existing==null?"":existing.optString("title",existing.optString("name"));
-            row.existing.setVisibility(existingTitle.isEmpty()?View.GONE:View.VISIBLE);
-            row.existing.setText(AppText.journal_comparison_card_2+"\n"+existingTitle);
-            String key=requestKey;
-            boolean local=library||!item.optString("localUri").isEmpty();
-            row.play.setVisibility(local||search&&connected?View.VISIBLE:View.GONE);
-            row.play.setOnClickListener(v->host.nativeCommand(local?"openFile":"previewSong",
-                    local?obj("id",id):obj("id",id,"requestKey",key)));
-            boolean available=connected&&!busy&&(selectable||"home".equals(screen)&&item.optBoolean("selectionEligible"));
-            row.download.setVisibility(available?View.VISIBLE:View.GONE);
-            row.download.setOnClickListener(v->{
-                if(search)host.nativeCommand("downloadSearchSelected",obj("ids",new JSONArray(Collections.singletonList(id)),"requestKey",key));
-                else host.nativeCommand("download",obj("id",id));
-            });
-            row.setOnClickListener(v->showItem(item));
-            return row;
         }
-    }
-    private String rowText(JSONObject item){return rowText(item,true);}
-    private String rowText(JSONObject item,boolean includeSource){
-        ArrayList<String> parts=new ArrayList<>();
-        for(String key:new String[]{"artist","album"})if(!item.optString(key).isEmpty())parts.add(item.optString(key));
-        String source=item.optString("sourceLabel",sourceLabel(item.optString("source")));
-        long duration=item.optLong("durationMs"),size=item.optLong("size"),date=item.optLong("date");
-        if(duration>0){long seconds=duration/1000;parts.add(ltrToken(String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60)));}
-        if(size>0)parts.add(bytes(size));else if(item.optLong("sizeEstimate")>0)parts.add("כ־"+bytes(item.optLong("sizeEstimate")));
-        if(!item.optString("archiveMonthLabel").isEmpty())parts.add(item.optString("archiveMonthLabel"));
-        else if(date>0)parts.add(gregorianLabel(Instant.ofEpochMilli(date).atZone(ZoneId.systemDefault()).toLocalDate()));
-        if(!item.optString("reason").isEmpty())parts.add(item.optString("reason"));
-        if(!item.optString("duplicateReason").isEmpty())parts.add(item.optString("duplicateReason"));
-
-        return String.join(" • ",parts)+(includeSource&&!source.isEmpty()?"\nמקור: "+source:"");
+        JSONObject existing=item.optJSONObject("existing");
+        String existingTitle=existing==null?"":originalResultTitle(existing);
+        row.existing(existingTitle.isEmpty()?"":AppText.journal_comparison_card_2+"\n"+existingTitle);
+        boolean local=!alternate&&(library||!item.optString("localUri").isEmpty());
+        row.showPlay(local||search&&connected,()->host.nativeCommand(local?"openFile":"previewSong",
+                local?obj("id",id):obj("id",id,"requestKey",key)));
+        boolean available=connected&&!busy&&(selectable||alternate&&search||"home".equals(screen)&&item.optBoolean("selectionEligible"));
+        row.showDownload(available,()->{
+            if(search)host.nativeCommand("downloadSearchSelected",obj("ids",new JSONArray(Collections.singletonList(id)),"requestKey",key));
+            else host.nativeCommand("download",obj("id",id));
+        });
+        final long eventId=item.optLong("eventId");
+        row.moreActions(search&&!alternate?item.optInt("catalogAlternativeCount"):0,()->showAlternatives(key,id,0),
+                journalRow&&connected&&!busy&&item.optBoolean("retryAvailable"),()->{
+                    String action="duplicates".equals(journal)?"retryDuplicate":"filtered".equals(journal)?"retryFiltered":"retryFailure";
+                    host.nativeCommand(action,obj("eventId",eventId));
+                });
+        row.setOnClickListener(null);row.setClickable(false);row.setLongClickable(false);
+        return row;
     }
     private static String sourceLabel(String key){int n=Arrays.asList(SOURCES).indexOf(key);return n<0?key:SOURCE_LABELS[n];}
-    private void showItem(JSONObject item){
-        String id=item.optString("id");String detail=rowText(item);
-        JSONObject existing=item.optJSONObject("existing");
-        if(existing!=null)detail+="\n\nהקובץ שנמצא בבדיקה\n"+existing.optString("title",existing.optString("name"));
-        AlertDialog.Builder d=NativeDialogs.builder(host).setTitle(item.optString("title")).setMessage(detail);
-        d.setNegativeButton("סגור",null);
-        if("search".equals(screen)){
-            final String key=requestKey;
-            if(!item.optString("localUri").isEmpty())d.setNeutralButton("פתח קובץ",(x,w)->host.nativeCommand("openFile",obj("id",id)));
-            else if(connected)d.setNeutralButton("השמע", (x,w)->host.nativeCommand("previewSong",obj("id",id,"requestKey",key)));
-            if(connected&&!busy&&item.optBoolean("selectionEligible"))d.setPositiveButton("הורד",(x,w)->host.nativeCommand("downloadSearchSelected",obj("ids",new JSONArray(Collections.singletonList(id)),"requestKey",key)));
-            int alternatives=item.optInt("catalogAlternativeCount");
-            if(alternatives>0){
-                LinearLayout content=column();content.setPadding(dp(12),0,dp(12),0);hint(content,rowText(item));
-                line(content,button("מקורות חלופיים ("+alternatives+")",()->showAlternatives(key,id,0)));
-                d.setMessage(null).setView(content);
-            }
-        }else if("library".equals(screen))d.setPositiveButton("פתח קובץ",(x,w)->host.nativeCommand("openFile",obj("id",id)));
-        else if("home".equals(screen)&&connected&&!busy&&item.optBoolean("selectionEligible"))d.setPositiveButton("הורד",(x,w)->host.nativeCommand("download",obj("id",id)));
-        else if("journal".equals(screen)&&connected&&!busy&&item.optBoolean("retryAvailable")){
-            String action="duplicates".equals(journal)?"retryDuplicate":"filtered".equals(journal)?"retryFiltered":"retryFailure";
-            d.setPositiveButton("נסה להוריד שוב",(x,w)->host.nativeCommand(action,obj("eventId",item.optLong("eventId"))));
-        }
-        d.show();
-    }
     private void showAlternatives(String key,String id,int at){
         if(!active||!key.equals(requestKey))return;
         if(alternativesDialog!=null)alternativesDialog.dismiss();
@@ -1515,16 +1550,16 @@ final class NativeUi {
                 host.runOnUiThread(()->{
                     if(!active||!dialog.isShowing()||!key.equals(requestKey))return;
                     panel.removeAllViews();
-                    ListView alternatives=new ListView(host);ArrayList<String> labels=new ArrayList<>();
-                    for(int i=0;i<data.rows.length();i++){JSONObject item=data.rows.optJSONObject(i);labels.add(item==null?"":item.optString("title")+"\n"+rowText(item));}
-                    alternatives.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_list_item_1,labels));
-                    alternatives.setOnItemClickListener((p,v,index,n)->{
-                        JSONObject item=data.rows.optJSONObject(index);if(item==null)return;
-                        String alternative=item.optString("id");
-                        AlertDialog.Builder detail=NativeDialogs.builder(host).setTitle(item.optString("title")).setMessage(rowText(item)).setNegativeButton("סגור",null);
-                        if(connected){detail.setNeutralButton("השמע",(d,w)->host.nativeCommand("previewSong",obj("id",alternative,"requestKey",key)));
-                            if(!busy)detail.setPositiveButton("הורד",(d,w)->host.nativeCommand("downloadSearchSelected",obj("ids",new JSONArray(Collections.singletonList(alternative)),"requestKey",key)));}
-                        detail.show();
+                    ListView alternatives=new ListView(host);
+                    alternatives.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));alternatives.setDividerHeight(dp(6));
+                    alternatives.setCacheColorHint(Color.TRANSPARENT);alternatives.setItemsCanFocus(true);
+                    alternatives.setAdapter(new BaseAdapter(){
+                        public int getCount(){return data.rows.length();}
+                        public Object getItem(int i){return data.rows.optJSONObject(i);}
+                        public long getItemId(int i){return i;}
+                        public View getView(int i,View reused,ViewGroup parent){
+                            return bindResult(data.rows.optJSONObject(i),reused instanceof RowView?(RowView)reused:new RowView(),true,key);
+                        }
                     });
                     panel.addView(alternatives,new LinearLayout.LayoutParams(-1,dp(280)));
                     LinearLayout paging=row();Button prev=button("הקודם",()->showAlternatives(key,id,Math.max(0,at-PAGE)));Button next=button("הבא",()->showAlternatives(key,id,at+PAGE));
@@ -1655,6 +1690,8 @@ final class NativeUi {
             help(p,AppText.search_retention_help);
             toggle(p,AppText.lookup_search_sizes,settings.lookupSearchSizes,v->save("lookupSearchSizes",v));
             help(p,AppText.lookup_search_sizes_hint);
+            toggle(p,AppText.lookup_update_details,settings.lookupUpdateDetails,v->save("lookupUpdateDetails",v));
+            help(p,AppText.lookup_update_details_hint);
             toggle(p,AppText.schedule_strong_4,settings.preferSmaller,v->save("preferSmaller",v));
             help(p,AppText.schedule_small_4);
             choice(p,AppText.schedule_duplicate_priority,"duplicatePriority",settings.duplicatePriority,new String[]{"hebrew","size"},new String[]{AppText.schedule_duplicate_priority_hebrew,AppText.schedule_strong_4});
@@ -2373,7 +2410,9 @@ final class NativeUi {
         if(matched)cardBody.setBackground(bg(mintSoft,false));
         line(cardBody,caption(label));
         line(cardBody,text(song.optString("title",song.optString("name")),16,true));
-        String metadata=rowText(song);
+        String metadata=resultDetailsWithSource(song,true).toString();
+        if(!song.optString("artist").isEmpty())metadata=song.optString("artist")+"\n"+metadata;
+        if(!song.optString("album").isEmpty())metadata+="\n"+song.optString("album");
         if(!metadata.isEmpty())help(cardBody,metadata);
         String file=song.optString("fileName",song.optString("displayPath",song.optString("name")));
         if(!file.isEmpty())help(cardBody,file);

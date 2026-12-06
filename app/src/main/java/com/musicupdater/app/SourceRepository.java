@@ -72,6 +72,9 @@ public final class SourceRepository {
     private boolean retainSearchSongs=true;
     private long nextSearchNetworkCheck;
     private String searchNetworkBlock = "";
+    // Once blocked, this repository run stays local. An explicit later run
+    // may observe a restored connection, but no retry loop runs offline.
+    private String terminalNetworkBlock = "";
     private final BotArchive.MonthBounds botMonthBounds;
     private final Store observationStore;
 
@@ -237,10 +240,9 @@ public final class SourceRepository {
     Result loadForUpdate(LocalCatalogReady localReady) throws Exception { return load(null,localReady); }
     private Result load(SearchProgress progress) throws Exception { return load(progress,null); }
     private Result load(SearchProgress progress,LocalCatalogReady localReady) throws Exception {
-        if(!retainSearchSongs && appContext!=null && !searchKey.isEmpty() && progress!=null) {
-            String blocked=searchNetworkBlockedReason();
-            if(!blocked.isEmpty())return loadOfflineStreamed(progress,blocked);
-        }
+        String initialBlock=searchNetworkBlockedReason();
+        if(!retainSearchSongs && appContext!=null && !searchKey.isEmpty() && progress!=null && !initialBlock.isEmpty())
+            return loadOfflineStreamed(progress,initialBlock);
         Result result = new Result();
         Map<String,Batch> local = new HashMap<>();
         boolean updating=searchKey.isEmpty();
@@ -363,6 +365,8 @@ public final class SourceRepository {
                 SearchArchive archive = archive(id);
                 long from = queryStart(id,true), to = queryEnd(id);
                 boolean search = !searchKey.isEmpty();
+                // Recheck before a new provider only while a live route is still allowed.
+                nextSearchNetworkCheck=0;
                 String onlineBlock = searchNetworkBlockedReason();
                 boolean offline = appContext != null && !onlineBlock.isEmpty();
                 boolean name = nameSearch();
@@ -475,12 +479,14 @@ public final class SourceRepository {
      */
     private String searchNetworkBlockedReason() {
         if(appContext==null)return "";
+        if(!terminalNetworkBlock.isEmpty())return terminalNetworkBlock;
         long now=android.os.SystemClock.elapsedRealtime();
         if(nextSearchNetworkCheck==0 || now>=nextSearchNetworkCheck) {
             nextSearchNetworkCheck=now+2000;
             searchNetworkBlock=UpdateConditions.blockedReason(appContext,settings,false);
             if(searchNetworkBlock.isEmpty() && observationStore.remainingGeneralBytes(settings)<=0)
                 searchNetworkBlock=AppText.sync_session_state_6;
+            if(!searchNetworkBlock.isEmpty())terminalNetworkBlock=searchNetworkBlock;
         }
         return searchNetworkBlock;
     }
@@ -490,7 +496,12 @@ public final class SourceRepository {
         NetClient.checkCancelled(cancelled);
         String blocked=searchNetworkBlockedReason();
         if(!blocked.isEmpty())throw new InterruptedIOException(blocked);
-        return textFetcher.get(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
+        try{
+            return textFetcher.get(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
+        }catch(IOException failure){
+            nextSearchNetworkCheck=0;searchNetworkBlockedReason();
+            throw failure;
+        }
     }
 
     private String fetch(String url, int limit) throws IOException {

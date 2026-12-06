@@ -21,11 +21,15 @@ final class UpdateQueue {
     private final Set<String> alternatives = new HashSet<>();
     private final Map<String,List<Song>> representativeGroups=new LinkedHashMap<>();
     private final ArrayDeque<Song> pending = new ArrayDeque<>();
+    private final boolean buildQueue,buildRepresentativeGroups;
+    private static final java.util.regex.Pattern HEBREW=java.util.regex.Pattern.compile("[\\u05D0-\\u05EA]");
 
-    UpdateQueue(List<Song> initial, AppSettings settings) {
-        this.settings = settings; sourceOrder = new ArrayList<>(settings.sourceOrder);
-        for (Song song : initial) seen.add(identity(song));
-        replace(initial, false);
+    UpdateQueue(List<Song> initial, AppSettings settings) {this(initial,settings,true,true);}
+    private UpdateQueue(List<Song> initial,AppSettings settings,boolean buildQueue,boolean buildRepresentativeGroups){
+        this.settings=settings;this.buildQueue=buildQueue;this.buildRepresentativeGroups=buildRepresentativeGroups;
+        sourceOrder=new ArrayList<>(settings.sourceOrder);
+        if(buildQueue)for(Song song:initial)seen.add(identity(song));
+        replace(initial,false);
     }
 
     /** Replace only pending work; failed/deferred items are attempted once per session. */
@@ -78,7 +82,7 @@ final class UpdateQueue {
             if (!item.driveId.isEmpty()) exact.put("drive:" + item.driveId, group);
             if (!item.md5.isEmpty()) exact.put("md5:" + item.md5.toLowerCase(Locale.ROOT), group);
         }
-        Comparator<Song> language = Comparator.comparingInt(item -> item.title.matches("(?s).*[\\u05D0-\\u05EA].*") ? 0 : 1);
+        Comparator<Song> language = Comparator.comparingInt(item -> HEBREW.matcher(item.title).find() ? 0 : 1);
         List<Song> deferred = new ArrayList<>();
         long threshold = settings.deferFileBytes();
         pending.clear();
@@ -104,10 +108,12 @@ final class UpdateQueue {
             for (Song item : group) {
                 if (item != representative) {
                     alternatives.add(item.id);
-                    representativeGroups.computeIfAbsent(representative.id,unused->new ArrayList<>()).add(item);
+                    if(buildRepresentativeGroups)representativeGroups.computeIfAbsent(representative.id,unused->new ArrayList<>()).add(item);
                 }
-                if (Math.max(item.size, item.sizeLowerBound) > threshold) deferred.add(item);
-                else pending.addLast(item);
+                if(buildQueue){
+                    if (Math.max(item.size, item.sizeLowerBound) > threshold) deferred.add(item);
+                    else pending.addLast(item);
+                }
             }
         }
         pending.addAll(deferred);
@@ -122,11 +128,11 @@ final class UpdateQueue {
 
     static Set<String> alternativeIds(List<Song> songs, AppSettings settings) {
         if (songs.size() < 2) return Collections.emptySet();
-        return new UpdateQueue(songs, settings).alternatives;
+        return new UpdateQueue(songs,settings,false,false).alternatives;
     }
 
     static Map<String,List<Song>> representativeGroups(List<Song> songs,AppSettings settings) {
-        return songs.size()<2?Collections.emptyMap():new UpdateQueue(songs,settings).representativeGroups;
+        return songs.size()<2?Collections.emptyMap():new UpdateQueue(songs,settings,false,true).representativeGroups;
     }
 
     private int rank(String source) {

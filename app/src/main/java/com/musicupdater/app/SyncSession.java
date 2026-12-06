@@ -149,6 +149,15 @@ public final class SyncSession {
             } else store.state("lastAttempt", Long.toString(System.currentTimeMillis()));
             state("starting", initialMessage(mode), 0, true);
             check();
+            if(localCatalogPhase){
+                String blocked=UpdateConditions.blockedReason(ctx,settings,false);
+                if(blocked.isEmpty()&&store.remainingGeneralBytes(settings)<=0)blocked=AppText.sync_session_state_6;
+                if(!blocked.isEmpty()&&preparedCatalogMatches(store,originalPreparationKey)){
+                    int count=store.catalogSummary(settings).optInt("eligibleCount");
+                    String message=AppText.format(AppText.sync_local_catalog_waiting,count,blocked);
+                    state("waiting",message,100,false,message);completed=true;return Outcome.SUCCESS;
+                }
+            }
             origin = "auto".equals(mode) ? "auto" : "searchSelected".equals(mode)
                     ? SongSearch.isDateRequest(songId) ? "dateSearch" : "nameSearch" : "sync";
             Song journalSong = null;
@@ -270,7 +279,7 @@ public final class SyncSession {
             // Reuse it for an immediate manual update instead of requesting every
             // source twice. A policy change or a stale/failed scan invalidates it.
             boolean reusePrepared = "sync".equals(mode) && preparedCatalogMatches(store, originalPreparationKey)
-                    && !store.candidates(settings,"").isEmpty();
+                    && store.catalogSummary(settings).optInt("eligibleCount")>0;
             if (reusePrepared) {
                 // A user choosing to download the already displayed list must
                 // not trigger another provider scan, even after a partial scan.
@@ -312,7 +321,8 @@ public final class SyncSession {
                 String blocked=catalog.networkBlockedReason;
                 if(localCatalogPhase&&!blocked.isEmpty()) {
                     int count=store.catalogSummary(settings).optInt("eligibleCount");
-                    if("refresh".equals(mode)&&count>0)markPreparedCatalog(false);
+                    // A completed offline preparation, including an empty result, is reusable.
+                    markPreparedCatalog(false);
                     String message=AppText.format(AppText.sync_local_catalog_waiting,count,blocked);
                     state("waiting",message,100,false,message);completed=true;return Outcome.SUCCESS;
                 }
@@ -337,7 +347,7 @@ public final class SyncSession {
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
                 // Enrich newly observed live candidates, not the whole historical archive.
                 // Bounds protect scan latency and the user\u2019s data quota.
-                resolveLiveMetadata(catalog.liveIds);
+                if(settings.lookupUpdateDetails)resolveLiveMetadata(catalog.liveIds);
                 if ("refresh".equals(mode)) {
                     if(needsFileLengths(settings)&&store.remainingGeneralBytes(settings)>0&&UpdateConditions.blockedReason(ctx,settings,false).isEmpty())
                         resolveSizes(store.candidates(settings,""),"catalog");
@@ -534,7 +544,7 @@ public final class SyncSession {
                 synchronized (lifecycle) {
                     UpdatePause.finish(); App.running = false; ownsLock = false; App.SYNC_LOCK.unlock(); Store.uiChanged();
                 }
-                Store.trimIdleMemory();
+                Store.trimIdleMemory("search".equals(mode));
             }
         }
     }

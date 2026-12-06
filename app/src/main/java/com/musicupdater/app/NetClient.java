@@ -217,6 +217,9 @@ public final class NetClient {
             try{last=Long.parseLong(match.group(1));}catch(NumberFormatException bad){return new HeaderDetails(size,0);}
             if(last<0||last>=limit||last>=size)return new HeaderDetails(size,0);
             int length=(int)last+1;
+            // Even an unusually small audio file must not be fully fetched
+            // just to enrich a search result.
+            if(length>=size)return new HeaderDetails(size,0);
             if(response.getContentLengthLong()>=0&&response.getContentLengthLong()!=length)return new HeaderDetails(size,0);
             byte[] prefix=new byte[length];int used=0;
             try(InputStream input=responseBody(response);

@@ -202,6 +202,64 @@ public final class ResponsiveNativeInstrumentedTest {
         View clear=waitView(a,v->"clear-search-text".equals(v.getTag()));
         ins.runOnMainSync(()->{assertTrue(clear.performClick());assertEquals("",input.getText().toString());assertEquals(View.GONE,clear.getVisibility());});
     }
+    private void checkOriginalSongRows(MainActivity a,File dir) throws Exception {
+        Store store=Store.get(context);
+        String query="בדיקת תצוגת רשומות";
+        java.util.List<Song> samples=new ArrayList<>();
+        for(int i=0;i<42;i++){
+            Song song=new Song();song.id="qa:row-display:"+i;song.source="nigun";
+            song.artist="אברהם כהן";song.title="שירת המלך בע״מ "+i;
+            song.url="https://example.com/test/"+i+".mp3";song.revision="fixture";
+            song.size=2097152;song.durationMs=185000;song.date=CoreRules.startOfDay("2026-10-12",java.time.ZoneId.systemDefault());
+            song.dateKind="publication";
+            song.catalogAnalysis=new org.json.JSONObject().put("title","שירת המלכ בעמ "+i).put("artist","אברהמ כהנ");
+            samples.add(song);
+        }
+        store.beginSearch(query);
+        try{
+            store.mergeSearchResults(query,samples,new org.json.JSONArray().put(new org.json.JSONObject().put("id","nigun").put("status","ok").put("count",42)));
+            store.finishSearch(query,"complete","בדיקת רשומות");
+            View titleView=waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 0"));
+            final AtomicReference<View> rowRef=new AtomicReference<>();
+            ins.runOnMainSync(()->{
+                View row=titleView;
+                while(row.getParent() instanceof View&&!"result-row".equals(row.getTag()))row=(View)row.getParent();
+                assertEquals("Missing result row","result-row",row.getTag());
+                rowRef.set(row);
+                assertFalse("Ordinary result row must not open a duplicate dialog",row.isClickable());
+                assertFalse("Result row has a hidden click action",row.performClick());
+                completeText((TextView)titleView);
+                TextView details=(TextView)tagged(row,"result-details");assertNotNull(details);
+                String text=details.getText().toString();
+                assertTrue(text,text.contains("3:05")&&text.contains("2.0\u00a0MB")&&text.contains("12.10.2026")&&text.contains("מקור: שיר חדש"));
+                assertTrue("Duration, size and date must be in that order",text.indexOf("3:05")<text.indexOf("MB")&&text.indexOf("MB")<text.indexOf("12.10.2026"));
+                completeText(details);
+                android.widget.ListView list=(android.widget.ListView)tagged(a.getWindow().getDecorView(),"bounded-results-list");
+                assertTrue(list.getDivider() instanceof android.graphics.drawable.ColorDrawable);
+                assertEquals(android.graphics.Color.TRANSPARENT,((android.graphics.drawable.ColorDrawable)list.getDivider()).getColor());
+                assertTrue(list.getDividerHeight()>0);
+                assertNull("Unneeded offline playback button",find(row,v->label(v,"השמע")));
+                assertNull("Unneeded offline download button",find(row,v->label(v,"הורד")));
+                assertEquals("Unexpected page size",40,list.getAdapter().getCount());
+                Button more=(Button)tagged(a.getWindow().getDecorView(),"results-more");
+                assertTrue(more.getBackground() instanceof android.graphics.drawable.ColorDrawable);
+                assertEquals(android.graphics.Color.TRANSPARENT,((android.graphics.drawable.ColorDrawable)more.getBackground()).getColor());
+                row.requestRectangleOnScreen(new Rect(0,0,row.getWidth(),row.getHeight()),true);
+            });
+            ins.waitForIdleSync();capture(a,dir,"search-real-result-rows");
+            View more=waitView(a,v->"results-more".equals(v.getTag())&&v.isEnabled());
+            ins.runOnMainSync(()->assertTrue(more.performClick()));
+            waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 40"));
+            ins.runOnMainSync(()->{
+                Button previous=(Button)tagged(a.getWindow().getDecorView(),"results-previous");
+                assertTrue(previous.getBackground() instanceof android.graphics.drawable.ColorDrawable);
+                assertEquals(android.graphics.Color.TRANSPARENT,((android.graphics.drawable.ColorDrawable)previous.getBackground()).getColor());
+                assertTrue(previous.performClick());
+            });
+            waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 0"));
+        }finally{store.clearSearch();}
+        ins.waitForIdleSync();
+    }
     private void checkDates(MainActivity a,boolean range){
         ins.runOnMainSync(()->{
             View root=a.getWindow().getDecorView();horizontalGroup(root,"calendar-choice",2);
@@ -393,7 +451,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     ins.runOnMainSync(()->{q.requestFocus();q.setText("בדיקת חיפוש");});
                     assertTrue(q.getText().toString().contains("בדיקת"));
                     ins.runOnMainSync(()->q.clearFocus());
-                    checkClear(a);open(a,AppText.search_mode_dates,false);
+                    checkClear(a);checkOriginalSongRows(a,dir);open(a,AppText.search_mode_dates,false);
                     checkDates(a,true);capture(a,dir,"search-dates");
                     checkOpenDateMenu(a,dir,"open-hebrew-month",1);
                     checkOpenDateMenu(a,dir,"open-hebrew-year",2);

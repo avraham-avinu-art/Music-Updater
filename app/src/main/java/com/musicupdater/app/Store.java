@@ -84,28 +84,36 @@ public final class Store extends SQLiteOpenHelper {
         for (Runnable observer : uiObservers) observer.run();
     }
     synchronized void releaseInactiveUiPages(String screen,String journal) {
-        if(!"home".equals(screen)) { catalogPage=null; preparedAlternatives=null; cachedSummary=null; }
+        if(!"home".equals(screen)) {
+            catalogPage=null;
+            // Retain only a small derived set of IDs and aggregate counts.
+            // Clearing them on each navigation was causing repeated full-catalog
+            // grouping and avoidable transient allocations when returning Home.
+            if(preparedAlternatives!=null&&preparedAlternatives.size()>4096)preparedAlternatives=null;
+        }
         if(!"library".equals(screen)) historyPage=null;
         if(!"search".equals(screen)) searchPageCache=null;
         if(!"journal".equals(screen)||!"duplicates".equals(journal)) duplicatePageCache=null;
         if(!"journal".equals(screen)||!"failures".equals(journal)) failurePageCache=null;
         if(!"journal".equals(screen)||!"filtered".equals(journal)) filteredPageCache=null;
     }
-    synchronized void releaseUiPages() {
+    synchronized void releaseUiPages() {releaseUiPages(false);}
+    private synchronized void releaseUiPages(boolean retainSmallCatalog) {
         catalogPage = null;
         historyPage = null;
         searchPageCache = null;
         duplicatePageCache = null;
         failurePageCache = null;
         filteredPageCache = null;
-        cachedSummary = null;
-        preparedAlternatives = null;
+        if(!retainSmallCatalog){cachedSummary=null;preparedAlternatives=null;}
+        else if(preparedAlternatives!=null&&preparedAlternatives.size()>4096)preparedAlternatives=null;
     }
     /** Release only reconstructible caches; never open the database to trim it. */
-    static void trimIdleMemory() {
+    static void trimIdleMemory() {trimIdleMemory(false);}
+    static void trimIdleMemory(boolean retainSmallCatalog) {
         Store existing;
         synchronized (Store.class) { existing = instance; }
-        if (existing != null) existing.releaseUiPages();
+        if (existing != null) existing.releaseUiPages(retainSmallCatalog);
         SearchArchive.releaseIdleConnection();
         SQLiteDatabase.releaseMemory();
     }
@@ -919,6 +927,7 @@ public final class Store extends SQLiteOpenHelper {
         Song current=song(probed.id);
         if(current==null||!current.source.equals(probed.source)||!current.url.equals(probed.url)||!current.revision.equals(probed.revision))return;
         if(size>0&&current.size>0&&current.size!=size)return;
+        if(checkedAt<=current.durationCheckedAt&&(size<=0||current.size>0)&&(duration<=0||current.durationMs>0))return;
         current.durationCheckedAt=Math.max(current.durationCheckedAt,checkedAt);
         if(size>0&&current.size<=0){
             current.size=size;current.sizeCheckedAt=checkedAt;
@@ -1387,7 +1396,8 @@ public final class Store extends SQLiteOpenHelper {
             state("searchSources", "[]");
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
-        songsChanged();
+        // Only inactive, never-downloaded placeholders were pruned.
+        searchPageCache=null;uiChanged();
     }
 
     /** Clear search membership only; preserve downloads and archive. */
@@ -1403,7 +1413,7 @@ public final class Store extends SQLiteOpenHelper {
             state("clearSearchAfterWork","0");
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
-        songsChanged();
+        searchPageCache=null;uiChanged();
     }
     public synchronized String searchQuery() { return currentSearchState().optString("query", ""); }
 
@@ -1506,7 +1516,9 @@ public final class Store extends SQLiteOpenHelper {
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         searchMembershipRevision++;
-        if (finalResult) songsChanged(); else { searchPageCache = null; uiChanged(); }
+        // Search writes add only inactive placeholders and search membership.
+        // They cannot invalidate the prepared Home list or visible history.
+        searchPageCache=null;uiChanged();
     }
 
     // Read the exact search membership, not the possibly different automatic catalog record.
@@ -2161,8 +2173,8 @@ public final class Store extends SQLiteOpenHelper {
         if (getWritableDatabase().update("songs", v, "id=?", new String[]{id}) > 0) songsChanged();
     }
     public synchronized void recoverInterrupted() {
-        getWritableDatabase().execSQL("UPDATE songs SET status='new',error='' WHERE status IN ('downloading','queued')");
-        songsChanged();
+        ContentValues recovered=new ContentValues();recovered.put("status","new");recovered.put("error","");
+        if(getWritableDatabase().update("songs",recovered,"status IN ('downloading','queued')",null)>0)songsChanged();
     }
     public synchronized void clearErrors() { getWritableDatabase().execSQL("UPDATE songs SET status='new',error='' WHERE status='error'"); songsChanged(); }
 

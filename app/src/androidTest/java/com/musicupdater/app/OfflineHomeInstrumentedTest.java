@@ -31,7 +31,9 @@ public final class OfflineHomeInstrumentedTest {
             assertEquals(0L,store.remainingGeneralBytes(s));
             String oldRefresh=store.readState("lastRefresh","0");
             String preparedAt=null;
-            for(String mode:new String[]{"refresh","sync"}) {
+            // Repeated refresh AND update requests must not restart a local
+            // scan, even though the application remains offline.
+            for(String mode:new String[]{"refresh","refresh","sync","refresh","sync"}) {
                 assertEquals(SyncSession.Outcome.SUCCESS,new SyncSession(context,mode,"",()->false,null).run());
                 JSONObject info=store.catalogSummary(s),state=new JSONObject(store.readState("sync","{}"));
                 assertEquals(state.toString(),"waiting",state.optString("phase"));
@@ -43,10 +45,13 @@ public final class OfflineHomeInstrumentedTest {
                 assertTrue("Offline results must remain prepared for download",SyncSession.hasPreparedCatalog(store,s));
                 String at=store.readState("preparedCatalogAt","0");
                 if(preparedAt==null){assertTrue(Long.parseLong(at)>0);preparedAt=at;}
-                else assertEquals("Downloading an existing list must not re-prepare it",preparedAt,at);
+                else assertEquals("Repeated offline actions must not re-prepare an unchanged local list",preparedAt,at);
                 assertEquals("No network consumed",0L,store.remainingGeneralBytes(s));
                 android.util.Log.i("CatalogQA","HOME offline "+mode+" eligible="+info.optInt("eligibleCount")+" status="+state.optString("phase"));
             }
+            SourceRepository.Result local=new SourceRepository(context,s,()->false).loadForUpdate(rows->{});
+            assertFalse("No provider should be attempted with no route",local.networkAttempted);
+            assertTrue("Offline run must not discover any live IDs",local.liveIds.isEmpty());
         } finally {store.refund(reserved,reserved.amount);previous.save(context);}
     }
 }

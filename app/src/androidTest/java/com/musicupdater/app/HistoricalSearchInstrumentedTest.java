@@ -124,6 +124,16 @@ public final class HistoricalSearchInstrumentedTest {
             assertTrue("A genuine partial month still requires a choice",BotRangePolicy.requiresChoiceForDateSearch(store,range));
         } finally {store.state(key,previous);}
     }
+    @Test public void updateDetailsAreOptionalAndPersistAcrossUnrelatedEdits() throws Exception {
+        AppSettings settings=new AppSettings();
+        assertFalse(settings.lookupUpdateDetails);
+        assertFalse(AppSettings.fromPersistedJson(new org.json.JSONObject()).lookupUpdateDetails);
+        settings.apply(new org.json.JSONObject().put("lookupUpdateDetails",true));
+        settings.apply(new org.json.JSONObject().put("theme","light"));
+        assertTrue(settings.lookupUpdateDetails);
+        assertTrue(AppSettings.fromPersistedJson(settings.toJson()).lookupUpdateDetails);
+        assertFalse(AppSettings.fromPersistedJson(settings.toJson().put("lookupUpdateDetails",false)).lookupUpdateDetails);
+    }
     @Test public void headerDetailsFillOnlyUnchangedSearchMembership() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         Store store=Store.get(ctx);
