@@ -52,6 +52,7 @@
     <string name="home_catalog_empty">אין כרגע שירים שממתינים להורדה</string>
     <string name="home_catalog_more">עוד שירים</string>
     <string name="home_update_now">עדכון עכשיו</string>
+    <string name="home_download_prepared">הורדת השירים שנמצאו</string>
     <string name="home_update_manual">עדכון ידני</string>
     <string name="home_update_auto_on">עדכון אוטומטי פעיל</string>
     <string name="home_updates_check">בדיקת שירים חדשים</string>
@@ -1034,8 +1035,8 @@
     <string name="search_result_dates">תוצאות מ־{0} עד {1}.</string>
     <string name="search_result_name">תוצאות עבור ״{0}״.</string>
     <string name="journal_failed_attempts">נעצר אחרי {0} ניסיונות</string>
-    <string name="home_catalog_size_unknown">{0} קבצים ללא נתון מהשרת</string>
-    <string name="home_catalog_size_measured">"נפח שנבדק: {0} · "</string>
+    <string name="home_catalog_size_unknown">{0} קבצים שנפחם טרם ידוע</string>
+    <string name="home_catalog_size_measured">נפח שנבדק: {0}</string>
     <string name="home_catalog_size">נפח להורדה: {0}</string>
     <string name="quota_general_usage">שימוש החודש: {0}</string>
     <string name="quota_percent_used" formatted="false">{0}% מתוך {1}</string>
