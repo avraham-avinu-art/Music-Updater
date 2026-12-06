@@ -68,6 +68,7 @@ public final class SourceRepository {
     private final String searchKey;
     private static final ZoneId PUBLIC_CALENDAR_ZONE = ZoneId.of("Asia/Jerusalem");
     private long activeSearchFrom;
+    private long nameDeltaFrom,nameDeltaTo;
     private boolean recentPass;
     private boolean retainSearchSongs=true;
     private long nextSearchNetworkCheck;
@@ -129,7 +130,7 @@ public final class SourceRepository {
             String identity = "bot".equals(song.source) && !song.driveId.isEmpty() ? "bot:" + song.driveId
                     : "shmil".equals(song.source) ? "shmil:" + MusicShmil.fileIdentity(song) : "";
             if (!identity.isEmpty() && !fileIdentities.add(identity)) return false;
-            if(query!=null && song.catalogAnalysis==null)CatalogAnalysis.prepare(song);
+            if(query!=null && song.catalogAnalysis==null&&song.duplicateStamp.isEmpty())CatalogAnalysis.prepare(song);
             if(streamedIds==null)songs.put(song.id, song);else streamedIds.add(song.id);
             if (publish && onDiscovered != null) onDiscovered.accept(song);
             return true;
@@ -219,6 +220,7 @@ public final class SourceRepository {
         return appContext != null && !"drive".equals(source) && SongSearch.isDateRequest(searchKey);
     }
     private long queryStart(String source,boolean scan) {
+        if(nameDeltaFrom>0)return nameDeltaFrom;
         if(publicDateSearch(source)) {
             long from=CoreRules.startOfDay(SongSearch.dateFrom(searchKey),PUBLIC_CALENDAR_ZONE);
             return scan?Math.max(from,activeSearchFrom):from;
@@ -226,6 +228,7 @@ public final class SourceRepository {
         return scan?Math.max(settings.scanEarliestDate(),activeSearchFrom):settings.earliestDate();
     }
     private long queryEnd(String source) {
+        if(nameDeltaTo>0)return nameDeltaTo;
         return publicDateSearch(source)?CoreRules.endOfDay(SongSearch.dateTo(searchKey),PUBLIC_CALENDAR_ZONE):settings.latestDate();
     }
     private Batch newBatch(String source) {
@@ -378,21 +381,32 @@ public final class SourceRepository {
                 // Retain the existing online policy for new-only and undated updates.
                 if(!search && (settings.newOnly() || settings.includeUndated && !settings.continuousUpdates))
                     covered=false;
+                long observationTime=System.currentTimeMillis();
+                boolean recentName=name&&archive!=null&&!offline&&!covered&&!local.partial
+                        &&archive.recentNameObservation(id,searchKey,observationTime,settings.scanIntervalMillis());
                 if (offline && archive == null) {
                     // Private Drive sources have no packaged public catalog.
                     // Report that this source was not checked; never cancel other sources.
                     batch.recordSuccess = false;
                     batch.statusOverride = "error";
                     batch.note = AppText.format(AppText.search_online_skipped,onlineBlock);
-                } else if ((search || localHistory) && (covered || offline) && archive != null) {
+                } else if ((search || localHistory) && (covered || offline || recentName) && archive != null) {
                     for (Song saved : local.songs.values()) batch.insert(saved,false);
                     batch.recordSuccess = false;
                     if (!covered || local.partial) batch.partial = true;
                     if(local.partial) batch.note = local.note.isEmpty()?AppText.search_local_archive_unavailable:local.note;
                     else if(offline && (!covered || !search)) batch.note = AppText.format(AppText.search_local_archive_only,onlineBlock);
+                    else if(recentName)batch.note=AppText.search_recent_observation;
                     else batch.note = AppText.search_local_archive;
                     if(offline&&!search)batch.partial=true;
                 } else {
+                    if(name&&archive!=null&&!local.partial){
+                        nameDeltaFrom=archive.nameDeltaStart(id,observationTime);
+                        if(nameDeltaFrom>0){
+                            nameDeltaTo=CoreRules.endOfDay(LocalDate.now(PUBLIC_CALENDAR_ZONE).toString(),PUBLIC_CALENDAR_ZONE);
+                            from=nameDeltaFrom;to=nameDeltaTo;
+                        }
+                    }
                     if(archive!=null && (publicDateSearch(id) || (localHistory && !settings.newOnly()
                             && (!settings.includeUndated || settings.continuousUpdates)))) {
                         // Only request the uncovered suffix. The previously read local
@@ -403,13 +417,22 @@ public final class SourceRepository {
                     result.networkAttempted=true;attemptedLive=true;
                     loader.load(batch);
                     if (archive != null) {
-                        boolean complete = (search || localHistory) && !name && !batch.partial && batch.songs.size() < batch.limit
+                        boolean complete = (search || localHistory) && (!name||nameDeltaFrom>0) && !batch.partial && batch.songs.size() < batch.limit
                                 && batch.successfulPages > 0 && !"bot".equals(id);
                         long closedTo=CoreRules.startOfDay(LocalDate.now(PUBLIC_CALENDAR_ZONE).toString(),PUBLIC_CALENDAR_ZONE)-1;
-                        archive.save(id,batch.songs.values(),from,Math.min(to,closedTo),complete,cancelled);
+                        // Every public provider already saves its unfiltered
+                        // pages. Commit only the coverage here, never re-parse
+                        // all matching observations a second time.
+                        archive.save(id,Collections.emptyList(),from,Math.min(to,closedTo),complete,cancelled);
                         if (name && !batch.partial && batch.songs.size() < batch.limit) {
-                            if("bot".equals(id)||"shmil".equals(id))archive.markName(id,searchKey);
-                            else batch.warn(AppText.search_live_spelling_partial);
+                            if(nameDeltaFrom>0){
+                                if(complete)archive.markNameObservation(id,"",observationTime);
+                                batch.warn(AppText.search_recent_observation);
+                            }else if("bot".equals(id)||"shmil".equals(id))archive.markName(id,searchKey);
+                            else{
+                                archive.markNameObservation(id,searchKey,observationTime);
+                                batch.warn(AppText.search_live_spelling_partial);
+                            }
                         }
                     }
                 }
@@ -428,7 +451,7 @@ public final class SourceRepository {
                 if (appContext != null) android.util.Log.w("MusicUpdater", "Catalog discovery failed: " + id + " (" + error.getClass().getSimpleName() + ")");
                 status = batch.songs.isEmpty() ? "error" : "partial";
                 message = friendlyError(error);
-            } finally { settings.fetchSince = 0; activeSearchFrom=0; }
+            } finally { settings.fetchSince = 0; activeSearchFrom=0;nameDeltaFrom=nameDeltaTo=0; }
         }
         if(attemptedLive&&searchKey.isEmpty())result.liveIds.addAll(batch.songs.keySet());
         // Preserve visible history on a refresh, including when a link or
@@ -559,7 +582,7 @@ public final class SourceRepository {
 
     private void loadNigun(Batch batch) throws Exception {
         ZoneId zone = ZoneId.of("Asia/Jerusalem");
-        String filter = nameSearch() ? "&q=" + encode(searchKey)
+        String filter = nameSearch()&&nameDeltaFrom==0 ? "&q=" + encode(searchKey)
                 : "&from=" + Instant.ofEpochMilli(queryStart("nigun",true)).atZone(zone).toLocalDate()
                 + "&to=" + Instant.ofEpochMilli(queryEnd("nigun")).atZone(zone).toLocalDate();
         int offset = 0;
@@ -638,7 +661,8 @@ public final class SourceRepository {
         if (latest <= 0) latest = System.currentTimeMillis();
         YearMonth month = YearMonth.from(Instant.ofEpochMilli(latest).atZone(ZoneId.of("Asia/Jerusalem")));
         // This is the public GET form advertised by the blog itself (input name=q).
-        String next = nameSearch() ? NEWS + "search?q=" + encode(searchKey)
+        boolean literalName=nameSearch()&&nameDeltaFrom==0;
+        String next = literalName ? NEWS + "search?q=" + encode(searchKey)
                 : NEWS + month.getYear() + "/" + String.format(Locale.ROOT, "%02d", month.getMonthValue()) + "/";
         Set<String> pages = new HashSet<>();
         boolean reachedStart = false;
@@ -660,14 +684,14 @@ public final class SourceRepository {
                 long date = postDate(post);
                 if (date > 0) earliest = Math.min(earliest, date);
             }
-            if (!nameSearch() && earliest < queryStart("news",true)) { reachedStart = true; break; }
+            if (!literalName && earliest < queryStart("news",true)) { reachedStart = true; break; }
             next = nextPage(page, "a.blog-pager-older-link[href], a[rel=next]", "newsmusic.blogspot.com");
             if (batch.songs.size() >= batch.limit) break;
         }
-        if (!next.isEmpty() && !reachedStart) batch.warn(nameSearch()
+        if (!next.isEmpty() && !reachedStart) batch.warn(literalName
                 ? AppText.source_repository_ioexception_6
                 : AppText.source_repository_ioexception_7);
-        else if (nameSearch()) batch.note = AppText.source_repository_note;
+        else if (literalName) batch.note = AppText.source_repository_note;
         else if (reachedStart) batch.successfulPages++;
     }
 

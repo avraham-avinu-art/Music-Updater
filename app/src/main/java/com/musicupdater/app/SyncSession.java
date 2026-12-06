@@ -612,7 +612,7 @@ public final class SyncSession {
      * identity, then a header-only network probe. No audio bytes are consumed.
      * Unavailable lengths remain unknown, not zero-byte estimates.
      */
-    private static String preparationKey(Store store,AppSettings settings){return settings.catalogPreparationKey()+"|"+BotRangePolicy.choice(store,settings);}
+    static String preparationKey(Store store,AppSettings settings){return settings.catalogPreparationKey()+"|"+BotRangePolicy.choice(store,settings)+"|"+PreparedDuplicates.generation();}
     static boolean hasPreparedCatalog(Store store,AppSettings settings){return preparedCatalogMatches(store,preparationKey(store,settings));}
     /** A prepared offline list needs neither a foreground service nor another
      * local scan. Use the same admission lock as a normal session so scheduled
@@ -674,15 +674,17 @@ public final class SyncSession {
             check();
             if(store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
             long now=System.currentTimeMillis();
-            boolean durationDue=song.durationMs<=0&&(song.durationCheckedAt<=0||now<song.durationCheckedAt||now-song.durationCheckedAt>=24L*60*60*1000);
+            boolean durationDue=SearchSizeResolver.durationDue(song,now)&&!store.recentMissingProbe(song,true,now);
             Long cached=song.size<=0?store.cachedProbe(song,now):null;
             if(cached!=null&&cached>0){song.size=cached;store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,cached);}
-            if(!durationDue&&(song.size>0||cached!=null))continue;
+            if(!durationDue&&(song.size>0||cached!=null||store.recentMissingProbe(song,false,now)))continue;
             probes++;
             try{
                 if(durationDue){
                     NetClient.HeaderDetails details=NetClient.probeAudioDetails(song.url,this::cancelled);
                     store.recordProbedDetails(song,details.size,details.duration,now);
+                    if(details.duration<=0)store.recordMissingProbe(song,true,now);
+                    if(details.size<=0&&song.size<=0)store.recordMissingProbe(song,false,now);
                     if(details.size>0){
                         if(song.size<=0||song.size==details.size){
                             song.size=details.size;
@@ -694,11 +696,15 @@ public final class SyncSession {
                 }else{
                     song.size=NetClient.probeAudioSize(song.url,this::cancelled);
                     store.cacheProbe(song,now);
+                    if(song.size<=0)store.recordMissingProbe(song,false,now);
                     if(song.size>0){store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,song.size);}
                 }
             }catch(java.io.IOException unavailable){
                 check();
-                if(durationDue&&UpdateConditions.blockedReason(ctx,settings,false).isEmpty())store.recordProbedDetails(song,0,0,now);
+                if(UpdateConditions.blockedReason(ctx,settings,false).isEmpty()){
+                    if(durationDue){store.recordProbedDetails(song,0,0,now);store.recordMissingProbe(song,true,now);}
+                    if(song.size<=0)store.recordMissingProbe(song,false,now);
+                }
             }
         }
     }
@@ -727,14 +733,18 @@ public final class SyncSession {
                     if (song.size > 0) {store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,song.size);}
                     continue;
                 }
+                if(store.recentMissingProbe(song,false,now))continue;
                 if (store.remainingGeneralBytes(settings) <= 0) break;
                 if (checked == 0 || checked % 10 == 0)
                     state(phase, AppText.format(AppText.sync_size_check_progress, checked, total), checked * 100 / total, true);
                 requests++;
                 try { song.size = NetClient.probeAudioSize(song.url, this::cancelled); }
-                catch (java.io.IOException unavailable) { check();store.cacheProbe(song,now);continue; }
+                catch (java.io.IOException unavailable) { check();store.cacheProbe(song,now);
+                    if(UpdateConditions.blockedReason(ctx,settings,false).isEmpty())store.recordMissingProbe(song,false,now);
+                    continue; }
                 check();
                 store.cacheProbe(song, now);
+                if(song.size<=0)store.recordMissingProbe(song,false,now);
             }
             check(); checked++;
             if (song.size > 0) {store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,song.size);}

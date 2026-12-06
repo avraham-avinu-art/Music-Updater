@@ -908,6 +908,26 @@ public final class Store extends SQLiteOpenHelper {
         recentProbes.remove(key);
         return null;
     }
+    private static final String MISSING_PROBES="missing_metadata_probes";
+    private boolean missingProbeTableReady;
+    private void ensureMissingProbeTable(){
+        if(missingProbeTableReady)return;
+        getWritableDatabase().execSQL("CREATE TABLE IF NOT EXISTS "+MISSING_PROBES+" (identity TEXT NOT NULL,kind TEXT NOT NULL,checked INTEGER NOT NULL,PRIMARY KEY(identity,kind))");
+        missingProbeTableReady=true;
+    }
+    synchronized boolean recentMissingProbe(Song song,boolean duration,long now){
+        ensureMissingProbeTable();
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT checked FROM "+MISSING_PROBES+" WHERE identity=? AND kind=?",new String[]{probeKey(song),duration?"duration":"size"})){
+            if(!c.moveToFirst())return false;long at=c.getLong(0);return at>0&&now>=at&&now-at<24L*60*60*1000;
+        }
+    }
+    synchronized void recordMissingProbe(Song song,boolean duration,long now){
+        ensureMissingProbeTable();
+        SQLiteDatabase db=getWritableDatabase();
+        db.execSQL("INSERT OR REPLACE INTO "+MISSING_PROBES+" VALUES(?,?,?)",new Object[]{probeKey(song),duration?"duration":"size",now});
+        db.execSQL("DELETE FROM "+MISSING_PROBES+" WHERE checked<?",new Object[]{now-24L*60*60*1000});
+        db.execSQL("DELETE FROM "+MISSING_PROBES+" WHERE rowid IN (SELECT rowid FROM "+MISSING_PROBES+" ORDER BY checked DESC LIMIT -1 OFFSET 4096)");
+    }
     synchronized void cacheProbe(Song song, long now) {
         recentProbes.put(probeKey(song), new long[]{now, song.size});
         if (recentProbes.size() > 1024) recentProbes.remove(recentProbes.keySet().iterator().next());

@@ -34,7 +34,7 @@ public final class CatalogPolicyInstrumentedTest {
         AppSettings settings=onlySource("nigun");
         settings.dateMode="hebrewMonth";
         long now=System.currentTimeMillis();
-        store.state("preparedCatalogKey",settings.catalogPreparationKey()+"|"+BotRangePolicy.choice(store,settings));
+        store.state("preparedCatalogKey",SyncSession.preparationKey(store,settings));
         store.state("preparedCatalogAt",Long.toString(now-3600000L));
         assertTrue(SyncSession.hasPreparedCatalog(store,settings));
         assertFalse(SyncSession.preparedCatalogIsFresh(store,settings,now));

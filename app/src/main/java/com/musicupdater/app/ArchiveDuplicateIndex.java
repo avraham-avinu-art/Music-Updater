@@ -90,7 +90,7 @@ final class ArchiveDuplicateIndex {
         // A group ID may survive removal of its original anchor; never reuse
         // it for a changed file. Allocate above all membership and group IDs.
         long number;
-        try(Cursor c=db.rawQuery("SELECT max(COALESCE(max(number),0),COALESCE(max(smart_group),0),COALESCE(max(exact_group),0))+1 FROM "+TABLE,null)){
+        try(Cursor c=db.rawQuery("SELECT max((SELECT COALESCE(max(number),0) FROM "+TABLE+"),(SELECT COALESCE(max(smart_group),0) FROM "+TABLE+"),(SELECT COALESCE(max(exact_group),0) FROM "+TABLE+"))+1",null)){
             if(!c.moveToFirst())throw new IllegalStateException("Duplicate index unavailable");number=c.getLong(0);
         }
         if(number<=0||number>Integer.MAX_VALUE)throw new IllegalStateException("Duplicate index exhausted");

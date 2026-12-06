@@ -75,12 +75,15 @@ final class SearchSizeResolver {
         if(cached!=null&&cached>0){store.applySearchSize(query,song,cached,this::current);song.size=cached;}
         if(!duration&&(song.size>0||cached!=null))return;
         if(!permitted())return;
+        if(duration&&store.recentMissingProbe(song,true,now))duration=false;
+        if(!duration&&(song.size>0||cached!=null||store.recentMissingProbe(song,false,now)))return;
+        final boolean probeDuration=duration;
         String key=song.source+"\n"+song.id+"\n"+song.url+"\n"+song.revision;
         synchronized(offered){
             if(!current()||workers.isShutdown()||total.get()>=MAX_PROBES||remaining()<=0||!offered.add(key))return;
             if(deadline==0)deadline=SystemClock.elapsedRealtime()+MAX_WINDOW_MS;
             total.incrementAndGet();
-            try{workers.execute(()->resolve(song,duration));}
+            try{workers.execute(()->resolve(song,probeDuration));}
             catch(RejectedExecutionException closed){offered.remove(key);total.decrementAndGet();return;}
         }
         Store.uiChanged();
@@ -116,7 +119,12 @@ final class SearchSizeResolver {
             try{
                 if(current()&&attempted){
                     long now=System.currentTimeMillis();
-                    long durationChecked=duration&&(length>0||remaining()>0&&permitted())?now:0;
+                    boolean checkedOnline=remaining()>0&&permitted();
+                    long durationChecked=duration&&(length>0||checkedOnline)?now:0;
+                    if(checkedOnline){
+                        if(duration&&seconds<=0)store.recordMissingProbe(song,true,now);
+                        if(length<=0&&song.size<=0)store.recordMissingProbe(song,false,now);
+                    }
                     if(store.applySearchDetails(query,song,length,seconds,durationChecked,this::current)){
                         if(length>0&&(song.size<=0||song.size==length)){song.size=length;store.cacheProbe(song,now);}
                         else if(length<=0&&song.size<=0&&permitted())store.cacheProbe(song,now);

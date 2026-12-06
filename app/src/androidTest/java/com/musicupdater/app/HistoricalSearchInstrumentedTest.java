@@ -208,6 +208,24 @@ public final class HistoricalSearchInstrumentedTest {
             assertEquals(second.id,page.rows.getJSONObject(1).getJSONArray("catalogAlternatives").getJSONObject(0).getString("id"));
         } finally {store.clearSearch();}
     }
+    @Test public void missingMetadataAndLiteralQueryChecksHaveIndependentDurableCooldowns() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Store store=Store.get(ctx);long now=System.currentTimeMillis();
+        Song song=fixture("missing-cooldown","nigun","Fixture","Unrelated",0);
+        song.url+="?test="+now;
+        assertFalse(store.recentMissingProbe(song,false,now));
+        store.recordMissingProbe(song,false,now);
+        assertTrue(store.recentMissingProbe(song,false,now+1000));
+        assertFalse(store.recentMissingProbe(song,true,now+1000));
+        song.revision="new";assertFalse(store.recentMissingProbe(song,false,now+1000));
+        song.revision="";assertFalse(store.recentMissingProbe(song,false,now+24L*60*60*1000));
+        SearchArchive archive=SearchArchive.get(ctx);
+        String query="qa literal observation "+now;
+        archive.markNameObservation("nigun",query,now);
+        assertTrue(archive.recentNameObservation("nigun",query,now+1000,60000));
+        assertFalse(archive.recentNameObservation("nigun",query,now+60001,60000));
+        assertFalse(archive.recentNameObservation("news",query,now+1000,60000));
+    }
     @Test public void preparedArchiveClassifiesEveryRowAndIndexesOnlyChangedObservations() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);
@@ -325,7 +343,15 @@ public final class HistoricalSearchInstrumentedTest {
         archive.read("news",0,Long.MAX_VALUE,"ניגון",()->false,probe::add,()->probe.size()>=1);
         assertFalse(probe.isEmpty());
         Song observed=probe.get(0);
-        assertNotNull("Profile available without runtime parsing",CatalogAnalysis.cached(observed));
+        assertFalse("Prepared identity membership missing",PreparedDuplicates.group(observed,false).isEmpty());
+        assertNull("Ordinary archive result unnecessarily loaded a full matching profile",observed.catalogAnalysis);
+        // The original build-host profile still exists for the exceptional
+        // comparison with a new recording or the user's library.
+        try(android.database.Cursor profile=archive.getReadableDatabase().rawQuery(
+                "SELECT analysis FROM catalog_analysis WHERE source=? AND id=?",new String[]{observed.source,observed.id})){
+            assertTrue(profile.moveToFirst());Song copy=Song.fromJson(observed.toJson());
+            CatalogAnalysis.attach(copy,profile.getString(0));assertNotNull(CatalogAnalysis.cached(copy));
+        }
         long originalSize=observed.size;
         long testSize=originalSize>0?originalSize:1234567L;
         archive.recordSize(observed,testSize);

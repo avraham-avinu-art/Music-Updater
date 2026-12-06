@@ -167,6 +167,10 @@ final class SearchArchive extends SQLiteOpenHelper {
                             next.execSQL("INSERT OR REPLACE INTO coverage SELECT p.* FROM previous.coverage p LEFT JOIN coverage c ON c.source=p.source AND c.start=p.start AND c.end=p.end WHERE p.checked_at>0 AND (c.checked_at IS NULL OR c.checked_at<p.checked_at)");
                         if(table(next,"previous","full_catalog"))
                             next.execSQL("INSERT OR REPLACE INTO full_catalog SELECT p.* FROM previous.full_catalog p LEFT JOIN full_catalog c ON c.source=p.source WHERE c.checked_at IS NULL OR c.checked_at<p.checked_at");
+                        if(table(next,"previous",NAME_OBSERVATIONS)){
+                            next.execSQL(CREATE_NAME_OBSERVATIONS);
+                            next.execSQL("INSERT OR IGNORE INTO "+NAME_OBSERVATIONS+" SELECT source,query,checked_at FROM previous."+NAME_OBSERVATIONS);
+                        }
                         // Enrich new undated rows with earlier local dates without
                         // retaining a second copy of the original item.
                         try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE n.start=0 AND o.start>0",null)){
@@ -528,6 +532,46 @@ final class SearchArchive extends SQLiteOpenHelper {
         } finally { access.readLock().unlock(); }
     }
 
+    private static final String NAME_OBSERVATIONS="name_observations";
+    private static final String CREATE_NAME_OBSERVATIONS="CREATE TABLE IF NOT EXISTS "+NAME_OBSERVATIONS+" (source TEXT NOT NULL,query TEXT NOT NULL,checked_at INTEGER NOT NULL,PRIMARY KEY(source,query))";
+    private long nameObservation(SQLiteDatabase db,String source,String key){
+        if(!table(db,"main",NAME_OBSERVATIONS))return 0;
+        try(Cursor c=db.rawQuery("SELECT checked_at FROM "+NAME_OBSERVATIONS+" WHERE source=? AND query=?",new String[]{source,key})){
+            return c.moveToFirst()?c.getLong(0):0;
+        }
+    }
+    boolean recentNameObservation(String source,String query,long now,long interval){
+        access.readLock().lock();
+        try{
+            SQLiteDatabase db=getReadableDatabase();
+            long at=Math.max(nameObservation(db,source,SongSearch.normalize(query)),nameObservation(db,source,""));
+            return at>0&&now>=at&&now-at<interval;
+        }finally{access.readLock().unlock();}
+    }
+    long nameDeltaStart(String source,long now){
+        if(!"nigun".equals(source)&&!"news".equals(source))return 0;
+        access.readLock().lock();
+        try{
+            SQLiteDatabase db=getReadableDatabase();long full=0;
+            try(Cursor c=db.rawQuery("SELECT checked_at FROM full_catalog WHERE source=?",new String[]{source})){
+                if(c.moveToFirst())full=c.getLong(0);
+            }
+            if(full<=0||full>now)return 0;
+            long previous=nameObservation(db,source,"");
+            long since=previous>0&&previous<=now?Math.max(full,previous):full;
+            return java.time.Instant.ofEpochMilli(since).atZone(zone).toLocalDate().minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        }finally{access.readLock().unlock();}
+    }
+    void markNameObservation(String source,String query,long at){
+        access.readLock().lock();
+        try{
+            SQLiteDatabase db=getWritableDatabase();
+            db.execSQL(CREATE_NAME_OBSERVATIONS);
+            db.execSQL("INSERT OR REPLACE INTO "+NAME_OBSERVATIONS+" VALUES(?,?,?)",new Object[]{source,query.isEmpty()?"":SongSearch.normalize(query),at});
+            db.execSQL("DELETE FROM "+NAME_OBSERVATIONS+" WHERE query<>'' AND checked_at<?",new Object[]{at-REFRESH_MS});
+            db.execSQL("DELETE FROM "+NAME_OBSERVATIONS+" WHERE rowid IN (SELECT rowid FROM "+NAME_OBSERVATIONS+" WHERE query<>'' ORDER BY checked_at DESC LIMIT -1 OFFSET 2048)");
+        }finally{access.readLock().unlock();}
+    }
     boolean coversName(String source,String query,boolean fresh) {
         access.readLock().lock();
         try {
@@ -551,7 +595,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         access.readLock().lock();
         try {
             List<String> args=new ArrayList<>();args.add(source);
-            String base="SELECT i.item,a.analysis,f.url,f.revision,f.size,f.estimate,f.checked_at,f.duration_ms,f.observed_md5,f.method,i.words,d.stamp FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id LEFT JOIN "+PreparedDuplicates.TABLE+" d ON i.source=d.source AND i.id=d.id WHERE i.source=?";
+            String base="SELECT i.item,CASE WHEN d.stamp IS NULL THEN a.analysis ELSE NULL END,f.url,f.revision,f.size,f.estimate,f.checked_at,f.duration_ms,f.observed_md5,f.method,i.words,d.stamp FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id LEFT JOIN "+PreparedDuplicates.TABLE+" d ON i.source=d.source AND i.id=d.id WHERE i.source=?";
             if(query==null || query.isEmpty()) {
                 String range=includeUndated?" AND ((i.start>0 AND i.end>=? AND i.start<=?) OR i.start=0)":" AND i.start>0 AND i.end>=? AND i.start<=?";
                 args.add(Long.toString(from));args.add(Long.toString(to));
@@ -611,11 +655,16 @@ final class SearchArchive extends SQLiteOpenHelper {
                 boolean prepared=SongSearch.preparedDocument(names);
                 if(matcher!=null&&prepared&&!matcher.matchesDocument(names))continue;
                 Song song=Song.fromJson(new JSONObject(rows.getString(0)));
-                CatalogAnalysis.attach(song,rows.getString(1));
-                if(matcher!=null&&!prepared&&!matcher.matches(song))continue;
-                if(CatalogAnalysis.cached(song)==null)CatalogAnalysis.prepare(song);
                 if(!rows.isNull(2))applyFileInfo(song,rows.getString(2),rows.getString(3),rows.getLong(4),rows.getLong(5),rows.getLong(6),rows.getLong(7),rows.getString(8),rows.getString(9),true);
                 PreparedDuplicates.attach(song,rows.getString(11));
+                // A prepared name document and duplicate membership are
+                // sufficient for ordinary results. Decode profiles only
+                // for legacy or genuinely changed records.
+                if(song.duplicateStamp.isEmpty()||!prepared){
+                    CatalogAnalysis.attach(song,rows.getString(1));
+                    if(matcher!=null&&!prepared&&!matcher.matches(song))continue;
+                    if(CatalogAnalysis.cached(song)==null)CatalogAnalysis.prepare(song);
+                }
                 accept.accept(song);
             }
         }
