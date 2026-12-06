@@ -96,7 +96,7 @@ def submit_query(query):
         if node is None or node.get("focused")!="true":
             continue
         if node.get("text")!=query:
-            if node.get("text") and node.get("text")!="שם שיר או אמן":
+            if node.get("text") and node.get("text")!="הקלידו שם שיר או אמן":
                 shell("input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*len(node.get("text"))))
             shell("input","text",query)
         node=field()

@@ -184,7 +184,7 @@ public final class NativeRuntimeInstrumentedTest {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
             String priorRefresh=store.readState("lastRefresh","0");
             long start=SystemClock.elapsedRealtime();
-            click(activity,"עדכן עכשיו");
+            click(activity,AppText.home_update_now);
             long end=start+90000;
             boolean done=false;
             while(SystemClock.elapsedRealtime()<end){
@@ -271,7 +271,7 @@ public final class NativeRuntimeInstrumentedTest {
             View query=view(activity,v->v instanceof EditText);
             assertNotNull(query);
             ins.runOnMainSync(()->((EditText)query).setText("ניגון"));
-            click(activity,"חפש");waitRows(activity,40);
+            click(activity,AppText.search_start);waitRows(activity,40);
             Store.SongPage first=store.nativeSearchPage(settings,0,"relevance");
             assertTrue(first.info.toString(),first.info.getInt("total")>40);
             assertEquals("complete",first.info.optString("status"));
