@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Capture the actual reference APK and native candidate in identical Android conditions."""
 import json
+import collections
+import unicodedata
 import os
 import pathlib
 import re
@@ -172,36 +174,90 @@ def collect(apk,role,native):
             time.sleep(.7)
     adb("uninstall",PACKAGE)
 
+def canonical(text):
+    text=unicodedata.normalize("NFC",text)
+    return " ".join(text.replace("\u200e","").replace("\u200f","").split())
+
+def visible_labels(folder,screen):
+    labels={}
+    for path in sorted(folder.glob(screen+"*.xml")):
+        if path.stem!=screen and not path.stem.startswith(screen+"--scroll-"):continue
+        for node in ET.parse(path).iter("node"):
+            if node.get("package")!=PACKAGE:continue
+            x,y,X,Y=bounds(node)
+            if X<=x or Y<=y:continue
+            for attr in ("text","content-desc"):
+                text=canonical(node.get(attr,""))
+                if not text:continue
+                labels.setdefault(text,{"first_capture":path.stem,"first_bounds":[x,y,X,Y],"kind":attr})
+    return labels
+
+def body_box(folder,stem,size):
+    # Use the actual largest application bounds instead of the clock/status bar.
+    tree=ET.parse(folder/(stem+".xml"))
+    candidates=[]
+    for node in tree.iter("node"):
+        if node.get("package")!=PACKAGE:continue
+        x,y,X,Y=bounds(node)
+        if 0<=x<X<=size[0] and 0<=y<Y<=size[1]:
+            candidates.append(((X-x)*(Y-y),x,y,X,Y))
+    if not candidates:return (0,0,*size)
+    _,x,y,X,Y=max(candidates)
+    return x,y,X,Y
+
+def compare_pair(a,b):
+    im1=Image.open(a).convert("RGB")
+    im2=Image.open(b).convert("RGB")
+    if im1.size!=im2.size:raise AssertionError("Different screen dimensions")
+    width,height=im1.size
+    box1=body_box(a.parent,a.stem,im1.size)
+    box2=body_box(b.parent,b.stem,im2.size)
+    shared=(max(box1[0],box2[0]),max(box1[1],box2[1]),min(box1[2],box2[2]),min(box1[3],box2[3]))
+    if shared[2]<=shared[0] or shared[3]<=shared[1]:raise AssertionError("No shared app viewport")
+    region1=im1.crop(shared)
+    region2=im2.crop(shared)
+    diff=ImageChops.difference(region1,region2)
+    avg=sum(ImageStat.Stat(diff).mean)/3
+    max_channel=ImageChops.lighter(ImageChops.lighter(*diff.split()[:2]),diff.split()[2])
+    changed=sum(max_channel.histogram()[11:])/(diff.width*diff.height)
+    panel=Image.new("RGB",(width*2,height+30),(24,24,24))
+    panel.paste(im1,(0,30));panel.paste(im2,(width,30))
+    draw=ImageDraw.Draw(panel)
+    draw.text((10,8),"Reference 1.0.38",fill="white")
+    draw.text((width+10,8),"Native candidate",fill="white")
+    panel.save(OUT/("compare-"+a.name))
+    return {"mean_absolute_channel_delta_0_255":round(avg,3),
+            "fraction_pixels_delta_gt_10":round(changed,5),"app_comparison_region":shared}
+
 def compare():
     reference=OUT/"reference"
     current=OUT/"native"
     report={"case":CASE,"viewport_px":[W,H],"theme":THEME,"textScale":TEXT,"displayScale":DISPLAY,
-            "reference":"1.0.38 (source commit 83349146436c04779ebde601cae9a8c5558e27d8)","screens":{}}
-    report["scroll_counts"]={}
+            "reference":"1.0.38 (source commit 83349146436c04779ebde601cae9a8c5558e27d8)",
+            "screens":{},"scroll_counts":{},"scroll_comparisons":{},"text_audit":{}}
     for a in sorted(reference.glob("*.png")):
         if "--scroll-" in a.stem:continue
         b=current/a.name
         if not b.is_file():raise AssertionError("Missing matching native screenshot: "+a.name)
-        report["scroll_counts"][a.stem]={"reference":len(list(reference.glob(a.stem+"--scroll-*.png"))),"native":len(list(current.glob(a.stem+"--scroll-*.png")))}
-        im1=Image.open(a).convert("RGB")
-        im2=Image.open(b).convert("RGB")
-        if im1.size!=im2.size:raise AssertionError("Different screen dimensions")
-        diff=ImageChops.difference(im1,im2)
-        avg=sum(ImageStat.Stat(diff).mean)/3
-        max_channel=ImageChops.lighter(ImageChops.lighter(*diff.split()[:2]),diff.split()[2])
-        changed=sum(max_channel.histogram()[11:])/(im1.width*im1.height)
-        # Report raw differences; a low mean is not proof of visual parity.
-        report["screens"][a.stem]={"mean_absolute_channel_delta_0_255":round(avg,3),
-                                   "fraction_pixels_delta_gt_10":round(changed,5)}
-        panel=Image.new("RGB",(im1.width*2,im1.height+30),(24,24,24))
-        panel.paste(im1,(0,30));panel.paste(im2,(im1.width,30))
-        draw=ImageDraw.Draw(panel)
-        draw.text((10,8),"Reference 1.0.38",fill="white")
-        draw.text((im1.width+10,8),"Native candidate",fill="white")
-        panel.save(OUT/("compare-"+a.name))
+        report["screens"][a.stem]=compare_pair(a,b)
+        ref_scroll={p.name:p for p in reference.glob(a.stem+"--scroll-*.png")}
+        native_scroll={p.name:p for p in current.glob(a.stem+"--scroll-*.png")}
+        report["scroll_counts"][a.stem]={"reference":len(ref_scroll),"native":len(native_scroll)}
+        report["scroll_comparisons"][a.stem]={
+            "paired":{name:compare_pair(ref_scroll[name],native_scroll[name]) for name in sorted(ref_scroll.keys()&native_scroll.keys())},
+            "reference_only":sorted(ref_scroll.keys()-native_scroll.keys()),
+            "native_only":sorted(native_scroll.keys()-ref_scroll.keys())}
+        ref=visible_labels(reference,a.stem)
+        nat=visible_labels(current,a.stem)
+        def found(label,other):
+            return label in other or any(label in v for v in other)
+        report["text_audit"][a.stem]={
+            "reference_labels":len(ref),"native_labels":len(nat),
+            "reference_not_found":{label:loc for label,loc in ref.items() if not found(label,nat)},
+            "native_not_found":{label:loc for label,loc in nat.items() if not found(label,ref)}}
     assert len(report["screens"])==15,report["screens"].keys()
-    (OUT/"comparison.json").write_text(json.dumps(report,indent=2,sort_keys=True))
-    print(json.dumps(report,sort_keys=True),flush=True)
+    (OUT/"comparison.json").write_text(json.dumps(report,indent=2,sort_keys=True,ensure_ascii=False),encoding="utf-8")
+    print(json.dumps({k:v for k,v in report.items() if k not in ("text_audit","scroll_comparisons")},sort_keys=True),flush=True)
 
 if __name__=="__main__":
     shell("settings","put","system","font_scale","1.0")
