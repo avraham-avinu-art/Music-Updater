@@ -275,7 +275,7 @@ public final class NativeRuntimeInstrumentedTest {
             Store.SongPage first=store.nativeSearchPage(settings,0,"relevance");
             assertTrue(first.info.toString(),first.info.getInt("total")>40);
             assertEquals("complete",first.info.optString("status"));
-            click(activity,"הבא");
+            click(activity,"הצגת תוצאות נוספות");
             long until=SystemClock.elapsedRealtime()+15000;
             while(SystemClock.elapsedRealtime()<until){
                 if(view(activity,v->v instanceof TextView && ((TextView)v).getText().toString().startsWith("41–"))!=null)break;
