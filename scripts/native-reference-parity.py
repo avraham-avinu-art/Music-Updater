@@ -2,6 +2,7 @@
 """Capture the actual reference APK and native candidate in identical Android conditions."""
 import json
 import collections
+import io
 import unicodedata
 import os
 import pathlib
@@ -24,6 +25,8 @@ CASES={
     "narrow-stress":(640,1136,"light","120","110","spacious"),
 }
 W,H,THEME,TEXT,DISPLAY,DENSITY=CASES[CASE]
+ACTUAL={}
+NAV_LABELS={"ראשי","חיפוש","ספרייה","יומן","מקורות","הגדרות"}
 
 def adb(*args,check=True,**kwargs):
     return subprocess.run(["adb",*map(str,args)],capture_output=True,check=check,**kwargs).stdout
@@ -42,8 +45,21 @@ def hierarchy():
 def bounds(node):
     values=re.findall(r"-?\d+",node.get("bounds",""))
     return tuple(map(int,values)) if len(values)==4 else (0,0,0,0)
+def navigation_top(tree):
+    matches=[]
+    for node in tree.iter("node"):
+        if node.get("package")!=PACKAGE or node.get("clickable")!="true":continue
+        if not any(v in NAV_LABELS for v in (node.get("text","").strip(),node.get("content-desc","").strip())):continue
+        x,y,X,Y=bounds(node)
+        if X>x and Y>y:matches.append((y,Y))
+    if not matches:return H
+    bottom=max(Y for y,Y in matches)
+    near=[y for y,Y in matches if abs(bottom-Y)<=24]
+    return min(near) if len(near)>=4 else H
+
 def find_label(tree,label,allow_prefix=False):
     matches=[]
+    bottom=navigation_top(tree)
     for node in tree.iter("node"):
         if node.get("package")!=PACKAGE or node.get("enabled")=="false":continue
         values=(node.get("text","").strip(),node.get("content-desc","").strip())
@@ -51,13 +67,14 @@ def find_label(tree,label,allow_prefix=False):
         composite=allow_prefix and node.get("clickable")=="true" and any(v.startswith(label+" ") for v in values)
         if not exact and not composite:continue
         x,y,X,Y=bounds(node)
-        if X>x and Y>y:matches.append((exact,node.get("clickable")=="true",-(X-x)*(Y-y),x,y,X,Y))
+        if label not in NAV_LABELS:Y=min(Y,bottom-8)
+        if X>x and Y-y>=12:matches.append((exact,node.get("clickable")=="true",-(X-x)*(Y-y),x,y,X,Y))
     if not matches:return None
     _,clickable,area,x,y,X,Y=sorted(matches,reverse=True)[0]
     return clickable,-area,x,y,X,Y
 def screen_size(tree):
     sizes=[bounds(n) for n in tree.iter("node") if n.get("package")==PACKAGE]
-    return max((b[2] for b in sizes),default=W),max((b[3] for b in sizes),default=H)
+    return max((b[2] for b in sizes),default=W),min(navigation_top(tree),max((b[3] for b in sizes),default=H))
 def click(label,scroll=False,allow_prefix=False):
     for i in range(8):
         tree=hierarchy()
@@ -233,7 +250,7 @@ def compare():
     reference=OUT/"reference"
     current=OUT/"native"
     report={"case":CASE,"viewport_px":[W,H],"theme":THEME,"textScale":TEXT,"displayScale":DISPLAY,
-            "reference":"1.0.38 (source commit 83349146436c04779ebde601cae9a8c5558e27d8)",
+            "actual_display":ACTUAL,"reference":"1.0.38 (source commit 83349146436c04779ebde601cae9a8c5558e27d8)",
             "screens":{},"scroll_counts":{},"scroll_comparisons":{},"text_audit":{}}
     for a in sorted(reference.glob("*.png")):
         if "--scroll-" in a.stem:continue
@@ -259,13 +276,30 @@ def compare():
     (OUT/"comparison.json").write_text(json.dumps(report,indent=2,sort_keys=True,ensure_ascii=False),encoding="utf-8")
     print(json.dumps({k:v for k,v in report.items() if k not in ("text_audit","scroll_comparisons")},sort_keys=True),flush=True)
 
-if __name__=="__main__":
+def configure_display():
     shell("settings","put","system","font_scale","1.0")
-    shell("wm","size",f"{W}x{H}")
-    shell("wm","density","320")
-    print("DISPLAY",shell("wm","size"),shell("wm","density"),flush=True)
     shell("settings","put","system","accelerometer_rotation","0")
-    shell("settings","put","system","user_rotation","0")
+    wide=CASE=="wide-dark"
+    # wm size may clamp each dimension to twice the emulator physical size.
+    # Use actual screenshot pixels and rotation, then calculate density to hit the intended DP width.
+    shell("wm","size",f"{1200 if wide else W}x{1600 if wide else H}")
+    shell("wm","user-rotation","lock","1" if wide else "0")
+    time.sleep(1.5)
+    with Image.open(io.BytesIO(adb("exec-out","screencap","-p"))) as shot:width,height=shot.size
+    if wide and width<=height:raise AssertionError("Wide case is not actually landscape: "+str((width,height)))
+    target_dp=800 if wide else 320 if CASE=="narrow-stress" else 393
+    density=max(72,round(width*160/target_dp))
+    shell("wm","density",str(density));time.sleep(1.0)
+    config=shell("am","get-config")
+    match=re.search(r"(?:^|-)w(\d+)dp",config)
+    actual_dp=int(match.group(1)) if match else round(width*160/density)
+    if wide and actual_dp<760 or not wide and abs(actual_dp-target_dp)>16:
+        raise AssertionError("Incorrect actual UI width: "+str(actual_dp)+"; "+config)
+    ACTUAL.update(pixels=[width,height],density=density,width_dp=actual_dp,configuration=config.strip())
+    print("DISPLAY_ACTUAL",json.dumps(ACTUAL),shell("wm","size"),shell("wm","density"),flush=True)
+
+if __name__=="__main__":
+    configure_display()
     shell("svc","power","stayon","true")
     shell("input","keyevent","KEYCODE_WAKEUP")
     shell("wm","dismiss-keyguard")
@@ -279,3 +313,4 @@ if __name__=="__main__":
     finally:
         shell("wm","size","reset",check=False)
         shell("wm","density","reset",check=False)
+        shell("wm","user-rotation","free",check=False)

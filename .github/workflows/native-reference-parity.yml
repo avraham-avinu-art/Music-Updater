@@ -52,7 +52,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in $(seq 1 18); do
-            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/47627593342/artifacts" --jq '.artifacts[] | select(.name=="native-preview-apks") | .id' | grep -q '[0-9]'; then exit 0; fi
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/47627943705/artifacts" --jq '.artifacts[] | select(.name=="native-preview-apks") | .id' | grep -q '[0-9]'; then exit 0; fi
             sleep 20
           done
           echo "::error::Native candidate artifact unavailable"
@@ -60,13 +60,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 47627593342
+          run-id: 47627943705
           name: native-preview-apks
           path: candidate
       - name: Verify the exact native candidate
         run: |
-          test "$(cat candidate/commit.txt)" = "7f7b3fe82c76da2233956003b32d9260deafc48f"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging candidate/native-debug.apk | grep -F "versionName='1.0.53-native-preview'"
+          test "$(cat candidate/commit.txt)" = "d0ba16de2b8ed763e11dcbd5903f5a1fbbad413c"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging candidate/native-debug.apk | grep -F "versionName='1.0.54-native-preview'"
           sudo apt-get update -qq
           sudo apt-get install -y python3-pil
           sudo chmod 666 /dev/kvm
