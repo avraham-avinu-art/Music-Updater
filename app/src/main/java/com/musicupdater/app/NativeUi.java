@@ -51,7 +51,7 @@ final class NativeUi {
     private final Button settingsBack;
     private int accentSoft, primaryInk, control, raised, navy, controlLine, mint, mintSoft;
     private LinearLayout searchSelection, searchResults, pagination;
-    private boolean keyboardVisible;
+    private boolean keyboardVisible, revealSearchResults;
     private static final int[] NAV_ICONS = {R.drawable.nav_home, R.drawable.nav_search,
             R.drawable.nav_library, R.drawable.nav_journal, R.drawable.nav_sources, R.drawable.nav_settings};
     private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -305,6 +305,7 @@ final class NativeUi {
         if("search".equals(screen)&&"screen".equals(settings.searchRetention)){
             host.nativeCommand("clearSearch",obj());selected.clear();requestKey="";
         }
+        revealSearchResults=false;
         screen=dest;offset=0;filter="";epoch++;rows=new JSONArray();sourceDetails=new JSONArray();total=0;renderedSettings="";settingsPage="";pageLoading=false;
         rebuildNav();buildScreen();refresh();
     }
@@ -364,14 +365,18 @@ final class NativeUi {
     }
     private void networkChanged(){
         if(!active)return;
-        connected=online();
+        boolean online=online();
+        boolean changed=connected!=online;
+        connected=online;
         String label=connected?"חיבור לרשת זמין":"אין חיבור לרשת";
-        connection.setCompoundDrawablesRelative(tintedIcon(R.drawable.status_dot,connected?mint:muted,14),null,null,null);
-        connection.setCompoundDrawablePadding(dp(6));
-        if(!label.contentEquals(connection.getText()))connection.setText(label);
+        if(!label.contentEquals(connection.getText())){
+            connection.setText(label);
+            connection.setCompoundDrawablesRelative(tintedIcon(R.drawable.status_dot,connected?mint:muted,14),null,null,null);
+            connection.setCompoundDrawablePadding(dp(6));
+        }
         if(updateStart!=null)updateStart.setEnabled(!busy);
         if(searchDownload!=null)searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
-        if(adapter!=null)adapter.notifyDataSetChanged();
+        if(changed&&adapter!=null&&"search".equals(screen))adapter.notifyDataSetChanged();
     }
     void message(String message,boolean error){if(active)Toast.makeText(host,message, error?Toast.LENGTH_LONG:Toast.LENGTH_SHORT).show();}
     private void updateKeyboardLayout(){
@@ -458,7 +463,7 @@ final class NativeUi {
         homeMode.setCompoundDrawablesRelative(tintedIcon(R.drawable.status_dot,mint,14),null,tintedIcon(R.drawable.track_note,accent,20),null);
         homeMode.setCompoundDrawablePadding(dp(6));
         line(panel,homeMode);
-        panelTitle(panel,"בדיקת שירים חדשים",R.drawable.track_note);
+        line(panel,text("בדיקת שירים חדשים",21,true));
         summary=caption(AppText.home_hero_message);
         line(panel,summary);
         updateProgress=rail(panel,accent,"התקדמות העדכון");
@@ -661,7 +666,7 @@ final class NativeUi {
         if(busy)return;
         try{
             JSONObject payload=dateMode?obj("mode","dates","dateFrom",dateFrom,"dateTo",dateTo):obj("mode","name","query",searchText);
-            SongSearch.parseRequest(payload);restoredSearch=true;offset=0;epoch++;selected.clear();rows=new JSONArray();total=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
+            SongSearch.parseRequest(payload);revealSearchResults=true;restoredSearch=true;offset=0;epoch++;selected.clear();rows=new JSONArray();total=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
             if(searchStatus!=null)searchStatus.setText("מתחיל חיפוש…");
             ((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
             if(queryField!=null)queryField.clearFocus();
@@ -764,52 +769,41 @@ final class NativeUi {
             body.removeViewAt(0);
             controls.addView(control,layout);
         }
-        boolean scrollTogether=!"search".equals(screen);
+        boolean wideSearch=resultPanel!=null&&host.getResources().getConfiguration().screenWidthDp>=720;
+        searchResults=resultPanel;
         list=new ListView(host);
         list.setDivider(new android.graphics.drawable.ColorDrawable(background));
         list.setDividerHeight(dp(6));
         list.setCacheColorHint(Color.TRANSPARENT);
         list.setItemsCanFocus(true);
-        if(scrollTogether){
-            list.addHeaderView(controls,null,false);
-            TextView empty=emptyResults(emptyLabel());
-            LinearLayout footer=column();
-            footer.addView(empty);
-            list.addFooterView(footer,null,false);
-            homeEmpty=empty;
-            body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-        }else{
-            searchResults=resultPanel;
-            ScrollView form=new ScrollView(host){
-                @Override protected void onMeasure(int width,int height){
-                    int available=MeasureSpec.getSize(height);
-                    int reserved=keyboardVisible||host.getResources().getConfiguration().screenWidthDp>=720?0:Math.min(dp(195),available/3);
-                    super.onMeasure(width,MeasureSpec.makeMeasureSpec(available-reserved,MeasureSpec.AT_MOST));
-                }
-            };
+        if(wideSearch){
+            ScrollView form=new ScrollView(host);
             form.setFocusableInTouchMode(true);
             form.setVerticalScrollBarEnabled(false);
             form.addView(controls);
-            // A wider viewport shows the form and results side by side.
-            boolean wide=host.getResources().getConfiguration().screenWidthDp>=720;
-            if(wide){
-                LinearLayout columns=row();
-                columns.setGravity(Gravity.TOP);
-                LinearLayout.LayoutParams formLayout=new LinearLayout.LayoutParams(0,-1,1);
-                formLayout.setMarginEnd(dp(12));
-                columns.addView(form,formLayout);
-                columns.addView(resultPanel,new LinearLayout.LayoutParams(0,-1,1));
-                body.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
-            }else{
-                body.addView(form,new LinearLayout.LayoutParams(-1,-2));
-                body.addView(resultPanel,new LinearLayout.LayoutParams(-1,0,1));
-            }
+            LinearLayout columns=row();
+            columns.setGravity(Gravity.TOP);
+            LinearLayout.LayoutParams formLayout=new LinearLayout.LayoutParams(0,-1,1);
+            formLayout.setMarginEnd(dp(12));
+            columns.addView(form,formLayout);
+            columns.addView(resultPanel,new LinearLayout.LayoutParams(0,-1,1));
+            body.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
             FrameLayout results=new FrameLayout(host);
             results.addView(list,new FrameLayout.LayoutParams(-1,-1));
             TextView empty=emptyResults(emptyLabel());
             results.addView(empty,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
             list.setEmptyView(empty);
             resultPanel.addView(results,new LinearLayout.LayoutParams(-1,0,1));
+        }else{
+            // On phones the form and results share one scroll, while only the active page is bound.
+            list.addHeaderView(controls,null,false);
+            if(resultPanel!=null)list.addHeaderView(resultPanel,null,false);
+            TextView empty=emptyResults(emptyLabel());
+            LinearLayout footer=column();
+            footer.addView(empty);
+            list.addFooterView(footer,null,false);
+            homeEmpty=empty;
+            body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         }
         adapter=new RowAdapter();
         list.setAdapter(adapter);
@@ -1544,7 +1538,17 @@ final class NativeUi {
             String status=d.info.optString("message","");if(status.isEmpty())status="חיפוש במאגר המקומי";
             if(d.sizes.optBoolean("active"))status+="\nבדיקת נפח: "+d.sizes.optInt("checked")+" / "+d.sizes.optInt("total");
             sourceDetails=d.sources;
-            searchStatus.setText(status);searchStart.setEnabled(!d.busy);searchStop.setEnabled(d.searching||d.sizes.optBoolean("active"));searchStop.setVisibility(searchStop.isEnabled()?View.VISIBLE:View.GONE);
+            searchStatus.setText(status);
+            searchStart.setEnabled(!d.busy);
+            searchStop.setEnabled(d.searching||d.sizes.optBoolean("active"));
+            searchStop.setVisibility(searchStop.isEnabled()?View.VISIBLE:View.GONE);
+            if(revealSearchResults&&!d.searching&&!d.busy){
+                revealSearchResults=false;
+                if(list.getHeaderViewsCount()>1&&d.rows.length()>0){
+                    ListView current=list;
+                    current.post(()->{if(current==list)current.setSelection(1);});
+                }
+            }
         }else if("library".equals(screen)){
             libraryCount.setText(String.format(Locale.US,"%,d",d.library));
             libraryMonth.setText(AppText.home_span_3+"   "+String.format(Locale.US,"%,d",d.monthCount));

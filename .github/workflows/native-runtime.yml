@@ -213,7 +213,7 @@ jobs:
             gh release create "$tag" --verify-tag --draft --prerelease --title "$version - tested native preview" --notes "This exact build passed Android 11 and 15 clean-install, upgrade, PSS/CPU and offline core regression gates. Test signing identity; preserve existing installation data. Physical-device and Gesher validation remain separate."
           fi
           release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
-          for file in "$apk" publication/SHA256SUMS.txt screenshots/{home,search,library,journal,sources,settings,settings-schedule,settings-quotas,settings-filter,settings-storage,settings-appearance}.png; do
+          for file in "$apk" publication/SHA256SUMS.txt screenshots/{home,search,search-results,library,journal,sources,settings,settings-schedule,settings-quotas,settings-filter,settings-storage,settings-appearance}.png; do
             filename=$(basename "$file")
             expected="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
             actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")

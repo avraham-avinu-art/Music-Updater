@@ -147,6 +147,8 @@ try:
         (out/"search-failed-window.xml").write_text(ET.tostring(tree,encoding="unicode"))
         raise AssertionError("Offline release search did not show rows: "+query)
     (out/"search-window.xml").write_text(ET.tostring(tree,encoding="unicode"))
+    if not large:
+        (out/"search-results.png").write_bytes(subprocess.check_output(["adb","exec-out","screencap","-p"]))
     time.sleep(35);capture("offline-retained-search")
     click("בית");time.sleep(35);capture("offline-home-after-search")
     shell("input","keyevent","KEYCODE_HOME");time.sleep(35);capture("offline-background-after-search")
