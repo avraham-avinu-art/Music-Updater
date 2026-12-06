@@ -128,10 +128,13 @@ def capture(folder,name,native):
 def semantic_signature(tree):
     return tuple((n.get("text"),n.get("content-desc"),n.get("bounds")) for n in tree.iter("node")
                  if n.get("package")==PACKAGE and (n.get("text") or n.get("content-desc")) and bounds(n)[2]>bounds(n)[0])
-def capture_scroll(folder,name,native,max_pages=8):
-    """Record every visible portion, stop at the end and restore the top."""
+def capture_scroll(folder,name,native,max_pages=None,required_label=None):
+    """Record the initial viewport and scroll evidence; require the requested
+    state to become genuinely visible at least once, even below the fold."""
+    if max_pages is None:max_pages=24 if CASE=="narrow-stress" else 12
     tree=capture(folder,name,native)
     previous=semantic_signature(tree)
+    seen=required_label is None or bool(find_label(tree,required_label))
     count=0
     for i in range(1,max_pages+1):
         width,height=screen_size(tree)
@@ -140,13 +143,19 @@ def capture_scroll(folder,name,native,max_pages=8):
         new=hierarchy()
         signature=semantic_signature(new)
         if signature==previous:break
-        capture(folder,name+"--scroll-%02d"%i,native)
-        previous=signature
+        new=capture(folder,name+"--scroll-%02d"%i,native)
+        seen=seen or bool(required_label and find_label(new,required_label))
+        previous=semantic_signature(new)
         tree=new;count+=1
     for _ in range(count+1 if count else 0):
         width,height=screen_size(tree)
         shell("input","swipe",str(width//2),str(int(height*.25)),str(width//2),str(int(height*.76)),"300")
         time.sleep(.3)
+    if not seen:
+        diagnostic=hierarchy()
+        (OUT/"wrong-screen.xml").write_text(ET.tostring(diagnostic,encoding="unicode"),encoding="utf-8")
+        (OUT/"wrong-screen.png").write_bytes(adb("exec-out","screencap","-p"))
+        raise AssertionError("Required label never visible in captured screen: "+str(required_label))
     return count
 
 def assert_visible(label,allow_prefix=False):
@@ -189,8 +198,11 @@ def collect(apk,role,native):
     capture_scroll(folder,"home",native)
     click("חיפוש");assert_visible("אפשרויות חיפוש")
     capture_scroll(folder,"search-name",native)
-    click("לפי תאריכים");assert_visible("מתאריך")
-    capture_scroll(folder,"search-dates",native)
+    click("לפי תאריכים")
+    # At 320dp with 120% text and 110% display scale, the reference date
+    # heading is below the fixed navigation at first. Verify it by scrolling,
+    # rather than falsely failing a successful mode change.
+    capture_scroll(folder,"search-dates",native,required_label="מתאריך")
     click("ספרייה");assert_visible("הספרייה")
     capture_scroll(folder,"library",native)
     click("יומן");assert_visible("שירים שדולגו ככפולים")
