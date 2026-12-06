@@ -114,6 +114,13 @@ public final class Store extends SQLiteOpenHelper {
         return instance;
     }
     private Store(Context ctx) { super(ctx, "music-updater.db", null, SCHEMA_VERSION); context=ctx; setWriteAheadLoggingEnabled(true); }
+    @Override public void onConfigure(SQLiteDatabase db) {
+        super.onConfigure(db);
+        // Bound SQLite page caches without changing WAL durability or data.
+        // Apply to future pooled connections as well on supported Android versions.
+        if(android.os.Build.VERSION.SDK_INT>=30) db.execPerConnectionSQL("PRAGMA cache_size=-768",null);
+        else db.execSQL("PRAGMA cache_size=-768");
+    }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE songs(id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, published_end INTEGER NOT NULL DEFAULT 0, archive_month TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', local_uri TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, downloaded_at INTEGER NOT NULL DEFAULT 0, duplicate_of TEXT NOT NULL DEFAULT '', duplicate_kind TEXT NOT NULL DEFAULT '', duplicate_reason TEXT NOT NULL DEFAULT '', catalog_active INTEGER NOT NULL DEFAULT 1, library_visible INTEGER NOT NULL DEFAULT 1, technical_failures INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE INDEX songs_status ON songs(status, published)");

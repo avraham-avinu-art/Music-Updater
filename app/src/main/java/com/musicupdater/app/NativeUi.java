@@ -77,6 +77,8 @@ final class NativeUi {
     private String searchText="", dateFrom, dateTo, reviewToken="";
     private boolean dateMode, hebrew=true, active, destroyed, reading, pending, busy, connected, restoredSearch, pageLoading;
     private int epoch, offset, total;
+    // Reader-thread only: do not trim on every UI revision.
+    private String lastReadScreen="";
     private int background, surface, foreground, muted, accent, border;
     private JSONArray rows=new JSONArray();
     private final LinkedHashMap<String,Long> selected=new LinkedHashMap<>();
@@ -2116,6 +2118,14 @@ final class NativeUi {
             list.setPadding(dp(6),dp(6),dp(6),dp(6));list.setClipToPadding(false);
             list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));list.setDividerHeight(dp(3));
             list.setCacheColorHint(Color.TRANSPARENT);list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+            list.setFocusableInTouchMode(true);
+            list.requestFocus();
+            // The popup owns focus; Escape is also meaningful on desktop.
+            list.setOnKeyListener((v,key,event)->{
+                if(key!=android.view.KeyEvent.KEYCODE_ESCAPE)return false;
+                if(event.getAction()==android.view.KeyEvent.ACTION_UP)closeReferenceChoice();
+                return true;
+            });
             if(selected>=0&&selected<labels.length){list.setItemChecked(selected,true);popup.setSelection(selected);}
         }
     }
@@ -2219,6 +2229,11 @@ final class NativeUi {
                 }else if("sources".equals(tab))out.sources=store.sourceStates(out.settings);
                 else if("settings".equals(tab)&&"quotas".equals(subpage))out.traffic=store.networkUsage(out.settings);
                 else if("settings".equals(tab)&&"filter".equals(subpage))out.reference=store.referenceStatus();
+                if(!tab.equals(lastReadScreen)&&!out.busy&&!out.searching){
+                    // The prior screen has been detached and its cursors closed.
+                    android.database.sqlite.SQLiteDatabase.releaseMemory();
+                }
+                lastReadScreen=tab;
                 data=out;
             }catch(Exception e){failure=e;}
             final Data value=data;final Exception error=failure;

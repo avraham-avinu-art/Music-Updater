@@ -282,8 +282,23 @@ public final class ResponsiveNativeInstrumentedTest {
             assertTrue("Popup outside visible window",location[0]>=screen.left-2&&location[1]>=screen.top-2&&location[0]+list.getWidth()<=screen.right+2&&location[1]+list.getHeight()<=screen.bottom+2);
         });
         captureWindow(dir,name);
-        ins.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);ins.waitForIdleSync();
-        ins.runOnMainSync(()->assertFalse("Dropdown did not dismiss",popupRef.get().isShowing()));
+        // Shell input reaches the actual focused popup window on all API levels.
+        // Instrumentation-local key injection can be denied for a separate window.
+        try (java.io.InputStream key = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                ins.getUiAutomation().executeShellCommand("input keyevent 4"))) {
+            byte[] buffer=new byte[256]; while(key.read(buffer)!=-1){}
+        }
+        java.util.concurrent.atomic.AtomicBoolean showing=new java.util.concurrent.atomic.AtomicBoolean(true);
+        long until=SystemClock.elapsedRealtime()+5000;
+        do {
+            ins.waitForIdleSync();
+            ins.runOnMainSync(()->showing.set(popupRef.get().isShowing()));
+            if(!showing.get())break;
+            SystemClock.sleep(100);
+        }while(SystemClock.elapsedRealtime()<until);
+        assertFalse("Dropdown did not dismiss",showing.get());
+        ins.runOnMainSync(()->assertNotNull("Back navigated away from date screen",
+                tagged(a.getWindow().getDecorView(),"date-fields:"+AppText.calendar_start)));
     }
     private void checkNotices(MainActivity a,File dir) throws Exception {
         NativeUi nativeUi=actualUi(a);
