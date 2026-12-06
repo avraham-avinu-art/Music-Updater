@@ -401,7 +401,7 @@ public final class MainActivity extends Activity {
         if (App.running || ManualUpdateService.isRequested()) {
             message(AppText.main_activity_message_2, true); return;
         }
-        new AlertDialog.Builder(this).setTitle(AppText.main_activity_message_3)
+        NativeDialogs.builder(this).setTitle(AppText.main_activity_message_3)
                 .setMessage(AppText.main_activity_message_4)
                 .setNegativeButton(AppText.cancel, null)
                 .setPositiveButton(AppText.library_reset, (dialog, which) -> commands.execute(() -> {
@@ -426,7 +426,7 @@ public final class MainActivity extends Activity {
     private void askBotRange(AppSettings requested, CheckedAction next) {
         runOnUiThread(() -> {
             if (destroyed) return;
-            new android.app.AlertDialog.Builder(this)
+            NativeDialogs.builder(this)
                     .setTitle(AppText.main_activity_run_on_ui_thread_6)
                     .setMessage(AppText.main_activity_run_on_ui_thread_7)
                     .setPositiveButton(AppText.main_activity_run_on_ui_thread_8, (dialog, which) -> saveBotChoice(requested, BotRangePolicy.INCLUDE, next))
@@ -486,7 +486,7 @@ public final class MainActivity extends Activity {
         }
         duplicateRetryDialogOpen = true;
         boolean historical = event.existingUri.startsWith("history:");
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(AppText.main_activity_message_7)
+        AlertDialog dialog = NativeDialogs.builder(this).setTitle(AppText.main_activity_message_7)
                 .setMessage(event.song.title + (historical
                         ? AppText.main_activity_message_8
                         : AppText.main_activity_message_9) + event.existingName
@@ -558,7 +558,7 @@ public final class MainActivity extends Activity {
     }
     private void confirmReferenceReset(){
         if(App.running||ManualUpdateService.isRequested()){message(AppText.main_activity_message_2,true);return;}
-        new AlertDialog.Builder(this).setTitle(AppText.reference_reset).setMessage(AppText.reference_reset_confirm)
+        NativeDialogs.builder(this).setTitle(AppText.reference_reset).setMessage(AppText.reference_reset_confirm)
                 .setNegativeButton(AppText.cancel,null).setPositiveButton(AppText.reference_reset,(dialog,which)->commands.execute(()->{
                     if(!App.SYNC_LOCK.tryLock()){message(AppText.main_activity_message_2,true);return;}
                     try{
@@ -575,13 +575,16 @@ public final class MainActivity extends Activity {
     }
     private void showPickerAlternatives() {
         if (destroyed || isFinishing()) return;
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(AppText.main_activity_show_picker_alternatives)
-                .setItems(new String[]{AppText.storage_span, RuntimePlatform.isGesher() ? AppText.main_activity_show_picker_alternatives_2 : AppText.settings_storage_shared, AppText.storage_span_2, RuntimePlatform.isGesher() ? AppText.main_activity_show_picker_alternatives_3 : AppText.main_activity_show_picker_alternatives_4}, (view, which) -> {
-                    if (which == 0) browseFolders(false);
-                    else if (which == 1) browseFolders(true);
-                    else if (which == 2) showManagedFolderChoice();
-                    else pickFolder();
-                }).setNegativeButton(AppText.cancel, null).show();
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+        java.util.ArrayList<Runnable> actions=new java.util.ArrayList<>();
+        labels.add(AppText.storage_span);actions.add(()->browseFolders(false));
+        if(RuntimePlatform.isDesktopRuntime()){
+            labels.add(RuntimePlatform.isGesher()?AppText.main_activity_show_picker_alternatives_2:AppText.settings_storage_shared);actions.add(()->browseFolders(true));
+        }
+        labels.add(AppText.storage_span_2);actions.add(this::showManagedFolderChoice);
+        labels.add(RuntimePlatform.isGesher()?AppText.main_activity_show_picker_alternatives_3:AppText.main_activity_show_picker_alternatives_4);actions.add(this::pickFolder);
+        AlertDialog dialog = NativeDialogs.builder(this).setTitle(AppText.main_activity_show_picker_alternatives)
+                .setItems(labels.toArray(new String[0]),(view,which)->actions.get(which).run()).setNegativeButton(AppText.cancel,null).show();
         if (dialog.getListView() != null) {
             dialog.getListView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             dialog.getListView().setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
@@ -591,7 +594,7 @@ public final class MainActivity extends Activity {
     private void showManagedFolderChoice() {
         if (destroyed || isFinishing()) return;
         String explanation = AppText.main_activity_explanation;
-        new AlertDialog.Builder(this)
+        NativeDialogs.builder(this)
                 .setTitle(AppText.main_activity_show_managed_folder_choice)
                 .setMessage(explanation + AppText.main_activity_show_managed_folder_choice_2)
                 .setPositiveButton(AppText.main_activity_show_managed_folder_choice, (view, which) -> selectManagedFolder())
@@ -599,9 +602,10 @@ public final class MainActivity extends Activity {
     }
     private void browseFolders(boolean sharedOnly) {
         if (destroyed || isFinishing()) return;
+        if(sharedOnly&&!RuntimePlatform.isDesktopRuntime())return;
         if (!SharedMusicDirectory.hasAccess(this)) {
             String permission = Build.VERSION.SDK_INT >= 30 ? AppText.storage_access : AppText.main_activity_browse_folders;
-            new AlertDialog.Builder(this).setTitle(AppText.main_activity_browse_folders_2)
+            NativeDialogs.builder(this).setTitle(AppText.main_activity_browse_folders_2)
                     .setMessage(AppText.format(AppText.folder_picker_permission_prompt, permission))
                     .setPositiveButton(AppText.main_activity_browse_folders_5, (dialog, which) -> requestStorageAccess(sharedOnly ? 2 : 1))
                     .setNegativeButton(AppText.cancel, null).show();
@@ -609,7 +613,7 @@ public final class MainActivity extends Activity {
         }
         if (sharedOnly && SharedMusicDirectory.sharedRoots(this).isEmpty()) {
             boolean gesher = RuntimePlatform.isGesher();
-            new AlertDialog.Builder(this).setTitle(gesher ? AppText.main_activity_show_picker_alternatives_2 : AppText.settings_storage_shared)
+            NativeDialogs.builder(this).setTitle(gesher ? AppText.main_activity_show_picker_alternatives_2 : AppText.settings_storage_shared)
                     .setMessage(gesher
                             ? AppText.main_activity_browse_folders_6
                             : AppText.main_activity_browse_folders_7)

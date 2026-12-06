@@ -92,7 +92,7 @@ final class NativeUi {
     private EditText queryField;
     private AlertDialog alternativesDialog;
     private JSONObject traffic=new JSONObject(),reference=new JSONObject();
-    private LinearLayout detailsPanel;
+    private LinearLayout detailsPanel,datePolicyControls;
     private AlertDialog reviewDialog;
     private ConnectivityManager cm;
     private ConnectivityManager.NetworkCallback networkCallback;
@@ -796,7 +796,7 @@ final class NativeUi {
         graphicHeading(resultPanel,AppText.search_results_title,R.drawable.entry_download,true);
         searchResultActions=column();
         lineGap(searchResultActions,caption(AppText.search_sort),6);
-        searchSortButton=settingButton(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))],()->new AlertDialog.Builder(host).setTitle(AppText.search_sort)
+        searchSortButton=settingButton(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))],()->NativeDialogs.builder(host).setTitle(AppText.search_sort)
                 .setSingleChoiceItems(SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),(d,index)->{
                     d.dismiss();if(SORTS[index].equals(sort))return;sort=SORTS[index];offset=0;epoch++;if(searchSortButton!=null)searchSortButton.setText(SORT_LABELS[index]);refresh();
                 }).setNegativeButton(AppText.cancel,null).show());
@@ -829,10 +829,14 @@ final class NativeUi {
         lineGap(panel,group,12);
     }
     private void dateEndpoint(LinearLayout panel,String label,String iso,boolean useHebrew,Consumer<String> chosen){
+        dateEndpoint(panel,label,iso,useHebrew,chosen,null);
+    }
+    private void dateEndpoint(LinearLayout panel,String label,String iso,boolean useHebrew,Consumer<String> chosen,Consumer<Boolean> changeCalendar){
         LocalDate date=LocalDate.parse(iso);
         JSONObject parts=NativeCalendar.calendarDate(iso);
         LinearLayout box=column();
-        lineGap(box,text(label,18,true),14);
+        lineGap(box,text(label,18,true),10);
+        if(changeCalendar!=null)calendarChoice(box,useHebrew,AppText.schedule_date_range_fields_aria_label,changeCalendar);
         LinearLayout fields=row();
         String[] names={AppText.day,AppText.month,AppText.year};
         String[] values=useHebrew&&parts.optBoolean("ok")
@@ -864,7 +868,7 @@ final class NativeUi {
             if(part==0){for(int n=1;n<=info.optInt("monthLength");n++){values.add(n);labels.add(HebrewYearFormatter.format(n));}}
             else if(part==1){JSONArray months=info.optJSONArray("months");for(int i=0;i<months.length();i++){JSONObject item=months.optJSONObject(i);values.add(item.optInt("value"));labels.add(item.optString("label"));}}
             else for(int n=NativeCalendar.MAX_YEAR;n>=NativeCalendar.MIN_YEAR;n--){values.add(n);labels.add(HebrewYearFormatter.format(n));}
-            new AlertDialog.Builder(host).setTitle(new String[]{AppText.day,AppText.month,AppText.year}[part]).setSingleChoiceItems(labels.toArray(new String[0]),values.indexOf(selected),(dialog,index)->{
+            NativeDialogs.builder(host).setTitle(new String[]{AppText.day,AppText.month,AppText.year}[part]).setSingleChoiceItems(labels.toArray(new String[0]),values.indexOf(selected),(dialog,index)->{
                 int yy=part==2?values.get(index):y,mm=part==1?values.get(index):m,dd=part==0?values.get(index):day;
                 JSONObject month=NativeCalendar.resolveHebrewDate(yy,mm,1);
                 if(!month.optBoolean("ok")&&mm==5){mm=6;month=NativeCalendar.resolveHebrewDate(yy,mm,1);}
@@ -875,7 +879,7 @@ final class NativeUi {
             selected=part==0?d.getDayOfMonth():part==1?d.getMonthValue():d.getYear();
             int first=part==0?1:part==1?1:1740,last=part==0?d.lengthOfMonth():part==1?12:2440;
             for(int n=first;n<=last;n++){values.add(n);labels.add(part==1?java.time.Month.of(n).getDisplayName(java.time.format.TextStyle.FULL,new Locale("he")):Integer.toString(n));}
-            new AlertDialog.Builder(host).setTitle(new String[]{AppText.day,AppText.month,AppText.year}[part]).setSingleChoiceItems(labels.toArray(new String[0]),values.indexOf(selected),(dialog,index)->{
+            NativeDialogs.builder(host).setTitle(new String[]{AppText.day,AppText.month,AppText.year}[part]).setSingleChoiceItems(labels.toArray(new String[0]),values.indexOf(selected),(dialog,index)->{
                 int n=values.get(index);LocalDate chosen=part==0?d.withDayOfMonth(n):part==1?d.withMonth(n):d.withYear(n);result.accept(chosen.toString());dialog.dismiss();
             }).setNegativeButton("בטל",null).show();
         }
@@ -898,7 +902,7 @@ final class NativeUi {
         options.setOnMenuItemClickListener(item->{
             switch(item.getItemId()){
                 case 1:
-                    new AlertDialog.Builder(host).setTitle(AppText.search_sort)
+                    NativeDialogs.builder(host).setTitle(AppText.search_sort)
                             .setSingleChoiceItems(SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),(d,i)->{
                                 d.dismiss();
                                 if(SORTS[i].equals(sort))return;
@@ -941,7 +945,7 @@ final class NativeUi {
             if(text.length()>0)text.append('\n');
             text.append(source.optString("label",sourceLabel(source.optString("id")))).append(": ").append(source.optString("message")).append(" (").append(source.optInt("count")).append(")");
         }
-        new AlertDialog.Builder(host).setTitle("מקורות החיפוש").setMessage(text.length()==0?"אין עדיין נתוני חיפוש":text.toString()).setPositiveButton("סגור",null).show();
+        NativeDialogs.builder(host).setTitle("מקורות החיפוש").setMessage(text.length()==0?"אין עדיין נתוני חיפוש":text.toString()).setPositiveButton("סגור",null).show();
     }
     private void startSearch(){
         if(busy)return;
@@ -1297,7 +1301,7 @@ final class NativeUi {
         String id=item.optString("id");String detail=rowText(item);
         JSONObject existing=item.optJSONObject("existing");
         if(existing!=null)detail+="\n\nהקובץ שנמצא בבדיקה\n"+existing.optString("title",existing.optString("name"));
-        AlertDialog.Builder d=new AlertDialog.Builder(host).setTitle(item.optString("title")).setMessage(detail);
+        AlertDialog.Builder d=NativeDialogs.builder(host).setTitle(item.optString("title")).setMessage(detail);
         d.setNegativeButton("סגור",null);
         if("search".equals(screen)){
             final String key=requestKey;
@@ -1323,7 +1327,7 @@ final class NativeUi {
         if(alternativesDialog!=null)alternativesDialog.dismiss();
         final AppSettings snapshot=settings;
         LinearLayout panel=column();hint(panel,"טוען מקורות חלופיים…");
-        AlertDialog dialog=new AlertDialog.Builder(host).setTitle("מקורות חלופיים").setView(panel).setNegativeButton("סגור",null).create();
+        AlertDialog dialog=NativeDialogs.builder(host).setTitle("מקורות חלופיים").setView(panel).setNegativeButton("סגור",null).create();
         alternativesDialog=dialog;dialog.show();
         reader.execute(()->{
             try{
@@ -1337,7 +1341,7 @@ final class NativeUi {
                     alternatives.setOnItemClickListener((p,v,index,n)->{
                         JSONObject item=data.rows.optJSONObject(index);if(item==null)return;
                         String alternative=item.optString("id");
-                        AlertDialog.Builder detail=new AlertDialog.Builder(host).setTitle(item.optString("title")).setMessage(rowText(item)).setNegativeButton("סגור",null);
+                        AlertDialog.Builder detail=NativeDialogs.builder(host).setTitle(item.optString("title")).setMessage(rowText(item)).setNegativeButton("סגור",null);
                         if(connected){detail.setNeutralButton("השמע",(d,w)->host.nativeCommand("previewSong",obj("id",alternative,"requestKey",key)));
                             if(!busy)detail.setPositiveButton("הורד",(d,w)->host.nativeCommand("downloadSearchSelected",obj("ids",new JSONArray(Collections.singletonList(alternative)),"requestKey",key)));}
                         detail.show();
@@ -1351,8 +1355,8 @@ final class NativeUi {
     }
     private void openSettingsPage(String page){
         settingsPage=page;renderedSettings="";epoch++;
-        renderTitle();renderSettings();
         if(screenScroll!=null)screenScroll.scrollTo(0,0);
+        renderTitle();renderSettings();
         refresh();
     }
     private void buildSettingsShell(){
@@ -1360,7 +1364,13 @@ final class NativeUi {
     }
     private void renderSettings(){
         if(detailsPanel==null)return;
-        detailsPanel.removeAllViews();LinearLayout p=detailsPanel;
+        final ScrollView scroller=screenScroll;
+        final int top=scroller==null?0:scroller.getScrollY();
+        renderSettingsContent();
+        if(scroller!=null&&top>0)scroller.post(()->{if(screenScroll==scroller)scroller.scrollTo(0,top);});
+    }
+    private void renderSettingsContent(){
+        datePolicyControls=null;detailsPanel.removeAllViews();LinearLayout p=detailsPanel;
         if("sources".equals(screen)){renderSourceSettings(p);return;}
         if(settingsPage.isEmpty()){
             settingsEntry(p,"schedule",AppText.settings_schedule_title,AppText.settings_schedule,R.drawable.action_refresh);
@@ -1384,7 +1394,10 @@ final class NativeUi {
             LinearLayout access=column();access.setBackground(gradient(raised,raised,border,12));access.setPadding(dp(12),dp(12),dp(12),dp(12));lineGap(access,text(AppText.storage_access_title,16,true),8);help(access,storageAccess?AppText.storage_access_3:AppText.storage_access_4);
             Button accessButton=button(storageAccess?AppText.storage_access_6:AppText.storage_access_button,()->command("requestStorageAccess"));styleButton(accessButton,Color.TRANSPARENT,accent,false);accessButton.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);lineGap(access,accessButton,0);lineGap(p,access,14);
             Button managed=button(AppText.storage_span_2,()->command("useAppFolder"));styleButton(managed,Color.TRANSPARENT,accent,false);managed.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);managed.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_folder,accent,18),null,null,null);managed.setCompoundDrawablePadding(dp(8));lineGap(p,managed,4);help(p,AppText.storage_p);
-            LinearLayout shared=disclosure(p,AppText.settings_storage_shared);help(shared,RuntimePlatform.isGesher()?AppText.storage_access_8:AppText.storage_shared_folder_help);help(shared,AppText.storage_shared_folder_status);line(shared,button(AppText.storage_shared_folder_action_label,()->command("browseSharedFolders")));divider(p,4,12);
+            if(RuntimePlatform.isDesktopRuntime()){
+                LinearLayout shared=disclosure(p,AppText.settings_storage_shared);help(shared,RuntimePlatform.isGesher()?AppText.storage_access_8:AppText.storage_shared_folder_help);help(shared,AppText.storage_shared_folder_status);line(shared,button(AppText.storage_shared_folder_action_label,()->command("browseSharedFolders")));
+            }
+            divider(p,4,12);
             choice(p,AppText.storage_folder_mode,"folderMode",settings.folderMode,new String[]{"hebrew","gregorian","none"},new String[]{AppText.storage_folder_mode_hebrew,AppText.storage_folder_mode_gregorian,AppText.storage_folder_mode_none});
             String sample=Storage.monthFolder(settings.folderMode,System.currentTimeMillis(),ZoneId.systemDefault());
             TextView example=caption("none".equals(settings.folderMode)?AppText.storage_folder_example_2:AppText.format(AppText.storage_example_month,sample));example.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_folder,mint,16),null,null,null);example.setCompoundDrawablePadding(dp(6));lineGap(p,example,8);
@@ -1407,22 +1420,20 @@ final class NativeUi {
             p=settingsGroup(p,AppText.schedule_strong,R.drawable.entry_time);
             toggleWithHelp(p,AppText.auto_toggle_label,settings.autoEnabled?AppText.auto_enabled:settings.autoEverEnabled?AppText.auto_paused:AppText.auto_disabled,settings.autoEnabled,v->{if(v&&settings.treeUri.isEmpty())command("pickFolder");else host.nativeCommand("toggleAutomatic",obj("enabled",v));});
             weekdayPicker(p);
-            if(layoutWidth()>=1100){
-                LinearLayout hours=row(),from=column(),to=column();weighted(hours,from);weighted(hours,to);
-                timeParts(from,AppText.schedule_window_start,"windowStart",settings.windowStart);timeParts(to,AppText.schedule_window_end,"windowEnd",settings.windowEnd);line(p,hours);
-            }else{timeParts(p,AppText.schedule_window_start,"windowStart",settings.windowStart);timeParts(p,AppText.schedule_window_end,"windowEnd",settings.windowEnd);}
+            LinearLayout hours=row();hours.setTag("schedule-window");hours.setGravity(Gravity.TOP);
+            weighted(hours,scheduleTime(AppText.schedule_window_start,"windowStart",settings.windowStart));
+            weighted(hours,scheduleTime(AppText.schedule_window_end,"windowEnd",settings.windowEnd));lineGap(p,hours,12);
             choose(p,AppText.auto_interval,new String[]{AppText.auto_interval_30,AppText.auto_interval_60,AppText.auto_interval_120,AppText.auto_interval_240,AppText.auto_interval_daily},Arrays.asList(30,60,120,240,1440).indexOf(settings.scanIntervalMinutes),i->save("scanIntervalMinutes",new int[]{30,60,120,240,1440}[i]));
             divider(p,4,12);line(p,text(AppText.auto_conditions,16,true));
             toggle(p,AppText.schedule_strong_2,settings.wifiOnly,v->save("wifiOnly",v));
             toggle(p,AppText.schedule_strong_3,settings.chargingOnly,v->save("chargingOnly",v));
-            if(!RuntimePlatform.isGesher()){
-                LinearLayout system=disclosure(p,AppText.auto_system_settings);
-                help(system,AppText.auto_system_help);
-                line(system,button(AppText.schedule_open_battery_settings,()->command("openBatterySettings")));
-            }
             help(p,AppText.schedule_p);help(p,AppText.schedule_p_2);
             p=settingsGroup(detailsPanel,AppText.schedule_h2_2,R.drawable.entry_date);
             hint(p,AppText.schedule_p_3);updateDateControls(p);help(p,AppText.schedule_p_4);
+            if(!RuntimePlatform.isGesher()){
+                LinearLayout system=settingsGroup(detailsPanel,AppText.auto_system_settings,R.drawable.entry_time);
+                help(system,AppText.auto_system_help);line(system,button(AppText.schedule_open_battery_settings,()->command("openBatterySettings")));
+            }
 
         }
         if("quotas".equals(settingsPage)){
@@ -1452,7 +1463,10 @@ final class NativeUi {
                 number(p,AppText.quotas_general_quota_reset_day,"generalQuotaResetDay",settings.generalQuotaResetDay,1,31);
                 help(p,AppText.quotas_general_monthly_fields_2);
             }
-            JSONObject cycle=traffic.optJSONObject("cycle");long used=cycle==null?0:cycle.optLong("total");help(p,AppText.format(AppText.quota_general_usage,homeBytes(used)));
+            JSONObject cycle=traffic.optJSONObject("cycle");long used=cycle==null?0:cycle.optLong("total");
+            LinearLayout usage=quotaPanel(p,"מצב השימוש הכללי");usage.setTag("general-usage-card");
+            TextView volume=text(AppText.format(AppText.quota_general_usage,homeBytes(used)),17,true);volume.setTextColor(mint);lineGap(usage,volume,6);
+            long limit=settings.generalMonthlyLimit();if(limit>0&&limit<Long.MAX_VALUE){rail(usage,mint,AppText.graphic_volume_comparison).setProgress(comparison(used,limit));help(usage,AppText.format(AppText.traffic_remaining,trafficBytes(Math.max(0,limit-used)),trafficBytes(limit)));}
             LinearLayout dashboard=settingsGroup(detailsPanel,AppText.traffic_dashboard_title);dashboard.setTag("full-width");trafficReport(dashboard);
         }
         if("filter".equals(settingsPage)){
@@ -1480,7 +1494,7 @@ final class NativeUi {
             hint(p,folder.isEmpty()?AppText.reference_no_folder:AppText.format(AppText.reference_selected,folder));
             String result=reference.optString("lastResult");
             if(!result.isEmpty())hint(p,result);
-            line(p,button(AppText.reference_choose,()->command("pickReferenceFolder")));
+            Button referenceFolder=button(AppText.reference_choose,()->command("pickReferenceFolder"));referenceFolder.setGravity(Gravity.CENTER);referenceFolder.setSingleLine(false);referenceFolder.setHorizontallyScrolling(false);referenceFolder.setTag("reference-folder-button");line(p,referenceFolder);
             line(p,button(AppText.reference_scan,()->command("scanReferenceFolder")));
             line(p,button(AppText.reference_reset,()->command("resetReferenceIndex")));
             p=settingsGroup(detailsPanel,AppText.quotas_h2_3,R.drawable.entry_usage);
@@ -1490,7 +1504,7 @@ final class NativeUi {
             help(p,AppText.quotas_p_5);
             wordFilters(p);
             help(p,AppText.quotas_p_6);
-            line(p,button("נקה שגיאות",()->confirm("לנקות שגיאות?",()->command("clearErrors"))));
+
         }
 
         arrangeCards(detailsPanel);
@@ -1560,7 +1574,7 @@ final class NativeUi {
         line(parent,note);
     }
     private void showHelp(String label,String description){
-        new AlertDialog.Builder(host).setTitle(label).setMessage(description)
+        NativeDialogs.builder(host).setTitle(label).setMessage(description)
                 .setPositiveButton("סגור",null).show();
     }
     private LinearLayout settingsGroup(LinearLayout parent,String label){
@@ -1576,17 +1590,17 @@ final class NativeUi {
     private void settingsEntry(LinearLayout parent,String page,String label,String description,int resource){
         LinearLayout tile=row();
         card(tile);tile.setPadding(dp(14),dp(14),dp(14),dp(14));
-        tile.setMinimumHeight(dp(82));
+        tile.setMinimumHeight(dp(78));
         tile.setForeground(new android.graphics.drawable.RippleDrawable(
                 ColorStateList.valueOf(0x22009e80),null,bg(Color.WHITE,false)));
         tile.setOnClickListener(v->openSettingsPage(page));
         tile.setFocusable(true);
         ImageView icon=new ImageView(host);
-        icon.setImageDrawable(tintedIcon(resource,muted,20));
+        icon.setImageDrawable(tintedIcon(resource,accent,22));
         icon.setScaleType(ImageView.ScaleType.CENTER);
         icon.setBackground(bg(control,true));
-        LinearLayout.LayoutParams iconLayout=new LinearLayout.LayoutParams(dp(36),dp(36));
-        iconLayout.setMarginEnd(dp(10));
+        LinearLayout.LayoutParams iconLayout=new LinearLayout.LayoutParams(dp(40),dp(40));
+        iconLayout.setMarginEnd(dp(12));
         tile.addView(icon,iconLayout);
         LinearLayout copy=column();
         lineGap(copy,text(label,16,true),4);
@@ -1595,7 +1609,7 @@ final class NativeUi {
         ImageView chevron=new ImageView(host);
         chevron.setImageDrawable(tintedIcon(R.drawable.entry_back,accent,18));
         chevron.setScaleType(ImageView.ScaleType.CENTER);
-        tile.addView(chevron,new LinearLayout.LayoutParams(dp(18),dp(28)));
+        tile.addView(chevron,new LinearLayout.LayoutParams(dp(25),dp(28)));
         lineGap(parent,tile,12);
     }
     private void renderSourceSettings(LinearLayout parent){
@@ -1607,7 +1621,7 @@ final class NativeUi {
             renderSettings();
         });
         styleButton(orderButton,accentSoft,accent,true);orderButton.setTextSize(sp(18));orderButton.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        orderButton.setMinHeight(dp(58));orderButton.setMinimumHeight(dp(58));orderButton.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        orderButton.setMinHeight(dp(44));orderButton.setMinimumHeight(dp(44));orderButton.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         orderButton.setCompoundDrawablesRelative(null,null,tintedIcon(sourceOrderOpen?R.drawable.entry_up:R.drawable.entry_expand,accent,14),null);
         lineGap(orderPanel,orderButton,0);
         if(sourceOrderOpen)renderSourceOrder(orderPanel);
@@ -1657,7 +1671,7 @@ final class NativeUi {
         logo.setBackground(gradient(news?mintSoft:accentSoft,news?mintSoft:accentSoft,0,12));
         LinearLayout.LayoutParams logoSize=new LinearLayout.LayoutParams(dp(38),dp(38));logoSize.setMarginEnd(dp(9));top.addView(logo,logoSize);
         top.addView(text(sourceLabel(source),19,true),new LinearLayout.LayoutParams(0,-2,1));
-        toggle.setShowText(false);toggle.setSwitchMinWidth(dp(48));toggle.setMinimumHeight(dp(44));top.addView(toggle,new LinearLayout.LayoutParams(-2,dp(44)));
+        toggle.setShowText(false);toggle.setSwitchMinWidth(dp(42));toggle.setMinimumHeight(dp(44));top.addView(toggle,new LinearLayout.LayoutParams(-2,dp(44)));
         toggle.setOnCheckedChangeListener((v,checked)->change.accept(checked));
         cardBody.addView(top);divider(cardBody,14,10);
         statusForSource(cardBody,source);
@@ -1711,7 +1725,7 @@ final class NativeUi {
         List<DriveSource> current=new ArrayList<>(settings.effectiveDriveSources());DriveSource old=index<0?null:current.get(index);
         LinearLayout p=column();p.setPadding(dp(16),0,dp(16),0);EditText name=edit(old==null?"":old.name,false),url=edit(old==null?"":old.url,false);
         name.setHint("שם התיקייה");url.setHint("קישור או מזהה תיקייה");line(p,name);line(p,url);Switch enabled=settingSwitch("פעיל",old==null||old.enabled);line(p,enabled);
-        AlertDialog.Builder d=new AlertDialog.Builder(host).setTitle("תיקיית Google Drive").setView(p).setNegativeButton("בטל",null).setPositiveButton("שמור",(a,w)->{
+        AlertDialog.Builder d=NativeDialogs.builder(host).setTitle("תיקיית Google Drive").setView(p).setNegativeButton("בטל",null).setPositiveButton("שמור",(a,w)->{
             try{DriveSource item=new DriveSource(url.getText().toString(),name.getText().toString(),enabled.isChecked());if(index<0)current.add(item);else current.set(index,item);saveDrives(current);}
             catch(Exception e){message(SyncWorker.friendly(e),true);}
         });
@@ -1737,20 +1751,12 @@ final class NativeUi {
         }
         if(settings.updateDays==0)help(parent,AppText.auto_no_days);
     }
-    private void timeParts(LinearLayout parent,String label,String key,String value){
-        lineGap(parent,text(label,15,false),10);
-        LocalTime time=LocalTime.parse(value);
-        LinearLayout parts=row();parts.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        for(int i=0;i<2;i++){
-            if(i==1){TextView colon=text(":",16,true);colon.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);colon.setPadding(dp(5),0,dp(5),dp(13));parts.addView(colon,new LinearLayout.LayoutParams(-2,-1));}
-            final boolean hour=i==0;int selected=hour?time.getHour():time.getMinute();
-            LinearLayout field=column();TextView fieldLabel=caption(hour?AppText.time_hour:AppText.time_minute);fieldLabel.setGravity(Gravity.CENTER);lineGap(field,fieldLabel,5);
-            String[] options=new String[hour?24:60];for(int n=0;n<options.length;n++)options[n]=String.format(Locale.ROOT,"%02d",n);
-            Button choose=button(options[selected],()->new AlertDialog.Builder(host).setTitle(label+" — "+(hour?AppText.time_hour:AppText.time_minute)).setSingleChoiceItems(options,selected,(d,n)->{d.dismiss();save(key,(hour?time.withHour(n):time.withMinute(n)).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")));}).setNegativeButton(AppText.cancel,null).show());
-            choose.setContentDescription(label+" — "+fieldLabel.getText()+" — "+options[selected]);choose.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,14),null);choose.setMinHeight(dp(44));
-            field.addView(choose,new LinearLayout.LayoutParams(-1,-2));parts.addView(field,new LinearLayout.LayoutParams(0,-2,1));
-        }
-        lineGap(parent,parts,18);
+    private LinearLayout scheduleTime(String label,String key,String value){
+        LinearLayout field=column();TextView name=caption(label);lineGap(field,name,6);
+        Button choose=settingButton(value,()->time(key,value));choose.setTag("schedule-time:"+key);
+        choose.setGravity(Gravity.CENTER);choose.setTextDirection(View.TEXT_DIRECTION_LTR);choose.setPadding(dp(6),dp(4),dp(6),dp(4));
+        choose.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_time,muted,16),null,null,null);choose.setCompoundDrawablePadding(dp(5));centerCompoundButton(choose,16,5);
+        choose.setContentDescription(label+" — "+value);lineGap(field,choose,0);return field;
     }
     private LinearLayout disclosure(LinearLayout parent,String label){
         LinearLayout wrapper=column(),content=column();content.setVisibility(View.GONE);
@@ -1763,16 +1769,17 @@ final class NativeUi {
         boolean historical=!settings.newOnly();LocalDate today=LocalDate.now();
         LocalDate start=historical?("range".equals(settings.dateMode)?LocalDate.parse(settings.dateFrom):"hebrewMonth".equals(settings.dateMode)?NativeCalendar.monthStart(today,ZoneId.systemDefault()):today.minusDays(settings.lookbackDays-1L)):NativeCalendar.monthStart(today,ZoneId.systemDefault());
         LinearLayout options=row();options.setContentDescription(AppText.schedule_date_mode_aria_label);
-        Button onlyNew=button(AppText.schedule_new,()->save("dateMode","new"));
-        Button earlier=button(AppText.range_include_earlier,()->host.nativeCommand("saveSettings",obj("dateMode","range","dateFrom",start.toString(),"lookbackDays",Math.max(1,(int)java.time.temporal.ChronoUnit.DAYS.between(start,today)+1))));
-        styleButton(onlyNew,historical?control:accentSoft,historical?foreground:accent,true);styleButton(earlier,historical?accentSoft:control,historical?accent:foreground,true);weighted(options,onlyNew);weighted(options,earlier);lineGap(parent,options,12);
+        Button onlyNew=button(AppText.schedule_new,()->{}),earlier=button(AppText.range_include_earlier,()->{});
+        segment(onlyNew,!historical);segment(earlier,historical);options.setBackground(gradient(control,control,border,12));options.setPadding(dp(3),dp(3),dp(3),dp(3));
+        onlyNew.setOnClickListener(v->{if(!historical)return;segment(onlyNew,true);segment(earlier,false);onlyNew.setEnabled(false);earlier.setEnabled(false);save("dateMode","new");});
+        earlier.setOnClickListener(v->{if(historical)return;segment(earlier,true);segment(onlyNew,false);onlyNew.setEnabled(false);earlier.setEnabled(false);host.nativeCommand("saveSettings",obj("dateMode","range","dateFrom",start.toString(),"lookbackDays",Math.max(1,(int)java.time.temporal.ChronoUnit.DAYS.between(start,today)+1)));});
+        segmentItem(options,onlyNew);segmentItem(options,earlier);lineGap(parent,options,12);
+        // A cancelled archive confirmation or failed save must restore the actual persisted choice.
+        datePolicyControls=options;
         help(parent,historical?AppText.range_historical_help:AppText.schedule_new_updates_help);
         if(!historical)return;
         boolean heb="hebrew".equals(settings.dateCalendar);
-        LinearLayout calendars=row();calendars.setBackground(bg(control,true));calendars.setPadding(dp(4),dp(4),dp(4),dp(4));calendars.setContentDescription(AppText.schedule_date_range_fields_aria_label);
-        for(boolean useHebrew:new boolean[]{true,false}){Button option=button(useHebrew?AppText.calendar_hebrew:AppText.calendar_gregorian,()->save("dateCalendar",useHebrew?"hebrew":"gregorian"));styleButton(option,useHebrew==heb?accentSoft:control,useHebrew==heb?accent:muted,useHebrew==heb);weighted(calendars,option);}
-        LinearLayout.LayoutParams calendarLayout=new LinearLayout.LayoutParams(dp(180),-2);calendarLayout.gravity=Gravity.START;calendarLayout.bottomMargin=dp(20);parent.addView(calendars,calendarLayout);
-        dateEndpoint(parent,AppText.calendar_start,start.toString(),heb,chosen->{LocalDate from=LocalDate.parse(chosen);if(from.isAfter(today)){message(AppText.native_calendar_error,true);return;}host.nativeCommand("saveSettings",obj("dateMode","range","dateFrom",chosen,"lookbackDays",Math.max(1,(int)java.time.temporal.ChronoUnit.DAYS.between(from,today)+1)));});
+        dateEndpoint(parent,AppText.calendar_start,start.toString(),heb,chosen->{LocalDate from=LocalDate.parse(chosen);if(from.isAfter(today)){message(AppText.native_calendar_error,true);return;}host.nativeCommand("saveSettings",obj("dateMode","range","dateFrom",chosen,"lookbackDays",Math.max(1,(int)java.time.temporal.ChronoUnit.DAYS.between(from,today)+1)));},useHebrew->save("dateCalendar",useHebrew?"hebrew":"gregorian"));
         help(parent,AppText.schedule_date_range_fields);
         int days=(int)Math.max(1,Math.min(36500,java.time.temporal.ChronoUnit.DAYS.between(start,today)+1));
         numericField(parent,AppText.range_days_label,Integer.toString(days),false,AppText.schedule_lookback_field,raw->{int n=Integer.parseInt(raw);if(n<1||n>36500)throw new IllegalArgumentException();host.nativeCommand("saveSettings",obj("dateMode","range","dateFrom",today.minusDays(n-1L).toString(),"lookbackDays",n));});
@@ -1785,7 +1792,7 @@ final class NativeUi {
         input.setHint(AppText.quotas_excluded_word_input_placeholder);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(TitleFilter.MAX_WORD_CHARS)});
         LinearLayout entry=row();
-        entry.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+        entry.addView(input,new LinearLayout.LayoutParams(0,-2,1));clearTextButton(entry,input,null);
         Runnable add=()->{
             JSONArray values=new JSONArray(settings.excludedTitleWords);
             values.put(input.getText().toString().trim());
@@ -1829,21 +1836,21 @@ final class NativeUi {
             boolean checked=i==0;
             // GradientDrawable.setPadding was only introduced in API 29.
             // Use Drawable.getPadding on every supported release, preserving the same switch dimensions.
-            final int horizontalPadding=dp(4);
+            final int horizontalPadding=dp(3);
             GradientDrawable trackShape=new GradientDrawable(){
                 @Override public boolean getPadding(android.graphics.Rect padding){padding.set(horizontalPadding,0,horizontalPadding,0);return true;}
             };
-            trackShape.setColor(checked?accent:this.control);trackShape.setCornerRadius(dp(14));
+            trackShape.setColor(checked?accent:this.control);trackShape.setCornerRadius(dp(10));
             if(!checked)trackShape.setStroke(dp(1),controlLine);
-            trackShape.setSize(dp(48),dp(28));
+            trackShape.setSize(dp(42),dp(20));
             track.addState(states[i],trackShape);
             int tone=checked?(light?Color.WHITE:0xff251d3a):(light?Color.WHITE:0xffa4b0be);
-            GradientDrawable thumbShape=gradient(tone,tone,0,10);thumbShape.setSize(dp(20),dp(20));
+            GradientDrawable thumbShape=gradient(tone,tone,0,8);thumbShape.setSize(dp(16),dp(16));
             thumb.addState(states[i],thumbShape);
         }
         control.setThumbTintList(null);control.setTrackTintList(null);
         control.setTrackDrawable(track);control.setThumbDrawable(thumb);
-        control.setSwitchMinWidth(dp(48));control.setSplitTrack(false);
+        control.setSwitchMinWidth(dp(42));control.setSplitTrack(false);
         control.setChecked(value);
         return control;
     }
@@ -1866,34 +1873,35 @@ final class NativeUi {
         Button control=button(label,action);
         control.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         control.setTextSize(sp(16));
-        control.setPadding(dp(12),dp(7),dp(12),dp(7));
+        control.setPadding(dp(9),dp(4),dp(9),dp(4));control.setMinHeight(dp(44));control.setMinimumHeight(dp(44));
         control.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_back,muted,16),null);
         return control;
     }
     private void choose(LinearLayout parent,String label,String[] labels,int index,java.util.function.IntConsumer chosen){
         lineGap(parent,text(label,15,false),8);
         Button field=settingButton(index>=0&&index<labels.length?labels[index]:"בחרו אפשרות",()->{
-            AlertDialog dialog=new AlertDialog.Builder(host).setTitle(label)
+            AlertDialog dialog=NativeDialogs.builder(host).setTitle(label)
                     .setSingleChoiceItems(labels,index,(d,n)->{d.dismiss();chosen.accept(n);})
                     .setNegativeButton("בטל",null).create();
             dialog.show();
         });
         field.setContentDescription(label+" — "+field.getText());
         field.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
-        field.setMinHeight(dp(48));field.setMinimumHeight(dp(48));
-        lineGap(parent,field,14);
+        field.setMinHeight(dp(44));field.setMinimumHeight(dp(44));field.setMaxWidth(dp(340));field.setMinimumWidth(dp(140));field.setTag("compact-choice");
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.gravity=Gravity.START;lp.bottomMargin=dp(12);parent.addView(field,lp);
     }
     private void numericField(LinearLayout parent,String label,String shown,boolean decimal,String unit,Consumer<String> commit){
         lineGap(parent,text(label,15,false),8);
-        LinearLayout field=row();field.setBackground(bg(control,true));field.setPadding(dp(10),0,dp(10),0);
+        LinearLayout field=new LinearLayout(host){@Override protected void onMeasure(int width,int height){int cap=dp(290);int available=MeasureSpec.getMode(width)==MeasureSpec.UNSPECIFIED?cap:Math.min(cap,MeasureSpec.getSize(width));super.onMeasure(MeasureSpec.makeMeasureSpec(available,MeasureSpec.EXACTLY),height);}};
+        field.setOrientation(LinearLayout.HORIZONTAL);field.setGravity(Gravity.CENTER_VERTICAL);field.setTag("compact-numeric");field.setBackground(bg(control,true));field.setPadding(dp(8),0,dp(8),0);
         EditText input=edit(shown,false);input.setBackgroundColor(Color.TRANSPARENT);input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_NUMBER|(decimal?InputType.TYPE_NUMBER_FLAG_DECIMAL:0));
-        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);input.setTextDirection(View.TEXT_DIRECTION_LTR);input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);input.setMinHeight(dp(48));input.setContentDescription(label);
-        field.addView(input,new LinearLayout.LayoutParams(0,-2,1));if(!unit.isEmpty())field.addView(caption(unit),new LinearLayout.LayoutParams(-2,-2));
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);input.setTextDirection(View.TEXT_DIRECTION_LTR);input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);input.setMinHeight(dp(44));input.setContentDescription(label);
+        field.addView(input,new LinearLayout.LayoutParams(0,-2,1));if(!unit.isEmpty()){TextView suffix=caption(unit);suffix.setMaxWidth(dp(145));field.addView(suffix,new LinearLayout.LayoutParams(-2,-2));}
         Runnable apply=()->{String raw=input.getText().toString().trim();if(raw.equals(shown))return;try{commit.accept(raw);input.setError(null);}catch(Exception e){input.setError("ערך מחוץ לטווח");}};
         input.setOnEditorActionListener((v,id,event)->{boolean enter=event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER;if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE&&!enter)return false;if(!enter||event.getAction()==android.view.KeyEvent.ACTION_DOWN){apply.run();((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);}return true;});
         input.setOnFocusChangeListener((v,focused)->{field.setBackground(gradient(control,control,focused?accent:controlLine,12));if(!focused&&input.isAttachedToWindow())apply.run();});
-        lineGap(parent,field,12);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.gravity=Gravity.START;lp.bottomMargin=dp(12);parent.addView(field,lp);
     }
     private void number(LinearLayout p,String label,String key,int value,int min,int max){
         numericField(p,label,Integer.toString(value),false,"",raw->{int n=Integer.parseInt(raw);if(n<min||n>max)throw new IllegalArgumentException();save(key,n);});
@@ -1903,10 +1911,10 @@ final class NativeUi {
         numericField(p,label,shown,true,AppText.unit_gb+" "+AppText.quotas_monthly_quota_fields_2,raw->{int mb=new java.math.BigDecimal(raw.replace(',','.')).multiply(java.math.BigDecimal.valueOf(1024)).setScale(0,java.math.RoundingMode.HALF_UP).intValueExact();if(mb<1||mb>1024000)throw new IllegalArgumentException();save(key,mb);});
     }
     private EditText edit(String value,boolean secret){EditText e=new EditText(host);e.setBackground(bg(background,true));e.setPadding(dp(12),dp(7),dp(12),dp(7));e.setText(value);e.setTextColor(foreground);e.setHintTextColor(muted);e.setTextSize(sp(15));e.setGravity(Gravity.RIGHT);if(secret)e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);return e;}
-    private void textEdit(String label,String value,boolean secret,Consumer<String> save){EditText e=edit(value,secret);if(AppText.sources_drive_api_key.equals(label))e.setHint(AppText.sources_drive_api_key_placeholder);new AlertDialog.Builder(host).setTitle(label).setView(e).setNegativeButton(AppText.cancel,null).setPositiveButton("שמור",(d,w)->save.accept(e.getText().toString())).show();}
+    private void textEdit(String label,String value,boolean secret,Consumer<String> save){EditText e=edit(value,secret);if(AppText.sources_drive_api_key.equals(label))e.setHint(AppText.sources_drive_api_key_placeholder);NativeDialogs.builder(host).setTitle(label).setView(e).setNegativeButton(AppText.cancel,null).setPositiveButton("שמור",(d,w)->save.accept(e.getText().toString())).show();}
     private void save(String key,Object value){host.nativeCommand("saveSettings",obj(key,value));}
     private void command(String action){host.nativeCommand(action,obj());}
-    private void confirm(String message,Runnable action){new AlertDialog.Builder(host).setMessage(message).setNegativeButton("בטל",null).setPositiveButton("אישור",(d,w)->action.run()).show();}
+    private void confirm(String message,Runnable action){NativeDialogs.builder(host).setMessage(message).setNegativeButton("בטל",null).setPositiveButton("אישור",(d,w)->action.run()).show();}
     private static JSONObject obj(Object... values){JSONObject j=new JSONObject();try{for(int i=0;i<values.length;i+=2)j.put((String)values[i],values[i+1]);return j;}catch(Exception e){throw new IllegalArgumentException(e);}}
     private static String homeBytes(long b){java.text.NumberFormat format=java.text.NumberFormat.getNumberInstance(Locale.US);format.setMaximumFractionDigits(2);return format.format(Math.max(0,b)/1048576.0)+"\u00a0MB";}
     private static String trafficBytes(long b){if(b<1048576)return String.format(Locale.ROOT,"%.0f\u00a0KB",Math.max(0,b)/1024.0);if(b>=1073741824L)return String.format(Locale.ROOT,"%.1f\u00a0GB",b/1073741824.0);return String.format(Locale.ROOT,"%.1f\u00a0MB",b/1048576.0);}
@@ -1925,7 +1933,7 @@ final class NativeUi {
         java.util.function.IntConsumer load=preferred->{JSONArray a=NativeCalendar.resolveHebrewDate(year.getValue(),0,1).optJSONArray("months");if(a==null||a.length()==0)return;months[0]=a;String[] labels=new String[a.length()];int selected=0;for(int i=0;i<a.length();i++){JSONObject m=a.optJSONObject(i);labels[i]=m.optString("label");if(m.optInt("value")==preferred)selected=i;}month.setDisplayedValues(null);month.setMinValue(0);month.setMaxValue(a.length()-1);month.setDisplayedValues(labels);month.setValue(selected);adjust.run();};
         load.accept(current.optInt("month"));year.setOnValueChangedListener((p,old,n)->{JSONObject m=months[0].optJSONObject(month.getValue());load.accept(m==null?0:m.optInt("value"));});
         month.setOnValueChangedListener((p,old,n)->adjust.run());weighted(row,day);weighted(row,month);weighted(row,year);
-        new AlertDialog.Builder(host).setTitle("בחירת תאריך עברי").setView(row).setNegativeButton("בטל",null).setPositiveButton("בחר",(p,w)->{
+        NativeDialogs.builder(host).setTitle("בחירת תאריך עברי").setView(row).setNegativeButton("בטל",null).setPositiveButton("בחר",(p,w)->{
             JSONObject m=months[0].optJSONObject(month.getValue());JSONObject chosen=NativeCalendar.resolveHebrewDate(year.getValue(),m.optInt("value"),day.getValue());if(chosen.optBoolean("ok"))result.accept(chosen.optString("iso"));else message(chosen.optString("error"),true);
         }).show();
     }
@@ -2066,6 +2074,9 @@ final class NativeUi {
                 renderedSettings=signature;
                 if("sources".equals(screen))sourceDetails=d.sources;
                 renderSettings();
+            }else if(datePolicyControls!=null&&datePolicyControls.getChildCount()==2){
+                Button first=(Button)datePolicyControls.getChildAt(0),second=(Button)datePolicyControls.getChildAt(1);
+                if(!first.isEnabled()||!second.isEnabled()){segment(first,settings.newOnly());segment(second,!settings.newOnly());first.setEnabled(true);second.setEnabled(true);}
             }
         }
         applyRows();showReview(d.review);
@@ -2097,7 +2108,7 @@ final class NativeUi {
         }));
         ScrollView scroll=new ScrollView(host);
         scroll.addView(panel);
-        reviewDialog=new AlertDialog.Builder(host).setView(scroll).setCancelable(false).create();
+        reviewDialog=NativeDialogs.builder(host).setView(scroll).setCancelable(false).create();
         reviewDialog.show();
     }
     private void comparisonCard(LinearLayout parent,String label,JSONObject song,boolean matched){

@@ -1,0 +1,56 @@
+package com.musicupdater.app;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.view.View;
+import android.view.Window;
+import android.widget.Button;
+import android.widget.ListView;
+
+/** One native dialog surface across screens and current theme. Keep the
+ * platform's accessibility, focus, scrolling, keyboard and cancel semantics. */
+final class NativeDialogs {
+    private NativeDialogs(){}
+    static AlertDialog.Builder builder(Context context){
+        String theme=AppSettings.load(context).theme;
+        int resource="light".equals(theme)?R.style.AppDialogThemeLight:"dim".equals(theme)?R.style.AppDialogThemeDim:R.style.AppDialogTheme;
+        return new AlertDialog.Builder(context,resource){
+            @Override public AlertDialog create(){
+                AlertDialog dialog=super.create();
+                Window window=dialog.getWindow();
+                if(window!=null){
+                    View decor=window.getDecorView();
+                    decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                        @Override public void onViewAttachedToWindow(View v){v.post(()->style(dialog,theme));}
+                        @Override public void onViewDetachedFromWindow(View v){}
+                    });
+                }
+                return dialog;
+            }
+        };
+    }
+    private static void style(AlertDialog dialog,String theme){
+        Window window=dialog.getWindow();if(window==null||!dialog.isShowing())return;
+        View decor=window.getDecorView();decor.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        boolean light="light".equals(theme),dim="dim".equals(theme);
+        int accent=light?0xff6844b3:dim?0xffc4b2ff:0xffb6a1ff;
+        int muted=light?0xff46546a:dim?0xffc2cddd:0xffb3bdcc;
+        int raised=light?0xffeee8fa:dim?0xff423d5f:0xff2a2740;
+        int line=light?0xffdce3ee:dim?0xff46546b:0xff293444;
+        float density=decor.getResources().getDisplayMetrics().density;
+        for(int which:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){
+            Button button=dialog.getButton(which);if(button==null)continue;
+            button.setAllCaps(false);button.setTextColor(which==AlertDialog.BUTTON_POSITIVE?accent:muted);
+            button.setSingleLine(false);button.setHorizontallyScrolling(false);button.setMinHeight(Math.round(44*density));
+            GradientDrawable fill=new GradientDrawable();fill.setColor(which==AlertDialog.BUTTON_POSITIVE?raised:Color.TRANSPARENT);fill.setCornerRadius(10*density);
+            button.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x22000000),fill,null));
+        }
+        ListView list=dialog.getListView();if(list!=null){
+            list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);list.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);list.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            list.setDivider(new android.graphics.drawable.ColorDrawable(line));list.setDividerHeight(Math.max(1,Math.round(density)));list.setCacheColorHint(Color.TRANSPARENT);
+        }
+    }
+}

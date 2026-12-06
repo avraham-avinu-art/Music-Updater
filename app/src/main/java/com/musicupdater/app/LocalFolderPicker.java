@@ -92,7 +92,7 @@ final class LocalFolderPicker {
             if (!busy && position >= 0 && position < entries.size()) load(entries.get(position));
         });
 
-        dialog = new AlertDialog.Builder(activity).setTitle(AppText.settings_storage_select)
+        dialog = NativeDialogs.builder(activity).setTitle(AppText.settings_storage_select)
                 .setView(content).setPositiveButton(AppText.local_folder_picker_show_6, null)
                 .setNegativeButton(AppText.cancel, null).setNeutralButton(AppText.local_folder_picker_show_7, null).create();
         dialog.setOnDismissListener(ignored -> {
@@ -232,7 +232,7 @@ final class LocalFolderPicker {
         name.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         LinearLayout box = new LinearLayout(activity); box.setPadding(dp(20), dp(4), dp(20), 0);
         box.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog create = new AlertDialog.Builder(activity).setTitle(AppText.local_folder_picker_show_7).setView(box)
+        AlertDialog create = NativeDialogs.builder(activity).setTitle(AppText.local_folder_picker_show_7).setView(box)
                 .setPositiveButton(AppText.local_folder_picker_new_directory_2, null).setNegativeButton(AppText.cancel, null).create();
         createDialog = create;
         create.setOnDismissListener(ignored -> { if (createDialog == create) createDialog = null; });
