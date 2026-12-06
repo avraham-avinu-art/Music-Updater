@@ -349,11 +349,16 @@ final class NativeUi {
         art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);art.setLayoutParams(new LinearLayout.LayoutParams(w,h));return art;
     }
     private void graphicHeading(LinearLayout parent,String label,int icon,boolean count){
-        LinearLayout heading=row(),copy=column();
-        copy.addView(text(label,19,true));
-        if(count){screenCount=countBadge();LinearLayout.LayoutParams badge=new LinearLayout.LayoutParams(-2,-2);badge.topMargin=dp(4);copy.addView(screenCount,badge);}
-        heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout heading=row();
         boolean narrow=layoutWidth()<=390;
+        if(count&&layoutWidth()>=390){
+            heading.addView(text(label,19,true),new LinearLayout.LayoutParams(0,-2,1));
+            screenCount=countBadge();LinearLayout.LayoutParams badge=new LinearLayout.LayoutParams(-2,-2);badge.setMarginStart(dp(6));heading.addView(screenCount,badge);
+        }else{
+            LinearLayout copy=column();copy.addView(text(label,19,true));
+            if(count){screenCount=countBadge();LinearLayout.LayoutParams badge=new LinearLayout.LayoutParams(-2,-2);badge.topMargin=dp(4);copy.addView(screenCount,badge);}
+            heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        }
         heading.addView(stateArt(icon,narrow?40:64,narrow?40:52,muted,narrow?18:24));
         lineGap(parent,heading,8);
     }
@@ -1576,7 +1581,7 @@ final class NativeUi {
         icon.setScaleType(ImageView.ScaleType.CENTER);
         icon.setBackground(bg(control,true));
         LinearLayout.LayoutParams iconLayout=new LinearLayout.LayoutParams(dp(36),dp(36));
-        iconLayout.setMarginEnd(dp(2));
+        iconLayout.setMarginEnd(dp(10));
         tile.addView(icon,iconLayout);
         LinearLayout copy=column();
         lineGap(copy,text(label,16,true),4);
@@ -1802,13 +1807,14 @@ final class NativeUi {
     private void time(String key,String value){LocalTime t=LocalTime.parse(value);new TimePickerDialog(host,(v,h,m)->save(key,String.format(Locale.ROOT,"%02d:%02d",h,m)),t.getHour(),t.getMinute(),true).show();}
     private Switch settingSwitch(String label,boolean value){
         Switch control=new Switch(host);
-        control.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        control.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        // Match the original switch thumb direction without reversing the surrounding RTL row.
+        control.setLayoutDirection(label.isEmpty()?View.LAYOUT_DIRECTION_LTR:View.LAYOUT_DIRECTION_RTL);
+        control.setGravity(label.isEmpty()?Gravity.CENTER:Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         control.setText(label);
         control.setTextColor(foreground);
         control.setTextSize(sp(15));
         control.setMinimumHeight(dp(48));
-        control.setPadding(dp(6),dp(4),dp(6),dp(4));
+        control.setPadding(label.isEmpty()?0:dp(6),dp(4),label.isEmpty()?0:dp(6),dp(4));
         control.setSwitchPadding(dp(12));
         int[][] states={{android.R.attr.state_checked},{}};
         boolean light="light".equals(settings.theme);
@@ -1837,9 +1843,13 @@ final class NativeUi {
         return control;
     }
     private void toggle(LinearLayout parent,String label,boolean value,Consumer<Boolean> change){
-        Switch control=settingSwitch(label,value);
+        LinearLayout group=row();
+        TextView copy=text(label,15,false);group.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        Switch control=settingSwitch("",value);control.setContentDescription(label);
         control.setOnCheckedChangeListener((v,checked)->change.accept(checked));
-        lineGap(parent,control,8);
+        group.addView(control,new LinearLayout.LayoutParams(dp(52),dp(48)));
+        copy.setOnClickListener(v->control.setChecked(!control.isChecked()));
+        lineGap(parent,group,8);
     }
     private void toggleWithHelp(LinearLayout parent,String label,String note,boolean value,Consumer<Boolean> change){
         LinearLayout group=row(),copy=column();lineGap(copy,text(label,16,false),6);copy.addView(caption(note));group.addView(copy,new LinearLayout.LayoutParams(0,-2,1));

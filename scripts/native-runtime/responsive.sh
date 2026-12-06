@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p responsive
+# Stream stage evidence even if an older emulator kills an adb subprocess.
+set -x
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then adb logcat -d -t 300 > responsive/failure-logcat.txt 2>&1 || true; adb shell dumpsys connectivity > responsive/failure-connectivity.txt 2>&1 || true; fi' EXIT
 pkg=com.musicupdater.app
 adb wait-for-device
 adb shell settings put system accelerometer_rotation 0
