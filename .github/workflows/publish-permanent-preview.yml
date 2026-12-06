@@ -65,6 +65,14 @@ jobs:
           MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
           EXPECTED_VERSION: ${{ inputs.expected_version }}
         run: python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk publication
+      - uses: actions/upload-artifact@v4
+        with:
+          name: permanently-signed-preview-${{ inputs.source_sha }}
+          path: |
+            publication/*.apk
+            publication/SHA256SUMS.txt
+            publication/signing-verification.txt
+          if-no-files-found: error
       - name: Publish a clearly marked preview and verify asset digests
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -109,11 +117,3 @@ jobs:
           done
           gh release edit "$tag" --draft=false --prerelease --latest=false
           gh release view "$tag" --json tagName,isDraft,isPrerelease,assets,url
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: permanently-signed-preview
-          path: |
-            publication/*.apk
-            publication/SHA256SUMS.txt
-            publication/signing-verification.txt
