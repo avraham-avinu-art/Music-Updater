@@ -121,8 +121,11 @@ try:
     wait_network(True)
     time.sleep(35);capture("visible-idle-large-history" if large else "visible-idle")
     if large:
-        assert any("12000" in n.get("text","") for n in dump().iter("node")),"Large library count not displayed"
-        click("ספרייה");time.sleep(35);capture("visible-large-library");click("בית")
+        click("ספרייה")
+        time.sleep(35)
+        assert any(n.get("text","").replace(",","")=="12000" for n in dump().iter("node")),"Large library count not displayed"
+        capture("visible-large-library")
+        click("בית")
     wait_network(False)
     time.sleep(35);capture("offline-idle")
     click("חיפוש")
@@ -132,12 +135,13 @@ try:
             shell("input","tap",str((x+X)//2),str((y+Y)//2));break
     else:raise AssertionError("No native search input")
     query=pathlib.Path("deliver/query.txt").read_text().strip()
-    shell("input","text",query);click("חפש")
+    shell("input","text",query)
+    shell("input","keyevent","KEYCODE_ENTER")
     deadline=time.monotonic()+150
     while time.monotonic()<deadline:
         tree=dump()
         texts=[n.get("text","") for n in tree.iter("node") if n.get("package")==pkg]
-        if any(re.match(r"1–\d+ מתוך \d+",t) for t in texts) and any(n.get("text")=="חפש" and n.get("enabled")=="true" for n in tree.iter("node")):break
+        if any(re.match(r"1–\d+ מתוך \d+",t) for t in texts):break
         time.sleep(2)
     else:
         (out/"search-failed-window.xml").write_text(ET.tostring(tree,encoding="unicode"))

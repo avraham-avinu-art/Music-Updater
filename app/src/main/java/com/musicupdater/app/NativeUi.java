@@ -50,7 +50,8 @@ final class NativeUi {
     private final ImageView screenIcon;
     private final Button settingsBack;
     private int accentSoft, primaryInk, control, raised, navy, controlLine, mint, mintSoft;
-    private LinearLayout searchSelection;
+    private LinearLayout searchSelection, searchResults, pagination;
+    private boolean keyboardVisible;
     private static final int[] NAV_ICONS = {R.drawable.nav_home, R.drawable.nav_search,
             R.drawable.nav_library, R.drawable.nav_journal, R.drawable.nav_sources, R.drawable.nav_settings};
     private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -125,7 +126,11 @@ final class NativeUi {
         root.addView(header);
         body=column();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         nav=new LinearLayout(host);nav.setOrientation(LinearLayout.HORIZONTAL);nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.addView(nav,new LinearLayout.LayoutParams(-1,-2)); rebuildNav();buildScreen();
+        root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+        root.addOnLayoutChangeListener((view,l,t,r,b,oldL,oldT,oldR,oldB)->{
+            if(b-t!=oldB-oldT)root.post(this::updateKeyboardLayout);
+        });
+        rebuildNav();buildScreen();
     }
     View root(){return root;}
     private ImageView brandBanner(){
@@ -369,11 +374,26 @@ final class NativeUi {
         if(adapter!=null)adapter.notifyDataSetChanged();
     }
     void message(String message,boolean error){if(active)Toast.makeText(host,message, error?Toast.LENGTH_LONG:Toast.LENGTH_SHORT).show();}
+    private void updateKeyboardLayout(){
+        if(destroyed)return;
+        boolean shown=false;
+        if(Build.VERSION.SDK_INT>=30&&"search".equals(screen)&&queryField!=null&&queryField.hasFocus()){
+            android.view.WindowInsets insets=root.getRootWindowInsets();
+            shown=insets!=null&&insets.isVisible(android.view.WindowInsets.Type.ime());
+        }
+        if(keyboardVisible==shown)return;
+        keyboardVisible=shown;
+        nav.setVisibility(shown?View.GONE:View.VISIBLE);
+        if(searchResults!=null)searchResults.setVisibility(shown?View.GONE:View.VISIBLE);
+        if(pagination!=null)pagination.setVisibility(shown?View.GONE:View.VISIBLE);
+        updateSelection();
+    }
     private void buildScreen(){
         usageComparison=null;libraryComparison=null;monthUsageBar=null;allSongsBar=null;
         updateProgress=null;screenCount=null;libraryCount=null;libraryMonth=null;
         homeEmpty=null;homeUsage=null;homeLibrary=null;usageDetail=null;libraryDetail=null;
-        searchSelection=null;
+        searchSelection=null;searchResults=null;pagination=null;
+        keyboardVisible=false;nav.setVisibility(View.VISIBLE);
         int available=host.getResources().getDisplayMetrics().widthPixels;
         int gutter=Math.max(dp(16),(available-dp(760))/2);
         body.removeAllViews();body.setPadding(gutter,dp(4),gutter,dp(4));
@@ -515,8 +535,9 @@ final class NativeUi {
                 public void afterTextChanged(android.text.Editable e){}
             });
             q.setOnEditorActionListener((v,id,event)->{
-                if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;
-                startSearch();
+                boolean enter=event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER;
+                if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH&&!enter)return false;
+                if(!enter||event.getAction()==android.view.KeyEvent.ACTION_DOWN)startSearch();
                 return true;
             });
             line(panel,caption("שם שיר או אמן"));
@@ -643,6 +664,7 @@ final class NativeUi {
             SongSearch.parseRequest(payload);restoredSearch=true;offset=0;epoch++;selected.clear();rows=new JSONArray();total=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
             if(searchStatus!=null)searchStatus.setText("מתחיל חיפוש…");
             ((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
+            if(queryField!=null)queryField.clearFocus();
             host.nativeCommand("searchSongs",payload);
         }catch(Exception e){message(SyncWorker.friendly(e),true);}
     }
@@ -757,10 +779,11 @@ final class NativeUi {
             homeEmpty=empty;
             body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         }else{
+            searchResults=resultPanel;
             ScrollView form=new ScrollView(host){
                 @Override protected void onMeasure(int width,int height){
                     int available=MeasureSpec.getSize(height);
-                    int reserved=host.getResources().getConfiguration().screenWidthDp>=720?0:Math.min(dp(225),available/3);
+                    int reserved=keyboardVisible||host.getResources().getConfiguration().screenWidthDp>=720?0:Math.min(dp(195),available/3);
                     super.onMeasure(width,MeasureSpec.makeMeasureSpec(available-reserved,MeasureSpec.AT_MOST));
                 }
             };
@@ -790,8 +813,13 @@ final class NativeUi {
         }
         adapter=new RowAdapter();
         list.setAdapter(adapter);
-        LinearLayout p=row();previous=button("הקודם",()->page(-PAGE));next=button("הבא",()->page(PAGE));pageLabel=caption("");
-        pageLabel.setGravity(Gravity.CENTER);weighted(p,previous);weighted(p,pageLabel);weighted(p,next);line(body,p);applyRows();
+        pagination=row();
+        previous=button("הקודם",()->page(-PAGE));
+        next=button("הבא",()->page(PAGE));
+        pageLabel=caption("");
+        pageLabel.setGravity(Gravity.CENTER);
+        weighted(pagination,previous);weighted(pagination,pageLabel);weighted(pagination,next);
+        line(body,pagination);applyRows();
     }
     private String emptyLabel(){
         switch(screen){
@@ -816,7 +844,7 @@ final class NativeUi {
     }
     private void updateSelection(){
         if(searchSelection==null)return;
-        searchSelection.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);
+        searchSelection.setVisibility(selected.isEmpty()||keyboardVisible?View.GONE:View.VISIBLE);
         selectedLabel.setText("נבחרו "+selected.size()+" פריטים");
         searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
     }
