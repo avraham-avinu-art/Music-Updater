@@ -327,14 +327,17 @@ public final class SyncSession {
                     completed = true; return Outcome.SUCCESS;
                 }
                 if (enabled == 0) throw new UserMessage.Io(AppText.sync_session_state_8);
-                if (usable == 0) throw new UserMessage.Io(AppText.sync_session_state_16);
+                if (usable == 0) {
+                    if("refresh".equals(mode)&&store.catalogSummary(settings).optInt("eligibleCount")>0)markPreparedCatalog();
+                    throw new UserMessage.Io(AppText.sync_session_state_16);
+                }
                 store.state("lastRefresh", Long.toString(System.currentTimeMillis()));
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
+                // Enrich newly observed live candidates, not the whole historical archive.
+                // Bounds protect scan latency and the user\u2019s data quota.
+                resolveLiveMetadata(catalog.liveIds);
                 if ("refresh".equals(mode)) {
-                    // Even a partial scan can have valid, downloadable candidates.
-                    // Probe missing lengths for the currently displayed representatives;
-                    // never infer a size from a missing response.
-                    if(store.remainingGeneralBytes(settings)>0&&UpdateConditions.blockedReason(ctx,settings,false).isEmpty())
+                    if(needsFileLengths(settings)&&store.remainingGeneralBytes(settings)>0&&UpdateConditions.blockedReason(ctx,settings,false).isEmpty())
                         resolveSizes(store.candidates(settings,""),"catalog");
                     if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                     check();
@@ -392,6 +395,7 @@ public final class SyncSession {
                         store.state("sources", recent.statuses.toString());
                     });
                     SourceRepository.commitCheckpoints(ctx, recent);
+                    resolveLiveMetadata(recent.liveIds);
                     if (needsFileLengths(settings)) resolveSizes(arrivals, "catalog");
                     synchronized (store) {
                         check();
@@ -614,6 +618,45 @@ public final class SyncSession {
     }
     static boolean needsFileLengths(AppSettings settings) {
         return settings.preferSmaller||settings.deferFileMb>0||settings.maxFileMb>0;
+    }
+    private void resolveLiveMetadata(java.util.Set<String> liveIds) throws Exception {
+        if(liveIds.isEmpty()||store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())return;
+        List<Song> candidates=store.candidates(settings,"");
+        // Newest live rows first. Older archive gaps belong to the repository's
+        // recurring inventory job, not an unbounded user-device network scan.
+        candidates.sort((a,b)->Long.compare(Math.max(b.date,b.firstSeenAt),Math.max(a.date,a.firstSeenAt)));
+        long deadline=android.os.SystemClock.elapsedRealtime()+60000L;
+        int probes=0;
+        for(Song song:candidates){
+            if(!liveIds.contains(song.id)||song.url.isEmpty()||(song.size>0&&song.durationMs>0))continue;
+            if(probes>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
+            check();
+            if(store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
+            long now=System.currentTimeMillis();
+            boolean durationDue=song.durationMs<=0&&(song.durationCheckedAt<=0||now<song.durationCheckedAt||now-song.durationCheckedAt>=24L*60*60*1000);
+            Long cached=song.size<=0?store.cachedProbe(song,now):null;
+            if(cached!=null&&cached>0){song.size=cached;store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,cached);}
+            if(!durationDue&&(song.size>0||cached!=null))continue;
+            probes++;
+            try{
+                if(durationDue){
+                    NetClient.HeaderDetails details=NetClient.probeAudioDetails(song.url,this::cancelled);
+                    store.recordProbedDetails(song,details.size,details.duration,now);
+                    if(details.size>0){
+                        if(song.size<=0||song.size==details.size){
+                            song.size=details.size;
+                            if(details.duration>0)SearchArchive.rememberHeaderDetails(ctx,song,details.size,details.duration);
+                            else SearchArchive.rememberSize(ctx,song,details.size);
+                        }
+                        store.cacheProbe(song,now);
+                    }
+                }else{
+                    song.size=NetClient.probeAudioSize(song.url,this::cancelled);
+                    store.cacheProbe(song,now);
+                    if(song.size>0){store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,song.size);}
+                }
+            }catch(java.io.IOException unavailable){check();}
+        }
     }
     private void resolveSizes(List<Song> songs, String phase) throws Exception {
         // Visible update totals need a size for each representative. Preserve size-based
