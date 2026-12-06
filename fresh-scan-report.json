@@ -4,42 +4,36 @@
       "after_both": 4074,
       "after_durationMs": 4074,
       "after_size": 10213,
-      "attempted": 12,
       "before_durationMs": 4074,
       "before_size": 10213,
-      "cooldown": 13,
-      "eligible": 6150,
+      "cooldown": 25,
       "missing_at_start": 6163,
-      "rows": 10237,
-      "status_drive-download-quota": 12
+      "provider_cooldown": 6138,
+      "rows": 10237
     },
     "news": {
       "after_both": 5123,
       "after_durationMs": 5123,
       "after_size": 5127,
-      "attempted": 4,
       "before_durationMs": 5123,
       "before_size": 5127,
       "cooldown": 4,
-      "eligible": 4,
       "missing_at_start": 8,
-      "rows": 5131,
-      "status_CalledProcessError": 2,
-      "status_size-only": 2
+      "provider_cooldown": 4,
+      "rows": 5131
     },
     "nigun": {
       "after_both": 9496,
       "after_durationMs": 9496,
       "after_size": 9505,
-      "attempted": 7,
+      "attempted": 1,
       "before_durationMs": 9496,
       "before_size": 9505,
-      "cooldown": 1,
-      "eligible": 55,
+      "cooldown": 8,
+      "eligible": 48,
       "missing_at_start": 56,
       "rows": 9552,
-      "status_http-502": 1,
-      "status_size-only": 6
+      "status_http-502": 1
     },
     "shmil": {
       "after_both": 705,
@@ -69,7 +63,7 @@
   },
   "next_eligible_at_ms": {
     "drive": 1796590072115,
-    "nigun": 1796572051573
+    "nigun": 1796581973953
   },
   "paused_families": {
     "drive": "consecutive-file-quota",
@@ -77,21 +71,20 @@
   },
   "provider_failure_counts": {
     "drive": 1,
-    "nigun": 1
+    "nigun": 2
   },
   "requests": {
-    "drive": 16,
-    "nigun": 7
+    "nigun": 1
   },
   "retry_at_ms": {
     "drive": 1796590072115,
-    "nigun": 1796572051573
+    "nigun": 1796581973953
   },
-  "started_at_ms": 1796568444792,
+  "started_at_ms": 1796574772593,
   "unattempted": {
     "archive": 0,
-    "drive": 6138,
-    "nigun": 48,
+    "drive": 0,
+    "nigun": 47,
     "shmil": 0
   }
 }
