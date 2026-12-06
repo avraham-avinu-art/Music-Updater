@@ -640,6 +640,12 @@ final class NativeUi {
         closeReferenceChoice();usageComparison=null;libraryComparison=null;monthUsageBar=null;allSongsBar=null;
         updateProgress=null;screenCount=null;libraryCount=null;libraryMonth=null;libraryMonthValue=null;
         homeEmpty=null;homeUsage=null;homeLibrary=null;usageDetail=null;libraryDetail=null;
+        // Detached views still retain their entire ancestor tree; release every
+        // screen-specific reference, including the persistent connection label.
+        dailyLimitNote=null;monthlyLimitNote=null;heroTitle=null;homeMode=null;lastSync=null;homeAutomatic=null;
+        datePolicyControls=null;
+        if(connection.getParent() instanceof ViewGroup)((ViewGroup)connection.getParent()).removeView(connection);
+        if(list!=null)list.setAdapter(null);
         searchSelection=null;searchScroll=null;resultsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;
         int available=windowPixels();
@@ -863,7 +869,7 @@ final class NativeUi {
             q.setCompoundDrawablesRelative(tintedIcon(R.drawable.nav_search,muted,17),null,null,null);
             q.setCompoundDrawablePadding(dp(8));
             query.addView(q,new LinearLayout.LayoutParams(0,-2,1));
-            clearTextButton(query,q,null);
+            clearTextButton(query,q,this::clearNameSearch);
             lineGap(panel,query,12);
             line(panel,searchStart);
         }else{
@@ -951,7 +957,7 @@ final class NativeUi {
             LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(0,-2,i==1?1.35f:i==2?1.15f:0.8f);if(visual>0)fp.setMarginStart(dp(narrow?4:8));fields.addView(field,fp);
         }
         lineGap(box,fields,6);
-        box.addView(caption(useHebrew?date.format(java.time.format.DateTimeFormatter.ofPattern("d בMMM yyyy",new Locale("he"))):dateLabel(iso,true)));
+        box.addView(caption(useHebrew?date.format(java.time.format.DateTimeFormatter.ofPattern("d בMMM yyyy",new Locale("he"))):gregorianLabel(date)));
         lineGap(panel,box,18);
     }
     private void pickDatePart(View anchor,String iso,boolean useHebrew,int part,Consumer<String> result){
@@ -1051,6 +1057,13 @@ final class NativeUi {
             if(queryField!=null)queryField.clearFocus();
             host.nativeCommand("searchSongs",payload);
         }catch(Exception e){message(SyncWorker.friendly(e),true);}
+    }
+    private void clearNameSearch(){
+        revealSearchResults=false;restoredSearch=true;scrollPageAfterLoad=false;pageLoading=false;
+        offset=0;total=0;epoch++;selected.clear();requestKey="";rows=new JSONArray();sourceDetails=new JSONArray();
+        if(searchStatus!=null){searchStatus.setText("");searchStatus.setVisibility(View.GONE);}
+        if(sourceDetailsButton!=null)sourceDetailsButton.setVisibility(View.GONE);
+        applyRows();command("clearSearch");
     }
     private void downloadSelected(){
         if(selected.isEmpty()||requestKey.isEmpty()||!connected||busy)return;

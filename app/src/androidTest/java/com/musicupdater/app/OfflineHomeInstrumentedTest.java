@@ -30,6 +30,7 @@ public final class OfflineHomeInstrumentedTest {
         try {
             assertEquals(0L,store.remainingGeneralBytes(s));
             String oldRefresh=store.readState("lastRefresh","0");
+            String preparedAt=null;
             for(String mode:new String[]{"refresh","sync"}) {
                 assertEquals(SyncSession.Outcome.SUCCESS,new SyncSession(context,mode,"",()->false,null).run());
                 JSONObject info=store.catalogSummary(s),state=new JSONObject(store.readState("sync","{}"));
@@ -37,7 +38,12 @@ public final class OfflineHomeInstrumentedTest {
                 assertTrue(state.toString(),state.optString("message").contains(UpdateConditions.blockedReason(context,s,false)));
                 assertTrue("Expected visible eligible home rows",info.optInt("eligibleCount")>0);
                 assertEquals("Offline work never reports a live refresh",oldRefresh,store.readState("lastRefresh","0"));
-                assertEquals("Offline catalog must not be marked freshly checked","0",store.readState("preparedCatalogAt","0"));
+                assertEquals("Offline catalog must not be marked freshly checked","0",store.readState("preparedCatalogLiveAt","0"));
+                assertFalse("Offline catalog is not live-fresh",SyncSession.preparedCatalogIsFresh(store,s,System.currentTimeMillis()));
+                assertTrue("Offline results must remain prepared for download",SyncSession.hasPreparedCatalog(store,s));
+                String at=store.readState("preparedCatalogAt","0");
+                if(preparedAt==null){assertTrue(Long.parseLong(at)>0);preparedAt=at;}
+                else assertEquals("Downloading an existing list must not re-prepare it",preparedAt,at);
                 assertEquals("No network consumed",0L,store.remainingGeneralBytes(s));
                 android.util.Log.i("CatalogQA","HOME offline "+mode+" eligible="+info.optInt("eligibleCount")+" status="+state.optString("phase"));
             }

@@ -279,6 +279,7 @@ public final class SyncSession {
             // Explicit selections never refresh providers.
             if (selectedIds.isEmpty() && journalSong == null && !reusePrepared) {
                 store.state("preparedCatalogAt", "0");
+                store.state("preparedCatalogLiveAt", "0");
                 state("catalog", AppText.sync_session_state_14, 0, true);
                 SourceRepository repository=new SourceRepository(ctx,settings,this::cancelled);
                 boolean[] localPublished={false};
@@ -311,7 +312,7 @@ public final class SyncSession {
                 String blocked=catalog.networkBlockedReason;
                 if(localCatalogPhase&&!blocked.isEmpty()) {
                     int count=store.catalogSummary(settings).optInt("eligibleCount");
-                    if("refresh".equals(mode)&&count>0)markPreparedCatalog();
+                    if("refresh".equals(mode)&&count>0)markPreparedCatalog(false);
                     String message=AppText.format(AppText.sync_local_catalog_waiting,count,blocked);
                     state("waiting",message,100,false,message);completed=true;return Outcome.SUCCESS;
                 }
@@ -323,12 +324,13 @@ public final class SyncSession {
                     if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                 }
                 if (store.remainingGeneralBytes(settings) <= 0) {
+                    if("refresh".equals(mode)&&store.catalogSummary(settings).optInt("eligibleCount")>0)markPreparedCatalog(false);
                     state("quota", AppText.sync_session_state_15, 0, false);
                     completed = true; return Outcome.SUCCESS;
                 }
                 if (enabled == 0) throw new UserMessage.Io(AppText.sync_session_state_8);
                 if (usable == 0) {
-                    if("refresh".equals(mode)&&store.catalogSummary(settings).optInt("eligibleCount")>0)markPreparedCatalog();
+                    if("refresh".equals(mode)&&store.catalogSummary(settings).optInt("eligibleCount")>0)markPreparedCatalog(false);
                     throw new UserMessage.Io(AppText.sync_session_state_16);
                 }
                 store.state("lastRefresh", Long.toString(System.currentTimeMillis()));
@@ -342,7 +344,7 @@ public final class SyncSession {
                     if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                     check();
                     int matching = store.catalogSummary(settings).optInt("eligibleCount");
-                    if(matching>0)markPreparedCatalog();
+                    if(matching>0)markPreparedCatalog(catalog.networkAttempted&&sourceErrors==0);
                     String result = AppText.format(AppText.sync_refresh_complete, matching);
                     state(sourceErrors > 0 ? "partial" : "done", result
                             + (sourceErrors > 0 ? AppText.sync_sources_partial : ""), 100, false,
@@ -602,9 +604,11 @@ public final class SyncSession {
      */
     private static String preparationKey(Store store,AppSettings settings){return settings.catalogPreparationKey()+"|"+BotRangePolicy.choice(store,settings);}
     static boolean hasPreparedCatalog(Store store,AppSettings settings){return preparedCatalogMatches(store,preparationKey(store,settings));}
-    private void markPreparedCatalog(){
+    private void markPreparedCatalog(boolean liveChecked){
+        String at=Long.toString(System.currentTimeMillis());
         store.state("preparedCatalogKey",originalPreparationKey);
-        store.state("preparedCatalogAt",Long.toString(System.currentTimeMillis()));
+        store.state("preparedCatalogLiveAt",liveChecked?at:"0");
+        store.state("preparedCatalogAt",at);
     }
     static boolean preparedCatalogMatches(Store store,String key){
         try{return Long.parseLong(store.readState("preparedCatalogAt","0"))>0&&key.equals(store.readState("preparedCatalogKey",""));}
@@ -614,7 +618,8 @@ public final class SyncSession {
         long scanned;
         try { scanned = Long.parseLong(store.readState("preparedCatalogAt", "0")); }
         catch (NumberFormatException invalid) { return false; }
-        return scanned > 0 && now >= scanned && now - scanned < PREPARED_CATALOG_MAX_AGE_MS
+        return scanned > 0 && Long.toString(scanned).equals(store.readState("preparedCatalogLiveAt","0"))
+                && now >= scanned && now - scanned < PREPARED_CATALOG_MAX_AGE_MS
                 && preparedCatalogMatches(store,preparationKey(store,settings));
     }
     static boolean needsFileLengths(AppSettings settings) {

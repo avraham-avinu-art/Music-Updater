@@ -38,6 +38,10 @@ public final class CatalogPolicyInstrumentedTest {
         store.state("preparedCatalogAt",Long.toString(now-3600000L));
         assertTrue(SyncSession.hasPreparedCatalog(store,settings));
         assertFalse(SyncSession.preparedCatalogIsFresh(store,settings,now));
+        store.state("preparedCatalogAt",Long.toString(now));
+        assertFalse("Prepared locally is not a verified live refresh",SyncSession.preparedCatalogIsFresh(store,settings,now));
+        store.state("preparedCatalogLiveAt",Long.toString(now));
+        assertTrue("Matching successful live refresh is fresh",SyncSession.preparedCatalogIsFresh(store,settings,now));
         settings.theme="light";
         assertTrue(SyncSession.hasPreparedCatalog(store,settings));
         settings.sourceNews=true;
