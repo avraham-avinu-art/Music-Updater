@@ -1,0 +1,59 @@
+name: Fresh missing audio file measurements
+on:
+  schedule:
+    - cron: '19 2 * * *'
+  workflow_dispatch:
+    inputs:
+      fresh:
+        description: 'Refresh eligible missing identities; never bypass provider cooldowns'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: fresh-missing-file-measurements
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/fresh-missing-20261206
+      - name: Install audio analysis and network dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg python3-requests python3-bs4
+      - name: Verify metadata retention and complete decode on local fixture
+        run: |
+          /usr/bin/python3 scripts/recover-file-inventory.py --self-test
+          /usr/bin/python3 scripts/fresh-missing-inventory.py --self-test
+      - name: Scan missing public identities using current provider responses
+        env:
+          FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
+        run: |
+          if [ "$FRESH" = true ]; then
+            /usr/bin/python3 scripts/fresh-missing-inventory.py --fresh
+          else
+            /usr/bin/python3 scripts/fresh-missing-inventory.py
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fresh-missing-inventory
+          path: |
+            catalog-seed/file-details-20261203.json.gz
+            fresh-observations.gz
+            fresh-scan-report.json
+          if-no-files-found: error
+      - name: Save verified results and attempt status in the dedicated scan branch
+        if: success()
+        run: |
+          git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain fresh audio measurements and unresolved-file audit"
+            git push origin HEAD:scan/fresh-missing-20261206
+          fi
+          git rev-parse HEAD
