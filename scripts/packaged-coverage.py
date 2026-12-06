@@ -53,6 +53,8 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
         for field in ("size", "durationMs", "md5", "bitrateKbps", "sampleRateHz", "channels", "codec"):
             if expected.get(field) and not row.get(field):
                 raise ValueError(f"Lost verified {field} for {source}/{identity}")
+            if field in ("size", "durationMs", "md5") and expected.get(field) and row.get(field) != expected[field]:
+                raise ValueError(f"Packaged {field} differs from exact verified value for {source}/{identity}")
         row["type"] = row.get("mime", "audio/mpeg")
         counter = counts[source]
         counter["rows"] += 1

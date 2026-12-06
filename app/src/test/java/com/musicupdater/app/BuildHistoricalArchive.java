@@ -248,6 +248,32 @@ public final class BuildHistoricalArchive {
         System.out.println("Packaged live audit: "+data.getJSONObject("audit"));
     }
 
+    private static String detailKey(String source,String id,String url,String revision) {
+        return String.join("\n",source,id,url,revision);
+    }
+    static void applyMeasuredFields(Song song,JSONObject detail) {
+        if(detail==null||!detailKey(song.source,song.id,song.url,song.revision).equals(detailKey(
+                detail.optString("source"),detail.optString("id"),detail.optString("url"),detail.optString("revision")))
+                ||detail.optLong("checkedAt")<=0)return;
+        long bytes=detail.optLong("size"),duration=detail.optLong("durationMs");
+        JSONObject evidence=detail.optJSONObject("fieldEvidence");
+        if(bytes>0&&bytes<=64L*1024*1024*1024){
+            if(song.size!=bytes&&song.fileEvidence!=null)song.fileEvidence.remove("size");
+            song.size=bytes;
+            JSONArray sizeEvidence=evidence==null?null:evidence.optJSONArray("size");
+            song.sizeCheckedAt=sizeEvidence!=null&&sizeEvidence.optLong(0)==bytes&&sizeEvidence.optLong(2)>0
+                    ?sizeEvidence.optLong(2):detail.optLong("checkedAt");
+        }
+        if(duration>0&&duration<=86400000L){
+            if(song.durationMs!=duration&&song.fileEvidence!=null)song.fileEvidence.remove("durationMs");
+            song.durationMs=duration;
+        }
+        song.fileInfoMethod=detail.optString("method");
+        String md5=detail.optString("md5");
+        if(md5.matches("(?i)[0-9a-f]{32}"))song.observedMd5=md5.toLowerCase(Locale.ROOT);
+        song.retainEvidence(evidence);
+    }
+
     /** Build every profile before packaging: a fresh installation performs no
      * title parsing, cross-source candidate indexing or bulk insert. */
     private void analyze(Path detailsPath) throws Exception {
@@ -259,7 +285,8 @@ public final class BuildHistoricalArchive {
                 JSONArray observations=data.getJSONArray("observations");
                 for(int i=0;i<observations.length();i++) {
                     JSONObject observation=observations.getJSONObject(i);
-                    details.put(observation.getString("source")+"\n"+observation.getString("id"),observation);
+                    details.put(detailKey(observation.getString("source"),observation.getString("id"),
+                            observation.optString("url"),observation.optString("revision")),observation);
                 }
             }
         }
@@ -272,7 +299,7 @@ public final class BuildHistoricalArchive {
             while(rows.next()) {
                 Song song=Song.fromJson(new JSONObject(rows.getString(3)));
                 JSONObject stored=CatalogAnalysis.archiveItem(song);
-                JSONObject detail=details.get(song.source+"\n"+song.id);
+                JSONObject detail=details.get(detailKey(song.source,song.id,song.url,song.revision));
                 if(detail!=null&&song.url.equals(detail.optString("url"))&&song.revision.equals(detail.optString("revision"))
                         &&detail.optLong("checkedAt")>0) {
                     if(song.artist.isEmpty())song.artist=detail.optString("artist");
@@ -283,12 +310,7 @@ public final class BuildHistoricalArchive {
                     if(song.channels==0)song.channels=detail.optInt("channels");
                     song.bitrateKbps=Math.max(song.bitrateKbps,detail.optInt("bitrateKbps"));
                     stored=CatalogAnalysis.archiveItem(song);
-                    if(detail.optLong("size")>0){song.size=detail.optLong("size");song.sizeCheckedAt=detail.optLong("checkedAt");}
-                    song.fileInfoMethod=detail.optString("method");
-                    String md5=detail.optString("md5");
-                    if(md5.matches("(?i)[0-9a-f]{32}"))song.observedMd5=md5.toLowerCase(Locale.ROOT);
-                    if(song.durationMs<=0)song.durationMs=Math.max(0,detail.optLong("durationMs"));
-                    song.retainEvidence(detail.optJSONObject("fieldEvidence"));
+                    applyMeasuredFields(song,detail);
                     if(song.fileEvidence!=null)stored.put("fileEvidence",song.fileEvidence);
                 }
                 JSONObject analysis=CatalogAnalysis.prepare(song);
