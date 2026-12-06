@@ -1,0 +1,40 @@
+name: Reconcile missing public file metadata
+on:
+  push:
+    branches: [fix/native-parity-inventory-1.0.51]
+    paths: ['.github/workflows/reconcile-provider-metadata.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: provider-metadata-reconciliation
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact identity, provenance and quota rules
+        run: |
+          python3 scripts/recover-file-inventory.py --self-test
+          python3 scripts/enrich-catalog-file-info.py --self-test
+          python3 scripts/reconcile-provider-metadata.py --self-test
+      - name: Check provider documents and retry eligible missing fields
+        run: python3 scripts/reconcile-provider-metadata.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: provider-metadata-reconciliation
+          path: |
+            catalog-seed/file-details-20261203.json.gz
+            provider-reconciliation-report.json
+          if-no-files-found: error
+      - name: Retain verified measurements
+        run: |
+          git add catalog-seed/file-details-20261203.json.gz
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain reconciled public file metadata"
+            git push origin HEAD:fix/native-parity-inventory-1.0.51
+          fi
+          git rev-parse HEAD
