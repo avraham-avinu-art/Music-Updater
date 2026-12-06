@@ -182,8 +182,10 @@ final class SearchArchive extends SQLiteOpenHelper {
                         }
                         if(table(next,"previous","catalog_file_info")) {
                             boolean hasDuration=column(next,"previous","catalog_file_info","duration_ms");
+                            String changedFields="f.url IS NOT p.url OR f.revision IS NOT p.revision OR f.size IS NOT p.size OR f.estimate IS NOT p.estimate OR f.checked_at IS NOT p.checked_at";
+                            if(hasDuration)changedFields+=" OR f.duration_ms IS NOT p.duration_ms OR f.observed_md5 IS NOT p.observed_md5 OR f.method IS NOT p.method";
                             String fields=hasDuration?"p.duration_ms,p.observed_md5,p.method":"0,'',''";
-                            try(Cursor rows=next.rawQuery("SELECT n.item,p.url,p.revision,p.size,p.estimate,p.checked_at,"+fields+" FROM previous.catalog_file_info p JOIN items n ON n.source=p.source AND n.id=p.id",null)){
+                            try(Cursor rows=next.rawQuery("SELECT n.item,p.url,p.revision,p.size,p.estimate,p.checked_at,"+fields+" FROM previous.catalog_file_info p JOIN items n ON n.source=p.source AND n.id=p.id LEFT JOIN main.catalog_file_info f ON f.source=p.source AND f.id=p.id WHERE f.id IS NULL OR "+changedFields,null)){
                                 while(rows.moveToNext()){
                                     Song n=Song.fromJson(new JSONObject(rows.getString(0)));
                                     if(!n.url.equals(rows.getString(1))||!n.revision.equals(rows.getString(2)))continue;

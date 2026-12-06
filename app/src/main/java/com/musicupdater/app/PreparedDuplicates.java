@@ -1,6 +1,5 @@
 package com.musicupdater.app;
 
-import org.json.JSONArray;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Base64;
@@ -30,11 +29,20 @@ final class PreparedDuplicates {
      * name match. Exact sizes, duration and checksums can signal changed bytes. */
     static String basis(Song song){
         try{
-            String value=new JSONArray().put(song.source).put(song.id).put(song.url).put(song.revision)
-                    .put(song.title).put(song.artist).put(Song.albumLabel(song.album)).put(song.identityFilename())
-                    .put(song.driveId).put(song.md5.toLowerCase(Locale.ROOT)).put(song.observedMd5.toLowerCase(Locale.ROOT))
-                    .put(song.size).put(song.durationMs).toString();
-            byte[] digest=MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            MessageDigest hash=MessageDigest.getInstance("SHA-256");
+            String[] fields={song.source,song.id,song.url,song.revision,song.title,song.artist,
+                    Song.albumLabel(song.album),song.identityFilename(),song.driveId,
+                    song.md5.toLowerCase(Locale.ROOT),song.observedMd5.toLowerCase(Locale.ROOT),
+                    Long.toString(song.size),Long.toString(song.durationMs)};
+            // Length-prefixed UTF-8 has identical bytes on Android and the build JVM.
+            for(String field:fields){
+                byte[] bytes=field.getBytes(StandardCharsets.UTF_8);
+                int length=bytes.length;
+                hash.update((byte)(length>>>24));hash.update((byte)(length>>>16));
+                hash.update((byte)(length>>>8));hash.update((byte)length);
+                hash.update(bytes);
+            }
+            byte[] digest=hash.digest();
             return Base64.getUrlEncoder().withoutPadding().encodeToString(Arrays.copyOf(digest,16));
         }catch(java.security.NoSuchAlgorithmException impossible){throw new IllegalStateException(impossible);}
     }

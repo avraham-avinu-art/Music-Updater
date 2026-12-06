@@ -1277,9 +1277,9 @@ final class NativeUi {
     }
     private void scrollTo(View target){
         if(screenScroll==null||target==null)return;
-        if(resultsPaneScroll!=null&&(target==pageAnchor||target==searchResultsPanel)){
+        if(resultsPaneScroll!=null&&(target==pageAnchor||target==searchResultsPanel||target==list)){
             ScrollView pane=resultsPaneScroll;
-            pane.post(()->{if(resultsPaneScroll==pane&&pane.isAttachedToWindow())pane.smoothScrollTo(0,0);});
+            pane.post(()->{if(resultsPaneScroll==pane&&pane.isAttachedToWindow()){android.graphics.Rect rect=new android.graphics.Rect();pane.offsetDescendantRectToMyCoords(target,rect);pane.smoothScrollTo(0,rect.top);}});
             return;
         }
         ScrollView scroller=screenScroll;
@@ -2608,10 +2608,10 @@ final class NativeUi {
             searchStart.setEnabled(!d.busy);
             searchStop.setEnabled(d.searching||d.sizes.optBoolean("active"));
             searchStop.setVisibility(searchStop.isEnabled()?View.VISIBLE:View.GONE);
-            if(revealSearchResults&&!d.searching&&!d.busy){
+            if(revealSearchResults&&!d.searching&&!d.busy&&d.rows.length()>0){
                 revealSearchResults=false;
-                if(searchScroll!=null&&searchResultsPanel!=null&&d.rows.length()>0){
-                    scrollTo(searchResultsPanel);
+                if(searchScroll!=null&&list!=null){
+                    scrollTo(list);
                 }
             }
         }else if("library".equals(screen)){
