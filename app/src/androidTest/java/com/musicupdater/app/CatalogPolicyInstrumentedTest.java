@@ -30,6 +30,30 @@ public final class CatalogPolicyInstrumentedTest {
     }
     @After public void cleanup() { if (fixture != null) fixture.close(); }
 
+    @Test public void preparedListSurvivesAgeAndDisplayChangesButNotPolicyChange() throws Exception {
+        AppSettings settings=onlySource("nigun");
+        settings.dateMode="hebrewMonth";
+        long now=System.currentTimeMillis();
+        store.state("preparedCatalogKey",settings.catalogPreparationKey()+"|"+BotRangePolicy.choice(store,settings));
+        store.state("preparedCatalogAt",Long.toString(now-3600000L));
+        assertTrue(SyncSession.hasPreparedCatalog(store,settings));
+        assertFalse(SyncSession.preparedCatalogIsFresh(store,settings,now));
+        settings.theme="light";
+        assertTrue(SyncSession.hasPreparedCatalog(store,settings));
+        settings.sourceNews=true;
+        assertFalse(SyncSession.hasPreparedCatalog(store,settings));
+    }
+    @Test public void liveMetadataMustMatchSameUrlAndRevision() throws Exception {
+        Song s=song("live-metadata","nigun",System.currentTimeMillis());
+        s.revision="a";store.merge(java.util.Collections.singletonList(s));
+        store.recordProbedDetails(s,12345,9000,System.currentTimeMillis());
+        Song saved=store.song(s.id);assertEquals(12345,saved.size);assertEquals(9000,saved.durationMs);
+        Song changed=song(s.id,"nigun",s.date);changed.revision="b";
+        store.merge(java.util.Collections.singletonList(changed));
+        store.recordProbedDetails(s,12345,9000,System.currentTimeMillis());
+        assertEquals(0,store.song(s.id).durationMs);
+        assertEquals(0,store.song(s.id).size);
+    }
     @Test public void shmilUploadDatesUseTheSameSavedRangeCountsAndQueueAsOtherSources() throws Exception {
         AppSettings settings = onlySource("shmil");
         settings.dateMode = "range"; settings.dateFrom = "2026-11-22"; settings.dateTo = "2026-11-22";
