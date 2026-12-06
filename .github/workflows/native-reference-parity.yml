@@ -1,0 +1,76 @@
+name: Compare native interface to reference 1.0.38
+on:
+  push:
+    branches: [audit/native-reference-1.0.38]
+    paths: ['.github/workflows/native-reference-parity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 83349146436c04779ebde601cae9a8c5558e27d8
+          path: reference
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the exact reference source
+        working-directory: reference
+        run: |
+          test "$(git rev-parse HEAD)" = "83349146436c04779ebde601cae9a8c5558e27d8"
+          ./gradlew --no-daemon assembleDebug
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "versionName='1.0.38'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-reference-1.0.38
+          path: reference/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+  visual:
+    needs: reference
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        case: [phone-dark, phone-dim, phone-light, wide-dark, narrow-stress]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-reference-1.0.38
+          path: reference
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47623180123
+          name: native-preview-apks
+          path: candidate
+      - name: Verify the exact native candidate
+        run: |
+          test "$(cat candidate/commit.txt)" = "38c30b7a93c98064376102132bebb2643c61de34"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging candidate/native-debug.apk | grep -F "versionName='1.0.51-native-preview'"
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-pil
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PARITY_CASE: ${{ matrix.case }}
+        with:
+          api-level: 30
+          arch: x86_64
+          disable-animations: true
+          script: /usr/bin/python3 scripts/native-reference-parity.py reference/app-debug.apk candidate/native-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-parity-${{ matrix.case }}
+          path: parity-evidence/
+          if-no-files-found: warn
