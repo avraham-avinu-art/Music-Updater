@@ -15,19 +15,25 @@ adb install -r deliver/native-debug.apk
 adb install -r deliver/native-tests.apk
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS; fi
 sdk="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+# Do not use protected broadcasts on old Android versions. Disable the
+# transports with their supported shell services and allow async transitions.
 if [ "$sdk" -ge 29 ]; then
   adb shell cmd connectivity airplane-mode enable
-else
-  adb shell settings put global airplane_mode_on 1
-  adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
+  sleep 2
 fi
 adb shell svc wifi disable
 adb shell svc data disable
-adb shell dumpsys connectivity > responsive/connectivity.txt
-# Fail rather than accidentally exercising a supposedly offline device online.
-if grep -E "Active default network: [0-9]+" responsive/connectivity.txt; then
-  echo "Unexpected active network on offline profile"; exit 1
-fi
+for attempt in $(seq 1 30); do
+  adb shell dumpsys connectivity > responsive/connectivity.txt
+  if ! grep -E "Active default network: [0-9]+" responsive/connectivity.txt; then break; fi
+  if [ "$attempt" -eq 10 ]; then
+    adb shell svc wifi disable
+    adb shell svc data disable
+  fi
+  sleep 2
+done
+# Instrumentation verifies the app's actual offline state as well. No false pass
+# based solely on the shell command returning successfully.
 adb shell am get-config > responsive/config.txt
 adb shell wm size >> responsive/config.txt
 adb shell wm density >> responsive/config.txt

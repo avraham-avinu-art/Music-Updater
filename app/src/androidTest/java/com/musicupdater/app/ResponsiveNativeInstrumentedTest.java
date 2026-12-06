@@ -8,6 +8,8 @@ import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -83,8 +85,20 @@ public final class ResponsiveNativeInstrumentedTest {
         try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
         bitmap.recycle();
     }
+    private void verifyOffline() {
+        ConnectivityManager connectivity=(ConnectivityManager)context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        assertNotNull("ConnectivityManager unavailable",connectivity);
+        long until=SystemClock.elapsedRealtime()+30000;
+        do {
+            NetworkInfo active=connectivity.getActiveNetworkInfo();
+            if(active==null||!active.isConnected())return;
+            SystemClock.sleep(500);
+        }while(SystemClock.elapsedRealtime()<until);
+        fail("Actual app network remained connected after offline setup");
+    }
     @Test public void nativeScreensAdaptToRealWindowAndTextScale() throws Exception {
         assertTrue(BuildConfig.NATIVE_UI);
+        verifyOffline();
         Bundle args=InstrumentationRegistry.getArguments();
         int width=Integer.parseInt(args.getString("widthDp","393"));
         boolean landscape=Boolean.parseBoolean(args.getString("landscape","false"));
