@@ -20,6 +20,7 @@ public final class Song {
     public String codec="";
     public String observedMd5="", fileInfoMethod="";
     JSONObject catalogAnalysis;
+    String duplicateStamp="";
     JSONObject fileEvidence;
 
     void recordEvidence(String field,long value,String method,long time) {
@@ -81,6 +82,7 @@ public final class Song {
                     .put("albumArtist", albumArtist);
             if(fileEvidence!=null)value.put("fileEvidence",fileEvidence);
             if(catalogAnalysis!=null)value.put("catalogAnalysis",catalogAnalysis);
+            if(!duplicateStamp.isEmpty())value.put("duplicateStamp",duplicateStamp);
         } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
         return value;
     }
@@ -114,6 +116,7 @@ public final class Song {
         song.sizeCheckedAt = Math.max(0,value.optLong("sizeCheckedAt",0));
         song.fileEvidence=value.optJSONObject("fileEvidence");
         song.catalogAnalysis=value.optJSONObject("catalogAnalysis");
+        song.duplicateStamp=text(value,"duplicateStamp");
         song.observedMd5=text(value,"observedMd5");
         song.fileInfoMethod=text(value,"fileInfoMethod");
         song.driveSourceId = text(value, "driveSourceId"); song.driveSourceName = text(value, "driveSourceName");

@@ -1,0 +1,106 @@
+package com.musicupdater.app;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.*;
+
+/** Build-host compiler. Every input record gets both an exact-file group
+ * and a conservative metadata group, including singleton groups.
+ * No device-side name matching is required for unchanged catalog members. */
+final class BuildDuplicateIndex {
+    private static final class Member {
+        final Song song;
+        final int number;
+        MusicIdentity.Profile profile;
+        Member(Song s,int n){song=s;number=n;}
+        MusicIdentity.Profile profile(){if(profile==null)profile=CatalogAnalysis.profile(song);return profile;}
+    }
+    private static final class Group {
+        final int id;
+        final List<Member> members=new ArrayList<>();
+        Group(int id){this.id=id;}
+    }
+    static final class Membership {
+        final Song song;final int smart,exact;
+        Membership(Song song,int smart,int exact){this.song=song;this.smart=smart;this.exact=exact;}
+    }
+    static List<Membership> compile(List<Song> input){
+        List<Member> records=new ArrayList<>(input.size());
+        int n=0;
+        for(Song song:input)records.add(new Member(song,++n));
+        // Exact keys are provider identity or checksum, never the title alone.
+        List<Group> exactGroups=new ArrayList<>();
+        Map<String,Group> exactIndex=new HashMap<>();
+        Map<Member,Group> exactFor=new IdentityHashMap<>(),smartFor=new IdentityHashMap<>();
+        for(Member member:records){
+            List<String> keys=UpdateQueue.exactKeys(member.song);
+            Group group=null;
+            for(String key:keys){group=exactIndex.get(key);if(group!=null)break;}
+            if(group==null){group=new Group(member.number);exactGroups.add(group);}
+            group.members.add(member);exactFor.put(member,group);
+            for(String key:keys)exactIndex.putIfAbsent(key,group);
+        }
+        exactIndex.clear();
+        Map<String,List<Group>> artists=new HashMap<>(),titles=new HashMap<>();
+        for(Group exact:exactGroups){
+            Member first=exact.members.get(0);
+            MusicIdentity.Profile profile=first.profile();
+            Set<String> ak=MusicIdentity.candidateArtistKeys(profile),tk=MusicIdentity.candidateTitleKeys(profile);
+            Set<Group> artistHits=new LinkedHashSet<>(),titleHits=new HashSet<>();
+            for(String key:ak)artistHits.addAll(artists.getOrDefault(key,Collections.emptyList()));
+            for(String key:tk)titleHits.addAll(titles.getOrDefault(key,Collections.emptyList()));
+            Group smart=null;
+            for(Group candidate:artistHits){
+                if(!titleHits.contains(candidate))continue;
+                if(compatible(exact,candidate)){smart=candidate;break;}
+            }
+            if(smart==null){
+                smart=new Group(exact.id);
+                for(String key:ak)artists.computeIfAbsent(key,k->new ArrayList<>()).add(smart);
+                for(String key:tk)titles.computeIfAbsent(key,k->new ArrayList<>()).add(smart);
+            }
+            smart.members.addAll(exact.members);
+            for(Member member:exact.members)smartFor.put(member,smart);
+        }
+        List<Membership> result=new ArrayList<>(records.size());
+        for(Member member:records)result.add(new Membership(member.song,smartFor.get(member).id,exactFor.get(member).id));
+        return result;
+    }
+    /** Strong matching is not transitive. Compare all pairs across two
+     * exact groups so an unknown duration cannot bridge incompatible takes. */
+    private static boolean compatible(Group a,Group b){
+        for(Member left:a.members)for(Member right:b.members){
+            if(!DuplicateDetector.compatibleDuration(left.song.durationMs,right.song.durationMs)
+                    ||!MusicIdentity.compare(left.profile(),right.profile()).automaticMatch())return false;
+        }
+        return true;
+    }
+    static void write(Connection db,List<Song> songs,String generation) throws Exception {
+        List<Membership> entries=compile(songs);
+        try(PreparedStatement insert=db.prepareStatement("INSERT INTO "+PreparedDuplicates.TABLE+"(source,id,stamp,smart_group,exact_group,number) VALUES(?,?,?,?,?,?)");
+            PreparedStatement key=db.prepareStatement("INSERT OR IGNORE INTO "+PreparedDuplicates.KEY_TABLE+"(key_hash,number) VALUES(?,?)")){
+            int n=0;
+            for(Membership member:entries){
+                insert.setString(1,member.song.source);insert.setString(2,member.song.id);
+                insert.setString(3,PreparedDuplicates.stamp(member.song,generation,member.smart,member.exact));
+                insert.setInt(4,member.smart);insert.setInt(5,member.exact);insert.setInt(6,++n);insert.addBatch();
+                for(long hash:PreparedDuplicates.keys(member.song,CatalogAnalysis.profile(member.song))){
+                    key.setLong(1,hash);key.setInt(2,n);key.addBatch();
+                }
+                if(n%128==0){insert.executeBatch();key.executeBatch();}
+            }
+            insert.executeBatch();key.executeBatch();
+        }
+        try(Statement query=db.createStatement();ResultSet rows=query.executeQuery("SELECT COUNT(*),COUNT(DISTINCT smart_group),COUNT(DISTINCT exact_group) FROM "+PreparedDuplicates.TABLE)){
+            if(!rows.next()||rows.getLong(1)!=songs.size())throw new IllegalStateException("Incomplete duplicate index");
+            System.out.println("CATALOG_DUPLICATES rows="+rows.getLong(1)+" smartGroups="+rows.getLong(2)
+                    +" smartAlternatives="+(rows.getLong(1)-rows.getLong(2))+" exactGroups="+rows.getLong(3)
+                    +" exactAlternatives="+(rows.getLong(1)-rows.getLong(3)));
+        }
+        try(Statement query=db.createStatement();ResultSet rows=query.executeQuery("SELECT COUNT(*) FROM items i LEFT JOIN "+PreparedDuplicates.TABLE+" d USING(source,id) WHERE d.id IS NULL")){
+            if(!rows.next()||rows.getLong(1)!=0)throw new IllegalStateException("Missing duplicate membership for a catalog row");
+        }
+    }
+}

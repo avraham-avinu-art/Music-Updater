@@ -47,30 +47,47 @@ final class UpdateQueue {
         }
         fresh.retainAll(unique.keySet());
         List<Song> ordered = new ArrayList<>(unique.values());
-        ordered.sort(Comparator.<Song>comparingInt(song -> fresh.contains(song.id) ? 0 : 1)
+        Comparator<Song> priority=Comparator.<Song>comparingInt(song -> fresh.contains(song.id) ? 0 : 1)
                 .thenComparingInt(song -> rank(song.source))
                 .thenComparing(Comparator.comparingLong((Song song) ->
                         fresh.contains(song.id) && song.observedNew ? song.firstSeenAt : song.date).reversed())
-                .thenComparing(song -> song.id));
-        // Group strong metadata matches and exact source identities, retaining every
-        // candidate so a failed preferred download never removes its alternatives.
-        List<Group> groups = new ArrayList<>();
+                .thenComparing(song -> song.id);
+        ordered.sort(priority);
+        List<Group> groups=new ArrayList<>();
+        Map<String,Group> prepared=new HashMap<>();
+        List<Song> unresolved=new ArrayList<>();
+        boolean exactOnly="content".equals(settings.duplicateMode);
+        for(Song item:ordered){
+            String key=PreparedDuplicates.group(item,exactOnly);
+            if(key.isEmpty()){unresolved.add(item);continue;}
+            Group group=prepared.get(key);
+            if(group==null){group=new Group(item,null);prepared.put(key,group);groups.add(group);}
+            group.members.add(item);
+        }
+        // Do not construct matching profiles unless a genuinely unresolved
+        // observation (private source, old schema or changed bytes) exists.
         Map<String, List<Group>> byArtist = new HashMap<>();
+        Map<String, List<Group>> byTitle = new HashMap<>();
         Map<String, Group> exact = new HashMap<>();
-        for (Song item : ordered) {
+        if(!unresolved.isEmpty()){
+            for(Group group:groups){
+                for(Song member:group.members)for(String key:exactKeys(member))exact.putIfAbsent(key,group);
+                if(!exactOnly)indexProfile(group,byArtist,byTitle);
+            }
+        }
+        for (Song item : unresolved) {
             Group group = null;
             List<String> exactKeys=exactKeys(item);
             for(String key:exactKeys){group=exact.get(key);if(group!=null)break;}
             if (group == null) {
                 MusicIdentity.Profile profile = CatalogAnalysis.profile(item);
-                Set<String> keys = MusicIdentity.candidateArtistKeys(profile);
-                Set<Group> possible = new LinkedHashSet<>();
-                if (!"content".equals(settings.duplicateMode)) {
-                    for (String key : keys) possible.addAll(byArtist.getOrDefault(key, Collections.emptyList()));
+                Set<Group> possible = new LinkedHashSet<>(),titleHits=new HashSet<>();
+                if (!exactOnly) {
+                    for(String key:MusicIdentity.candidateArtistKeys(profile))possible.addAll(byArtist.getOrDefault(key,Collections.emptyList()));
+                    for(String key:MusicIdentity.candidateTitleKeys(profile))titleHits.addAll(byTitle.getOrDefault(key,Collections.emptyList()));
                 }
                 for (Group candidate : possible) {
-                    if (DuplicateDetector.compatibleDuration(item.durationMs, candidate.anchor.durationMs)
-                            && MusicIdentity.compare(profile, candidate.profile).automaticMatch()) {
+                    if (titleHits.contains(candidate)&&compatible(item,profile,candidate)) {
                         group = candidate;
                         break;
                     }
@@ -78,7 +95,7 @@ final class UpdateQueue {
                 if (group == null) {
                     group = new Group(item, profile);
                     groups.add(group);
-                    for (String key : keys) byArtist.computeIfAbsent(key, unused -> new ArrayList<>()).add(group);
+                    if(!exactOnly)indexProfile(group,byArtist,byTitle);
                 }
             }
             group.members.add(item);
@@ -89,8 +106,11 @@ final class UpdateQueue {
         pending.clear();
         alternatives.clear();
         representativeGroups.clear();
+        // Grouping prepared rows first must not change queue priority.
+        groups.sort((a,b)->priority.compare(a.members.get(0),b.members.get(0)));
         for (Group cluster : groups) {
             List<Song> group = cluster.members;
+            if(group.size()>1)group.sort(priority);
             Song representative=preferredRepresentative(group,settings);
             for (Song item : group) {
                 if (item != representative) {
@@ -104,6 +124,19 @@ final class UpdateQueue {
             }
         }
         pending.addAll(deferred);
+    }
+
+    private static void indexProfile(Group group,Map<String,List<Group>> artists,Map<String,List<Group>> titles){
+        if(group.profile==null)group.profile=CatalogAnalysis.profile(group.anchor);
+        for(String key:MusicIdentity.candidateArtistKeys(group.profile))artists.computeIfAbsent(key,k->new ArrayList<>()).add(group);
+        for(String key:MusicIdentity.candidateTitleKeys(group.profile))titles.computeIfAbsent(key,k->new ArrayList<>()).add(group);
+    }
+    private static boolean compatible(Song item,MusicIdentity.Profile profile,Group group){
+        for(Song member:group.members){
+            if(!DuplicateDetector.compatibleDuration(item.durationMs,member.durationMs)
+                    ||!MusicIdentity.compare(profile,member==group.anchor?group.profile:CatalogAnalysis.profile(member)).automaticMatch())return false;
+        }
+        return true;
     }
 
     /** Same source/language/size preference for download queue and search. */
@@ -140,7 +173,7 @@ final class UpdateQueue {
 
     private static final class Group {
         final Song anchor;
-        final MusicIdentity.Profile profile;
+        MusicIdentity.Profile profile;
         final List<Song> members = new ArrayList<>();
         Group(Song anchor, MusicIdentity.Profile profile) { this.anchor = anchor; this.profile = profile; }
     }

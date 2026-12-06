@@ -68,7 +68,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     private SearchArchive(Context context) {
-        super(context, "search-archive.db", null, 4);
+        super(context, "search-archive.db", null, 5);
         this.context = context;
         this.packagedVersion=packagedVersion(context);
         // ATTACH is used only for an upgrade from an earlier snapshot.
@@ -191,6 +191,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                     if(changed){n.durationMs=0;n.observedMd5="";}
                                     applyFileInfo(n,rows.getString(1),rows.getString(2),size,rows.getLong(4),checked,rows.getLong(6),md5,rows.getString(8),true);
                                     storeFileInfo(next,n);
+                                    ArchiveDuplicateIndex.observe(next,n);
                                 }
                             }
                         }
@@ -211,6 +212,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                             new Object[]{CatalogAnalysis.archiveItem(n).toString(),n.source,n.id});
                                 }
                                 storeFileInfo(next,n);
+                                ArchiveDuplicateIndex.observe(next,n);
                             }
                         }
                         next.setTransactionSuccessful();
@@ -245,12 +247,21 @@ final class SearchArchive extends SQLiteOpenHelper {
         db.execSQL(CatalogAnalysis.INDEX);
         db.execSQL(CatalogAnalysis.FILES);
         db.execSQL(CatalogAnalysis.CHECKSUM_INDEX);
+        db.execSQL(PreparedDuplicates.CREATE);
+        db.execSQL(PreparedDuplicates.SMART_INDEX);db.execSQL(PreparedDuplicates.EXACT_INDEX);
+        db.execSQL(PreparedDuplicates.KEYS);db.execSQL(PreparedDuplicates.KEY_NUMBER);
         db.execSQL("CREATE TABLE IF NOT EXISTS seed_imports(source TEXT PRIMARY KEY,version TEXT NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS full_catalog(source TEXT PRIMARY KEY,checked_at INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS query_coverage(source TEXT,query TEXT,checked_at INTEGER NOT NULL,PRIMARY KEY(source,query))");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db,int before,int after) {
+        // Normal upgrades replace the seed atomically. If replacement fails,
+        // a legacy archive remains readable and falls back for unscreened rows.
+        if(after==5){
+            if(before==4){createMeta(db);return;}
+            onUpgrade(db,before,4);createMeta(db);return;
+        }
         if(before==3&&after==4) {
             db.execSQL("ALTER TABLE catalog_file_info ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0");
             db.execSQL("ALTER TABLE catalog_file_info ADD COLUMN observed_md5 TEXT NOT NULL DEFAULT ''");
@@ -353,6 +364,8 @@ final class SearchArchive extends SQLiteOpenHelper {
         JSONObject item=CatalogAnalysis.archiveItem(song);
         row.put("item",item.toString()); row.put("words",words(song));
         db.insertWithOnConflict("items",null,row,SQLiteDatabase.CONFLICT_REPLACE);
+        ArchiveDuplicateIndex.observe(db,song);
+        if(incoming!=song)PreparedDuplicates.retain(incoming,song);
     }
 
     private static void applyFileInfo(Song song,String url,String revision,long size,long estimate,long checked,long duration,String md5,String method,boolean preferObservation) {
@@ -372,7 +385,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         if(song.observedMd5.isEmpty())song.observedMd5=md5;
     }
 
-    private static void enrichFileInfo(SQLiteDatabase db,Song song) {
+    static void enrichFileInfo(SQLiteDatabase db,Song song) {
         try(Cursor row=db.rawQuery("SELECT url,revision,size,estimate,checked_at,duration_ms,observed_md5,method FROM catalog_file_info WHERE source=? AND id=?",new String[]{song.source,song.id})) {
             if(row.moveToFirst())applyFileInfo(song,row.getString(0),row.getString(1),row.getLong(2),row.getLong(3),row.getLong(4),row.getLong(5),row.getString(6),row.getString(7),false);
         }
@@ -431,6 +444,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                     db.execSQL("UPDATE items SET item=? WHERE source=? AND id=?",
                                             new Object[]{CatalogAnalysis.archiveItem(saved).toString(),saved.source,saved.id});
                                     storeFileInfo(db,saved);
+                                    ArchiveDuplicateIndex.observe(db,saved);
                                 }
                                 db.setTransactionSuccessful();return;
                             }
@@ -447,6 +461,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                             db.execSQL("UPDATE items SET item=? WHERE source=? AND id=?",
                                     new Object[]{CatalogAnalysis.archiveItem(saved).toString(),saved.source,saved.id});
                             storeFileInfo(db,saved);
+                            ArchiveDuplicateIndex.observe(db,saved);
                         }
                     }
                 }
@@ -536,7 +551,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         access.readLock().lock();
         try {
             List<String> args=new ArrayList<>();args.add(source);
-            String base="SELECT i.item,a.analysis,f.url,f.revision,f.size,f.estimate,f.checked_at,f.duration_ms,f.observed_md5,f.method,i.words FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id WHERE i.source=?";
+            String base="SELECT i.item,a.analysis,f.url,f.revision,f.size,f.estimate,f.checked_at,f.duration_ms,f.observed_md5,f.method,i.words,d.stamp FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id LEFT JOIN "+PreparedDuplicates.TABLE+" d ON i.source=d.source AND i.id=d.id WHERE i.source=?";
             if(query==null || query.isEmpty()) {
                 String range=includeUndated?" AND ((i.start>0 AND i.end>=? AND i.start<=?) OR i.start=0)":" AND i.start>0 AND i.end>=? AND i.start<=?";
                 args.add(Long.toString(from));args.add(Long.toString(to));
@@ -600,6 +615,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                 if(matcher!=null&&!prepared&&!matcher.matches(song))continue;
                 if(CatalogAnalysis.cached(song)==null)CatalogAnalysis.prepare(song);
                 if(!rows.isNull(2))applyFileInfo(song,rows.getString(2),rows.getString(3),rows.getLong(4),rows.getLong(5),rows.getLong(6),rows.getLong(7),rows.getString(8),rows.getString(9),true);
+                PreparedDuplicates.attach(song,rows.getString(11));
                 accept.accept(song);
             }
         }

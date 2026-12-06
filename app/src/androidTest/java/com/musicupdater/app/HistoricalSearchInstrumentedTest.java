@@ -208,6 +208,55 @@ public final class HistoricalSearchInstrumentedTest {
             assertEquals(second.id,page.rows.getJSONObject(1).getJSONArray("catalogAlternatives").getJSONObject(0).getString("id"));
         } finally {store.clearSearch();}
     }
+    @Test public void preparedArchiveClassifiesEveryRowAndIndexesOnlyChangedObservations() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SearchArchive archive=SearchArchive.get(ctx);
+        android.database.sqlite.SQLiteDatabase db=archive.getWritableDatabase();
+        long itemCount,classified;
+        try(android.database.Cursor c=db.rawQuery("SELECT count(*) FROM items",null)){assertTrue(c.moveToFirst());itemCount=c.getLong(0);}
+        try(android.database.Cursor c=db.rawQuery("SELECT count(*) FROM items i JOIN catalog_duplicate_index d USING(source,id)",null)){assertTrue(c.moveToFirst());classified=c.getLong(0);}
+        assertTrue("Packaged duplicate index not installed",classified>=25835);
+        // Prior test-only locally observed rows may exist; every packaged
+        // identity is classified, and new observations below must be durable.
+        assertTrue(itemCount>=classified);
+        Song first=fixture("prepared-index-first","nigun","שירת המלך","אברהם כהן",120000);
+        Song second=fixture("prepared-index-second","news","שירת המלך","אברהם כהן",120100);
+        first.title+=" בדיקת מפתח";second.title=first.title;
+        archive.save(first.source,java.util.Collections.singletonList(first),0,0,false,()->false);
+        archive.save(second.source,java.util.Collections.singletonList(second),0,0,false,()->false);
+        try{
+            assertFalse(PreparedDuplicates.group(first,false).isEmpty());
+            assertEquals(PreparedDuplicates.group(first,false),PreparedDuplicates.group(second,false));
+            assertNotEquals(PreparedDuplicates.group(first,true),PreparedDuplicates.group(second,true));
+            String stamp=second.duplicateStamp;
+            archive.save(second.source,java.util.Collections.singletonList(second),0,0,false,()->false);
+            assertEquals("Unchanged record was reclassified",stamp,second.duplicateStamp);
+            // A genuinely different duration invalidates old membership.
+            second.durationMs=900000;
+            archive.save(second.source,java.util.Collections.singletonList(second),0,0,false,()->false);
+            assertNotEquals(PreparedDuplicates.group(first,false),PreparedDuplicates.group(second,false));
+            Store store=Store.get(ctx);AppSettings settings=new AppSettings();
+            settings.sourceNigun=settings.sourceNews=true;
+            Song copy=Song.fromJson(first.toJson());
+            Song alias=fixture("prepared-index-alias","news",first.title,first.artist,first.durationMs);
+            archive.save(alias.source,java.util.Collections.singletonList(alias),0,0,false,()->false);
+            try{
+                String query="qa prepared duplicates";
+                store.beginSearch(query);
+                store.appendSearchResults(query,java.util.Arrays.asList(copy,alias),null,"");
+                store.finishSearch(query,"complete","fixture");
+                Store.SongPage page=store.nativeSearchPage(settings,0,"relevance");
+                assertEquals(1,page.info.getInt("total"));
+                assertEquals(1,page.rows.length());
+                assertEquals(1,page.rows.getJSONObject(0).getInt("catalogAlternativeCount"));
+            }finally{store.clearSearch();removePreparedFixture(db,alias);}
+        }finally{removePreparedFixture(db,first);removePreparedFixture(db,second);}
+    }
+    private static void removePreparedFixture(android.database.sqlite.SQLiteDatabase db,Song song){
+        String[] identity={song.source,song.id};
+        db.execSQL("DELETE FROM catalog_duplicate_keys WHERE number IN (SELECT number FROM catalog_duplicate_index WHERE source=? AND id=?)",identity);
+        for(String table:new String[]{"catalog_duplicate_index","catalog_analysis","catalog_file_info","items"})db.delete(table,"source=? AND id=?",identity);
+    }
     @Test public void nativeGroupingFindsAliasesBeforePaginationAndSorting() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         Store store=Store.get(ctx);AppSettings settings=new AppSettings();

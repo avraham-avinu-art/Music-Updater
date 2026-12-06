@@ -66,8 +66,31 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
                 counter[field + "_with_provenance"] += 1
         for field in fields:
             counter[field] += int(bool(row.get(field)))
+    # Every shipped row, even a singleton, must be classified on the build
+    # host. Reject incomplete group membership or orphan candidate keys.
+    generation = apk.read("assets/catalog-version.txt").decode("utf-8").strip()
+    total, groups, exact_groups = db.execute(
+        "SELECT count(*),count(DISTINCT smart_group),count(DISTINCT exact_group) FROM catalog_duplicate_index"
+    ).fetchone()
+    expected_total = db.execute("SELECT count(*) FROM items").fetchone()[0]
+    if total != expected_total:
+        raise ValueError(f"Duplicate index incomplete: {total}/{expected_total}")
+    if db.execute("SELECT count(*) FROM items i LEFT JOIN catalog_duplicate_index d USING(source,id) WHERE d.id IS NULL").fetchone()[0]:
+        raise ValueError("Unclassified catalog identity")
+    if db.execute("SELECT count(*) FROM catalog_duplicate_keys k LEFT JOIN catalog_duplicate_index d USING(number) WHERE d.number IS NULL").fetchone()[0]:
+        raise ValueError("Orphan duplicate candidate key")
+    for source, identity, stamp, smart, exact in db.execute(
+            "SELECT source,id,stamp,smart_group,exact_group FROM catalog_duplicate_index"):
+        if smart <= 0 or exact <= 0 or not stamp.startswith(f"pd:{generation}:{smart}:{exact}:"):
+            raise ValueError(f"Invalid duplicate stamp: {source}/{identity}")
+    duplicate_audit = {"classified_rows": total, "smart_groups": groups,
+                       "smart_alternatives": total - groups, "exact_groups": exact_groups,
+                       "exact_alternatives": total - exact_groups,
+                       "candidate_keys": db.execute("SELECT count(*) FROM catalog_duplicate_keys").fetchone()[0],
+                       "archive_bytes": path.stat().st_size,
+                       "archive_compressed_bytes": apk.getinfo("assets/catalog-ready-20261203.db").compress_size}
     db.close()
 for source, *_ in remaining:
     changes[source]["previous_identity_or_revision_absent"] += 1
-print(json.dumps({"coverage": counts, "changes_from_committed_inventory": changes},
+print(json.dumps({"coverage": counts, "changes_from_committed_inventory": changes, "duplicate_index": duplicate_audit},
                  indent=2, sort_keys=True))

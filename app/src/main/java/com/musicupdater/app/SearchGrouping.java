@@ -38,6 +38,30 @@ final class SearchGrouping {
         }
         return sql.append(" ELSE 100 END").toString();
     }
+    private static int preparedOnly(SQLiteDatabase db,String query,AppSettings settings,String destination,String prefix,boolean exactOnly){
+        // Prepared public rows are the only ones with a valid stamp. Drive
+        // and any other unresolved rows take the explicit eligibility path.
+        List<String> sources=new ArrayList<>();
+        for(String source:new String[]{"nigun","news","bot","shmil"})if(settings.sourceEnabled(source))sources.add("'"+source+"'");
+        if(sources.isEmpty())return 0;
+        String tail="substr(r.group_key,"+(prefix.length()+1)+")";
+        String group=exactOnly?"substr("+tail+",instr("+tail+",':')+1)":"substr("+tail+",1,instr("+tail+",':')-1)";
+        String sql="WITH ready AS (SELECT r.id,r.json,r.sort_date AS date,"+sourceOrder(settings)+" AS rank,"+group+" AS group_id FROM search_results r JOIN songs s ON r.id=s.id WHERE r.query=? AND s.source IN ("+String.join(",",sources)+"))"
+                +" SELECT group_id,json FROM ready WHERE group_id IN (SELECT group_id FROM ready GROUP BY group_id HAVING COUNT(*)>1) ORDER BY group_id,rank,date DESC,id";
+        int count=0;
+        try(Cursor rows=db.rawQuery(sql,new String[]{query});
+            SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
+            String key=null;List<Song> songs=new ArrayList<>();
+            while(rows.moveToNext()){
+                String next=rows.getString(0);
+                if(!next.equals(key)){count+=persist(songs,settings,insert);songs.clear();key=next;}
+                try{songs.add(Song.fromJson(new JSONObject(rows.getString(1))));}catch(JSONException malformed){}
+            }
+            count+=persist(songs,settings,insert);
+        }
+        android.util.Log.i("MusicUpdater","SEARCH_DUPLICATES prepared-only hidden="+count);
+        return count;
+    }
     private static String exactAnchor(SQLiteDatabase db,List<String> keys){
         if(keys.isEmpty())return "";
         try(Cursor c=db.rawQuery("SELECT anchor FROM "+KEYS+" WHERE match_key IN ("+slots(keys.size())+") ORDER BY ordinal,anchor LIMIT 1",keys.toArray(new String[0]))){
@@ -63,16 +87,34 @@ final class SearchGrouping {
                     anchor=new Anchor(song,CatalogAnalysis.profile(song));cache.put(id,anchor);
                 }catch(JSONException malformed){continue;}
                 if(DuplicateDetector.compatibleDuration(duration,anchor.duration)
-                        && MusicIdentity.compare(profile,anchor.profile).automaticMatch())return id;
+                        && MusicIdentity.compare(profile,anchor.profile).automaticMatch()
+                        && compatibleMembers(db,id,profile,duration))return id;
             }
         }
         return "";
+    }
+    private static boolean compatibleMembers(SQLiteDatabase db,String anchor,MusicIdentity.Profile profile,long duration){
+        try(Cursor c=db.rawQuery("SELECT r.json FROM "+CLUSTERS+" g JOIN search_results r ON r.id=g.id WHERE g.anchor=? AND g.id<>?",new String[]{anchor,anchor})){
+            while(c.moveToNext())try{
+                Song song=Song.fromJson(new JSONObject(c.getString(0)));
+                if(!DuplicateDetector.compatibleDuration(duration,song.durationMs)
+                        ||!MusicIdentity.compare(profile,CatalogAnalysis.profile(song)).automaticMatch())return false;
+            }catch(JSONException malformed){return false;}
+        }
+        return true;
     }
     private static void putKey(SQLiteStatement put,String key,String anchor,int ordinal){
         put.clearBindings();put.bindString(1,key);put.bindString(2,anchor);put.bindLong(3,ordinal);put.executeInsert();
     }
     static int build(SQLiteDatabase db,String query,AppSettings settings,String destination){
         if(query.isEmpty())return 0;
+        String prefix=PreparedDuplicates.prefix();
+        boolean exactOnly="content".equals(settings.duplicateMode);
+        boolean unresolved;
+        try(Cursor c=db.rawQuery("SELECT 1 FROM search_results WHERE query=? AND group_key NOT LIKE ? LIMIT 1",new String[]{query,prefix+"%"})){
+            unresolved=c.moveToFirst();
+        }
+        if(!unresolved&&!PreparedDuplicates.generation().isEmpty())return preparedOnly(db,query,settings,destination,prefix,exactOnly);
         // Scratch tables are rebuilt atomically inside Store's transaction.
         db.execSQL("DROP TABLE IF EXISTS "+KEYS);
         db.execSQL("DROP TABLE IF EXISTS "+CLUSTERS);
@@ -85,7 +127,10 @@ final class SearchGrouping {
         };
         int count=0;
         try{
-            try(Cursor candidates=db.rawQuery("SELECT r.id,r.json FROM search_results r JOIN songs s ON s.id=r.id WHERE r.query=? ORDER BY "+sourceOrder(settings)+",r.sort_date DESC,r.id",new String[]{query});
+            // Known groups are installed first; only unresolved rows can
+            // trigger comparisons against the prepared candidate groups.
+            Map<String,String> preparedAnchors=new java.util.HashMap<>();
+            try(Cursor candidates=db.rawQuery("SELECT r.id,r.json,r.group_key FROM search_results r JOIN songs s ON s.id=r.id WHERE r.query=? ORDER BY CASE WHEN r.group_key LIKE ? THEN 0 ELSE 1 END,"+sourceOrder(settings)+",r.sort_date DESC,r.id",new String[]{query,prefix+"%"});
                 SQLiteStatement put=db.compileStatement("INSERT OR IGNORE INTO "+KEYS+"(match_key,anchor,ordinal) VALUES(?,?,?)");
                 SQLiteStatement member=db.compileStatement("INSERT INTO "+CLUSTERS+"(id,anchor,ordinal) VALUES(?,?,?)")){
                 int ordinal=0;
@@ -95,15 +140,17 @@ final class SearchGrouping {
                     if(!candidates.getString(0).equals(song.id)||!Store.sourceEnabledForSong(settings,song.source,song.driveSourceId))continue;
                     int order=ordinal++;
                     List<String> exact=UpdateQueue.exactKeys(song);
-                    String anchor=exactAnchor(db,exact);
+                    String ready=PreparedDuplicates.groupFromKey(candidates.getString(2),exactOnly);
+                    String anchor=ready.isEmpty()?exactAnchor(db,exact):preparedAnchors.getOrDefault(ready,"");
                     MusicIdentity.Profile profile=null;Set<String> artistKeys=Collections.emptySet(),titleKeys=Collections.emptySet();
-                    if(anchor.isEmpty()&&!"content".equals(settings.duplicateMode)){
+                    if(anchor.isEmpty()&&!exactOnly){
                         profile=CatalogAnalysis.profile(song);artistKeys=MusicIdentity.candidateArtistKeys(profile);
                         titleKeys=MusicIdentity.candidateTitleKeys(profile);
-                        anchor=metadataAnchor(db,artistKeys,titleKeys,profile,song.durationMs,cache);
+                        if(ready.isEmpty())anchor=metadataAnchor(db,artistKeys,titleKeys,profile,song.durationMs,cache);
                     }
                     if(anchor.isEmpty()){
                         anchor=song.id;
+                        if(!ready.isEmpty())preparedAnchors.put(ready,anchor);
                         if(profile!=null){
                             if(!artistKeys.isEmpty()&&!titleKeys.isEmpty()){
                                 cache.put(anchor,new Anchor(song,profile));
@@ -116,8 +163,8 @@ final class SearchGrouping {
                     member.clearBindings();member.bindString(1,song.id);member.bindString(2,anchor);member.bindLong(3,order);member.executeInsert();
                 }
             }
-            cache.clear();
-            try(Cursor rows=db.rawQuery("SELECT c.anchor,r.json FROM "+CLUSTERS+" c JOIN search_results r ON r.id=c.id WHERE c.anchor IN (SELECT anchor FROM "+CLUSTERS+" GROUP BY anchor HAVING COUNT(*)>1) ORDER BY c.anchor,c.ordinal",null);
+            cache.clear();preparedAnchors.clear();
+            try(Cursor rows=db.rawQuery("SELECT c.anchor,r.json FROM "+CLUSTERS+" c JOIN search_results r ON r.id=c.id JOIN songs s ON s.id=r.id WHERE c.anchor IN (SELECT anchor FROM "+CLUSTERS+" GROUP BY anchor HAVING COUNT(*)>1) ORDER BY c.anchor,"+sourceOrder(settings)+",r.sort_date DESC,r.id",null);
                 SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
                 String anchor=null;List<Song> group=new ArrayList<>();
                 while(rows.moveToNext()){
@@ -127,6 +174,7 @@ final class SearchGrouping {
                 }
                 count+=persist(group,settings,insert);
             }
+            android.util.Log.i("MusicUpdater","SEARCH_DUPLICATES unresolved-fallback hidden="+count);
             return count;
         }finally{
             db.execSQL("DROP TABLE IF EXISTS "+CLUSTERS);

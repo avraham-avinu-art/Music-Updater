@@ -21,6 +21,11 @@ public final class App extends Application {
     }
     @Override public void onCreate() {
         super.onCreate();
+        // Small immutable generation marker only; no database work at boot.
+        try(java.io.InputStream in=getAssets().open("catalog-version.txt");
+            java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8))){
+            PreparedDuplicates.setGeneration(reader.readLine());
+        }catch(java.io.IOException unavailable){PreparedDuplicates.setGeneration("");}
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL, getString(R.string.sync_channel), NotificationManager.IMPORTANCE_LOW);

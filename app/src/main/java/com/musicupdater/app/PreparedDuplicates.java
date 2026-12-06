@@ -1,0 +1,89 @@
+package com.musicupdater.app;
+
+import org.json.JSONArray;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
+import java.util.Arrays;
+import java.util.Locale;
+
+/** Immutable build-host duplicate membership. No name comparison at read
+ * time. A membership belongs to a particular identity and archive generation,
+ * and can never be silently reused after a file or identifying fields change. */
+final class PreparedDuplicates {
+    static final String TABLE="catalog_duplicate_index";
+    static final String CREATE="CREATE TABLE IF NOT EXISTS "+TABLE+" (source TEXT NOT NULL,id TEXT NOT NULL,stamp TEXT NOT NULL,smart_group INTEGER NOT NULL,exact_group INTEGER NOT NULL,number INTEGER NOT NULL UNIQUE,PRIMARY KEY(source,id))";
+    static final String SMART_INDEX="CREATE INDEX IF NOT EXISTS catalog_duplicate_smart ON "+TABLE+"(smart_group)";
+    static final String EXACT_INDEX="CREATE INDEX IF NOT EXISTS catalog_duplicate_exact ON "+TABLE+"(exact_group)";
+    static final String KEY_TABLE="catalog_duplicate_keys";
+    static final String KEYS="CREATE TABLE IF NOT EXISTS "+KEY_TABLE+" (key_hash INTEGER NOT NULL,number INTEGER NOT NULL,PRIMARY KEY(key_hash,number)) WITHOUT ROWID";
+    static final String KEY_NUMBER="CREATE INDEX IF NOT EXISTS catalog_duplicate_key_number ON "+KEY_TABLE+"(number)";
+    private static volatile String generation="";
+    private PreparedDuplicates(){}
+    static void setGeneration(String value){
+        generation=value!=null&&value.matches(CatalogAnalysis.SNAPSHOT_FORMAT+"-[0-9a-f]{64}")?value:"";
+    }
+    static String generation(){return generation;}
+    static String prefix(){return generation.isEmpty()?"pd:unconfigured:":"pd:"+generation+":";}
+    /** Date, display preferences and ordinary size estimates do not change a
+     * name match. Exact sizes, duration and checksums can signal changed bytes. */
+    static String basis(Song song){
+        try{
+            String value=new JSONArray().put(song.source).put(song.id).put(song.url).put(song.revision)
+                    .put(song.title).put(song.artist).put(Song.albumLabel(song.album)).put(song.identityFilename())
+                    .put(song.driveId).put(song.md5.toLowerCase(Locale.ROOT)).put(song.observedMd5.toLowerCase(Locale.ROOT))
+                    .put(song.size).put(song.durationMs).toString();
+            byte[] digest=MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(Arrays.copyOf(digest,16));
+        }catch(java.security.NoSuchAlgorithmException impossible){throw new IllegalStateException(impossible);}
+    }
+    static String stamp(Song song,String version,int smart,int exact){
+        if(smart<=0||exact<=0)throw new IllegalArgumentException("Invalid duplicate membership");
+        return "pd:"+version+":"+smart+":"+exact+":"+basis(song);
+    }
+    /** Return a compact SQL grouping key only after validating the stamp. */
+    static String indexKey(Song song){
+        String stamp=song.duplicateStamp,prefix=prefix();
+        if(generation.isEmpty()||stamp==null||!stamp.startsWith(prefix))return "";
+        int end=stamp.lastIndexOf(':');
+        if(end<=prefix.length()||!stamp.substring(end+1).equals(basis(song)))return "";
+        String key=stamp.substring(0,end);
+        return groupFromKey(key,false).isEmpty()?"":key;
+    }
+    static String groupFromKey(String key,boolean exactOnly){
+        String prefix=prefix();
+        if(generation.isEmpty()||key==null||!key.startsWith(prefix))return "";
+        int split=key.indexOf(':',prefix.length());
+        if(split<=prefix.length()||split==key.length()-1)return "";
+        String smart=key.substring(prefix.length(),split),exact=key.substring(split+1);
+        if(!positiveDigits(smart)||!positiveDigits(exact))return "";
+        return exactOnly?exact:smart;
+    }
+    private static boolean positiveDigits(String value){
+        if(value.isEmpty()||value.length()>9||value.charAt(0)=='0')return false;
+        for(int i=0;i<value.length();i++)if(value.charAt(i)<'0'||value.charAt(i)>'9')return false;
+        return true;
+    }
+    static String group(Song song,boolean exactOnly){return groupFromKey(indexKey(song),exactOnly);}
+    static void attach(Song song,String value){
+        song.duplicateStamp=value==null?"":value;
+        if(indexKey(song).isEmpty())song.duplicateStamp="";
+    }
+    // These are candidate hints only. A hash collision cannot suppress a
+    // recording: full identity evidence is checked before joining a group.
+    static long keyHash(String key){
+        long h=0xcbf29ce484222325L;
+        for(int i=0;i<key.length();i++){h^=key.charAt(i);h*=0x100000001b3L;}
+        return h;
+    }
+    static java.util.Set<Long> keys(Song song,MusicIdentity.Profile profile){
+        java.util.Set<Long> keys=new java.util.LinkedHashSet<>();
+        for(String key:UpdateQueue.exactKeys(song))keys.add(keyHash(key));
+        for(String key:MusicIdentity.candidateArtistKeys(profile))keys.add(keyHash(key));
+        for(String key:MusicIdentity.candidateTitleKeys(profile))keys.add(keyHash(key));
+        return keys;
+    }
+    static void retain(Song song,Song previous){
+        if(indexKey(song).isEmpty()&&previous!=null)attach(song,previous.duplicateStamp);
+    }
+}

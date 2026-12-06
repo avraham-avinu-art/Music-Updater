@@ -535,6 +535,8 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     private static String searchGroupKey(Song song) {
+        String prepared=PreparedDuplicates.indexKey(song);
+        if(!prepared.isEmpty())return prepared;
         JSONObject analysis=song.catalogAnalysis;
         return analysis==null?"":analysis.optString("group","");
     }
@@ -608,6 +610,7 @@ public final class Store extends SQLiteOpenHelper {
                     if(song.observedMd5.isEmpty())song.observedMd5=old.observedMd5;
                     if(song.fileInfoMethod.isEmpty())song.fileInfoMethod=old.fileInfoMethod;
                     if(song.catalogAnalysis==null)song.catalogAnalysis=old.catalogAnalysis;
+                    PreparedDuplicates.retain(song,old);
                 }
                 ContentValues v = new ContentValues(); v.put("source", song.source); v.put("json", song.toJson().toString());
                 v.put("published", song.date); v.put("published_end", song.dateEnd); v.put("archive_month", song.archiveMonthId);
@@ -636,6 +639,9 @@ public final class Store extends SQLiteOpenHelper {
                 if(existing.durationMs==0)existing.durationMs=archived.durationMs;
                 if(existing.sizeEstimate==0)existing.sizeEstimate=archived.sizeEstimate;
                 if(existing.catalogAnalysis==null)existing.catalogAnalysis=archived.catalogAnalysis;
+                if(existing.observedMd5.isEmpty())existing.observedMd5=archived.observedMd5;
+                if(existing.md5.isEmpty())existing.md5=archived.md5;
+                PreparedDuplicates.retain(existing,archived);
             }
             if(existing.date<=0&&archived.date>0){
                 existing.date=archived.date;existing.dateEnd=archived.dateEnd;existing.dateKind=archived.dateKind;
@@ -1484,6 +1490,7 @@ public final class Store extends SQLiteOpenHelper {
                         if(song.observedMd5.isEmpty())song.observedMd5=previous.observedMd5;
                         if(song.sizeCheckedAt<=0)song.sizeCheckedAt=previous.sizeCheckedAt;
                         if(song.fileInfoMethod.isEmpty())song.fileInfoMethod=previous.fileInfoMethod;
+                        PreparedDuplicates.retain(song,previous);
                     }
                 }
                 String json = song.toJson().toString();

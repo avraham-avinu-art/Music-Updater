@@ -110,11 +110,14 @@ public final class BuildHistoricalArchive {
     private void schema() throws Exception {
         try(Statement s=db.createStatement()) {
             s.execute("PRAGMA journal_mode=DELETE");
-            s.execute("PRAGMA user_version=4");
+            s.execute("PRAGMA user_version=5");
             s.execute(CatalogAnalysis.CREATE);
             s.execute(CatalogAnalysis.INDEX);
             s.execute(CatalogAnalysis.FILES);
             s.execute(CatalogAnalysis.CHECKSUM_INDEX);
+            s.execute(PreparedDuplicates.CREATE);
+            s.execute(PreparedDuplicates.SMART_INDEX);s.execute(PreparedDuplicates.EXACT_INDEX);
+            s.execute(PreparedDuplicates.KEYS);s.execute(PreparedDuplicates.KEY_NUMBER);
             s.execute("CREATE TABLE items(source TEXT NOT NULL,id TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,item TEXT NOT NULL,words TEXT NOT NULL,PRIMARY KEY(source,id))");
             s.execute("CREATE INDEX item_dates ON items(source,start,end)");
             s.execute("CREATE TABLE coverage(source TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,checked_at INTEGER NOT NULL,PRIMARY KEY(source,start,end))");
@@ -291,6 +294,7 @@ public final class BuildHistoricalArchive {
             }
         }
         long started=System.nanoTime();int total=0,exact=0,estimated=0,withGroup=0,checksums=0,durations=0;
+        java.util.List<Song> duplicateInventory=new java.util.ArrayList<>();
         try(Statement query=db.createStatement();
             ResultSet rows=query.executeQuery("SELECT source,id,item FROM items ORDER BY source,id");
             PreparedStatement identity=db.prepareStatement("INSERT INTO catalog_analysis VALUES(?,?,?,?)");
@@ -314,6 +318,7 @@ public final class BuildHistoricalArchive {
                     if(song.fileEvidence!=null)stored.put("fileEvidence",song.fileEvidence);
                 }
                 JSONObject analysis=CatalogAnalysis.prepare(song);
+                duplicateInventory.add(song);
                 search.setString(1,SongSearch.document(song));search.setString(2,stored.toString());search.setString(3,song.source);search.setString(4,song.id);search.addBatch();
                 String group=analysis.optString("group");
                 identity.setString(1,song.source);identity.setString(2,song.id);
@@ -339,6 +344,7 @@ public final class BuildHistoricalArchive {
         }
         long expected=0;for(long n:counts.values())expected+=n;
         if(total!=expected)throw new IllegalStateException("Missing prepared catalog analysis");
+        BuildDuplicateIndex.write(db,duplicateInventory,snapshotVersion);
     }
 
     private void finish() throws Exception {

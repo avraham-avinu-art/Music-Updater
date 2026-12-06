@@ -11,7 +11,7 @@ import org.json.JSONObject;
 /** Derived naming metadata is versioned and tied to the original source fields.
  * A naming match is not proof that two files contain the same recording. */
 final class CatalogAnalysis {
-    static final String SNAPSHOT_FORMAT="20261203-ready-v11";
+    static final String SNAPSHOT_FORMAT="20261203-ready-v12";
     private static final int VERSION=2;
     static final String CREATE="CREATE TABLE IF NOT EXISTS catalog_analysis(source TEXT NOT NULL,id TEXT NOT NULL,match_key TEXT NOT NULL,analysis TEXT NOT NULL,PRIMARY KEY(source,id))";
     static final String INDEX="CREATE INDEX IF NOT EXISTS catalog_match_key ON catalog_analysis(match_key,source,id)";
@@ -27,7 +27,7 @@ final class CatalogAnalysis {
         java.util.Iterator<String> keys=item.keys();
         while(keys.hasNext()){
             String key=keys.next();Object value=item.opt(key);
-            if("catalogAnalysis".equals(key)||"".equals(value)||Boolean.FALSE.equals(value)
+            if("catalogAnalysis".equals(key)||"duplicateStamp".equals(key)||"".equals(value)||Boolean.FALSE.equals(value)
                     ||value instanceof Number&&((Number)value).longValue()==0
                     ||"mime".equals(key)&&"audio/mpeg".equals(value)
                     ||"dateKind".equals(key)&&"unknown".equals(value))remove.add(key);

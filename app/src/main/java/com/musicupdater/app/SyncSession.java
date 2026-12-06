@@ -407,7 +407,7 @@ public final class SyncSession {
                         store.state("sources", recent.statuses.toString());
                     });
                     SourceRepository.commitCheckpoints(ctx, recent);
-                    resolveLiveMetadata(recent.liveIds);
+                    if(settings.lookupUpdateDetails)resolveLiveMetadata(recent.liveIds);
                     if (needsFileLengths(settings)) resolveSizes(arrivals, "catalog");
                     synchronized (store) {
                         check();
@@ -707,10 +707,12 @@ public final class SyncSession {
         // ranking and file limits by probing every eligible alternative under those policies.
         java.util.Set<String> hidden = "catalog".equals(phase) && !settings.preferSmaller && settings.maxFileMb == 0
                 && settings.deferFileMb == 0 ? UpdateQueue.alternativeIds(songs, settings) : Collections.emptySet();
-        int total = 0, checked = 0;
+        int total = 0, checked = 0,requests=0;
+        long deadline=android.os.SystemClock.elapsedRealtime()+60000L;
         for (Song song : songs) if (song.size <= 0 && !song.url.isEmpty() && !hidden.contains(song.id)) total++;
         if (total == 0) return;
         for (Song song : songs) {
+            if(requests>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
             if (song.size > 0 || song.url.isEmpty() || hidden.contains(song.id)) continue;
             check();
             if(!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
@@ -728,8 +730,9 @@ public final class SyncSession {
                 if (store.remainingGeneralBytes(settings) <= 0) break;
                 if (checked == 0 || checked % 10 == 0)
                     state(phase, AppText.format(AppText.sync_size_check_progress, checked, total), checked * 100 / total, true);
+                requests++;
                 try { song.size = NetClient.probeAudioSize(song.url, this::cancelled); }
-                catch (java.io.IOException unavailable) { check(); continue; }
+                catch (java.io.IOException unavailable) { check();store.cacheProbe(song,now);continue; }
                 check();
                 store.cacheProbe(song, now);
             }
