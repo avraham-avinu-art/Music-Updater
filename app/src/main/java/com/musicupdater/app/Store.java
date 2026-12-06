@@ -588,6 +588,8 @@ public final class Store extends SQLiteOpenHelper {
                     if(song.size==0){song.size=old.size;song.sizeLowerBound=old.sizeLowerBound;song.sizeCheckedAt=old.sizeCheckedAt;}
                     if(song.sizeEstimate==0)song.sizeEstimate=old.sizeEstimate;
                     if(song.durationMs==0)song.durationMs=old.durationMs;
+                    song.durationCheckedAt=Math.max(song.durationCheckedAt,old.durationCheckedAt);
+                    song.retainEvidence(old.fileEvidence);
                     if(song.observedMd5.isEmpty())song.observedMd5=old.observedMd5;
                     if(song.fileInfoMethod.isEmpty())song.fileInfoMethod=old.fileInfoMethod;
                     if(song.catalogAnalysis==null)song.catalogAnalysis=old.catalogAnalysis;
@@ -900,6 +902,23 @@ public final class Store extends SQLiteOpenHelper {
         if (getWritableDatabase().update("songs", values, "id=?", new String[]{current.id}) > 0) songsChanged();
     }
 
+    synchronized void recordProbedDetails(Song probed,long size,long duration,long checkedAt) {
+        if(probed==null)return;
+        Song current=song(probed.id);
+        if(current==null||!current.source.equals(probed.source)||!current.url.equals(probed.url)||!current.revision.equals(probed.revision))return;
+        if(size>0&&current.size>0&&current.size!=size)return;
+        current.durationCheckedAt=Math.max(current.durationCheckedAt,checkedAt);
+        if(size>0&&current.size<=0){
+            current.size=size;current.sizeCheckedAt=checkedAt;
+            current.recordEvidence("size",size,"audio-header",checkedAt);
+        }
+        if(size>0&&duration>0&&current.durationMs<=0){
+            current.durationMs=duration;
+            current.recordEvidence("durationMs",duration,"audio-container-header",checkedAt);
+        }
+        ContentValues values=new ContentValues();values.put("json",current.toJson().toString());
+        if(getWritableDatabase().update("songs",values,"id=?",new String[]{current.id})>0)songsChanged();
+    }
     public synchronized String uriForSong(String id) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT local_uri FROM songs WHERE id=?", new String[]{id})) { return c.moveToFirst() ? c.getString(0) : ""; }
     }
