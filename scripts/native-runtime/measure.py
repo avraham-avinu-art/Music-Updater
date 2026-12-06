@@ -159,8 +159,11 @@ try:
     deadline=time.monotonic()+150
     while time.monotonic()<deadline:
         tree=dump()
-        texts=[n.get("text","") for n in tree.iter("node") if n.get("package")==pkg]
-        if any(re.match(r"1–\d+ מתוך \d+",t) for t in texts):break
+        # Assert that actual bound catalog rows are displayed, not a removed
+        # page counter or a generic status message.
+        result_titles=[n.get("text","").strip() for n in tree.iter("node")
+                       if n.get("package")==pkg and n.get("resource-id")==pkg+":id/native_result_title"]
+        if any(result_titles):break
         time.sleep(2)
     else:
         (out/"search-failed-window.xml").write_text(ET.tostring(tree,encoding="unicode"))

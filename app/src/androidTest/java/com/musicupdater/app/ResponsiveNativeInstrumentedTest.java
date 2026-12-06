@@ -82,6 +82,7 @@ public final class ResponsiveNativeInstrumentedTest {
         });
     }
     private static View tagged(View root,String tag){return find(root,x->tag.equals(x.getTag()));}
+    private static int countTagged(View view,String tag){int count=tag.equals(view.getTag())?1:0;if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++)count+=countTagged(g.getChildAt(i),tag);}return count;}
     private static void assertFullWidth(View root,String tag){View v=tagged(root,tag);assertNotNull("Missing restored field "+tag,v);View parent=(View)v.getParent();assertEquals("Unexpected narrow field "+tag,parent.getWidth()-parent.getPaddingLeft()-parent.getPaddingRight(),v.getWidth(),2);}
     private static void checkReferenceBack(View root){View back=tagged(root,"reference-settings-back");assertTrue(back instanceof Button);assertEquals("Back button rotated as a whole",0f,back.getRotation(),0.01f);assertEquals("Back button not square",back.getWidth(),back.getHeight(),1);assertNotNull(((Button)back).getCompoundDrawables()[1]);assertTrue("Wrong RTL back placement",back.getRight()>((View)back.getParent()).getWidth()/2);}
     private static void checkReferenceSwitch(View root){View toggle=tagged(root,"reference-switch");assertTrue("Original switch artwork missing",toggle instanceof ReferenceSwitch);assertTrue("Switch clipped",toggle.getWidth()>0&&toggle.getHeight()>0);}
@@ -243,7 +244,9 @@ public final class ResponsiveNativeInstrumentedTest {
                         checkReferenceSwitch(root);horizontalGroup(root,"schedule-window",2);horizontalGroup(root,"calendar-choice",2);
                         horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
                     }else if(section==1){
-                        assertNotNull("Missing general usage card",tagged(root,"general-usage-card"));
+                        assertEquals("General usage summary duplicated or missing",1,countTagged(root,"general-usage-card"));
+                        assertTrue("Usage total duplicated",countTagged(root,"general-usage-total")<=1);
+                        assertTrue("Usage remaining duplicated",countTagged(root,"general-usage-remaining")<=1);
                         assertFullWidth(root,"full-width-numeric");assertFullWidth(root,"full-width-choice");
                     }else if(section==2){
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);

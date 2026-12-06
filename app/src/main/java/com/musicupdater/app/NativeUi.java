@@ -1215,7 +1215,7 @@ final class NativeUi {
             check.setButtonTintList(ColorStateList.valueOf(accent));
             check.setMinWidth(0);check.setMinimumWidth(0);heading.addView(check,new LinearLayout.LayoutParams(dp(36),dp(44)));
             LinearLayout copy=column();
-            name=text("",16,true);
+            name=text("",16,true);name.setId(R.id.native_result_title);
             name.setMaxLines(2);
             name.setEllipsize(TextUtils.TruncateAt.END);
             meta=caption("");
@@ -1476,10 +1476,6 @@ final class NativeUi {
                 number(p,AppText.quotas_general_quota_reset_day,"generalQuotaResetDay",settings.generalQuotaResetDay,1,31);
                 help(p,AppText.quotas_general_monthly_fields_2);
             }
-            JSONObject cycle=traffic.optJSONObject("cycle");long used=cycle==null?0:cycle.optLong("total");
-            LinearLayout usage=quotaPanel(p,"מצב השימוש הכללי");usage.setTag("general-usage-card");
-            TextView volume=text(AppText.format(AppText.quota_general_usage,homeBytes(used)),17,true);volume.setTextColor(mint);lineGap(usage,volume,6);
-            long limit=settings.generalMonthlyLimit();if(limit>0&&limit<Long.MAX_VALUE){rail(usage,mint,AppText.graphic_volume_comparison).setProgress(comparison(used,limit));help(usage,AppText.format(AppText.traffic_remaining,trafficBytes(Math.max(0,limit-used)),trafficBytes(limit)));}
             LinearLayout dashboard=settingsGroup(detailsPanel,AppText.traffic_dashboard_title);dashboard.setTag("full-width");trafficReport(dashboard);
         }
         if("filter".equals(settingsPage)){
@@ -1535,11 +1531,22 @@ final class NativeUi {
         }
         line(panel,periods);
         JSONObject use=traffic.optJSONObject(trafficPeriod);
+        // A single authoritative summary: settings above define the quota;
+        // this card alone displays measured consumption for the chosen period.
+        boolean cycle="cycle".equals(trafficPeriod);
+        LinearLayout usage=quotaPanel(panel,"מצב השימוש הכללי");usage.setTag("general-usage-card");
+        if(cycle&&!traffic.optString("from").isEmpty()&&!traffic.optString("through").isEmpty())
+            hint(usage,AppText.format(AppText.traffic_cycle_dates,traffic.optString("from"),traffic.optString("through")));
         if(use!=null){
-            if("cycle".equals(trafficPeriod))hint(panel,AppText.format(AppText.traffic_cycle_dates,traffic.optString("from"),traffic.optString("through")));
             long totalBytes=use.optLong("total");
-            section(panel,AppText.traffic_total+"   "+trafficBytes(totalBytes));
-            if("cycle".equals(trafficPeriod)&&settings.generalMonthlyLimit()<Long.MAX_VALUE){long limit=settings.generalMonthlyLimit();help(panel,AppText.format(AppText.traffic_remaining,trafficBytes(Math.max(0,limit-totalBytes)),trafficBytes(limit)));}
+            TextView volume=text(AppText.traffic_total+"   "+trafficBytes(totalBytes),17,true);
+            volume.setTag("general-usage-total");volume.setTextColor(mint);lineGap(usage,volume,6);
+            long limit=settings.generalMonthlyLimit();
+            if(cycle&&limit>0&&limit<Long.MAX_VALUE){
+                rail(usage,mint,AppText.graphic_volume_comparison).setProgress(comparison(totalBytes,limit));
+                TextView remaining=caption(AppText.format(AppText.traffic_remaining,trafficBytes(Math.max(0,limit-totalBytes)),trafficBytes(limit)));
+                remaining.setTag("general-usage-remaining");line(usage,remaining);
+            }
             JSONObject breakdown=use.optJSONObject("breakdown");
             String[][] purposes={{"saved",AppText.traffic_saved},{"scan",AppText.traffic_scan},{"search",AppText.traffic_search},{"metadata",AppText.traffic_metadata},{"preview",AppText.traffic_preview},{"failed",AppText.traffic_failed},{"duplicate",AppText.traffic_duplicate},{"interrupted",AppText.traffic_interrupted},{"filtered",AppText.traffic_filtered},{"transfer",AppText.traffic_transfer},{"unclassified",AppText.traffic_unclassified}};
             for(String[] purpose:purposes){
@@ -1551,7 +1558,7 @@ final class NativeUi {
                 panel.addView(entry);
                 rail(panel,mint,AppText.graphic_traffic_ratio).setProgress(comparison(amount,totalBytes));
             }
-        }
+        }else help(usage,"טרם התקבלו נתוני שימוש לתקופה זו.");
         help(panel,AppText.traffic_measurement_help);
     }
     private void arrangeCards(LinearLayout parent){
