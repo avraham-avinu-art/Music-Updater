@@ -154,7 +154,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 View view=tagged(root,tag);assertTrue("Missing metric: "+tag,view instanceof TextView);
                 completeText((TextView)view);
                 if(tag.endsWith("bytes")&&!((TextView)view).getText().toString().equals("…"))
-                    assertTrue("Separated numeric unit",((TextView)view).getText().toString().contains("\u00a0MB"));
+                    assertTrue("Separated or reversed numeric unit",((TextView)view).getText().toString().matches("\\u2066[0-9,.]+\\u00a0MB\\u2069"));
             }
             Button update=(Button)tagged(root,"home-action-update"),automatic=(Button)tagged(root,"home-action-automatic");
             assertNotNull(update);assertNotNull(automatic);
@@ -207,6 +207,39 @@ public final class ResponsiveNativeInstrumentedTest {
             View root=a.getWindow().getDecorView();horizontalGroup(root,"calendar-choice",2);
             horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
             if(range)horizontalGroup(root,"date-fields:"+AppText.calendar_end,3);
+        });
+    }
+    private void checkGregorianOrder(MainActivity a){
+        ins.runOnMainSync(()->{
+            View root=a.getWindow().getDecorView();
+            for(String label:new String[]{AppText.calendar_start,AppText.calendar_end}){
+                LinearLayout group=(LinearLayout)tagged(root,"date-fields:"+label);
+                assertNotNull(group);
+                assertEquals(AppText.year,((TextView)((LinearLayout)group.getChildAt(0)).getChildAt(0)).getText().toString());
+                assertEquals(AppText.month,((TextView)((LinearLayout)group.getChildAt(1)).getChildAt(0)).getText().toString());
+                assertEquals(AppText.day,((TextView)((LinearLayout)group.getChildAt(2)).getChildAt(0)).getText().toString());
+                assertTrue("Year must be on right",group.getChildAt(0).getLeft()>group.getChildAt(1).getLeft());
+                assertTrue("Day must be on left",group.getChildAt(2).getLeft()<group.getChildAt(1).getLeft());
+            }
+            assertEquals("\u206606.12.2026\u2069",NativeUi.gregorianLabel(java.time.LocalDate.of(2026,12,6)));
+        });
+    }
+    private void checkWidePanes(MainActivity a,int tab){
+        ins.runOnMainSync(()->{
+            View root=a.getWindow().getDecorView();
+            for(String tag:new String[]{"wide-home-columns","wide-search-columns","wide-source-columns"}){
+                View match=tagged(root,tag);
+                if(!(match instanceof LinearLayout))continue;
+                LinearLayout columns=(LinearLayout)match;
+                assertEquals(2,columns.getChildCount());
+                View first=columns.getChildAt(0),second=columns.getChildAt(1);
+                assertTrue("Unequal wide columns",Math.abs(first.getWidth()-second.getWidth())<=2);
+                assertTrue("Wide column overlap",first.getLeft()>=second.getRight());
+                if(!"wide-source-columns".equals(tag)){
+                    assertEquals("Unaligned panes",first.getHeight(),second.getHeight(),2);
+                    assertTrue("Missing independent result scrolling",second instanceof ScrollView);
+                }
+            }
         });
     }
     private void capture(MainActivity a,File dir,String name) throws Exception {
@@ -312,6 +345,7 @@ public final class ResponsiveNativeInstrumentedTest {
             for(int i=0;i<NAV.length;i++){
                 if(i>0)open(a,NAV[i],true);
                 checkScroll(a,i);
+                checkWidePanes(a,i);
                 capture(a,dir,"screen-"+i);
                 if(i==0){
                     checkHome(a);checkNotices(a,dir);
@@ -348,7 +382,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     checkDates(a,true);capture(a,dir,"search-dates");
                     checkOpenDateMenu(a,dir,"open-hebrew-month",1);
                     checkOpenDateMenu(a,dir,"open-hebrew-year",2);
-                    open(a,AppText.calendar_gregorian,false);checkDates(a,true);capture(a,dir,"search-dates-gregorian");
+                    open(a,AppText.calendar_gregorian,false);checkDates(a,true);checkGregorianOrder(a);capture(a,dir,"search-dates-gregorian");
                     checkOpenDateMenu(a,dir,"open-gregorian-month",1);
                     open(a,AppText.calendar_hebrew,false);
                 }else if(i==2||i==3){
