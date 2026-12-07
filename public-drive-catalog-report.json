@@ -1,15 +1,15 @@
 {
   "accountRequired": false,
-  "attemptedTotal": 550,
+  "attemptedTotal": 850,
   "bySource": {
     "bot": {
-      "attempted": 321,
+      "attempted": 621,
       "dateVerifiedInPass": 0,
       "knownDriveDate": 0,
       "knownDurationUnchanged": 6821,
       "knownSize": 10215,
-      "result_preview-verified": 321,
-      "sizeVerifiedInPass": 321,
+      "result_preview-verified": 621,
+      "sizeVerifiedInPass": 620,
       "total": 10237
     },
     "news": {
@@ -46,11 +46,11 @@
   "mediaRequests": 0,
   "metadataRetryAt": 0,
   "mode": "full-public-preview-size-and-date",
-  "requests": 550,
+  "requests": 850,
   "startedAt": 1796608919525,
   "status": "scanning",
   "totalIdentities": 10466,
-  "updatedAt": 1796610250208,
+  "updatedAt": 1796610927250,
   "verifiedDatesInPass": 0,
-  "verifiedSizesInPass": 334
+  "verifiedSizesInPass": 633
 }
