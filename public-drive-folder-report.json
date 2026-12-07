@@ -7,45 +7,14 @@
   ],
   "folderCount": 7,
   "mediaRequests": 0,
-  "metadataRetryAt": 1796643835126,
+  "metadataRetryAt": 1796647816684,
   "records": [],
   "reviewedFolders": 3,
-  "samples": [
-    {
-      "folderKey": "b83e78d23b7ca2ac6b9b361e20ae47397c34d908d8e2c59e84c72e3cbf8ca46d",
-      "httpStatus": 200,
-      "matchedVisible": 0,
-      "sourceEvidence": [
-        "retained-news"
-      ],
-      "status": "no-exact-visible-details",
-      "verified": 0
-    },
-    {
-      "folderKey": "c653061991068a0bee25d7d9da8178f75adb3528068285b6a2daa11a6799f20e",
-      "httpStatus": 200,
-      "matchedVisible": 0,
-      "sourceEvidence": [
-        "retained-news"
-      ],
-      "status": "no-exact-visible-details",
-      "verified": 0
-    },
-    {
-      "folderKey": "1facbd1c9391a95dd39870f1859d6eb6e516eec3935ef9dce2cfffe342a1f9ee",
-      "httpStatus": 200,
-      "matchedVisible": 0,
-      "sourceEvidence": [
-        "retained-news"
-      ],
-      "status": "no-exact-visible-details",
-      "verified": 0
-    }
-  ],
+  "samples": [],
   "sourceEvidence": {
     "retained-news": 7,
     "retained-public-archive": 1
   },
-  "status": "pilot-finished",
+  "status": "metadata-provider-cooldown",
   "unreviewedFolders": 4
 }
