@@ -37,3 +37,8 @@ The user supplied a 1366x728 desktop screenshot and a modal asking to include mo
 ### Desktop modal and search-toolbar feedback (1.0.107)
 
 Screenshots reveal fixed 280dp empty alternate-source list height and always-visible disabled pagination, a full-width choice popup, edge-to-edge API-key entry, a wide clock dialog and search result heading hidden after automatic scrolling. Alternative rows now measure to content within a viewport cap, paging appears only when available, generic wheel events are supported in the alternative list, wide dialogs and dropdowns have width caps, input has inset margins, API keys are LTR, and wide search no longer automatically scrolls past the result toolbar. The 1.0.104+ separate hour/minute controls remain in wide layouts. Width caps are intentional desktop adaptations; verify real Windows/Gesher and small-screen regressions before closing.
+
+
+### User's 41-item feedback — first implementation batch (1.0.108)
+
+Implemented in code (pending QA): #3–5, #10–14, #15 source-count duplicate suppression where matching==eligible, #16–17, #18, #19–25, #26, #29–30, #32–35, #36 (compact field and explicit tap for IME; verify resume), #37 (new defaults only; preserve existing settings), #38–41. #40 uses the actual existing verified 420x141 WebP (Git blob 75f64c19275b31448e644cd8c0cd26109d539a9d), shown once without the old dual drawing and outer background. Actual packaged asset and Gesher rendering still require QA. #2 compact dialog is already in 1.0.107; selecting alternatives is pending. #1, #6–9, #27–28, #31 require separate functional/visual work. Do not mark any item fully verified until tests and real desktop verification. The exact border and card dimensions are chosen desktop adaptations, not literal pixel parity.

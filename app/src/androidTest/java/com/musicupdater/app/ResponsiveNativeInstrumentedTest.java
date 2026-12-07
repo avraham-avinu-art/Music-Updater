@@ -100,12 +100,8 @@ public final class ResponsiveNativeInstrumentedTest {
                 View view=find(root,v->v instanceof Button&&name.contentEquals(((Button)v).getText()));
                 assertNotNull("Missing navigation: "+name,view);
                 Button b=(Button)view;
-                if("inline-nav-item".equals(b.getTag())){
-                    float textWidth=android.text.Layout.getDesiredWidth(b.getText(),b.getPaint());
-                    int iconWidth=b.getCompoundDrawablesRelative()[0].getBounds().width();
-                    int max=2*iconWidth+2*b.getCompoundDrawablePadding()+(int)Math.ceil(textWidth)+Math.round(24*a.getResources().getDisplayMetrics().density);
-                    assertTrue("Desktop navigation icon too far from its text",b.getWidth()-b.getPaddingLeft()-b.getPaddingRight()<=max);
-                }
+                assertNotNull("Navigation icon must be above text",b.getCompoundDrawablesRelative()[1]);
+                assertNull("Navigation icon must not be beside text",b.getCompoundDrawablesRelative()[0]);
                 Rect visible=new Rect();
                 assertTrue("Hidden navigation: "+name,b.getGlobalVisibleRect(visible));
                 assertTrue("Navigation clipped horizontally: "+name,visible.width()+2>=b.getWidth());
@@ -262,7 +258,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 View view=tagged(root,tag);assertTrue("Missing metric: "+tag,view instanceof TextView);
                 completeText((TextView)view);
                 if(tag.endsWith("bytes")&&!((TextView)view).getText().toString().equals("…"))
-                    assertTrue("Separated or reversed numeric unit",((TextView)view).getText().toString().matches("\\u2066[0-9,.]+\\u00a0MB\\u2069"));
+                    assertTrue("Separated or reversed numeric unit",((TextView)view).getText().toString().matches("\\u2066[0-9,.]+\\u00a0(MB|GB)\\u2069"));
             }
             Button update=(Button)tagged(root,"home-action-update"),automatic=(Button)tagged(root,"home-action-automatic");
             assertNotNull(update);assertNotNull(automatic);
@@ -274,9 +270,9 @@ public final class ResponsiveNativeInstrumentedTest {
             String theme=AppSettings.load(context).theme;
             int expected="light".equals(theme)?0xff1b2434:"dim".equals(theme)?0xfff4f7fc:0xffd3dbea;
             assertEquals("Incorrect reference cancel color",expected,cancel.getTextColors().getDefaultColor());
-            for(int[] states:new int[][]{{android.R.attr.state_enabled},{-android.R.attr.state_enabled}}){
-                assertEquals("Cancel icon color differs from its text",cancel.getTextColors().getColorForState(states,0),cancelTint.getColorForState(states,0));
-            }
+            int purple="light".equals(theme)?0xff6844b3:"dim".equals(theme)?0xffc4b2ff:0xffb6a1ff;
+            assertEquals("Cancel icon must use app accent",purple,cancelTint.getDefaultColor());
+            assertNotNull("Refresh button missing from update card",tagged(root,"home-action-refresh"));
             LinearLayout metrics=(LinearLayout)tagged(root,"home-metrics");
             for(int i=0;i<metrics.getChildCount();i++)assertTrue("Missing restrained card background",metrics.getChildAt(i).getBackground() instanceof CardSurfaceDrawable);
             // The interior varies, but the border is still neutral, and the
@@ -610,6 +606,17 @@ public final class ResponsiveNativeInstrumentedTest {
     private NativeUi actualUi(MainActivity a) throws Exception {
         java.lang.reflect.Field field=MainActivity.class.getDeclaredField("nativeUi");field.setAccessible(true);
         NativeUi nativeUi=(NativeUi)field.get(a);assertNotNull(nativeUi);return nativeUi;
+    }
+    @Test public void resultMetadataOmitsUnknownAndApproximateMarkers() throws Exception {
+        org.json.JSONObject item=new org.json.JSONObject();
+        assertEquals("",NativeUi.resultDetails(item));
+        item.put("sizeEstimate",2097152);
+        String size=NativeUi.resultDetails(item);
+        assertTrue(size.contains("2.0"));assertTrue(size.contains("MB"));
+        assertFalse(size.contains("כ־"));assertFalse(size.contains("לא ידוע"));
+        item.put("durationMs",185000);
+        assertTrue(NativeUi.resultDetails(item).contains("3:05 • "));
+        assertEquals(63,new AppSettings().updateDays);
     }
     @Test public void compactDialogAndDropdownWidthRules(){
         assertEquals(420,NativeUi.referencePopupWidth(1240,1336,220,420));

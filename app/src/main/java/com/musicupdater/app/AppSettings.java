@@ -28,7 +28,7 @@ public final class AppSettings {
     public int dailyLimitMb = 500, monthlyLimitMb = 5120, lookbackDays = 30, quotaResetDay = 1;
     public String generalQuotaMode = "monthly", duplicatePriority = "hebrew";
     public int generalDailyLimitMb = 500, generalMonthlyLimitMb = 5120, generalQuotaResetDay = 1;
-    public int maxFileMb = 0, deferFileMb = 0, updateDays = 127, scanIntervalMinutes = 60;
+    public int maxFileMb = 0, deferFileMb = 0, updateDays = 63, scanIntervalMinutes = 60;
     public boolean preferSmaller = false;
     public boolean lookupSearchSizes = false;
     // Optional remote header probes for newly discovered updates. Local and

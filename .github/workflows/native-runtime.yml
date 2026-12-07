@@ -1,7 +1,7 @@
 name: Build and verify native runtime
 on:
   push:
-    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage, fix/desktop-window-wheel, fix/date-search-desktop, fix/compact-native-dialogs]
+    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage, fix/desktop-window-wheel, fix/date-search-desktop, fix/compact-native-dialogs, fix/feedback-41-items]
     paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
 permissions:
@@ -413,7 +413,7 @@ jobs:
           if-no-files-found: error
   publish-preview:
     needs: [build, verify, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, visual-reference, visual-parity]
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs' || github.ref == 'refs/heads/fix/feedback-41-items'
     permissions:
       contents: write
       actions: read
