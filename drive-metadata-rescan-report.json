@@ -5,6 +5,7 @@
     "shmil"
   ],
   "api_configured": false,
+  "auth_mode": "not_configured",
   "bot_rescan_target": 10237,
   "by_source": {
     "bot": {
