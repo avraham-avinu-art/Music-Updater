@@ -25,11 +25,28 @@ jobs:
       - name: Install audio analysis and network dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg python3-requests python3-bs4
+          sudo apt-get install -y ffmpeg python3-requests python3-bs4 python3-google-auth
       - name: Verify metadata retention and complete decode on local fixture
         run: |
           /usr/bin/python3 scripts/recover-file-inventory.py --self-test
           /usr/bin/python3 scripts/fresh-missing-inventory.py --self-test
+      - name: Validate Drive metadata collection
+        run: /usr/bin/python3 scripts/drive-metadata-rescan.py --self-test
+      - name: Collect Drive metadata without media downloads
+        env:
+          DRIVE_METADATA_API_KEY: ${{ secrets.DRIVE_METADATA_API_KEY }}
+          DRIVE_METADATA_OAUTH_JSON: ${{ secrets.DRIVE_METADATA_OAUTH_JSON }}
+        run: |
+          /usr/bin/python3 scripts/drive-metadata-rescan.py
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r=json.load(open("drive-metadata-rescan-report.json"))
+          print("## Drive metadata")
+          print("Status: "+r["status"])
+          print("Requests: "+str(r["requests"]))
+          for source,data in r["by_source"].items():
+              print("- "+source+": "+str(data.get("verified_drive_created_date",0))+" verified creation dates; "+str(data.get("verified_drive_size",0))+" verified sizes")
+          PY
       - name: Scan missing public identities using current provider responses
         env:
           FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
@@ -47,11 +64,13 @@ jobs:
             catalog-seed/file-details-20261203.json.gz
             fresh-observations.gz
             fresh-scan-report.json
+            catalog-seed/drive-metadata-rescan.json.gz
+            drive-metadata-rescan-report.json
           if-no-files-found: error
       - name: Save verified results and attempt status in the dedicated scan branch
         if: success()
         run: |
-          git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
+          git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json catalog-seed/drive-metadata-rescan.json.gz drive-metadata-rescan-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain fresh audio measurements and unresolved-file audit"
             git push origin HEAD:scan/fresh-missing-20261206

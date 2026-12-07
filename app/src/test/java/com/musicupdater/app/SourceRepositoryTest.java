@@ -102,19 +102,23 @@ public class SourceRepositoryTest {
         assertNotNull(before);
         assertEquals("Artist - Track", before.title);
         assertEquals("Artist", before.artist);
-        assertEquals("drive-modified", before.dateKind);
-        assertEquals(Instant.parse("2026-11-29T10:00:00Z").toEpochMilli(), before.date);
+        assertEquals("drive-created", before.dateKind);
+        assertEquals(Instant.parse("2020-01-01T00:00:00Z").toEpochMilli(), before.date);
         assertEquals(123456, before.size);
         assertTrue(before.url.contains("resourcekey=resourceKey001"));
         Song after = SourceRepository.driveSong(file.put("md5Checksum", "fedcba9876543210fedcba9876543210"));
         assertNotEquals(before.id, after.id);
         assertNotEquals(before.revision, after.revision);
+        assertEquals(before.date,after.date);
     }
 
-    @Test public void driveUsesCreationOnlyAsFallbackAndHonorsDownloadRestriction() throws Exception {
+    @Test public void driveUsesCreationAndHonorsDownloadRestriction() throws Exception {
         JSONObject value = new JSONObject().put("id", "exampleFile001").put("name", "Track.flac")
                 .put("mimeType", "audio/flac").put("createdTime", "2026-11-20T00:00:00Z");
         assertEquals("drive-created", SourceRepository.driveSong(value).dateKind);
+        value.remove("createdTime");value.put("modifiedTime","2026-11-29T10:00:00Z");
+        assertEquals(0,SourceRepository.driveSong(value).date);
+        assertEquals("unknown",SourceRepository.driveSong(value).dateKind);
         value.put("capabilities", new JSONObject().put("canDownload", false));
         assertNull(SourceRepository.driveSong(value));
     }
@@ -346,8 +350,8 @@ public class SourceRepositoryTest {
         assertEquals("Actual public album", first.parentFolderName);
         assertEquals(1, first.parentFolderDepth);
         assertEquals("drive:rootFolder0001", first.driveSourceId);
-        assertEquals(1764547200000L, first.date);
-        assertEquals("drive-modified", first.dateKind);
+        assertEquals(1735689600000L, first.date);
+        assertEquals("drive-created", first.dateKind);
         assertEquals(1735689600000L, last.date);
         assertEquals("drive-created", last.dateKind);
         JSONArray statuses = driveStatus(result).getJSONArray("folders");
