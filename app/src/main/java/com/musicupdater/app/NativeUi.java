@@ -2547,6 +2547,9 @@ final class NativeUi {
                 else if("settings".equals(tab)&&"filter".equals(subpage))out.reference=store.referenceStatus();
                 if(!tab.equals(lastReadScreen)&&!out.busy&&!out.searching){
                     // The prior screen has been detached and its cursors closed.
+                    // Home reads Store, not the search archive. Release the idle
+                    // archive pool without blocking concurrent readers or losing data.
+                    if("home".equals(tab))SearchArchive.releaseIdleConnection();
                     android.database.sqlite.SQLiteDatabase.releaseMemory();
                 }
                 lastReadScreen=tab;

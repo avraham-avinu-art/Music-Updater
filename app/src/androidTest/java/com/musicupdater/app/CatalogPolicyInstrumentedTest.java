@@ -143,6 +143,25 @@ public final class CatalogPolicyInstrumentedTest {
         assertEquals(1, store.catalogSummary(settings).getInt("matchingCount"));
     }
 
+    @Test public void candidatePrefilterPreservesIntervalsUnknownOptInAndExplicitSelection() throws Exception {
+        AppSettings settings=onlySource("nigun");
+        settings.continuousUpdates=false;
+        settings.dateMode="range";settings.dateFrom=today.minusDays(2).toString();settings.dateTo=today.toString();
+        Song overlap=song("overlapping-interval","nigun",day(-4));overlap.dateEnd=day(-1);
+        Song unknown=song("unknown-nigun","nigun",0);
+        Song old=song("outside-range","nigun",day(-5));
+        Song disabled=song("disabled-news","news",day(-1));
+        Song recent=song("recent-nigun","nigun",day(0));
+        store.merge(Arrays.asList(overlap,unknown,old,disabled,recent));
+        assertEquals(set(overlap.id,recent.id),candidateIds(settings));
+        settings.includeUndated=true;
+        assertEquals(set(overlap.id,recent.id,unknown.id),candidateIds(settings));
+        assertEquals(1,store.candidates(settings,old.id).size());
+        assertTrue(store.candidates(settings,disabled.id).isEmpty());
+        settings.sourceNigun=false;
+        assertTrue(candidateIds(settings).isEmpty());
+    }
+
     @Test public void explicitRangeIncludesItsFinalMillisecondAndExcludesDisabledSources() throws Exception {
         AppSettings settings = onlySource("nigun");
         settings.dateMode = "range"; settings.dateFrom = "2026-11-10"; settings.dateTo = "2026-11-20";

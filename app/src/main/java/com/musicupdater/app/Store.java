@@ -1333,9 +1333,28 @@ public final class Store extends SQLiteOpenHelper {
     public synchronized List<Song> candidates(AppSettings settings, String requestedId) {
         List<Song> list = new ArrayList<>();
         long earliest = settings.earliestDate(), latest = settings.latestDate();
-        String where = requestedId.isEmpty() ? "catalog_active=1 AND technical_failures<" + FailureLog.MAX_ATTEMPTS + " AND status NOT IN ('downloaded','duplicate','existing')" : "id=? AND catalog_active=1 AND status NOT IN ('downloaded','duplicate','existing')";
+        // Apply a conservative indexed prefilter before decoding wide JSON and sorting.
+        // Keep the Java policy below authoritative, particularly Bot's observed
+        // arrivals/partial archive months and per-folder Drive eligibility.
+        final boolean automatic=requestedId.isEmpty();
+        List<String> enabled=automatic?enabledSources(settings):Collections.emptyList();
+        if(automatic&&enabled.isEmpty())return list;
+        String where;
+        String[] args;
+        if(automatic){
+            String range="((published>0 AND MAX(published,published_end)>="+earliest+" AND published<="+latest+")"
+                    +(!settings.continuousUpdates&&!settings.newOnly()&&settings.includeUndated?" OR (published<=0 AND source<>'bot')":"")+")";
+            // Observation timestamps, rather than the publication interval, can
+            // qualify Bot records for continuous or new-arrivals-only updates.
+            if(settings.continuousUpdates||settings.newOnly())range="(source='bot' OR "+range+")";
+            where=sourcePredicate(enabled)+" AND "+statusPredicate("new")+" AND "+range;
+            args=enabled.toArray(new String[0]);
+        }else{
+            where="id=? AND catalog_active=1 AND status NOT IN ('downloaded','duplicate','existing')";
+            args=new String[]{requestedId};
+        }
         try (Cursor c = getReadableDatabase().query("songs", new String[]{"json"}, where,
-                requestedId.isEmpty() ? null : new String[]{requestedId}, null, null, "published DESC, updated DESC")) {
+                args, null, null, "published DESC, updated DESC")) {
             while (c.moveToNext()) {
                 try {
                     Song s = Song.fromJson(new JSONObject(c.getString(0)));
