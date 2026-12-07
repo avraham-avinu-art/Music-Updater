@@ -23,6 +23,25 @@ ROOT=P["ROOT"]
 OUT=ROOT/"drive-metadata-rescan.json.gz"
 REPORT=pathlib.Path("drive-metadata-rescan-report.json")
 SOURCE_ORDER=("news","nigun","shmil","bot")
+METADATA_SCOPE="https://www.googleapis.com/auth/drive.metadata.readonly"
+
+def authenticated_session(api_key,oauth_json):
+    """Use explicit user-authorized or service-account metadata access when available."""
+    if oauth_json:
+        import google.auth
+        from google.auth.transport.requests import AuthorizedSession
+        info=json.loads(oauth_json)
+        if not isinstance(info,dict) or info.get("type") not in ("authorized_user","service_account"):
+            raise ValueError("Unsupported credential type")
+        # Credentials are supplied solely as a repository secret; never logged or persisted.
+        # Use a metadata-only OAuth scope and no delegated impersonation.
+        credentials,_=google.auth.load_credentials_from_dict(info,scopes=[METADATA_SCOPE])
+        return AuthorizedSession(credentials), "oauth_metadata_readonly"
+    if api_key:
+        client=requests.Session()
+        client.headers["X-Goog-Api-Key"]=api_key
+        return client,"public_api_key"
+    return None,"not_configured"
 
 def catalog_entries(snapshot, inventory):
     observations={REC["key"](r):r for r in inventory["observations"]}
@@ -92,17 +111,27 @@ def main():
     entries=catalog_entries(snapshot,inventory)
     records=load_records(entries)
     active=source_priority(entries,snapshot,inventory)
+    api_key=os.environ.get("DRIVE_METADATA_API_KEY","")
+    oauth_json=os.environ.get("DRIVE_METADATA_OAUTH_JSON","")
     report={"scope":"All catalogued Drive identities, including previously complete Bot audio fields",
-            "active_sources":sorted(active),"api_configured":bool(os.environ.get("DRIVE_METADATA_API_KEY")),
+            "active_sources":sorted(active),"api_configured":bool(api_key or oauth_json),
+            "auth_mode":"oauth_metadata_readonly" if oauth_json else "public_api_key" if api_key else "not_configured",
             "requests":0,"status":"audit_only","errors":{}}
     # Existing verified metadata is never erased. A bounded resume is used
     # only with an explicit official API credential, no media or internal API.
-    api_key=os.environ.get("DRIVE_METADATA_API_KEY","")
-    if api_key:
+    client=None
+    if api_key or oauth_json:
+        try:
+            client,mode=authenticated_session(api_key,oauth_json)
+            report["auth_mode"]=mode
+        except Exception:
+            # Authentication exceptions may include sensitive credential details.
+            # Do not echo them, even in the CI log.
+            report["status"]="blocked_invalid_metadata_credential"
+    if client is not None:
         report["status"]="scanning"
         errors=collections.Counter()
-        client=requests.Session()
-        client.headers.update({"User-Agent":"MusicUpdater-CatalogMetadata/1.0","Accept-Encoding":"identity","X-Goog-Api-Key":api_key})
+        client.headers.update({"User-Agent":"MusicUpdater-CatalogMetadata/1.0","Accept-Encoding":"identity"})
         queue=sorted(((k,v) for k,v in entries.items() if v[0]["source"] in active and
                 (v[0]["source"]=="bot" or not(v[2].get("size") and v[2].get("durationMs"))) and
                 not (records.get(k,{}).get("date") and records.get(k,{}).get("size") and
@@ -156,13 +185,17 @@ def main():
                 if report["status"]=="scanning":report["status"]="pass_finished"
             if report["status"]=="scanning":report["status"]="batch_finished"
         report["errors"]=dict(errors)
-    else:report["status"]="blocked_missing_official_api_credential"
+    elif report["status"]!="blocked_invalid_metadata_credential":
+        report["status"]="blocked_missing_official_api_credential"
     report["by_source"]=build_report(entries,records)
     report["bot_rescan_target"]=sum(1 for row,_,_ in entries.values() if row["source"]=="bot")
     save(records,report)
     print(json.dumps(report,sort_keys=True))
 
 class Tests(unittest.TestCase):
+    def test_no_credential_is_explicit(self):
+        self.assertEqual(authenticated_session("",""),(None,"not_configured"))
+        with self.assertRaises(ValueError):authenticated_session("",'{"type":"unsupported"}')
     def test_all_bot_rows_included(self):
         rows=[{"source":"bot","id":str(i),"url":"https://drive.google.com/file/d/abcdefghij"+str(i)+"/view","date":1} for i in range(3)]
         inv={"observations":[dict(rows[0],size=1,durationMs=1000),dict(rows[1],size=2)]}
