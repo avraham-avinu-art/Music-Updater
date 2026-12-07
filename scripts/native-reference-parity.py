@@ -22,6 +22,7 @@ CASES={
     "phone-dim":(786,1704,"dim","100","100","normal"),
     "phone-light":(786,1704,"light","100","100","normal"),
     "wide-dark":(1600,1200,"dark","100","100","normal"),
+    "desktop-1366":(1366,728,"dark","100","100","normal"),
     "tablet-light":(1200,1600,"light","100","100","normal"),
     "narrow-stress":(640,1136,"light","120","110","spacious"),
 }
@@ -435,22 +436,22 @@ def compare():
 def configure_display():
     shell("settings","put","system","font_scale","1.0")
     shell("settings","put","system","accelerometer_rotation","0")
-    wide=CASE in ("wide-dark","tablet-light")
+    wide=CASE in ("wide-dark","tablet-light","desktop-1366")
     # Use actual landscape dimensions directly; Android 11 may ignore the
     # user_rotation setting before an Activity is started.
     shell("wm","size",f"{W}x{H}")
     shell("settings","put","system","user_rotation","0")
     time.sleep(1.5)
     with Image.open(io.BytesIO(adb("exec-out","screencap","-p"))) as shot:width,height=shot.size
-    if CASE=="wide-dark" and width<=height:raise AssertionError("Landscape case is not landscape: "+str((width,height)))
+    if CASE in ("wide-dark","desktop-1366") and width<=height:raise AssertionError("Landscape case is not landscape: "+str((width,height)))
     if CASE=="tablet-light" and width>=height:raise AssertionError("Tablet portrait case is not portrait: "+str((width,height)))
-    target_dp=800 if wide else 320 if CASE=="narrow-stress" else 393
+    target_dp=1366 if CASE=="desktop-1366" else 800 if wide else 320 if CASE=="narrow-stress" else 393
     density=max(72,round(width*160/target_dp))
     shell("wm","density",str(density));time.sleep(1.0)
     config=shell("am","get-config")
     match=re.search(r"(?:^|[\s-])w(\d+)dp",config)
     actual_dp=int(match.group(1)) if match else round(width*160/density)
-    if wide and actual_dp<760 or not wide and abs(actual_dp-target_dp)>16:
+    if CASE=="desktop-1366" and abs(actual_dp-target_dp)>32 or wide and actual_dp<760 or not wide and abs(actual_dp-target_dp)>16:
         raise AssertionError("Incorrect actual UI width: "+str(actual_dp)+"; "+config)
     ACTUAL.update(pixels=[width,height],density=density,width_dp=actual_dp,configuration=config.strip())
     print("DISPLAY_ACTUAL",json.dumps(ACTUAL),shell("wm","size"),shell("wm","density"),flush=True)

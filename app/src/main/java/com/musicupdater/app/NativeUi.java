@@ -514,7 +514,9 @@ final class NativeUi {
             b.setCompoundDrawablePadding(dp(2));
             b.setSelected(current);b.setMinimumWidth(0);b.setMinWidth(0);
             int buttonHeight=stackedWide?64:wide?52:56;
-            b.setMinHeight(dp(buttonHeight));b.setMinimumHeight(dp(buttonHeight));b.setPadding(dp(wide?6:0),dp(4),dp(wide?6:0),dp(4));weighted(nav,b);}
+            b.setMinHeight(dp(buttonHeight));b.setMinimumHeight(dp(buttonHeight));b.setPadding(dp(wide?6:0),dp(4),dp(wide?6:0),dp(4));
+            if(inlineNav){centerCompoundButton(b,22,6);b.setTag("inline-nav-item");}
+            weighted(nav,b);}
     }
     private void renderTitle(){
         boolean home="home".equals(screen);
@@ -1831,6 +1833,17 @@ final class NativeUi {
         closeReferenceChoice();
         final ScrollView scroller=screenScroll;
         final int top=scroller==null?0:scroller.getScrollY();
+        if("settings".equals(screen)&&detailsPanel.getParent() instanceof LinearLayout){
+            LinearLayout content=(LinearLayout)detailsPanel.getParent();
+            int available=windowPixels(),width=layoutWidth();
+            int gutter=Math.max(dp(width>=1100?36:width>=760?28:width<=330?10:width<=420?14:16),(available-dp(1600))/2);
+            // On very wide desktop windows the form must not grow in proportion
+            // to the monitor. Retain the reference at tablet/phone sizes.
+            if(width>=1100)gutter=Math.max(gutter,(available-dp("schedule".equals(settingsPage)?920:1168))/2);
+            screenGutter=gutter;
+            content.setPadding(gutter,content.getPaddingTop(),gutter,content.getPaddingBottom());
+            detailsPanel.setTag("settings-content-width");
+        }
         renderSettingsContent();
         if(scroller!=null&&top>0)scroller.post(()->{if(screenScroll==scroller)scroller.scrollTo(0,top);});
     }
@@ -1853,7 +1866,7 @@ final class NativeUi {
             version.setPadding(dp(8),0,dp(8),dp(10));brandFooter.addView(version);
             LinearLayout.LayoutParams footerSlot=new LinearLayout.LayoutParams(layoutWidth()<=540?-1:dp(280),-2);
             brandFooter.setTag("reference-settings-brand");
-            footerSlot.gravity=layoutWidth()>=760?Gravity.START:Gravity.CENTER_HORIZONTAL;
+            footerSlot.gravity=layoutWidth()>=760&&layoutWidth()<1100?Gravity.START:Gravity.CENTER_HORIZONTAL;
             footerSlot.topMargin=dp(layoutWidth()>=760?18:6);footerSlot.bottomMargin=dp(14);
             p.addView(brandFooter,footerSlot);
             return;
@@ -1959,17 +1972,27 @@ final class NativeUi {
             help(p,AppText.schedule_p_6);
             p=settingsGroup(detailsPanel,AppText.reference_scan_title,R.drawable.nav_library);
             help(p,AppText.reference_help);
-            hint(p,AppText.reference_count_label);
+            LinearLayout countPanel=row(),countCopy=column();
+            countPanel.setTag("reference-scan-status");countPanel.setBackground(gradient(mintSoft,surface,border,12));
+            countPanel.setPadding(dp(12),dp(10),dp(12),dp(10));
+            lineGap(countCopy,caption(AppText.reference_count_label),4);
             TextView indexed=text(String.format(Locale.US,"%,d",reference.optLong("count")),23,true);
-            indexed.setTextColor(mint);
-            line(p,indexed);
+            indexed.setTextColor(mint);lineGap(countCopy,indexed,0);
+            countPanel.addView(countCopy,new LinearLayout.LayoutParams(0,-2,1));
+            countPanel.addView(stateArt(R.drawable.entry_shield,48,48,mint,21));
+            lineGap(p,countPanel,10);
             String folder=reference.optString("name");
             hint(p,folder.isEmpty()?AppText.reference_no_folder:AppText.format(AppText.reference_selected,folder));
             String result=reference.optString("lastResult");
             if(!result.isEmpty())hint(p,result);
-            Button referenceFolder=button(AppText.reference_choose,()->command("pickReferenceFolder"));referenceFolder.setGravity(Gravity.CENTER);referenceFolder.setSingleLine(false);referenceFolder.setHorizontallyScrolling(false);referenceFolder.setTag("reference-folder-button");line(p,referenceFolder);
-            line(p,button(AppText.reference_scan,()->command("scanReferenceFolder")));
-            line(p,button(AppText.reference_reset,()->command("resetReferenceIndex")));
+            Button referenceFolder=button(AppText.reference_choose,()->command("pickReferenceFolder"));referenceFolder.setGravity(Gravity.CENTER);referenceFolder.setSingleLine(false);referenceFolder.setHorizontallyScrolling(false);referenceFolder.setTag("reference-folder-button");
+            Button scanReference=button(AppText.reference_scan,()->command("scanReferenceFolder"));
+            styleButton(scanReference,accent,primaryInk,false);scanReference.setTag("reference-scan-button");
+            scanReference.setEnabled(!folder.isEmpty()&&!busy);
+            LinearLayout actions=row();actions.setTag("reference-scan-actions");actions.setGravity(Gravity.CENTER_VERTICAL);
+            weighted(actions,referenceFolder);weighted(actions,scanReference);lineGap(p,actions,8);
+            Button resetReference=resultLink(AppText.reference_reset,()->command("resetReferenceIndex"));
+            resetReference.setTag("reference-scan-reset");lineGap(p,resetReference,0);
             p=settingsGroup(detailsPanel,AppText.quotas_h2_3,R.drawable.entry_usage);
             number(p,AppText.quotas_max_file_mb+" (MB)","maxFileMb",settings.maxFileMb,0,1024);
             help(p,AppText.quotas_p_4);
@@ -2027,20 +2050,26 @@ final class NativeUi {
         }else help(usage,"טרם התקבלו נתוני שימוש לתקופה זו.");
         help(panel,AppText.traffic_measurement_help);
     }
-    /** Reference settings index uses an auto-fit grid, including the incomplete last row. */
+    /** Keep tablet reference order, but balance incomplete desktop rows. */
     private void arrangeSettingsMenu(LinearLayout parent){
         if(layoutWidth()<760)return;
         int available=Math.max(dp(280),windowPixels()-2*screenGutter);
         int columns=Math.max(2,Math.min(5,(available+dp(12))/dp(292)));
+        boolean desktop=layoutWidth()>=1100;
         ArrayList<View> tiles=new ArrayList<>();
         while(parent.getChildCount()>0){tiles.add(parent.getChildAt(0));parent.removeViewAt(0);}
+        // Five settings: avoid a 4+1 layout with three unused slots.
+        if(desktop&&columns==4&&tiles.size()==5)columns=3;
+        int tileWidth=Math.max(1,(available-dp(12)*(columns-1))/columns);
         for(int at=0;at<tiles.size();){
-            LinearLayout line=row();line.setTag("wide-settings-card-row");line.setGravity(Gravity.TOP);
-            for(int col=0;col<columns;col++){
+            int remaining=tiles.size()-at,actual=Math.min(columns,remaining);
+            LinearLayout line=row();line.setTag(desktop?"desktop-settings-card-row":"wide-settings-card-row");
+            line.setGravity(Gravity.TOP|(desktop?Gravity.CENTER_HORIZONTAL:Gravity.START));
+            for(int col=0;col<(desktop?actual:columns);col++){
                 View item=at<tiles.size()?tiles.get(at++):new View(host);
                 if(!(item instanceof LinearLayout)){item.setVisibility(View.INVISIBLE);item.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
-                LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-1,1);
-                if(col<columns-1)slot.setMarginEnd(dp(12));line.addView(item,slot);
+                LinearLayout.LayoutParams slot=desktop?new LinearLayout.LayoutParams(tileWidth,-1):new LinearLayout.LayoutParams(0,-1,1);
+                if(col<(desktop?actual:columns)-1)slot.setMarginEnd(dp(12));line.addView(item,slot);
             }
             lineGap(parent,line,12);
         }
@@ -2339,11 +2368,40 @@ final class NativeUi {
     }
     private LinearLayout scheduleTime(String label,String key,String value){
         LinearLayout field=column();TextView name=caption(label);lineGap(field,name,6);
+        if(layoutWidth()>=760){
+            LocalTime current=LocalTime.parse(value);
+            LinearLayout parts=row();parts.setTag("schedule-time-parts:"+key);
+            parts.addView(schedulePart(key,current,false),new LinearLayout.LayoutParams(0,-2,1));
+            TextView colon=text(":",16,true);colon.setGravity(Gravity.CENTER_HORIZONTAL|Gravity.BOTTOM);
+            colon.setPadding(dp(4),0,dp(4),dp(12));
+            parts.addView(colon,new LinearLayout.LayoutParams(-2,-1));
+            parts.addView(schedulePart(key,current,true),new LinearLayout.LayoutParams(0,-2,1));
+            lineGap(field,parts,0);return field;
+        }
         Button choose=settingButton(value,()->time(key,value));choose.setTag("schedule-time:"+key);
         choose.setGravity(Gravity.CENTER);choose.setTextDirection(View.TEXT_DIRECTION_LTR);choose.setPadding(dp(6),dp(4),dp(6),dp(4));
         if(layoutWidth()>430){choose.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_time,muted,16),null,null,null);choose.setCompoundDrawablePadding(dp(5));centerCompoundButton(choose,16,5);}else choose.setCompoundDrawablesRelative(null,null,null,null);
         fitMetric(choose,15);
         choose.setContentDescription(label+" — "+value);lineGap(field,choose,0);return field;
+    }
+    private LinearLayout schedulePart(String key,LocalTime current,boolean hour){
+        LinearLayout field=column();String label=hour?"שעה":"דקות";
+        TextView name=caption(label);name.setGravity(Gravity.CENTER);lineGap(field,name,4);
+        String[] values=new String[hour?24:60];
+        for(int i=0;i<values.length;i++)values[i]=String.format(Locale.ROOT,"%02d",i);
+        int selected=hour?current.getHour():current.getMinute();
+        Button option=settingButton(values[selected],()->{});
+        option.setTag("schedule-time:"+key+(hour?":hour":":minute"));
+        option.setContentDescription((key.equals("windowStart")?AppText.schedule_window_start:AppText.schedule_window_end)+" — "+label+" — "+values[selected]);
+        option.setGravity(Gravity.CENTER);option.setTextDirection(View.TEXT_DIRECTION_LTR);
+        option.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,12),null);
+        option.setOnClickListener(v->openReferenceChoice(v,values,selected,i->{
+            AppSettings saved=AppSettings.load(host);
+            LocalTime latest=LocalTime.parse(key.equals("windowStart")?saved.windowStart:saved.windowEnd);
+            LocalTime updated=hour?latest.withHour(i):latest.withMinute(i);
+            save(key,String.format(Locale.ROOT,"%02d:%02d",updated.getHour(),updated.getMinute()));
+        }));
+        lineGap(field,option,0);return field;
     }
     private LinearLayout disclosure(LinearLayout parent,String label){
         LinearLayout wrapper=column(),content=column();content.setVisibility(View.GONE);

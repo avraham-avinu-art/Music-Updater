@@ -235,6 +235,7 @@ jobs:
           - {api: 34, image: 'google_apis', case: wide-short, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'dim', font: '1.0', text: '100', scale: '100'}
           - {api: 35, image: 'google_apis', case: standard-large-text, pixels: '1080x2160', density: '440', width: '393', landscape: 'false', theme: 'dark', font: '1.2', text: '110', scale: '110'}
           - {api: 35, image: 'google_apis', case: large-tablet, pixels: '1920x2560', density: '240', width: '1280', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 30, image: 'google_apis', case: desktop-1366, pixels: '1366x728', density: '160', width: '1366', landscape: 'true', theme: 'dark', font: '1.0', text: '100', scale: '100'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -376,7 +377,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        case: [phone-dark, phone-dim, phone-light, wide-dark, tablet-light, narrow-stress]
+        case: [phone-dark, phone-dim, phone-light, wide-dark, tablet-light, narrow-stress, desktop-1366]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

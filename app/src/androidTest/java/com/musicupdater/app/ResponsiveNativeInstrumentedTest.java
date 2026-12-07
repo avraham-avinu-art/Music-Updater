@@ -74,12 +74,38 @@ public final class ResponsiveNativeInstrumentedTest {
             assertEquals("Navigation overlaps content or leaves a blank strip",bodyPos[1]+body.getHeight(),navPos[1],2);
             assertEquals("Navigation not centered in actual content window",bodyPos[0]+body.getWidth()/2,navPos[0]+nav.getWidth()/2,2);
             View footer=tagged(root,"reference-settings-brand");
-            if(footer!=null&&tagged(root,"wide-settings-card-row")!=null)
+            if(footer!=null&&tagged(root,"desktop-settings-card-row")!=null){
+                assertEquals("Desktop footer not centered",((View)footer.getParent()).getWidth()/2,(footer.getLeft()+footer.getRight())/2,2);
+                View panel=tagged(root,"settings-content-width");assertNotNull(panel);
+                int tileRows=0,totalTiles=0;
+                for(int n=0;n<((ViewGroup)panel).getChildCount();n++){
+                    View child=((ViewGroup)panel).getChildAt(n);
+                    if(!"desktop-settings-card-row".equals(child.getTag()))continue;
+                    ViewGroup cards=(ViewGroup)child;tileRows++;totalTiles+=cards.getChildCount();
+                    assertTrue("Unbalanced 4+1 menu",cards.getChildCount()!=4);
+                    int left=Integer.MAX_VALUE,right=0;
+                    for(int j=0;j<cards.getChildCount();j++){
+                        View tile=cards.getChildAt(j);
+                        assertTrue("Invisible desktop settings tile",tile.getVisibility()==View.VISIBLE);
+                        assertEquals("Unequal menu tile heights",cards.getChildAt(0).getHeight(),tile.getHeight(),2);
+                        left=Math.min(left,tile.getLeft());right=Math.max(right,tile.getRight());
+                    }
+                    assertEquals("Menu row not centered",cards.getWidth()/2,(left+right)/2,2);
+                }
+                assertEquals("Settings entries lost",5,totalTiles);
+                assertTrue("Unexpected desktop menu row count",tileRows==1||tileRows==2||tileRows==3);
+            }else if(footer!=null&&tagged(root,"wide-settings-card-row")!=null)
                 assertEquals("Wide settings footer must align to RTL start",((View)footer.getParent()).getWidth(),footer.getRight(),2);
             for(String name:NAV){
                 View view=find(root,v->v instanceof Button&&name.contentEquals(((Button)v).getText()));
                 assertNotNull("Missing navigation: "+name,view);
                 Button b=(Button)view;
+                if("inline-nav-item".equals(b.getTag())){
+                    float textWidth=android.text.Layout.getDesiredWidth(b.getText(),b.getPaint());
+                    int iconWidth=b.getCompoundDrawablesRelative()[0].getBounds().width();
+                    int max=2*iconWidth+2*b.getCompoundDrawablePadding()+(int)Math.ceil(textWidth)+Math.round(24*a.getResources().getDisplayMetrics().density);
+                    assertTrue("Desktop navigation icon too far from its text",b.getWidth()-b.getPaddingLeft()-b.getPaddingRight()<=max);
+                }
                 Rect visible=new Rect();
                 assertTrue("Hidden navigation: "+name,b.getGlobalVisibleRect(visible));
                 assertTrue("Navigation clipped horizontally: "+name,visible.width()+2>=b.getWidth());
@@ -730,6 +756,20 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertFullWidth(root,"schedule-automatic-card");
                         assertFullWidth(root,"schedule-date-card");
                         checkReferenceSwitch(root);horizontalGroup(root,"schedule-window",2);horizontalGroup(root,"calendar-choice",2);
+                        View parts=tagged(root,"schedule-time-parts:windowStart");
+                        if(parts!=null){
+                            horizontalGroup(root,"schedule-time-parts:windowStart",3);
+                            horizontalGroup(root,"schedule-time-parts:windowEnd",3);
+                            assertNotNull(tagged(root,"schedule-time:windowStart:hour"));
+                            assertNotNull(tagged(root,"schedule-time:windowStart:minute"));
+                        }
+                        View panel=tagged(root,"settings-content-width");
+                        View body=tagged(root,"screen-body");
+                        float density=current.getResources().getDisplayMetrics().density;
+                        float textScale=Float.parseFloat(AppSettings.load(context).textScale)/100f;
+                        float scale=Float.parseFloat(AppSettings.load(context).displayScale)/100f;
+                        if(body.getWidth()/density/Math.max(.9f,scale)/Math.max(1f,textScale*current.getResources().getConfiguration().fontScale)>=1100)
+                            assertTrue("Desktop schedule too wide",panel.getWidth()<=Math.round(920*scale*density)+2);
                         horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
                     }else if(section==1){
                         assertEquals("General usage summary duplicated or missing",1,countTagged(root,"general-usage-card"));
@@ -738,6 +778,9 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertFullWidth(root,"full-width-numeric");assertFullWidth(root,"full-width-choice");
                     }else if(section==2){
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
+                        assertNotNull(tagged(root,"reference-scan-status"));
+                        horizontalGroup(root,"reference-scan-actions",2);
+                        assertNotNull(tagged(root,"reference-scan-reset"));
                     }else if(section==3){
                         View change=tagged(root,"settings-change-destination");
                         assertNotNull("Folder change must remain available in settings",change);
