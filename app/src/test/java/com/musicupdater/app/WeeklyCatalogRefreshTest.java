@@ -25,6 +25,11 @@ public final class WeeklyCatalogRefreshTest {
         fresh.date=2000;fresh.dateKind="archive-month";
         assertEquals(1000,RefreshHistoricalCatalog.mergeObservation(old,fresh).date);
     }
+    @Test public void incompleteRecentScanNeverRenewsSourceCoverage() throws Exception {
+        assertTrue(RefreshHistoricalCatalog.recentComplete(new JSONObject()));
+        assertFalse(RefreshHistoricalCatalog.recentComplete(new JSONObject().put("recentComplete",false)));
+        assertTrue(RefreshHistoricalCatalog.recentComplete(new JSONObject().put("recentComplete",true)));
+    }
     @Test public void observationTimeIsNotPartOfCoverageIdentity() throws Exception {
         JSONObject first=new JSONObject().put("source","news").put("from",10).put("to",20).put("checkedAt",30);
         JSONObject next=new JSONObject(first.toString()).put("checkedAt",40);

@@ -150,8 +150,9 @@ public final class RefreshHistoricalCatalog {
                 for(int i=0;i<staged.full.length();i++) {
                     String name=staged.full.getString(i);complete.add(name);completeAt.put(name,now);
                 }
-                fresh.put(source,now);successes++;
-                result.put("status","verified").put("rowsObserved",staged.songs.size()).put("newRows",added).put("checkedAt",now).put("mode",fullAudit?"wide":"recent");
+                boolean completeRecent=recentComplete(result);
+                if(completeRecent){fresh.put(source,now);successes++;result.put("checkedAt",now);}
+                result.put("status",completeRecent?"verified":"partial").put("rowsObserved",staged.songs.size()).put("newRows",added).put("attemptedAt",now).put("mode",fullAudit?"wide":"recent");
             } catch(Exception failure) {
                 result.put("status","retained").put("error",failure.getClass().getSimpleName()+": "+String.valueOf(failure.getMessage()));
             } finally {Files.deleteIfExists(staged.outputPath);}
@@ -205,14 +206,25 @@ public final class RefreshHistoricalCatalog {
         }
         fresh.catalogAnalysis=null;return fresh;
     }
+    static boolean recentComplete(JSONObject result){return result.optBoolean("recentComplete",true);}
     private void newsWeekly(JSONObject result) throws Exception {
         YearMonth latest=YearMonth.now(ZONE);
         Set<String> seen=new HashSet<>();
-        JSONArray verified=new JSONArray();
-        for(int i=0;i<3;i++)verified.put(scanNewsMonth(latest.minusMonths(i),seen));
-        closedMonth("news",latest.minusMonths(1));
-        result.put("verifiedMonths",verified).put("observedAudio",seen.size());
-        // A recent scan does not prove full historical name coverage.
+        JSONArray verified=new JSONArray(),failures=new JSONArray();
+        // Keep identities parsed from valid pages if a later page is blocked.
+        // Incomplete pagination must never renew source coverage.
+        for(int i=0;i<3;i++){
+            YearMonth month=latest.minusMonths(i);
+            try{verified.put(scanNewsMonth(month,seen));}
+            catch(Exception failure){
+                failures.put(new JSONObject().put("month",month.toString()).put("error",String.valueOf(failure.getMessage())));
+                break;
+            }
+        }
+        if(verified.length()>=2)closedMonth("news",latest.minusMonths(1));
+        result.put("verifiedMonths",verified).put("monthFailures",failures)
+                .put("observedAudio",seen.size()).put("recentComplete",verified.length()==3);
+        if(songs.isEmpty())throw new java.io.IOException("No independently observed public News audio identities");
     }
     private void checkpoint() throws Exception {
         Path output=outputPath;
@@ -282,8 +294,10 @@ public final class RefreshHistoricalCatalog {
                 if(status==301||status==302||status==303||status==307||status==308) {
                     String location=conn.getHeaderField("Location");
                     if(location==null || location.isEmpty())throw new java.io.IOException("Redirect without location");
-                    URI target=publicUri(uri.resolve(location).toString());
-                    if(!uri.getHost().equals(target.getHost()))throw new java.io.IOException("Unexpected cross-site metadata redirect to "+target.getHost());
+                    URI target;
+                    try{target=publicUri(uri.resolve(location).toString());}
+                    catch(IllegalArgumentException blocked){blockedUntil=Math.max(blockedUntil,System.currentTimeMillis()+3600000L);throw blocked;}
+                    if(!uri.getHost().equals(target.getHost())){blockedUntil=Math.max(blockedUntil,System.currentTimeMillis()+3600000L);throw new java.io.IOException("Unexpected cross-site metadata redirect to "+target.getHost());}
                     uri=target;
                     continue;
                 }
@@ -427,19 +441,25 @@ public final class RefreshHistoricalCatalog {
     }
     private void nigunRecent(JSONObject result) throws Exception {
         YearMonth latest=YearMonth.now(ZONE);
-        JSONArray months=new JSONArray();
-        for(YearMonth month=latest.minusMonths(1);!month.isAfter(latest);month=month.plusMonths(1)) {
-            List<Song> rows=scanNigun("&from="+month.atDay(1)+"&to="+month.atEndOfMonth());
-            for(Song song:rows) {
-                if(song.date<=0 || !YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)).equals(month))
-                    throw new java.io.IOException("Invalid dated daily observation");
+        JSONArray months=new JSONArray(),failures=new JSONArray();
+        for(YearMonth month=latest;!month.isBefore(latest.minusMonths(1));month=month.minusMonths(1)) {
+            Map<String,Song> before=new LinkedHashMap<>(songs);
+            try{
+                List<Song> rows=scanNigun("&from="+month.atDay(1)+"&to="+month.atEndOfMonth());
+                for(Song song:rows) {
+                    if(song.date<=0 || !YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)).equals(month))
+                        throw new java.io.IOException("Invalid dated daily observation");
+                }
+                closedMonth("nigun",month);
+                months.put(new JSONObject().put("month",month.toString()).put("items",rows.size()));
+            }catch(Exception failure){
+                songs.clear();songs.putAll(before);
+                failures.put(new JSONObject().put("month",month.toString()).put("error",String.valueOf(failure.getMessage())));
+                break;
             }
-            // The date-filtered terminal page was observed; only closed
-            // months gain dated coverage, never full global name coverage.
-            closedMonth("nigun",month);
-            months.put(new JSONObject().put("month",month.toString()).put("items",rows.size()));
         }
-        result.put("verifiedMonths",months);
+        result.put("verifiedMonths",months).put("monthFailures",failures).put("recentComplete",months.length()==2);
+        if(songs.isEmpty())throw new java.io.IOException("No completed recent Nigun audio observation");
     }
     private void nigun(JSONObject result) throws Exception {nigun(result,false);}
     private void nigun(JSONObject result,boolean recentOnly) throws Exception {

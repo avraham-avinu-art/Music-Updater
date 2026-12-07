@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # Pin the verified refresh implementation until the native PR is merged.
-          ref: 70a42b0a671ef76819741312a8942360cb3a3333
+          ref: 5d3dac27d5de111363b427a30e817795c027881d
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
