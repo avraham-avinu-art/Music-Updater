@@ -1,0 +1,71 @@
+name: Refresh recent public catalog
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '10 1 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: public-catalog-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Pin the verified refresh implementation until the native PR is merged.
+          ref: 70a42b0a671ef76819741312a8942360cb3a3333
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Load latest retained public catalog and existing provider limits
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/catalog-base.txt"
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/prior-catalog.json.gz"
+          gzip -dc "$RUNNER_TEMP/prior-catalog.json.gz" > catalog-seed/verified-live.json
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git show FETCH_HEAD:fresh-scan-report.json > "$RUNNER_TEMP/fresh-scan-report.json"
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import json, os
+          r=json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"fresh-scan-report.json")))
+          print("CATALOG_PROVIDER_PAUSES="+json.dumps({s:v for s,v in r.get("retry_at_ms",{}).items() if s in ("news","nigun","shmil","bot")},separators=(",",":")))
+          PY
+      - name: Test incremental catalog merge
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*WeeklyCatalogRefreshTest'
+      - name: Discover current public metadata and preserve prior rows
+        run: ./gradlew --no-daemon :app:refreshDailyCatalog
+      - name: Build and verify indexed database
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:generateHistoricalCatalog
+          mkdir -p daily-catalog
+          gzip -n -9 -c catalog-seed/verified-live.json > daily-catalog/verified-live.json.gz
+          python3 scripts/verify-daily-catalog.py --prior "$RUNNER_TEMP/prior-catalog.json.gz" --snapshot daily-catalog/verified-live.json.gz --db app/build/generated/catalog/assets/catalog-ready-20261203.db --report daily-catalog/catalog-refresh-report.json
+          cp "$RUNNER_TEMP/catalog-base.txt" daily-catalog/base-revision.txt
+          cp app/build/generated/catalog/assets/catalog-ready-20261203.db daily-catalog/
+          cp app/build/generated/catalog/assets/catalog-version.txt daily-catalog/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-verified-catalog
+          path: daily-catalog/
+          if-no-files-found: error
+      - name: Publish only validated public catalog inputs to the data branch
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          test "$(git rev-parse FETCH_HEAD)" = "$(cat "$RUNNER_TEMP/catalog-base.txt")"
+          git worktree add --detach "$RUNNER_TEMP/catalog-publish" FETCH_HEAD
+          cp daily-catalog/verified-live.json.gz "$RUNNER_TEMP/catalog-publish/catalog-seed/"
+          cp daily-catalog/catalog-refresh-report.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
+          cd "$RUNNER_TEMP/catalog-publish"
+          git add catalog-seed/verified-live.json.gz catalog-seed/catalog-refresh-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain validated recent public catalog and coverage"
+            git push origin HEAD:catalog-data
+          fi
