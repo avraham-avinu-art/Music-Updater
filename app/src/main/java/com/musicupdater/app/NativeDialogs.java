@@ -33,6 +33,10 @@ final class NativeDialogs {
         };
     }
     static int pickerTheme(String theme){return "light".equals(theme)?R.style.AppPickerDialogThemeLight:"dim".equals(theme)?R.style.AppPickerDialogThemeDim:R.style.AppPickerDialogTheme;}
+    static int cappedWidth(int current,int visible,int margin,int cap){
+        int maximum=Math.max(1,Math.min(cap,visible-2*margin));
+        return current>0?Math.min(current,maximum):maximum;
+    }
     static void style(AlertDialog dialog,String theme){
         Window window=dialog.getWindow();if(window==null||!dialog.isShowing())return;
         View decor=window.getDecorView();decor.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -42,6 +46,15 @@ final class NativeDialogs {
         int raised=light?0xffeee8fa:dim?0xff423d5f:0xff2a2740;
         int line=light?0xffdce3ee:dim?0xff46546b:0xff293444;
         float density=decor.getResources().getDisplayMetrics().density;
+        android.graphics.Rect viewport=new android.graphics.Rect();
+        decor.getWindowVisibleDisplayFrame(viewport);
+        // Native themes use a percentage of the display for dialogs. On
+        // desktop this creates oversized, sparsely populated modal windows.
+        if(viewport.width()>=Math.round(760*density)){
+            int cap=Math.round((dialog instanceof android.app.TimePickerDialog||dialog instanceof android.app.DatePickerDialog?600:560)*density);
+            int width=cappedWidth(decor.getWidth(),viewport.width(),Math.round(16*density),cap);
+            if(decor.getWidth()>width||decor.getWidth()==0)window.setLayout(width,android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
         for(int which:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){
             Button button=dialog.getButton(which);if(button==null)continue;
             button.setAllCaps(false);button.setTextColor(which==AlertDialog.BUTTON_POSITIVE?accent:muted);

@@ -611,6 +611,14 @@ public final class ResponsiveNativeInstrumentedTest {
         java.lang.reflect.Field field=MainActivity.class.getDeclaredField("nativeUi");field.setAccessible(true);
         NativeUi nativeUi=(NativeUi)field.get(a);assertNotNull(nativeUi);return nativeUi;
     }
+    @Test public void compactDialogAndDropdownWidthRules(){
+        assertEquals(420,NativeUi.referencePopupWidth(1240,1336,220,420));
+        assertEquals(220,NativeUi.referencePopupWidth(80,1336,220,420));
+        assertEquals(190,NativeUi.referencePopupWidth(150,190,220,420));
+        assertEquals(560,NativeDialogs.cappedWidth(728,1366,16,560));
+        assertEquals(360,NativeDialogs.cappedWidth(360,1366,16,560));
+        assertEquals(288,NativeDialogs.cappedWidth(600,320,16,560));
+    }
     private void checkOpenDateMenu(MainActivity a,File dir,String name,int part) throws Exception {
         NativeUi nativeUi=actualUi(a);
         java.lang.reflect.Field popupField=NativeUi.class.getDeclaredField("referenceChoice");popupField.setAccessible(true);
@@ -626,7 +634,7 @@ public final class ResponsiveNativeInstrumentedTest {
             float density=a.getResources().getDisplayMetrics().density;
             float scale=Float.parseFloat(AppSettings.load(a).displayScale)/100f;
             int minimum=Math.round(220*density*scale),margin=Math.round(12*density*scale);
-            expectedWidth.set(Math.min(Math.max(1,frame.width()-2*margin),Math.max(anchor.getWidth(),minimum)));
+            expectedWidth.set(Math.min(Math.max(1,frame.width()-2*margin),Math.min(Math.round(420*density*scale),Math.max(anchor.getWidth(),minimum))));
             assertTrue(anchor.performClick());
         });
         ins.waitForIdleSync();SystemClock.sleep(500);

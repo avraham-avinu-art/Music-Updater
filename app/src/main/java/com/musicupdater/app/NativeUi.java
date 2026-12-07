@@ -1878,7 +1878,8 @@ final class NativeUi {
         if(!active||!key.equals(requestKey))return;
         if(alternativesDialog!=null)alternativesDialog.dismiss();
         final AppSettings snapshot=settings;
-        LinearLayout panel=column();hint(panel,"טוען מקורות חלופיים…");
+        LinearLayout panel=column();panel.setTag("alternatives-content");
+        panel.setPadding(dp(16),dp(10),dp(16),dp(6));hint(panel,"טוען מקורות חלופיים…");
         AlertDialog dialog=NativeDialogs.builder(host).setTitle("מקורות חלופיים").setView(panel).setNegativeButton("סגור",null).create();
         alternativesDialog=dialog;dialog.show();
         reader.execute(()->{
@@ -1887,7 +1888,22 @@ final class NativeUi {
                 host.runOnUiThread(()->{
                     if(!active||!dialog.isShowing()||!key.equals(requestKey))return;
                     panel.removeAllViews();
-                    ListView alternatives=new ListView(host);
+                    android.graphics.Rect viewport=new android.graphics.Rect();
+                    host.getWindow().getDecorView().getWindowVisibleDisplayFrame(viewport);
+                    int maximumHeight=Math.max(dp(80),Math.min(dp(360),Math.round(viewport.height()*.52f)));
+                    ListView alternatives=new ListView(host){
+                        @Override protected void onMeasure(int width,int height){
+                            int available=View.MeasureSpec.getMode(height)==View.MeasureSpec.UNSPECIFIED?maximumHeight:
+                                    Math.min(maximumHeight,View.MeasureSpec.getSize(height));
+                            super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(available,View.MeasureSpec.AT_MOST));
+                        }
+                        @Override public boolean onGenericMotionEvent(android.view.MotionEvent event){
+                            int delta=DesktopScrollView.wheelPixels(host,event);
+                            if(delta!=0&&canScrollVertically(delta>0?1:-1)){scrollListBy(delta);return true;}
+                            return super.onGenericMotionEvent(event);
+                        }
+                    };
+                    alternatives.setTag("alternatives-list");
                     alternatives.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));alternatives.setDividerHeight(dp(6));
                     alternatives.setCacheColorHint(Color.TRANSPARENT);alternatives.setItemsCanFocus(true);
                     alternatives.setAdapter(new BaseAdapter(){
@@ -1898,9 +1914,16 @@ final class NativeUi {
                             return bindResult(data.rows.optJSONObject(i),reused instanceof RowView?(RowView)reused:new RowView(),true,key);
                         }
                     });
-                    panel.addView(alternatives,new LinearLayout.LayoutParams(-1,dp(280)));
-                    LinearLayout paging=row();Button prev=button("הקודם",()->showAlternatives(key,id,Math.max(0,at-PAGE)));Button next=button("הבא",()->showAlternatives(key,id,at+PAGE));
-                    prev.setEnabled(at>0);next.setEnabled(at+PAGE<data.info.optInt("total"));weighted(paging,prev);weighted(paging,next);line(panel,paging);
+                    if(data.rows.length()==0)hint(panel,"לא נמצאו מקורות חלופיים נוספים.");
+                    else panel.addView(alternatives,new LinearLayout.LayoutParams(-1,-2));
+                    boolean hasPrev=at>0,hasNext=at+PAGE<data.info.optInt("total");
+                    if(hasPrev||hasNext){
+                        LinearLayout paging=row();paging.setTag("alternatives-paging");
+                        if(hasPrev)weighted(paging,button("הקודם",()->showAlternatives(key,id,Math.max(0,at-PAGE))));
+                        if(hasNext)weighted(paging,button("הבא",()->showAlternatives(key,id,at+PAGE)));
+                        lineGap(panel,paging,6);
+                    }
+                    panel.requestLayout();
                 });
             }catch(Exception e){host.runOnUiThread(()->{if(dialog.isShowing()){panel.removeAllViews();hint(panel,SyncWorker.friendly(e));}});}
         });
@@ -2618,6 +2641,9 @@ final class NativeUi {
     }
     /** Restore the reference dropdown as an anchored, scrollable native list,
      * not a centered Android radio-dialog. Keep one popup per screen. */
+    static int referencePopupWidth(int anchorWidth,int available,int minimum,int cap){
+        return Math.max(1,Math.min(available,Math.min(cap,Math.max(anchorWidth,minimum))));
+    }
     private void openReferenceChoice(View anchor,String[] labels,int selected,java.util.function.IntConsumer chosen){
         if(labels.length==0||!anchor.isAttachedToWindow()||!anchor.isShown())return;
         closeReferenceChoice();
@@ -2626,10 +2652,9 @@ final class NativeUi {
         if(visible.width()<=0||visible.height()<=0)return;
         int[] pos=new int[2];anchor.getLocationOnScreen(pos);
         int margin=dp(12),maxWidth=Math.max(1,visible.width()-2*margin);
-        // Reference 1.0.38 positionSelectMenu: max(anchor, 220), capped
-        // by the visible viewport minus two 12-unit margins. Long labels
-        // wrap instead of expanding the dropdown beyond this geometry.
-        int popupWidth=Math.min(maxWidth,Math.max(anchor.getWidth(),dp(220)));
+        // Keep a wide form field from stretching a short option list across
+        // the entire desktop. Preserve right-edge anchoring and text wrapping.
+        int popupWidth=referencePopupWidth(anchor.getWidth(),maxWidth,dp(220),dp(420));
         int left=Math.max(visible.left+margin,Math.min(pos[0]+anchor.getWidth()-popupWidth,visible.right-margin-popupWidth));
         int available=Math.max(visible.bottom-pos[1]-anchor.getHeight(),pos[1]-visible.top)-dp(8);
         // Let the system place the popup above/below the anchor as necessary.
@@ -2737,7 +2762,25 @@ final class NativeUi {
         numericField(p,label,shown,true,AppText.unit_gb+" "+AppText.quotas_monthly_quota_fields_2,raw->{int mb=new java.math.BigDecimal(raw.replace(',','.')).multiply(java.math.BigDecimal.valueOf(1024)).setScale(0,java.math.RoundingMode.HALF_UP).intValueExact();if(mb<1||mb>1024000)throw new IllegalArgumentException();save(key,mb);});
     }
     private EditText edit(String value,boolean secret){EditText e=new EditText(host);e.setBackground(bg(background,true));e.setPadding(dp(12),dp(7),dp(12),dp(7));e.setText(value);e.setTextColor(foreground);e.setHintTextColor(muted);e.setTextSize(sp(15));e.setGravity(Gravity.RIGHT);if(secret)e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);return e;}
-    private void textEdit(String label,String value,boolean secret,Consumer<String> save){EditText e=edit(value,secret);if(AppText.sources_drive_api_key.equals(label))e.setHint(AppText.sources_drive_api_key_placeholder);NativeDialogs.builder(host).setTitle(label).setView(e).setNegativeButton(AppText.cancel,null).setPositiveButton("שמור",(d,w)->save.accept(e.getText().toString())).show();}
+    private void textEdit(String label,String value,boolean secret,Consumer<String> save){
+        EditText e=edit(value,secret);
+        LinearLayout panel=column();panel.setTag("dialog-text-content");
+        panel.setPadding(dp(20),dp(12),dp(20),dp(8));
+        e.setMinHeight(dp(48));e.setSingleLine(true);
+        e.setContentDescription(label);e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        if(AppText.sources_drive_api_key.equals(label)){
+            e.setHint(AppText.sources_drive_api_key_placeholder);
+            e.setTextDirection(View.TEXT_DIRECTION_LTR);e.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        }
+        panel.addView(e,new LinearLayout.LayoutParams(-1,-2));
+        AlertDialog dialog=NativeDialogs.builder(host).setTitle(label).setView(panel)
+                .setNegativeButton(AppText.cancel,null).setPositiveButton("שמור",(d,w)->save.accept(e.getText().toString())).create();
+        dialog.show();
+        e.setOnEditorActionListener((v,action,event)->{
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE)return false;
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();return true;
+        });
+    }
     private void save(String key,Object value){host.nativeCommand("saveSettings",obj(key,value));}
     private void command(String action){host.nativeCommand(action,obj());}
     private void confirm(String message,Runnable action){NativeDialogs.builder(host).setMessage(message).setNegativeButton("בטל",null).setPositiveButton("אישור",(d,w)->action.run()).show();}
@@ -2927,7 +2970,10 @@ final class NativeUi {
             if(revealSearchResults&&!d.searching&&!d.busy&&d.rows.length()>0){
                 revealSearchResults=false;
                 if(searchScroll!=null&&list!=null){
-                    scrollTo(list);
+                    // Wide search already exposes its own results pane.
+                    // Do not auto-hide its heading, sorting and selection tools.
+                    if(resultsPaneScroll!=null)resultsPaneScroll.smoothScrollTo(0,0);
+                    else scrollTo(list);
                 }
             }
         }else if("library".equals(screen)){

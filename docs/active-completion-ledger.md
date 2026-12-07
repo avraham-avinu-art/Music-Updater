@@ -32,3 +32,8 @@ User screenshots at 1366x728 show remaining issues in the settings, Home, librar
 ### Manual date search and desktop layout feedback (1.0.106)
 
 The user supplied a 1366x728 desktop screenshot and a modal asking to include month-only Bot records for Dec 4–7, 2026. The archive cannot certify daily publication dates for all records. Manual searches now default to excluding uncertain month-only partial-range entries, with an inline explicit opt-in only when the local archive reports such an overlapping month. Verified dated rows and complete months remain included; automatic-update choices are isolated. The historical automatic-update tolerance is unchanged, but manual date ranges no longer silently expand by up to five days. Wide search forms use less vertical padding; sort/reset share one row. Actual Windows/Gesher remains to be verified. Separate candidate branch preserves the running 1.0.105 QA rather than cancelling it again.
+
+
+### Desktop modal and search-toolbar feedback (1.0.107)
+
+Screenshots reveal fixed 280dp empty alternate-source list height and always-visible disabled pagination, a full-width choice popup, edge-to-edge API-key entry, a wide clock dialog and search result heading hidden after automatic scrolling. Alternative rows now measure to content within a viewport cap, paging appears only when available, generic wheel events are supported in the alternative list, wide dialogs and dropdowns have width caps, input has inset margins, API keys are LTR, and wide search no longer automatically scrolls past the result toolbar. The 1.0.104+ separate hour/minute controls remain in wide layouts. Width caps are intentional desktop adaptations; verify real Windows/Gesher and small-screen regressions before closing.
