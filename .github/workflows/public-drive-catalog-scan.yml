@@ -20,7 +20,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install requests beautifulsoup4 'playwright==1.58.0'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+          python -m pip install requests beautifulsoup4 'playwright==1.58.0'
       - name: Import independently verified newest catalog
         run: |
           python scripts/load-latest-catalog.py --self-test
@@ -34,10 +36,20 @@ jobs:
         run: |
           python scripts/recover-file-inventory.py --self-test
           python scripts/public-drive-catalog-scan.py --self-test
-      - name: Inspect normal public details without starting playback
+      - name: Inspect published folders without starting playback
         run: |
           python scripts/public-drive-details.py --self-test
-          python scripts/public-drive-details.py --limit 6 --date-size-only
+          python scripts/public-drive-folder.py --self-test
+          python scripts/public-drive-folder.py
+      - name: Advance eligible non-Drive metadata on smaller sources
+        run: |
+          python scripts/fresh-missing-inventory.py --self-test
+          python -u scripts/fresh-missing-inventory.py --seconds 180
+          git add catalog-seed/file-details-20261203.json.gz catalog-seed/verified-live.json.gz fresh-scan-report.json public-drive-folder-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible non-Drive measurements and published-folder evidence"
+            git push origin HEAD:scan/fresh-missing-20261206
+          fi
       - name: Full catalog pass; dates and exact sizes only
         run: python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 18000 --git-checkpoint
       - uses: actions/upload-artifact@v4
@@ -46,7 +58,9 @@ jobs:
           name: full-public-drive-catalog
           path: |
             public-drive-catalog-report.json
-            public-drive-details-report.json
+            public-drive-folder-report.json
+            fresh-scan-report.json
+            fresh-observations.gz
             catalog-seed/public-drive-catalog-progress.json.gz
             catalog-seed/file-details-20261203.json.gz
           if-no-files-found: warn

@@ -98,7 +98,7 @@ def fetch(client,ident):
     with client.get(UI["public_file_url"](ident),stream=True,allow_redirects=False,timeout=(10,15)) as res:
         code=res.status_code
         if code in (401,403,429) or (code>=400 and res.headers.get("Retry-After")):
-            return {},"metadata-provider-denial",R["retry_deadline"](res.headers.get("Retry-After"),int(time.time()*1000),3600)
+            return {},"metadata-provider-denial-http-"+str(code),R["retry_deadline"](res.headers.get("Retry-After"),int(time.time()*1000),3600)
         if code!=200:return {},"http-"+str(code),0
         if not res.headers.get("Content-Type","").lower().startswith("text/html"):return {},"not-html",0
         body=bytearray()
@@ -166,14 +166,32 @@ def main(limit,seconds,retry_missing,git_checkpoint):
     previous=json.loads(REPORT.read_text()) if REPORT.is_file() else {}
     size_report=pathlib.Path("public-drive-size-report.json")
     size_prior=json.loads(size_report.read_text()) if size_report.is_file() else {}
-    deadline=max(UI["metadata_deadline"](prior,ui),int(previous.get("metadataRetryAt",0)),int(size_prior.get("metadataRetryAt",0)))
+    folder_path=pathlib.Path("public-drive-folder-report.json")
+    folder_report=json.loads(folder_path.read_text()) if folder_path.is_file() else {}
+    deadline=max(UI["metadata_deadline"](prior,ui),int(previous.get("metadataRetryAt",0)),int(size_prior.get("metadataRetryAt",0)),int(folder_report.get("metadataRetryAt",0)))
     now=int(time.time()*1000)
     queue=queue_for(entries,past,now,retry_missing)
     obs={REC["key"](r):r for r in inventory["observations"]}
+    folder_verified=0
+    for r in folder_report.get("records",[]):
+        k=REC["key"](r)
+        if k not in entries or r.get("selected") is not True or r.get("method")!="public-folder-details":continue
+        _,ident,_=entries[k]
+        if (r.get("driveFileId"),r.get("resourceKey",""))!=ident or not REC["valid_time"](r):continue
+        old=obs.get(k,{})
+        value,status=retain(k,ident,old,r,r["checkedAt"])
+        if value is None:continue
+        obs[k]=value
+        record=past.setdefault(k,dict(zip(FIELDS,k),driveFileId=ident[0],checkedAt=0))
+        if r.get("date") and value.get("dateKind")=="drive-created":record["dateVerified"]=True
+        if r.get("size") and value.get("size")==r["size"]:record["sizeVerified"]=True
+        if record.get("dateVerified") and record.get("sizeVerified"):record["checkedAt"]=max(record.get("checkedAt",0),r["checkedAt"]);record["status"]="folder-details-verified"
+        folder_verified+=1
+    queue=queue_for(entries,past,now,retry_missing)
     errors=collections.Counter()
     report={"mode":"full-public-preview-size-and-date","mediaRequests":0,"accountRequired":False,
             "metadataRetryAt":deadline,"durationPhase":"deferred","requests":0,"status":"starting",
-            "totalIdentities":len(entries),"eligibleAtStart":len(queue),"startedAt":now}
+            "totalIdentities":len(entries),"eligibleAtStart":len(queue),"startedAt":now,"folderVerifiedRecords":folder_verified}
     last_save=time.monotonic()
     last_push=last_save
     def checkpoint(push=False):
@@ -204,7 +222,8 @@ def main(limit,seconds,retry_missing,git_checkpoint):
         print("CATALOG_PROGRESS",json.dumps(report,sort_keys=True),flush=True)
         if push and git_checkpoint:
             paths=[str(ROOT/REC["NAME"]),str(STATE),str(REPORT),str(ROOT/"verified-live.json.gz")]
-            if UI["OUT"].is_file():paths.append(str(UI["OUT"]))
+            for candidate in (UI["OUT"],folder_path,pathlib.Path("fresh-scan-report.json")):
+                if candidate.is_file():paths.append(str(candidate))
             subprocess.run(["git","add",*paths],check=True)
             diff=subprocess.run(["git","diff","--cached","--quiet"])
             if diff.returncode==1:
