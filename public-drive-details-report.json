@@ -3,24 +3,19 @@
   "blockedMediaRequests": 5,
   "blockedResourceKinds": [
     {
+      "count": 18,
+      "host": "blobcomments-pa.clients6.google.com",
+      "kind": "xhr"
+    },
+    {
       "count": 15,
       "host": "play.google.com",
       "kind": "fetch"
     },
     {
-      "count": 11,
-      "host": "blobcomments-pa.clients6.google.com",
-      "kind": "xhr"
-    },
-    {
       "count": 10,
       "host": "play.google.com",
       "kind": "xhr"
-    },
-    {
-      "count": 6,
-      "host": "fonts.googleapis.com",
-      "kind": "stylesheet"
     },
     {
       "count": 5,
@@ -44,19 +39,20 @@
     },
     {
       "count": 5,
-      "host": "clients6.google.com",
-      "kind": "document"
-    },
-    {
-      "count": 5,
       "host": "content-workspacevideo-pa.googleapis.com",
       "kind": "xhr"
+    },
+    {
+      "count": 4,
+      "host": "feedback-pa.clients6.google.com",
+      "kind": "document"
     }
   ],
+  "dateSizeOnly": true,
   "downloadPauseReason": "consecutive-file-quota",
   "downloadRetryAt": 1796618211279,
   "metadataOnly": true,
-  "metadataRetryAt": 0,
+  "metadataRetryAt": 1796618545637,
   "mode": "anonymous-public-browser",
   "samples": [
     {
@@ -70,11 +66,19 @@
           ],
           "loading": true,
           "previewUnavailable": false,
-          "visibleControls": 17
+          "visibleControls": 15
         },
         {
           "audioElements": 0,
           "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
           "labels": [],
           "loading": false,
           "previewUnavailable": false,
@@ -89,6 +93,8 @@
           "visibleControls": 0
         }
       ],
+      "catalogId": "h:280b849b12e1f88149758d22",
+      "driveFileId": "14LrwXZ210VCDdRUwYUvrBX-30xNKMfyq",
       "fileView": {
         "createdDay": false,
         "duration": false,
@@ -104,10 +110,13 @@
       "httpStatus": 200,
       "knownDuration": true,
       "knownSize": true,
+      "observedAt": 1796625808785,
       "playerView": {
-        "available": false
+        "available": false,
+        "deferred": true
       },
       "publicFolderLinked": false,
+      "revision": "",
       "source": "news",
       "status": "metadata_observed",
       "uiFrames": [
@@ -120,11 +129,19 @@
           ],
           "loading": true,
           "previewUnavailable": false,
-          "visibleControls": 17
+          "visibleControls": 15
         },
         {
           "audioElements": 0,
           "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
           "labels": [],
           "loading": false,
           "previewUnavailable": false,
@@ -151,11 +168,19 @@
           ],
           "loading": true,
           "previewUnavailable": false,
-          "visibleControls": 17
+          "visibleControls": 15
         },
         {
           "audioElements": 0,
           "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
           "labels": [],
           "loading": false,
           "previewUnavailable": false,
@@ -170,6 +195,8 @@
           "visibleControls": 0
         }
       ],
+      "catalogId": "h:c49990130a49a80204636242",
+      "driveFileId": "1J9Ac94Nad_U2NZx3kimpieaZ7H1cjWb2",
       "fileView": {
         "createdDay": false,
         "duration": false,
@@ -185,10 +212,13 @@
       "httpStatus": 200,
       "knownDuration": false,
       "knownSize": true,
+      "observedAt": 1796625819819,
       "playerView": {
-        "available": false
+        "available": false,
+        "deferred": true
       },
       "publicFolderLinked": false,
+      "revision": "",
       "source": "news",
       "status": "metadata_observed",
       "uiFrames": [
@@ -201,11 +231,19 @@
           ],
           "loading": true,
           "previewUnavailable": false,
-          "visibleControls": 17
+          "visibleControls": 15
         },
         {
           "audioElements": 0,
           "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
           "labels": [],
           "loading": false,
           "previewUnavailable": false,
@@ -232,7 +270,7 @@
           ],
           "loading": true,
           "previewUnavailable": false,
-          "visibleControls": 17
+          "visibleControls": 15
         },
         {
           "audioElements": 0,
@@ -244,13 +282,15 @@
         },
         {
           "audioElements": 0,
-          "host": "chromewebdata",
+          "host": "clients6.google.com",
           "labels": [],
           "loading": false,
           "previewUnavailable": false,
           "visibleControls": 0
         }
       ],
+      "catalogId": "shmil:246",
+      "driveFileId": "1uE7nVLAIunAJDkXldYOTemuxnCm2-m3S",
       "fileView": {
         "createdDay": false,
         "duration": false,
@@ -266,10 +306,13 @@
       "httpStatus": 200,
       "knownDuration": true,
       "knownSize": true,
+      "observedAt": 1796625827878,
       "playerView": {
-        "available": false
+        "available": false,
+        "deferred": true
       },
       "publicFolderLinked": false,
+      "revision": "",
       "source": "shmil",
       "status": "metadata_observed",
       "uiFrames": [
@@ -282,7 +325,7 @@
           ],
           "loading": true,
           "previewUnavailable": false,
-          "visibleControls": 17
+          "visibleControls": 15
         },
         {
           "audioElements": 0,
@@ -294,7 +337,7 @@
         },
         {
           "audioElements": 0,
-          "host": "chromewebdata",
+          "host": "clients6.google.com",
           "labels": [],
           "loading": false,
           "previewUnavailable": false,
@@ -313,6 +356,8 @@
           "visibleControls": 0
         }
       ],
+      "catalogId": "shmil:292",
+      "driveFileId": "1TKF2WsfdeEipU7j1yWD6PHD35QLnduWy",
       "fileView": {
         "createdDay": false,
         "duration": false,
@@ -326,10 +371,13 @@
       "httpStatus": 404,
       "knownDuration": false,
       "knownSize": false,
+      "observedAt": 1796625835910,
       "playerView": {
-        "available": false
+        "available": false,
+        "deferred": true
       },
       "publicFolderLinked": false,
+      "revision": "",
       "source": "shmil",
       "status": "details_not_exposed",
       "uiFrames": [
@@ -354,11 +402,19 @@
           ],
           "loading": true,
           "previewUnavailable": false,
-          "visibleControls": 17
+          "visibleControls": 15
         },
         {
           "audioElements": 0,
           "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
           "labels": [],
           "loading": false,
           "previewUnavailable": false,
@@ -373,6 +429,8 @@
           "visibleControls": 0
         }
       ],
+      "catalogId": "s:72727",
+      "driveFileId": "13RYyF9v3I2xrUP994DSLg5_LugSLUilB",
       "fileView": {
         "createdDay": false,
         "duration": false,
@@ -388,10 +446,13 @@
       "httpStatus": 200,
       "knownDuration": true,
       "knownSize": true,
+      "observedAt": 1796625843001,
       "playerView": {
-        "available": false
+        "available": false,
+        "deferred": true
       },
       "publicFolderLinked": false,
+      "revision": "",
       "source": "bot",
       "status": "metadata_observed",
       "uiFrames": [
@@ -404,11 +465,19 @@
           ],
           "loading": true,
           "previewUnavailable": false,
-          "visibleControls": 17
+          "visibleControls": 15
         },
         {
           "audioElements": 0,
           "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
           "labels": [],
           "loading": false,
           "previewUnavailable": false,
@@ -435,11 +504,19 @@
           ],
           "loading": true,
           "previewUnavailable": false,
-          "visibleControls": 17
+          "visibleControls": 15
         },
         {
           "audioElements": 0,
           "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
           "labels": [],
           "loading": false,
           "previewUnavailable": false,
@@ -454,6 +531,8 @@
           "visibleControls": 0
         }
       ],
+      "catalogId": "s:72719",
+      "driveFileId": "1yEZcI_EGBF8oSMKwu_AhGSyKw2MsxcTP",
       "fileView": {
         "createdDay": false,
         "duration": false,
@@ -469,10 +548,13 @@
       "httpStatus": 200,
       "knownDuration": false,
       "knownSize": true,
+      "observedAt": 1796625851316,
       "playerView": {
-        "available": false
+        "available": false,
+        "deferred": true
       },
       "publicFolderLinked": false,
+      "revision": "",
       "source": "bot",
       "status": "metadata_observed",
       "uiFrames": [
@@ -485,11 +567,19 @@
           ],
           "loading": true,
           "previewUnavailable": false,
-          "visibleControls": 17
+          "visibleControls": 15
         },
         {
           "audioElements": 0,
           "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
           "labels": [],
           "loading": false,
           "previewUnavailable": false,
