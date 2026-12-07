@@ -58,6 +58,16 @@ def parse_duration(value):
     for n in parts:seconds=seconds*60+n
     return seconds*1000 if 0<seconds<=86400 else 0
 
+def parse_player_pair(value):
+    """Only an explicit elapsed / total pair, never elapsed time alone."""
+    match=re.fullmatch(r"\s*(\d{1,3}:\d{2}(?::\d{2})?)\s*/\s*(\d{1,3}:\d{2}(?::\d{2})?)\s*",value)
+    if not match:return 0
+    elapsed,total=match.groups()
+    current=0 if re.fullmatch(r"0+:00(?::00)?",elapsed) else parse_duration(elapsed)
+    if not current and not re.fullmatch(r"0+:00(?::00)?",elapsed):return 0
+    duration=parse_duration(total)
+    return duration if duration>0 and current<=duration else 0
+
 def parse_size(value):
     # Do not convert a rounded MB/GB label to an invented byte count.
     matches=re.findall(r"(?<![\d.])([0-9][0-9, ]*)\s+bytes?\b",value,re.I)
@@ -77,7 +87,7 @@ def parse_created(value):
 LABELS={
     "size":r"(?i)^(?:file size|size|גודל הקובץ|נפח)$",
     "duration":r"(?i)^(?:duration|audio duration|length|משך|משך שמע|אורך)$",
-    "created":r"(?i)^(?:created|date created|creation date|created on|תאריך יצירה|נוצר)$"
+    "created":r"(?i)^(?:created|date created|creation date|created on|uploaded|date uploaded|upload date|uploaded on|תאריך יצירה|נוצר|תאריך העלאה|הועלה)$"
 }
 
 def visible_values(page):
@@ -125,6 +135,74 @@ def details(page):
     click_named(page,[r"^Details$",r"^פרטים$"])
     page.wait_for_timeout(1000)
     return visible_values(page)
+
+def player_duration(page,attempt_open=False):
+    """Read a total-time field or elapsed/total pair inside the visible player.
+
+    Inspect the ordinary preview and its frames; do not request media or infer
+    durations from byte length. HTMLMediaElement.duration is used only if the
+    browser has already learned it while opening the allowed preview UI.
+    """
+    if attempt_open:
+        # A normal Play/Preview control can initialize the player. The context
+        # still blocks media, Range and download requests.
+        for frame in page.frames:
+            if click_named(frame,[r"^Play$",r"^Play audio$",r"^Preview$",r"^הפעל$",r"^נגן$",r"^תצוגה מקדימה$"]):
+                break
+        page.wait_for_timeout(1200)
+    candidates=[]
+    for frame in page.frames:
+        try:
+            values=frame.evaluate(r"""()=>{
+              const visible=e=>!!(e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+              const result={pairs:[],labels:[],media:[]};
+              const label=e=>e.getAttribute('aria-label')||e.getAttribute('title')||'';
+              const timeText=/^\d{1,3}:\d{2}(?::\d{2})?$/;
+              const pairText=/^\d{1,3}:\d{2}(?::\d{2})?\s*\/\s*\d{1,3}:\d{2}(?::\d{2})?$/;
+              const controls=Array.from(document.querySelectorAll('button,[role=button],[role=slider],input[type=range]')).filter(visible);
+              for(const control of controls){
+                const name=label(control);
+                if(!/^(play|pause|play audio|pause audio|seek|seek bar|playback position|progress bar|נגן|הפעל|השהה|פס התקדמות)$/i.test(name))continue;
+                for(let box=control.parentElement,level=0;box&&level<4;box=box.parentElement,level++){
+                  if(box===document.body)break;
+                  const elements=Array.from(box.querySelectorAll('*')).filter(e=>e.children.length===0&&visible(e));
+                  if(elements.length>100)break;
+                  const texts=elements.map(e=>(e.innerText||e.textContent||'').trim());
+                  for(const v of texts)if(pairText.test(v))result.pairs.push(v);
+                  for(let i=0;i+2<texts.length;i++){
+                    if(timeText.test(texts[i])&&texts[i+1]==='/'&&timeText.test(texts[i+2]))
+                      result.pairs.push(texts[i]+' / '+texts[i+2]);
+                  }
+                  for(const e of elements){
+                    if(/^(?:total duration|total time|duration|משך כולל|משך השמע)$/i.test(label(e))){
+                      const value=(e.innerText||e.textContent||'').trim();
+                      if(timeText.test(value))result.labels.push(value);
+                    }
+                  }
+                }
+              }
+              for(const e of document.querySelectorAll('audio,video')){
+                if((visible(e)||e.controls)&&Number.isFinite(e.duration)&&e.duration>0&&e.duration<=86400)
+                  result.media.push(Math.round(e.duration*1000));
+              }
+              return result;
+            }""")
+            for text in values["pairs"]:
+                duration=parse_player_pair(text)
+                if duration:candidates.append(("player-elapsed-total",duration))
+            for text in values["labels"]:
+                duration=parse_duration(text)
+                if duration:candidates.append(("player-labelled-total",duration))
+            for ms in values["media"]:
+                if type(ms) is int and 0<ms<=86400000:candidates.append(("player-media-metadata",ms))
+        except Exception:
+            continue
+    if not candidates:return {"available":False}
+    times=[ms for _,ms in candidates]
+    if max(times)-min(times)>1000:return {"available":False,"conflictingValues":True}
+    best=next(((method,ms) for method,ms in candidates if method=="player-media-metadata"),candidates[0])
+    return {"available":True,"method":best[0],"durationMs":best[1],
+            "precisionMs":1 if best[0]=="player-media-metadata" else 1000}
 
 def find_public_folder(page,row):
     candidates=[row.get(k,"") for k in ("parentFolderUrl","folderUrl","driveFolderUrl")]
@@ -192,9 +270,19 @@ def main(limit):
                     if state["stop"]:rec["status"]="provider_blocked";break
                     if urllib.parse.urlsplit(page.url).hostname!="drive.google.com":rec["status"]="not_public_viewer";continue
                     rec["visibleControlNames"]=sorted({str(x)[:80] for x in page.locator("button[aria-label],[role=button][aria-label]").evaluate_all("(els)=>els.filter(e=>e.getClientRects().length).map(e=>e.getAttribute('aria-label'))") if x and re.search(r"details|information|more|sign in|פרטים|מידע",x,re.I)})
+                    player=player_duration(page)
                     raw=details(page)
+                    if not parse_duration(raw.get("duration","")) and not player.get("available") and not state["stop"]:
+                        # Initialize the ordinary preview player once, without
+                        # permitting media transfers.
+                        player=player_duration(page,attempt_open=True)
+                    rec["playerView"]=player
+                    if player.get("available") and known.get("durationMs"):
+                        rec["playerView"]["durationMatches"]=abs(player["durationMs"]-known["durationMs"])<=1000
+                    if player.get("available") and parse_duration(raw.get("duration","")):
+                        rec["playerView"]["detailsAgree"]=abs(player["durationMs"]-parse_duration(raw["duration"]))<=1000
                     rec["fileView"]=classify(raw,known)
-                    if not raw:
+                    if not raw and not state["stop"]:
                         folder=find_public_folder(page,row)
                         if folder:
                             rec["publicFolderLinked"]=True
@@ -209,7 +297,7 @@ def main(limit):
                                 rec["folderView"]=classify(details(page),known)
                             else:rec["folderStatus"]="exact_file_not_visible"
                         else:rec["publicFolderLinked"]=False
-                    rec["status"]="details_observed" if raw or rec.get("folderView",{}).get("visibleLabels") else "details_not_exposed"
+                    rec["status"]="metadata_observed" if raw or player.get("available") or rec.get("folderView",{}).get("visibleLabels") else "details_not_exposed"
                 except Exception as exc:
                     rec["status"]="browser_error";rec["errorType"]=type(exc).__name__
                 finally:page.close()
@@ -233,6 +321,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(parse_duration("3:99"),0)
         self.assertGreater(parse_created("Dec 3, 2025"),0)
         self.assertEqual(parse_created("unknown"),0)
+    def test_player_total_not_elapsed(self):
+        self.assertEqual(parse_player_pair("0:00 / 3:18"),198000)
+        self.assertEqual(parse_player_pair("1:09 / 3:18"),198000)
+        self.assertEqual(parse_player_pair("00:00 / 1:02:03"),3723000)
+        for value in ("3:18","1:59 / 1:00","0:00 / 0:00","9:99 / 3:18","3:18 of 4:12","0:00 / 3:18 other"):
+            self.assertEqual(parse_player_pair(value),0)
     def test_public_folder(self):
         self.assertTrue(public_folder_url("https://drive.google.com/drive/folders/abcdefghij"))
         self.assertFalse(public_folder_url("https://drive.google.com.evil.test/drive/folders/abcdefghij"))
