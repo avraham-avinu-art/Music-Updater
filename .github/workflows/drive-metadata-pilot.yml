@@ -1,0 +1,28 @@
+name: Audit public Drive file metadata
+on:
+  push:
+    branches: [scan/fresh-missing-20261206]
+    paths: ['.github/workflows/drive-metadata-pilot.yml', 'scripts/drive-metadata-pilot.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: public-drive-metadata-pilot
+  cancel-in-progress: false
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-requests python3-bs4
+      - run: /usr/bin/python3 scripts/drive-metadata-pilot.py --self-test
+      - name: Inspect public metadata only
+        env:
+          DRIVE_METADATA_API_KEY: ${{ secrets.DRIVE_METADATA_API_KEY }}
+        run: /usr/bin/python3 scripts/drive-metadata-pilot.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-drive-metadata-evidence
+          path: drive-metadata-pilot.json
+          if-no-files-found: error
