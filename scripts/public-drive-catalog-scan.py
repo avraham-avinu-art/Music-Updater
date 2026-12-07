@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Resumable full Drive catalog pass: creation/upload date and exact size only.
+
+All catalog identities participate, including rows with both audio fields
+already measured. No audio requests, player clicks, credentials or guessed
+timestamps. A failed/missing field is retained as unresolved, not as a value.
+"""
+import argparse
+import collections
+import datetime
+import gzip
+import json
+import pathlib
+import re
+import runpy
+import subprocess
+import time
+import unittest
+import urllib.parse
+from zoneinfo import ZoneInfo
+
+import requests
+from bs4 import BeautifulSoup
+
+UI=runpy.run_path("scripts/public-drive-details.py")
+P,R,REC,ROOT=UI["P"],UI["R"],UI["REC"],UI["ROOT"]
+STATE=ROOT/"public-drive-catalog-progress.json.gz"
+REPORT=pathlib.Path("public-drive-catalog-report.json")
+FIELDS=("source","id","url","revision")
+ORDER=R["SOURCE_ORDER"]
+
+def save(path,data):
+    tmp=path.with_suffix(".incoming")
+    tmp.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(",",":"),sort_keys=True).encode(),compresslevel=9,mtime=0))
+    tmp.replace(path)
+
+def date_value(value):
+    if not isinstance(value,str):return {}
+    value=value.strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}",value):
+        try:
+            dt=datetime.date.fromisoformat(value)
+            stamp=int(datetime.datetime.combine(dt,datetime.time(),ZoneInfo("Asia/Jerusalem")).timestamp()*1000)
+            if 0<stamp<=int(time.time()*1000)+300000:
+                return {"date":stamp,"datePrecision":"day","createdDayISO":dt.isoformat()}
+        except ValueError:pass
+    stamp=P["created"](value)
+    if stamp:return {"date":stamp,"datePrecision":"timestamp"}
+    stamp=UI["parse_created"](value)
+    if stamp:return {"date":stamp,"datePrecision":"day","createdDayISO":datetime.datetime.fromtimestamp(stamp/1000,ZoneInfo("Asia/Jerusalem")).date().isoformat()}
+    return {}
+
+def explicit_date(body,ident):
+    """Only named public creation/upload fields associated with this exact file.
+    No inference from modified time, archive month or positional JSON."""
+    soup=BeautifulSoup(body,"html.parser")
+    hits=[]
+    for tag in soup.select('script[type="application/ld+json"]'):
+        try:root=json.loads(tag.string or tag.get_text())
+        except (ValueError,TypeError):continue
+        nodes=root if isinstance(root,list) else [root]
+        for node in nodes:
+            if not isinstance(node,dict):continue
+            if isinstance(node.get("@graph"),list):nodes=nodes+node["@graph"]
+            urls=[node.get("@id"),node.get("url"),node.get("contentUrl")]
+            if not any(isinstance(url,str) and P["identity"]({"url":url})==ident for url in urls):continue
+            kinds=node.get("@type",[])
+            if isinstance(kinds,str):kinds=[kinds]
+            if not any(str(x).rsplit("/",1)[-1] in ("AudioObject","MediaObject","DigitalDocument") for x in kinds):continue
+            for field in ("dateCreated","uploadDate"):
+                value=date_value(node.get(field))
+                if value:hits.append({**value,"dateMethod":"public-labelled-"+field})
+        # JSON-LD graph traversal is deliberately limited to named file objects.
+        for node in (root.get("@graph",[]) if isinstance(root,dict) else []):
+            if not isinstance(node,dict):continue
+            if not any(isinstance(node.get(k),str) and P["identity"]({"url":node[k]})==ident for k in ("@id","url","contentUrl")):continue
+            kinds=node.get("@type",[])
+            if isinstance(kinds,str):kinds=[kinds]
+            if not any(str(x).rsplit("/",1)[-1] in ("AudioObject","MediaObject","DigitalDocument") for x in kinds):continue
+            for field in ("dateCreated","uploadDate"):
+                val=date_value(node.get(field))
+                if val:hits.append({**val,"dateMethod":"public-labelled-"+field})
+    # Plain HTML pairs are scoped to an identity-verified preview document.
+    for label in soup.select("dt"):
+        if not re.fullmatch(UI["LABELS"]["created"],label.get_text(" ",strip=True)):continue
+        dd=label.find_next_sibling()
+        if dd is not None and dd.name=="dd":
+            val=date_value(dd.get_text(" ",strip=True))
+            if val:hits.append({**val,"dateMethod":"public-visible-details"})
+    if not hits:return {}
+    days={datetime.datetime.fromtimestamp(h["date"]/1000,ZoneInfo("Asia/Jerusalem")).date() for h in hits}
+    times={h["date"] for h in hits if h["datePrecision"]=="timestamp"}
+    if len(days)!=1 or len(times)>1:return {}
+    return next((h for h in hits if h["datePrecision"]=="timestamp"),hits[0])
+
+def fetch(client,ident):
+    # Normal public preview HTML only. Never follow redirects to other URLs.
+    with client.get(UI["public_file_url"](ident),stream=True,allow_redirects=False,timeout=(10,15)) as res:
+        code=res.status_code
+        if code in (401,403,429) or (code>=400 and res.headers.get("Retry-After")):
+            return {},"metadata-provider-denial",R["retry_deadline"](res.headers.get("Retry-After"),int(time.time()*1000),3600)
+        if code!=200:return {},"http-"+str(code),0
+        if not res.headers.get("Content-Type","").lower().startswith("text/html"):return {},"not-html",0
+        body=bytearray()
+        for chunk in res.iter_content(16384):
+            body.extend(chunk)
+            if len(body)>P["LIMIT"]:return {},"metadata-limit",0
+        raw=bytes(body)
+        item=P["viewer_item"](raw,ident[0])
+        if item is None:
+            soup=BeautifulSoup(raw,"html.parser")
+            for tag in soup(["script","style","template"]):tag.decompose()
+            msg=soup.get_text(" ",strip=True).lower()
+            if any(v in msg for v in ("too many users have viewed or downloaded","download quota exceeded","rate limit exceeded","too many requests","you need access","access denied","unusual traffic","verify you are human")):
+                return {},"preview-access-denial",int(time.time()*1000)+6*3600000
+            return {},"identity-not-verified",0
+        size=P["ENRICH"]["drive_view_size"](raw,ident[0])
+        data=explicit_date(raw,ident)
+        if size:data.update(size=size,sizeMethod="public-drive-viewer")
+        return data,"preview-verified",0
+
+def queue_for(entries,past,now,retry_missing):
+    # The entire first pass, not just the remaining missing sizes. A 404
+    # never permanently blocks the next source or an unvisited file.
+    return sorted(((k,v) for k,v in entries.items()
+                   if not past.get(k,{}).get("checkedAt") or
+                   (retry_missing and not(past[k].get("sizeVerified") and past[k].get("dateVerified")) and int(past[k].get("retryAt",0))<=now)),
+                  key=lambda x:(bool(past.get(x[0],{}).get("checkedAt")),
+                                ORDER.index(x[1][0]["source"]),past.get(x[0],{}).get("checkedAt",0),x[0]))
+
+def retain(k,ident,old,data,checked):
+    size=data.get("size",0);date=data.get("date",0)
+    if type(size) is not int or not 0<=size<=64*1024**3:return None,"invalid-size"
+    if type(date) is not int or not 0<=date<=checked+300000:return None,"invalid-date"
+    if size and old.get("size") and old["size"]!=size:return None,"size-conflict"
+    if not size and not date:return None,"no-fields"
+    if date and data.get("datePrecision") not in ("day","timestamp"):return None,"invalid-date-precision"
+    obs={**dict(zip(FIELDS,k)),**old,"checkedAt":max(checked,old.get("checkedAt",0))}
+    obs.setdefault("method","public-drive-viewer");obs.setdefault("md5","")
+    evidence=dict(old.get("fieldEvidence",{}))
+    if size and not old.get("size"):
+        obs["size"]=size;evidence["size"]=[size,"public-drive-viewer",checked]
+    if date:
+        # One canonical day/date, preserving a more precise same-day timestamp.
+        before=old.get("date",0) if old.get("dateKind")=="drive-created" else 0
+        if before and old.get("datePrecision")!="day" and data["datePrecision"]=="day":
+            old_day=datetime.datetime.fromtimestamp(before/1000,ZoneInfo("Asia/Jerusalem")).date()
+            new_day=datetime.datetime.fromtimestamp(date/1000,ZoneInfo("Asia/Jerusalem")).date()
+            if old_day!=new_day:return None,"date-conflict"
+        else:
+            if before and datetime.datetime.fromtimestamp(before/1000,ZoneInfo("Asia/Jerusalem")).date()!=datetime.datetime.fromtimestamp(date/1000,ZoneInfo("Asia/Jerusalem")).date():
+                return None,"date-conflict"
+            obs.update(date=date,dateKind="drive-created",datePrecision=data["datePrecision"],driveFileId=ident[0])
+            evidence["date"]=[date,"provider-catalog-metadata",checked]
+    obs["fieldEvidence"]=evidence
+    return (obs,"retained") if REC["valid_observation"](obs) and REC["valid_time"](obs) else (None,"invalid-observation")
+
+def main(limit,seconds,retry_missing,git_checkpoint):
+    snapshot=json.loads(gzip.decompress((ROOT/"verified-live.json.gz").read_bytes()))
+    inventory=REC["load_gzip"]((ROOT/REC["NAME"]).read_bytes())
+    entries=R["catalog_entries"](snapshot,inventory)
+    saved=REC["load_gzip"](STATE.read_bytes()) if STATE.is_file() else {"version":1,"records":[]}
+    past={REC["key"](r):r for r in saved["records"] if REC["key"](r) in entries}
+    prior=json.loads(pathlib.Path("fresh-scan-report.json").read_text())
+    ui=json.loads(UI["OUT"].read_text()) if UI["OUT"].is_file() else {}
+    previous=json.loads(REPORT.read_text()) if REPORT.is_file() else {}
+    size_report=pathlib.Path("public-drive-size-report.json")
+    size_prior=json.loads(size_report.read_text()) if size_report.is_file() else {}
+    deadline=max(UI["metadata_deadline"](prior,ui),int(previous.get("metadataRetryAt",0)),int(size_prior.get("metadataRetryAt",0)))
+    now=int(time.time()*1000)
+    queue=queue_for(entries,past,now,retry_missing)
+    obs={REC["key"](r):r for r in inventory["observations"]}
+    errors=collections.Counter()
+    report={"mode":"full-public-preview-size-and-date","mediaRequests":0,"accountRequired":False,
+            "metadataRetryAt":deadline,"durationPhase":"deferred","requests":0,"status":"starting",
+            "totalIdentities":len(entries),"eligibleAtStart":len(queue),"startedAt":now}
+    last_save=time.monotonic()
+    last_push=last_save
+    def checkpoint(push=False):
+        nonlocal last_push
+        counts=collections.defaultdict(collections.Counter)
+        for k,(row,ident,old) in entries.items():
+            c=counts[row["source"]];c["total"]+=1
+            r=past.get(k,{})
+            o=obs.get(k,{})
+            c["attempted"]+=bool(r.get("checkedAt"))
+            c["sizeVerifiedInPass"]+=bool(r.get("sizeVerified"))
+            c["dateVerifiedInPass"]+=bool(r.get("dateVerified"))
+            c["knownSize"]+=bool(o.get("size"))
+            c["knownDriveDate"]+=bool(o.get("date") and o.get("dateKind")=="drive-created")
+            c["knownDurationUnchanged"]+=bool(o.get("durationMs"))
+            if r.get("status"):c["result_"+r["status"]]+=1
+        report["bySource"]={s:dict(counts[s]) for s in ORDER if s in counts}
+        report["attemptedTotal"]=sum(c["attempted"] for c in counts.values())
+        report["verifiedSizesInPass"]=sum(c["sizeVerifiedInPass"] for c in counts.values())
+        report["verifiedDatesInPass"]=sum(c["dateVerifiedInPass"] for c in counts.values())
+        report["firstPassComplete"]=report["attemptedTotal"]==len(entries)
+        report["errors"]=dict(errors)
+        report["updatedAt"]=int(time.time()*1000)
+        inventory["observations"]=sorted(obs.values(),key=REC["key"])
+        save(ROOT/REC["NAME"],inventory)
+        save(STATE,{"version":1,"records":sorted(past.values(),key=REC["key"])})
+        REPORT.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+        print("CATALOG_PROGRESS",json.dumps(report,sort_keys=True),flush=True)
+        if push and git_checkpoint:
+            paths=[str(ROOT/REC["NAME"]),str(STATE),str(REPORT)]
+            subprocess.run(["git","add",*paths],check=True)
+            diff=subprocess.run(["git","diff","--cached","--quiet"])
+            if diff.returncode==1:
+                subprocess.run(["git","-c","user.name=github-actions","-c","user.email=github-actions@users.noreply.github.com","commit","-m","Checkpoint full public Drive date/size pass"],check=True)
+                # Non-force push: never overwrite concurrent source changes.
+                subprocess.run(["git","push","origin","HEAD:scan/fresh-missing-20261206"],check=True)
+            elif diff.returncode!=0:raise RuntimeError("git diff failed")
+            last_push=time.monotonic()
+    if now<deadline:report["status"]="metadata-provider-cooldown"
+    elif not queue:report["status"]="no-eligible-identities"
+    else:
+        report["status"]="scanning"
+        client=requests.Session()
+        client.headers.update({"User-Agent":"Mozilla/5.0 MusicUpdater-CatalogMetadata/1.0","Accept":"text/html","Accept-Encoding":"identity"})
+        stop=time.monotonic()+seconds
+        try:
+            for k,(row,ident,old) in queue:
+                if report["requests"]>=limit or time.monotonic()>=stop:
+                    report["status"]="checkpoint-budget";break
+                report["requests"]+=1
+                try:data,status,retry=fetch(client,ident)
+                except requests.RequestException:data,status,retry={},"request-error",int(time.time()*1000)+3600000
+                checked=int(time.time()*1000)
+                prior_obs=obs.get(k,{})
+                value,retained=retain(k,ident,prior_obs,data,checked)
+                if value:obs[k]=value
+                size_verified=bool(data.get("size") and value and value.get("size")==data["size"])
+                date_verified=bool(data.get("date") and value and value.get("dateKind")=="drive-created")
+                previous_record=past.get(k,{})
+                record={**dict(zip(FIELDS,k)),"driveFileId":ident[0],"checkedAt":checked,
+                        "status":retained if retained.endswith("conflict") else status,
+                        "sizeVerified":bool(size_verified or previous_record.get("sizeVerified")),
+                        "dateVerified":bool(date_verified or previous_record.get("dateVerified")),
+                        "retryAt":retry or checked+(7 if status=="http-404" else 1)*86400000}
+                if retained.endswith("conflict"):
+                    record.update(sizeVerified=False,dateVerified=False)
+                if status!="preview-verified" or retained.endswith("conflict"):errors[record["status"]]+=1
+                past[k]=record
+                if retry:report.update(status="metadata-provider-deferred",metadataRetryAt=retry);break
+                if report["requests"]%50==0 or time.monotonic()-last_save>=120:
+                    checkpoint(time.monotonic()-last_push>=600)
+                    last_save=time.monotonic()
+                # Single serial request stream; no parallelism or IP rotation.
+                time.sleep(2)
+            else:report["status"]="first-pass-finished"
+        finally:client.close()
+    checkpoint(True)
+
+class Tests(unittest.TestCase):
+    def test_full_pass_includes_complete_and_missing(self):
+        rows=[{"source":s,"id":str(i),"url":"https://drive.google.com/file/d/abcdefghij"+str(i)+"/view"} for i,s in enumerate(("bot","news","shmil","bot"))]
+        entries={REC["key"](r):(r,("abcdefghij"+r["id"],""),{"size":123,"durationMs":456} if r["source"]=="bot" else {}) for r in rows}
+        self.assertEqual([x[0][0] for x in queue_for(entries,{},1,False)],["news","shmil","bot","bot"])
+        past={REC["key"](rows[1]):{"checkedAt":1,"retryAt":1000}}
+        self.assertEqual(len(queue_for(entries,past,2,False)),3)
+    def test_preserve_audio_and_no_guessed_date(self):
+        k=("bot","a","https://drive.google.com/file/d/abcdefghij/view","")
+        old={"size":1234,"durationMs":321000,"checkedAt":10,"method":"full-decoded-audio"}
+        r,status=retain(k,("abcdefghij",""),old,{"size":1234},20)
+        self.assertEqual(r["durationMs"],321000);self.assertNotIn("date",r)
+        self.assertEqual(retain(k,("abcdefghij",""),old,{"size":1235},20)[1],"size-conflict")
+    def test_date_fields(self):
+        ident=("abcdefghij","")
+        self.assertEqual(explicit_date(b'<dl><dt>Modified</dt><dd>Dec 3, 2025</dd></dl>',ident),{})
+        d=explicit_date(b'<dl><dt>Created</dt><dd>Dec 3, 2025</dd></dl>',ident)
+        self.assertEqual(d["createdDayISO"],"2025-12-03")
+        self.assertEqual(d["datePrecision"],"day")
+        self.assertEqual(explicit_date(b'<script type="application/ld+json">{"@type":"AudioObject","url":"https://drive.google.com/file/d/differentid/view","dateCreated":"2025-12-03"}</script>',ident),{})
+        d2=explicit_date(b'<script type="application/ld+json">{"@type":"AudioObject","url":"https://drive.google.com/file/d/abcdefghij/view","uploadDate":"2025-12-03"}</script>',ident)
+        self.assertEqual(d2["createdDayISO"],"2025-12-03")
+        k=("bot","a","https://drive.google.com/file/d/abcdefghij/view","")
+        r,status=retain(k,ident,{},d,int(time.time()*1000))
+        self.assertEqual(status,"retained");self.assertEqual(r["dateKind"],"drive-created")
+        self.assertNotIn("durationMs",r)
+    def test_prior_date_preserved_in_inventory_merge(self):
+        old={"method":"public-drive-viewer","checkedAt":20,"date":10,"dateKind":"drive-created","datePrecision":"day","fieldEvidence":{"date":[10,"provider-catalog-metadata",20]}}
+        new={"method":"full-decoded-audio","checkedAt":30,"durationMs":1000,"size":20}
+        merged=REC["merge_observation"](old,new)
+        self.assertEqual(merged["date"],10);self.assertEqual(merged["fieldEvidence"]["date"],old["fieldEvidence"]["date"])
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--self-test",action="store_true")
+    p.add_argument("--limit",type=int,default=20000)
+    p.add_argument("--seconds",type=int,default=18000)
+    p.add_argument("--retry-missing",action="store_true")
+    p.add_argument("--git-checkpoint",action="store_true")
+    a=p.parse_args()
+    if a.self_test:unittest.main(argv=["public-drive-catalog-scan"])
+    else:main(max(1,min(30000,a.limit)),max(30,min(18600,a.seconds)),a.retry_missing,a.git_checkpoint)
