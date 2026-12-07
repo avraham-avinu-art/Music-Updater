@@ -583,6 +583,14 @@ public final class ResponsiveNativeInstrumentedTest {
                 checkScroll(a,i);
                 checkWidePanes(a,i);
                 capture(a,dir,"screen-"+i);
+                if(i==3){
+                    final MainActivity current=a;
+                    ins.runOnMainSync(()->{
+                        View heading=tagged(current.getWindow().getDecorView(),"journal-type-heading");
+                        assertNotNull("Missing requested journal type heading",heading);
+                        completeText((TextView)heading);
+                    });
+                }
                 if(i==0){
                     checkHome(a);checkNotices(a,dir);
                     // Simulate the persisted result of a real first selection,
@@ -646,6 +654,8 @@ public final class ResponsiveNativeInstrumentedTest {
                     View root=current.getWindow().getDecorView();
                     checkReferenceBack(root);
                     if(section==0){
+                        assertFullWidth(root,"schedule-automatic-card");
+                        assertFullWidth(root,"schedule-date-card");
                         checkReferenceSwitch(root);horizontalGroup(root,"schedule-window",2);horizontalGroup(root,"calendar-choice",2);
                         horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
                     }else if(section==1){

@@ -65,12 +65,23 @@ jobs:
             (cd deliver/catalog-inputs && sha256sum -c SHA256SUMS)
           fi
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+      - name: Reuse an existing immutable release for the same verified commit
+        id: existing
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          EXPECTED_VERSION: ${{ inputs.expected_version }}
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-existing-native-release.py
       - name: Sign the exact APK with the permanent original identity
+        if: steps.existing.outputs.reused != 'true'
         env:
           MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
           EXPECTED_VERSION: ${{ inputs.expected_version }}
         run: python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk publication
       - uses: actions/upload-artifact@v4
+        if: steps.existing.outputs.reused != 'true'
         with:
           name: permanently-signed-preview-${{ inputs.source_sha }}
           path: |
@@ -79,6 +90,7 @@ jobs:
             publication/signing-verification.txt
           if-no-files-found: error
       - name: Publish a clearly marked preview and verify asset digests
+        if: steps.existing.outputs.reused != 'true'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
           SOURCE_RUN: ${{ inputs.source_run }}

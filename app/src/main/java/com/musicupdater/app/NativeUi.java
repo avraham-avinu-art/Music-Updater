@@ -1147,7 +1147,9 @@ final class NativeUi {
         LinearLayout panel=column();
         card(panel);
         line(body,panel);
-        // In the reference this group label is accessibility metadata, not a second heading.
+        // Explicitly requested label above the three journal filters.
+        TextView journalType=text(AppText.journal_activity_log_panel_aria_label,15,true);
+        journalType.setTag("journal-type-heading");lineGap(panel,journalType,8);
         LinearLayout tabs=row();tabs.setContentDescription(AppText.journal_activity_log_panel_aria_label);
         String[][] entries={{"duplicates",AppText.journal_duplicates},{"failures",AppText.journal_failures},{"filtered",AppText.journal_filtered}};
         for(String[] entry:entries){
@@ -1786,6 +1788,7 @@ final class NativeUi {
         }
         if("schedule".equals(settingsPage)){
             p=settingsGroup(p,AppText.schedule_strong,R.drawable.entry_time);
+            p.setTag("schedule-automatic-card");
             toggleWithHelp(p,AppText.auto_toggle_label,settings.autoEnabled?AppText.auto_enabled:settings.autoEverEnabled?AppText.auto_paused:AppText.auto_disabled,settings.autoEnabled,v->{if(v&&settings.treeUri.isEmpty())command("pickFolder");else host.nativeCommand("toggleAutomatic",obj("enabled",v));});
             weekdayPicker(p);
             LinearLayout hours=row();hours.setTag("schedule-window");hours.setGravity(Gravity.TOP);
@@ -1797,6 +1800,7 @@ final class NativeUi {
             toggle(p,AppText.schedule_strong_3,settings.chargingOnly,v->save("chargingOnly",v));
             help(p,AppText.schedule_p);help(p,AppText.schedule_p_2);
             p=settingsGroup(detailsPanel,AppText.schedule_h2_2,R.drawable.entry_date);
+            p.setTag("schedule-date-card");
             hint(p,AppText.schedule_p_3);updateDateControls(p);help(p,AppText.schedule_p_4);
             if(!RuntimePlatform.isGesher()){
                 LinearLayout system=settingsGroup(detailsPanel,AppText.auto_system_settings,R.drawable.entry_time);
@@ -1873,7 +1877,9 @@ final class NativeUi {
 
         }
 
-        arrangeCards(detailsPanel);
+        // The original 1.0.38 schedule page uses full-width automatic and date
+        // groups even at desktop widths. Other settings retain their grid.
+        if(!"schedule".equals(settingsPage))arrangeCards(detailsPanel);
     }
     private void trafficReport(LinearLayout panel){
         LinearLayout periods=row();
