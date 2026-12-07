@@ -2,6 +2,10 @@ name: Fresh missing audio file measurements
 on:
   schedule:
     - cron: '19 5 * * *'
+  workflow_run:
+    workflows: ['Refresh recent public catalog']
+    branches: [main]
+    types: [completed]
   workflow_dispatch:
     inputs:
       fresh:
@@ -16,51 +20,60 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scan:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with:
           ref: scan/fresh-missing-20261206
-      - name: Load the independently validated latest public catalog
-        run: |
-          set -euo pipefail
-          git fetch --depth=1 origin refs/heads/catalog-data
-          if git cat-file -e FETCH_HEAD:catalog-seed/catalog-refresh-report.json 2>/dev/null; then
-            git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/catalog-refresh-report.json"
-            git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
-            python3 - <<'PY'
-          import gzip, hashlib, json, os, pathlib
-          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
-          data=(temp/"latest-catalog.json.gz").read_bytes()
-          report=json.loads((temp/"catalog-refresh-report.json").read_text())
-          if hashlib.sha256(data).hexdigest()!=report["snapshotSha256"]:raise ValueError("Catalog provenance mismatch")
-          path=pathlib.Path("catalog-seed/verified-live.json.gz")
-          old=json.loads(gzip.decompress(path.read_bytes()));new=json.loads(gzip.decompress(data))
-          def ids(doc):return {(r["source"],r["id"]) for r in doc["items"]}
-          if len(ids(new))!=len(new["items"]) or ids(old)-ids(new):raise ValueError("Latest catalog loses retained identities")
-          if len(ids(new))!=report["rows"]:raise ValueError("Catalog count mismatch")
-          path.write_bytes(data)
-          PY
-          else
-            echo 'No validated catalog refresh yet; retaining current scan input.'
-          fi
-      - name: Install audio analysis and network dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg python3-requests python3-bs4
-      - name: Verify metadata retention and complete decode on local fixture
-        run: |
-          /usr/bin/python3 scripts/recover-file-inventory.py --self-test
-          /usr/bin/python3 scripts/fresh-missing-inventory.py --self-test
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install public preview metadata dependencies
-        run: python -m pip install requests beautifulsoup4
+      - name: Install bounded metadata and audio analysis tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python -m pip install requests beautifulsoup4 'playwright==1.58.0'
+      - name: Load the independently validated newest public catalog
+        run: |
+          set -euo pipefail
+          python scripts/load-latest-catalog.py --self-test
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/latest-catalog-report.json"
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
+          python scripts/load-latest-catalog.py --latest "$RUNNER_TEMP/latest-catalog.json.gz" --report "$RUNNER_TEMP/latest-catalog-report.json"
+      - name: Verify retention, provider cooldown and public metadata rules
+        run: |
+          python scripts/recover-file-inventory.py --self-test
+          python scripts/fresh-missing-inventory.py --self-test
+          python scripts/public-drive-catalog-scan.py --self-test
+          python scripts/public-drive-details.py --self-test
+          python scripts/public-drive-folder.py --self-test
+      - name: Inspect eligible public folders without starting playback
+        run: python scripts/public-drive-folder.py
+      - name: Advance eligible non-Drive measurements before the long full pass
+        env:
+          FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
+        run: |
+          set -euo pipefail
+          if [ "$FRESH" = true ]; then
+            python -u scripts/fresh-missing-inventory.py --fresh --seconds 900
+          else
+            python -u scripts/fresh-missing-inventory.py --seconds 900
+          fi
+          git add catalog-seed/verified-live.json.gz catalog-seed/file-details-20261203.json.gz fresh-scan-report.json public-drive-folder-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible measurements before full Drive metadata pass"
+            git push origin HEAD:scan/fresh-missing-20261206
+          fi
       - name: Resume complete public Drive date and size pass
         run: |
-          python scripts/public-drive-catalog-scan.py --self-test
+          set -euo pipefail
           python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 12600 --git-checkpoint
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
@@ -68,19 +81,11 @@ jobs:
           print("## Public Drive full catalog")
           print("Status: "+r["status"])
           print("Attempted identities: "+str(r["attemptedTotal"])+"/"+str(r["totalIdentities"]))
+          print("Reviewed first pass: "+str(r.get("reviewedFirstPassTotal","not recorded")))
           print("Verified sizes in pass: "+str(r["verifiedSizesInPass"]))
-          print("Verified creation dates in pass: "+str(r["verifiedDatesInPass"]))
+          print("Verified dates in pass: "+str(r["verifiedDatesInPass"]))
           print("No audio requests, account or API key in this phase.")
           PY
-      - name: Scan missing public identities using current provider responses
-        env:
-          FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
-        run: |
-          if [ "$FRESH" = true ]; then
-            /usr/bin/python3 scripts/fresh-missing-inventory.py --fresh --seconds 900
-          else
-            /usr/bin/python3 scripts/fresh-missing-inventory.py --seconds 900
-          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -90,14 +95,6 @@ jobs:
             fresh-observations.gz
             fresh-scan-report.json
             public-drive-catalog-report.json
+            public-drive-folder-report.json
             catalog-seed/public-drive-catalog-progress.json.gz
-          if-no-files-found: error
-      - name: Save verified results and attempt status in the dedicated scan branch
-        if: success()
-        run: |
-          git add catalog-seed/verified-live.json.gz catalog-seed/file-details-20261203.json.gz fresh-scan-report.json public-drive-catalog-report.json catalog-seed/public-drive-catalog-progress.json.gz
-          if ! git diff --cached --quiet; then
-            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain fresh audio measurements and unresolved-file audit"
-            git push origin HEAD:scan/fresh-missing-20261206
-          fi
-          git rev-parse HEAD
+          if-no-files-found: warn
