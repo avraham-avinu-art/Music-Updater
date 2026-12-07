@@ -55,10 +55,8 @@
     }
   },
   "durationPhase": "deferred",
-  "eligibleAtStart": 7838,
-  "errors": {
-    "metadata-provider-denial-http-403": 1
-  },
+  "eligibleAtStart": 7837,
+  "errors": {},
   "firstPassComplete": false,
   "folderVerifiedRecords": 0,
   "mediaRequests": 0,
@@ -69,12 +67,12 @@
   "missingSizes": 236,
   "mode": "full-public-preview-size-and-date",
   "remainingFirstPass": 7838,
-  "requests": 1,
+  "requests": 0,
   "reviewedFirstPassTotal": 2628,
-  "startedAt": 1796659644220,
-  "status": "metadata-provider-deferred",
+  "startedAt": 1796663001297,
+  "status": "metadata-provider-cooldown",
   "totalIdentities": 10466,
-  "updatedAt": 1796659644464,
+  "updatedAt": 1796663001375,
   "verifiedDatesInPass": 0,
   "verifiedSizesInPass": 2409
 }
