@@ -36,40 +36,37 @@
       "rows": 5131
     },
     "nigun": {
-      "after_both": 9515,
-      "after_durationMs": 9515,
-      "after_size": 9525,
-      "attempted": 24,
-      "before_durationMs": 9492,
-      "before_size": 9501,
-      "eligible": 121,
-      "missing_at_start": 121,
-      "missing_durationMs": 98,
-      "missing_either": 98,
-      "missing_size": 88,
-      "new_durationMs": 23,
-      "new_size": 24,
+      "after_both": 9534,
+      "after_durationMs": 9534,
+      "after_size": 9545,
+      "attempted": 20,
+      "before_durationMs": 9515,
+      "before_size": 9525,
+      "eligible": 98,
+      "missing_at_start": 98,
+      "missing_durationMs": 79,
+      "missing_either": 79,
+      "missing_size": 68,
+      "new_durationMs": 19,
+      "new_size": 20,
       "rows": 9613,
-      "status_provider-deferred": 1,
-      "status_verified": 23
+      "status_file-time-budget": 1,
+      "status_verified": 19
     },
     "shmil": {
       "after_both": 723,
       "after_durationMs": 723,
       "after_size": 723,
-      "attempted": 18,
-      "before_durationMs": 705,
-      "before_size": 705,
-      "eligible": 18,
+      "before_durationMs": 723,
+      "before_size": 723,
       "metadata_only_pending": 210,
-      "missing_at_start": 228,
+      "missing_at_start": 210,
       "missing_durationMs": 210,
       "missing_either": 210,
       "missing_size": 210,
-      "new_durationMs": 18,
-      "new_size": 18,
-      "rows": 933,
-      "status_verified": 18
+      "new_durationMs": 0,
+      "new_size": 0,
+      "rows": 933
     }
   },
   "drive_policy": "metadata-only-no-media-transfer",
@@ -82,7 +79,7 @@
       "drive": 8
     },
     "nigun": {
-      "nigun": 98
+      "nigun": 79
     },
     "shmil": {
       "drive": 210
@@ -94,7 +91,7 @@
     "shmil"
   ],
   "next_eligible_at_ms": {
-    "nigun": 1796640230210
+    "nigun": 1796644209507
   },
   "paused_families": {},
   "priority_policy": "complete-news-nigun-shmil-before-bot",
@@ -104,15 +101,14 @@
     "shmil": 0
   },
   "requests": {
-    "nigun": 47,
-    "shmil": 36
+    "nigun": 40
   },
   "retry_at_ms": {},
-  "started_at_ms": 1796640049960,
+  "started_at_ms": 1796644029196,
   "unattempted": {
     "archive": 0,
     "drive": 0,
-    "nigun": 97,
+    "nigun": 78,
     "shmil": 0
   }
 }
