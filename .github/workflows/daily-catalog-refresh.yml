@@ -1,8 +1,9 @@
 name: Refresh recent public catalog
 on:
+  push:
+    branches: [fix/recent-catalog-retry]
+    paths: ['app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java', '.github/workflows/daily-catalog-refresh.yml']
   workflow_dispatch:
-  schedule:
-    - cron: '10 1 * * *'
 permissions:
   contents: write
 concurrency:
@@ -14,9 +15,6 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with:
-          # Pin the verified refresh implementation until the native PR is merged.
-          ref: 70a42b0a671ef76819741312a8942360cb3a3333
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
