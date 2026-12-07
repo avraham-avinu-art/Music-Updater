@@ -52,10 +52,8 @@ adb shell am instrument -w -r -e class "$pkg.ResponsiveNativeInstrumentedTest" \
 adb exec-out run-as "$pkg" tar -C files/responsive-evidence -cf - . > responsive/screens.tar || true
 # The instrumented class now contains three tests. Require all of them,
 # including the actual viewport and the two focused regressions.
-grep -Eq '^OK \(3 tests\)[[:space:]]*
- responsive/result.txt
-grep -Eq '^INSTRUMENTATION_CODE: -1[[:space:]]*
- responsive/result.txt
+grep -Eq '^OK \(3 tests\)[[:space:]]*$' responsive/result.txt
+grep -Eq '^INSTRUMENTATION_CODE: -1[[:space:]]*$' responsive/result.txt
 if grep -Eq '^INSTRUMENTATION_STATUS_CODE: -(1|2)[[:space:]]*$|^FAILURES!!!' responsive/result.txt; then
   echo "Instrumentation reported a failed test" >&2
   exit 1
