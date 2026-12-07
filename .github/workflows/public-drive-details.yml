@@ -1,8 +1,5 @@
 name: Inspect anonymous public Drive details
 on:
-  push:
-    branches: [scan/fresh-missing-20261206]
-    paths: ['scripts/public-drive-details.py', 'scripts/public-drive-size-scan.py', '.github/workflows/public-drive-details.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -29,7 +26,7 @@ jobs:
           python scripts/public-drive-details.py --self-test
           python scripts/public-drive-size-scan.py --self-test
       - name: Inspect the normal public Drive interface without an account
-        run: python scripts/public-drive-details.py
+        run: python scripts/public-drive-details.py --date-size-only
       - name: Collect missing verified sizes without audio
         run: python scripts/public-drive-size-scan.py --limit 30
       - uses: actions/upload-artifact@v4

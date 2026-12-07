@@ -203,7 +203,8 @@ def main(limit,seconds,retry_missing,git_checkpoint):
         REPORT.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
         print("CATALOG_PROGRESS",json.dumps(report,sort_keys=True),flush=True)
         if push and git_checkpoint:
-            paths=[str(ROOT/REC["NAME"]),str(STATE),str(REPORT)]
+            paths=[str(ROOT/REC["NAME"]),str(STATE),str(REPORT),str(ROOT/"verified-live.json.gz")]
+            if UI["OUT"].is_file():paths.append(str(UI["OUT"]))
             subprocess.run(["git","add",*paths],check=True)
             diff=subprocess.run(["git","diff","--cached","--quiet"])
             if diff.returncode==1:

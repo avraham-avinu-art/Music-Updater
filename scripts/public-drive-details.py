@@ -47,6 +47,9 @@ def permitted_request(url,resource,headers):
     if "media" in query.get("alt",[]) or "download" in query.get("export",[]) or "confirm" in query:return False
     # Normal browser scripts may issue their own UI requests. We never replay
     # their payloads or use embedded keys independently.
+    # Allow the normal Google UI relay, not audio or download routes.
+    if host=="clients6.google.com":return resource in ("document","script","xhr","fetch")
+    if host=="fonts.googleapis.com":return resource=="stylesheet"
     return host in ("drive.google.com","docs.google.com","www.googleapis.com","drive.googleapis.com","www.google.com","ssl.gstatic.com","www.gstatic.com","apis.google.com") or host.endswith(".gstatic.com")
 
 def parse_duration(value):
@@ -287,17 +290,19 @@ def metadata_deadline(download_report,previous_report):
         download_until=0
     return max(download_until,int(previous_report.get("metadataRetryAt",0)))
 
-def main(limit):
+def main(limit,date_size_only=False):
     from playwright.sync_api import sync_playwright
     snapshot=json.loads(gzip.decompress((ROOT/"verified-live.json.gz").read_bytes()))
     inventory=REC["load_gzip"]((ROOT/REC["NAME"]).read_bytes())
     entries=R["catalog_entries"](snapshot,inventory)
     report={"mode":"anonymous-public-browser","accountRequired":False,"metadataOnly":True,
             "targetIdentities":dict(collections.Counter(row["source"] for row,_,_ in entries.values())),
-            "samples":[],"status":"testing","blockedMediaRequests":0}
+            "samples":[],"status":"testing","blockedMediaRequests":0,"dateSizeOnly":date_size_only}
     prior=json.loads(pathlib.Path("fresh-scan-report.json").read_text())
     previous=json.loads(OUT.read_text()) if OUT.is_file() else {}
-    deadline=metadata_deadline(prior,previous)
+    full_report=pathlib.Path("public-drive-catalog-report.json")
+    full=json.loads(full_report.read_text()) if full_report.is_file() else {}
+    deadline=max(metadata_deadline(prior,previous),int(full.get("metadataRetryAt",0)))
     report["downloadPauseReason"]=prior.get("paused_families",{}).get("drive","")
     report["downloadRetryAt"]=int(prior.get("retry_at_ms",{}).get("drive",0))
     report["metadataRetryAt"]=deadline
@@ -333,7 +338,8 @@ def main(limit):
             context.on("response",response_handler)
             for row,ident,known in sample[:limit]:
                 if state["stop"]:break
-                rec={"source":row["source"],"knownSize":bool(known.get("size")),"knownDuration":bool(known.get("durationMs"))}
+                rec={"source":row["source"],"catalogId":row["id"],"driveFileId":ident[0],"revision":row.get("revision",""),
+                     "observedAt":int(time.time()*1000),"knownSize":bool(known.get("size")),"knownDuration":bool(known.get("durationMs"))}
                 report["samples"].append(rec)
                 page=context.new_page()
                 try:
@@ -364,9 +370,9 @@ def main(limit):
                                 preview_size=P["ENRICH"]["drive_view_size"](body,ident[0])
                         except Exception:pass
                     rec["uiFrames"]=ui_evidence(page)
-                    player=player_duration(page)
+                    player={"available":False,"deferred":True} if date_size_only else player_duration(page)
                     raw=details(page)
-                    if not parse_duration(raw.get("duration","")) and not player.get("available") and not state["stop"]:
+                    if not date_size_only and not parse_duration(raw.get("duration","")) and not player.get("available") and not state["stop"]:
                         # Initialize the ordinary preview player once, without
                         # permitting media transfers.
                         player=player_duration(page,attempt_open=True)
@@ -420,6 +426,9 @@ class Tests(unittest.TestCase):
         self.assertFalse(permitted_request("https://drive.google.com/file/d/abcdefghij/view","media",{}))
         self.assertFalse(permitted_request("https://drive.google.com/file/d/abcdefghij/view","fetch",{"Range":"bytes=0-10"}))
         self.assertTrue(permitted_request("https://drive.google.com/file/d/abcdefghij/view","document",{}))
+        self.assertTrue(permitted_request("https://clients6.google.com/","document",{}))
+        self.assertFalse(permitted_request("https://clients6.google.com/download","document",{}))
+        self.assertFalse(permitted_request("https://clients6.google.com/","media",{}))
     def test_fields(self):
         self.assertEqual(parse_size("3 MB"),0)
         self.assertEqual(parse_size("3 MB (3,145,728 bytes)"),3145728)
@@ -451,6 +460,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--self-test",action="store_true")
     p.add_argument("--limit",type=int,default=6)
+    p.add_argument("--date-size-only",action="store_true")
     a=p.parse_args()
     if a.self_test:unittest.main(argv=["public-drive-details"])
-    else:main(max(1,min(8,a.limit)))
+    else:main(max(1,min(8,a.limit)),a.date_size_only)
