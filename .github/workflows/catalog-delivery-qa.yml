@@ -1,0 +1,60 @@
+name: Verify separate signed catalog package
+on:
+  push:
+    branches: [fix/verified-catalog-delivery]
+    paths: ['app/src/**', 'scripts/package-public-catalog.py', 'scripts/CatalogEnvelopeSigner.java', '.github/workflows/catalog-delivery-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Load independently verified latest input snapshots
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/catalog-revision"
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/report.json"
+          python3 - <<'PY'
+          import gzip,hashlib,json,os,pathlib
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          data=(temp/"latest.json.gz").read_bytes()
+          report=json.loads((temp/"report.json").read_text())
+          path=pathlib.Path("catalog-seed/verified-live.json.gz")
+          old=json.loads(gzip.decompress(path.read_bytes()));new=json.loads(gzip.decompress(data))
+          def ids(doc):return {(r["source"],r["id"]) for r in doc["items"]}
+          if hashlib.sha256(data).hexdigest()!=report["snapshotSha256"] or ids(old)-ids(new) or len(ids(new))!=report["rows"]:raise ValueError("Invalid catalog provenance")
+          path.write_bytes(data)
+          PY
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/scan-revision"
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/scan.json.gz"
+          python3 scripts/import-scan-inventory.py --self-test
+          python3 scripts/import-scan-inventory.py --snapshot catalog-seed/verified-live.json.gz --inventory catalog-seed/file-details-20261203.json.gz --scan "$RUNNER_TEMP/scan.json.gz" --report "$RUNNER_TEMP/merge-report.json"
+      - name: Verify package authentication, tampering, rollback and bounded unpacking
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*CatalogDeliveryPackageTest' :app:generateHistoricalCatalog
+      - name: Build actual compressed catalog and sign with an ephemeral QA certificate only
+        run: |
+          set -euo pipefail
+          python3 scripts/package-public-catalog.py --db app/build/generated/catalog/assets/catalog-ready-20261203.db --version app/build/generated/catalog/assets/catalog-version.txt --snapshot catalog-seed/verified-live.json.gz --catalog-commit "$(cat "$RUNNER_TEMP/catalog-revision")" --scan-commit "$(cat "$RUNNER_TEMP/scan-revision")" --build-commit "$(git rev-parse HEAD)" --out catalog-delivery-qa
+          export CATALOG_STORE_PASS="$(openssl rand -hex 20)"
+          export CATALOG_KEY_PASS="$CATALOG_STORE_PASS"
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/catalog-qa.p12" -alias catalog -storepass:env CATALOG_STORE_PASS -keypass:env CATALOG_KEY_PASS -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable Catalog QA'
+          keytool -exportcert -keystore "$RUNNER_TEMP/catalog-qa.p12" -alias catalog -storepass:env CATALOG_STORE_PASS -file "$RUNNER_TEMP/catalog-qa.der"
+          java scripts/CatalogEnvelopeSigner.java "$RUNNER_TEMP/catalog-qa.p12" catalog catalog-delivery-qa/catalog-manifest.json catalog-delivery-qa/catalog-envelope.json "$(sha256sum "$RUNNER_TEMP/catalog-qa.der" | cut -d ' ' -f 1)"
+          echo "QA ONLY: this disposable signature is not accepted by the released application." > catalog-delivery-qa/QA-ONLY.txt
+          rm -f "$RUNNER_TEMP/catalog-qa.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: separately-signed-catalog-qa
+          path: catalog-delivery-qa/
+          if-no-files-found: error
