@@ -7,6 +7,7 @@ Do not replace existing catalog measurements until the evidence is integrated.
 """
 import argparse
 import collections
+import email.utils
 import gzip
 import json
 import os
@@ -69,9 +70,10 @@ def build_report(entries, records):
         c["existing_dated_rows"]+=bool(row.get("date"))
         c["existing_date_kind_"+str(row.get("dateKind") or "unknown")]+=1
         meta=records.get(k,{})
-        c["checked_official_metadata"]+=bool(meta.get("checkedAt"))
-        c["verified_drive_created_date"]+=bool(meta.get("date"))
-        c["verified_drive_size"]+=bool(meta.get("size"))
+        c["attempted_official_metadata"]+=bool(meta.get("checkedAt"))
+        c["checked_official_metadata"]+=bool(meta.get("metadataVerified"))
+        c["verified_drive_created_date"]+=bool(meta.get("metadataVerified") and meta.get("date"))
+        c["verified_drive_size"]+=bool(meta.get("metadataVerified") and meta.get("size"))
         c["provider_duration_candidates"]+=bool(meta.get("providerDurationMs"))
         c["size_after"]+=bool(old.get("size") or meta.get("size"))
         c["duration_after"]+=bool(old.get("durationMs"))
@@ -99,6 +101,30 @@ def save(records, report):
                   ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0))
     tmp.replace(OUT)
     REPORT.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+
+def record_response(k,ident,old,previous,val,checked):
+    """Never combine data from different content revisions or unverified identities."""
+    base=dict(zip(("source","id","url","revision"),k),checkedAt=checked,
+              driveFileId=ident[0],resourceKey=ident[1],method="drive-api-metadata")
+    if not val:
+        return {**previous,**base,"retryAt":checked+7*86400000}
+    old_md5=old.get("md5","")
+    if ((val.get("size") and old.get("size") and val["size"]!=old["size"])
+            or (val.get("md5") and old_md5 and val["md5"].lower()!=old_md5.lower())):
+        return dict(base,metadataVerified=False,contentConflict=True,retryAt=checked+7*86400000)
+    # A duration candidate is not a verified audio duration. Preserve it only
+    # as diagnostic evidence until the file-details field is independently validated.
+    result={**previous,**base,**val,"metadataVerified":True,"contentConflict":False}
+    if not (result.get("date") and result.get("size") and old.get("durationMs")):
+        result["retryAt"]=checked+7*86400000
+    else:result["retryAt"]=0
+    return result
+
+def retry_deadline(header,now,minimum_seconds):
+    try:return now+max(minimum_seconds,int(header or 0))*1000
+    except ValueError:
+        try:return max(now+minimum_seconds*1000,int(email.utils.parsedate_to_datetime(header).timestamp()*1000))
+        except (ValueError,TypeError,OverflowError):return now+minimum_seconds*1000
 
 def main():
     p=argparse.ArgumentParser()
@@ -134,8 +160,7 @@ def main():
         client.headers.update({"User-Agent":"MusicUpdater-CatalogMetadata/1.0","Accept-Encoding":"identity"})
         queue=sorted(((k,v) for k,v in entries.items() if v[0]["source"] in active and
                 (v[0]["source"]=="bot" or not(v[2].get("size") and v[2].get("durationMs"))) and
-                not (records.get(k,{}).get("date") and records.get(k,{}).get("size") and
-                     (v[2].get("durationMs") or records.get(k,{}).get("providerDurationMs")))),
+                not (records.get(k,{}).get("metadataVerified") and records.get(k,{}).get("date") and records.get(k,{}).get("size") and v[2].get("durationMs"))),
                 key=lambda x:(SOURCE_ORDER.index(x[1][0]["source"]),bool(x[1][2].get("size")),x[0]))
         now=int(time.time()*1000)
         # Honor the existing Drive provider cooldown, even for a new route.
@@ -152,30 +177,20 @@ def main():
                 report["requests"]+=1
                 try:
                     with client.get("https://www.googleapis.com/drive/v3/files/"+fid,
-                            params={"fields":P["FIELDS"]},headers=headers,stream=True,allow_redirects=False,timeout=(10,15)) as r:
+                            params={"fields":P["FIELDS"],"supportsAllDrives":"true"},headers=headers,stream=True,allow_redirects=False,timeout=(10,15)) as r:
                         code=r.status_code
                         if code in (401,403,429) or code>=500 or r.headers.get("Retry-After"):
                             errors[str(code)]+=1
-                            retry=24*3600
-                            try:retry=max(retry,int(r.headers.get("Retry-After","0")))
-                            except ValueError:pass
-                            report.update(status="provider_or_credential_blocked",retry_at_ms=int(time.time()*1000)+retry*1000)
+                            report.update(status="provider_or_credential_blocked",retry_at_ms=retry_deadline(r.headers.get("Retry-After"),int(time.time()*1000),24*3600))
                             break
                         val={}
                         if code==200 and r.headers.get("Content-Type","").lower().startswith("application/json"):
                             raw=r.raw.read(P["LIMIT"]+1,decode_content=True)
                             if len(raw)<=P["LIMIT"]:val=P["named"](json.loads(raw),fid)
-                        base=dict(zip(("source","id","url","revision"),k),checkedAt=int(time.time()*1000))
-                        if val:
-                            # Do not silently accept a conflicting exact size.
-                            if val.get("size") and old.get("size") and val["size"]!=old["size"]:
-                                errors["size_conflict"]+=1
-                                base["sizeConflict"]=True
-                                val.pop("size")
-                            base.update(val)
-                        else:errors[str(code) if code!=200 else "identity_or_fields_missing"]+=1
-                        if not(base.get("date") and base.get("size") and (old.get("durationMs") or base.get("providerDurationMs"))):base["retryAt"]=int(time.time()*1000)+7*86400000
-                        records[k]={**records.get(k,{}),**base}
+                        if not val:errors[str(code) if code!=200 else "identity_or_fields_missing"]+=1
+                        record=record_response(k,(fid,resource_key),old,records.get(k,{}),val,int(time.time()*1000))
+                        if record.get("contentConflict"):errors["content_conflict"]+=1
+                        records[k]=record
                 except (requests.RequestException,ValueError,OSError):
                     errors["request_or_parse_error"]+=1
                     report.update(status="request_failed",retry_at_ms=int(time.time()*1000)+3600000)
@@ -193,6 +208,21 @@ def main():
     print(json.dumps(report,sort_keys=True))
 
 class Tests(unittest.TestCase):
+    def test_stage_provenance_and_conflict(self):
+        k=("bot","1","https://drive.google.com/file/d/abcdefghij/view","")
+        ident=("abcdefghij","")
+        old={"size":10,"durationMs":0}
+        r=record_response(k,ident,old,{},{"size":10,"date":123,"providerDurationMs":456},1000)
+        self.assertTrue(r["metadataVerified"])
+        self.assertEqual(r["driveFileId"],ident[0])
+        self.assertEqual(r["date"],123)
+        self.assertNotIn("durationMs",r)
+        conflict=record_response(k,ident,old,r,{"size":20,"date":123},2000)
+        self.assertTrue(conflict["contentConflict"])
+        self.assertFalse(conflict["metadataVerified"])
+        self.assertNotIn("date",conflict)
+    def test_retry_after_date(self):
+        self.assertEqual(retry_deadline("Thu, 01 Jan 1970 00:02:00 GMT",0,60),120000)
     def test_no_credential_is_explicit(self):
         self.assertEqual(authenticated_session("",""),(None,"not_configured"))
         with self.assertRaises(ValueError):authenticated_session("",'{"type":"unsupported"}')

@@ -22,7 +22,7 @@ ENRICH=runpy.run_path("scripts/enrich-catalog-file-info.py")
 ROOT=pathlib.Path("catalog-seed")
 SOURCES=("news","nigun","shmil","bot")
 LIMIT=512*1024
-FIELDS="id,mimeType,size,createdTime,videoMediaMetadata(durationMillis)"
+FIELDS="id,mimeType,size,createdTime,trashed,md5Checksum,videoMediaMetadata(durationMillis)"
 
 def identity(row):
     p=urllib.parse.urlsplit(row.get("url",""))
@@ -56,12 +56,14 @@ def created(value):
     except (ValueError,OverflowError,OSError):return 0
 
 def named(data,file_id):
-    if not isinstance(data,dict) or data.get("id")!=file_id or not str(data.get("mimeType","")).startswith("audio/"):return {}
+    if not isinstance(data,dict) or data.get("id")!=file_id or data.get("trashed") is True or not str(data.get("mimeType","")).startswith("audio/"):return {}
     result={}
     size=positive(data.get("size"),64*1024**3)
     date=created(data.get("createdTime"))
     if size:result["size"]=size
     if date:result["date"]=date
+    md5=data.get("md5Checksum","")
+    if isinstance(md5,str) and re.fullmatch(r"[0-9a-fA-F]{32}",md5):result["md5"]=md5.lower()
     # This field is documented for video, not guaranteed on audio.
     # Pilot only: verify against independent measurements before adoption.
     for k in ("audioMediaMetadata","videoMediaMetadata"):
