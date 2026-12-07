@@ -64,6 +64,9 @@ def main():
             "Original publication was not verified")
     filename = "Music-Updater-"+version+".apk"
     names = {filename, "SHA256SUMS.txt", "signing-verification.txt"}
+    has_coverage = "APK coverage report: catalog-coverage.json" in body.splitlines()
+    if has_coverage:
+        names.add("catalog-coverage.json")
     assets = {a["name"]:a for a in release["assets"]}
     require(names.issubset(assets), "Missing published assets")
     with tempfile.TemporaryDirectory(prefix="existing-release-") as td:
@@ -75,6 +78,12 @@ def main():
         require(checksum == [digest(root/filename)+"  "+filename], "Published APK checksum mismatch")
         require(SIGN["identity"](str(SDK/"aapt"),root/filename)==identity, "Published APK identity mismatch")
         SIGN["verify"](str(SDK/"apksigner"),root/filename)
+        if has_coverage:
+            report_path = root/"catalog-coverage.json"
+            require("APK coverage SHA-256: "+digest(report_path) in body.splitlines(), "Coverage report digest mismatch")
+            coverage = json.loads(report_path.read_text())
+            audit = runpy.run_path(str(pathlib.Path(__file__).with_name("release-catalog-coverage.py")))["audit"]
+            require(audit(root/filename, coverage["buildAudit"]) == coverage, "Published coverage differs from signed APK")
         same_payload = SIGN["payload"](root/filename)==SIGN["payload"](candidate)
     message = "Reused original fully verified release "+tag+" from run "+run+"."
     if not same_payload:

@@ -89,6 +89,14 @@ jobs:
           MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
           EXPECTED_VERSION: ${{ inputs.expected_version }}
         run: python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk publication
+      - name: Audit the actual permanently signed APK catalog
+        if: steps.existing.outputs.reused != 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/release-catalog-coverage.py --self-test
+          version=$(cat publication/version.txt)
+          python3 scripts/release-catalog-coverage.py --apk "publication/Music-Updater-$version.apk" --build-report deliver/catalog-coverage.json --output publication/catalog-coverage.json
+          jq -r '.bySource | to_entries[] | "- " + .key + ": " + (.value.rows|tostring) + " rows; missing duration " + (.value.missingDuration|tostring) + "; missing size " + (.value.missingSize|tostring)' publication/catalog-coverage.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: steps.existing.outputs.reused != 'true'
         with:
@@ -97,6 +105,7 @@ jobs:
             publication/*.apk
             publication/SHA256SUMS.txt
             publication/signing-verification.txt
+            publication/catalog-coverage.json
           if-no-files-found: error
       - name: Publish a clearly marked preview and verify asset digests
         if: steps.existing.outputs.reused != 'true'
@@ -129,7 +138,10 @@ jobs:
               echo "Source commit: $SOURCE_SHA"
               echo "Catalog input: $(cat deliver/catalog-inputs/catalog-commit.txt)"
               echo "Catalog snapshot SHA-256: $(sha256sum deliver/catalog-inputs/verified-live.json.gz | cut -d ' ' -f 1)"
-              echo "Catalog coverage: $(jq -c '.bySource' "$RUNNER_TEMP/latest-public-catalog-report.json")"
+              echo "Latest source refresh (not APK coverage): $(jq -c '.bySource' "$RUNNER_TEMP/latest-public-catalog-report.json")"
+              echo "APK coverage report: catalog-coverage.json"
+              echo "APK coverage SHA-256: $(sha256sum publication/catalog-coverage.json | cut -d ' ' -f 1)"
+              echo "Exact packaged coverage: $(jq -c '.bySource' publication/catalog-coverage.json)"
               echo "Build and tests: https://github.com/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
               if [ -f deliver/catalog-inputs/scan-commit.txt ]; then
                 echo "Daily scan input commit: $(cat deliver/catalog-inputs/scan-commit.txt)"
@@ -144,7 +156,7 @@ jobs:
             gh release create "$tag" --verify-tag --draft --prerelease --title "$version - permanent-signed test build" --notes-file release-notes.md
           fi
           release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
-          for file in "$apk" publication/SHA256SUMS.txt publication/signing-verification.txt; do
+          for file in "$apk" publication/SHA256SUMS.txt publication/signing-verification.txt publication/catalog-coverage.json; do
             filename=$(basename "$file")
             expected="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
             actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")

@@ -7,7 +7,9 @@ import json
 import pathlib
 import sqlite3
 import tempfile
+import unittest
 import zipfile
+from contextlib import closing
 
 
 def audit(apk_path, build_report):
@@ -17,7 +19,7 @@ def audit(apk_path, build_report):
         path = pathlib.Path(tmp) / "catalog.db"
         path.write_bytes(raw)
         generation = apk.read("assets/catalog-version.txt").decode("utf-8").strip()
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db:
             if db.execute("PRAGMA quick_check").fetchone() != ("ok",):
                 raise ValueError("Invalid signed APK database")
             for source, item, url, revision, size, duration in db.execute("""
@@ -39,6 +41,8 @@ def audit(apk_path, build_report):
                 c["missingSize"] += not has_size
                 c["missingDuration"] += not has_duration
                 c["missingEither"] += not (has_size and has_duration)
+            if sum(c["rows"] for c in counts.values()) != db.execute("SELECT count(*) FROM items").fetchone()[0]:
+                raise ValueError("Duplicate file-info rows in signed APK")
         db_sha = hashlib.sha256(raw).hexdigest()
     expected = build_report["coverage"]
     if set(counts) != set(expected):
@@ -47,7 +51,7 @@ def audit(apk_path, build_report):
         for field in ("rows", "size", "durationMs"):
             if c[field] != expected[source][field]:
                 raise ValueError(f"Signed APK count differs from build: {source}/{field}")
-    total = collections.Counter()
+    total = collections.Counter({key: 0 for key in ("rows", "size", "durationMs", "both", "missingSize", "missingDuration", "missingEither")})
     for c in counts.values():
         total.update(c)
     return {
@@ -61,12 +65,52 @@ def audit(apk_path, build_report):
     }
 
 
+class Tests(unittest.TestCase):
+    def test_identity_revision_missing_and_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            dbpath = root / "catalog.db"
+            with closing(sqlite3.connect(dbpath)) as db:
+                db.executescript("""
+                    CREATE TABLE items(source TEXT,id TEXT,item TEXT);
+                    CREATE TABLE catalog_file_info(source TEXT,id TEXT,url TEXT,revision TEXT,size INTEGER,duration_ms INTEGER);
+                """)
+                rows = [("nigun", "a", {"url": "u1", "revision": "v1"}),
+                        ("nigun", "b", {"url": "u2", "revision": "v2", "size": 30}),
+                        ("bot", "c", {"url": "u3", "durationMs": 1000})]
+                db.executemany("INSERT INTO items VALUES(?,?,?)", [(s,i,json.dumps(r)) for s,i,r in rows])
+                db.executemany("INSERT INTO catalog_file_info VALUES(?,?,?,?,?,?)", [
+                    ("nigun", "a", "u1", "v1", 42, 5000),
+                    ("nigun", "b", "u2", "old", 999, 999),
+                ])
+                db.commit()
+            apk = root / "fixture.apk"
+            with zipfile.ZipFile(apk, "w") as z:
+                z.write(dbpath, "assets/catalog-ready-20261203.db")
+                z.writestr("assets/catalog-version.txt", "fixture")
+            expected = {"coverage": {"nigun": {"rows": 2, "size": 2, "durationMs": 1}, "bot": {"rows": 1, "size": 0, "durationMs": 1}}}
+            r = audit(apk, expected)
+            self.assertEqual(r["bySource"]["nigun"]["missingDuration"], 1)
+            self.assertEqual(r["total"]["both"], 1)
+            self.assertEqual(r["total"]["missingEither"], 2)
+            self.assertEqual(r["apkSha256"], hashlib.sha256(apk.read_bytes()).hexdigest())
+            expected["coverage"]["nigun"]["durationMs"] = 2
+            with self.assertRaisesRegex(ValueError, "differs from build"):
+                audit(apk, expected)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--apk", type=pathlib.Path, required=True)
-    parser.add_argument("--build-report", type=pathlib.Path, required=True)
-    parser.add_argument("--output", type=pathlib.Path, required=True)
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--apk", type=pathlib.Path)
+    parser.add_argument("--build-report", type=pathlib.Path)
+    parser.add_argument("--output", type=pathlib.Path)
     args = parser.parse_args()
-    report = audit(args.apk, json.loads(args.build_report.read_text()))
-    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    print(json.dumps({"bySource": report["bySource"], "total": report["total"]}, sort_keys=True))
+    if args.self_test:
+        unittest.main(argv=["release-catalog-coverage"])
+    else:
+        if not all((args.apk, args.build_report, args.output)):
+            parser.error("--apk, --build-report and --output are required")
+        report = audit(args.apk, json.loads(args.build_report.read_text()))
+        args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+        print(json.dumps({"bySource": report["bySource"], "total": report["total"]}, sort_keys=True))

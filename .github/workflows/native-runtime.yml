@@ -1,7 +1,7 @@
 name: Build and verify native runtime
 on:
   push:
-    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51]
+    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage]
     paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
 permissions:
@@ -86,7 +86,8 @@ jobs:
           python3 scripts/packaged-coverage.py deliver/Music-Updater-native-preview.apk > deliver/catalog-coverage.json
           python3 scripts/native-runtime/select-query.py deliver/Music-Updater-native-preview.apk > deliver/query.txt
           git rev-parse HEAD > deliver/commit.txt
-          sha256sum deliver/*.apk > deliver/sha256.txt
+          python3 scripts/release-catalog-coverage.py --self-test
+          sha256sum deliver/*.apk deliver/catalog-coverage.json > deliver/sha256.txt
       - uses: actions/upload-artifact@v4
         with:
           name: native-preview-apks
