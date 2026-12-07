@@ -381,9 +381,15 @@ public final class MainActivity extends Activity {
                     AppSettings requested = AppSettings.load(this);
                     requested.continuousUpdates = false;
                     requested.dateMode = "range"; requested.dateFrom = SongSearch.dateFrom(query); requested.dateTo = SongSearch.dateTo(query);
-                    if (BotRangePolicy.requiresChoiceForDateSearch(store, requested)) {
-                        askBotRange(requested, start); break;
+                    // The inline choice defaults to verified dates and cannot
+                    // change the automatic update policy or stop search admission.
+                    synchronized(nativeSearchAdmission){
+                        if(destroyed || generation>=0 && generation!=nativeSearchGeneration.get())break;
+                        store.state(BotRangePolicy.manualKey(requested),
+                                payload.optBoolean("includeUncertainBotMonths",false)?BotRangePolicy.INCLUDE:BotRangePolicy.EXCLUDE);
+                        start.run();
                     }
+                    break;
                 }
                 start.run(); break;
             }

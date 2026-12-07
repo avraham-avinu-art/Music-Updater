@@ -64,6 +64,10 @@ final class NativeUi {
     private boolean searchSourcesExpanded;
     private String shownSearchSources="";
     private Button clearSelection,selectVisible,clearResults,sourceDetailsButton,searchSortButton;
+    private LinearLayout botDateChoicePanel;
+    private CheckBox botDateChoice;
+    private boolean includeUncertainBotMonths,uncertainBotMonth;
+    private String botChoiceRange="";
     private ScrollView searchScroll, screenScroll, resultsPaneScroll;
     private int screenViewportHeight, renderedWindowWidth;
     private int lastPointerX=Integer.MIN_VALUE,lastPointerY=Integer.MIN_VALUE;
@@ -263,6 +267,7 @@ final class NativeUi {
         return "home".equals(screen)&&layoutWidth()>=1100&&height<=dp(700);
     }
     private boolean desktopSourceGrid(){return layoutWidth()>=1200;}
+    private boolean compactDesktopSearch(){return "search".equals(screen)&&layoutWidth()>=1100;}
     private int windowPixels(){
         android.util.DisplayMetrics m=host.getResources().getDisplayMetrics();
         // Configuration.screenWidthDp and display metrics can describe the
@@ -701,6 +706,7 @@ final class NativeUi {
         if(list!=null)list.setAdapter(null);
         searchSelection=null;searchScroll=null;resultsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;
+        botDateChoicePanel=null;botDateChoice=null;
         searchResultSummary=null;searchSourcePanel=null;shownSearchSources="";
         int available=windowPixels();renderedWindowWidth=available;
         int width=layoutWidth();
@@ -884,7 +890,10 @@ final class NativeUi {
         if(!wide)line(body,catalog);buildList(catalog);
     }
     private void buildSearch(){
-        LinearLayout panel=column();card(panel);line(body,panel);
+        boolean compact=compactDesktopSearch();
+        LinearLayout panel=column();card(panel);panel.setTag("search-controls-card");
+        if(compact)panel.setPadding(dp(16),dp(16),dp(16),dp(16));
+        line(body,panel);
         panelTitle(panel,AppText.search_form_title,R.drawable.nav_search);
         LinearLayout mode=row();
         mode.setBackground(gradient(control,control,controlLine,12));
@@ -893,8 +902,8 @@ final class NativeUi {
         Button names=button(AppText.search_mode_name,()->switchDateMode(false));
         Button datesTab=button(AppText.search_mode_dates,()->switchDateMode(true));
         segment(names,!dateMode);segment(datesTab,dateMode);segmentItem(mode,names);segmentItem(mode,datesTab);
-        lineGap(panel,mode,20);
-        searchStart=button(AppText.search_start,this::startSearch);
+        lineGap(panel,mode,compact?8:20);
+        searchStart=button(AppText.search_start,this::startSearch);searchStart.setTag("search-start-action");
         styleButton(searchStart,accent,primaryInk,false);
         searchStart.setCompoundDrawablesRelative(tintedIcon(R.drawable.nav_search,primaryInk,18),null,null,null);
         searchStart.setCompoundDrawablePadding(dp(8));
@@ -941,10 +950,26 @@ final class NativeUi {
             });
             dateEndpoint(panel,true);
             dateEndpoint(panel,false);
-            help(panel,AppText.search_date_fields);
-            line(panel,searchStart);
+            if(!compact)help(panel,AppText.search_date_fields);
+            botDateChoicePanel=column();botDateChoicePanel.setTag("bot-date-choice-panel");
+            botDateChoice=new CheckBox(host);
+            botDateChoice.setTag("bot-date-include-month");
+            botDateChoice.setText("לכלול גם רשומות שיר בוט ללא יום מדויק");
+            botDateChoice.setTextSize(sp(14));botDateChoice.setTextColor(foreground);
+            botDateChoice.setButtonTintList(ColorStateList.valueOf(accent));
+            botDateChoice.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            botDateChoice.setTextDirection(View.TEXT_DIRECTION_RTL);
+            botDateChoice.setMinHeight(dp(44));
+            botDateChoice.setChecked(includeUncertainBotMonths);
+            botDateChoice.setOnCheckedChangeListener((v,on)->includeUncertainBotMonths=on);
+            lineGap(botDateChoicePanel,botDateChoice,2);
+            help(botDateChoicePanel,"ייתכן שחלק מהרשומות מחוץ לטווח. ללא סימון הן לא ייכללו.");
+            lineGap(panel,botDateChoicePanel,compact?2:8);
+            renderBotDateChoice();
+            lineGap(panel,searchStart,compact?4:8);
+            if(compact)help(panel,AppText.search_date_fields);
         }
-        divider(panel,10,16);
+        divider(panel,compact?5:10,compact?8:16);
         TextView destination=caption(searchDestinationFor(dateMode));
         destination.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_folder,mint,20),null,null,null);
         destination.setCompoundDrawablePadding(dp(9));destination.setLineSpacing(dp(4),1.25f);
@@ -960,7 +985,8 @@ final class NativeUi {
         searchSourcePanel=column();searchSourcePanel.setTag("search-source-results");
         searchSourcePanel.setVisibility(View.GONE);lineGap(panel,searchSourcePanel,6);
         LinearLayout resultPanel=column();
-        card(resultPanel);
+        card(resultPanel);resultPanel.setTag("search-results-card");
+        if(compact)resultPanel.setPadding(dp(16),dp(16),dp(16),dp(16));
         graphicHeading(resultPanel,AppText.search_results_title,R.drawable.nav_search,true);
         searchResultSummary=caption("");searchResultSummary.setTag("search-result-summary");
         searchResultSummary.setVisibility(View.GONE);lineGap(resultPanel,searchResultSummary,6);
@@ -969,13 +995,20 @@ final class NativeUi {
         searchSortButton=settingButton(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))],()->{});
         searchSortButton.setOnClickListener(v->openReferenceChoice(v,SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),this::selectSearchSort));
         searchSortButton.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
-        searchSortButton.setMinHeight(dp(48));lineGap(searchResultActions,searchSortButton,6);
+        searchSortButton.setMinHeight(dp(48));
+        if(!compact)lineGap(searchResultActions,searchSortButton,6);
         clearResults=button(AppText.search_reset_results,()->confirm("לנקות את רשימת התוצאות?\n\n"+AppText.search_retention_help,()->{
             clearNameSearch();
         }));
-        styleButton(clearResults,Color.TRANSPARENT,accent,false);clearResults.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);line(searchResultActions,clearResults);
-        lineGap(resultPanel,searchResultActions,6);
-        searchSelection=column();searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(8),dp(10),dp(8));
+        styleButton(clearResults,Color.TRANSPARENT,accent,false);clearResults.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        if(compact){
+            LinearLayout tools=row();tools.setTag("desktop-search-result-actions");
+            tools.addView(searchSortButton,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout.LayoutParams resetSlot=new LinearLayout.LayoutParams(-2,-2);
+            resetSlot.setMarginStart(dp(8));tools.addView(clearResults,resetSlot);lineGap(searchResultActions,tools,4);
+        }else line(searchResultActions,clearResults);
+        lineGap(resultPanel,searchResultActions,compact?3:6);
+        searchSelection=column();searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(compact?3:8),dp(10),dp(compact?3:8));
         LinearLayout selectionToolbar=row();selectedLabel=caption(AppText.search_selection);selectionToolbar.addView(selectedLabel,new LinearLayout.LayoutParams(0,-2,1));
         selectVisible=button(AppText.search_select_visible,()->{for(int k=0;k<rows.length()&&selected.size()<DownloadSelection.MAX_IDS;k++){JSONObject item=rows.optJSONObject(k);if(item!=null&&item.optBoolean("selectionEligible"))selected.put(item.optString("id"),item.optLong("handledSequence"));}applyRows();});
         styleButton(selectVisible,Color.TRANSPARENT,accent,false);selectionToolbar.addView(selectVisible);
@@ -987,14 +1020,24 @@ final class NativeUi {
         buildList(resultPanel);
         applyRows();
     }
+    private String currentBotChoiceRange(){return dateFrom+":"+dateTo;}
+    private void renderBotDateChoice(){
+        if(botDateChoicePanel==null)return;
+        boolean show=settings.sourceBot&&uncertainBotMonth&&botChoiceRange.equals(currentBotChoiceRange());
+        botDateChoicePanel.setVisibility(show?View.VISIBLE:View.GONE);
+    }
     private void dateEndpoint(LinearLayout panel,boolean start){
-        dateEndpoint(panel,start?AppText.calendar_start:AppText.calendar_end,start?dateFrom:dateTo,hebrew,chosen->{if(start)dateFrom=chosen;else dateTo=chosen;buildScreen();applyRows();refresh();});
+        dateEndpoint(panel,start?AppText.calendar_start:AppText.calendar_end,start?dateFrom:dateTo,hebrew,chosen->{
+            if(start)dateFrom=chosen;else dateTo=chosen;
+            includeUncertainBotMonths=false;uncertainBotMonth=false;botChoiceRange="";
+            epoch++;buildScreen();applyRows();refresh();
+        });
     }
     private void calendarChoice(LinearLayout panel,boolean heb,String description,Consumer<Boolean> change){
         LinearLayout group=row();group.setTag("calendar-choice");group.setContentDescription(description);
         group.setBackground(gradient(control,control,controlLine,12));group.setPadding(dp(4),dp(4),dp(4),dp(4));
         for(boolean choice:new boolean[]{true,false}){Button option=button(choice?AppText.calendar_hebrew:AppText.calendar_gregorian,()->change.accept(choice));segment(option,choice==heb);segmentItem(group,option);}
-        lineGap(panel,group,12);
+        lineGap(panel,group,compactDesktopSearch()?6:12);
     }
     private void dateEndpoint(LinearLayout panel,String label,String iso,boolean useHebrew,Consumer<String> chosen){
         dateEndpoint(panel,label,iso,useHebrew,chosen,null);
@@ -1002,8 +1045,9 @@ final class NativeUi {
     private void dateEndpoint(LinearLayout panel,String label,String iso,boolean useHebrew,Consumer<String> chosen,Consumer<Boolean> changeCalendar){
         LocalDate date=LocalDate.parse(iso);
         JSONObject parts=NativeCalendar.calendarDate(iso);
+        boolean compact=compactDesktopSearch();
         LinearLayout box=column();
-        lineGap(box,text(label,18,true),10);
+        lineGap(box,text(label,18,true),compact?4:10);
         if(changeCalendar!=null)calendarChoice(box,useHebrew,AppText.schedule_date_range_fields_aria_label,changeCalendar);
         LinearLayout fields=row();fields.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);fields.setGravity(Gravity.TOP);
         String[] names={AppText.day,AppText.month,AppText.year};
@@ -1016,7 +1060,7 @@ final class NativeUi {
             final int i=useHebrew?visual:2-visual;
             final int part=i;
             LinearLayout field=column();
-            lineGap(field,caption(names[i]),6);
+            lineGap(field,caption(names[i]),compact?2:6);
             Button value=settingButton(values[i],()->{});
             value.setOnClickListener(v->pickDatePart(v,iso,useHebrew,part,chosen));
             value.setCompoundDrawablesRelative(null,null,narrow?null:tintedIcon(R.drawable.entry_expand,muted,14),null);
@@ -1026,9 +1070,9 @@ final class NativeUi {
             field.addView(value,new LinearLayout.LayoutParams(-1,-2));
             LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(0,-2,i==1?1.35f:i==2?1.15f:0.8f);if(visual>0)fp.setMarginStart(dp(narrow?4:8));fields.addView(field,fp);
         }
-        lineGap(box,fields,6);
+        lineGap(box,fields,compact?2:6);
         box.addView(caption(useHebrew?date.format(java.time.format.DateTimeFormatter.ofPattern("d בMMM yyyy",new Locale("he"))):gregorianLabel(date)));
-        lineGap(panel,box,18);
+        lineGap(panel,box,compact?8:18);
     }
     private void pickDatePart(View anchor,String iso,boolean useHebrew,int part,Consumer<String> result){
         LocalDate d=LocalDate.parse(iso);ArrayList<String> labels=new ArrayList<>();ArrayList<Integer> values=new ArrayList<>();
@@ -1142,7 +1186,8 @@ final class NativeUi {
     private void startSearch(){
         if(busy)return;
         try{
-            JSONObject payload=dateMode?obj("mode","dates","dateFrom",dateFrom,"dateTo",dateTo):obj("mode","name","query",searchText);
+            JSONObject payload=dateMode?obj("mode","dates","dateFrom",dateFrom,"dateTo",dateTo,
+                    "includeUncertainBotMonths",botDateChoicePanel!=null&&botDateChoicePanel.getVisibility()==View.VISIBLE&&includeUncertainBotMonths):obj("mode","name","query",searchText);
             SongSearch.parseRequest(payload);clearingSearch=false;revealSearchResults=true;restoredSearch=true;offset=0;epoch++;selected.clear();rows=new JSONArray();total=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
             if(searchStatus!=null){searchStatus.setText(AppText.search_music_search_notice);searchStatus.setVisibility(View.VISIBLE);}
             ((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
@@ -2724,12 +2769,13 @@ final class NativeUi {
     private static final class Data{
         AppSettings settings;JSONArray rows=new JSONArray(),sources=new JSONArray();JSONObject info=new JSONObject(),sync=new JSONObject(),review=new JSONObject(),sizes=new JSONObject(),traffic=new JSONObject(),reference=new JSONObject();
         Set<String> handled=new HashSet<>();Map<String,Long> selectionBaseline=Collections.emptyMap();
-        long today,month,library,monthCount;boolean busy,searching,prepared;String schedulerError="";
+        long today,month,library,monthCount;boolean busy,searching,prepared,botDateUncertain;String schedulerError="",botDateRange="";
     }
     void refresh(){
         if(!active||destroyed)return;
         if(reading){pending=true;return;}reading=true;pending=false;
         final int generation=epoch,at=offset;final String tab=screen,kind=journal,order=sort,q=filter,subpage=settingsPage;
+        final String from=dateFrom,to=dateTo;final boolean checkBotDates=dateMode;
         final Map<String,Long> selection=new LinkedHashMap<>(selected);
         reader.execute(()->{
             Data data=null;Exception failure=null;
@@ -2747,6 +2793,14 @@ final class NativeUi {
                     // Do not queue a full regrouping against an in-progress search.
                     if(!out.searching){Store.SongPage p=store.nativeSongPage(false,out.settings,"",at);out.rows=p.rows;out.info=p.info;}
                 }else if("search".equals(tab)){
+                    if(checkBotDates){
+                        out.botDateRange=from+":"+to;
+                        if(out.settings.sourceBot){
+                            AppSettings requested=new AppSettings();requested.sourceBot=true;
+                            requested.dateMode="range";requested.continuousUpdates=false;requested.dateFrom=from;requested.dateTo=to;
+                            out.botDateUncertain=BotRangePolicy.hasUncertainDateSearch(store,requested);
+                        }
+                    }
                     JSONObject state=store.nativeSearchState();out.info=state;
                     String key=state.optString("query");out.sizes=SearchSizeResolver.info(key);out.sources=store.searchSourceStates();
                     if(!out.searching&&!"running".equals(state.optString("status"))){
@@ -2846,6 +2900,11 @@ final class NativeUi {
                 restoredSearch=true;
                 if(SongSearch.isDateRequest(requestKey)){dateMode=true;dateFrom=SongSearch.dateFrom(requestKey);dateTo=SongSearch.dateTo(requestKey);buildScreen();}
                 else if(searchText.isEmpty()){searchText=requestKey;if(queryField!=null)queryField.setText(searchText);}
+            }
+            if(dateMode){
+                if(d.botDateRange.equals(currentBotChoiceRange())){
+                    botChoiceRange=d.botDateRange;uncertainBotMonth=d.botDateUncertain;renderBotDateChoice();
+                }else if(botDateChoicePanel!=null){pending=true;}
             }
             for(String id:d.handled)if(Objects.equals(selected.get(id),d.selectionBaseline.get(id)))selected.remove(id);
             String status=d.info.optString("message","");if(status.isEmpty()&&!requestKey.isEmpty())status="חיפוש במאגר המקומי";

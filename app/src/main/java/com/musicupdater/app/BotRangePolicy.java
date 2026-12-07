@@ -15,11 +15,24 @@ final class BotRangePolicy {
                 : settings.rangeStart(LocalDate.now(), ZoneId.systemDefault()) + ":" + (settings.dateTo == null ? "" : settings.dateTo));
     }
     static String choice(Store store, AppSettings settings) { return store.readState(key(settings), ASK); }
+    // Manual search permission must never expand automatic updates.
+    static String manualKey(AppSettings settings) {
+        return "bot-manual-date-search:" + settings.dateFrom + ":" + settings.dateTo;
+    }
+    static String manualChoice(Store store, AppSettings settings) {
+        return store.readState(manualKey(settings), ASK);
+    }
     static LocalDate day(long timestamp, ZoneId zone) { return Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate(); }
     static int classification(Store store, long monthStart, long monthEnd, long earliest, long latest) {
         return classification(store,monthStart,monthEnd,earliest,latest,ZoneId.systemDefault());
     }
     static int classification(Store store, long monthStart, long monthEnd, long earliest, long latest, ZoneId zone) {
+        return classification(store,monthStart,monthEnd,earliest,latest,zone,false);
+    }
+    static int classificationForDateSearch(Store store,long monthStart,long monthEnd,long earliest,long latest,ZoneId zone) {
+        return classification(store,monthStart,monthEnd,earliest,latest,zone,true);
+    }
+    private static int classification(Store store,long monthStart,long monthEnd,long earliest,long latest,ZoneId zone,boolean strict) {
         LocalDate start = day(monthStart, zone), end = day(monthEnd, zone), today = LocalDate.now(zone);
         if (today.isBefore(end)) end = today;
         LocalDate requestedStart = day(earliest, zone), requestedEnd = day(latest, zone);
@@ -27,7 +40,7 @@ final class BotRangePolicy {
         LocalDate to = requestedEnd.isBefore(end) ? requestedEnd : end;
         if (to.isBefore(from)) return UNCERTAIN;
         long omitted = ChronoUnit.DAYS.between(start, from) + ChronoUnit.DAYS.between(to, end);
-        if (omitted <= 5) return FULL;
+        if (omitted <= (strict?0:5)) return FULL;
         return store != null && store.hasBotObservationDays(monthStart, from, to) ? OBSERVED : UNCERTAIN;
     }
     static boolean requiresChoice(Store store, AppSettings settings) {
@@ -41,11 +54,14 @@ final class BotRangePolicy {
     // Public-source manual date searches interpret both requested days and
     // archive month boundaries in Israel, independent of the device zone.
     static boolean requiresChoiceForDateSearch(Store store,AppSettings settings) {
-        if(!settings.sourceBot||!ASK.equals(choice(store,settings)))return false;
+        return ASK.equals(manualChoice(store,settings))&&hasUncertainDateSearch(store,settings);
+    }
+    static boolean hasUncertainDateSearch(Store store,AppSettings settings) {
+        if(!settings.sourceBot)return false;
         ZoneId zone=ZoneId.of("Asia/Jerusalem");
         long earliest=CoreRules.startOfDay(settings.dateFrom,zone);
         long latest=CoreRules.endOfDay(settings.dateTo,zone);
-        return store.hasUncertainBotMonth(earliest,latest,zone);
+        return store.hasUncertainBotDateSearch(earliest,latest,zone);
     }
     static boolean observedWithin(Song song, long earliest, long latest) {
         return song.observedNew && song.firstSeenAt >= earliest && song.firstSeenAt <= latest;

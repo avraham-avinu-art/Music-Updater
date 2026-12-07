@@ -766,7 +766,19 @@ public final class ResponsiveNativeInstrumentedTest {
                     assertTrue(q.getText().toString().contains("בדיקת"));
                     ins.runOnMainSync(()->q.clearFocus());
                     checkClear(a);checkOriginalSongRows(a,dir);open(a,AppText.search_mode_dates,false);
-                    checkDates(a,true);capture(a,dir,"search-dates");
+                    checkDates(a,true);
+                    final MainActivity dateActivity=a;
+                    ins.runOnMainSync(()->{
+                        View root=dateActivity.getWindow().getDecorView();
+                        View choice=taggedIncludingHidden(root,"bot-date-choice-panel");
+                        assertNotNull(choice);
+                        assertEquals("Disabled Bot source must not display monthly choice",View.GONE,choice.getVisibility());
+                        View controls=tagged(root,"search-controls-card");
+                        View action=tagged(root,"search-start-action");
+                        assertNotNull(controls);assertNotNull(action);
+                        assertTrue("Search action must remain inside scrollable form",action.getParent()==controls);
+                    });
+                    capture(a,dir,"search-dates");
                     checkOpenDateMenu(a,dir,"open-hebrew-month",1);
                     checkOpenDateMenu(a,dir,"open-hebrew-year",2);
                     open(a,AppText.calendar_gregorian,false);checkDates(a,true);checkGregorianOrder(a);capture(a,dir,"search-dates-gregorian");

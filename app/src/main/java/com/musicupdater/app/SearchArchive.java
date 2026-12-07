@@ -723,6 +723,9 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     boolean hasUncertainBotMonth(Store store,long from,long to,ZoneId zone) {
+        return hasUncertainBotMonth(store,from,to,zone,false);
+    }
+    boolean hasUncertainBotMonth(Store store,long from,long to,ZoneId zone,boolean strict) {
         access.readLock().lock();
         try {
             if(to<from)return false;
@@ -730,7 +733,9 @@ final class SearchArchive extends SQLiteOpenHelper {
                     new String[]{Long.toString(from),Long.toString(to)})) {
                 while(c.moveToNext()) {
                     long start=c.getLong(0),end=c.getLong(1);
-                    if(end>start&&BotRangePolicy.classification(store,start,end,from,to,zone)==BotRangePolicy.UNCERTAIN)return true;
+                    int kind=strict?BotRangePolicy.classificationForDateSearch(store,start,end,from,to,zone):
+                            BotRangePolicy.classification(store,start,end,from,to,zone);
+                    if(end>start&&kind==BotRangePolicy.UNCERTAIN)return true;
                 }
             }
             return false;

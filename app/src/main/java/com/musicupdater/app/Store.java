@@ -792,6 +792,10 @@ public final class Store extends SQLiteOpenHelper {
         return SearchArchive.get(context).hasUncertainBotMonth(this,from,to,zone);
     }
 
+    boolean hasUncertainBotDateSearch(long from,long to,java.time.ZoneId zone) {
+        return SearchArchive.get(context).hasUncertainBotMonth(this,from,to,zone,true);
+    }
+
     public synchronized boolean hasBotObservationDays(long monthStart, LocalDate from, LocalDate to) {
         // Need a preceding baseline and an observation for every requested day.
         // A single monthly snapshot never claims daily coverage.

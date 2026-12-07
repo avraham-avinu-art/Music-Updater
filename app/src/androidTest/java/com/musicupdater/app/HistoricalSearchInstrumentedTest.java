@@ -116,13 +116,26 @@ public final class HistoricalSearchInstrumentedTest {
         assertTrue(archive.hasUncertainBotMonth(store,start+86400000L,start+86400000L*2-1,zone));
         AppSettings range=new AppSettings();range.sourceBot=true;range.continuousUpdates=false;range.dateMode="range";
         range.dateFrom="2026-10-12";range.dateTo="2026-11-10";
-        String key=BotRangePolicy.key(range),previous=store.readState(key,BotRangePolicy.ASK);
+        String fullKey=BotRangePolicy.manualKey(range),fullPrevious=store.readState(fullKey,BotRangePolicy.ASK);
         try {
-            store.state(key,BotRangePolicy.ASK);
-            assertFalse("A full source month must never trigger a prompt because the device timezone differs",BotRangePolicy.requiresChoiceForDateSearch(store,range));
-            range.dateTo="2026-10-13";store.state(BotRangePolicy.key(range),BotRangePolicy.ASK);
-            assertTrue("A genuine partial month still requires a choice",BotRangePolicy.requiresChoiceForDateSearch(store,range));
-        } finally {store.state(key,previous);}
+            store.state(fullKey,BotRangePolicy.ASK);
+            assertFalse("A full source month must never require a choice because the device timezone differs",BotRangePolicy.requiresChoiceForDateSearch(store,range));
+            range.dateTo="2026-10-13";
+            String manual=BotRangePolicy.manualKey(range),automatic=BotRangePolicy.key(range);
+            String previous=store.readState(manual,BotRangePolicy.ASK),autoPrevious=store.readState(automatic,BotRangePolicy.ASK);
+            try{
+                store.state(manual,BotRangePolicy.ASK);store.state(automatic,BotRangePolicy.INCLUDE);
+                assertTrue("A genuine partial month still requires an inline choice",BotRangePolicy.requiresChoiceForDateSearch(store,range));
+                store.state(manual,BotRangePolicy.EXCLUDE);
+                assertTrue(BotRangePolicy.hasUncertainDateSearch(store,range));
+                assertFalse(BotRangePolicy.requiresChoiceForDateSearch(store,range));
+                assertEquals("Manual choice leaked into automatic updates",BotRangePolicy.INCLUDE,BotRangePolicy.choice(store,range));
+                store.state(manual,BotRangePolicy.INCLUDE);
+                assertEquals(BotRangePolicy.INCLUDE,BotRangePolicy.manualChoice(store,range));
+                range.dateTo="2026-11-09";
+                assertTrue("Partial source month silently treated as full",BotRangePolicy.hasUncertainDateSearch(store,range));
+            }finally{store.state(manual,previous);store.state(automatic,autoPrevious);}
+        } finally {store.state(fullKey,fullPrevious);}
     }
     @Test public void updateDetailsAreOptionalAndPersistAcrossUnrelatedEdits() throws Exception {
         AppSettings settings=new AppSettings();

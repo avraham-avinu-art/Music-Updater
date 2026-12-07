@@ -556,8 +556,8 @@ public final class SourceRepository {
             if("bot".equals(source) && !nameSearch()) {
                 song=observationStore.observedBotSong(song);
                 if(!update&&"archive-month".equals(song.dateKind)) {
-                    int precision=BotRangePolicy.classification(observationStore,song.date,song.dateEnd,from,to,PUBLIC_CALENDAR_ZONE);
-                    if(precision==BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore,settings))) return;
+                    int precision=BotRangePolicy.classificationForDateSearch(observationStore,song.date,song.dateEnd,from,to,PUBLIC_CALENDAR_ZONE);
+                    if(precision==BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.manualChoice(observationStore,settings))) return;
                     if(precision==BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song,from,to)) return;
                 }
             }
@@ -802,8 +802,12 @@ public final class SourceRepository {
         boolean capped = false;
         int uncertainExcluded = 0;
         for (BotArchive.Month month : wanted) {
-            int precision = settings.newOnly() || settings.continuousUpdates || observationStore == null ? BotRangePolicy.FULL : BotRangePolicy.classification(observationStore, month.start, month.end, queryStart("bot",false), to, publicDateSearch("bot")?PUBLIC_CALENDAR_ZONE:ZoneId.systemDefault());
-            if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(BotRangePolicy.choice(observationStore, settings))) { uncertainExcluded++; continue; }
+            boolean manualDate=publicDateSearch("bot");
+            int precision = settings.newOnly() || settings.continuousUpdates || observationStore == null ? BotRangePolicy.FULL
+                    : manualDate ? BotRangePolicy.classificationForDateSearch(observationStore,month.start,month.end,queryStart("bot",false),to,PUBLIC_CALENDAR_ZONE)
+                    : BotRangePolicy.classification(observationStore,month.start,month.end,queryStart("bot",false),to,ZoneId.systemDefault());
+            if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(manualDate
+                    ? BotRangePolicy.manualChoice(observationStore,settings) : BotRangePolicy.choice(observationStore,settings))) { uncertainExcluded++; continue; }
             if (attempted >= MAX_BOT_MONTHS || batch.songs.size() >= batch.limit) { capped = true; break; }
             NetClient.checkCancelled(cancelled); attempted++;
             try {
