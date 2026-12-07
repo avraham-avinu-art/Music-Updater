@@ -1,0 +1,39 @@
+name: Rescan Drive catalog metadata
+on:
+  push:
+    branches: [scan/fresh-missing-20261206]
+    paths: ['scripts/drive-metadata-rescan.py', '.github/workflows/drive-metadata-rescan.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: fresh-missing-file-measurements
+  cancel-in-progress: false
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/fresh-missing-20261206
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-requests python3-bs4
+      - run: /usr/bin/python3 scripts/drive-metadata-rescan.py --self-test
+      - name: Audit every catalog identity; use official metadata when configured
+        env:
+          DRIVE_METADATA_API_KEY: ${{ secrets.DRIVE_METADATA_API_KEY }}
+        run: /usr/bin/python3 scripts/drive-metadata-rescan.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drive-metadata-rescan
+          path: |
+            catalog-seed/drive-metadata-rescan.json.gz
+            drive-metadata-rescan-report.json
+          if-no-files-found: error
+      - name: Retain audit and validated staging evidence
+        run: |
+          git add catalog-seed/drive-metadata-rescan.json.gz drive-metadata-rescan-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain Drive metadata rescan evidence and coverage"
+            git push origin HEAD:scan/fresh-missing-20261206
+          fi

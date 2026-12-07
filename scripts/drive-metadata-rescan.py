@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Audit all catalogued ShirBot identities; optionally collect official metadata.
+
+No media downloads. One canonical creation timestamp in the staging record.
+Never use a positional viewer field as a timestamp or a playback duration.
+Do not replace existing catalog measurements until the evidence is integrated.
+"""
+import argparse
+import collections
+import gzip
+import json
+import os
+import pathlib
+import runpy
+import time
+import unittest
+
+import requests
+
+P=runpy.run_path("scripts/drive-metadata-pilot.py")
+REC=P["REC"]
+ROOT=P["ROOT"]
+OUT=ROOT/"drive-metadata-rescan.json.gz"
+REPORT=pathlib.Path("drive-metadata-rescan-report.json")
+SOURCE_ORDER=("news","nigun","shmil","bot")
+
+def catalog_entries(snapshot, inventory):
+    observations={REC["key"](r):r for r in inventory["observations"]}
+    result={}
+    for row in snapshot["items"]:
+        if row.get("source") not in SOURCE_ORDER:continue
+        ident=P["identity"](row)
+        if not ident:continue
+        k=REC["key"](row)
+        if k in result:continue
+        result[k]=(row,ident,observations.get(k,{}))
+    return result
+
+def build_report(entries, records):
+    result=collections.defaultdict(collections.Counter)
+    for k,(row,ident,old) in entries.items():
+        c=result[row["source"]]
+        c["drive_files"]+=1
+        c["existing_size"]+=bool(old.get("size"))
+        c["existing_duration"]+=bool(old.get("durationMs"))
+        c["existing_exact_source_date"]+=bool(row.get("date") and row.get("dateEnd",0)<=row["date"] and row.get("dateKind") not in ("unknown","month","range"))
+        meta=records.get(k,{})
+        c["checked_official_metadata"]+=bool(meta.get("checkedAt"))
+        c["verified_drive_created_date"]+=bool(meta.get("date"))
+        c["verified_drive_size"]+=bool(meta.get("size"))
+        c["provider_duration_candidates"]+=bool(meta.get("providerDurationMs"))
+        c["size_after"]+=bool(old.get("size") or meta.get("size"))
+        c["duration_after"]+=bool(old.get("durationMs"))
+    return {s:dict(result[s]) for s in SOURCE_ORDER if s in result}
+
+def source_priority(entries):
+    # Whole-catalog Bot audit includes rows whose audio fields were complete.
+    # Earlier instruction: finish the three smaller sources first.
+    small={row["source"] for row,_,old in entries.values()
+           if row["source"]!="bot" and not (old.get("size") and old.get("durationMs"))}
+    return small or {"bot"}
+
+def load_records(entries):
+    if not OUT.exists():return {}
+    value=REC["load_gzip"](OUT.read_bytes())
+    return {REC["key"](r):r for r in value.get("records",[]) if REC["key"](r) in entries}
+
+def save(records, report):
+    tmp=OUT.with_suffix(".incoming")
+    tmp.write_bytes(gzip.compress(json.dumps({"version":1,"records":list(records.values())},
+                  ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0))
+    tmp.replace(OUT)
+    REPORT.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--self-test",action="store_true")
+    p.add_argument("--limit",type=int,default=500)
+    a=p.parse_args()
+    if a.self_test:unittest.main(argv=["drive-metadata-rescan"]);return
+    snapshot=json.loads(gzip.decompress((ROOT/"verified-live.json.gz").read_bytes()))
+    inventory=REC["load_gzip"]((ROOT/REC["NAME"]).read_bytes())
+    entries=catalog_entries(snapshot,inventory)
+    records=load_records(entries)
+    active=source_priority(entries)
+    report={"scope":"All catalogued Drive identities, including previously complete Bot audio fields",
+            "active_sources":sorted(active),"api_configured":bool(os.environ.get("DRIVE_METADATA_API_KEY")),
+            "requests":0,"status":"audit_only","errors":{}}
+    # Existing verified metadata is never erased. A bounded resume is used
+    # only with an explicit official API credential, no media or internal API.
+    api_key=os.environ.get("DRIVE_METADATA_API_KEY","")
+    if api_key:
+        report["status"]="scanning"
+        errors=collections.Counter()
+        client=requests.Session()
+        client.headers.update({"User-Agent":"MusicUpdater-CatalogMetadata/1.0","Accept-Encoding":"identity","X-Goog-Api-Key":api_key})
+        queue=sorted(((k,v) for k,v in entries.items() if v[0]["source"] in active and
+                (v[0]["source"]=="bot" or not(v[2].get("size") and v[2].get("durationMs"))) and
+                not (records.get(k,{}).get("date") and records.get(k,{}).get("size"))),
+                key=lambda x:(SOURCE_ORDER.index(x[1][0]["source"]),bool(x[1][2].get("size")),x[0]))
+        now=int(time.time()*1000)
+        # Honor the existing Drive provider cooldown, even for a new route.
+        prior_report=json.loads(pathlib.Path("fresh-scan-report.json").read_text())
+        deadline=int(prior_report.get("retry_at_ms",{}).get("drive",0))
+        old_report=json.loads(REPORT.read_text()) if REPORT.exists() else {}
+        deadline=max(deadline,int(old_report.get("retry_at_ms",0)))
+        if now<deadline:report.update(status="provider_cooldown",retry_at_ms=deadline)
+        else:
+            for k,(row,(fid,resource_key),old) in queue:
+                if report["requests"]>=max(1,min(1000,a.limit)):break
+                if now<int(records.get(k,{}).get("retryAt",0)):continue
+                headers={"X-Goog-Drive-Resource-Keys":fid+"/"+resource_key} if resource_key else {}
+                report["requests"]+=1
+                try:
+                    with client.get("https://www.googleapis.com/drive/v3/files/"+fid,
+                            params={"fields":P["FIELDS"]},headers=headers,stream=True,allow_redirects=False,timeout=(10,15)) as r:
+                        code=r.status_code
+                        if code in (401,403,429) or code>=500 or r.headers.get("Retry-After"):
+                            errors[str(code)]+=1
+                            retry=24*3600
+                            try:retry=max(retry,int(r.headers.get("Retry-After","0")))
+                            except ValueError:pass
+                            report.update(status="provider_or_credential_blocked",retry_at_ms=int(time.time()*1000)+retry*1000)
+                            break
+                        val={}
+                        if code==200 and r.headers.get("Content-Type","").lower().startswith("application/json"):
+                            raw=r.raw.read(P["LIMIT"]+1,decode_content=True)
+                            if len(raw)<=P["LIMIT"]:val=P["named"](json.loads(raw),fid)
+                        base=dict(zip(("source","id","url","revision"),k),checkedAt=int(time.time()*1000))
+                        if val:
+                            # Do not silently accept a conflicting exact size.
+                            if val.get("size") and old.get("size") and val["size"]!=old["size"]:
+                                errors["size_conflict"]+=1
+                                base["sizeConflict"]=True
+                                val.pop("size")
+                            base.update(val)
+                        else:errors[str(code) if code!=200 else "identity_or_fields_missing"]+=1
+                        if not(base.get("date") and base.get("size")):base["retryAt"]=int(time.time()*1000)+7*86400000
+                        records[k]={**records.get(k,{}),**base}
+                except (requests.RequestException,ValueError,OSError):
+                    errors["request_or_parse_error"]+=1
+                    report.update(status="request_failed",retry_at_ms=int(time.time()*1000)+3600000)
+                    break
+                time.sleep(1.5)
+            else:
+                if report["status"]=="scanning":report["status"]="pass_finished"
+            if report["status"]=="scanning":report["status"]="batch_finished"
+        report["errors"]=dict(errors)
+    else:report["status"]="blocked_missing_official_api_credential"
+    report["by_source"]=build_report(entries,records)
+    report["bot_rescan_target"]=sum(1 for row,_,_ in entries.values() if row["source"]=="bot")
+    save(records,report)
+    print(json.dumps(report,sort_keys=True))
+
+class Tests(unittest.TestCase):
+    def test_all_bot_rows_included(self):
+        rows=[{"source":"bot","id":str(i),"url":"https://drive.google.com/file/d/abcdefghij"+str(i)+"/view","date":1} for i in range(3)]
+        inv={"observations":[dict(rows[0],size=1,durationMs=1000),dict(rows[1],size=2)]}
+        e=catalog_entries({"items":rows},inv)
+        self.assertEqual(len(e),3)
+        self.assertEqual(source_priority(e),{"bot"})
+        self.assertEqual(build_report(e,{})["bot"]["existing_size"],2)
+        self.assertEqual(build_report(e,{})["bot"]["verified_drive_created_date"],0)
+    def test_smaller_sources_first(self):
+        rows=[{"source":s,"id":"1","url":"https://drive.google.com/file/d/abcdefghij"+str(i)+"/view"} for i,s in enumerate(("bot","news","shmil"))]
+        e=catalog_entries({"items":rows},{"observations":[]})
+        self.assertEqual(source_priority(e),{"news","shmil"})
+
+if __name__=="__main__":main()
