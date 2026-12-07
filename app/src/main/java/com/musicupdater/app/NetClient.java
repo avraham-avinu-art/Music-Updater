@@ -54,6 +54,7 @@ public final class NetClient {
         for (int redirect = 0; redirect <= 8; redirect++) {
             if (tracked) UpdatePause.await(cancelled);
             checkCancelled(cancelled);
+            if(metadataOnly && driveMediaHost(url))throw new DrivePreviewRequired(url);
             int timeout = metadataOnly ? 8_000 : 15_000;
             if (scope != null) {
                 long remaining = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
@@ -99,6 +100,92 @@ public final class NetClient {
         throw new DownloadFailurePolicy.TechnicalException("redirect", "Too many redirects");
     }
 
+    private static boolean driveMediaHost(URL url) {
+        String host=url.getHost().toLowerCase(Locale.ROOT);
+        return host.equals("drive.google.com")||host.equals("drive.usercontent.google.com")
+                ||host.equals("docs.google.com")||host.equals("drive.googleapis.com")
+                ||host.equals("googleusercontent.com")||host.endsWith(".googleusercontent.com")
+                ||host.equals("googlevideo.com")||host.endsWith(".googlevideo.com")
+                ||(host.equals("www.googleapis.com")&&url.getPath().startsWith("/drive/"));
+    }
+    private static final class DrivePreviewRequired extends IOException {
+        final URL url;
+        DrivePreviewRequired(URL url){super("Drive file metadata must use public preview");this.url=url;}
+    }
+    static long publicDrivePreviewSize(String html,String fileId) {
+        // Same identity-checked public HTML field as the build-host scanner.
+        // Reject unknown layouts, rounded labels and unrelated file identities.
+        java.util.regex.Matcher match=java.util.regex.Pattern.compile("\\bitemJson:\\s*(?=\\[)").matcher(html);
+        if(!match.find())return 0;
+        try {
+            Object parsed=new org.json.JSONTokener(html.substring(match.end())).nextValue();
+            if(!(parsed instanceof org.json.JSONArray))return 0;
+            org.json.JSONArray item=(org.json.JSONArray)parsed;
+            org.json.JSONArray ids=item.getJSONArray(34).getJSONArray(2);
+            if(ids.length()!=1||!fileId.equals(ids.optString(0))||!item.optString(11).startsWith("audio/"))return 0;
+            org.json.JSONArray detail=item.getJSONArray(25);
+            if(detail.length()!=3||!detail.isNull(0)||!detail.isNull(1))return 0;
+            String size=detail.optString(2);
+            if(!size.matches("[0-9]{1,15}"))return 0;
+            long bytes=Long.parseLong(size);
+            return bytes>0&&bytes<=64L*1024*1024*1024?bytes:0;
+        }catch(Exception invalid){return 0;}
+    }
+    private static HeaderDetails probeDrivePreview(URL address,BooleanSupplier cancelled,SizeProbeScope scope,long deadline,boolean tracked) throws IOException {
+        String id=SourceRepository.driveFileId(address.toString());
+        String resource=SourceRepository.queryValue(address.toString(),"resourcekey");
+        if(id.isEmpty()||(!resource.isEmpty()&&!resource.matches("[A-Za-z0-9_-]{1,200}")))return new HeaderDetails(0,0);
+        String qid=SourceRepository.queryValue(address.toString(),"id");
+        if(!qid.isEmpty()&&!id.equals(qid))return new HeaderDetails(0,0);
+        // No API key, account cookie, media request, Range, or redirect.
+        final int limit=512*1024;
+        if(tracked)UpdatePause.await(cancelled);
+        checkCancelled(cancelled);
+        long ms=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
+        if(ms<=0||(scope!=null&&(scope.closed||scope.limitedHosts.contains("drive.google.com"))))return new HeaderDetails(0,0);
+        URL viewer=validatedUrl("https://drive.google.com/file/d/"+id+"/view"+(resource.isEmpty()?"":"?resourcekey="+resource));
+        HttpURLConnection response=(HttpURLConnection)viewer.openConnection();
+        if(tracked)currentConnection=response;
+        try{
+            if(scope!=null)scope.track(response);
+            response.setInstanceFollowRedirects(false);
+            response.setRequestMethod("GET");
+            response.setConnectTimeout((int)Math.min(5000,ms));
+            response.setReadTimeout((int)Math.min(5000,ms));
+            response.setUseCaches(false);
+            response.setRequestProperty("User-Agent","MusicUpdater-CatalogMetadata/1.0");
+            response.setRequestProperty("Accept","text/html");
+            response.setRequestProperty("Accept-Encoding","identity");
+            int code=responseCode(response);
+            if(scope!=null&&(code==403||code==429||response.getHeaderField("Retry-After")!=null))scope.limitedHosts.add("drive.google.com");
+            if(code!=200||response.getContentType()==null||!response.getContentType().toLowerCase(Locale.ROOT).startsWith("text/html"))return new HeaderDetails(0,0);
+            long expected=response.getContentLengthLong();
+            if(expected>limit)return new HeaderDetails(0,0);
+            try(InputStream input=responseBody(response);
+                TransferReader reader=new TransferReader(input,BUDGET.get(),expected,AppText.net_client_check_cancelled);
+                ByteArrayOutputStream out=new ByteArrayOutputStream(16384)){
+                byte[] buffer=new byte[16384];
+                while(out.size()<=limit){
+                    checkCancelled(cancelled);
+                    long remaining=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
+                    if(remaining<=0)return new HeaderDetails(0,0);
+                    response.setReadTimeout((int)Math.min(5000,Math.max(1,remaining)));
+                    int got=reader.read(buffer,0,Math.min(buffer.length,limit+1-out.size()));
+                    if(got<0)break;
+                    out.write(buffer,0,got);
+                }
+                if(out.size()>limit||(expected>=0&&reader.received()!=expected))return new HeaderDetails(0,0);
+                return new HeaderDetails(publicDrivePreviewSize(new String(out.toByteArray(),StandardCharsets.UTF_8),id),0);
+            }
+        }finally{
+            response.disconnect();if(scope!=null)scope.release(response);
+            if(tracked&&currentConnection==response)currentConnection=null;
+        }
+    }
+    private static long metadataDeadline(){
+        return System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(7);
+    }
+
     /** Resolve the exact file length from headers only. Never read the audio body.
      * A 206 response's Content-Length is the requested slice, not the file size.
      * The bounded Range fallback handles hosts that do not implement HEAD.
@@ -114,6 +201,8 @@ public final class NetClient {
             // Avoid retrying rate limits, missing files and known non-audio pages.
             if (code == 404 || code == 410 || code == 429 || code >= 500 && code != 501) return 0;
             if (code >= 200 && code < 300 && response.getContentType() != null && !response.getContentType().trim().isEmpty() && !possibleAudio(response.getContentType())) return 0;
+        } catch (DrivePreviewRequired drive) {
+            return probeDrivePreview(drive.url,cancelled,null,metadataDeadline(),true).size;
         } catch (IOException failure) {
             checkCancelled(cancelled);
         } finally {
@@ -124,6 +213,8 @@ public final class NetClient {
         try {
             response = openInternal(address, Collections.singletonMap("Range", "bytes=0-0"), cancelled, true, "GET", true);
             return audioLength(response, responseCode(response));
+        } catch (DrivePreviewRequired drive) {
+            return probeDrivePreview(drive.url,cancelled,null,metadataDeadline(),true).size;
         } finally {
             if (response != null) { response.disconnect(); if (currentConnection == response) currentConnection = null; }
         }
@@ -161,6 +252,8 @@ public final class NetClient {
             // Do not double the cost of timeouts, rate limits, missing files or non-audio responses.
             rangeFallback = code == 405 || code == 501 || (code >= 200 && code < 300
                     && (response.getContentType() == null || response.getContentType().isEmpty() || possibleAudio(response.getContentType())));
+        } catch (DrivePreviewRequired drive) {
+            return probeDrivePreview(drive.url,stopped,scope,deadline,false).size;
         } finally {
             if (response != null) { response.disconnect(); scope.release(response); }
         }
@@ -170,6 +263,8 @@ public final class NetClient {
         try {
             response = openInternal(address, Collections.singletonMap("Range", "bytes=0-0"), stopped, false, "GET", true, scope, deadline);
             return audioLength(response, responseCode(response));
+        } catch (DrivePreviewRequired drive) {
+            return probeDrivePreview(drive.url,stopped,scope,deadline,false).size;
         } finally {
             if (response != null) { response.disconnect(); scope.release(response); }
         }
@@ -234,6 +329,8 @@ public final class NetClient {
             }
             checkCancelled(stopped);
             return new HeaderDetails(size,used==length?AudioHeaderDuration.milliseconds(prefix,size):0);
+        } catch (DrivePreviewRequired drive) {
+            return probeDrivePreview(drive.url,stopped,scope,deadline,tracked);
         } finally {
             if(response!=null){response.disconnect();scope.release(response);if(tracked&&currentConnection==response)currentConnection=null;}
         }

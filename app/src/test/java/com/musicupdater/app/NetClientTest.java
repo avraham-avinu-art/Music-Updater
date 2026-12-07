@@ -61,6 +61,51 @@ public class NetClientTest {
         ROUTES.clear(); OPENED.clear();
     }
 
+    private static String driveHtml(String id,long size) throws Exception {
+        org.json.JSONArray item=new org.json.JSONArray();
+        item.put(11,"audio/mpeg");
+        item.put(25,new org.json.JSONArray().put(org.json.JSONObject.NULL).put(org.json.JSONObject.NULL).put(Long.toString(size)));
+        item.put(34,new org.json.JSONArray().put(org.json.JSONObject.NULL).put(org.json.JSONObject.NULL).put(new org.json.JSONArray().put(id)));
+        return "<script>window.data={itemJson:"+item.toString()+"};</script>";
+    }
+    @Test public void driveMetadataUsesPublicHtmlAndNeverMedia() throws Exception {
+        String id="abcdefghij123",media="https://drive.google.com/uc?id="+id;
+        String viewer="https://drive.google.com/file/d/"+id+"/view";
+        String html=driveHtml(id,1234567);
+        FakeConnection view=response(viewer,html,html.getBytes(StandardCharsets.UTF_8).length);
+        view.contentType="text/html";
+        FakeConnection audio=response(media,"audio never read",16);
+        audio.contentType="audio/mpeg";
+        RecordingBudget budget=budget(10000);
+        NetClient.HeaderDetails details=NetClient.probeAudioDetails(media,()->false);
+        assertEquals(1234567,details.size);assertEquals(0,details.duration);
+        assertEquals(List.of(viewer),OPENED);
+        assertNull(view.header("Range"));assertFalse(audio.inputOpened);
+        assertEquals(html.getBytes(StandardCharsets.UTF_8).length,budget.used);
+        assertEquals(0,NetClient.publicDrivePreviewSize(html,"another-id"));
+        assertEquals(0,NetClient.publicDrivePreviewSize(driveHtml(id,0),id));
+    }
+    @Test public void redirectedDriveMetadataNeverOpensMediaTarget() throws Exception {
+        String id="abcdefghij123",media="https://drive.usercontent.google.com/download?id="+id;
+        String viewer="https://drive.google.com/file/d/"+id+"/view";
+        FakeConnection first=redirect("https://example.test/redirect-to-drive",media);
+        String html=driveHtml(id,99999);
+        FakeConnection view=response(viewer,html,html.getBytes(StandardCharsets.UTF_8).length);
+        view.contentType="text/html";
+        FakeConnection audio=response(media,"never read",10);
+        audio.contentType="audio/mpeg";
+        budget(10000);
+        NetClient.SizeProbeScope scope=new NetClient.SizeProbeScope();
+        try {
+            assertEquals(99999,NetClient.probeSearchDetails(first.getURL().toString(),()->false,scope,7000).size);
+            assertEquals(List.of(first.getURL().toString(),viewer),OPENED);
+            assertNull(view.header("Range"));assertFalse(audio.inputOpened);
+        }finally{scope.close();}
+        OPENED.clear();
+        HttpURLConnection normal=NetClient.open(media,Collections.emptyMap());
+        normal.disconnect();
+        assertEquals(List.of(media),OPENED);
+    }
     @Test public void exactAudioLengthUsesOnlyHeadersAndRejectsSliceSizeOrHtml() throws Exception {
         FakeConnection head = response("https://example.test/song.wav", "never read", 987654);
         head.contentType = "audio/wav";
