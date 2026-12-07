@@ -68,6 +68,14 @@ public final class ResponsiveNativeInstrumentedTest {
         ins.runOnMainSync(()->{
             View root=a.getWindow().getDecorView();
             assertNull(find(root,v->v instanceof android.webkit.WebView));
+            View nav=tagged(root,"bottom-navigation"),body=tagged(root,"screen-body");
+            assertNotNull(nav);assertNotNull(body);
+            int[] navPos=new int[2],bodyPos=new int[2];nav.getLocationOnScreen(navPos);body.getLocationOnScreen(bodyPos);
+            assertEquals("Navigation overlaps content or leaves a blank strip",bodyPos[1]+body.getHeight(),navPos[1],2);
+            assertEquals("Navigation not centered in actual content window",bodyPos[0]+body.getWidth()/2,navPos[0]+nav.getWidth()/2,2);
+            View footer=tagged(root,"reference-settings-brand");
+            if(footer!=null&&tagged(root,"wide-settings-card-row")!=null)
+                assertEquals("Wide settings footer must align to RTL start",((View)footer.getParent()).getWidth(),footer.getRight(),2);
             for(String name:NAV){
                 View view=find(root,v->v instanceof Button&&name.contentEquals(((Button)v).getText()));
                 assertNotNull("Missing navigation: "+name,view);
@@ -154,20 +162,27 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Real mouse wheel did not move long screen "+screen,scroll.getScrollY()>0);
                 sendWheel(a,x,y,3f,android.view.InputDevice.SOURCE_TOUCHPAD);
                 assertEquals("Touchpad reverse wheel did not restore top",0,scroll.getScrollY());
+                sendWheelAxis(a,0,0,-3f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_SCROLL,false);
+                assertTrue("Coordinate-less touchpad did not scroll",scroll.getScrollY()>0);
+                sendWheelAxis(a,0,0,3f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_SCROLL,true);
+                assertEquals("Touch-dispatch wheel did not restore top",0,scroll.getScrollY());
             }
             scroll.scrollTo(0,old);
         });
     }
     private static void sendWheel(MainActivity activity,int x,int y,float vertical,int source){
+        sendWheelAxis(activity,x,y,vertical,source,android.view.MotionEvent.AXIS_VSCROLL,false);
+    }
+    private static void sendWheelAxis(MainActivity activity,int x,int y,float vertical,int source,int axis,boolean touchDispatch){
         android.view.MotionEvent.PointerProperties property=new android.view.MotionEvent.PointerProperties();
         property.id=0;property.toolType=android.view.MotionEvent.TOOL_TYPE_MOUSE;
         android.view.MotionEvent.PointerCoords coordinate=new android.view.MotionEvent.PointerCoords();
-        coordinate.x=x;coordinate.y=y;coordinate.setAxisValue(android.view.MotionEvent.AXIS_VSCROLL,vertical);
+        coordinate.x=x;coordinate.y=y;coordinate.setAxisValue(axis,vertical);
         long time=SystemClock.uptimeMillis();
         android.view.MotionEvent event=android.view.MotionEvent.obtain(time,time,android.view.MotionEvent.ACTION_SCROLL,1,
                 new android.view.MotionEvent.PointerProperties[]{property},new android.view.MotionEvent.PointerCoords[]{coordinate},
                 0,0,1f,1f,0,0,source,0);
-        try{assertTrue("Wheel event not consumed",activity.dispatchGenericMotionEvent(event));}finally{event.recycle();}
+        try{assertTrue("Wheel event not consumed",touchDispatch?activity.dispatchTouchEvent(event):activity.dispatchGenericMotionEvent(event));}finally{event.recycle();}
     }
     private void checkHome(MainActivity a){
         ins.runOnMainSync(()->{
@@ -461,7 +476,14 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Unequal wide columns",Math.abs(first.getWidth()-second.getWidth())<=2);
                 assertTrue("Wide column overlap",first.getLeft()>=second.getRight());
                 if(!"wide-source-columns".equals(tag)){
-                    assertEquals("Unaligned panes",first.getHeight(),second.getHeight(),2);
+                    View outer=tagged(root,"screen-scroll"),nav=tagged(root,"bottom-navigation");
+                    int full=outer.getHeight()+nav.getHeight();
+                    float scale=Float.parseFloat(AppSettings.load(context).displayScale)/100f;
+                    boolean shortSearch="wide-search-columns".equals(tag)&&full<=Math.round(460*scale*a.getResources().getDisplayMetrics().density);
+                    if(shortSearch){
+                        assertTrue("Short window result pane exceeds 70% of viewport",second.getHeight()<=Math.max(Math.round(80*scale*a.getResources().getDisplayMetrics().density),Math.round(full*.70f))+2);
+                        assertEquals("Short window form clipped",((ScrollView)first).getChildAt(0).getHeight(),first.getHeight(),2);
+                    }else assertEquals("Unaligned panes",first.getHeight(),second.getHeight(),2);
                     assertTrue("Missing independent result scrolling",second instanceof ScrollView);
                 }
             }

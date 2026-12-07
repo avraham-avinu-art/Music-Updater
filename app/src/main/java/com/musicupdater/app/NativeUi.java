@@ -65,7 +65,9 @@ final class NativeUi {
     private String shownSearchSources="";
     private Button clearSelection,selectVisible,clearResults,sourceDetailsButton,searchSortButton;
     private ScrollView searchScroll, screenScroll, resultsPaneScroll;
-    private int screenViewportHeight;
+    private int screenViewportHeight, renderedWindowWidth;
+    private int lastPointerX=Integer.MIN_VALUE,lastPointerY=Integer.MIN_VALUE;
+    private final Runnable reflowWindow=this::reflowWindowIfNeeded;
     private View pageAnchor;
     private boolean scrollPageAfterLoad;
     private int screenGutter;
@@ -167,7 +169,7 @@ final class NativeUi {
         noticeText=text("",15,false);noticeText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         noticeText.setTag("reference-notice-text");noticeText.setLineSpacing(dp(3),1.28f);
         // Long notices remain readable on short or landscape windows.
-        noticeScroll=new ScrollView(host){
+        noticeScroll=new DesktopScrollView(host){
             @Override protected void onMeasure(int w,int h){
                 int available=frame.getHeight()-nav.getHeight()-dp(75);
                 int cap=Math.max(dp(40),available>0?available:dp(220));
@@ -183,7 +185,13 @@ final class NativeUi {
         notice.setVisibility(View.GONE);
         FrameLayout.LayoutParams noticeLayout=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         frame.addView(notice,noticeLayout);
-        frame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->positionNotice());
+        frame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            positionNotice();
+            if(r-l>0&&r-l!=renderedWindowWidth){
+                handler.removeCallbacks(reflowWindow);
+                handler.postDelayed(reflowWindow,100);
+            }
+        });
         nav.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->positionNotice());
         rebuildNav();buildScreen();updateRepairNotice();
     }
@@ -246,12 +254,19 @@ final class NativeUi {
         android.content.res.Configuration c=host.getResources().getConfiguration();
         float display=1f,text=1f;
         try{display=Math.max(.9f,Float.parseFloat(settings.displayScale)/100f);text=Math.max(1f,Float.parseFloat(settings.textScale)/100f*c.fontScale);}catch(Exception ignored){}
-        return Math.max(1,(int)(c.screenWidthDp/(display*text)));
+        float density=host.getResources().getDisplayMetrics().density;
+        return Math.max(1,(int)(windowPixels()/Math.max(.01f,density)/(display*text)));
     }
     private int wideGap(){return dp(layoutWidth()>=1100?28:24);}
     private int windowPixels(){
         android.util.DisplayMetrics m=host.getResources().getDisplayMetrics();
-        return Math.min(m.widthPixels,Math.round(host.getResources().getConfiguration().screenWidthDp*m.density));
+        // Configuration.screenWidthDp and display metrics can describe the
+        // virtual display instead of the resized desktop window. The inset
+        // content frame is the authoritative width after layout.
+        if(frame!=null&&frame.getWidth()>0)return frame.getWidth();
+        if(frame!=null&&frame.getMeasuredWidth()>0)return frame.getMeasuredWidth();
+        int configured=Math.round(host.getResources().getConfiguration().screenWidthDp*m.density);
+        return Math.max(1,configured>0?Math.min(m.widthPixels,configured):m.widthPixels);
     }
     private int dp(float n){float scale=100;try{scale=Float.parseFloat(settings.displayScale);}catch(Exception ignored){}return Math.round(n*host.getResources().getDisplayMetrics().density*scale/100);}
     private float sp(float n){try{return n*Float.parseFloat(settings.textScale)*Float.parseFloat(settings.displayScale)/10000;}catch(Exception e){return n;}}
@@ -458,8 +473,9 @@ final class NativeUi {
         nav.removeAllViews();nav.setContentDescription(AppText.main_nav_aria_label);
         boolean wide=layoutWidth()>=760;
         boolean inlineNav=layoutWidth()>=960;
-        nav.setPadding(dp(wide?8:4),dp(6),dp(wide?8:4),dp(6));
-        nav.setMinimumHeight(dp(wide?72:80));
+        boolean stackedWide=wide&&!inlineNav;
+        nav.setPadding(dp(wide?8:4),dp(stackedWide?10:6),dp(wide?8:4),dp(stackedWide?8:6));
+        nav.setMinimumHeight(dp(stackedWide?82:wide?72:80));
         nav.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams navLayout=(LinearLayout.LayoutParams)nav.getLayoutParams();
         navLayout.width=wide?Math.min(dp(1168),Math.max(dp(300),windowPixels()-dp(48))):-1;
@@ -497,7 +513,8 @@ final class NativeUi {
             }
             b.setCompoundDrawablePadding(dp(2));
             b.setSelected(current);b.setMinimumWidth(0);b.setMinWidth(0);
-            b.setMinHeight(dp(wide?52:56));b.setMinimumHeight(dp(wide?52:56));b.setPadding(dp(wide?6:0),dp(4),dp(wide?6:0),dp(4));weighted(nav,b);}
+            int buttonHeight=stackedWide?64:wide?52:56;
+            b.setMinHeight(dp(buttonHeight));b.setMinimumHeight(dp(buttonHeight));b.setPadding(dp(wide?6:0),dp(4),dp(wide?6:0),dp(4));weighted(nav,b);}
     }
     private void renderTitle(){
         boolean home="home".equals(screen);
@@ -552,13 +569,34 @@ final class NativeUi {
         b.putString("nativeFilter",filter);b.putString("nativeSearchText",searchText);b.putString("nativeFrom",dateFrom);b.putString("nativeTo",dateTo);
         b.putBoolean("nativeDateMode",dateMode);b.putBoolean("nativeHebrew",hebrew);b.putInt("nativeOffset",offset);b.putString("nativeRequestKey",requestKey);
     }
-    void configurationChanged(){epoch++;renderedSettings="";rebuildNav();buildScreen();refresh();}
+    private void reflowWindowIfNeeded(){
+        if(active&&!destroyed&&frame.getWidth()>0&&frame.getWidth()!=renderedWindowWidth)configurationChanged();
+    }
+    void configurationChanged(){
+        handler.removeCallbacks(reflowWindow);
+        int outerY=screenScroll==null?0:screenScroll.getScrollY();
+        int resultY=resultsPaneScroll==null?0:resultsPaneScroll.getScrollY();
+        View focused=host.getCurrentFocus();
+        boolean editFocused=focused==queryField&&queryField!=null;
+        int cursor=editFocused?queryField.getSelectionStart():0;
+        epoch++;renderedSettings="";rebuildNav();buildScreen();refresh();
+        ScrollView outer=screenScroll,results=resultsPaneScroll;
+        if(outer!=null)outer.post(()->{
+            if(outer!=screenScroll)return;
+            outer.scrollTo(0,outerY);
+            if(results!=null&&results==resultsPaneScroll)results.scrollTo(0,resultY);
+            if(editFocused&&queryField!=null){
+                queryField.requestFocus();
+                queryField.setSelection(Math.max(0,Math.min(cursor,queryField.length())));
+            }
+        });
+    }
     void resume(){
-        if(destroyed)return;active=true;connectivity();refresh();
+        if(destroyed)return;active=true;connectivity();refresh();reflowWindowIfNeeded();
     }
     void pause(){
         if(filterDebounce!=null){handler.removeCallbacks(filterDebounce);filterDebounce=null;}
-        closeReferenceChoice();active=false;pending=false;epoch++;handler.removeCallbacks(refreshLater);handler.removeCallbacks(networkSettled);handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);
+        closeReferenceChoice();active=false;pending=false;epoch++;handler.removeCallbacks(reflowWindow);handler.removeCallbacks(refreshLater);handler.removeCallbacks(networkSettled);handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);
         if(cm!=null&&networkCallback!=null){try{cm.unregisterNetworkCallback(networkCallback);}catch(RuntimeException ignored){}networkCallback=null;}
         if(dayReceiver!=null){try{host.unregisterReceiver(dayReceiver);}catch(RuntimeException ignored){}dayReceiver=null;}
         if(reviewDialog!=null){reviewDialog.dismiss();reviewDialog=null;reviewToken="";}
@@ -657,7 +695,7 @@ final class NativeUi {
         searchSelection=null;searchScroll=null;resultsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;
         searchResultSummary=null;searchSourcePanel=null;shownSearchSources="";
-        int available=windowPixels();
+        int available=windowPixels();renderedWindowWidth=available;
         int width=layoutWidth();
         int gutter=Math.max(dp(width>=1100?36:width>=760?28:width<=330?10:width<=420?14:16),(available-dp(1600))/2);
         if(header.getParent() instanceof ViewGroup)((ViewGroup)header.getParent()).removeView(header);
@@ -1233,51 +1271,94 @@ final class NativeUi {
         });
     }
     private LinearLayout scrollContent(){
-        screenScroll=new ScrollView(host){
+        screenScroll=new DesktopScrollView(host){
             @Override protected void onMeasure(int w,int h){
                 // The real body height includes keyboard, split-window and inset changes.
                 screenViewportHeight=MeasureSpec.getMode(h)==MeasureSpec.UNSPECIFIED?0:MeasureSpec.getSize(h);
                 super.onMeasure(w,h);
             }
         };screenScroll.setTag("screen-scroll");
-        screenScroll.setFillViewport(false);screenScroll.setVerticalScrollBarEnabled(false);
-        LinearLayout content=column();content.setTag("scroll-content");content.setPadding(screenGutter,dp("home".equals(screen)?12:0),screenGutter,dp(12));content.setFocusableInTouchMode(true);
+        screenScroll.setFillViewport(false);screenScroll.setVerticalScrollBarEnabled(RuntimePlatform.isDesktopRuntime());
+        LinearLayout content=column();content.setTag("scroll-content");content.setPadding(screenGutter,dp("home".equals(screen)?(layoutWidth()>=760?16:12):0),screenGutter,dp(12));content.setFocusableInTouchMode(true);
         screenScroll.addView(content,new ScrollView.LayoutParams(-1,-2));body.addView(screenScroll,new LinearLayout.LayoutParams(-1,-1));
         if(header.getParent() instanceof ViewGroup)((ViewGroup)header.getParent()).removeView(header);
         content.addView(header,new LinearLayout.LayoutParams(-1,-2));return content;
     }
-    /** Physical mouse wheels and desktop touchpads emit ACTION_SCROLL,
-     * not touch drag events. A fully expanded ListView must not swallow
-     * these events before its real scrolling ancestor can handle them. */
+    /** Android desktop bridges may deliver wheel events as pointer, position,
+     * rotary, or coordinate-less generic motion. Route the actual event to a
+     * visible native scrolling ancestor, without converting normal drags. */
     boolean dispatchWheel(android.view.MotionEvent event){
-        if(!active||screenScroll==null||event.getActionMasked()!=android.view.MotionEvent.ACTION_SCROLL)return false;
-        if(referenceChoice!=null&&referenceChoice.isShowing()
-                ||reviewDialog!=null&&reviewDialog.isShowing()
-                ||alternativesDialog!=null&&alternativesDialog.isShowing())return false;
-        float vertical=event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL);
-        if(vertical==0)vertical=event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL);
-        if(vertical==0||!Float.isFinite(vertical))return false;
-        float factor=android.view.ViewConfiguration.get(host).getScaledVerticalScrollFactor();
-        int delta=Math.round(-vertical*factor);
-        if(delta==0)delta=vertical>0?-1:1;
-        // Coordinates are local to the Activity window. getGlobalVisibleRect
-        // returns the corresponding root-view coordinates including clipping.
+        if(!active||screenScroll==null)return false;
+        int action=event.getActionMasked();
+        boolean pointer=event.isFromSource(android.view.InputDevice.SOURCE_CLASS_POINTER);
+        boolean positionSource=event.isFromSource(android.view.InputDevice.SOURCE_TOUCHPAD);
         int x=Math.round(event.getX()),y=Math.round(event.getY());
-        return scrollWheel(screenScroll,x,y,delta);
+        if(action==android.view.MotionEvent.ACTION_HOVER_MOVE||action==android.view.MotionEvent.ACTION_HOVER_ENTER
+                ||action==android.view.MotionEvent.ACTION_DOWN||(action==android.view.MotionEvent.ACTION_MOVE&&pointer)){
+            if((pointer||positionSource)&&pointInside(frame,x,y)){
+                lastPointerX=x;lastPointerY=y;
+            }
+        }
+        if(action!=android.view.MotionEvent.ACTION_SCROLL||modalShowing())return false;
+        int delta=DesktopScrollView.wheelPixels(host,event);
+        if(delta==0)return false;
+        boolean coordinatesKnown=Float.isFinite(event.getX())&&Float.isFinite(event.getY())
+                &&(pointer||positionSource&&(x!=0||y!=0))&&pointInside(frame,x,y);
+        if(coordinatesKnown){
+            lastPointerX=x;lastPointerY=y;
+            // A real pointer over the navigation must not scroll a different pane.
+            return scrollWheel(frame,x,y,delta);
+        }
+        // Some Windows-to-Android bridges report source POSITION with x=y=0,
+        // or emit AXIS_SCROLL with no pointer. Prefer the most recent hover,
+        // then the focused scrolling ancestor, then the visible primary pane.
+        if(pointInside(frame,lastPointerX,lastPointerY)
+                &&scrollWheel(frame,lastPointerX,lastPointerY,delta))return true;
+        return scrollFocusedOrPrimary(delta);
+    }
+    private boolean modalShowing(){
+        return referenceChoice!=null&&referenceChoice.isShowing()
+                ||reviewDialog!=null&&reviewDialog.isShowing()
+                ||alternativesDialog!=null&&alternativesDialog.isShowing();
+    }
+    boolean dispatchPageKey(android.view.KeyEvent event){
+        if(!active||screenScroll==null||modalShowing()||event.getAction()!=android.view.KeyEvent.ACTION_DOWN
+                ||host.getCurrentFocus() instanceof EditText)return false;
+        int key=event.getKeyCode();
+        if(key!=android.view.KeyEvent.KEYCODE_PAGE_UP&&key!=android.view.KeyEvent.KEYCODE_PAGE_DOWN)return false;
+        int amount=Math.max(dp(48),screenScroll.getHeight()-dp(56));
+        return scrollFocusedOrPrimary(key==android.view.KeyEvent.KEYCODE_PAGE_UP?-amount:amount);
+    }
+    private boolean scrollFocusedOrPrimary(int delta){
+        for(View v=host.getCurrentFocus();v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)
+            if(v instanceof ScrollView&&DesktopScrollView.move(v,delta))return true;
+        if(DesktopScrollView.move(screenScroll,delta))return true;
+        if(resultsPaneScroll!=null&&DesktopScrollView.move(resultsPaneScroll,delta))return true;
+        return scrollFirstVisible(screenScroll,delta);
+    }
+    private boolean scrollFirstVisible(View view,int delta){
+        if(view==null||!view.isShown())return false;
+        if(view instanceof ScrollView&&DesktopScrollView.move(view,delta))return true;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++)
+                if(scrollFirstVisible(group.getChildAt(i),delta))return true;
+        }
+        return false;
+    }
+    private boolean pointInside(View view,int x,int y){
+        if(view==null||!view.isShown())return false;
+        android.graphics.Rect visible=new android.graphics.Rect();
+        return view.getGlobalVisibleRect(visible)&&visible.contains(x,y);
     }
     private boolean scrollWheel(View view,int x,int y,int delta){
-        if(!view.isShown())return false;
-        android.graphics.Rect visible=new android.graphics.Rect();
-        if(!view.getGlobalVisibleRect(visible)||!visible.contains(x,y))return false;
+        if(!pointInside(view,x,y))return false;
         if(view instanceof ViewGroup){
             ViewGroup group=(ViewGroup)view;
             for(int i=group.getChildCount()-1;i>=0;i--)
                 if(scrollWheel(group.getChildAt(i),x,y,delta))return true;
         }
-        if(view instanceof ScrollView&&view.canScrollVertically(delta>0?1:-1)){
-            view.scrollBy(0,delta);return true;
-        }
-        return false;
+        return view instanceof ScrollView&&DesktopScrollView.move(view,delta);
     }
     private void scrollTo(View target){
         if(screenScroll==null||target==null)return;
@@ -1297,10 +1378,10 @@ final class NativeUi {
      * The outer screen remains scrollable on short windows. No WebView or
      * unbounded database page is introduced. */
     private final class ReferenceColumns extends LinearLayout {
-        final LinearLayout controls;
+        final LinearLayout controls,results;
         final boolean home;
         ReferenceColumns(LinearLayout controls,LinearLayout results,boolean home){
-            super(host);this.controls=controls;this.home=home;
+            super(host);this.controls=controls;this.results=results;this.home=home;
             setOrientation(HORIZONTAL);setLayoutDirection(View.LAYOUT_DIRECTION_RTL);setGravity(Gravity.TOP);
             setTag(home?"wide-home-columns":"wide-search-columns");
             if(!home&&controls.getChildCount()==1){
@@ -1315,19 +1396,34 @@ final class NativeUi {
         @Override protected void onMeasure(int width,int height){
             int available=Math.max(2,MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight()-wideGap());
             int target;
+            int columnWidth=MeasureSpec.makeMeasureSpec(Math.max(1,available/2),MeasureSpec.EXACTLY);
+            int natural=MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED);
+            LinearLayout.LayoutParams first=(LinearLayout.LayoutParams)getChildAt(0).getLayoutParams();
+            LinearLayout.LayoutParams second=(LinearLayout.LayoutParams)getChildAt(1).getLayoutParams();
+            first.height=-1;second.height=-1;
+            int viewport=screenViewportHeight+nav.getMeasuredHeight();
+            boolean shortSearch=!home&&screenViewportHeight>0&&viewport<=dp(460);
             if(home){
-                controls.measure(MeasureSpec.makeMeasureSpec(available/2,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+                controls.measure(columnWidth,natural);
                 target=Math.max(dp(210),controls.getMeasuredHeight());
+            }else if(shortSearch){
+                // 1.0.38 short-landscape rule: the form expands naturally and
+                // the result pane remains bounded. No forced shared height or
+                // dead space when a desktop window or keyboard reduces height.
+                controls.measure(columnWidth,natural);
+                results.measure(columnWidth,natural);
+                first.height=Math.max(1,controls.getMeasuredHeight());
+                second.height=Math.max(dp(80),Math.min(results.getMeasuredHeight(),Math.max(dp(80),Math.round(viewport*.70f))));
+                target=Math.max(first.height,second.height);
             }else{
                 int heading=header.getVisibility()==View.GONE?0:header.getMeasuredHeight();
-                int usable=screenViewportHeight-heading-dp(12);
-                target=Math.max(dp(210),usable);
+                target=Math.max(dp(210),screenViewportHeight-heading-dp(12));
             }
             super.onMeasure(width,MeasureSpec.makeMeasureSpec(target,MeasureSpec.EXACTLY));
         }
     }
     private ScrollView pane(LinearLayout content,String tag){
-        ScrollView pane=new ScrollView(host);
+        ScrollView pane=new DesktopScrollView(host);
         pane.setTag(tag);pane.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         pane.setFillViewport(true);pane.setVerticalScrollBarEnabled(true);
         pane.setNestedScrollingEnabled(true);
@@ -1340,7 +1436,11 @@ final class NativeUi {
         boolean twoColumns=resultPanel!=null&&resultPanel.getParent()==null&&layoutWidth()>=760&&("search".equals(screen)||"home".equals(screen));
         LinearLayout content=scrollContent();
         if(twoColumns){
-            if("home".equals(screen)&&controls.getChildCount()>0){View topbar=controls.getChildAt(0);controls.removeViewAt(0);line(content,topbar);}
+            if("home".equals(screen)&&controls.getChildCount()>0){
+                View topbar=controls.getChildAt(0);controls.removeViewAt(0);
+                topbar.setTag("wide-home-topbar");lineGap(content,topbar,12);
+                divider(content,0,12);
+            }
             ReferenceColumns columns=new ReferenceColumns(controls,resultPanel,"home".equals(screen));
             lineGap(content,columns,0);
         }else{
@@ -1752,7 +1852,9 @@ final class NativeUi {
             version.setTextColor(0xffd9d6f1);version.setGravity(Gravity.CENTER);
             version.setPadding(dp(8),0,dp(8),dp(10));brandFooter.addView(version);
             LinearLayout.LayoutParams footerSlot=new LinearLayout.LayoutParams(layoutWidth()<=540?-1:dp(280),-2);
-            footerSlot.gravity=Gravity.CENTER_HORIZONTAL;footerSlot.topMargin=dp(6);footerSlot.bottomMargin=dp(14);
+            brandFooter.setTag("reference-settings-brand");
+            footerSlot.gravity=layoutWidth()>=760?Gravity.START:Gravity.CENTER_HORIZONTAL;
+            footerSlot.topMargin=dp(layoutWidth()>=760?18:6);footerSlot.bottomMargin=dp(14);
             p.addView(brandFooter,footerSlot);
             return;
         }
@@ -1937,7 +2039,7 @@ final class NativeUi {
             for(int col=0;col<columns;col++){
                 View item=at<tiles.size()?tiles.get(at++):new View(host);
                 if(!(item instanceof LinearLayout)){item.setVisibility(View.INVISIBLE);item.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
-                LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);
+                LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-1,1);
                 if(col<columns-1)slot.setMarginEnd(dp(12));line.addView(item,slot);
             }
             lineGap(parent,line,12);
@@ -1994,7 +2096,7 @@ final class NativeUi {
     private void settingsEntry(LinearLayout parent,String page,String label,String description,int resource){
         LinearLayout tile=row();
         card(tile);tile.setPadding(dp(14),dp(14),dp(14),dp(14));
-        tile.setMinimumHeight(dp(78));
+        tile.setMinimumHeight(dp(layoutWidth()>=760?82:78));
         tile.setForeground(new android.graphics.drawable.RippleDrawable(
                 ColorStateList.valueOf(0x22009e80),null,bg(Color.WHITE,false)));
         tile.setOnClickListener(v->openSettingsPage(page));
@@ -2203,7 +2305,7 @@ final class NativeUi {
         line(p,text(AppText.sources_drive_editor_label_2,15,false));
         LinearLayout urlField=row();urlField.addView(url,new LinearLayout.LayoutParams(0,-2,1));clearTextButton(urlField,url,null);lineGap(p,urlField,10);
         Switch enabled=settingSwitch(AppText.sources_drive_editor_3,old==null||old.enabled);line(p,enabled);
-        ScrollView scroll=new ScrollView(host);scroll.addView(p);
+        ScrollView scroll=new DesktopScrollView(host);scroll.addView(p);
         AlertDialog dialog=NativeDialogs.builder(host).setTitle("תיקיית Google Drive").setView(scroll)
                 .setNegativeButton(AppText.cancel,null).setPositiveButton("שמור",null).create();
         dialog.show();
@@ -2429,6 +2531,11 @@ final class NativeUi {
             list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));list.setDividerHeight(dp(3));
             list.setCacheColorHint(Color.TRANSPARENT);list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
             list.setFocusableInTouchMode(true);
+            list.setOnGenericMotionListener((v,event)->{
+                int delta=DesktopScrollView.wheelPixels(host,event);
+                if(delta==0||!list.canScrollVertically(delta>0?1:-1))return false;
+                list.scrollListBy(delta);return true;
+            });
             list.requestFocus();
             // Keep legacy key navigation and desktop Escape as well as
             // the newer window-level back dispatch.
@@ -2699,7 +2806,7 @@ final class NativeUi {
         line(panel,button(AppText.dialog_duplicate_review_stop,()->{
             reviewDialog.dismiss();command("stop");
         }));
-        ScrollView scroll=new ScrollView(host);
+        ScrollView scroll=new DesktopScrollView(host);
         scroll.addView(panel);
         reviewDialog=NativeDialogs.builder(host).setView(scroll).setCancelable(false).create();
         reviewDialog.show();

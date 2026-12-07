@@ -168,6 +168,16 @@ public final class MainActivity extends Activity {
         if(nativeUi!=null&&nativeUi.dispatchWheel(event))return true;
         return super.dispatchGenericMotionEvent(event);
     }
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
+        // Some bridges deliver scroll as a touch-window event. Never consume
+        // ordinary touch/drag events or prevent child click handling.
+        if(nativeUi!=null&&nativeUi.dispatchWheel(event))return true;
+        return super.dispatchTouchEvent(event);
+    }
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
+        if(nativeUi!=null&&nativeUi.dispatchPageKey(event))return true;
+        return super.dispatchKeyEvent(event);
+    }
     @Override public void onBackPressed() {
         if (nativeUi == null || !nativeUi.back()) super.onBackPressed();
     }
