@@ -1,0 +1,515 @@
+{
+  "accountRequired": false,
+  "blockedMediaRequests": 5,
+  "blockedResourceKinds": [
+    {
+      "count": 15,
+      "host": "play.google.com",
+      "kind": "fetch"
+    },
+    {
+      "count": 11,
+      "host": "blobcomments-pa.clients6.google.com",
+      "kind": "xhr"
+    },
+    {
+      "count": 10,
+      "host": "play.google.com",
+      "kind": "xhr"
+    },
+    {
+      "count": 6,
+      "host": "fonts.googleapis.com",
+      "kind": "stylesheet"
+    },
+    {
+      "count": 5,
+      "host": "ogads-pa.clients6.google.com",
+      "kind": "xhr"
+    },
+    {
+      "count": 5,
+      "host": "youtube.googleapis.com",
+      "kind": "script"
+    },
+    {
+      "count": 5,
+      "host": "drive.usercontent.google.com",
+      "kind": "document"
+    },
+    {
+      "count": 5,
+      "host": "drive.usercontent.google.com",
+      "kind": "xhr"
+    },
+    {
+      "count": 5,
+      "host": "clients6.google.com",
+      "kind": "document"
+    },
+    {
+      "count": 5,
+      "host": "content-workspacevideo-pa.googleapis.com",
+      "kind": "xhr"
+    }
+  ],
+  "downloadPauseReason": "consecutive-file-quota",
+  "downloadRetryAt": 1796618211279,
+  "metadataOnly": true,
+  "metadataRetryAt": 0,
+  "mode": "anonymous-public-browser",
+  "samples": [
+    {
+      "afterDetailsFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 17
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "fileView": {
+        "createdDay": false,
+        "duration": false,
+        "durationMatches": null,
+        "exactBytes": true,
+        "roundedSizeOnly": false,
+        "sizeBytes": 9427505,
+        "sizeConflict": false,
+        "sizeMatches": true,
+        "sizeMethod": "identity-checked-public-viewer",
+        "visibleLabels": []
+      },
+      "httpStatus": 200,
+      "knownDuration": true,
+      "knownSize": true,
+      "playerView": {
+        "available": false
+      },
+      "publicFolderLinked": false,
+      "source": "news",
+      "status": "metadata_observed",
+      "uiFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 17
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ]
+    },
+    {
+      "afterDetailsFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 17
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "fileView": {
+        "createdDay": false,
+        "duration": false,
+        "durationMatches": null,
+        "exactBytes": true,
+        "roundedSizeOnly": false,
+        "sizeBytes": 8579804,
+        "sizeConflict": false,
+        "sizeMatches": true,
+        "sizeMethod": "identity-checked-public-viewer",
+        "visibleLabels": []
+      },
+      "httpStatus": 200,
+      "knownDuration": false,
+      "knownSize": true,
+      "playerView": {
+        "available": false
+      },
+      "publicFolderLinked": false,
+      "source": "news",
+      "status": "metadata_observed",
+      "uiFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 17
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ]
+    },
+    {
+      "afterDetailsFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 17
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "fileView": {
+        "createdDay": false,
+        "duration": false,
+        "durationMatches": null,
+        "exactBytes": true,
+        "roundedSizeOnly": false,
+        "sizeBytes": 289243206,
+        "sizeConflict": false,
+        "sizeMatches": true,
+        "sizeMethod": "identity-checked-public-viewer",
+        "visibleLabels": []
+      },
+      "httpStatus": 200,
+      "knownDuration": true,
+      "knownSize": true,
+      "playerView": {
+        "available": false
+      },
+      "publicFolderLinked": false,
+      "source": "shmil",
+      "status": "metadata_observed",
+      "uiFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 17
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ]
+    },
+    {
+      "afterDetailsFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "fileView": {
+        "createdDay": false,
+        "duration": false,
+        "durationMatches": null,
+        "exactBytes": false,
+        "roundedSizeOnly": false,
+        "sizeConflict": false,
+        "sizeMatches": null,
+        "visibleLabels": []
+      },
+      "httpStatus": 404,
+      "knownDuration": false,
+      "knownSize": false,
+      "playerView": {
+        "available": false
+      },
+      "publicFolderLinked": false,
+      "source": "shmil",
+      "status": "details_not_exposed",
+      "uiFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ]
+    },
+    {
+      "afterDetailsFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 17
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "fileView": {
+        "createdDay": false,
+        "duration": false,
+        "durationMatches": null,
+        "exactBytes": true,
+        "roundedSizeOnly": false,
+        "sizeBytes": 21321376,
+        "sizeConflict": false,
+        "sizeMatches": true,
+        "sizeMethod": "identity-checked-public-viewer",
+        "visibleLabels": []
+      },
+      "httpStatus": 200,
+      "knownDuration": true,
+      "knownSize": true,
+      "playerView": {
+        "available": false
+      },
+      "publicFolderLinked": false,
+      "source": "bot",
+      "status": "metadata_observed",
+      "uiFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 17
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ]
+    },
+    {
+      "afterDetailsFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 17
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "fileView": {
+        "createdDay": false,
+        "duration": false,
+        "durationMatches": null,
+        "exactBytes": true,
+        "roundedSizeOnly": false,
+        "sizeBytes": 7705772,
+        "sizeConflict": false,
+        "sizeMatches": true,
+        "sizeMethod": "identity-checked-public-viewer",
+        "visibleLabels": []
+      },
+      "httpStatus": 200,
+      "knownDuration": false,
+      "knownSize": true,
+      "playerView": {
+        "available": false
+      },
+      "publicFolderLinked": false,
+      "source": "bot",
+      "status": "metadata_observed",
+      "uiFrames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 17
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ]
+    }
+  ],
+  "status": "pilot_finished",
+  "targetIdentities": {
+    "bot": 10237,
+    "news": 18,
+    "shmil": 211
+  }
+}

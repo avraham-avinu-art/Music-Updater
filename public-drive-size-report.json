@@ -1,0 +1,31 @@
+{
+  "activeSources": [
+    "news",
+    "nigun",
+    "shmil"
+  ],
+  "bySource": {
+    "bot": {
+      "driveFiles": 10237,
+      "sizeAfter": 10215,
+      "sizeBefore": 10215
+    },
+    "news": {
+      "driveFiles": 18,
+      "http-404": 4,
+      "sizeAfter": 14,
+      "sizeBefore": 14
+    },
+    "shmil": {
+      "driveFiles": 211,
+      "http-404": 26,
+      "sizeAfter": 1,
+      "sizeBefore": 1
+    }
+  },
+  "metadataRetryAt": 0,
+  "missingEligibleAtStart": 214,
+  "mode": "public-viewer-size-only",
+  "requests": 30,
+  "status": "batch-finished"
+}
