@@ -1,9 +1,9 @@
 {
-  "added": 15,
+  "added": 64,
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
-      "lastVerifiedAt": 1796609400210,
+      "lastVerifiedAt": 1796639790209,
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
@@ -13,27 +13,27 @@
       "lastVerifiedAt": 0,
       "newRows": 0,
       "refresh": "retained",
-      "retryAt": 0,
+      "retryAt": 1796643416948,
       "rows": 5131
     },
     "nigun": {
-      "lastVerifiedAt": 0,
-      "newRows": 0,
-      "refresh": "provider-cooldown",
-      "retryAt": 1796631894678,
-      "rows": 9552
-    },
-    "shmil": {
-      "lastVerifiedAt": 1796609400210,
-      "newRows": 15,
+      "lastVerifiedAt": 1796639790209,
+      "newRows": 61,
       "refresh": "verified",
       "retryAt": 0,
-      "rows": 930
+      "rows": 9613
+    },
+    "shmil": {
+      "lastVerifiedAt": 1796639790209,
+      "newRows": 3,
+      "refresh": "verified",
+      "retryAt": 0,
+      "rows": 933
     }
   },
-  "checkedAt": 1796609400210,
-  "previousRows": 25835,
-  "rows": 25850,
-  "snapshotSha256": "8dbc2134075e392e7646e2961b25ab63b76feb973a401915ce740735489c5ec3",
-  "sqliteRows": 25850
+  "checkedAt": 1796639790209,
+  "previousRows": 25850,
+  "rows": 25914,
+  "snapshotSha256": "09a7da0920c51836e0ff5f08967fe65b970ba3d5c8443838ead1442da1729422",
+  "sqliteRows": 25914
 }
