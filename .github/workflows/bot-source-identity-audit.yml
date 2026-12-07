@@ -18,9 +18,12 @@ jobs:
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/seed.json.gz"
       - name: Compare both public feeds and inspect frontend script signals
         run: python3 scripts/audit-bot-source-identity.py "$RUNNER_TEMP/seed.json.gz" bot-source-audit.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Inspect actual rendered public search without media or credentials
         run: |
-          python3 -m pip install --user 'playwright==1.58.0'
+          python3 -m pip install 'playwright==1.58.0'
           python3 scripts/audit-bot-frontend.py bot-frontend-audit.json
       - uses: actions/upload-artifact@v4
         if: always()
