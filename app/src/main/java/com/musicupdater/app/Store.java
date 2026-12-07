@@ -1731,11 +1731,15 @@ public final class Store extends SQLiteOpenHelper {
         ensureNativeGrouping(settings,query,sourcePolicy);
         final int total=Math.max(0,rawTotal-nativeGroupingHiddenCount);
         JSONArray rows=new JSONArray();
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures,"
+        // Sort only the representative IDs and sort keys; attach the wide JSON
+        // records after LIMIT, avoiding large temporary allocations for retained searches.
+        try(Cursor c=getReadableDatabase().rawQuery("WITH page_ids AS (SELECT r.id FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id"
+                +" WHERE r.query=? AND g.id IS NULL ORDER BY "+order+",r.position,r.id LIMIT 40 OFFSET ?)"
+                +" SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures,"
                 +"(SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" a WHERE a.representative=r.id),r.handled_sequence"
-                +" FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id"
-                +" WHERE r.query=? AND g.id IS NULL ORDER BY "+order+",r.position,r.id LIMIT 40 OFFSET ?",
-                new String[]{query,Integer.toString(offset)})){
+                +" FROM page_ids p JOIN search_results r ON r.id=p.id JOIN songs s ON s.id=r.id WHERE r.query=?"
+                +" ORDER BY "+order+",r.position,r.id",
+                new String[]{query,Integer.toString(offset),query})){
             while(c.moveToNext())try{
                 JSONObject song=new JSONObject(c.getString(1));String status=c.getString(3);
                 song.put("album",Song.albumLabel(song.optString("album","")));

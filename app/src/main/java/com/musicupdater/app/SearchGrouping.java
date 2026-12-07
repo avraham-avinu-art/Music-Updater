@@ -46,10 +46,10 @@ final class SearchGrouping {
         if(sources.isEmpty())return 0;
         String tail="substr(r.group_key,"+(prefix.length()+1)+")";
         String group=exactOnly?"substr("+tail+",instr("+tail+",':')+1)":"substr("+tail+",1,instr("+tail+",':')-1)";
-        String sql="WITH ready AS (SELECT r.id,r.json,r.sort_date AS date,"+sourceOrder(settings)+" AS rank,"+group+" AS group_id FROM search_results r JOIN songs s ON r.id=s.id WHERE r.query=? AND s.source IN ("+String.join(",",sources)+"))"
-                +" SELECT group_id,json FROM ready WHERE group_id IN (SELECT group_id FROM ready GROUP BY group_id HAVING COUNT(*)>1) ORDER BY group_id,rank,date DESC,id";
+        String sql="WITH ready AS (SELECT r.id,r.sort_date AS date,"+sourceOrder(settings)+" AS rank,"+group+" AS group_id FROM search_results r JOIN songs s ON r.id=s.id WHERE r.query=? AND s.source IN ("+String.join(",",sources)+"))"
+                +" SELECT ready.group_id,r.json FROM ready JOIN search_results r ON r.id=ready.id AND r.query=? WHERE ready.group_id IN (SELECT group_id FROM ready GROUP BY group_id HAVING COUNT(*)>1) ORDER BY ready.group_id,ready.rank,ready.date DESC,ready.id";
         int count=0;
-        try(Cursor rows=db.rawQuery(sql,new String[]{query});
+        try(Cursor rows=db.rawQuery(sql,new String[]{query,query});
             SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
             String key=null;List<Song> songs=new ArrayList<>();
             while(rows.moveToNext()){
