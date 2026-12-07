@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Anonymous browser pilot of the normal public Drive UI.
+
+No account, stored cookies, OAuth, API key, replayed private RPC, or media download.
+Only ordinary visible details controls and catalogued public URLs are used.
+The report contains no owner names, raw pages, browser state, or signed URLs.
+"""
+import argparse
+import collections
+import datetime
+import gzip
+import json
+import pathlib
+import re
+import runpy
+import time
+import unittest
+import urllib.parse
+from zoneinfo import ZoneInfo
+
+P=runpy.run_path("scripts/drive-metadata-pilot.py")
+R=runpy.run_path("scripts/drive-metadata-rescan.py")
+REC=P["REC"]
+ROOT=P["ROOT"]
+OUT=pathlib.Path("public-drive-details-report.json")
+
+def public_file_url(ident):
+    fid,key=ident
+    return "https://drive.google.com/file/d/"+fid+"/view?"+urllib.parse.urlencode({"hl":"en",**({"resourcekey":key} if key else {})})
+
+def public_folder_url(address):
+    try:
+        p=urllib.parse.urlsplit(address)
+        return p.scheme=="https" and p.hostname=="drive.google.com" and p.username is None and p.password is None and p.port in (None,443) and bool(re.fullmatch(r"/(?:drive/)?(?:u/\d+/)?folders/[A-Za-z0-9_-]{10,200}/?",p.path))
+    except (ValueError,TypeError):return False
+
+def permitted_request(url,resource,headers):
+    try:p=urllib.parse.urlsplit(url)
+    except ValueError:return False
+    host=p.hostname or ""
+    if p.scheme!="https" or p.username or p.password or p.port not in (None,443):return False
+    if resource in ("media","image","font","websocket","eventsource"):return False
+    if "range" in {k.lower() for k in headers}:return False
+    if host in ("accounts.google.com","drive.usercontent.google.com","googleusercontent.com") or host.endswith((".googlevideo.com",".googleusercontent.com")):return False
+    if re.search(r"(?i)(?:^|/)(?:download|videoplayback|uc)(?:/|$)",p.path):return False
+    query=urllib.parse.parse_qs(p.query)
+    if "media" in query.get("alt",[]) or "download" in query.get("export",[]) or "confirm" in query:return False
+    # Normal browser scripts may issue their own UI requests. We never replay
+    # their payloads or use embedded keys independently.
+    return host in ("drive.google.com","docs.google.com","www.googleapis.com","drive.googleapis.com","www.google.com","ssl.gstatic.com","www.gstatic.com","apis.google.com") or host.endswith(".gstatic.com")
+
+def parse_duration(value):
+    s=value.strip()
+    if not re.fullmatch(r"\d{1,3}:\d{2}(?::\d{2})?",s):return 0
+    parts=[int(n) for n in s.split(":")]
+    if any(n>=60 for n in parts[1:]):return 0
+    seconds=0
+    for n in parts:seconds=seconds*60+n
+    return seconds*1000 if 0<seconds<=86400 else 0
+
+def parse_size(value):
+    # Do not convert a rounded MB/GB label to an invented byte count.
+    matches=re.findall(r"(?<![\d.])([0-9][0-9, ]*)\s+bytes?\b",value,re.I)
+    if len(matches)!=1:return 0
+    return P["positive"](matches[0].replace(",","").replace(" ",""),64*1024**3)
+
+def parse_created(value):
+    text=value.strip().replace("\u202f"," ").replace("\u00a0"," ")
+    for fmt in ("%b %d, %Y, %I:%M %p","%B %d, %Y, %I:%M %p","%b %d, %Y","%B %d, %Y","%m/%d/%Y"):
+        try:
+            dt=datetime.datetime.strptime(text,fmt).replace(tzinfo=ZoneInfo("Asia/Jerusalem"))
+            ms=int(dt.timestamp()*1000)
+            if 0<ms<=int(time.time()*1000)+300000:return ms
+        except ValueError:pass
+    return 0
+
+LABELS={
+    "size":r"(?i)^(?:file size|size|גודל הקובץ|נפח)$",
+    "duration":r"(?i)^(?:duration|audio duration|length|משך|משך שמע|אורך)$",
+    "created":r"(?i)^(?:created|date created|creation date|created on|תאריך יצירה|נוצר)$"
+}
+
+def visible_values(page):
+    # Read only adjacent visible text associated with an exact field label.
+    # Avoid the body as a source of metadata: it may contain playback timers,
+    # unrelated dates, menus, file names or rounded storage usage.
+    return page.evaluate(r"""(patterns)=>{
+      const out={};
+      const visible=e=>!!(e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+      const elements=Array.from(document.querySelectorAll('body *')).filter(e=>e.children.length===0&&visible(e));
+      for(const [key,pattern] of Object.entries(patterns)){
+        const re=new RegExp(pattern.replace('(?i)',''),'i');
+        let vals=new Set();
+        for(const e of elements){
+          if(!re.test((e.innerText||e.textContent||'').trim()))continue;
+          for(let p=e.parentElement,level=0;p&&level<3;p=p.parentElement,level++){
+            const lines=(p.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean);
+            const i=lines.findIndex(s=>re.test(s));
+            if(lines.length>=2&&lines.length<=4&&i>=0&&i+1<lines.length){
+              vals.add(lines[i+1]);break;
+            }
+          }
+        }
+        if(vals.size===1)out[key]=Array.from(vals)[0];
+      }
+      return out;
+    }""",LABELS)
+
+def click_named(page,names):
+    for name in names:
+        regex=re.compile(name,re.I)
+        for role in ("button","menuitem","tab"):
+            loc=page.get_by_role(role,name=regex)
+            try:
+                if loc.count()==1 and loc.is_visible():
+                    loc.click(timeout=2500);page.wait_for_timeout(500);return True
+            except Exception:continue
+    return False
+
+def details(page):
+    click_named(page,[r"^View details$",r"^File details$",r"^File information$",r"^Details$",r"^פרטי הקובץ$",r"^פרטים$"])
+    if not visible_values(page):
+        if click_named(page,[r"^More actions$",r"^More options$",r"^More$",r"^פעולות נוספות$"]):
+            click_named(page,[r"^File information$",r"^File details$",r"^Details$",r"^פרטי הקובץ$"])
+    click_named(page,[r"^Details$",r"^פרטים$"])
+    page.wait_for_timeout(1000)
+    return visible_values(page)
+
+def find_public_folder(page,row):
+    candidates=[row.get(k,"") for k in ("parentFolderUrl","folderUrl","driveFolderUrl")]
+    # Only follow an actual visible public folder link, not an inferred
+    # parent identity or a folder discovered from a hidden/private field.
+    candidates+=page.locator("a[href]").evaluate_all("(els)=>els.filter(e=>e.getClientRects().length).map(e=>e.href)")
+    return next((u for u in candidates if public_folder_url(u)),None)
+
+def classify(raw,known):
+    size=parse_size(raw.get("size",""))
+    duration=parse_duration(raw.get("duration",""))
+    date=parse_created(raw.get("created",""))
+    return {"visibleLabels":sorted(raw),"exactBytes":bool(size),"roundedSizeOnly":bool(raw.get("size") and not size),
+            "duration":bool(duration),"createdDay":bool(date),
+            "sizeMatches":size==known["size"] if size and known.get("size") else None,
+            "durationMatches":abs(duration-known["durationMs"])<=1000 if duration and known.get("durationMs") else None}
+
+def main(limit):
+    from playwright.sync_api import sync_playwright
+    snapshot=json.loads(gzip.decompress((ROOT/"verified-live.json.gz").read_bytes()))
+    inventory=REC["load_gzip"]((ROOT/REC["NAME"]).read_bytes())
+    entries=R["catalog_entries"](snapshot,inventory)
+    report={"mode":"anonymous-public-browser","accountRequired":False,"metadataOnly":True,
+            "targetIdentities":dict(collections.Counter(row["source"] for row,_,_ in entries.values())),
+            "samples":[],"status":"testing","blockedMediaRequests":0}
+    prior=json.loads(pathlib.Path("fresh-scan-report.json").read_text())
+    deadline=int(prior.get("retry_at_ms",{}).get("drive",0))
+    if int(time.time()*1000)<deadline:
+        report.update(status="provider_cooldown",retryAt=deadline)
+    else:
+        # Small validation sample across the existing sources, prioritizing the
+        # smaller catalogs. No full Bot scan until the details method is proven.
+        sample=[]
+        for source in ("news","nigun","shmil","bot"):
+            group=[x for x in entries.values() if x[0]["source"]==source]
+            known=[x for x in group if x[2].get("size") and x[2].get("durationMs")]
+            missing=[x for x in group if not(x[2].get("size") and x[2].get("durationMs"))]
+            sample+=known[:1]+missing[:1]
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox","--disable-dev-shm-usage"])
+            context=browser.new_context(locale="en-US",timezone_id="Asia/Jerusalem",accept_downloads=False,service_workers="block")
+            state={"stop":False}
+            def route_handler(route):
+                request=route.request
+                if permitted_request(request.url,request.resource_type,request.headers):route.continue_()
+                else:
+                    if request.resource_type=="media" or "range" in request.headers or "download" in request.url:report["blockedMediaRequests"]+=1
+                    route.abort()
+            context.route("**/*",route_handler)
+            def response_handler(response):
+                if response.status==429 or (response.status==403 and response.request.resource_type=="document") or (response.status>=400 and response.headers.get("retry-after")):
+                    state["stop"]=True
+                    report["providerStatus"]=response.status
+            context.on("response",response_handler)
+            for row,ident,known in sample[:limit]:
+                if state["stop"]:break
+                rec={"source":row["source"],"knownSize":bool(known.get("size")),"knownDuration":bool(known.get("durationMs"))}
+                report["samples"].append(rec)
+                page=context.new_page()
+                try:
+                    url=public_file_url(ident)
+                    res=page.goto(url,wait_until="domcontentloaded",timeout=20000)
+                    rec["httpStatus"]=res.status if res else 0
+                    page.wait_for_timeout(2500)
+                    if state["stop"]:rec["status"]="provider_blocked";break
+                    if urllib.parse.urlsplit(page.url).hostname!="drive.google.com":rec["status"]="not_public_viewer";continue
+                    rec["visibleControlNames"]=sorted({str(x)[:80] for x in page.locator("button[aria-label],[role=button][aria-label]").evaluate_all("(els)=>els.filter(e=>e.getClientRects().length).map(e=>e.getAttribute('aria-label'))") if x and re.search(r"details|information|more|sign in|פרטים|מידע",x,re.I)})
+                    raw=details(page)
+                    rec["fileView"]=classify(raw,known)
+                    if not raw:
+                        folder=find_public_folder(page,row)
+                        if folder:
+                            rec["publicFolderLinked"]=True
+                            page.goto(folder,wait_until="domcontentloaded",timeout=20000)
+                            page.wait_for_timeout(2000)
+                            # Select a single row with the exact catalogued file
+                            # identity. Never use a partial title match.
+                            fid=ident[0]
+                            match=page.locator("[data-id='"+fid+"']")
+                            if match.count()==1 and match.is_visible():
+                                match.click(timeout=4000)
+                                rec["folderView"]=classify(details(page),known)
+                            else:rec["folderStatus"]="exact_file_not_visible"
+                        else:rec["publicFolderLinked"]=False
+                    rec["status"]="details_observed" if raw or rec.get("folderView",{}).get("visibleLabels") else "details_not_exposed"
+                except Exception as exc:
+                    rec["status"]="browser_error";rec["errorType"]=type(exc).__name__
+                finally:page.close()
+                time.sleep(3)
+            browser.close()
+            report["status"]="provider_blocked" if state["stop"] else "pilot_finished"
+    OUT.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+    print(json.dumps(report,sort_keys=True))
+
+class Tests(unittest.TestCase):
+    def test_no_media(self):
+        for url in ("https://drive.google.com/uc?id=abc","https://drive.usercontent.google.com/download?id=abc","https://www.googleapis.com/drive/v3/files/abc?alt=media","https://x.googlevideo.com/videoplayback","https://accounts.google.com/signin"):
+            self.assertFalse(permitted_request(url,"fetch",{}))
+        self.assertFalse(permitted_request("https://drive.google.com/file/d/abcdefghij/view","media",{}))
+        self.assertFalse(permitted_request("https://drive.google.com/file/d/abcdefghij/view","fetch",{"Range":"bytes=0-10"}))
+        self.assertTrue(permitted_request("https://drive.google.com/file/d/abcdefghij/view","document",{}))
+    def test_fields(self):
+        self.assertEqual(parse_size("3 MB"),0)
+        self.assertEqual(parse_size("3 MB (3,145,728 bytes)"),3145728)
+        self.assertEqual(parse_duration("3:18"),198000)
+        self.assertEqual(parse_duration("3:99"),0)
+        self.assertGreater(parse_created("Dec 3, 2025"),0)
+        self.assertEqual(parse_created("unknown"),0)
+    def test_public_folder(self):
+        self.assertTrue(public_folder_url("https://drive.google.com/drive/folders/abcdefghij"))
+        self.assertFalse(public_folder_url("https://drive.google.com.evil.test/drive/folders/abcdefghij"))
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--self-test",action="store_true")
+    p.add_argument("--limit",type=int,default=6)
+    a=p.parse_args()
+    if a.self_test:unittest.main(argv=["public-drive-details"])
+    else:main(max(1,min(8,a.limit)))
