@@ -1395,7 +1395,8 @@ final class NativeUi {
         EmptyState(String label){
             super(host);setOrientation(VERTICAL);setGravity(Gravity.CENTER_HORIZONTAL);setPadding(dp(18),dp(26),dp(18),dp(26));
             setBackground(gradient(surface,surface,border,18));
-            ImageView symbol=new ImageView(host);int icon="journal".equals(screen)?("duplicates".equals(journal)?R.drawable.entry_shield:R.drawable.entry_info):NAV_ICONS[Arrays.asList(TABS).indexOf(screen)];
+            ImageView symbol=new ImageView(host);int icon="journal".equals(screen)?("duplicates".equals(journal)?R.drawable.entry_shield:R.drawable.entry_info):"home".equals(screen)?R.drawable.track_note:NAV_ICONS[Arrays.asList(TABS).indexOf(screen)];
+            if("home".equals(screen))symbol.setTag("home-empty-symbol");
             symbol.setScaleType(ImageView.ScaleType.CENTER);symbol.setImageDrawable(tintedIcon(icon,accent,24));symbol.setBackground(gradient(accentSoft,accentSoft,0,14));symbol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             LinearLayout.LayoutParams art=new LinearLayout.LayoutParams(dp(54),dp(54));art.bottomMargin=dp(16);addView(symbol,art);
             headline=text("",17,true);headline.setGravity(Gravity.CENTER);lineGap(this,headline,8);

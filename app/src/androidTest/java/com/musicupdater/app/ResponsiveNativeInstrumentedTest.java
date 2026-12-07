@@ -173,6 +173,26 @@ public final class ResponsiveNativeInstrumentedTest {
         ins.runOnMainSync(()->{
             View root=a.getWindow().getDecorView();
             horizontalGroup(root,"home-metrics",2);
+            android.graphics.drawable.Drawable dot=context.getDrawable(R.drawable.status_dot).mutate();
+            Bitmap dotBitmap=Bitmap.createBitmap(24,24,Bitmap.Config.ARGB_8888);
+            try{
+                dot.setBounds(0,0,24,24);dot.draw(new android.graphics.Canvas(dotBitmap));
+                int opaque=0;for(int y=0;y<24;y++)for(int x=0;x<24;x++)if(android.graphics.Color.alpha(dotBitmap.getPixel(x,y))>=128)opaque++;
+                assertTrue("Status indicator must be a filled dot",opaque>=260&&opaque<=350);
+            }finally{dotBitmap.recycle();}
+            View empty=taggedIncludingHidden(root,"home-empty-symbol");
+            assertTrue("Missing Home empty-state artwork",empty instanceof android.widget.ImageView);
+            android.graphics.drawable.Drawable actual=((android.widget.ImageView)empty).getDrawable();
+            android.graphics.drawable.Drawable expectedNote=context.getDrawable(R.drawable.track_note).mutate();
+            Bitmap actualBitmap=Bitmap.createBitmap(24,24,Bitmap.Config.ARGB_8888),noteBitmap=Bitmap.createBitmap(24,24,Bitmap.Config.ARGB_8888);
+            Rect originalBounds=new Rect(actual.getBounds());
+            try{
+                actual.setBounds(0,0,24,24);actual.draw(new android.graphics.Canvas(actualBitmap));
+                expectedNote.setBounds(0,0,24,24);expectedNote.draw(new android.graphics.Canvas(noteBitmap));
+                int mismatch=0;for(int y=0;y<24;y++)for(int x=0;x<24;x++)
+                    if(Math.abs(android.graphics.Color.alpha(actualBitmap.getPixel(x,y))-android.graphics.Color.alpha(noteBitmap.getPixel(x,y)))>32)mismatch++;
+                assertTrue("Home empty-state must show the reference music note",mismatch<20);
+            }finally{actual.setBounds(originalBounds);actualBitmap.recycle();noteBitmap.recycle();}
             for(String tag:new String[]{"metric-daily-bytes","metric-month-bytes","metric-total-tracks","metric-month-tracks"}){
                 View view=tagged(root,tag);assertTrue("Missing metric: "+tag,view instanceof TextView);
                 completeText((TextView)view);
