@@ -127,10 +127,10 @@ def swipe_page(tree,towards_top=False,target=None):
         if target=="outer" and native_scroll_rect(tree,"controls"):
             # A narrow outer gutter avoids a nested control/results pane.
             x=right-max(4,round(5*ACTUAL["density"]/160))
-        top=y+max(8,round((Y-y)*.18));bottom=Y-max(8,round((Y-y)*.18))
+        top=y+max(8,round((Y-y)*.27));bottom=Y-max(8,round((Y-y)*.27))
     if bottom<=top:return False
     start,end=(top,bottom) if towards_top else (bottom,top)
-    shell("input","swipe",str(x),str(start),str(x),str(end),"330")
+    shell("input","swipe",str(x),str(start),str(x),str(end),"650")
     return True
 
 def find_label(tree,label,allow_prefix=False,for_click=False):
@@ -160,8 +160,10 @@ def click(label,scroll=False,allow_prefix=False):
         x,y,X,Y=NAV_POINTS[label]
         shell("input","tap",str((x+X)//2),str((y+Y)//2));time.sleep(1.2)
         return
-    if scroll:restore_top()
-    for i in range(32 if scroll else 8):
+    # Prefer the currently visible control; resetting a long screen first can
+    # move a short control out of view. Then traverse from the real top.
+    if scroll and not find_label(hierarchy(),label,allow_prefix,for_click=True):restore_top()
+    for i in range(56 if scroll else 8):
         tree=hierarchy()
         item=find_label(tree,label,allow_prefix,for_click=True)
         if item:
@@ -205,12 +207,14 @@ def restore_top(limit=None):
              else ["outer"] if native_scroll_rect(tree,"outer") else [None])
     for target in targets:
         previous=semantic_signature(tree)
+        unchanged=0
         for _ in range(limit):
             if not swipe_page(tree,True,target):break
-            time.sleep(.35)
+            time.sleep(.55)
             tree=hierarchy()
             signature=semantic_signature(tree)
-            if signature==previous:break
+            unchanged=unchanged+1 if signature==previous else 0
+            if unchanged>=2:break
             previous=signature
 
 def capture_scroll(folder,name,native,max_pages=None,required_label=None):
@@ -297,12 +301,10 @@ def capture_date_choice(folder,name,native,part):
             assert menu is not None,("Dropdown did not open",name,folder.name)
             assert len([n for n in menu.iter("node") if n.get("text") and bounds(n)[2]>bounds(n)[0]])>=2,("No real visible options",name)
             capture(folder,name,native)
-            if native:
-                shell("input","keyevent","KEYCODE_BACK")
-            else:
-                # A second click outside the original select-menu dismisses it
-                # without modifying the date or leaving the screen.
-                shell("input","tap",str(ACTUAL["pixels"][0]//2),str(max(40,dp_top())))
+            # Both APKs explicitly handle Android Back for an open choice menu.
+            # A coordinate tap can hit the search-mode switch on a narrow
+            # reference viewport and silently change from date to name mode.
+            shell("input","keyevent","KEYCODE_BACK")
             for _ in range(5):
                 time.sleep(.5)
                 if date_popup(hierarchy(),native,part) is None:break
