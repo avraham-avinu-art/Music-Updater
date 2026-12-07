@@ -1,0 +1,26 @@
+name: Read-only Shir Bot source identity audit
+on:
+  push:
+    branches: [audit/bot-source-identity]
+    paths: [scripts/audit-bot-source-identity.py, .github/workflows/bot-source-identity-audit.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the exact catalog used by candidate 1.0.109
+        run: |
+          git fetch --depth=1 origin 4ed571346194d2fec9d5d59f36c7c0106eab69f4
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/seed.json.gz"
+      - name: Compare both public feeds and inspect frontend script signals
+        run: python3 scripts/audit-bot-source-identity.py "$RUNNER_TEMP/seed.json.gz" bot-source-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bot-source-identity-report
+          path: bot-source-audit.json
+          if-no-files-found: warn
