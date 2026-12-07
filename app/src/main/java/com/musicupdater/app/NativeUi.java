@@ -2368,9 +2368,10 @@ final class NativeUi {
         if(visible.width()<=0||visible.height()<=0)return;
         int[] pos=new int[2];anchor.getLocationOnScreen(pos);
         int margin=dp(12),maxWidth=Math.max(1,visible.width()-2*margin);
-        TextView probe=text("",16,false);
-        int widest=0;for(String label:labels)widest=Math.max(widest,(int)Math.ceil(probe.getPaint().measureText(label)));
-        int popupWidth=Math.min(maxWidth,Math.max(anchor.getWidth(),Math.max(dp(160),widest+dp(66))));
+        // Reference 1.0.38 positionSelectMenu: max(anchor, 220), capped
+        // by the visible viewport minus two 12-unit margins. Long labels
+        // wrap instead of expanding the dropdown beyond this geometry.
+        int popupWidth=Math.min(maxWidth,Math.max(anchor.getWidth(),dp(220)));
         int left=Math.max(visible.left+margin,Math.min(pos[0]+anchor.getWidth()-popupWidth,visible.right-margin-popupWidth));
         int available=Math.max(visible.bottom-pos[1]-anchor.getHeight(),pos[1]-visible.top)-dp(8);
         // Let the system place the popup above/below the anchor as necessary.

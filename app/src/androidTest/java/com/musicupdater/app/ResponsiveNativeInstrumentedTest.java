@@ -480,12 +480,18 @@ public final class ResponsiveNativeInstrumentedTest {
         NativeUi nativeUi=actualUi(a);
         java.lang.reflect.Field popupField=NativeUi.class.getDeclaredField("referenceChoice");popupField.setAccessible(true);
         AtomicReference<android.widget.ListPopupWindow> popupRef=new AtomicReference<>();
+        java.util.concurrent.atomic.AtomicInteger expectedWidth=new java.util.concurrent.atomic.AtomicInteger();
         ins.runOnMainSync(()->{
             LinearLayout group=(LinearLayout)tagged(a.getWindow().getDecorView(),"date-fields:"+AppText.calendar_start);
             assertNotNull(group);
             LinearLayout field=(LinearLayout)group.getChildAt(part);
             Button anchor=(Button)field.getChildAt(1);
             anchor.requestRectangleOnScreen(new Rect(0,0,anchor.getWidth(),anchor.getHeight()),true);
+            Rect frame=new Rect();anchor.getWindowVisibleDisplayFrame(frame);
+            float density=a.getResources().getDisplayMetrics().density;
+            float scale=Float.parseFloat(AppSettings.load(a).displayScale)/100f;
+            int minimum=Math.round(220*density*scale),margin=Math.round(12*density*scale);
+            expectedWidth.set(Math.min(Math.max(1,frame.width()-2*margin),Math.max(anchor.getWidth(),minimum)));
             assertTrue(anchor.performClick());
         });
         ins.waitForIdleSync();SystemClock.sleep(500);
@@ -493,6 +499,7 @@ public final class ResponsiveNativeInstrumentedTest {
             try{popupRef.set((android.widget.ListPopupWindow)popupField.get(nativeUi));}catch(IllegalAccessException e){throw new AssertionError(e);}
             android.widget.ListPopupWindow popup=popupRef.get();assertNotNull("Reference dropdown missing",popup);
             assertTrue("Reference dropdown closed before selection",popup.isShowing());
+            assertEquals("Reference dropdown width must match the anchor/minimum and viewport cap",expectedWidth.get(),popup.getWidth());
             android.widget.ListView list=popup.getListView();assertNotNull(list);
             assertEquals(R.id.reference_choice_list,list.getId());
             assertTrue("Missing multiple options",list.getAdapter().getCount()>1);
