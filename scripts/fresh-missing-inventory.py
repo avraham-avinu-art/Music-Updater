@@ -36,6 +36,8 @@ MAX_MS=86400000
 FORMATS="mp3,mov,aac,flac,ogg,wav,asf,ape,matroska,amr,mp4,m4a,aiff,au,ac3,tta,wv"
 DRIVE="drive"
 FAMILIES=("drive","archive","nigun","shmil")
+SMALL_SOURCES=("news","nigun","shmil")
+SOURCE_ORDER=(*SMALL_SOURCES,"bot")
 LOCAL=threading.local()
 
 class Deferred(Exception):
@@ -82,13 +84,16 @@ def status_due(attempt,now,fresh):
     # Even an explicit fresh pass must honor actual provider and file cooldown.
     return not attempt or now>=retry_at(attempt)
 
-def balanced_rows(buckets):
-    """Fairly interleave sources behind one provider without adding connections."""
-    pending={s:collections.deque(items) for s,items in buckets.items() if items}
-    while pending:
-        for source in list(pending):
-            yield pending[source].popleft()
-            if not pending[source]:del pending[source]
+def priority_sources(missing):
+    """Do not spend any requests on Bot while a smaller catalog is incomplete."""
+    remaining={row["source"] for row in missing}
+    small=remaining.intersection(SMALL_SOURCES)
+    return small if small else remaining.intersection({"bot"})
+
+def priority_rows(buckets):
+    """Within an origin, finish smaller sources in fixed priority order."""
+    for source in SOURCE_ORDER:
+        yield from buckets.get(source,())
 
 def provider_deadline(retry_after=None,hours=6):
     now=int(time.time()*1000)
@@ -230,11 +235,55 @@ def download(row,path,limiter):
             return length,digest.hexdigest()
     raise Unavailable("redirect-limit")
 
+def probe_exact_size(row,limiter):
+    """Independent exact byte count via an identity-encoded audio HEAD response.
+
+    Never interpret HTML, a partial range, compressed transfer size, or an
+    opaque response as a verified audio length. The same limiter and retry
+    rules used for full downloads apply.
+    """
+    url=row["url"]
+    for _ in range(7):
+        f=family(url)
+        LOCAL.provider=f
+        limiter.reserve(f)
+        with session().head(url,allow_redirects=False,timeout=(10,15)) as res:
+            status=res.status_code
+            if status==429 or (status>=400 and res.headers.get("Retry-After")):
+                limiter.pause(f,"provider-rate-limit" if status==429 else "provider-retry-after",res.headers.get("Retry-After"),"http-"+str(status))
+                raise Unavailable("http-"+str(status),f)
+            if status in (301,302,303,307,308):
+                location=res.headers.get("Location")
+                if not location:return None
+                url=urllib.parse.urljoin(url,location)
+                PROBE["safe_url"](url)
+                if res.headers.get("Retry-After"):
+                    delay=Unavailable("redirect-retry-after",family(url))
+                    delay.retry_at=provider_deadline(res.headers["Retry-After"],0)
+                    raise delay
+                continue
+            mime=res.headers.get("Content-Type","").split(";",1)[0].strip().lower()
+            if not (mime.startswith("audio/") or mime in ("application/ogg","application/x-flac")):return None
+            size=PROBE["head_length"](res.headers,status)
+            if 0<size<=64*1024**3:
+                return {"size":size,"md5":"","method":"audio-header"}
+            return None
+    return None
+
 def audio_measure(path,size,md5):
     common=["-v","error","-protocol_whitelist","file,pipe","-format_whitelist",FORMATS]
     cmd=["ffprobe",*common,"-show_entries","stream=codec_type,codec_name,sample_rate,channels:stream_disposition=attached_pic","-of","json",str(path)]
-    info=subprocess.run(cmd,capture_output=True,check=True,timeout=40)
-    streams=json.loads(info.stdout)["streams"]
+    try:
+        info=subprocess.run(cmd,capture_output=True,check=True,timeout=40)
+        streams=json.loads(info.stdout)["streams"]
+    except (subprocess.SubprocessError,OSError,ValueError,KeyError):
+        # The complete transfer proved the byte count. Preserve it independently
+        # when an audio stream header also proves the payload is audio.
+        with path.open("rb") as stream:
+            encoding=PROBE["audio_encoding"](stream.read(128*1024))
+        if encoding:
+            return {"size":size,"md5":md5,"method":"full-file-bytes",**encoding}
+        raise
     audio=next((x for x in streams if x.get("codec_type")=="audio"),None)
     if audio is None:raise Unavailable("no-audio-stream")
     if any(s.get("codec_type")=="video" and not s.get("disposition",{}).get("attached_pic") for s in streams):
@@ -246,7 +295,7 @@ def audio_measure(path,size,md5):
         command=["ffmpeg","-nostdin",*common,"-xerror","-i",str(path),"-map","0:a:0","-vn","-sn","-dn",
                  "-ac","1","-ar","8000","-t","86401","-f","s16le","-y",str(pcm)]
         try:p=subprocess.run(command,capture_output=True,timeout=180)
-        except subprocess.TimeoutExpired:p=None
+        except (subprocess.SubprocessError,OSError):p=None
         if p is not None and p.returncode==0 and not p.stderr and pcm.exists():
             count=pcm.stat().st_size
             ms=round(count/16)
@@ -323,13 +372,16 @@ def run(args):
     buckets={f:collections.defaultdict(list) for f in FAMILIES}
     origin_counts=collections.defaultdict(collections.Counter)
     missing=sorted((r for r in rows.values() if not (old.get(KEY(r),{}).get("size") and old.get(KEY(r),{}).get("durationMs"))),
-                   key=lambda r:(past.get(KEY(r),{}).get("checkedAt",0),-int(r.get("date") or 0),r["id"]))
+                   key=lambda r:(bool(old.get(KEY(r),{}).get("size")),past.get(KEY(r),{}).get("checkedAt",0),-int(r.get("date") or 0),r["id"]))
+    active=priority_sources(missing)
     for row in missing:
         source=row["source"]
         counts[source]["missing_at_start"]+=1
         try:f=storage_provider(row,past.get(KEY(row)))
         except ValueError:counts[source]["unsupported_origin"]+=1;continue
         origin_counts[source][f]+=1
+        if source not in active:
+            counts[source]["priority_deferred"]+=1;continue
         if not status_due(past.get(KEY(row)),now,args.fresh):
             counts[source]["cooldown"]+=1;continue
         if f in limiter.paused:
@@ -337,10 +389,11 @@ def run(args):
         buckets[f][source].append(row)
         counts[source]["eligible"]+=1
     for f in FAMILIES:
-        for row in balanced_rows(buckets[f]):queues[f].put(row)
+        for row in priority_rows(buckets[f]):queues[f].put(row)
 
     def checkpoint(final=False):
         next_eligible={}
+        next_active=active
         write(pathlib.Path("fresh-observations.gz"),{"version":1,"observations":observations,"attempts":attempts})
         if final:
             merged=REC["merge"](list(rows.values()),[prior,{"version":1,"observations":observations,"attempts":attempts}])
@@ -351,7 +404,13 @@ def run(args):
                     c["before_"+field]+=int(bool(prev.get(field)))
                     c["after_"+field]+=int(bool(new.get(field)))
                 c["after_both"]+=int(bool(new.get("size") and new.get("durationMs")))
+                c["missing_size"]+=int(not new.get("size"))
+                c["missing_durationMs"]+=int(not new.get("durationMs"))
+                c["missing_either"]+=int(not (new.get("size") and new.get("durationMs")))
+                c["new_size"]+=int(not prev.get("size") and bool(new.get("size")))
+                c["new_durationMs"]+=int(not prev.get("durationMs") and bool(new.get("durationMs")))
                 c["rows"]+=1
+            next_active=priority_sources([r for k,r in rows.items() if not (after.get(k,{}).get("size") and after.get(k,{}).get("durationMs"))])
             merged_attempts={KEY(r):r for r in merged["attempts"]}
             origin_counts.clear()
             for k,r in rows.items():
@@ -361,9 +420,12 @@ def run(args):
                 except ValueError:continue
                 origin_counts[r["source"]][f]+=1
                 at=max(retry_at(merged_attempts.get(k)),limiter.retry_at.get(f,0),int(time.time()*1000))
-                if f not in next_eligible or at<next_eligible[f]:next_eligible[f]=at
+                if r["source"] in next_active and (f not in next_eligible or at<next_eligible[f]):next_eligible[f]=at
             write(target,merged)
         report={"fresh_pass":args.fresh,"started_at_ms":now,"by_source":counts,
+                "priority_policy":"complete-news-nigun-shmil-before-bot",
+                "active_sources":[s for s in SOURCE_ORDER if s in active],
+                "next_active_sources":[s for s in SOURCE_ORDER if s in next_active],
                 "requests":dict(limiter.requests),"paused_families":dict(limiter.paused),"retry_at_ms":dict(limiter.retry_at),"provider_failure_counts":dict(limiter.failures),
                 "missing_by_source_and_provider":origin_counts,"next_eligible_at_ms":next_eligible,
                 "unattempted":{f:q.qsize() for f,q in queues.items()}}
@@ -376,17 +438,26 @@ def run(args):
             try:row=queues[f].get_nowait()
             except queue.Empty:break
             result=None
+            stop_worker=False
             blocked_until=0
             LOCAL.provider=f
             actual_provider=f
             try:
-                result=measure(row,limiter)
+                previous_observation=old.get(KEY(row),{})
+                if not previous_observation.get("size"):
+                    result=probe_exact_size(row,limiter)
+                if not previous_observation.get("durationMs") or not (previous_observation.get("size") or result):
+                    # Keep a verified HEAD size even if the full download or
+                    # decoding subsequently raises an exception.
+                    result=measure(row,limiter)
                 actual_provider=LOCAL.provider
-                status="verified" if result.get("durationMs") else "size-only"
+                status="verified" if result.get("durationMs") or previous_observation.get("durationMs") else "size-only"
             except Deferred as e:
                 if e.provider==f or str(e)=="time-budget":
-                    queues[f].put(row)
-                    break
+                    if result is None:
+                        queues[f].put(row)
+                        break
+                    stop_worker=True
                 # A redirected identity points at another provider in cooldown.
                 # Defer just that identity, not unrelated files in this worker.
                 actual_provider=e.provider
@@ -410,11 +481,13 @@ def run(args):
                 counts[row["source"]]["status_"+status]+=1
                 attempts.append(dict(base,status=status,failureCount=failures,retryAt=defer_at,provider=actual_provider))
                 if result:
-                    fields={"size":[result["size"],"full-file-bytes",checked]}
+                    size_method="full-file-bytes" if result["method"] in ("full-file-bytes","full-decoded-audio") else result["method"]
+                    fields={"size":[result["size"],size_method,checked]}
                     if result.get("durationMs"):
                         fields["durationMs"]=[result["durationMs"],"full-decoded-audio",checked]
                     observations.append(dict(base,**result,fieldEvidence=fields))
                 if len(attempts)%25==0:checkpoint()
+            if stop_worker:break
     try:
         # One worker per origin family: no multi-runner quota amplification.
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(FAMILIES)) as pool:
@@ -484,8 +557,33 @@ class Tests(unittest.TestCase):
         l.result(DRIVE,"verified")
         for _ in range(8):l.result(DRIVE,"drive-download-quota")
         self.assertIn(DRIVE,l.paused)
-    def test_balanced_source_order(self):
-        self.assertEqual(list(balanced_rows({"bot":[1,2,3],"news":[4],"shmil":[5,6]})),[1,4,5,2,6,3])
+    def test_strict_source_priority(self):
+        missing=[{"source":"bot"},{"source":"news"},{"source":"shmil"},{"source":"nigun"}]
+        self.assertEqual(priority_sources(missing),{"news","nigun","shmil"})
+        self.assertEqual(priority_sources([missing[0],missing[2]]),{"shmil"})
+        self.assertEqual(priority_sources([missing[0]]),{"bot"})
+        self.assertEqual(priority_sources([]),set())
+        self.assertEqual(list(priority_rows({"bot":[1,2,3],"news":[4],"shmil":[5,6],"nigun":[7]})),[4,7,5,6,1,2,3])
+
+    def test_independent_size_probe(self):
+        from unittest.mock import MagicMock, patch
+        response=MagicMock()
+        response.__enter__.return_value=response
+        response.status_code=200
+        row={"url":"https://nigun.pages.dev/d/fixture"}
+        with patch(__name__+".session") as client:
+            client.return_value.head.return_value=response
+            response.headers={"Content-Type":"audio/mpeg","Content-Length":"12345"}
+            self.assertEqual(probe_exact_size(row,Limiter(time.monotonic()+60)),{"size":12345,"md5":"","method":"audio-header"})
+            for headers in (
+                {"Content-Type":"text/html","Content-Length":"12345"},
+                {"Content-Type":"application/octet-stream","Content-Length":"12345"},
+                {"Content-Type":"audio/mpeg","Content-Length":"12345","Content-Encoding":"gzip"}):
+                response.headers=headers
+                self.assertIsNone(probe_exact_size(row,Limiter(time.monotonic()+60)))
+            response.headers={"Content-Type":"audio/mpeg","Content-Length":"12345"}
+            response.status_code=206
+            self.assertIsNone(probe_exact_size(row,Limiter(time.monotonic()+60)))
     def test_frame_duration(self):
         self.assertEqual(frame_duration([{"nb_samples":24000},{"nb_samples":24000}],48000),1000)
         self.assertEqual(frame_duration([{"nb_samples":24000},{"nb_samples":0}],48000),0)
@@ -498,6 +596,11 @@ class Tests(unittest.TestCase):
             data=audio_measure(path,path.stat().st_size,"")
             self.assertEqual(data["durationMs"],2500)
             self.assertEqual(data["size"],path.stat().st_size)
+            from unittest.mock import patch
+            with patch("subprocess.run",side_effect=subprocess.CalledProcessError(1,["ffprobe"])):
+                retained=audio_measure(path,path.stat().st_size,"")
+            self.assertEqual(retained["size"],path.stat().st_size)
+            self.assertNotIn("durationMs",retained)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
