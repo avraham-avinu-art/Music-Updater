@@ -22,3 +22,8 @@ This is a durable engineering checklist, not a claim of completion. Do not close
 
 ## Acceptance
 Each item must identify exact code revision, run/report, observed result, remaining blocker or next independent task. A green workflow with a partial or blocked provider result is not complete coverage. Do not report completion just because a workflow is queued.
+
+
+### Real desktop feedback — 2026-12-07
+
+User screenshots at 1366x728 show remaining issues in the settings, Home, library, journal and sources screens, with navigation icons separated from labels. 1.0.105 restores the 1.0.38 journal two-column breakpoint (1000dp), equalizes paired library/journal cards including incomplete last rows, and uses a 2:1 desktop source grouping with a 2x2 site grid at 1200dp. Home uses reduced spacing when the desktop window is short; the normal scrolling paths remain. The three-column source layout and 1168dp content cap are intentional desktop adaptations, not claims of pixel-identical reference parity. The 1366px Android test remains a surrogate for Gesher on Windows. Catalog entries shown without duration/size remain unresolved metadata and are not repaired by visual changes. Do not close these issues until build, QA, and actual Gesher behavior are verified.

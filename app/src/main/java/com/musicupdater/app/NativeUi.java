@@ -258,6 +258,11 @@ final class NativeUi {
         return Math.max(1,(int)(windowPixels()/Math.max(.01f,density)/(display*text)));
     }
     private int wideGap(){return dp(layoutWidth()>=1100?28:24);}
+    private boolean compactDesktopHome(){
+        int height=frame!=null&&frame.getHeight()>0?frame.getHeight():Math.round(host.getResources().getConfiguration().screenHeightDp*host.getResources().getDisplayMetrics().density);
+        return "home".equals(screen)&&layoutWidth()>=1100&&height<=dp(700);
+    }
+    private boolean desktopSourceGrid(){return layoutWidth()>=1200;}
     private int windowPixels(){
         android.util.DisplayMetrics m=host.getResources().getDisplayMetrics();
         // Configuration.screenWidthDp and display metrics can describe the
@@ -702,6 +707,7 @@ final class NativeUi {
         int gutter=Math.max(dp(width>=1100?36:width>=760?28:width<=330?10:width<=420?14:16),(available-dp(1600))/2);
         if(header.getParent() instanceof ViewGroup)((ViewGroup)header.getParent()).removeView(header);
         body.removeAllViews();body.setContentDescription(null);body.setPadding(0,0,0,0);
+        if(width>=1100&&("library".equals(screen)||"journal".equals(screen)))gutter=Math.max(gutter,(available-dp(1168))/2);
         screenGutter=gutter;screenScroll=null;screenViewportHeight=0;pageAnchor=null;homePickDestination=null;
         header.setPadding(0,0,0,0);
         renderTitle();
@@ -723,12 +729,13 @@ final class NativeUi {
         LinearLayout tile=column();
         card(tile);
         int inset=layoutWidth()<=330?8:14;
-        tile.setPadding(dp(inset),dp(14),dp(inset),dp(14));
+        int vertical=compactDesktopHome()?9:14;
+        tile.setPadding(dp(inset),dp(vertical),dp(inset),dp(vertical));
         int tone=usage?accent:mint;
         TextView label=text(usage?AppText.home_quota_downloads:AppText.home_span,14,true);
         label.setTextColor(tone);label.setCompoundDrawablePadding(dp(4));
         label.setCompoundDrawablesRelative(null,null,tintedIcon(usage?R.drawable.entry_download:R.drawable.track_note,tone,16),null);
-        line(tile,label);
+        lineGap(tile,label,compactDesktopHome()?4:8);
         tile.addView(caption(usage?AppText.today:AppText.home_span_2));
         TextView current=text("…",layoutWidth()<=330?17:24,true);
         current.setTag(usage?"metric-daily-bytes":"metric-total-tracks");fitMetric(current,layoutWidth()<=330?17:24);
@@ -753,6 +760,7 @@ final class NativeUi {
     private void buildHome(){
         boolean wide=layoutWidth()>=760;
         boolean horizontalBrand=layoutWidth()>540;
+        boolean compact=compactDesktopHome();
         body.setContentDescription(AppText.home_title);
         if(!horizontalBrand)addBrand(body);
         LinearLayout status=row();
@@ -773,7 +781,7 @@ final class NativeUi {
         if(horizontalBrand){
             LinearLayout topbar=row();
             ImageView brand=brandBanner();
-            topbar.addView(brand,new LinearLayout.LayoutParams(dp(280),-2));
+            topbar.addView(brand,new LinearLayout.LayoutParams(dp(compact?240:280),-2));
             LinearLayout.LayoutParams statusLayout=new LinearLayout.LayoutParams(0,-2,1);
             statusLayout.setMarginStart(dp(12));
             topbar.addView(status,statusLayout);
@@ -805,8 +813,9 @@ final class NativeUi {
         hero.setCornerRadius(dp(22));
         hero.setStroke(dp(1),light?0xffd6cce9:dim?0xff656581:0xff494261);
         panel.setBackground(hero);
-        int heroPadding=dp(wide?22:20);
-        panel.setPadding(heroPadding,heroPadding,heroPadding,dp(14));
+        int heroPadding=dp(compact?16:wide?22:20);
+        panel.setPadding(heroPadding,heroPadding,heroPadding,dp(compact?10:14));
+        panel.setTag("home-update-card");
         panel.setClipToOutline(true);
         line(body,panel);
         homeMode=caption(AppText.home_update_manual);
@@ -818,7 +827,7 @@ final class NativeUi {
         line(panel,heroTitle);
         summary=caption(AppText.home_hero_message);
         summary.setLineSpacing(dp(4),1.28f);
-        lineGap(panel,summary,20);
+        lineGap(panel,summary,compact?9:20);
         updateProgress=rail(panel,accent,"התקדמות העדכון");
         updateProgress.setVisibility(View.GONE);
         updateStart=button(AppText.home_update_now,()->command(connected?"sync":"refresh"));
@@ -861,14 +870,16 @@ final class NativeUi {
         View heroDivider=new View(host);
         heroDivider.setBackgroundColor(light?0xffd6cce9:dim?0xff656581:0xff494261);
         LinearLayout.LayoutParams dividerLayout=new LinearLayout.LayoutParams(-1,Math.max(1,dp(1)));
-        dividerLayout.setMargins(0,dp(6),0,dp(13));
+        dividerLayout.setMargins(0,dp(compact?3:6),0,dp(compact?7:13));
         panel.addView(heroDivider,dividerLayout);
         line(panel,lastSync);
         LinearLayout metrics=row();metrics.setTag("home-metrics");
         metric(metrics,true);
         metric(metrics,false);
         line(body,metrics);
-        LinearLayout catalog=column();card(catalog);graphicHeading(catalog,AppText.home_catalog_title,R.drawable.entry_download,true);
+        LinearLayout catalog=column();card(catalog);catalog.setTag("home-catalog-card");
+        if(compact)catalog.setPadding(dp(16),dp(16),dp(16),dp(16));
+        graphicHeading(catalog,AppText.home_catalog_title,R.drawable.entry_download,true);
         catalogSize=caption("");catalogRange=caption(AppText.home_catalog_range);lineGap(catalog,catalogSize,8);lineGap(catalog,catalogRange,12);
         if(!wide)line(body,catalog);buildList(catalog);
     }
@@ -1440,8 +1451,8 @@ final class NativeUi {
         if(twoColumns){
             if("home".equals(screen)&&controls.getChildCount()>0){
                 View topbar=controls.getChildAt(0);controls.removeViewAt(0);
-                topbar.setTag("wide-home-topbar");lineGap(content,topbar,12);
-                divider(content,0,12);
+                topbar.setTag("wide-home-topbar");lineGap(content,topbar,compactDesktopHome()?6:12);
+                divider(content,0,compactDesktopHome()?6:12);
             }
             ReferenceColumns columns=new ReferenceColumns(controls,resultPanel,"home".equals(screen));
             lineGap(content,columns,0);
@@ -1539,6 +1550,31 @@ final class NativeUi {
         updateSelection();
     }
     private boolean libraryGrid(){return "library".equals(screen)&&layoutWidth()>=760;}
+    private boolean journalGrid(){return "journal".equals(screen)&&layoutWidth()>=1000;}
+    private boolean resultGrid(){return libraryGrid()||journalGrid();}
+    /** Keep paired cards aligned despite wrapped titles and long detail text.
+     * Measure their content naturally; a longer title never clips the other
+     * card or causes all subsequent rows to drift out of alignment. */
+    private final class AlignedPair extends LinearLayout {
+        AlignedPair(String tag){super(host);setTag(tag);setOrientation(HORIZONTAL);setLayoutDirection(View.LAYOUT_DIRECTION_RTL);setGravity(Gravity.TOP);}
+        @Override protected void onMeasure(int width,int height){
+            for(int i=0;i<getChildCount();i++){
+                View v=getChildAt(i);
+                ((LinearLayout.LayoutParams)v.getLayoutParams()).height=v.getVisibility()==View.INVISIBLE?0:-2;
+            }
+            super.onMeasure(width,height);
+            int tallest=0;
+            for(int i=0;i<getChildCount();i++){
+                View v=getChildAt(i);
+                if(v.getVisibility()==View.VISIBLE)tallest=Math.max(tallest,v.getMeasuredHeight());
+            }
+            for(int i=0;i<getChildCount();i++){
+                View v=getChildAt(i);
+                if(v.getVisibility()==View.VISIBLE&&v.getMeasuredHeight()!=tallest)
+                    v.measure(MeasureSpec.makeMeasureSpec(v.getMeasuredWidth(),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(tallest,MeasureSpec.EXACTLY));
+            }
+        }
+    }
     /** A plain text action, with an accessible target but no card or fill. */
     private Button resultLink(String label,Runnable action){
         Button link=button(label,action);
@@ -1606,7 +1642,8 @@ final class NativeUi {
             if(actions!=null)return;
             actions=row();actions.setGravity(Gravity.END);
             int pane=layoutWidth()>=760?layoutWidth()/2-36:layoutWidth();
-            if("library".equals(screen)&&!libraryGrid())pane=layoutWidth();
+            if(("library".equals(screen)||"journal".equals(screen))&&!resultGrid())pane=layoutWidth();
+            if(resultGrid())pane=Math.min(pane,584);
             if(pane>=420)heading.addView(actions,new LinearLayout.LayoutParams(-2,-2));
             else addView(actions);
         }
@@ -1630,7 +1667,10 @@ final class NativeUi {
                 alternatives.setText(count>0?"מקורות חלופיים ("+count+")":"");
                 alternatives.setOnClickListener(count>0?v->open.run():null);
             }
-            if(showRetry&&retry==null){retry=resultLink(retryLabel,()->{});retry.setTag("journal-retry");line(this,retry);}
+            if(showRetry&&retry==null){
+                if(journalGrid())addView(new Space(host),new LinearLayout.LayoutParams(-1,0,1));
+                retry=resultLink(retryLabel,()->{});retry.setTag("journal-retry");lineGap(this,retry,0);
+            }
             if(retry!=null){retry.setText(retryLabel);retry.setVisibility(showRetry?View.VISIBLE:View.GONE);retry.setEnabled(canRetry);retry.setOnClickListener(canRetry?v->tryAgain.run():null);}
             if(actions!=null)actions.setVisibility((play!=null&&play.getVisibility()==View.VISIBLE)||(download!=null&&download.getVisibility()==View.VISIBLE)?View.VISIBLE:View.GONE);
         }
@@ -1653,16 +1693,17 @@ final class NativeUi {
             shownRows=rows;shownConnected=connected;shownBusy=busy;shownSelection=mask;shownKey=requestKey;
             notifyDataSetChanged();return true;
         }
-        public int getCount(){return libraryGrid()?(rows.length()+1)/2:rows.length();}
-        public Object getItem(int index){return rows.optJSONObject(libraryGrid()?index*2:index);}
+        public int getCount(){return resultGrid()?(rows.length()+1)/2:rows.length();}
+        public Object getItem(int index){return rows.optJSONObject(resultGrid()?index*2:index);}
         public long getItemId(int index){return index;}
         public View getView(int index,View reused,ViewGroup parent){
-            if(!libraryGrid())return bindResult(rows.optJSONObject(index),reused instanceof RowView?(RowView)reused:new RowView(),false,requestKey);
+            if(!resultGrid())return bindResult(rows.optJSONObject(index),reused instanceof RowView?(RowView)reused:new RowView(),false,requestKey);
             LinearLayout pair;
-            if(reused instanceof LinearLayout&&"wide-library-grid-row".equals(reused.getTag()))pair=(LinearLayout)reused;
+            String tag=libraryGrid()?"wide-library-grid-row":"wide-journal-grid-row";
+            if(reused instanceof AlignedPair&&tag.equals(reused.getTag()))pair=(LinearLayout)reused;
             else{
-                pair=row();pair.setTag("wide-library-grid-row");pair.setGravity(Gravity.TOP);
-                LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-2,1);first.setMarginEnd(dp(12));
+                pair=new AlignedPair(tag);
+                LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-2,1);first.setMarginEnd(dp(8));
                 pair.addView(new RowView(),first);pair.addView(new RowView(),new LinearLayout.LayoutParams(0,-2,1));
             }
             RowView first=(RowView)pair.getChildAt(0),second=(RowView)pair.getChildAt(1);
@@ -2160,10 +2201,10 @@ final class NativeUi {
         orderButton.setCompoundDrawablesRelative(null,null,tintedIcon(sourceOrderOpen?R.drawable.entry_up:R.drawable.entry_expand,accent,14),null);
         lineGap(orderPanel,orderButton,0);
         if(sourceOrderOpen)renderSourceOrder(orderPanel);
-        boolean wide=layoutWidth()>=760;
-        LinearLayout sourceColumns=wide?row():column();sourceColumns.setTag(wide?"wide-source-columns":"source-columns");sourceColumns.setGravity(Gravity.TOP);
+        boolean wide=layoutWidth()>=760,desktop=desktopSourceGrid();
+        LinearLayout sourceColumns=wide?row():column();sourceColumns.setTag(desktop?"desktop-source-columns":wide?"wide-source-columns":"source-columns");sourceColumns.setGravity(Gravity.TOP);
         LinearLayout siteColumn=column(),driveColumn=column();
-        if(wide){LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);slot.setMarginEnd(wideGap());sourceColumns.addView(siteColumn,slot);sourceColumns.addView(driveColumn,new LinearLayout.LayoutParams(0,-2,1));}
+        if(wide){LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,desktop?2:1);slot.setMarginEnd(wideGap());sourceColumns.addView(siteColumn,slot);sourceColumns.addView(driveColumn,new LinearLayout.LayoutParams(0,-2,1));}
         else{line(sourceColumns,siteColumn);line(sourceColumns,driveColumn);}
         line(parent,sourceColumns);
         section(siteColumn,AppText.sources_p_3);
@@ -2176,6 +2217,17 @@ final class NativeUi {
                 case "shmil":sourceCard(sites,source,settings.sourceShmil,v->save("sourceShmil",v));break;
                 case "bot":sourceCard(sites,source,settings.sourceBot,v->save("sourceBot",v));break;
                 default:break;
+            }
+        }
+        if(desktop){
+            ArrayList<View> cards=new ArrayList<>();
+            while(sites.getChildCount()>0){cards.add(sites.getChildAt(0));sites.removeViewAt(0);}
+            for(int i=0;i<cards.size();i+=2){
+                LinearLayout pair=new AlignedPair("desktop-source-card-row");
+                LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-2,1);first.setMarginEnd(dp(12));
+                pair.addView(cards.get(i),first);
+                if(i+1<cards.size())pair.addView(cards.get(i+1),new LinearLayout.LayoutParams(0,-2,1));
+                lineGap(sites,pair,12);
             }
         }
         section(driveColumn,AppText.sources_summary);

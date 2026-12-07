@@ -493,15 +493,18 @@ public final class ResponsiveNativeInstrumentedTest {
     private void checkWidePanes(MainActivity a,int tab){
         ins.runOnMainSync(()->{
             View root=a.getWindow().getDecorView();
-            for(String tag:new String[]{"wide-home-columns","wide-search-columns","wide-source-columns"}){
+            for(String tag:new String[]{"wide-home-columns","wide-search-columns","wide-source-columns","desktop-source-columns"}){
                 View match=tagged(root,tag);
                 if(!(match instanceof LinearLayout))continue;
                 LinearLayout columns=(LinearLayout)match;
                 assertEquals(2,columns.getChildCount());
                 View first=columns.getChildAt(0),second=columns.getChildAt(1);
-                assertTrue("Unequal wide columns",Math.abs(first.getWidth()-second.getWidth())<=2);
+                if("desktop-source-columns".equals(tag)){
+                    assertTrue("Desktop source groups not distributed 2:1",Math.abs(first.getWidth()-2*second.getWidth())<=3);
+                    assertEquals("Four site cards must form two pairs",2,countTagged(first,"desktop-source-card-row"));
+                }else assertTrue("Unequal wide columns",Math.abs(first.getWidth()-second.getWidth())<=2);
                 assertTrue("Wide column overlap",first.getLeft()>=second.getRight());
-                if(!"wide-source-columns".equals(tag)){
+                if(!"wide-source-columns".equals(tag)&&!"desktop-source-columns".equals(tag)){
                     View outer=tagged(root,"screen-scroll"),nav=tagged(root,"bottom-navigation");
                     int full=outer.getHeight()+nav.getHeight();
                     float scale=Float.parseFloat(AppSettings.load(context).displayScale)/100f;
@@ -513,6 +516,46 @@ public final class ResponsiveNativeInstrumentedTest {
                     assertTrue("Missing independent result scrolling",second instanceof ScrollView);
                 }
             }
+        });
+    }
+    /** Exercise real row creation and measurement using three synthetic items.
+     * No persistent library or journal data is changed. Restore the UI page
+     * before the next main-thread event can observe the temporary fixtures. */
+    private void checkDesktopResultPairs(MainActivity a,int tab) throws Exception {
+        NativeUi ui=actualUi(a);
+        java.lang.reflect.Method grid=NativeUi.class.getDeclaredMethod(tab==2?"libraryGrid":"journalGrid");grid.setAccessible(true);
+        java.lang.reflect.Field rowsField=NativeUi.class.getDeclaredField("rows");rowsField.setAccessible(true);
+        ins.runOnMainSync(()->{
+            try{
+                if(!(Boolean)grid.invoke(ui))return;
+                android.widget.ListView list=(android.widget.ListView)tagged(a.getWindow().getDecorView(),"bounded-results-list");
+                assertNotNull(list);
+                org.json.JSONArray old=(org.json.JSONArray)rowsField.get(ui);
+                org.json.JSONArray items=new org.json.JSONArray();
+                for(int i=0;i<3;i++){
+                    String title=i==1?String.join(" ",java.util.Collections.nCopies(18,"כותרת ארוכה לבדיקה")):"כותרת קצרה "+i;
+                    org.json.JSONObject item=new org.json.JSONObject().put("id","qa-desktop-"+i).put("title",title).put("source","nigun").put("size",2097152).put("durationMs",185000);
+                    if(tab==3)item.put("eventId",i+1).put("existing",new org.json.JSONObject().put("title",title));
+                    items.put(item);
+                }
+                try{
+                    rowsField.set(ui,items);
+                    android.widget.ListAdapter adapter=list.getAdapter();
+                    assertEquals("Wrong number of paired rows",2,adapter.getCount());
+                    ViewGroup pair=(ViewGroup)adapter.getView(0,null,list);
+                    pair.measure(View.MeasureSpec.makeMeasureSpec(Math.max(1,list.getWidth()),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                    pair.layout(0,0,pair.getMeasuredWidth(),pair.getMeasuredHeight());
+                    View first=pair.getChildAt(0),second=pair.getChildAt(1);
+                    assertEquals("Unequal result card heights",first.getHeight(),second.getHeight(),1);
+                    assertEquals("Unequal result card widths",first.getWidth(),second.getWidth(),1);
+                    assertTrue("Results are not RTL",first.getLeft()>=second.getRight());
+                    completeText((TextView)first.findViewById(R.id.native_result_title));completeText((TextView)second.findViewById(R.id.native_result_title));
+                    ViewGroup last=(ViewGroup)adapter.getView(1,pair,list);
+                    last.measure(View.MeasureSpec.makeMeasureSpec(Math.max(1,list.getWidth()),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                    assertEquals("Trailing placeholder not hidden",View.INVISIBLE,last.getChildAt(1).getVisibility());
+                    assertEquals("Invisible stale row inflated the final card",last.getChildAt(0).getMeasuredHeight(),last.getMeasuredHeight(),1);
+                }finally{rowsField.set(ui,old);}
+            }catch(Exception ex){throw new AssertionError(ex);}
         });
     }
     private void capture(MainActivity a,File dir,String name) throws Exception {
@@ -681,6 +724,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 if(i>0)open(a,NAV[i],true);
                 checkScroll(a,i);
                 checkWidePanes(a,i);
+                if(i==2||i==3)checkDesktopResultPairs(a,i);
                 capture(a,dir,"screen-"+i);
                 if(i==3){
                     final MainActivity current=a;
