@@ -114,7 +114,7 @@ final class SearchGrouping {
         try(Cursor c=db.rawQuery("SELECT 1 FROM search_results WHERE query=? AND group_key NOT LIKE ? LIMIT 1",new String[]{query,prefix+"%"})){
             unresolved=c.moveToFirst();
         }
-        if(!unresolved&&!PreparedDuplicates.generation().isEmpty())return preparedOnly(db,query,settings,destination,prefix,exactOnly)+(exactOnly?0:mergeBotRecordings(db,query,settings,destination));
+        if(!unresolved&&!PreparedDuplicates.generation().isEmpty())return preparedOnly(db,query,settings,destination,prefix,exactOnly);
         // Scratch tables are rebuilt atomically inside Store's transaction.
         db.execSQL("DROP TABLE IF EXISTS "+KEYS);
         db.execSQL("DROP TABLE IF EXISTS "+CLUSTERS);
@@ -174,7 +174,6 @@ final class SearchGrouping {
                 }
                 count+=persist(group,settings,insert);
             }
-            if(!exactOnly)count+=mergeBotRecordings(db,query,settings,destination);
             android.util.Log.i("MusicUpdater","SEARCH_DUPLICATES unresolved-fallback hidden="+count);
             return count;
         }finally{
@@ -182,67 +181,6 @@ final class SearchGrouping {
             db.execSQL("DROP TABLE IF EXISTS "+KEYS);
         }
     }
-
-    /** The prebuilt group IDs can split a Bot recording when the structured
-     * artist/title is short or metadata was enriched at different times.
-     * Only supplement smart display grouping with exact names AND measured
-     * duration. Different performances or unknown duration are not silently
-     * collapsed. Keep every physical recording as an alternate. */
-    private static int mergeBotRecordings(SQLiteDatabase db,String query,AppSettings settings,String destination){
-        if(!settings.sourceBot)return 0;
-        Map<String,List<Song>> candidates=new LinkedHashMap<>();
-        String sql="SELECT r.sort_title,r.sort_artist,r.json FROM search_results r JOIN songs s ON r.id=s.id"
-                +" WHERE r.query=? AND s.source='bot' AND r.sort_title<>'' AND r.sort_artist<>''"
-                +" AND (r.sort_title,r.sort_artist) IN (SELECT x.sort_title,x.sort_artist FROM search_results x JOIN songs y ON x.id=y.id"
-                +" WHERE x.query=? AND y.source='bot' GROUP BY x.sort_title,x.sort_artist HAVING COUNT(*)>1)"
-                +" ORDER BY r.sort_title,r.sort_artist,r.id";
-        try(Cursor rows=db.rawQuery(sql,new String[]{query,query})){
-            while(rows.moveToNext())try{
-                Song song=Song.fromJson(new JSONObject(rows.getString(2)));
-                if(song.durationMs<=0||song.artist.isEmpty()||song.title.isEmpty())continue;
-                String key=rows.getString(0)+"\u001f"+rows.getString(1);
-                candidates.computeIfAbsent(key,k->new ArrayList<>()).add(song);
-            }catch(JSONException malformed){}
-        }
-        int added=0;
-        try(SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
-            for(List<Song> bucket:candidates.values())for(int i=0;i<bucket.size();i++)for(int j=i+1;j<bucket.size();j++){
-                Song a=bucket.get(i),b=bucket.get(j);
-                if(Math.abs(a.durationMs-b.durationMs)>1500)continue;
-                String left=representative(db,destination,a.id),right=representative(db,destination,b.id);
-                if(left.equals(right))continue;
-                List<Song> first=cluster(db,query,destination,left),second=cluster(db,query,destination,right);
-                if(first.isEmpty()||second.isEmpty()||!compatibleBotClusters(first,second))continue;
-                db.delete(destination,"representative IN (?,?)",new String[]{left,right});
-                first.addAll(second);
-                persist(first,settings,insert);
-                added++;
-            }
-        }
-        if(added>0)android.util.Log.i("MusicUpdater","SEARCH_DUPLICATES bot-duration bridge="+added);
-        return added;
-    }
-    private static String representative(SQLiteDatabase db,String destination,String id){
-        try(Cursor c=db.rawQuery("SELECT representative FROM "+destination+" WHERE id=?",new String[]{id})){return c.moveToFirst()?c.getString(0):id;}
-    }
-    private static List<Song> cluster(SQLiteDatabase db,String query,String destination,String rep){
-        List<Song> songs=new ArrayList<>();
-        try(Cursor c=db.rawQuery("SELECT json FROM search_results WHERE query=? AND (id=? OR id IN (SELECT id FROM "+destination+" WHERE representative=?))",new String[]{query,rep,rep})){
-            while(c.moveToNext())try{songs.add(Song.fromJson(new JSONObject(c.getString(0))));}catch(JSONException malformed){return Collections.emptyList();}
-        }
-        return songs;
-    }
-    private static boolean compatibleBotClusters(List<Song> a,List<Song> b){
-        for(Song left:a)for(Song right:b){
-            if(left.durationMs>0&&right.durationMs>0&&Math.abs(left.durationMs-right.durationMs)>1500)return false;
-            MusicIdentity.Profile l=CatalogAnalysis.profile(left),r=CatalogAnalysis.profile(right);
-            if(!l.versions.equals(r.versions))return false;
-            String la=MusicIdentity.normalize(left.album),ra=MusicIdentity.normalize(right.album);
-            if(!la.isEmpty()&&!ra.isEmpty()&&!la.equals(ra))return false;
-        }
-        return true;
-    }
-
     private static int persist(List<Song> group,AppSettings settings,SQLiteStatement insert){
         if(group.size()<2)return 0;
         Song representative=UpdateQueue.preferredRepresentative(group,settings);
