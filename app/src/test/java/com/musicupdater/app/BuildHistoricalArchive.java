@@ -141,7 +141,7 @@ public final class BuildHistoricalArchive {
 
     private void cover(String source,long from,long to) throws Exception {
         if(from<=0 || to<from)return;
-        try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO coverage VALUES(?,?,?,?)")) {
+        try(PreparedStatement s=db.prepareStatement("INSERT INTO coverage VALUES(?,?,?,?) ON CONFLICT(source,start,end) DO UPDATE SET checked_at=MAX(checked_at,excluded.checked_at)")) {
             s.setString(1,source);s.setLong(2,from);s.setLong(3,to);s.setLong(4,CHECKED);s.executeUpdate();
         }
     }
@@ -149,7 +149,7 @@ public final class BuildHistoricalArchive {
         cover(source,CoreRules.startOfDay(first,ZONE),CoreRules.endOfDay(last,ZONE));
     }
     private void full(String source) throws Exception {
-        try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO full_catalog VALUES(?,?)")) {
+        try(PreparedStatement s=db.prepareStatement("INSERT INTO full_catalog VALUES(?,?) ON CONFLICT(source) DO UPDATE SET checked_at=MAX(checked_at,excluded.checked_at)")) {
             s.setString(1,source);s.setLong(2,CHECKED);s.executeUpdate();
         }
     }

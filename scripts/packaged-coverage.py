@@ -66,6 +66,10 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
                 counter[field + "_with_provenance"] += 1
         for field in fields:
             counter[field] += int(bool(row.get(field)))
+    with gzip.open("catalog-seed/verified-live.json.gz") as stream:
+        live={(r["source"],r["id"]) for r in json.load(stream)["items"]}
+    packaged=set(db.execute("SELECT source,id FROM items"))
+    if live-packaged:raise ValueError(f"Missing {len(live-packaged)} refreshed catalog identities in APK")
     # Every shipped row, even a singleton, must be classified on the build
     # host. Reject incomplete group membership or orphan candidate keys.
     generation = apk.read("assets/catalog-version.txt").decode("utf-8").strip()

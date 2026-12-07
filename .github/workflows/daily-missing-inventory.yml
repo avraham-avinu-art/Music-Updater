@@ -33,32 +33,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install anonymous browser probe
+      - name: Install public preview metadata dependencies
+        run: python -m pip install requests beautifulsoup4
+      - name: Resume complete public Drive date and size pass
         run: |
-          python -m pip install 'playwright==1.58.0' requests beautifulsoup4
-          google-chrome --version
-      - name: Validate and inspect public Drive preview without credentials
-        run: |
-          python scripts/public-drive-details.py --self-test
-          python scripts/public-drive-details.py
+          python scripts/public-drive-catalog-scan.py --self-test
+          python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 12600 --git-checkpoint
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
-          r=json.load(open("public-drive-details-report.json"))
-          print("## Anonymous Drive preview evidence")
+          r=json.load(open("public-drive-catalog-report.json"))
+          print("## Public Drive full catalog")
           print("Status: "+r["status"])
-          print("Samples attempted: "+str(len(r["samples"])))
-          print("No account or API credential is used.")
-          for source,count in r["targetIdentities"].items():
-              print("- "+source+": "+str(count)+" catalog identities")
+          print("Attempted identities: "+str(r["attemptedTotal"])+"/"+str(r["totalIdentities"]))
+          print("Verified sizes in pass: "+str(r["verifiedSizesInPass"]))
+          print("Verified creation dates in pass: "+str(r["verifiedDatesInPass"]))
+          print("No audio requests, account or API key in this phase.")
           PY
       - name: Scan missing public identities using current provider responses
         env:
           FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
         run: |
           if [ "$FRESH" = true ]; then
-            /usr/bin/python3 scripts/fresh-missing-inventory.py --fresh
+            /usr/bin/python3 scripts/fresh-missing-inventory.py --fresh --seconds 900
           else
-            /usr/bin/python3 scripts/fresh-missing-inventory.py
+            /usr/bin/python3 scripts/fresh-missing-inventory.py --seconds 900
           fi
       - uses: actions/upload-artifact@v4
         if: always()
@@ -68,12 +66,13 @@ jobs:
             catalog-seed/file-details-20261203.json.gz
             fresh-observations.gz
             fresh-scan-report.json
-            public-drive-details-report.json
+            public-drive-catalog-report.json
+            catalog-seed/public-drive-catalog-progress.json.gz
           if-no-files-found: error
       - name: Save verified results and attempt status in the dedicated scan branch
         if: success()
         run: |
-          git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json public-drive-details-report.json
+          git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json public-drive-catalog-report.json catalog-seed/public-drive-catalog-progress.json.gz
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain fresh audio measurements and unresolved-file audit"
             git push origin HEAD:scan/fresh-missing-20261206

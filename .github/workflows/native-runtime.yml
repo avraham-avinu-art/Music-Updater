@@ -27,6 +27,27 @@ jobs:
           python3 scripts/recover-file-inventory.py --self-test
           python3 scripts/import-scan-inventory.py --self-test
           mkdir -p deliver/catalog-inputs
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git rev-parse FETCH_HEAD > deliver/catalog-inputs/catalog-commit.txt
+          if git cat-file -e FETCH_HEAD:catalog-seed/catalog-refresh-report.json 2>/dev/null; then
+            git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > deliver/catalog-inputs/catalog-refresh-report.json
+            git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
+            python3 - <<'PY'
+          import gzip, hashlib, json, os, pathlib
+          path=pathlib.Path(os.environ["RUNNER_TEMP"],"latest-catalog.json.gz")
+          data=path.read_bytes()
+          report=json.load(open("deliver/catalog-inputs/catalog-refresh-report.json"))
+          if hashlib.sha256(data).hexdigest()!=report["snapshotSha256"]:raise ValueError("Catalog provenance mismatch")
+          new=json.loads(gzip.decompress(data));old=json.loads(gzip.decompress(pathlib.Path("catalog-seed/verified-live.json.gz").read_bytes()))
+          def ids(doc):return {(r["source"],r["id"]) for r in doc["items"]}
+          if len(ids(new))!=len(new["items"]) or ids(old)-ids(new):raise ValueError("Latest catalog loses baseline identities")
+          if len(ids(new))!=report["rows"]:raise ValueError("Catalog count mismatch")
+          pathlib.Path("catalog-seed/verified-live.json.gz").write_bytes(data)
+          PY
+          else
+            echo 'No validated refresh published yet; using committed baseline.'
+          fi
+          cp catalog-seed/verified-live.json.gz deliver/catalog-inputs/
           git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
           git rev-parse FETCH_HEAD > deliver/catalog-inputs/scan-commit.txt
           git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/daily-file-details.json.gz"
@@ -36,7 +57,7 @@ jobs:
           fi
           python3 scripts/import-scan-inventory.py --snapshot catalog-seed/verified-live.json.gz --inventory catalog-seed/file-details-20261203.json.gz --scan "$RUNNER_TEMP/daily-file-details.json.gz" --drive-metadata deliver/catalog-inputs/drive-metadata-rescan.json.gz --report deliver/catalog-inputs/merge-report.json
           cp catalog-seed/file-details-20261203.json.gz deliver/catalog-inputs/
-          (cd deliver/catalog-inputs && sha256sum *.json.gz *.json scan-commit.txt > SHA256SUMS)
+          (cd deliver/catalog-inputs && sha256sum *.json.gz *.json *-commit.txt > SHA256SUMS)
       - name: Build signed native preview and tests
         run: |
           set -euo pipefail
