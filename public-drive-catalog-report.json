@@ -1,0 +1,56 @@
+{
+  "accountRequired": false,
+  "attemptedTotal": 247,
+  "bySource": {
+    "bot": {
+      "attempted": 18,
+      "dateVerifiedInPass": 0,
+      "knownDriveDate": 0,
+      "knownDurationUnchanged": 6821,
+      "knownSize": 10215,
+      "result_preview-verified": 18,
+      "sizeVerifiedInPass": 18,
+      "total": 10237
+    },
+    "news": {
+      "attempted": 18,
+      "dateVerifiedInPass": 0,
+      "knownDriveDate": 0,
+      "knownDurationUnchanged": 10,
+      "knownSize": 14,
+      "result_http-404": 4,
+      "result_identity-not-verified": 2,
+      "result_preview-verified": 12,
+      "sizeVerifiedInPass": 12,
+      "total": 18
+    },
+    "shmil": {
+      "attempted": 211,
+      "dateVerifiedInPass": 0,
+      "knownDriveDate": 0,
+      "knownDurationUnchanged": 1,
+      "knownSize": 1,
+      "result_http-404": 210,
+      "result_preview-verified": 1,
+      "sizeVerifiedInPass": 1,
+      "total": 211
+    }
+  },
+  "durationPhase": "deferred",
+  "eligibleAtStart": 10466,
+  "errors": {
+    "http-404": 214,
+    "identity-not-verified": 2
+  },
+  "firstPassComplete": false,
+  "mediaRequests": 0,
+  "metadataRetryAt": 0,
+  "mode": "full-public-preview-size-and-date",
+  "requests": 247,
+  "startedAt": 1796608919525,
+  "status": "scanning",
+  "totalIdentities": 10466,
+  "updatedAt": 1796609564255,
+  "verifiedDatesInPass": 0,
+  "verifiedSizesInPass": 31
+}
