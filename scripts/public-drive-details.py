@@ -230,6 +230,19 @@ def classify(raw,known,preview_size=0):
         result.update(date=date,datePrecision="day",createdDayISO=datetime.datetime.fromtimestamp(date/1000,ZoneInfo("Asia/Jerusalem")).date().isoformat())
     return result
 
+def metadata_deadline(download_report,previous_report):
+    """Separate a media-download circuit breaker from a real metadata denial.
+
+    The old consecutive-file-quota reason came from the download path.
+    Keep all explicit server rate limits, Retry-After, and unknown pauses.
+    Never open a media URL during this public metadata probe.
+    """
+    download_until=int(download_report.get("retry_at_ms",{}).get("drive",0))
+    reason=download_report.get("paused_families",{}).get("drive","")
+    if reason=="consecutive-file-quota":
+        download_until=0
+    return max(download_until,int(previous_report.get("metadataRetryAt",0)))
+
 def main(limit):
     from playwright.sync_api import sync_playwright
     snapshot=json.loads(gzip.decompress((ROOT/"verified-live.json.gz").read_bytes()))
@@ -239,9 +252,13 @@ def main(limit):
             "targetIdentities":dict(collections.Counter(row["source"] for row,_,_ in entries.values())),
             "samples":[],"status":"testing","blockedMediaRequests":0}
     prior=json.loads(pathlib.Path("fresh-scan-report.json").read_text())
-    deadline=int(prior.get("retry_at_ms",{}).get("drive",0))
+    previous=json.loads(OUT.read_text()) if OUT.is_file() else {}
+    deadline=metadata_deadline(prior,previous)
+    report["downloadPauseReason"]=prior.get("paused_families",{}).get("drive","")
+    report["downloadRetryAt"]=int(prior.get("retry_at_ms",{}).get("drive",0))
+    report["metadataRetryAt"]=deadline
     if int(time.time()*1000)<deadline:
-        report.update(status="provider_cooldown",retryAt=deadline)
+        report.update(status="metadata_provider_cooldown",retryAt=deadline)
     else:
         # Small validation sample across the existing sources, prioritizing the
         # smaller catalogs. No full Bot scan until the details method is proven.
@@ -266,6 +283,7 @@ def main(limit):
                 if response.status==429 or (response.status==403 and response.request.resource_type=="document") or (response.status>=400 and response.headers.get("retry-after")):
                     state["stop"]=True
                     report["providerStatus"]=response.status
+                    report["metadataRetryAt"]=max(report["metadataRetryAt"],R["retry_deadline"](response.headers.get("retry-after"),int(time.time()*1000),3600))
             context.on("response",response_handler)
             for row,ident,known in sample[:limit]:
                 if state["stop"]:break
@@ -278,6 +296,14 @@ def main(limit):
                     rec["httpStatus"]=res.status if res else 0
                     page.wait_for_timeout(2500)
                     if state["stop"]:rec["status"]="provider_blocked";break
+                    # A quota/access denial in the actual preview remains a denial.
+                    # Do not navigate to another route to avoid it.
+                    visible=page.locator("body").inner_text(timeout=4000)
+                    if re.search(r"too many users have viewed or downloaded|download quota exceeded|rate limit exceeded|too many requests|you need access|request access|access denied|unusual traffic|verify (?:that )?you are human",visible,re.I):
+                        rec["status"]="preview_access_or_quota_denial"
+                        state["stop"]=True
+                        report["metadataRetryAt"]=max(report["metadataRetryAt"],int(time.time()*1000)+6*3600000)
+                        break
                     if urllib.parse.urlsplit(page.url).hostname!="drive.google.com" or P["identity"]({"url":page.url})!=ident:
                         rec["status"]="viewer_identity_mismatch";continue
                     preview_size=0
@@ -328,6 +354,16 @@ def main(limit):
     print(json.dumps(report,sort_keys=True))
 
 class Tests(unittest.TestCase):
+    def test_download_and_metadata_limits_are_distinct(self):
+        report={"retry_at_ms":{"drive":5000},"paused_families":{"drive":"consecutive-file-quota"}}
+        self.assertEqual(metadata_deadline(report,{}),0)
+        self.assertEqual(metadata_deadline(report,{"metadataRetryAt":6000}),6000)
+        report["paused_families"]["drive"]="provider-rate-limit"
+        self.assertEqual(metadata_deadline(report,{}),5000)
+        report["paused_families"]["drive"]="provider-retry-after"
+        self.assertEqual(metadata_deadline(report,{"metadataRetryAt":6000}),6000)
+        report["paused_families"]["drive"]="unknown-restriction"
+        self.assertEqual(metadata_deadline(report,{}),5000)
     def test_no_media(self):
         for url in ("https://drive.google.com/uc?id=abc","https://drive.usercontent.google.com/download?id=abc","https://www.googleapis.com/drive/v3/files/abc?alt=media","https://x.googlevideo.com/videoplayback","https://accounts.google.com/signin"):
             self.assertFalse(permitted_request(url,"fetch",{}))
