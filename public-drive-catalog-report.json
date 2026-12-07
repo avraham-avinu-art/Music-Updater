@@ -1,15 +1,16 @@
 {
   "accountRequired": false,
-  "attemptedTotal": 2629,
+  "attemptedTotal": 2630,
   "bySource": {
     "bot": {
-      "attempted": 2400,
+      "attempted": 2401,
       "dateVerifiedInPass": 0,
       "knownDriveDate": 0,
       "knownDurationUnchanged": 6821,
       "knownSize": 10215,
       "result_identity-not-verified": 2,
       "result_metadata-provider-denial": 2,
+      "result_metadata-provider-denial-http-403": 1,
       "result_preview-verified": 2396,
       "sizeVerifiedInPass": 2395,
       "total": 10237
@@ -39,19 +40,20 @@
     }
   },
   "durationPhase": "deferred",
-  "eligibleAtStart": 7838,
+  "eligibleAtStart": 7837,
   "errors": {
-    "metadata-provider-denial": 1
+    "metadata-provider-denial-http-403": 1
   },
   "firstPassComplete": false,
+  "folderVerifiedRecords": 0,
   "mediaRequests": 0,
-  "metadataRetryAt": 1796629460916,
+  "metadataRetryAt": 1796643835126,
   "mode": "full-public-preview-size-and-date",
   "requests": 1,
-  "startedAt": 1796625860633,
+  "startedAt": 1796640234823,
   "status": "metadata-provider-deferred",
   "totalIdentities": 10466,
-  "updatedAt": 1796625860935,
+  "updatedAt": 1796640235144,
   "verifiedDatesInPass": 0,
   "verifiedSizesInPass": 2408
 }
