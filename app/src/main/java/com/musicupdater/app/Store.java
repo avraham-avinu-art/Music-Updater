@@ -599,6 +599,7 @@ public final class Store extends SQLiteOpenHelper {
             for (Song incoming : songs) {
                 Song song = withSourceObservation(db, incoming);
                 Song old = song(song.id);
+                song.retainDriveDate(old);
                 if(old!=null && old.url.equals(song.url) && old.revision.equals(song.revision)
                         && (song.size<=0||old.size<=0||song.size==old.size)
                         && (song.observedMd5.isEmpty()||old.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(old.observedMd5))) {
@@ -643,6 +644,7 @@ public final class Store extends SQLiteOpenHelper {
                 if(existing.md5.isEmpty())existing.md5=archived.md5;
                 PreparedDuplicates.retain(existing,archived);
             }
+            existing.retainDriveDate(archived);
             if(existing.date<=0&&archived.date>0){
                 existing.date=archived.date;existing.dateEnd=archived.dateEnd;existing.dateKind=archived.dateKind;
                 existing.archiveMonthId=archived.archiveMonthId;existing.archiveMonthLabel=archived.archiveMonthLabel;

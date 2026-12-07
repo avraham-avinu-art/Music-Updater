@@ -42,6 +42,16 @@ public final class Song {
                 recordEvidence(field,expected,record.optString(1),record.optLong(2));
         }
     }
+    /** The provider's verified creation date is the canonical date, not a month range. */
+    void applyDriveDate(long created){
+        if(created<=0||created>System.currentTimeMillis()+300000L)return;
+        date=created;dateEnd=0;dateKind="drive-created";
+    }
+    void retainDriveDate(Song previous){
+        if(previous!=null&&!"drive-created".equals(dateKind)&&"drive-created".equals(previous.dateKind)
+                &&source.equals(previous.source)&&id.equals(previous.id)&&url.equals(previous.url)&&revision.equals(previous.revision))
+            applyDriveDate(previous.date);
+    }
     /** True only for a new stable identity observed after its month's initial baseline. */
     public boolean observedNew;
 

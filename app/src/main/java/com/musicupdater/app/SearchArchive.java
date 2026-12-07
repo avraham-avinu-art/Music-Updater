@@ -173,10 +173,12 @@ final class SearchArchive extends SQLiteOpenHelper {
                         }
                         // Enrich new undated rows with earlier local dates without
                         // retaining a second copy of the original item.
-                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE n.start=0 AND o.start>0",null)){
+                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE o.start>0 AND (n.start=0 OR (instr(o.item,'\"dateKind\":\"drive-created\"')>0 AND instr(n.item,'\"dateKind\":\"drive-created\"')=0))",null)){
                             while(rows.moveToNext()){
                                 Song n=Song.fromJson(new JSONObject(rows.getString(0))),o=Song.fromJson(new JSONObject(rows.getString(1)));
-                                n.date=o.date;n.dateEnd=o.dateEnd;n.dateKind=o.dateKind;n.archiveMonthId=o.archiveMonthId;n.archiveMonthLabel=o.archiveMonthLabel;
+                                if(!n.url.equals(o.url)||!n.revision.equals(o.revision))continue;
+                                if("drive-created".equals(o.dateKind))n.retainDriveDate(o);
+                                else if(n.date<=0){n.date=o.date;n.dateEnd=o.dateEnd;n.dateKind=o.dateKind;n.archiveMonthId=o.archiveMonthId;n.archiveMonthLabel=o.archiveMonthLabel;}
                                 put(next,n.source,n,false);
                             }
                         }
@@ -334,12 +336,15 @@ final class SearchArchive extends SQLiteOpenHelper {
                     if(seed) {
                         // Seed imports must not overwrite newer live metadata, but
                         // a verified month may enrich a previously undated identity.
-                        if(old.date>0 || incoming.date<=0) return;
+                        boolean exact="drive-created".equals(incoming.dateKind)&&!"drive-created".equals(old.dateKind)
+                                &&old.url.equals(incoming.url)&&old.revision.equals(incoming.revision);
+                        if(!exact&&(old.date>0 || incoming.date<=0)) return;
                         old.date=incoming.date; old.dateEnd=incoming.dateEnd; old.dateKind=incoming.dateKind;
                         old.archiveMonthId=incoming.archiveMonthId; old.archiveMonthLabel=incoming.archiveMonthLabel;
                         song=old;
                     } else {
-                        if(song.date<=0 && old.date>0) {
+                        song.retainDriveDate(old);
+                        if(song.date<=0 && old.date>0 && song.url.equals(old.url)&&song.revision.equals(old.revision)) {
                             song.date=old.date; song.dateEnd=old.dateEnd; song.dateKind=old.dateKind;
                             song.archiveMonthId=old.archiveMonthId; song.archiveMonthLabel=old.archiveMonthLabel;
                         }

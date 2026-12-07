@@ -1096,12 +1096,7 @@ public final class SourceRepository {
         song.revision = !song.md5.isEmpty() ? song.md5 : modified.isEmpty() ? "" : shortHash(modified);
         song.id = "g:" + id + (song.revision.isEmpty() ? "" : ":" + song.revision);
         song.mime = guessMime(name, mime.startsWith("audio/") ? mime : "audio/mpeg");
-        song.date = parseDate(modified);
-        song.dateKind = song.date > 0 ? "drive-modified" : "unknown";
-        if (song.date == 0) {
-            song.date = parseDate(value.optString("createdTime", ""));
-            if (song.date > 0) song.dateKind = "drive-created";
-        }
+        song.applyDriveDate(parseDate(value.optString("createdTime", "")));
         song.size = Math.max(0, value.optLong("size", 0));
         song.url = driveDownloadUrl(id, song.resourceKey);
         fillArtist(song);

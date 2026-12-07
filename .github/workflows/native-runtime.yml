@@ -31,9 +31,12 @@ jobs:
           git rev-parse FETCH_HEAD > deliver/catalog-inputs/scan-commit.txt
           git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/daily-file-details.json.gz"
           git show FETCH_HEAD:fresh-scan-report.json > deliver/catalog-inputs/scan-report.json
-          python3 scripts/import-scan-inventory.py --snapshot catalog-seed/verified-live.json.gz --inventory catalog-seed/file-details-20261203.json.gz --scan "$RUNNER_TEMP/daily-file-details.json.gz" --report deliver/catalog-inputs/merge-report.json
+          if git cat-file -e FETCH_HEAD:catalog-seed/drive-metadata-rescan.json.gz 2>/dev/null; then
+            git show FETCH_HEAD:catalog-seed/drive-metadata-rescan.json.gz > deliver/catalog-inputs/drive-metadata-rescan.json.gz
+          fi
+          python3 scripts/import-scan-inventory.py --snapshot catalog-seed/verified-live.json.gz --inventory catalog-seed/file-details-20261203.json.gz --scan "$RUNNER_TEMP/daily-file-details.json.gz" --drive-metadata deliver/catalog-inputs/drive-metadata-rescan.json.gz --report deliver/catalog-inputs/merge-report.json
           cp catalog-seed/file-details-20261203.json.gz deliver/catalog-inputs/
-          (cd deliver/catalog-inputs && sha256sum file-details-20261203.json.gz scan-commit.txt scan-report.json merge-report.json > SHA256SUMS)
+          (cd deliver/catalog-inputs && sha256sum *.json.gz *.json scan-commit.txt > SHA256SUMS)
       - name: Build signed native preview and tests
         run: |
           set -euo pipefail
@@ -42,10 +45,19 @@ jobs:
           export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
           export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
           keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias native -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Native Preview'
-          if ! ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease; then
-            if [ -f app/build/reports/lint-results-debug.txt ]; then cat app/build/reports/lint-results-debug.txt; fi
-            exit 1
-          fi
+          # Retry only an identified transient dependency-fetch error.
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease > "$RUNNER_TEMP/native-build.log" 2>&1; then
+              cat "$RUNNER_TEMP/native-build.log"
+              break
+            fi
+            cat "$RUNNER_TEMP/native-build.log"
+            if [ "$attempt" = 3 ] || ! grep -Eq 'Received status code (429|502|503|504) from server' "$RUNNER_TEMP/native-build.log"; then
+              if [ -f app/build/reports/lint-results-debug.txt ]; then cat app/build/reports/lint-results-debug.txt; fi
+              exit 1
+            fi
+            sleep $((60 * attempt))
+          done
           cp app/build/outputs/apk/release/app-release.apk deliver/Music-Updater-native-preview.apk
           cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk

@@ -44,7 +44,9 @@ def valid_observation(row):
     if any(type(row.get(k,0)) is not int for k in ("size","durationMs")):return False
     size,ms=row.get("size",0),row.get("durationMs",0)
     md5=row.get("md5","")
-    return 0<=size<=64*1024**3 and 0<=ms<=86400000 and (size>0 or ms>0) and isinstance(md5,str) and (not md5 or bool(re.fullmatch(r"[a-fA-F0-9]{32}",md5)))
+    date=row.get("date",0)
+    has_date=type(date) is int and 0<date<=int(time.time()*1000)+300000 and row.get("dateKind")=="drive-created"
+    return 0<=size<=64*1024**3 and 0<=ms<=86400000 and (size>0 or ms>0 or has_date) and isinstance(md5,str) and (not md5 or bool(re.fullmatch(r"[a-fA-F0-9]{32}",md5)))
 
 def merge_observation(old,new):
     if old is None:return dict(new)
@@ -52,12 +54,12 @@ def merge_observation(old,new):
     if (older.get("size") and newer.get("size") and older["size"]!=newer["size"]) or (older.get("md5") and newer.get("md5") and older["md5"].lower()!=newer["md5"].lower()):
         return dict(newer)
     merged={**older,**newer}
-    for field in ("size","durationMs","md5","bitrateKbps","sampleRateHz","channels","codec","artist","album","title"):
+    for field in ("size","durationMs","md5","bitrateKbps","sampleRateHz","channels","codec","artist","album","title","date","dateKind"):
         if not newer.get(field) and older.get(field):merged[field]=older[field]
     evidence={}
     for observation in (older,newer):
         for field,record in observation.get("fieldEvidence",{}).items():
-            if (field in ("size","durationMs","bitrateKbps","sampleRateHz","channels") and isinstance(record,list)
+            if (field in ("size","durationMs","bitrateKbps","sampleRateHz","channels","date") and isinstance(record,list)
                     and len(record)==3 and record[0]==merged.get(field) and record[1] in METHODS
                     and type(record[2]) is int and 0<record[2]<=newer["checkedAt"]
                     and (field not in evidence or record[2]>=evidence[field][2])):

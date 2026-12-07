@@ -26,6 +26,22 @@ public class BuildHistoricalArchiveFileDetailsTest {
         assertEquals(12345,s.fileEvidence.getJSONArray("size").getLong(0));
         assertEquals(30,s.fileEvidence.getJSONArray("durationMs").getLong(2));
     }
+    @Test public void verifiedDriveDateReplacesMonthAndSurvivesRefresh() throws Exception {
+        Song s=song();s.date=1;s.dateEnd=29;s.dateKind="archive-month";
+        JSONObject d=detail(s).put("date",20).put("dateKind","drive-created");
+        d.getJSONObject("fieldEvidence").put("date",new JSONArray().put(20).put("provider-catalog-metadata").put(30));
+        BuildHistoricalArchive.applyMeasuredFields(s,d);
+        assertEquals(20,s.date);assertEquals(0,s.dateEnd);assertEquals("drive-created",s.dateKind);
+        Song incoming=song();incoming.date=1;incoming.dateEnd=29;incoming.dateKind="archive-month";
+        incoming.retainDriveDate(s);assertEquals(20,incoming.date);assertEquals(0,incoming.dateEnd);
+        incoming.revision="another";incoming.date=1;incoming.dateKind="archive-month";
+        incoming.retainDriveDate(s);assertEquals(1,incoming.date);
+    }
+    @Test public void unverifiedDateDoesNotReplaceExistingDate() throws Exception {
+        Song s=song();s.date=5;s.dateKind="publication";
+        BuildHistoricalArchive.applyMeasuredFields(s,detail(s).put("date",20).put("dateKind","drive-created"));
+        assertEquals(5,s.date);
+    }
     @Test public void otherRevisionOrUrlNeverApplies() throws Exception {
         Song s=song();BuildHistoricalArchive.applyMeasuredFields(s,detail(s).put("revision","r2"));
         BuildHistoricalArchive.applyMeasuredFields(s,detail(s).put("url","https://example.invalid/b.mp3"));

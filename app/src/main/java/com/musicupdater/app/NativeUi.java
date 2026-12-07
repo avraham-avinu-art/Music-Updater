@@ -1591,7 +1591,7 @@ final class NativeUi {
         else if(item.optLong("sizeEstimate")>0){long estimate=item.optLong("sizeEstimate");parts.add("כ־"+(estimate<1048576?trafficBytes(estimate):bytes(estimate)));}
         else parts.add("נפח לא ידוע");
         String kind=item.optString("dateKind"),month=item.optString("archiveMonthLabel");
-        if(!month.isEmpty()&&!"publication".equals(kind))parts.add(month);
+        if(!month.isEmpty()&&"archive-month".equals(kind))parts.add(month);
         else if(date>0){
             String day=gregorianLabel(Instant.ofEpochMilli(date).atZone(ZoneId.systemDefault()).toLocalDate());
             parts.add(kind.startsWith("drive-")?"תאריך קובץ "+day:day);

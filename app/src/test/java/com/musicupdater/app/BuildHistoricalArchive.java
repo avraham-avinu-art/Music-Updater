@@ -260,6 +260,13 @@ public final class BuildHistoricalArchive {
                 ||detail.optLong("checkedAt")<=0)return;
         long bytes=detail.optLong("size"),duration=detail.optLong("durationMs");
         JSONObject evidence=detail.optJSONObject("fieldEvidence");
+        long date=detail.optLong("date");
+        JSONArray dateEvidence=evidence==null?null:evidence.optJSONArray("date");
+        if("drive-created".equals(detail.optString("dateKind"))&&dateEvidence!=null&&dateEvidence.optLong(0)==date
+                &&"provider-catalog-metadata".equals(dateEvidence.optString(1))&&dateEvidence.optLong(2)>0
+                &&dateEvidence.optLong(2)<=detail.optLong("checkedAt")&&date<=detail.optLong("checkedAt")+300000L){
+            song.applyDriveDate(date);
+        }
         if(bytes>0&&bytes<=64L*1024*1024*1024){
             if(song.size!=bytes&&song.fileEvidence!=null)song.fileEvidence.remove("size");
             song.size=bytes;
@@ -298,7 +305,7 @@ public final class BuildHistoricalArchive {
         try(Statement query=db.createStatement();
             ResultSet rows=query.executeQuery("SELECT source,id,item FROM items ORDER BY source,id");
             PreparedStatement identity=db.prepareStatement("INSERT INTO catalog_analysis VALUES(?,?,?,?)");
-            PreparedStatement search=db.prepareStatement("UPDATE items SET words=?,item=? WHERE source=? AND id=?");
+            PreparedStatement search=db.prepareStatement("UPDATE items SET words=?,item=?,start=?,end=? WHERE source=? AND id=?");
             PreparedStatement info=db.prepareStatement("INSERT INTO catalog_file_info VALUES(?,?,?,?,?,?,?,?,?,?)")) {
             while(rows.next()) {
                 Song song=Song.fromJson(new JSONObject(rows.getString(3)));
@@ -315,11 +322,16 @@ public final class BuildHistoricalArchive {
                     song.bitrateKbps=Math.max(song.bitrateKbps,detail.optInt("bitrateKbps"));
                     stored=CatalogAnalysis.archiveItem(song);
                     applyMeasuredFields(song,detail);
+                    if("drive-created".equals(song.dateKind)){
+                        stored.put("date",song.date).put("dateKind",song.dateKind);stored.remove("dateEnd");
+                    }
                     if(song.fileEvidence!=null)stored.put("fileEvidence",song.fileEvidence);
                 }
                 JSONObject analysis=CatalogAnalysis.prepare(song);
                 duplicateInventory.add(song);
-                search.setString(1,SongSearch.document(song));search.setString(2,stored.toString());search.setString(3,song.source);search.setString(4,song.id);search.addBatch();
+                search.setString(1,SongSearch.document(song));search.setString(2,stored.toString());
+                search.setLong(3,song.date);search.setLong(4,Math.max(song.date,song.dateEnd));
+                search.setString(5,song.source);search.setString(6,song.id);search.addBatch();
                 String group=analysis.optString("group");
                 identity.setString(1,song.source);identity.setString(2,song.id);
                 identity.setString(3,group);identity.setString(4,CatalogAnalysis.encode(analysis));identity.addBatch();
