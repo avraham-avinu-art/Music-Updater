@@ -9,6 +9,7 @@
   "bot_rescan_target": 10237,
   "by_source": {
     "bot": {
+      "attempted_official_metadata": 0,
       "checked_official_metadata": 0,
       "drive_files": 10237,
       "duration_after": 6821,
@@ -23,6 +24,7 @@
       "verified_drive_size": 0
     },
     "news": {
+      "attempted_official_metadata": 0,
       "checked_official_metadata": 0,
       "drive_files": 18,
       "duration_after": 10,
@@ -36,6 +38,7 @@
       "verified_drive_size": 0
     },
     "shmil": {
+      "attempted_official_metadata": 0,
       "checked_official_metadata": 0,
       "drive_files": 211,
       "duration_after": 1,
