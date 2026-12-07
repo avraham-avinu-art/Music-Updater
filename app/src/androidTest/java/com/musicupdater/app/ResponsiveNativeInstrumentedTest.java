@@ -360,7 +360,17 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue(list.getDivider() instanceof android.graphics.drawable.ColorDrawable);
                 assertEquals(android.graphics.Color.TRANSPARENT,((android.graphics.drawable.ColorDrawable)list.getDivider()).getColor());
                 assertTrue(list.getDividerHeight()>0);
-                assertNull("Unneeded offline playback button",find(row,v->label(v,"השמע")));
+                View play=find(row,v->label(v,"השמע"));
+                assertNotNull("Requested preview action must remain present",play);
+                assertTrue("Preview action rejected offline",play.performClick());
+                View notice=tagged(a.getWindow().getDecorView(),"reference-notice-text");
+                assertTrue("Offline preview must explain the network requirement",
+                        notice instanceof TextView&&((TextView)notice).getText().toString().contains("נדרש חיבור לרשת"));
+                View close=tagged(a.getWindow().getDecorView(),"reference-notice-close");
+                assertNotNull(close);assertTrue(close.performClick());
+                View all=tagged(a.getWindow().getDecorView(),"search-download-all");
+                assertNotNull("Missing all-results download control",all);
+                assertFalse("Offline bulk download must be disabled",all.isEnabled());
                 assertNull("Unneeded offline download button",find(row,v->label(v,"הורד")));
                 assertEquals("Unexpected page size",40,list.getAdapter().getCount());
                 Button more=(Button)tagged(a.getWindow().getDecorView(),"results-more");
@@ -637,7 +647,17 @@ public final class ResponsiveNativeInstrumentedTest {
             assertNotNull(group);
             LinearLayout field=(LinearLayout)group.getChildAt(part);
             Button anchor=(Button)field.getChildAt(1);
+            // Reset the real scroll ancestors before locating the start
+            // selector. Verify it is visible, not just programmatically clickable.
+            java.util.ArrayList<ScrollView> ancestors=new java.util.ArrayList<>();
+            for(View parent=anchor;parent.getParent() instanceof View;){
+                parent=(View)parent.getParent();
+                if(parent instanceof ScrollView)ancestors.add((ScrollView)parent);
+            }
+            for(int i=ancestors.size()-1;i>=0;i--)ancestors.get(i).scrollTo(0,0);
             anchor.requestRectangleOnScreen(new Rect(0,0,anchor.getWidth(),anchor.getHeight()),true);
+            Rect actual=new Rect();
+            assertTrue("Start-date selector is outside the viewport",anchor.getGlobalVisibleRect(actual)&&actual.height()>=Math.min(anchor.getHeight(),Math.round(24*a.getResources().getDisplayMetrics().density)));
             Rect frame=new Rect();anchor.getWindowVisibleDisplayFrame(frame);
             float density=a.getResources().getDisplayMetrics().density;
             float scale=Float.parseFloat(AppSettings.load(a).displayScale)/100f;

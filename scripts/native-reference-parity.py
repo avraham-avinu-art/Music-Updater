@@ -100,6 +100,39 @@ def swipe_column(tree):
         return int(width*.76)
     return width//2
 
+def native_scroll_rect(tree,target):
+    names={"outer":"native_screen_scroll","controls":"native_search_controls_scroll","results":"native_results_scroll"}
+    expected=PACKAGE+":id/"+names[target]
+    for n in tree.iter("node"):
+        if n.get("package")!=PACKAGE or n.get("resource-id")!=expected:continue
+        x,y,X,Y=bounds(n)
+        Y=min(Y,navigation_top(tree)-8)
+        if X-x>=24 and Y-y>=48:return x,y,X,Y
+    return None
+
+def swipe_page(tree,towards_top=False,target=None):
+    # Use the actual pane's visible bounds, not a global y-coordinate that
+    # may start in a fixed heading or outside a short desktop pane.
+    rect=None
+    if target is not None:rect=native_scroll_rect(tree,target)
+    elif CURRENT_TAB=="חיפוש":rect=native_scroll_rect(tree,"controls")
+    if rect is None and target is None:rect=native_scroll_rect(tree,"outer")
+    if rect is None:
+        if target is not None:return False
+        width,height=screen_size(tree)
+        x=swipe_column(tree);top=int(height*.25);bottom=int(height*.75)
+    else:
+        left,y,right,Y=rect
+        x=(left+right)//2
+        if target=="outer" and native_scroll_rect(tree,"controls"):
+            # A narrow outer gutter avoids a nested control/results pane.
+            x=right-max(4,round(5*ACTUAL["density"]/160))
+        top=y+max(8,round((Y-y)*.18));bottom=Y-max(8,round((Y-y)*.18))
+    if bottom<=top:return False
+    start,end=(top,bottom) if towards_top else (bottom,top)
+    shell("input","swipe",str(x),str(start),str(x),str(end),"330")
+    return True
+
 def find_label(tree,label,allow_prefix=False,for_click=False):
     matches=[]
     bottom=navigation_top(tree)
@@ -137,9 +170,7 @@ def click(label,scroll=False,allow_prefix=False):
             time.sleep(.65)
             return
         if scroll and i%2==1:
-            width,height=screen_size(tree)
-            x=swipe_column(tree)
-            shell("input","swipe",str(x),str(int(height*.72)),str(x),str(int(height*.27)),"350")
+            if not swipe_page(tree):break
         time.sleep(.45)
     diagnostic=hierarchy()
     (OUT/"missing-control.xml").write_text(ET.tostring(diagnostic,encoding="unicode"),encoding="utf-8")
@@ -168,16 +199,19 @@ def restore_top(limit=None):
     # swipes did not guarantee the starting viewport had been restored.
     limit=limit if limit is not None else (36 if CASE=="narrow-stress" else 20)
     tree=hierarchy()
-    previous=semantic_signature(tree)
-    for _ in range(limit):
-        width,height=screen_size(tree)
-        x=swipe_column(tree)
-        shell("input","swipe",str(x),str(int(height*.25)),str(x),str(int(height*.77)),"300")
-        time.sleep(.35)
-        tree=hierarchy()
-        signature=semantic_signature(tree)
-        if signature==previous:return
-        previous=signature
+    # A stable signature for one pane does not prove another pane is at
+    # its top. Reset each independently and then the outer screen again.
+    targets=(["outer","controls","results","outer","controls"] if native_scroll_rect(tree,"controls")
+             else ["outer"] if native_scroll_rect(tree,"outer") else [None])
+    for target in targets:
+        previous=semantic_signature(tree)
+        for _ in range(limit):
+            if not swipe_page(tree,True,target):break
+            time.sleep(.35)
+            tree=hierarchy()
+            signature=semantic_signature(tree)
+            if signature==previous:break
+            previous=signature
 
 def capture_scroll(folder,name,native,max_pages=None,required_label=None):
     """Record the initial viewport and scroll evidence; require the requested
@@ -188,9 +222,7 @@ def capture_scroll(folder,name,native,max_pages=None,required_label=None):
     seen=required_label is None or bool(find_label(tree,required_label))
     count=0
     for i in range(1,max_pages+1):
-        width,height=screen_size(tree)
-        x=swipe_column(tree)
-        shell("input","swipe",str(x),str(int(height*.73)),str(x),str(int(height*.25)),"350")
+        if not swipe_page(tree):break
         time.sleep(.65)
         new=hierarchy()
         signature=semantic_signature(new)
@@ -278,10 +310,13 @@ def capture_date_choice(folder,name,native,part):
                 (OUT/"dropdown-still-open.png").write_bytes(adb("exec-out","screencap","-p"))
                 raise AssertionError("Dropdown still open: "+name)
             return
-        width,height=screen_size(tree)
-        x=swipe_column(tree)
-        shell("input","swipe",str(x),str(int(height*.70)),str(x),str(int(height*.35)),"320")
+        before=semantic_signature(tree)
+        if not swipe_page(tree):break
         time.sleep(.35)
+        after=hierarchy()
+        if native and semantic_signature(after)==before and native_scroll_rect(after,"controls"):
+            swipe_page(after,False,"outer")
+            time.sleep(.35)
     diagnostic=hierarchy()
     (OUT/"missing-date-selector.xml").write_text(ET.tostring(diagnostic,encoding="unicode"),encoding="utf-8")
     (OUT/"missing-date-selector.png").write_bytes(adb("exec-out","screencap","-p"))
@@ -319,9 +354,9 @@ def collect(apk,role,native):
     capture_scroll(folder,"library",native)
     click("יומן");assert_visible("שירים שדולגו ככפולים")
     capture_scroll(folder,"journal-duplicates",native)
-    click("הורדות שנכשלו",scroll=True)
+    click("נכשלו" if native else "הורדות שנכשלו",scroll=True)
     capture_scroll(folder,"journal-failures",native,required_label="הורדות שלא הושלמו")
-    click("נחסמו בסינון",scroll=True)
+    click("נחסמו" if native else "נחסמו בסינון",scroll=True)
     capture_scroll(folder,"journal-filtered",native,required_label="שירים שנחסמו בסינון")
     click("מקורות");assert_visible("מקורות להורדה")
     capture_scroll(folder,"sources",native)

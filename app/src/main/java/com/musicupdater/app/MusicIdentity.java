@@ -503,9 +503,13 @@ public final class MusicIdentity {
     }
 
     /** Weighted Damerau-Levenshtein: retain consonants; permit only bounded edits. */
+    // Fixed per-thread scratch: ordinary matcher tokens are at most 48
+    // characters. Reuse storage without sharing mutable buffers.
+    private static final ThreadLocal<double[][]> EDIT_ROWS=ThreadLocal.withInitial(()->new double[3][65]);
     private static double editDistance(String a, String b, boolean weighted) {
-        // The transposition uses i-2; only three rows are required.
-        double[] twoBack=new double[b.length()+1],previous=new double[b.length()+1],current=new double[b.length()+1];
+        double[][] scratch=b.length()<65?EDIT_ROWS.get():new double[3][b.length()+1];
+        double[] twoBack=scratch[0],previous=scratch[1],current=scratch[2];
+        previous[0]=0;
         for(int j=1;j<=b.length();j++)previous[j]=previous[j-1]+editCost(b,j-1,weighted);
         for(int i=1;i<=a.length();i++){
             current[0]=previous[0]+editCost(a,i-1,weighted);
@@ -530,7 +534,15 @@ public final class MusicIdentity {
     private static String weakSkeleton(String word) {
         // This is only an edit classifier. The retained normalized string,
         // edit count, original length and artist/title evidence remain required.
-        return word.isEmpty() ? "" : word.substring(0, 1) + word.substring(1).replaceAll("[ויאע]", "");
+        if(word.isEmpty())return "";
+        StringBuilder kept=null;
+        for(int i=1;i<word.length();i++){
+            char c=word.charAt(i);
+            boolean weak=c=='ו'||c=='י'||c=='א'||c=='ע';
+            if(weak){if(kept==null)kept=new StringBuilder(word.length()).append(word,0,i);}
+            else if(kept!=null)kept.append(c);
+        }
+        return kept==null?word:kept.toString();
     }
 
     private static void addCandidate(List<Candidate> target, String title, String artist, boolean anchored) {

@@ -62,10 +62,12 @@ public final class SongSearch {
         return query;
     }
 
+    private static final java.util.regex.Pattern SEARCH_MARKS=java.util.regex.Pattern.compile("\\p{M}+");
+    private static final java.util.regex.Pattern SEARCH_NON_WORD=java.util.regex.Pattern.compile("[^\\p{L}\\p{N}]+");
+    private static final java.util.regex.Pattern SEARCH_SPACES=java.util.regex.Pattern.compile(" +");
     static String normalize(String value) {
-        return Normalizer.normalize(value == null ? "" : value, Normalizer.Form.NFKD)
-                .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT)
-                .replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        String plain=SEARCH_MARKS.matcher(Normalizer.normalize(value==null?"":value,Normalizer.Form.NFKD)).replaceAll("").toLowerCase(Locale.ROOT);
+        return SEARCH_NON_WORD.matcher(plain).replaceAll(" ").trim();
     }
 
     // Keep the legacy normalization of log and coverage keys independent of
@@ -107,7 +109,7 @@ public final class SongSearch {
         private final java.util.Map<String,Boolean> variants=new java.util.LinkedHashMap<String,Boolean>(256,.75f,true) {
             @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,Boolean> e) {return size()>2048;}
         };
-        Query(String query) { tokens = searchText(validateQuery(query)).split(" +"); }
+        Query(String query) { tokens = SEARCH_SPACES.split(searchText(validateQuery(query))); }
         private final java.util.Map<String,MusicIdentity.SearchVariant> phrases=new java.util.LinkedHashMap<String,MusicIdentity.SearchVariant>(32,.75f,true) {
             @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,MusicIdentity.SearchVariant> e){return size()>128;}
         };
@@ -143,7 +145,7 @@ public final class SongSearch {
                 Boolean found=aliasMatches.get(field);
                 if(found==null) {
                     found=false;
-                    String[] words=field.split(" +");
+                    String[] words=SEARCH_SPACES.split(field);
                     for(int n=0;n<words.length;n++) {
                         if(variant(token,words[n]) ||
                                 n+1<words.length && variant(token,words[n]+" "+words[n+1])) {
@@ -167,7 +169,7 @@ public final class SongSearch {
             if(tokens.length==1)return matchesSingle(text);
             String[] lines=text.split("\\n");
             String[][] fields=java.util.Arrays.stream(lines)
-                    .filter(s->!s.isEmpty()).map(s->s.split(" +")).toArray(String[][]::new);
+                    .filter(s->!s.isEmpty()).map(SEARCH_SPACES::split).toArray(String[][]::new);
             String compact=text.replace(" ","");
             if(compact.contains(String.join("",tokens)))return true;
             // Each input word must be accounted for. Permit a consecutive

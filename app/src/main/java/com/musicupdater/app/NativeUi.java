@@ -54,7 +54,7 @@ final class NativeUi {
     private final Button noticeClose;
     private final ScrollView noticeScroll;
     private final Runnable hideNotice=()->{if(noticeView()!=null)noticeView().setVisibility(View.GONE);};
-    private final TextView title, subtitle, connection;
+    private final TextView title, subtitle;
     private final ImageView screenIcon;
     private final Button settingsBack;
     private int accentSoft, primaryInk, control, raised, navy, controlLine, mint, mintSoft;
@@ -166,8 +166,6 @@ final class NativeUi {
         LinearLayout.LayoutParams symbol=new LinearLayout.LayoutParams(dp(44),dp(44));
         symbol.setMarginStart(dp(12));
         heading.addView(screenIcon,symbol);
-        connection=caption(AppText.home_standby);
-        connection.setOnClickListener(v->showHelp(AppText.home_standby,AppText.home_standby_help+"\n"+networkLabel()));
         header.addView(heading);
         header.addView(subtitle,subLayout);
         body=column();body.setTag("screen-body");root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -464,8 +462,6 @@ final class NativeUi {
         title.setTextColor(foreground);
         title.setTextSize(sp(26));
         subtitle.setTextColor(muted);subtitle.setTextSize(sp(15));
-        connection.setTextSize(sp(12));
-        connection.setTextColor(muted);
         nav.removeAllViews();nav.setContentDescription(AppText.main_nav_aria_label);
         boolean wide=layoutWidth()>=760;
         boolean inlineNav=false; // All window sizes keep icons above labels.
@@ -661,11 +657,10 @@ final class NativeUi {
     }
     private String networkLabel(){return connected?"חיבור לרשת זמין":"אין חיבור לרשת";}
     private void updateConnectionDescription(){
-        String status=connection.getText().toString();
-        connection.setContentDescription(status+" — "+networkLabel());
-        connection.setTooltipText(AppText.home_standby_help+"\n"+networkLabel());
         if(homeMode!=null){
-            homeMode.setContentDescription(homeMode.getText()+" — "+networkLabel());
+            String description=homeMode.getText()+" — "+networkLabel();
+            if(!description.contentEquals(homeMode.getContentDescription()==null?"":homeMode.getContentDescription()))
+                homeMode.setContentDescription(description);
             homeMode.setTooltipText(AppText.home_standby_help+"\n"+networkLabel());
         }
     }
@@ -702,10 +697,9 @@ final class NativeUi {
         updateProgress=null;screenCount=null;libraryCount=null;libraryMonth=null;libraryMonthValue=null;
         homeEmpty=null;homeUsage=null;homeLibrary=null;usageDetail=null;libraryDetail=null;
         // Detached views still retain their entire ancestor tree; release every
-        // screen-specific reference, including the persistent connection label.
+        // screen-specific reference.
         dailyLimitNote=null;monthlyLimitNote=null;heroTitle=null;homeMode=null;lastSync=null;homeAutomatic=null;
         datePolicyControls=null;
-        if(connection.getParent() instanceof ViewGroup)((ViewGroup)connection.getParent()).removeView(connection);
         if(list!=null)list.setAdapter(null);
         searchSelection=null;searchScroll=null;resultsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;downloadAllResults=null;
@@ -1341,7 +1335,7 @@ final class NativeUi {
                 screenViewportHeight=MeasureSpec.getMode(h)==MeasureSpec.UNSPECIFIED?0:MeasureSpec.getSize(h);
                 super.onMeasure(w,h);
             }
-        };screenScroll.setTag("screen-scroll");
+        };screenScroll.setTag("screen-scroll");screenScroll.setId(R.id.native_screen_scroll);
         screenScroll.setFillViewport(false);screenScroll.setVerticalScrollBarEnabled(RuntimePlatform.isDesktopRuntime());
         LinearLayout content=column();content.setTag("scroll-content");content.setPadding(screenGutter,dp("home".equals(screen)?(layoutWidth()>=760?16:12):0),screenGutter,dp(12));content.setFocusableInTouchMode(true);
         screenScroll.addView(content,new ScrollView.LayoutParams(-1,-2));body.addView(screenScroll,new LinearLayout.LayoutParams(-1,-1));
@@ -1489,6 +1483,7 @@ final class NativeUi {
     private ScrollView pane(LinearLayout content,String tag){
         ScrollView pane=new DesktopScrollView(host);
         pane.setTag(tag);pane.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        pane.setId("wide-search-controls-scroll".equals(tag)?R.id.native_search_controls_scroll:R.id.native_results_scroll);
         pane.setFillViewport(true);pane.setVerticalScrollBarEnabled(true);
         pane.setNestedScrollingEnabled(true);
         pane.addView(content,new ScrollView.LayoutParams(-1,-2));return pane;
@@ -1665,7 +1660,8 @@ final class NativeUi {
         ImageView icon;
         TextView existing;
         LinearLayout actions;
-        Button play,download,alternatives,retry,chooseAlternative;
+        ImageButton play,download;
+        Button alternatives,retry,chooseAlternative;
         JSONObject boundItem;
         String boundKey="",boundChoice="";
         boolean boundAlternate,boundConnected,boundBusy,boundChecked;
@@ -1722,8 +1718,22 @@ final class NativeUi {
             if(pane>=420)heading.addView(actions,new LinearLayout.LayoutParams(-2,-2));
             else addView(actions);
         }
-        Button actionIcon(int resource,String label){
-            ensureActions();Button action=iconButton(resource,label,()->{});
+        ImageButton actionIcon(int resource,String label){
+            ensureActions();
+            // Icon-only controls do not need a text layout or the themed
+            // Button initialization. Keep the existing 44dp hit target,
+            // outline, tint and ripple.
+            ImageButton action=new ImageButton(host,null,0);
+            action.setContentDescription(label);
+            action.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            action.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            action.setImageDrawable(tintedIcon(resource,accent,18));
+            action.setBackground(new android.graphics.drawable.RippleDrawable(
+                    ColorStateList.valueOf((accent&0xffffff)|0x33000000),
+                    gradient(control,control,controlLine,12),null));
+            action.setPadding(dp(13),dp(13),dp(13),dp(13));
+            action.setMinimumWidth(0);action.setMinimumHeight(0);
+            action.setClickable(true);action.setFocusable(true);
             LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(dp(44),dp(44));slot.setMarginStart(dp(3));actions.addView(action,slot);
             return action;
         }
@@ -3002,8 +3012,6 @@ final class NativeUi {
             summary.setText(status+(d.schedulerError.isEmpty()?"":"\n"+d.schedulerError));
             String phase=d.sync.optString("phase");
             boolean running=d.busy&&!d.searching;
-            connection.setText(d.busy?(d.searching?AppText.home_summary_4:AppText.brand_hebrew):"waiting".equals(phase)?AppText.home_summary_5:"error".equals(phase)?AppText.home_status_stopped:AppText.home_standby);
-            connection.setCompoundDrawablesRelative(tintedIcon(R.drawable.status_dot,mint,7),null,null,null);updateConnectionDescription();
             heroTitle.setText(running?("starting".equals(phase)?AppText.home_summary_9:AppText.home_summary_11):
                     "waiting".equals(phase)?AppText.home_waiting_title:"error".equals(phase)?AppText.home_error_title:
                     settings.treeUri.isEmpty()?AppText.home_folder_required:AppText.home_updates_check);

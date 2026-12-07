@@ -1820,6 +1820,9 @@ public final class Store extends SQLiteOpenHelper {
                 .put("status",state.optString("status","idle")).put("message",state.optString("message",""));
         }catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
         searchPageCache=new PageCache(key,songRevision,page);
+        // All result cursors are closed. Release native SQLite memory once
+        // per genuinely new page; a cached-page refresh does not perform I/O.
+        SQLiteDatabase.releaseMemory();
         return page;
     }
     /** Load a single recording's alternatives on demand into a scrollable dialog. */
