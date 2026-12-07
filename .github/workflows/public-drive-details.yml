@@ -2,19 +2,21 @@ name: Inspect anonymous public Drive details
 on:
   push:
     branches: [scan/fresh-missing-20261206]
-    paths: ['scripts/public-drive-details.py', '.github/workflows/public-drive-details.yml']
+    paths: ['scripts/public-drive-details.py', 'scripts/public-drive-size-scan.py', '.github/workflows/public-drive-details.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: fresh-missing-file-measurements
   cancel-in-progress: false
 jobs:
   inspect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: scan/fresh-missing-20261206
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -23,12 +25,28 @@ jobs:
           python -m pip install 'playwright==1.58.0' requests beautifulsoup4
           google-chrome --version
       - name: Test metadata-only request guard and parsers
-        run: python scripts/public-drive-details.py --self-test
+        run: |
+          python scripts/public-drive-details.py --self-test
+          python scripts/public-drive-size-scan.py --self-test
       - name: Inspect the normal public Drive interface without an account
         run: python scripts/public-drive-details.py
+      - name: Collect missing verified sizes without audio
+        run: python scripts/public-drive-size-scan.py --limit 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: public-drive-details-evidence
-          path: public-drive-details-report.json
+          path: |
+            public-drive-details-report.json
+            public-drive-size-report.json
+            catalog-seed/public-drive-size-progress.json.gz
+            catalog-seed/file-details-20261203.json.gz
           if-no-files-found: error
+
+      - name: Retain verified sizes and metadata progress in scan branch
+        run: |
+          git add public-drive-details-report.json public-drive-size-report.json catalog-seed/public-drive-size-progress.json.gz catalog-seed/file-details-20261203.json.gz
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain public Drive metadata progress"
+            git push origin HEAD:scan/fresh-missing-20261206
+          fi

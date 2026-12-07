@@ -39,7 +39,7 @@ def permitted_request(url,resource,headers):
     except ValueError:return False
     host=p.hostname or ""
     if p.scheme!="https" or p.username or p.password or p.port not in (None,443):return False
-    if resource in ("media","image","font","websocket","eventsource"):return False
+    if resource in ("media","websocket","eventsource"):return False
     if "range" in {k.lower() for k in headers}:return False
     if host in ("accounts.google.com","drive.usercontent.google.com","googleusercontent.com") or host.endswith((".googlevideo.com",".googleusercontent.com")):return False
     if re.search(r"(?i)(?:^|/)(?:download|videoplayback|uc)(?:/|$)",p.path):return False
@@ -116,25 +116,69 @@ def visible_values(page):
       return out;
     }""",LABELS)
 
-def click_named(page,names):
+def click_named(root,names):
     for name in names:
         regex=re.compile(name,re.I)
-        for role in ("button","menuitem","tab"):
-            loc=page.get_by_role(role,name=regex)
+        candidates=[root.get_by_role(role,name=regex) for role in ("button","menuitem","tab","link")]
+        candidates.extend([root.get_by_label(regex),root.get_by_title(regex)])
+        for loc in candidates:
             try:
-                if loc.count()==1 and loc.is_visible():
-                    loc.click(timeout=2500);page.wait_for_timeout(500);return True
+                visible=[loc.nth(i) for i in range(min(loc.count(),12)) if loc.nth(i).is_visible()]
+                if len(visible)==1:
+                    visible[0].click(timeout=2500)
+                    time.sleep(.4)
+                    return True
             except Exception:continue
     return False
 
+def frame_click(page,names):
+    for frame in page.frames:
+        if click_named(frame,names):return True
+    return False
+
 def details(page):
-    click_named(page,[r"^View details$",r"^File details$",r"^File information$",r"^Details$",r"^פרטי הקובץ$",r"^פרטים$"])
-    if not visible_values(page):
-        if click_named(page,[r"^More actions$",r"^More options$",r"^More$",r"^פעולות נוספות$"]):
-            click_named(page,[r"^File information$",r"^File details$",r"^Details$",r"^פרטי הקובץ$"])
-    click_named(page,[r"^Details$",r"^פרטים$"])
+    names=[r"^(?:View|Show|File) details$",r"^File information$",r"^Details$",r"^פרטי הקובץ$",r"^פרטים$",r"^מידע על הקובץ$"]
+    def read():
+        found=collections.defaultdict(set)
+        for frame in page.frames:
+            try:
+                for field,value in visible_values(frame).items():found[field].add(value)
+            except Exception:pass
+        return {k:next(iter(v)) for k,v in found.items() if len(v)==1}
+    raw=read()
+    if not parse_created(raw.get("created","")):
+        frame_click(page,names)
+        raw=read()
+    if not parse_created(raw.get("created","")):
+        if frame_click(page,[r"^More actions$",r"^More options$",r"^More$",r"^פעולות נוספות$"]):
+            frame_click(page,names)
+            frame_click(page,[r"^Details$",r"^File details$",r"^פרטים$"])
     page.wait_for_timeout(1000)
-    return visible_values(page)
+    return read()
+
+def ui_evidence(page):
+    # Generic labels and resource origins only, never file names or owner data.
+    evidence=[]
+    for frame in page.frames:
+        try:
+            host=urllib.parse.urlsplit(frame.url).hostname or "(local)"
+            data=frame.evaluate(r"""()=>{
+              const visible=e=>!!(e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+              const list=Array.from(document.querySelectorAll('button,[role=button],[role=menuitem],[aria-label],[title],[data-tooltip]')).filter(visible);
+              const generic=/^(?:view |show |hide |file |more |audio |playback )?(?:details|information|actions|options|preview|play|pause|download|open with|sign in|loading|created|uploaded|size|duration)(?: file| audio| details| information)?$/i;
+              const labels=new Set();
+              for(const e of list)for(const v of [e.getAttribute('aria-label'),e.getAttribute('title'),e.getAttribute('data-tooltip'),e.innerText]){
+                const t=(v||'').trim();
+                if(t.length<=60&&generic.test(t))labels.add(t);
+              }
+              return {visibleControls:list.length,labels:[...labels].sort(),
+                      audioElements:document.querySelectorAll('audio,video').length,
+                      loading:/loading/i.test(document.body.innerText||''),
+                      previewUnavailable:/preview (?:is )?(?:unavailable|not available)|couldn.t preview/i.test(document.body.innerText||'')};
+            }""")
+            evidence.append({"host":host,**data})
+        except Exception:pass
+    return evidence
 
 def player_duration(page,attempt_open=False):
     """Read a total-time field or elapsed/total pair inside the visible player.
@@ -272,11 +316,13 @@ def main(limit):
             browser=pw.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox","--disable-dev-shm-usage"])
             context=browser.new_context(locale="en-US",timezone_id="Asia/Jerusalem",accept_downloads=False,service_workers="block")
             state={"stop":False}
+            blocked=collections.Counter()
             def route_handler(route):
                 request=route.request
                 if permitted_request(request.url,request.resource_type,request.headers):route.continue_()
                 else:
                     if request.resource_type=="media" or "range" in request.headers or "download" in request.url:report["blockedMediaRequests"]+=1
+                    blocked[(urllib.parse.urlsplit(request.url).hostname or "(local)",request.resource_type)]+=1
                     route.abort()
             context.route("**/*",route_handler)
             def response_handler(response):
@@ -294,6 +340,8 @@ def main(limit):
                     url=public_file_url(ident)
                     res=page.goto(url,wait_until="domcontentloaded",timeout=20000)
                     rec["httpStatus"]=res.status if res else 0
+                    try:page.wait_for_load_state("load",timeout=8000)
+                    except Exception:pass
                     page.wait_for_timeout(2500)
                     if state["stop"]:rec["status"]="provider_blocked";break
                     # A quota/access denial in the actual preview remains a denial.
@@ -315,7 +363,7 @@ def main(limit):
                             if len(body)<=P["LIMIT"]:
                                 preview_size=P["ENRICH"]["drive_view_size"](body,ident[0])
                         except Exception:pass
-                    rec["visibleControlNames"]=sorted({str(x)[:80] for x in page.locator("button[aria-label],[role=button][aria-label]").evaluate_all("(els)=>els.filter(e=>e.getClientRects().length).map(e=>e.getAttribute('aria-label'))") if x and re.search(r"details|information|more|sign in|פרטים|מידע",x,re.I)})
+                    rec["uiFrames"]=ui_evidence(page)
                     player=player_duration(page)
                     raw=details(page)
                     if not parse_duration(raw.get("duration","")) and not player.get("available") and not state["stop"]:
@@ -328,6 +376,7 @@ def main(limit):
                     if player.get("available") and parse_duration(raw.get("duration","")):
                         rec["playerView"]["detailsAgree"]=abs(player["durationMs"]-parse_duration(raw["duration"]))<=1000
                     rec["fileView"]=classify(raw,known,preview_size)
+                    rec["afterDetailsFrames"]=ui_evidence(page)
                     if not parse_created(raw.get("created","")) and not state["stop"]:
                         folder=find_public_folder(page,row)
                         if folder:
@@ -349,6 +398,7 @@ def main(limit):
                 finally:page.close()
                 time.sleep(3)
             browser.close()
+            report["blockedResourceKinds"]=[{"host":h,"kind":k,"count":n} for (h,k),n in blocked.most_common(25)]
             report["status"]="provider_blocked" if state["stop"] else "pilot_finished"
     OUT.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     print(json.dumps(report,sort_keys=True))
