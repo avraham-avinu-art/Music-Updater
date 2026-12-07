@@ -1,0 +1,50 @@
+{
+  "active_sources": [
+    "news",
+    "shmil"
+  ],
+  "api_configured": false,
+  "bot_rescan_target": 10237,
+  "by_source": {
+    "bot": {
+      "checked_official_metadata": 0,
+      "drive_files": 10237,
+      "duration_after": 6821,
+      "existing_duration": 6821,
+      "existing_exact_source_date": 0,
+      "existing_size": 10215,
+      "provider_duration_candidates": 0,
+      "size_after": 10215,
+      "verified_drive_created_date": 0,
+      "verified_drive_size": 0
+    },
+    "news": {
+      "checked_official_metadata": 0,
+      "drive_files": 18,
+      "duration_after": 10,
+      "existing_duration": 10,
+      "existing_exact_source_date": 18,
+      "existing_size": 14,
+      "provider_duration_candidates": 0,
+      "size_after": 14,
+      "verified_drive_created_date": 0,
+      "verified_drive_size": 0
+    },
+    "shmil": {
+      "checked_official_metadata": 0,
+      "drive_files": 211,
+      "duration_after": 1,
+      "existing_duration": 1,
+      "existing_exact_source_date": 0,
+      "existing_size": 1,
+      "provider_duration_candidates": 0,
+      "size_after": 1,
+      "verified_drive_created_date": 0,
+      "verified_drive_size": 0
+    }
+  },
+  "errors": {},
+  "requests": 0,
+  "scope": "All catalogued Drive identities, including previously complete Bot audio fields",
+  "status": "blocked_missing_official_api_credential"
+}
