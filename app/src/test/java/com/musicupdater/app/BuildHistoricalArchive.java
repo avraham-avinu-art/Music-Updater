@@ -239,13 +239,14 @@ public final class BuildHistoricalArchive {
             JSONObject period=periods.getJSONObject(i);
             try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO coverage VALUES(?,?,?,?)")) {
                 s.setString(1,period.getString("source"));s.setLong(2,period.getLong("from"));
-                s.setLong(3,period.getLong("to"));s.setLong(4,checked);s.executeUpdate();
+                s.setLong(3,period.getLong("to"));s.setLong(4,period.optLong("checkedAt",checked));s.executeUpdate();
             }
         }
         JSONArray complete=data.getJSONArray("fullCatalog");
+        JSONObject fullChecked=data.optJSONObject("fullCatalogCheckedAt");
         for(int i=0;i<complete.length();i++) {
             try(PreparedStatement s=db.prepareStatement("INSERT OR REPLACE INTO full_catalog VALUES(?,?)")) {
-                s.setString(1,complete.getString(i));s.setLong(2,checked);s.executeUpdate();
+                s.setString(1,complete.getString(i));s.setLong(2,fullChecked==null?checked:fullChecked.optLong(complete.getString(i),checked));s.executeUpdate();
             }
         }
         System.out.println("Packaged live audit: "+data.getJSONObject("audit"));
