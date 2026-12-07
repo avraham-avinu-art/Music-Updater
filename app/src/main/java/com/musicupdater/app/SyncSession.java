@@ -48,7 +48,8 @@ public final class SyncSession {
         if (!java.util.Arrays.asList("auto", "sync", "refresh", "download", "selected", "index", "referenceIndex", "search", "searchSelected",
                 "duplicateRetry", "failureRetry", "filteredRetry").contains(requestedMode))
             throw new UserMessage.Input(AppText.sync_invalid_action);
-        if ("selected".equals(requestedMode) || "searchSelected".equals(requestedMode)) this.selectedIds = DownloadSelection.validate(selectedIds);
+        if ("searchSelected".equals(requestedMode)) this.selectedIds=DownloadSelection.validateCatalogSelection(selectedIds);
+        else if ("selected".equals(requestedMode)) this.selectedIds = DownloadSelection.validate(selectedIds);
         else {
             if (selectedIds != null && !selectedIds.isEmpty())
                 throw new UserMessage.Input(AppText.sync_session_illegal_argument_exception);
@@ -185,8 +186,13 @@ public final class SyncSession {
             }
             if (journalSong != null) { store.ensureRetrySong(journalSong); store.resetTechnicalFailures(journalSong.id); }
             List<String> acceptedSelection = new ArrayList<>();
-            if (!selectedIds.isEmpty()) for (Song song : selectionCandidates(selectedIds)) {
-                acceptedSelection.add(song.id); store.resetTechnicalFailures(song.id);
+            // Freeze the admitted IDs in small chunks, rather than keeping a
+            // full second catalog of Song objects in RAM for a large selection.
+            for(int from=0;from<selectedIds.size();from+=256){
+                check();
+                for(Song song:selectionCandidates(selectedIds.subList(from,Math.min(from+256,selectedIds.size())))){
+                    acceptedSelection.add(song.id);store.resetTechnicalFailures(song.id);
+                }
             }
             // Recover old sessions only after freezing which explicit ids were eligible.
             // A queued/downloading row must not enter this request merely because recovery reset it.
@@ -378,11 +384,11 @@ public final class SyncSession {
                 check(); store.recordFilteredSkips(settings, origin); check();
             }
             List<Song> queue = journalSong != null ? Collections.singletonList(journalSong)
-                    : selectedIds.isEmpty() ? store.candidates(settings, songId)
-                    : acceptedSelection.isEmpty() ? Collections.emptyList() : selectionCandidates(acceptedSelection);
-            total = queue.size();
+                    : selectedIds.isEmpty() ? store.candidates(settings, songId) : Collections.emptyList();
+            total = selectedIds.isEmpty()?queue.size():acceptedSelection.size();
             UpdateQueue updates = selectedIds.isEmpty() && journalSong == null ? new UpdateQueue(queue, settings) : null;
             java.util.Iterator<Song> selection = queue.iterator();
+            java.util.Iterator<String> selectedIterator=acceptedSelection.iterator();
             boolean checkFresh = updates != null && !reusePrepared && ("sync".equals(mode) || "auto".equals(mode))
                     && "newFirst".equals(settings.freshUpdatesPolicy);
             if (nextFreshCheck == 0) nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
@@ -422,14 +428,17 @@ public final class SyncSession {
                     total = done + updates.size();
                     if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                 }
-                Song queued = updates != null ? updates.take() : selection.hasNext() ? selection.next() : null;
-                if (queued == null) break;
                 final Song song;
                 if (!selectedIds.isEmpty()) {
-                    List<Song> current = selectionCandidates(Collections.singletonList(queued.id));
+                    if(!selectedIterator.hasNext())break;
+                    List<Song> current = selectionCandidates(Collections.singletonList(selectedIterator.next()));
                     if (current.isEmpty()) { done++; continue; }
                     song = current.get(0);
-                } else song = queued;
+                } else {
+                    Song queued=updates!=null?updates.take():selection.hasNext()?selection.next():null;
+                    if(queued==null)break;
+                    song=queued;
+                }
                 if (scheduled && !settings.automaticAllowed(java.time.LocalDateTime.now())) throw new DownloadEngine.WindowException();
                 String previousStatus = store.statusForSong(song.id);
                 boolean[] approved = {duplicateRetryId > 0};

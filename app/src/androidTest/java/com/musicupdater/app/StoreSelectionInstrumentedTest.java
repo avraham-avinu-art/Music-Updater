@@ -102,4 +102,26 @@ public final class StoreSelectionInstrumentedTest {
             assertEquals(0L, store.todayBytes());
         }
     }
+
+    @Test public void fullSearchSelectionIsIndependentOfTheVisiblePage() throws Exception {
+        try (StoreTestFixture fixture = new StoreTestFixture("search-all")) {
+            Store store=fixture.open(); AppSettings settings=settings();
+            settings.duplicateMode="content";
+            long date=CoreRules.startOfDay("2026-11-15",ZoneId.systemDefault());
+            List<Song> all=new ArrayList<>();
+            for(int i=0;i<85;i++)all.add(song("result-"+i,date));
+            Song unrelated=song("outside-result",date);
+            store.merge(Collections.singletonList(unrelated));
+            String query="Selection fixture";
+            store.beginSearch(query);
+            org.json.JSONArray statuses=new org.json.JSONArray().put(new org.json.JSONObject().put("id","nigun").put("status","ok"));
+            store.mergeSearchResults(query,all,statuses);
+            List<String> ids=store.nativeAllSearchIds(settings,query,new org.json.JSONArray());
+            assertEquals(85,ids.size());
+            assertTrue(ids.contains("result-84"));
+            assertFalse(ids.contains(unrelated.id));
+            assertTrue(store.nativeAllSearchIds(settings,"Other search",null).isEmpty());
+            assertEquals("new",store.statusForSong(unrelated.id));
+        }
+    }
 }

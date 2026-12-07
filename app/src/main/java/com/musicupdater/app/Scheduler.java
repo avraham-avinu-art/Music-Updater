@@ -129,6 +129,10 @@ public final class Scheduler {
         if (!ManualUpdateService.startSearchSelected(context, ids, requestKey))
             throw new UserMessage.State(AppText.scheduler_illegal_state_exception);
     }
+    static void enqueueAllSearchSelected(Context context,java.util.List<String> ids,String requestKey){
+        if(!ManualUpdateService.startAllSearchSelected(context,ids,requestKey))
+            throw new UserMessage.State(AppText.scheduler_illegal_state_exception);
+    }
     public static void enqueueDuplicateRetry(Context context, long id) { enqueueJournalRetry(context, "duplicateRetry", id); }
     public static void enqueueFailureRetry(Context context, long id) { enqueueJournalRetry(context, "failureRetry", id); }
     public static void enqueueFilteredRetry(Context context, long id) { enqueueJournalRetry(context, "filteredRetry", id); }

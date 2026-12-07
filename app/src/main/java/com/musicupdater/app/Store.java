@@ -286,10 +286,29 @@ public final class Store extends SQLiteOpenHelper {
     synchronized long referenceCount() {
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM reference_files",null)) { rows.moveToFirst(); return rows.getLong(0); }
     }
+    private JSONObject scannedReferenceFolders(){
+        try{return new JSONObject(readState("referenceScannedFolders","{}"));}
+        catch(org.json.JSONException invalid){return new JSONObject();}
+    }
     synchronized JSONObject referenceStatus() throws org.json.JSONException {
-        return new JSONObject().put("count",referenceCount()).put("name",readState("referenceTreeName",""))
-                .put("selected",!readState("referenceTreeUri","").isEmpty()).put("lastScan",readState("referenceLastScan",""))
-                .put("lastResult",readState("referenceLastResult",""));
+        String selected=readState("referenceTreeUri",""),name=readState("referenceTreeName","");
+        JSONObject scanned=scannedReferenceFolders();
+        // Older builds did not keep folder names. Recover the actual roots
+        // from the persistent index without inventing a scan time or success.
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT tree_uri,COUNT(*) FROM reference_files GROUP BY tree_uri",null)){
+            while(c.moveToNext()){
+                String uri=c.getString(0);
+                if(!scanned.has(uri)){
+                    String folderName=uri.equals(selected)?name:android.net.Uri.parse(uri).getLastPathSegment();
+                    scanned.put(uri,new JSONObject().put("name",folderName==null?"":folderName).put("count",c.getLong(1)).put("legacy",true));
+                }
+            }
+        }
+        JSONArray folders=new JSONArray();java.util.Iterator<String> keys=scanned.keys();
+        while(keys.hasNext()){JSONObject folder=scanned.optJSONObject(keys.next());if(folder!=null)folders.put(folder);}
+        return new JSONObject().put("count",referenceCount()).put("name",name)
+                .put("selected",!selected.isEmpty()).put("lastScan",readState("referenceLastScan",""))
+                .put("lastResult",readState("referenceLastResult","")).put("folders",folders).put("currentScanned",scanned.has(selected));
     }
     synchronized void beginReferenceScan() { getWritableDatabase().delete("reference_stage",null,null); }
     synchronized boolean stageUnchangedReference(String uri,String tree,String name,long size,long modified) {
@@ -327,6 +346,15 @@ public final class Store extends SQLiteOpenHelper {
             db.execSQL("INSERT OR IGNORE INTO reference_files SELECT * FROM reference_stage");
             db.execSQL("UPDATE reference_files SET modified=(SELECT modified FROM reference_stage WHERE uri=reference_files.uri),size=(SELECT size FROM reference_stage WHERE uri=reference_files.uri) WHERE uri IN (SELECT uri FROM reference_stage)");
             db.delete("reference_stage",null,null);
+            try{
+                long count=0;
+                try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM reference_files WHERE tree_uri=?",new String[]{tree})){if(c.moveToFirst())count=c.getLong(0);}
+                JSONObject scanned=scannedReferenceFolders();
+                scanned.put(tree,new JSONObject().put("name",readState("referenceTreeName","")).put("count",count)
+                        .put("complete",complete).put("checkedAt",System.currentTimeMillis()));
+                ContentValues record=new ContentValues();record.put("key","referenceScannedFolders");record.put("value",scanned.toString());
+                db.insertWithOnConflict("state",null,record,SQLiteDatabase.CONFLICT_REPLACE);
+            }catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
             db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
@@ -339,7 +367,7 @@ public final class Store extends SQLiteOpenHelper {
         try {
             invalidateReferenceDecisions(db,"",new String[0]);
             db.delete("reference_files",null,null); db.delete("reference_stage",null,null);
-            db.execSQL("DELETE FROM state WHERE key IN ('referenceLastScan','referenceLastResult')");
+            db.execSQL("DELETE FROM state WHERE key IN ('referenceLastScan','referenceLastResult','referenceScannedFolders')");
             db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
@@ -1794,7 +1822,7 @@ public final class Store extends SQLiteOpenHelper {
         searchPageCache=new PageCache(key,songRevision,page);
         return page;
     }
-    /** Load at most one page of alternate-source results only when the user opens it. */
+    /** Load a single recording's alternatives on demand into a scrollable dialog. */
     synchronized SongPage nativeSearchAlternatives(AppSettings settings,String query,String representative,int offset){
         if(!query.equals(searchQuery()))return new SongPage(new JSONArray(),"",0);
         StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
@@ -1804,17 +1832,52 @@ public final class Store extends SQLiteOpenHelper {
         try(Cursor count=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" WHERE representative=?",new String[]{representative})){
             if(count.moveToFirst())total=count.getInt(0);
         }
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT r.json FROM "+NATIVE_GROUP_TABLE+" a JOIN search_results r ON r.id=a.id WHERE a.representative=? AND r.query=? ORDER BY a.priority LIMIT 40 OFFSET ?",
-                new String[]{representative,query,Integer.toString(Math.max(0,offset))})){
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT r.json,r.handled_sequence,s.local_uri,s.status FROM "+NATIVE_GROUP_TABLE+" a JOIN search_results r ON r.id=a.id JOIN songs s ON s.id=r.id WHERE a.representative=? AND r.query=? ORDER BY a.priority",
+                new String[]{representative,query})){
             while(c.moveToNext())try{
-                JSONObject item=new JSONObject(c.getString(0));item.remove("url");item.remove("resourceKey");item.remove("catalogAnalysis");
-                item.put("sourceLabel",sourceLabel(item.optString("source")));rows.put(item);
+                JSONObject item=new JSONObject(c.getString(0));
+                boolean eligible=selectionEligible(item.optString("source"),"new",true,item.optString("url"),item.optString("driveSourceId"),settings)
+                        &&!"queued".equals(c.getString(3))&&!"downloading".equals(c.getString(3));
+                item.remove("url");item.remove("resourceKey");item.remove("catalogAnalysis");
+                item.put("sourceLabel",sourceLabel(item.optString("source"))).put("selectionEligible",eligible)
+                        .put("handledSequence",c.getLong(1)).put("localUri",c.getString(2));rows.put(item);
             }catch(org.json.JSONException malformed){}
         }
         return new SongPage(rows,query,total);
     }
 
 
+
+    /** Resolve all displayed groups from the complete retained result set.
+     * Do not expose URLs or thousands of full records to the Activity. */
+    synchronized List<String> nativeAllSearchIds(AppSettings settings,String query,JSONArray alternatives){
+        if(!query.equals(searchQuery())||"running".equals(currentSearchState().optString("status")))return Collections.emptyList();
+        StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
+        for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
+        ensureNativeGrouping(settings,query,policy.toString());
+        SQLiteDatabase db=getReadableDatabase();
+        Map<String,String> replacements=new HashMap<>();
+        if(alternatives!=null)for(int i=0;i<alternatives.length()&&i<DownloadSelection.MAX_IDS;i++){
+            JSONObject option=alternatives.optJSONObject(i);if(option==null)continue;
+            String representative=option.optString("representative"),id=option.optString("id");
+            try(Cursor c=db.rawQuery("SELECT 1 FROM "+NATIVE_GROUP_TABLE+" g JOIN search_results r ON r.id=g.id WHERE g.representative=? AND g.id=? AND r.query=?",new String[]{representative,id,query})){
+                if(c.moveToFirst())replacements.put(representative,id);
+            }
+        }
+        List<String> ids=new ArrayList<>();
+        try(Cursor c=db.rawQuery("SELECT r.id,r.json,s.status FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id WHERE r.query=? AND g.id IS NULL ORDER BY r.position,r.id",new String[]{query})){
+            while(c.moveToNext())try{
+                String id=c.getString(0),replacement=replacements.get(id);
+                if(replacement!=null){
+                    if(!searchReviewCandidates(settings,Collections.singletonList(replacement)).isEmpty()){ids.add(replacement);continue;}
+                }
+                Song song=Song.fromJson(new JSONObject(c.getString(1)));
+                if(id.equals(song.id)&&!"queued".equals(c.getString(2))&&!"downloading".equals(c.getString(2))
+                        &&selectionEligible(song.source,"new",true,song.url,song.driveSourceId,settings))ids.add(id);
+            }catch(org.json.JSONException malformed){}
+        }
+        return ids;
+    }
 
     /** Explicit search downloads may ignore dates, but can only use the current search result set. */
     public synchronized List<Song> selectedSearchCandidates(AppSettings settings, List<String> ids) {

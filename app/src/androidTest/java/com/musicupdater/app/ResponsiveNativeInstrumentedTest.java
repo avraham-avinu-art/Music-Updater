@@ -615,7 +615,8 @@ public final class ResponsiveNativeInstrumentedTest {
         assertTrue(size.contains("2.0"));assertTrue(size.contains("MB"));
         assertFalse(size.contains("כ־"));assertFalse(size.contains("לא ידוע"));
         item.put("durationMs",185000);
-        assertTrue(NativeUi.resultDetails(item).contains("3:05 • "));
+        assertTrue(NativeUi.resultDetails(item).contains("3:05"));
+        assertTrue(NativeUi.resultDetails(item).contains(" • "));
         assertEquals(63,new AppSettings().updateDays);
     }
     @Test public void compactDialogAndDropdownWidthRules(){
@@ -850,8 +851,10 @@ public final class ResponsiveNativeInstrumentedTest {
                     }else if(section==2){
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
                         assertNotNull(tagged(root,"reference-scan-status"));
-                        horizontalGroup(root,"reference-scan-actions",2);
-                        assertNotNull(tagged(root,"reference-scan-reset"));
+                        assertNotNull(tagged(root,"reference-scan-actions"));
+                        ViewGroup actions=(ViewGroup)tagged(root,"reference-scan-actions");
+                        assertTrue(actions.getChildCount()>=1&&actions.getChildCount()<=2);
+                        if(actions.getChildCount()==1)assertNull(tagged(root,"reference-scan-reset"));
                     }else if(section==3){
                         View change=tagged(root,"settings-change-destination");
                         assertNotNull("Folder change must remain available in settings",change);

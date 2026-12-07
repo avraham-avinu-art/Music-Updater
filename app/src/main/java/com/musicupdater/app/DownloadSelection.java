@@ -10,6 +10,8 @@ import java.util.List;
 /** A bounded, explicit set of opaque catalog ids; an invalid selection never means the full queue. */
 public final class DownloadSelection {
     public static final int MAX_IDS = 5000;
+    // SourceRepository permits four public sources of 50,000 and one Drive source of 5,000.
+    static final int MAX_CATALOG_IDS = 205000;
     public static final int MAX_ID_CHARS = 256;
     public static final int MAX_PAYLOAD_CHARS = 1_400_000;
     private DownloadSelection() { }
@@ -32,8 +34,17 @@ public final class DownloadSelection {
     }
 
     public static List<String> validate(List<String> ids) {
-        if (ids == null) throw invalid();
+        if(ids==null)throw invalid();
         checkCount(ids.size());
+        return validatedIds(ids);
+    }
+    /** Internal DB-resolved selection, not an untrusted payload. */
+    static List<String> validateCatalogSelection(List<String> ids){
+        if(ids==null||ids.isEmpty())throw invalid();
+        if(ids.size()>MAX_CATALOG_IDS)throw new UserMessage.Input("מספר תוצאות החיפוש חורג ממגבלת המאגר.");
+        return validatedIds(ids);
+    }
+    private static List<String> validatedIds(List<String> ids) {
         LinkedHashSet<String> unique = new LinkedHashSet<>();
         // Iterate as Object so even a malformed raw Java list fails with the same controlled error.
         for (Object value : ids) {

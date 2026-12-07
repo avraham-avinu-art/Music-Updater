@@ -400,6 +400,18 @@ public final class MainActivity extends Activity {
                     throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception);
                 enqueueSelected(DownloadSelection.parse(payload), true, query); break;
             }
+            case "downloadAllSearch": {
+                String query=SongSearch.validateRequestKey(payload.optString("requestKey"));
+                if(!query.equals(store.searchQuery()))throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception);
+                AppSettings current=AppSettings.load(this);
+                if(current.treeUri.isEmpty()){runOnUiThread(this::pickFolder);break;}
+                if(App.running||ManualUpdateService.isRequested()){message(AppText.main_activity_enqueue,false);break;}
+                java.util.List<String> ids=store.nativeAllSearchIds(current,query,payload.optJSONArray("alternatives"));
+                if(ids.isEmpty())throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception_4);
+                requestUpdateNotifications();
+                Scheduler.enqueueAllSearchSelected(this,ids,query);
+                publish();break;
+            }
             case "resolveDuplicate": {
                 if (!DuplicateReview.resolve(payload.optString("token"), payload.optString("decision")))
                     throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception_2);
@@ -419,6 +431,9 @@ public final class MainActivity extends Activity {
                 if(store.readState("referenceTreeUri","").isEmpty()){runOnUiThread(this::pickReferenceFolder);break;}
                 enqueue("referenceIndex","");break;
             }
+            case "stopReferenceScan":
+                if(ManualUpdateService.cancelReferenceIndex(this))message("סריקת התיקייה נעצרה.",false);
+                publish();break;
             case "resetReferenceIndex": runOnUiThread(this::confirmReferenceReset);break;
             case "indexFolder": enqueue("index", ""); break;
             case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
@@ -444,7 +459,11 @@ public final class MainActivity extends Activity {
                 if (song == null || !AppSettings.load(this).sourceEnabled(song.source) || song.url.isEmpty())
                     throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception_3);
                 NetClient.validatedUrl(song.url);
-                runOnUiThread(() -> playInline(song.title, null, song.url)); break;
+                // Prefer a locally saved copy when present, including offline.
+                String savedUri=store.uriForSong(song.id);
+                Storage storage=new Storage(this,store,AppSettings.load(this));
+                Uri local=!savedUri.isEmpty()&&storage.exists(savedUri)?storage.playbackUri(savedUri):null;
+                runOnUiThread(() -> playInline(song.title, local, local==null?song.url:null)); break;
             }
             case "openBatterySettings": runOnUiThread(() -> {
                 try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }

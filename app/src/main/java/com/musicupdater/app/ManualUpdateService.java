@@ -90,6 +90,9 @@ public final class ManualUpdateService extends Service {
     public static boolean startSearchSelected(Context context, List<String> ids, String requestKey) {
         return startRequest(context, "searchSelected", SongSearch.validateRequestKey(requestKey), DownloadSelection.validate(ids));
     }
+    static boolean startAllSearchSelected(Context context,List<String> ids,String requestKey){
+        return startRequest(context,"searchSelected",SongSearch.validateRequestKey(requestKey),DownloadSelection.validateCatalogSelection(ids));
+    }
     public static boolean startJournalRetry(Context context, String mode, long id) {
         if (!("duplicateRetry".equals(mode) || "failureRetry".equals(mode) || "filteredRetry".equals(mode)) || id <= 0)
             throw new UserMessage.Input(AppText.manual_update_service_illegal_argument_exception);
@@ -147,7 +150,11 @@ public final class ManualUpdateService extends Service {
         synchronized (REQUESTS) { return requested != null && "search".equals(requested.mode); }
     }
 
-    static boolean cancelSearch(Context context) { return cancelRequest(context, true); }
+    static boolean isReferenceIndexRequested(){
+        synchronized(REQUESTS){return requested!=null&&"referenceIndex".equals(requested.mode);}
+    }
+    static boolean cancelSearch(Context context) { return cancelRequest(context,"search"); }
+    static boolean cancelReferenceIndex(Context context){return cancelRequest(context,"referenceIndex");}
 
     private static void startupError(Context context, Request request, String message) {
         if ("search".equals(request.mode)) Store.get(context).finishSearch(request.songId, "error", message);
@@ -155,15 +162,15 @@ public final class ManualUpdateService extends Service {
     }
 
     /** Invalidates pending intents before stopping only this request's session. */
-    public static void cancel(Context context) { cancelRequest(context, false); }
-    private static boolean cancelRequest(Context context, boolean searchOnly) {
+    public static void cancel(Context context) { cancelRequest(context,null); }
+    private static boolean cancelRequest(Context context, String onlyMode) {
         Request request;
         // Keep admission serialized until the durable cancellation is written,
         // but never hold the request monitor during network or database cleanup.
         synchronized(App.SETTINGS_LOCK){
             synchronized(REQUESTS){
                 request=requested;
-                if(request==null||searchOnly&&!"search".equals(request.mode))return false;
+                if(request==null||onlyMode!=null&&!onlyMode.equals(request.mode))return false;
                 request.cancelled=true;
                 requested=null;
                 cancelWatchdog(request);
