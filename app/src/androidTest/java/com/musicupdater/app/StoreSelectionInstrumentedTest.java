@@ -124,4 +124,24 @@ public final class StoreSelectionInstrumentedTest {
             assertEquals("new",store.statusForSong(unrelated.id));
         }
     }
+
+    @Test public void botSameNameNearDurationKeepsAlternateAndDifferentPerformance() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("bot-recording")){
+            Store store=fixture.open();AppSettings settings=settings();
+            settings.sourceNigun=false;settings.sourceBot=true;settings.duplicateMode="smart";
+            long date=CoreRules.startOfDay("2026-11-15",ZoneId.systemDefault());
+            Song a=song("bot-a",date),b=song("bot-b",date),c=song("bot-c",date);
+            for(Song item:Arrays.asList(a,b,c)){item.source="bot";item.title="אב";item.artist="גד";}
+            a.durationMs=180000;b.durationMs=180800;c.durationMs=250000;
+            String query="בדיקה";
+            store.beginSearch(query);
+            store.mergeSearchResults(query,Arrays.asList(a,b,c),new org.json.JSONArray());
+            List<String> result=store.nativeAllSearchIds(settings,query,null);
+            assertEquals(2,result.size());
+            assertTrue(result.contains("bot-c"));
+            assertTrue(result.contains("bot-a")^result.contains("bot-b"));
+            String representative=result.contains("bot-a")?"bot-a":"bot-b";
+            assertEquals(1,store.nativeSearchAlternatives(settings,query,representative,0).rows.length());
+        }
+    }
 }

@@ -121,6 +121,8 @@ final class NativeUi {
     private BroadcastReceiver dayReceiver;
     private String renderedSettings="";
     private Runnable filterDebounce;
+    private int displayedResultCount;
+    private final Runnable countTick=this::advanceResultCount;
     private final Runnable refreshLater=this::refresh;
     // One deferred reconciliation after an actual connectivity event. No idle polling.
     private final Runnable networkSettled=this::networkChanged;
@@ -602,6 +604,7 @@ final class NativeUi {
             focused.clearFocus();
         }
         if(filterDebounce!=null){handler.removeCallbacks(filterDebounce);filterDebounce=null;}
+        handler.removeCallbacks(countTick);
         closeReferenceChoice();active=false;pending=false;epoch++;handler.removeCallbacks(reflowWindow);handler.removeCallbacks(refreshLater);handler.removeCallbacks(networkSettled);handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);
         if(cm!=null&&networkCallback!=null){try{cm.unregisterNetworkCallback(networkCallback);}catch(RuntimeException ignored){}networkCallback=null;}
         if(dayReceiver!=null){try{host.unregisterReceiver(dayReceiver);}catch(RuntimeException ignored){}dayReceiver=null;}
@@ -653,6 +656,7 @@ final class NativeUi {
         updateConnectionDescription();
         if(updateStart!=null)updateStart.setEnabled(!busy);
         if(searchDownload!=null)searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
+        if(downloadAllResults!=null)downloadAllResults.setEnabled(connected&&!busy&&total>0&&!requestKey.isEmpty());
         if(changed&&adapter!=null)adapter.refreshIfChanged();
     }
     private String networkLabel(){return connected?"חיבור לרשת זמין":"אין חיבור לרשת";}
@@ -660,6 +664,10 @@ final class NativeUi {
         String status=connection.getText().toString();
         connection.setContentDescription(status+" — "+networkLabel());
         connection.setTooltipText(AppText.home_standby_help+"\n"+networkLabel());
+        if(homeMode!=null){
+            homeMode.setContentDescription(homeMode.getText()+" — "+networkLabel());
+            homeMode.setTooltipText(AppText.home_standby_help+"\n"+networkLabel());
+        }
     }
     private void positionNotice(){
         int width=frame.getWidth();if(width<=0)width=windowPixels();
@@ -689,6 +697,7 @@ final class NativeUi {
     }
     private void buildScreen(){
         if(filterDebounce!=null){handler.removeCallbacks(filterDebounce);filterDebounce=null;}
+        handler.removeCallbacks(countTick);displayedResultCount=0;
         closeReferenceChoice();usageComparison=null;libraryComparison=null;monthUsageBar=null;allSongsBar=null;
         updateProgress=null;screenCount=null;libraryCount=null;libraryMonth=null;libraryMonthValue=null;
         homeEmpty=null;homeUsage=null;homeLibrary=null;usageDetail=null;libraryDetail=null;
@@ -800,6 +809,8 @@ final class NativeUi {
         panel.setClipToOutline(true);
         line(body,panel);
         homeMode=caption(AppText.home_update_manual);
+        homeMode.setOnClickListener(v->showHelp(AppText.home_standby,AppText.home_standby_help+"\n"+networkLabel()));
+        updateConnectionDescription();
         homeMode.setCompoundDrawablesRelative(tintedIcon(R.drawable.status_dot,mint,7),null,null,null);
         homeMode.setCompoundDrawablePadding(dp(6));
         homeMode.setPadding(0,0,0,0);
@@ -1585,10 +1596,33 @@ final class NativeUi {
             homeEmpty.setText(emptyLabel());
             homeEmpty.setVisibility(rows.length()==0?View.VISIBLE:View.GONE);
         }
-        if(screenCount!=null)screenCount.setText(total+("journal".equals(screen)?" רשומות":" שירים"));
+        updateResultCount();
         if(pageLabel!=null)pageLabel.setVisibility(pageLoading?View.VISIBLE:View.GONE);
         if(scrollPageAfterLoad&&!pageLoading&&rows.length()>0){scrollPageAfterLoad=false;scrollTo(pageAnchor);}
         updateSelection();
+    }
+
+    /** Only animate values actually committed by the scan. SQLite writes
+     * remain batched; no extra disk transaction or polling per result. */
+    private boolean countAnimating(){return active&&busy&&("search".equals(screen)||"home".equals(screen));}
+    private void updateResultCount(){
+        handler.removeCallbacks(countTick);
+        if(screenCount==null)return;
+        if(!countAnimating()||total<=displayedResultCount){
+            displayedResultCount=total;
+            screenCount.setText(displayedResultCount+("journal".equals(screen)?" רשומות":" שירים"));
+            return;
+        }
+        // Catch up on exceptionally large bursts, then increment per frame.
+        displayedResultCount=Math.max(displayedResultCount,total-48);
+        advanceResultCount();
+    }
+    private void advanceResultCount(){
+        if(screenCount==null||!active)return;
+        if(!countAnimating()||displayedResultCount>total)displayedResultCount=total;
+        else if(displayedResultCount<total)displayedResultCount++;
+        screenCount.setText(displayedResultCount+("journal".equals(screen)?" רשומות":" שירים"));
+        if(countAnimating()&&displayedResultCount<total)handler.postDelayed(countTick,16);
     }
     private boolean libraryGrid(){return "library".equals(screen)&&layoutWidth()>=760;}
     private boolean journalGrid(){return "journal".equals(screen)&&layoutWidth()>=1000;}
@@ -2975,6 +3009,7 @@ final class NativeUi {
                     settings.treeUri.isEmpty()?AppText.home_folder_required:AppText.home_updates_check);
             String operation=running?AppText.home_summary_8:d.searching?AppText.home_summary_4:("waiting".equals(phase)||"quota".equals(phase)||"queued".equals(phase))?"ממתין":"error".equals(phase)?AppText.home_status_stopped:AppText.home_standby;
             homeMode.setText((settings.autoEnabled?AppText.home_update_auto_on:AppText.home_update_manual)+" • "+operation);
+            updateConnectionDescription();
             homePickDestination.setVisibility(settings.treeUri.isEmpty()?View.VISIBLE:View.GONE);
             homeAutomatic.setText(settings.autoEnabled?AppText.auto_pause:settings.autoEverEnabled?AppText.auto_resume:AppText.auto_enable);
             long last=d.sync.optLong("lastSync");

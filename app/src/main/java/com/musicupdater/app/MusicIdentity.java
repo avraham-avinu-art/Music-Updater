@@ -457,7 +457,10 @@ public final class MusicIdentity {
             }
             if(leftPlain==null)leftPlain=new Field(left,true,false);
             Field b=new Field(right,true,false);
-            if(similar(leftPlain,b,false).strong||similar(leftPlain,b,true).strong)return true;
+            // Exact and reordered phrases have already been tested. The title
+            // threshold is no stricter than the artist threshold; avoid a second
+            // allocation-heavy distance calculation on misses.
+            if(similar(leftPlain,b,false).strong)return true;
             return ls==1&&lw.length==1&&Math.min(lc,rc)>=4&&Math.max(lc,rc)<=48&&
                     weakSkeleton(left).equals(weakSkeleton(right))&&editDistance(left,right,false)==1&&editDistance(left,right,true)<=.45;
         }
@@ -501,19 +504,22 @@ public final class MusicIdentity {
 
     /** Weighted Damerau-Levenshtein: retain consonants; permit only bounded edits. */
     private static double editDistance(String a, String b, boolean weighted) {
-        double[][] d = new double[a.length() + 1][b.length() + 1];
-        for (int i = 1; i <= a.length(); i++) d[i][0] = d[i - 1][0] + editCost(a, i - 1, weighted);
-        for (int j = 1; j <= b.length(); j++) d[0][j] = d[0][j - 1] + editCost(b, j - 1, weighted);
-        for (int i = 1; i <= a.length(); i++) for (int j = 1; j <= b.length(); j++) {
-            double substitution = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
-            if (weighted && substitution > 0 && i > 1 && j > 1
-                    && isAlefAyin(a.charAt(i - 1)) && isAlefAyin(b.charAt(j - 1))) substitution = .45;
-            d[i][j] = Math.min(d[i - 1][j] + editCost(a, i - 1, weighted),
-                    Math.min(d[i][j - 1] + editCost(b, j - 1, weighted), d[i - 1][j - 1] + substitution));
-            if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1))
-                d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + (weighted ? .65 : 1));
+        // The transposition uses i-2; only three rows are required.
+        double[] twoBack=new double[b.length()+1],previous=new double[b.length()+1],current=new double[b.length()+1];
+        for(int j=1;j<=b.length();j++)previous[j]=previous[j-1]+editCost(b,j-1,weighted);
+        for(int i=1;i<=a.length();i++){
+            current[0]=previous[0]+editCost(a,i-1,weighted);
+            for(int j=1;j<=b.length();j++){
+                double substitution=a.charAt(i-1)==b.charAt(j-1)?0:1;
+                if(weighted&&substitution>0&&i>1&&j>1&&isAlefAyin(a.charAt(i-1))&&isAlefAyin(b.charAt(j-1)))substitution=.45;
+                current[j]=Math.min(previous[j]+editCost(a,i-1,weighted),
+                        Math.min(current[j-1]+editCost(b,j-1,weighted),previous[j-1]+substitution));
+                if(i>1&&j>1&&a.charAt(i-1)==b.charAt(j-2)&&a.charAt(i-2)==b.charAt(j-1))
+                    current[j]=Math.min(current[j],twoBack[j-2]+(weighted?.65:1));
+            }
+            double[] reuse=twoBack;twoBack=previous;previous=current;current=reuse;
         }
-        return d[a.length()][b.length()];
+        return previous[b.length()];
     }
     private static double editCost(String value, int index, boolean weighted) {
         if (!weighted || index == 0 || value.length() < 4) return 1;

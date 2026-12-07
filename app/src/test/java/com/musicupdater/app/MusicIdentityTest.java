@@ -307,4 +307,26 @@ public final class MusicIdentityTest {
         assertEquals(MusicIdentity.compare(a, b).decision, MusicIdentity.compare(b, a).decision);
         assertEquals(MusicIdentity.compare(a, b).confidence, MusicIdentity.compare(b, a).confidence);
     }
+
+    @org.junit.Test public void rollingDistanceMatchesFullMatrix() throws Exception {
+        java.lang.reflect.Method distance=MusicIdentity.class.getDeclaredMethod("editDistance",String.class,String.class,boolean.class);
+        java.lang.reflect.Method cost=MusicIdentity.class.getDeclaredMethod("editCost",String.class,int.class,boolean.class);
+        distance.setAccessible(true);cost.setAccessible(true);
+        String[] words={"","abc","acb","abacus","avraham","mordechai","שלום","שלומ","יעקב","יעקוב","ישראל","ישראיל","אברהם","עברהם","שטיינמץ","שטינמץ"};
+        for(String a:words)for(String b:words)for(boolean weighted:new boolean[]{false,true}){
+            double[][] d=new double[a.length()+1][b.length()+1];
+            for(int i=1;i<=a.length();i++)d[i][0]=d[i-1][0]+(double)cost.invoke(null,a,i-1,weighted);
+            for(int j=1;j<=b.length();j++)d[0][j]=d[0][j-1]+(double)cost.invoke(null,b,j-1,weighted);
+            for(int i=1;i<=a.length();i++)for(int j=1;j<=b.length();j++){
+                char x=a.charAt(i-1),y=b.charAt(j-1);
+                double sub=x==y?0:1;
+                if(weighted&&sub>0&&i>1&&j>1&&(x=='א'||x=='ע')&&(y=='א'||y=='ע'))sub=.45;
+                d[i][j]=Math.min(d[i-1][j]+(double)cost.invoke(null,a,i-1,weighted),
+                        Math.min(d[i][j-1]+(double)cost.invoke(null,b,j-1,weighted),d[i-1][j-1]+sub));
+                if(i>1&&j>1&&x==b.charAt(j-2)&&a.charAt(i-2)==y)
+                    d[i][j]=Math.min(d[i][j],d[i-2][j-2]+(weighted?.65:1));
+            }
+            org.junit.Assert.assertEquals(d[a.length()][b.length()],(double)distance.invoke(null,a,b,weighted),0.0000001);
+        }
+    }
 }
