@@ -183,16 +183,40 @@ public final class ResponsiveNativeInstrumentedTest {
             View empty=taggedIncludingHidden(root,"home-empty-symbol");
             assertTrue("Missing Home empty-state artwork",empty instanceof android.widget.ImageView);
             android.graphics.drawable.Drawable actual=((android.widget.ImageView)empty).getDrawable();
-            android.graphics.drawable.Drawable expectedNote=context.getDrawable(R.drawable.track_note).mutate();
-            Bitmap actualBitmap=Bitmap.createBitmap(24,24,Bitmap.Config.ARGB_8888),noteBitmap=Bitmap.createBitmap(24,24,Bitmap.Config.ARGB_8888);
+            assertNotNull("Missing Home empty-state drawable",actual);
+            // Both vectors must use the same density, bounds, layout direction,
+            // state and opaque tint. Comparing a previously rendered high-density
+            // vector cache against a newly rasterized 24-pixel reference can
+            // produce a false mismatch despite identical path geometry.
+            android.graphics.drawable.Drawable expectedNote=empty.getContext().getDrawable(R.drawable.track_note).mutate();
+            android.graphics.drawable.Drawable wrongNote=empty.getContext().getDrawable(R.drawable.entry_shield).mutate();
             Rect originalBounds=new Rect(actual.getBounds());
+            int width=Math.max(24,actual.getIntrinsicWidth()),height=Math.max(24,actual.getIntrinsicHeight());
+            Bitmap actualBitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+            Bitmap noteBitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+            Bitmap wrongBitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
             try{
-                actual.setBounds(0,0,24,24);actual.draw(new android.graphics.Canvas(actualBitmap));
-                expectedNote.setBounds(0,0,24,24);expectedNote.draw(new android.graphics.Canvas(noteBitmap));
-                int mismatch=0;for(int y=0;y<24;y++)for(int x=0;x<24;x++)
-                    if(Math.abs(android.graphics.Color.alpha(actualBitmap.getPixel(x,y))-android.graphics.Color.alpha(noteBitmap.getPixel(x,y)))>32)mismatch++;
-                assertTrue("Home empty-state must show the reference music note",mismatch<20);
-            }finally{actual.setBounds(originalBounds);actualBitmap.recycle();noteBitmap.recycle();}
+                String mode=AppSettings.load(context).theme;
+                int tint="light".equals(mode)?0xff6844b3:"dim".equals(mode)?0xffc4b2ff:0xffb6a1ff;
+                for(android.graphics.drawable.Drawable ref:new android.graphics.drawable.Drawable[]{expectedNote,wrongNote}){
+                    ref.setTint(tint);ref.setState(actual.getState());ref.setLayoutDirection(actual.getLayoutDirection());
+                    ref.setBounds(0,0,width,height);
+                }
+                actual.setBounds(0,0,width,height);actual.draw(new android.graphics.Canvas(actualBitmap));
+                expectedNote.draw(new android.graphics.Canvas(noteBitmap));
+                wrongNote.draw(new android.graphics.Canvas(wrongBitmap));
+                int mismatch=0,negative=0,ink=0;
+                for(int y=0;y<height;y++)for(int x=0;x<width;x++){
+                    int aPixel=android.graphics.Color.alpha(actualBitmap.getPixel(x,y));
+                    int refPixel=android.graphics.Color.alpha(noteBitmap.getPixel(x,y));
+                    if(aPixel>=128)ink++;
+                    if(Math.abs(aPixel-refPixel)>32)mismatch++;
+                    if(Math.abs(android.graphics.Color.alpha(wrongBitmap.getPixel(x,y))-refPixel)>32)negative++;
+                }
+                assertTrue("Empty-state symbol has no visible artwork",ink>width*height/16);
+                assertTrue("Reference comparison cannot distinguish different icons",negative>width*height*0.08);
+                assertTrue("Home empty-state must show the reference music note; mismatch="+mismatch+"/"+(width*height),mismatch<width*height*0.035);
+            }finally{actual.setBounds(originalBounds);actualBitmap.recycle();noteBitmap.recycle();wrongBitmap.recycle();}
             for(String tag:new String[]{"metric-daily-bytes","metric-month-bytes","metric-total-tracks","metric-month-tracks"}){
                 View view=tagged(root,tag);assertTrue("Missing metric: "+tag,view instanceof TextView);
                 completeText((TextView)view);

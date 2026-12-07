@@ -1397,7 +1397,7 @@ final class NativeUi {
             setBackground(gradient(surface,surface,border,18));
             ImageView symbol=new ImageView(host);int icon="journal".equals(screen)?("duplicates".equals(journal)?R.drawable.entry_shield:R.drawable.entry_info):"home".equals(screen)?R.drawable.track_note:NAV_ICONS[Arrays.asList(TABS).indexOf(screen)];
             if("home".equals(screen))symbol.setTag("home-empty-symbol");
-            symbol.setScaleType(ImageView.ScaleType.CENTER);symbol.setImageDrawable(tintedIcon(icon,accent,24));symbol.setBackground(gradient(accentSoft,accentSoft,0,14));symbol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            symbol.setScaleType(ImageView.ScaleType.CENTER);symbol.setImageResource(icon);symbol.setImageTintList(android.content.res.ColorStateList.valueOf(accent));symbol.setBackground(gradient(accentSoft,accentSoft,0,14));symbol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             LinearLayout.LayoutParams art=new LinearLayout.LayoutParams(dp(54),dp(54));art.bottomMargin=dp(16);addView(symbol,art);
             headline=text("",17,true);headline.setGravity(Gravity.CENTER);lineGap(this,headline,8);
             description=text("",16,false);description.setTextColor(muted);description.setGravity(Gravity.CENTER);description.setLineSpacing(dp(4),1.18f);lineGap(this,description,0);
