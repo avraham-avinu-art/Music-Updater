@@ -36,35 +36,40 @@
       "rows": 5131
     },
     "nigun": {
-      "after_both": 9496,
-      "after_durationMs": 9496,
-      "after_size": 9505,
-      "before_durationMs": 9496,
-      "before_size": 9505,
-      "cooldown": 2,
-      "missing_at_start": 56,
-      "missing_durationMs": 56,
-      "missing_either": 56,
-      "missing_size": 47,
-      "new_durationMs": 0,
-      "new_size": 0,
-      "provider_cooldown": 54,
-      "rows": 9552
+      "after_both": 9515,
+      "after_durationMs": 9515,
+      "after_size": 9525,
+      "attempted": 24,
+      "before_durationMs": 9492,
+      "before_size": 9501,
+      "eligible": 121,
+      "missing_at_start": 121,
+      "missing_durationMs": 98,
+      "missing_either": 98,
+      "missing_size": 88,
+      "new_durationMs": 23,
+      "new_size": 24,
+      "rows": 9613,
+      "status_provider-deferred": 1,
+      "status_verified": 23
     },
     "shmil": {
-      "after_both": 705,
-      "after_durationMs": 705,
-      "after_size": 705,
+      "after_both": 723,
+      "after_durationMs": 723,
+      "after_size": 723,
+      "attempted": 18,
       "before_durationMs": 705,
       "before_size": 705,
+      "eligible": 18,
       "metadata_only_pending": 210,
-      "missing_at_start": 210,
+      "missing_at_start": 228,
       "missing_durationMs": 210,
       "missing_either": 210,
       "missing_size": 210,
-      "new_durationMs": 0,
-      "new_size": 0,
-      "rows": 915
+      "new_durationMs": 18,
+      "new_size": 18,
+      "rows": 933,
+      "status_verified": 18
     }
   },
   "drive_policy": "metadata-only-no-media-transfer",
@@ -77,7 +82,7 @@
       "drive": 8
     },
     "nigun": {
-      "nigun": 56
+      "nigun": 98
     },
     "shmil": {
       "drive": 210
@@ -89,27 +94,25 @@
     "shmil"
   ],
   "next_eligible_at_ms": {
-    "nigun": 1796631894678
+    "nigun": 1796640230210
   },
-  "paused_families": {
-    "drive": "consecutive-file-quota",
-    "nigun": "provider-retry-after"
-  },
+  "paused_families": {},
   "priority_policy": "complete-news-nigun-shmil-before-bot",
   "provider_failure_counts": {
     "drive": 1,
-    "nigun": 4
+    "nigun": 0,
+    "shmil": 0
   },
-  "requests": {},
-  "retry_at_ms": {
-    "drive": 1796618211279,
-    "nigun": 1796631894678
+  "requests": {
+    "nigun": 47,
+    "shmil": 36
   },
-  "started_at_ms": 1796604374287,
+  "retry_at_ms": {},
+  "started_at_ms": 1796640049960,
   "unattempted": {
     "archive": 0,
     "drive": 0,
-    "nigun": 0,
+    "nigun": 97,
     "shmil": 0
   }
 }
