@@ -1,6 +1,9 @@
 name: Refresh recent public catalog
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/daily-catalog-refresh.yml']
   schedule:
     - cron: '10 1 * * *'
 permissions:
@@ -10,13 +13,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
+      # The verified refresh code is now integrated into main.
       - uses: actions/checkout@v4
-        with:
-          # Pin the verified refresh implementation until the native PR is merged.
-          ref: 5d3dac27d5de111363b427a30e817795c027881d
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -28,7 +30,18 @@ jobs:
           git fetch --depth=1 origin refs/heads/catalog-data
           git rev-parse FETCH_HEAD > "$RUNNER_TEMP/catalog-base.txt"
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/prior-catalog.json.gz"
-          gzip -dc "$RUNNER_TEMP/prior-catalog.json.gz" > catalog-seed/verified-live.json
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/prior-catalog-report.json"
+          python3 - <<'PY'
+          import gzip, hashlib, json, os, pathlib
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          raw=(temp/"prior-catalog.json.gz").read_bytes()
+          report=json.loads((temp/"prior-catalog-report.json").read_text())
+          doc=json.loads(gzip.decompress(raw))
+          keys={(r["source"],r["id"]) for r in doc["items"]}
+          if hashlib.sha256(raw).hexdigest()!=report["snapshotSha256"] or len(keys)!=len(doc["items"]) or len(keys)!=report["rows"]:
+              raise ValueError("Retained catalog provenance mismatch")
+          pathlib.Path("catalog-seed/verified-live.json").write_bytes(gzip.decompress(raw))
+          PY
           git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
           git show FETCH_HEAD:fresh-scan-report.json > "$RUNNER_TEMP/fresh-scan-report.json"
           python3 - <<'PY' >> "$GITHUB_ENV"

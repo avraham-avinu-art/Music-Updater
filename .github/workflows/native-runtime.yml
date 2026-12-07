@@ -1,7 +1,7 @@
 name: Build and verify native runtime
 on:
   push:
-    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage, fix/desktop-window-wheel, fix/date-search-desktop, fix/compact-native-dialogs, fix/feedback-41-items, fix/full-search-selection-reference-scan, fix/search-grouping-performance, fix/native-feedback-qa]
+    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage, fix/desktop-window-wheel, fix/date-search-desktop, fix/compact-native-dialogs, fix/feedback-41-items, fix/full-search-selection-reference-scan, fix/search-grouping-performance, fix/native-feedback-qa, fix/archive-identity-migration]
     paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
 permissions:

@@ -153,15 +153,30 @@ final class SearchArchive extends SQLiteOpenHelper {
                     try {
                         // Rebuild only genuinely new local identities with the
                         // current matcher; no stale analysis or unindexed JSON.
+                        // Build this lookup only if an old-only Bot record exists.
+                        // A changed source serial is not a new physical Drive file.
+                        Map<String,String> packagedBotIds=hasOldOnlyBot(next)?packagedBotIds(next):java.util.Collections.emptyMap();
                         try(Cursor rows=next.rawQuery("SELECT o.item FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE n.id IS NULL",null)){
                             while(rows.moveToNext()){
                                 try {
                                     Song song=Song.fromJson(new JSONObject(rows.getString(0)));
-                                    if(CatalogAnalysis.publicSource(song.source)&&!song.id.isEmpty())put(next,song.source,song,false);
+                                    if(!CatalogAnalysis.publicSource(song.source)||song.id.isEmpty())continue;
+                                    if("bot".equals(song.source)&&validBotDriveId(song.driveId)){
+                                        String canonical=packagedBotIds.get(song.driveId);
+                                        if(canonical!=null&&!canonical.isEmpty()&&!canonical.equals(song.id)){
+                                            retainBotSerialAlias(next,song,canonical);
+                                            continue;
+                                        }
+                                    }
+                                    put(next,song.source,song,false);
                                 } catch(org.json.JSONException malformed){
                                     android.util.Log.w("MusicUpdater","Skipped malformed obsolete public archive record");
                                 }
                             }
+                        }
+                        if(table(next,"previous","catalog_bot_serial_aliases")){
+                            next.execSQL("CREATE TABLE IF NOT EXISTS catalog_bot_serial_aliases(old_id TEXT NOT NULL,drive_id TEXT NOT NULL,canonical_id TEXT NOT NULL,PRIMARY KEY(old_id,drive_id))");
+                            next.execSQL("INSERT OR IGNORE INTO catalog_bot_serial_aliases SELECT old_id,drive_id,canonical_id FROM previous.catalog_bot_serial_aliases");
                         }
                         if(table(next,"previous","coverage")&&column(next,"previous","coverage","checked_at"))
                             next.execSQL("INSERT OR REPLACE INTO coverage SELECT p.* FROM previous.coverage p LEFT JOIN coverage c ON c.source=p.source AND c.start=p.start AND c.end=p.end WHERE p.checked_at>0 AND (c.checked_at IS NULL OR c.checked_at<p.checked_at)");
@@ -234,6 +249,60 @@ final class SearchArchive extends SQLiteOpenHelper {
             android.util.Log.i("CatalogQA","CATALOG_REPLACED bytes="+target.length());
             cleanupReplacementFiles(context,target);
         } finally {staged.delete();}
+    }
+
+    private static boolean validBotDriveId(String id){
+        return id!=null&&id.matches("[A-Za-z0-9_-]{10,200}");
+    }
+    private static boolean hasOldOnlyBot(SQLiteDatabase db){
+        try(Cursor rows=db.rawQuery("SELECT 1 FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE o.source='bot' AND n.id IS NULL LIMIT 1",null)){
+            return rows.moveToFirst();
+        }
+    }
+    private static Map<String,String> packagedBotIds(SQLiteDatabase db) throws org.json.JSONException {
+        Map<String,String> result=new HashMap<>();
+        try(Cursor rows=db.rawQuery("SELECT id,item FROM items WHERE source='bot'",null)){
+            while(rows.moveToNext()){
+                String drive=new JSONObject(rows.getString(1)).optString("driveId");
+                if(!validBotDriveId(drive))continue;
+                // An ambiguous seed must never select a canonical row arbitrarily.
+                if(result.containsKey(drive))result.put(drive,"");
+                else result.put(drive,rows.getString(0));
+            }
+        }
+        return result;
+    }
+
+    /** The packaged provider identity wins; the old serial is provenance only.
+     * Only measurements of the exact same URL/revision and non-conflicting
+     * bytes may enrich the new row. History and queued downloads live in Store
+     * and are deliberately not changed by archive replacement. */
+    private static void retainBotSerialAlias(SQLiteDatabase db,Song old,String canonical) throws org.json.JSONException {
+        Song current;
+        try(Cursor row=db.rawQuery("SELECT item FROM items WHERE source='bot' AND id=?",new String[]{canonical})){
+            if(!row.moveToFirst())throw new IllegalStateException("Missing packaged Bot identity");
+            current=Song.fromJson(new JSONObject(row.getString(0)));
+        }
+        if(!current.driveId.equals(old.driveId))throw new IllegalStateException("Mismatched Bot alias identity");
+        db.execSQL("CREATE TABLE IF NOT EXISTS catalog_bot_serial_aliases(old_id TEXT NOT NULL,drive_id TEXT NOT NULL,canonical_id TEXT NOT NULL,PRIMARY KEY(old_id,drive_id))");
+        db.execSQL("INSERT OR REPLACE INTO catalog_bot_serial_aliases VALUES(?,?,?)",new Object[]{old.id,old.driveId,canonical});
+        if(current.url.isEmpty()||!current.url.equals(old.url)||!current.revision.equals(old.revision))return;
+        if(table(db,"previous","catalog_file_info")){
+            boolean duration=column(db,"previous","catalog_file_info","duration_ms");
+            String extra=duration?"duration_ms,observed_md5,method":"0,'',''";
+            try(Cursor row=db.rawQuery("SELECT url,revision,size,estimate,checked_at,"+extra+" FROM previous.catalog_file_info WHERE source='bot' AND id=?",new String[]{old.id})){
+                if(row.moveToFirst())applyFileInfo(old,row.getString(0),row.getString(1),row.getLong(2),row.getLong(3),row.getLong(4),row.getLong(5),row.getString(6),row.getString(7),false);
+            }
+        }
+        enrichFileInfo(db,current);
+        if(current.size>0&&old.size>0&&current.size!=old.size||
+                !current.observedMd5.isEmpty()&&!old.observedMd5.isEmpty()&&!current.observedMd5.equalsIgnoreCase(old.observedMd5))return;
+        applyFileInfo(current,old.url,old.revision,old.size,old.sizeEstimate,old.sizeCheckedAt,old.durationMs,old.observedMd5,old.fileInfoMethod,false);
+        // Exact creation dates concern the identical Drive file. Do not use
+        // an old serial's archive-month membership as a publication date.
+        if("drive-created".equals(old.dateKind)&&!"drive-created".equals(current.dateKind))current.applyDriveDate(old.date);
+        current.retainEvidence(old.fileEvidence);
+        put(db,current.source,current,false);
     }
 
     private static void cleanupReplacementFiles(Context context,java.io.File target) {
