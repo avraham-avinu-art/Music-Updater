@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Read-only public frontend evidence for known same-byte Bot pairs.
+No sign-in, media playback, download clicks, external redirects, or bypass.
+A missing DOM identity is not proof that a source record is hidden.
+"""
+import importlib.util
+import json
+import pathlib
+import re
+import shutil
+import sys
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright
+
+ROOT=pathlib.Path(__file__).resolve().parent
+spec=importlib.util.spec_from_file_location("identity",ROOT/"audit-bot-source-identity.py")
+identity=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(identity)
+BASE=identity.BASE
+
+def source_excerpt(raw):
+    # Report source-level data flow; do not infer a hidden/backup flag from names.
+    # Bounded contexts are sufficient to locate feed selection, filtering and paging.
+    text=raw.decode("utf-8","replace")
+    pat=re.compile(r"all_songs\.json|new_songs\.json|\.filter\s*\(|\.find\s*\(|new Set\s*\(|driveId|\.slice\s*\(|searchInput|renderResults|displayResults|pagination|duplicate|backup",re.I)
+    hits=[]
+    for match in pat.finditer(text):
+        start=max(0,match.start()-100);end=min(len(text),match.end()+150)
+        excerpt=" ".join(text[start:end].split())
+        if not hits or excerpt!=hits[-1]["context"]:
+            hits.append({"match":match.group(0),"offset":match.start(),"context":excerpt})
+        if len(hits)>=60:break
+    return hits
+
+def main():
+    out=pathlib.Path(sys.argv[1])
+    report={"policy":"Public source only, no media; absence in one viewport is inconclusive",
+            "frontendCheck":"not established","queries":[],"requests":0}
+    try:
+        all_rows,all_keys,_=identity.feed("assets/data/all_songs.json")
+        new_rows,new_keys,_=identity.feed("assets/data/new_songs.json")
+        raw=identity.get(BASE+"assets/js/search.js",3*1024*1024)
+        report["scriptDataFlow"]=source_excerpt(raw)
+        pairs=[]
+        for pair in identity.PAIRS:
+            members=[]
+            for serial in pair:
+                rows=all_keys.get(str(serial),[]) or new_keys.get(str(serial),[])
+                if len(rows)!=1:break
+                row=rows[0]
+                members.append({"serial":serial,"driveId":row["driveId"],
+                                "name":str(row["name"]).strip(),"allFeed":bool(all_keys.get(str(serial)))})
+            if len(members)!=2:continue
+            # Prefer matching titles (one query can display both) and explicit copy marker.
+            first,second=members
+            title=min((first["name"],second["name"]),key=len)
+            if len(title)<4:continue
+            pairs.append((members,title))
+        # Examine both feed-membership patterns, without trying every recording.
+        both=[p for p in pairs if all(m["allFeed"] for m in p[0])]
+        mixed=[p for p in pairs if sum(m["allFeed"] for m in p[0])==1]
+        chosen=both[:2]+mixed[:2]
+        explicit=next((p for p in pairs if any(m["serial"]==5741 for m in p[0])),None)
+        if explicit and explicit not in chosen:chosen.append(explicit)
+        with sync_playwright() as pw:
+            chrome=shutil.which("google-chrome") or shutil.which("chromium")
+            if not chrome:raise RuntimeError("No installed Chromium browser")
+            browser=pw.chromium.launch(executable_path=chrome,headless=True)
+            page=browser.new_page(locale="he-IL")
+            denied=[];requests=[]
+            def route(route):
+                req=route.request;url=urlsplit(req.url)
+                # Only public same-origin resources needed for ordinary search UI.
+                if (not identity.same_origin(req.url) or req.method!="GET"
+                        or req.resource_type not in ("document","script","stylesheet","xhr","fetch")
+                        or len(requests)>=40 or denied):
+                    route.abort();return
+                requests.append(url.path)
+                route.continue_()
+            def response(resp):
+                if identity.same_origin(resp.url) and (resp.status in (401,403,429,503) or resp.headers.get("retry-after")):
+                    denied.append({"path":urlsplit(resp.url).path,"status":resp.status})
+            page.route("**/*",route);page.on("response",response)
+            page.goto(BASE,wait_until="domcontentloaded",timeout=30000)
+            page.wait_for_timeout(1800)
+            if denied:raise RuntimeError("Provider response stopped the frontend audit")
+            inputs=page.locator("input[type=search],input[type=text],input:not([type])")
+            candidates=[]
+            for i in range(min(inputs.count(),30)):
+                el=inputs.nth(i)
+                if not el.is_visible() or not el.is_enabled():continue
+                attrs=" ".join(str(el.get_attribute(k) or "") for k in ("id","name","placeholder","aria-label"))
+                if re.search(r"search|חיפוש|חפש",attrs,re.I):candidates.append(i)
+            report["visibleSearchInputs"]=len(candidates)
+            if len(candidates)!=1:raise RuntimeError("Unique visible search input not established")
+            inp=inputs.nth(candidates[0])
+            for members,title in chosen:
+                if denied:break
+                inp.fill(title);inp.press("Enter");page.wait_for_timeout(2200)
+                if denied:break
+                # Only accept exact provider ID in a visible rendered element or
+                # its interactive descendants, not the preloaded JSON/script.
+                observed=page.evaluate("""ids => {
+                  const rows=[];
+                  const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&e.getClientRects().length>0};
+                  for(const e of document.querySelectorAll('a,button,[onclick],[data-drive-id],[data-id],[data-song-id]')){
+                    if(!visible(e)||e.closest('script,style,template'))continue;
+                    const a=Array.from(e.attributes).map(x=>x.value).join(' ');
+                    for(const id of ids)if(a.includes(id))rows.push(id);
+                  }
+                  return [...new Set(rows)];
+                }""",[m["driveId"] for m in members])
+                report["queries"].append({"serials":[m["serial"] for m in members],
+                    "allFeedMembership":[m["allFeed"] for m in members],
+                    "exactVisibleIds":[m["serial"] for m in members if m["driveId"] in observed],
+                    "bothExactVisible":len(observed)==2,
+                    "absenceConclusion":"none; result cap, paging or non-DOM handlers may explain absence"})
+            report["requests"]=len(requests)
+            report["denied"]=denied
+            report["frontendCheck"]="partial" if denied else "observed visible DOM identities; missing identities remain inconclusive"
+            browser.close()
+    except Exception as exc:
+        report["stopped"]={"type":type(exc).__name__,"message":str(exc)[:250]}
+    out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps({k:v for k,v in report.items() if k!="scriptDataFlow"},ensure_ascii=False,indent=2))
+    if report.get("stopped"):sys.exit(2)
+if __name__=="__main__":main()
