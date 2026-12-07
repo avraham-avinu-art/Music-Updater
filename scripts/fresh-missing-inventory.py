@@ -28,6 +28,7 @@ from bs4 import BeautifulSoup
 
 REC=runpy.run_path("scripts/recover-file-inventory.py")
 PROBE=runpy.run_path("scripts/enrich-catalog-file-info.py")
+DRIVE_META=runpy.run_path("scripts/drive-metadata-pilot.py")
 KEY=REC["key"]
 ROOT=pathlib.Path("catalog-seed")
 MAX_FILE=512*1024*1024
@@ -176,12 +177,23 @@ def session():
         LOCAL.session.headers.update({"User-Agent":"MusicUpdater-CatalogMetadata/1.0","Accept-Encoding":"identity"})
     return LOCAL.session
 
+def deny_drive_media(row,url):
+    """Drive metadata collection never requests the audio payload, even on redirects."""
+    if family(url)!=DRIVE:return
+    error=Unavailable("drive-metadata-only",DRIVE)
+    ident=DRIVE_META["identity"]({**row,"url":url})
+    if ident:
+        fid,key=ident
+        error.metadata_url="https://drive.google.com/file/d/"+fid+"/view"+("?resourcekey="+urllib.parse.quote(key,safe="") if key else "")
+    raise error
+
 def download(row,path,limiter):
     url=row["url"]
     deadline=min(limiter.end,time.monotonic()+180)
     for _ in range(7):
         f=family(url)
         LOCAL.provider=f
+        deny_drive_media(row,url)
         limiter.reserve(f)
         if time.monotonic()>=deadline:raise Unavailable("file-time-budget")
         with session().get(url,stream=True,allow_redirects=False,timeout=(10,25)) as res:
@@ -246,6 +258,7 @@ def probe_exact_size(row,limiter):
     for _ in range(7):
         f=family(url)
         LOCAL.provider=f
+        deny_drive_media(row,url)
         limiter.reserve(f)
         with session().head(url,allow_redirects=False,timeout=(10,15)) as res:
             status=res.status_code
@@ -382,6 +395,8 @@ def run(args):
         origin_counts[source][f]+=1
         if source not in active:
             counts[source]["priority_deferred"]+=1;continue
+        if f==DRIVE:
+            counts[source]["metadata_only_pending"]+=1;continue
         if not status_due(past.get(KEY(row)),now,args.fresh):
             counts[source]["cooldown"]+=1;continue
         if f in limiter.paused:
@@ -420,10 +435,11 @@ def run(args):
                 except ValueError:continue
                 origin_counts[r["source"]][f]+=1
                 at=max(retry_at(merged_attempts.get(k)),limiter.retry_at.get(f,0),int(time.time()*1000))
-                if r["source"] in next_active and (f not in next_eligible or at<next_eligible[f]):next_eligible[f]=at
+                if f!=DRIVE and r["source"] in next_active and (f not in next_eligible or at<next_eligible[f]):next_eligible[f]=at
             write(target,merged)
         report={"fresh_pass":args.fresh,"started_at_ms":now,"by_source":counts,
                 "priority_policy":"complete-news-nigun-shmil-before-bot",
+                "drive_policy":"metadata-only-no-media-transfer",
                 "active_sources":[s for s in SOURCE_ORDER if s in active],
                 "next_active_sources":[s for s in SOURCE_ORDER if s in next_active],
                 "requests":dict(limiter.requests),"paused_families":dict(limiter.paused),"retry_at_ms":dict(limiter.retry_at),"provider_failure_counts":dict(limiter.failures),
@@ -439,6 +455,7 @@ def run(args):
             except queue.Empty:break
             result=None
             stop_worker=False
+            metadata_url=""
             blocked_until=0
             LOCAL.provider=f
             actual_provider=f
@@ -467,6 +484,7 @@ def run(args):
                 status=str(e)[:100]
                 actual_provider=e.provider or LOCAL.provider
                 blocked_until=getattr(e,"retry_at",0)
+                metadata_url=getattr(e,"metadata_url","")
             except (requests.RequestException,subprocess.SubprocessError,OSError,ValueError,KeyError) as e:
                 actual_provider=LOCAL.provider
                 status=type(e).__name__
@@ -479,7 +497,9 @@ def run(args):
             with lock:
                 counts[row["source"]]["attempted"]+=1
                 counts[row["source"]]["status_"+status]+=1
-                attempts.append(dict(base,status=status,failureCount=failures,retryAt=defer_at,provider=actual_provider))
+                attempt=dict(base,status=status,failureCount=failures,retryAt=defer_at,provider=actual_provider)
+                if metadata_url:attempt["driveMetadataUrl"]=metadata_url
+                attempts.append(attempt)
                 if result:
                     size_method="full-file-bytes" if result["method"] in ("full-file-bytes","full-decoded-audio") else result["method"]
                     fields={"size":[result["size"],size_method,checked]}
@@ -524,7 +544,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(storage_provider(row,{}),"nigun")
         self.assertEqual(storage_provider(row,{"provider":"invalid"}),"nigun")
 
-    def test_redirect_502_respects_actual_host_retry_after(self):
+    def test_redirect_to_drive_is_stopped_before_media_request(self):
         from unittest.mock import MagicMock, patch
         origin="https://nigun.pages.dev/d/example"
         target="https://drive.usercontent.google.com/download?id=example"
@@ -542,8 +562,10 @@ class Tests(unittest.TestCase):
             with self.assertRaises(Unavailable) as failed:
                 download({"url":origin},pathlib.Path("unused"),limiter)
         self.assertEqual(failed.exception.provider,DRIVE)
-        self.assertGreaterEqual(limiter.retry_at[DRIVE],start+172800000)
+        self.assertEqual(str(failed.exception),"drive-metadata-only")
+        self.assertNotIn(DRIVE,limiter.retry_at)
         self.assertNotIn("nigun",limiter.paused)
+        self.assertEqual(client.return_value.get.call_count,1)
 
     def test_confirmation_exact_id(self):
         html='<form id="download-form" action="https://drive.usercontent.google.com/download" method="get"><input name="id" value="abc"><input name="confirm" value="t"></form>'
@@ -564,6 +586,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(priority_sources([missing[0]]),{"bot"})
         self.assertEqual(priority_sources([]),set())
         self.assertEqual(list(priority_rows({"bot":[1,2,3],"news":[4],"shmil":[5,6],"nigun":[7]})),[4,7,5,6,1,2,3])
+
+    def test_drive_media_is_never_requested(self):
+        from unittest.mock import patch
+        row={"url":"https://drive.google.com/file/d/abcdef123456/view"}
+        with patch(__name__+".session") as client:
+            for action in (lambda:download(row,pathlib.Path("unused"),Limiter(time.monotonic()+60)),
+                           lambda:probe_exact_size(row,Limiter(time.monotonic()+60))):
+                with self.assertRaises(Unavailable) as error:action()
+                self.assertEqual(str(error.exception),"drive-metadata-only")
+                self.assertEqual(error.exception.metadata_url,row["url"])
+            client.assert_not_called()
 
     def test_independent_size_probe(self):
         from unittest.mock import MagicMock, patch

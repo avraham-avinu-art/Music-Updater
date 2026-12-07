@@ -1,6 +1,6 @@
 name: Fresh missing audio file measurements
 # Resume eligible providers independently; persistent retry deadlines are enforced by the scanner.
-# Priority: complete News, Nigun and Shmil before any Bot requests; measure missing bytes independently.
+# Priority: complete News, Nigun and Shmil before Bot; Drive metadata-only, no audio requests.
 on:
   push:
     branches: [scan/fresh-missing-20261206]

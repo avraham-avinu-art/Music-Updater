@@ -26,12 +26,16 @@ SOURCE_ORDER=("news","nigun","shmil","bot")
 
 def catalog_entries(snapshot, inventory):
     observations={REC["key"](r):r for r in inventory["observations"]}
+    attempts={REC["key"](r):r for r in inventory.get("attempts",[])}
     result={}
     for row in snapshot["items"]:
         if row.get("source") not in SOURCE_ORDER:continue
-        ident=P["identity"](row)
-        if not ident:continue
         k=REC["key"](row)
+        ident=P["identity"](row)
+        if not ident:
+            resolved=attempts.get(k,{}).get("driveMetadataUrl")
+            if resolved:ident=P["identity"]({**row,"url":resolved})
+        if not ident:continue
         if k in result:continue
         result[k]=(row,ident,observations.get(k,{}))
     return result
@@ -43,7 +47,8 @@ def build_report(entries, records):
         c["drive_files"]+=1
         c["existing_size"]+=bool(old.get("size"))
         c["existing_duration"]+=bool(old.get("durationMs"))
-        c["existing_exact_source_date"]+=bool(row.get("date") and row.get("dateEnd",0)<=row["date"] and row.get("dateKind") not in ("unknown","month","range"))
+        c["existing_dated_rows"]+=bool(row.get("date"))
+        c["existing_date_kind_"+str(row.get("dateKind") or "unknown")]+=1
         meta=records.get(k,{})
         c["checked_official_metadata"]+=bool(meta.get("checkedAt"))
         c["verified_drive_created_date"]+=bool(meta.get("date"))
@@ -53,11 +58,15 @@ def build_report(entries, records):
         c["duration_after"]+=bool(old.get("durationMs"))
     return {s:dict(result[s]) for s in SOURCE_ORDER if s in result}
 
-def source_priority(entries):
+def source_priority(entries,snapshot=None,inventory=None):
     # Whole-catalog Bot audit includes rows whose audio fields were complete.
     # Earlier instruction: finish the three smaller sources first.
     small={row["source"] for row,_,old in entries.values()
            if row["source"]!="bot" and not (old.get("size") and old.get("durationMs"))}
+    if snapshot is not None and inventory is not None:
+        known={REC["key"](r):r for r in inventory["observations"]}
+        small.update(r["source"] for r in snapshot["items"] if r.get("source") in SOURCE_ORDER[:-1]
+                     and not (known.get(REC["key"](r),{}).get("size") and known.get(REC["key"](r),{}).get("durationMs")))
     return small or {"bot"}
 
 def load_records(entries):
@@ -82,7 +91,7 @@ def main():
     inventory=REC["load_gzip"]((ROOT/REC["NAME"]).read_bytes())
     entries=catalog_entries(snapshot,inventory)
     records=load_records(entries)
-    active=source_priority(entries)
+    active=source_priority(entries,snapshot,inventory)
     report={"scope":"All catalogued Drive identities, including previously complete Bot audio fields",
             "active_sources":sorted(active),"api_configured":bool(os.environ.get("DRIVE_METADATA_API_KEY")),
             "requests":0,"status":"audit_only","errors":{}}
@@ -96,7 +105,8 @@ def main():
         client.headers.update({"User-Agent":"MusicUpdater-CatalogMetadata/1.0","Accept-Encoding":"identity","X-Goog-Api-Key":api_key})
         queue=sorted(((k,v) for k,v in entries.items() if v[0]["source"] in active and
                 (v[0]["source"]=="bot" or not(v[2].get("size") and v[2].get("durationMs"))) and
-                not (records.get(k,{}).get("date") and records.get(k,{}).get("size"))),
+                not (records.get(k,{}).get("date") and records.get(k,{}).get("size") and
+                     (v[2].get("durationMs") or records.get(k,{}).get("providerDurationMs")))),
                 key=lambda x:(SOURCE_ORDER.index(x[1][0]["source"]),bool(x[1][2].get("size")),x[0]))
         now=int(time.time()*1000)
         # Honor the existing Drive provider cooldown, even for a new route.
@@ -135,7 +145,7 @@ def main():
                                 val.pop("size")
                             base.update(val)
                         else:errors[str(code) if code!=200 else "identity_or_fields_missing"]+=1
-                        if not(base.get("date") and base.get("size")):base["retryAt"]=int(time.time()*1000)+7*86400000
+                        if not(base.get("date") and base.get("size") and (old.get("durationMs") or base.get("providerDurationMs"))):base["retryAt"]=int(time.time()*1000)+7*86400000
                         records[k]={**records.get(k,{}),**base}
                 except (requests.RequestException,ValueError,OSError):
                     errors["request_or_parse_error"]+=1
@@ -161,6 +171,11 @@ class Tests(unittest.TestCase):
         self.assertEqual(source_priority(e),{"bot"})
         self.assertEqual(build_report(e,{})["bot"]["existing_size"],2)
         self.assertEqual(build_report(e,{})["bot"]["verified_drive_created_date"],0)
+    def test_redirect_identity_is_kept_separate(self):
+        row={"source":"nigun","id":"x","url":"https://nigun.pages.dev/d/fixture"}
+        attempt=dict(row,driveMetadataUrl="https://drive.google.com/file/d/abcdef123456/view")
+        e=catalog_entries({"items":[row]},{"observations":[],"attempts":[attempt]})
+        self.assertEqual(e[REC["key"](row)][1],("abcdef123456",""))
     def test_smaller_sources_first(self):
         rows=[{"source":s,"id":"1","url":"https://drive.google.com/file/d/abcdefghij"+str(i)+"/view"} for i,s in enumerate(("bot","news","shmil"))]
         e=catalog_entries({"items":rows},{"observations":[]})
