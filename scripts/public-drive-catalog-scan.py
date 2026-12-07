@@ -119,13 +119,29 @@ def fetch(client,ident):
         if size:data.update(size=size,sizeMethod="public-drive-viewer")
         return data,"preview-verified",0
 
+def transient_attempt(record):
+    status=record.get("status","")
+    return status.startswith("metadata-provider-denial") or status in ("preview-access-denial","request-error")
+
+
+def first_pass_reviewed(record):
+    return bool(record.get("checkedAt")) and not transient_attempt(record)
+
+
 def queue_for(entries,past,now,retry_missing):
-    # The entire first pass, not just the remaining missing sizes. A 404
-    # never permanently blocks the next source or an unvisited file.
-    return sorted(((k,v) for k,v in entries.items()
-                   if not past.get(k,{}).get("checkedAt") or
-                   (retry_missing and not(past[k].get("sizeVerified") and past[k].get("dateVerified")) and int(past[k].get("retryAt",0))<=now)),
-                  key=lambda x:(bool(past.get(x[0],{}).get("checkedAt")),
+    # An origin-wide denial or transport error is a deferred attempt, not a
+    # completed review. Revisit only when the recorded retry deadline permits.
+    # Preserve unvisited-first ordering; do not blindly retry every unavailable
+    # date through the same method unless a new explicit retry pass is requested.
+    def eligible(k):
+        record=past.get(k,{})
+        if not record.get("checkedAt"):return True
+        if int(record.get("retryAt",0))>now:return False
+        if transient_attempt(record):return True
+        return retry_missing and not (record.get("sizeVerified") and record.get("dateVerified"))
+    return sorted(((k,v) for k,v in entries.items() if eligible(k)),
+                  key=lambda x:(first_pass_reviewed(past.get(x[0],{})),
+                                bool(past.get(x[0],{}).get("checkedAt")),
                                 ORDER.index(x[1][0]["source"]),past.get(x[0],{}).get("checkedAt",0),x[0]))
 
 def retain(k,ident,old,data,checked):
@@ -202,17 +218,32 @@ def main(limit,seconds,retry_missing,git_checkpoint):
             r=past.get(k,{})
             o=obs.get(k,{})
             c["attempted"]+=bool(r.get("checkedAt"))
+            c["reviewedFirstPass"]+=first_pass_reviewed(r)
+            c["deferredFirstPass"]+=bool(r.get("checkedAt")) and not first_pass_reviewed(r)
             c["sizeVerifiedInPass"]+=bool(r.get("sizeVerified"))
             c["dateVerifiedInPass"]+=bool(r.get("dateVerified"))
             c["knownSize"]+=bool(o.get("size"))
             c["knownDriveDate"]+=bool(o.get("date") and o.get("dateKind")=="drive-created")
             c["knownDurationUnchanged"]+=bool(o.get("durationMs"))
+            c["missingSize"]+=not bool(o.get("size"))
+            c["missingDriveDate"]+=not bool(o.get("date") and o.get("dateKind")=="drive-created")
+            c["missingSizeOrDriveDate"]+=not bool(o.get("size") and o.get("date") and o.get("dateKind")=="drive-created")
             if r.get("status"):c["result_"+r["status"]]+=1
         report["bySource"]={s:dict(counts[s]) for s in ORDER if s in counts}
         report["attemptedTotal"]=sum(c["attempted"] for c in counts.values())
         report["verifiedSizesInPass"]=sum(c["sizeVerifiedInPass"] for c in counts.values())
         report["verifiedDatesInPass"]=sum(c["dateVerifiedInPass"] for c in counts.values())
-        report["firstPassComplete"]=report["attemptedTotal"]==len(entries)
+        report["reviewedFirstPassTotal"]=sum(c["reviewedFirstPass"] for c in counts.values())
+        report["remainingFirstPass"]=len(entries)-report["reviewedFirstPassTotal"]
+        report["missingDriveDates"]=sum(c["missingDriveDate"] for c in counts.values())
+        report["missingSizes"]=sum(c["missingSize"] for c in counts.values())
+        report["missingSizeOrDriveDate"]=sum(c["missingSizeOrDriveDate"] for c in counts.values())
+        report["firstPassComplete"]=report["reviewedFirstPassTotal"]==len(entries)
+        report["metadataComplete"]=report["missingSizeOrDriveDate"]==0
+        if report["status"] in ("first-pass-finished","no-eligible-identities") and not report["firstPassComplete"]:
+            report["status"]="first-pass-awaiting-retry"
+        if report["status"]=="first-pass-finished" and not report["metadataComplete"]:
+            report["status"]="first-pass-reviewed-fields-unresolved"
         report["errors"]=dict(errors)
         report["updatedAt"]=int(time.time()*1000)
         inventory["observations"]=sorted(obs.values(),key=REC["key"])
@@ -279,6 +310,19 @@ class Tests(unittest.TestCase):
         self.assertEqual([x[0][0] for x in queue_for(entries,{},1,False)],["news","shmil","bot","bot"])
         past={REC["key"](rows[1]):{"checkedAt":1,"retryAt":1000}}
         self.assertEqual(len(queue_for(entries,past,2,False)),3)
+    def test_transient_attempt_is_not_completed_and_retries_only_when_due(self):
+        rows=[{"source":"bot","id":str(i),"url":"https://drive.google.com/file/d/abcdefghij"+str(i)+"/view"} for i in range(4)]
+        entries={REC["key"](r):(r,("abcdefghij"+r["id"],""),{}) for r in rows}
+        keys=[REC["key"](r) for r in rows]
+        past={keys[0]:{"checkedAt":1,"retryAt":50,"status":"metadata-provider-denial-http-403"},
+              keys[1]:{"checkedAt":1,"retryAt":50,"status":"http-404"},
+              keys[2]:{"checkedAt":1,"retryAt":100,"status":"request-error"}}
+        self.assertFalse(first_pass_reviewed(past[keys[0]]))
+        self.assertTrue(first_pass_reviewed(past[keys[1]]))
+        self.assertFalse(first_pass_reviewed(past[keys[2]]))
+        self.assertEqual([k for k,_ in queue_for(entries,past,49,False)],[keys[3]])
+        self.assertEqual([k for k,_ in queue_for(entries,past,50,False)],[keys[3],keys[0]])
+        self.assertEqual([k for k,_ in queue_for(entries,past,50,True)],[keys[3],keys[0],keys[1]])
     def test_preserve_audio_and_no_guessed_date(self):
         k=("bot","a","https://drive.google.com/file/d/abcdefghij/view","")
         old={"size":1234,"durationMs":321000,"checkedAt":10,"method":"full-decoded-audio"}

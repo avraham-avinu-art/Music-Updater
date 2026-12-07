@@ -4,7 +4,7 @@
 This route uses the regular Drive list/details UI, not an audio viewer, API
 credential, replayed internal request or media URL. It is a bounded pilot.
 """
-import argparse,collections,gzip,json,pathlib,re,runpy,sqlite3,tempfile,time,unittest,urllib.parse,zipfile
+import argparse,collections,gzip,hashlib,json,pathlib,re,runpy,sqlite3,tempfile,time,unittest,urllib.parse,zipfile
 from bs4 import BeautifulSoup,SoupStrainer
 UI=runpy.run_path("scripts/public-drive-details.py")
 P,R,REC,ROOT=UI["P"],UI["R"],UI["REC"],UI["ROOT"]
@@ -77,6 +77,14 @@ def select_exact(page,fid):
         except Exception:continue
     return None,None
 
+def folder_key(url):
+    return hashlib.sha256(url.encode("utf-8")).hexdigest()
+
+
+def folder_queue(folders,attempted,limit=3):
+    return [u for u in sorted(folders) if folder_key(u) not in attempted][:limit]
+
+
 def main():
     snapshot=json.loads(gzip.decompress((ROOT/"verified-live.json.gz").read_bytes()))
     inventory=REC["load_gzip"]((ROOT/REC["NAME"]).read_bytes())
@@ -86,13 +94,19 @@ def main():
             "folderCount":len(folders),"sourceEvidence":dict(collections.Counter(s for v in folders.values() for s in v)),
             "samples":[],"records":[],"mediaRequests":0,"accountRequired":False,"metadataRetryAt":0}
     previous=json.loads(OUT.read_text()) if OUT.is_file() else {}
+    valid_keys={folder_key(u) for u in folders}
+    attempted=set(previous.get("attemptedFolderKeys",[])) & valid_keys
+    pending=folder_queue(folders,attempted)
+    # Keep verified evidence even if a later provider cooldown interrupts a run.
+    report["records"]=[r for r in previous.get("records",[]) if REC["key"](r) in entries]
     prior=json.loads(pathlib.Path("fresh-scan-report.json").read_text())
     full=pathlib.Path("public-drive-catalog-report.json")
     full_report=json.loads(full.read_text()) if full.is_file() else {}
     deadline=max(UI["metadata_deadline"](prior,previous),int(full_report.get("metadataRetryAt",0)))
     report["metadataRetryAt"]=deadline
     if folders and int(time.time()*1000)<deadline:report["status"]="metadata-provider-cooldown"
-    elif folders:
+    elif folders and not pending:report["status"]="folder-pass-reviewed"
+    elif pending:
         from playwright.sync_api import sync_playwright
         byid=collections.defaultdict(list)
         for k,(row,ident,old) in entries.items():byid[ident[0]].append((k,row,ident,old))
@@ -110,10 +124,10 @@ def main():
                     report["metadataStatus"]=r.status
                     report["metadataRetryAt"]=R["retry_deadline"](r.headers.get("retry-after"),int(time.time()*1000),3600)
             ctx.on("response",response)
-            for folder in sorted(folders)[:3]:
+            for folder in pending:
                 if stop["yes"]:break
                 page=ctx.new_page()
-                sample={"sourceEvidence":folders[folder],"matchedVisible":0,"verified":0}
+                sample={"folderKey":folder_key(folder),"sourceEvidence":folders[folder],"matchedVisible":0,"verified":0}
                 report["samples"].append(sample)
                 try:
                     res=page.goto(folder,wait_until="domcontentloaded",timeout=20000)
@@ -148,18 +162,36 @@ def main():
                             report["records"].append(record);sample["verified"]+=1
                         time.sleep(2)
                     sample["status"]="details-observed" if sample["verified"] else "no-exact-visible-details"
+                    if not stop["yes"]:attempted.add(folder_key(folder))
                 except Exception as exc:
                     sample["status"]="browser-error";sample["errorType"]=type(exc).__name__
                 finally:page.close()
                 time.sleep(3)
             browser.close()
         report["status"]="metadata-provider-denied" if stop["yes"] else "pilot-finished"
+    report["attemptedFolderKeys"]=sorted(attempted)
+    report["reviewedFolders"]=len(attempted)
+    report["unreviewedFolders"]=len(valid_keys-attempted)
+    # Deduplicate retained evidence by identity, with newest exact observation.
+    # Keep differing size/date observations so the full scanner can reject conflicts.
+    distinct={}
+    for record in report["records"]:
+        key=(REC["key"](record),record.get("size",0),record.get("date",0))
+        if key not in distinct or record.get("checkedAt",0)>distinct[key].get("checkedAt",0):distinct[key]=record
+    report["records"]=list(distinct.values())
     OUT.write_text(json.dumps(report,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
     # Report only coverage, not folder links or owners.
     print("FOLDER_PILOT",json.dumps({k:v for k,v in report.items() if k!="records"},sort_keys=True),flush=True)
     print("FOLDER_VERIFIED_RECORDS",len(report["records"]))
 
 class Tests(unittest.TestCase):
+    def test_folder_queue_continues_after_previous_batch(self):
+        folders=["https://drive.google.com/drive/folders/abc"+str(i) for i in range(7)]
+        first=folder_queue(folders,set())
+        self.assertEqual(first,folders[:3])
+        done={folder_key(u) for u in first}
+        self.assertEqual(folder_queue(folders,done),folders[3:6])
+        self.assertEqual(folder_queue(folders,{folder_key(u) for u in folders}),[])
     def test_published_only(self):
         valid="https://drive.google.com/drive/folders/abcdefghij?resourcekey=0-abc&usp=sharing"
         self.assertEqual(folder_url(valid),"https://drive.google.com/drive/folders/abcdefghij?resourcekey=0-abc")
