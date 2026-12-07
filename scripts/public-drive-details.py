@@ -211,14 +211,24 @@ def find_public_folder(page,row):
     candidates+=page.locator("a[href]").evaluate_all("(els)=>els.filter(e=>e.getClientRects().length).map(e=>e.href)")
     return next((u for u in candidates if public_folder_url(u)),None)
 
-def classify(raw,known):
-    size=parse_size(raw.get("size",""))
+def classify(raw,known,preview_size=0):
+    detail_size=parse_size(raw.get("size",""))
+    # The public viewer's identity-checked itemJson has already been verified
+    # against independent measurements. Do not turn rounded labels into bytes.
+    conflict=bool(detail_size and preview_size and detail_size!=preview_size)
+    size=0 if conflict else detail_size or preview_size
     duration=parse_duration(raw.get("duration",""))
     date=parse_created(raw.get("created",""))
-    return {"visibleLabels":sorted(raw),"exactBytes":bool(size),"roundedSizeOnly":bool(raw.get("size") and not size),
-            "duration":bool(duration),"createdDay":bool(date),
+    result={"visibleLabels":sorted(raw),"exactBytes":bool(size),"roundedSizeOnly":bool(raw.get("size") and not detail_size),
+            "duration":bool(duration),"createdDay":bool(date),"sizeConflict":conflict,
             "sizeMatches":size==known["size"] if size and known.get("size") else None,
             "durationMatches":abs(duration-known["durationMs"])<=1000 if duration and known.get("durationMs") else None}
+    if size:
+        result.update(sizeBytes=size,sizeMethod="visible-exact-bytes" if detail_size else "identity-checked-public-viewer")
+    if duration:result.update(durationMs=duration,durationPrecisionMs=1000)
+    if date:
+        result.update(date=date,datePrecision="day",createdDayISO=datetime.datetime.fromtimestamp(date/1000,ZoneInfo("Asia/Jerusalem")).date().isoformat())
+    return result
 
 def main(limit):
     from playwright.sync_api import sync_playwright
@@ -268,7 +278,17 @@ def main(limit):
                     rec["httpStatus"]=res.status if res else 0
                     page.wait_for_timeout(2500)
                     if state["stop"]:rec["status"]="provider_blocked";break
-                    if urllib.parse.urlsplit(page.url).hostname!="drive.google.com":rec["status"]="not_public_viewer";continue
+                    if urllib.parse.urlsplit(page.url).hostname!="drive.google.com" or P["identity"]({"url":page.url})!=ident:
+                        rec["status"]="viewer_identity_mismatch";continue
+                    preview_size=0
+                    if res and res.status==200 and res.headers.get("content-type","").lower().startswith("text/html"):
+                        # Reuse the already received navigation document; do not
+                        # issue another request or touch any audio response.
+                        try:
+                            body=res.body()
+                            if len(body)<=P["LIMIT"]:
+                                preview_size=P["ENRICH"]["drive_view_size"](body,ident[0])
+                        except Exception:pass
                     rec["visibleControlNames"]=sorted({str(x)[:80] for x in page.locator("button[aria-label],[role=button][aria-label]").evaluate_all("(els)=>els.filter(e=>e.getClientRects().length).map(e=>e.getAttribute('aria-label'))") if x and re.search(r"details|information|more|sign in|פרטים|מידע",x,re.I)})
                     player=player_duration(page)
                     raw=details(page)
@@ -281,8 +301,8 @@ def main(limit):
                         rec["playerView"]["durationMatches"]=abs(player["durationMs"]-known["durationMs"])<=1000
                     if player.get("available") and parse_duration(raw.get("duration","")):
                         rec["playerView"]["detailsAgree"]=abs(player["durationMs"]-parse_duration(raw["duration"]))<=1000
-                    rec["fileView"]=classify(raw,known)
-                    if not raw and not state["stop"]:
+                    rec["fileView"]=classify(raw,known,preview_size)
+                    if not parse_created(raw.get("created","")) and not state["stop"]:
                         folder=find_public_folder(page,row)
                         if folder:
                             rec["publicFolderLinked"]=True
@@ -297,7 +317,7 @@ def main(limit):
                                 rec["folderView"]=classify(details(page),known)
                             else:rec["folderStatus"]="exact_file_not_visible"
                         else:rec["publicFolderLinked"]=False
-                    rec["status"]="metadata_observed" if raw or player.get("available") or rec.get("folderView",{}).get("visibleLabels") else "details_not_exposed"
+                    rec["status"]="metadata_observed" if raw or preview_size or player.get("available") or rec.get("folderView",{}).get("visibleLabels") else "details_not_exposed"
                 except Exception as exc:
                     rec["status"]="browser_error";rec["errorType"]=type(exc).__name__
                 finally:page.close()
@@ -321,6 +341,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(parse_duration("3:99"),0)
         self.assertGreater(parse_created("Dec 3, 2025"),0)
         self.assertEqual(parse_created("unknown"),0)
+    def test_exact_size_and_day_evidence(self):
+        measured=classify({"size":"3 MB","created":"Dec 3, 2025"},{"size":3145728},3145728)
+        self.assertEqual(measured["sizeBytes"],3145728)
+        self.assertTrue(measured["roundedSizeOnly"])
+        self.assertTrue(measured["sizeMatches"])
+        self.assertEqual(measured["createdDayISO"],"2025-12-03")
+        self.assertEqual(measured["datePrecision"],"day")
+        conflict=classify({"size":"12345 bytes"},{},12346)
+        self.assertTrue(conflict["sizeConflict"])
+        self.assertNotIn("sizeBytes",conflict)
     def test_player_total_not_elapsed(self):
         self.assertEqual(parse_player_pair("0:00 / 3:18"),198000)
         self.assertEqual(parse_player_pair("1:09 / 3:18"),198000)
