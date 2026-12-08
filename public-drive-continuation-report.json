@@ -6,7 +6,7 @@
   "newDates": 0,
   "newDurations": 5,
   "newSizes": 0,
-  "nextEligibleAt": 0,
+  "nextEligibleAt": 1796718212910,
   "providerPauses": 0,
   "remainingBySource": {
     "bot": {
@@ -37,6 +37,6 @@
   },
   "savedMediaFiles": 0,
   "startedAt": 1796716987910,
-  "status": "batch-finished",
-  "updatedAt": 1796727762861
+  "status": "budget-exhausted",
+  "updatedAt": 1796727768786
 }
