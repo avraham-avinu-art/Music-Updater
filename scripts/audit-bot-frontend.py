@@ -39,7 +39,7 @@ def main():
     try:
         all_rows,all_keys,_=identity.feed("assets/data/all_songs.json")
         new_rows,new_keys,_=identity.feed("assets/data/new_songs.json")
-        raw=identity.get(BASE+"assets/js/search.js",3*1024*1024)
+        raw=identity.get(BASE+"assets/js/song-search.js",3*1024*1024)
         report["scriptDataFlow"]=source_excerpt(raw)
         pairs=[]
         for pair in identity.PAIRS:
@@ -60,7 +60,13 @@ def main():
         # Use the already-loaded UI; network requests remain strictly bounded.
         # Repeat the original known-positive pair first. Do not classify
         # negative results if the ordinary public search is not functioning.
-        chosen=sorted(pairs,key=lambda p:0 if {m["serial"] for m in p[0]}=={1337,1398} else 1)
+        # The compact index audit separately covers every pair. A bounded
+        # rendered UI sample validates the new serial-based DOM representation.
+        both=[p for p in pairs if all(m["allFeed"] for m in p[0])]
+        mixed=[p for p in pairs if sum(m["allFeed"] for m in p[0])==1]
+        chosen=both[:2]+mixed[:2]
+        explicit=next((p for p in pairs if any(m["serial"]==5741 for m in p[0])),None)
+        if explicit and explicit not in chosen:chosen.append(explicit)
         report["candidatePairs"]=len(identity.PAIRS)
         report["eligiblePairs"]=len(chosen)
         with sync_playwright() as pw:
@@ -86,7 +92,9 @@ def main():
                 if identity.same_origin(resp.url) and (resp.status in (401,403,429,503) or resp.headers.get("retry-after")):
                     denied.append({"path":urlsplit(resp.url).path,"status":resp.status})
             page.route("**/*",route);page.on("response",response)
-            page.goto(BASE,wait_until="domcontentloaded",timeout=30000)
+            # The actual new public results route was observed in prior
+            # navigation; search its controls instead of home autocomplete.
+            page.goto(BASE+"search/",wait_until="domcontentloaded",timeout=30000)
             try:page.wait_for_load_state("load",timeout=12000)
             except Exception:pass
             page.wait_for_timeout(2500)
@@ -99,13 +107,15 @@ def main():
                 attrs=" ".join(str(el.get_attribute(k) or "") for k in ("id","name","placeholder","aria-label"))
                 if re.search(r"search|חיפוש|חפש",attrs,re.I):candidates.append(i)
             report["visibleSearchInputs"]=len(candidates)
-            if len(candidates)!=1:raise RuntimeError("Unique visible search input not established")
+            if len(candidates)!=1:
+                report["inputDiagnostics"]=[{"id":inputs.nth(i).get_attribute("id"),"name":inputs.nth(i).get_attribute("name"),"type":inputs.nth(i).get_attribute("type")} for i in candidates]
+                raise RuntimeError("Unique visible results search input not established")
             inp=inputs.nth(candidates[0])
             control_ok=False
             for index,(members,title) in enumerate(chosen):
                 if denied or blocked:break
                 ids=[m["driveId"] for m in members]
-                queries=list(dict.fromkeys([title]+[m["name"] for m in members if m["name"]]))
+                queries=list(dict.fromkeys([title]+[m["name"] for m in members if m["name"]]+[str(m["serial"]) for m in members]))
                 sightings=set();legacy_sightings=set()
                 outcomes=[]
                 for query in queries:
@@ -113,36 +123,60 @@ def main():
                     inp.fill(query);inp.press("Enter");page.wait_for_timeout(2200)
                     if denied:break
                     def inspect():
-                        return page.evaluate("""ids => {
-                          const strict=[],legacy=[],tokenOnly=[],visibleCount={value:0};
+                        return page.evaluate("""members => {
+                          const strict=[],legacy=[],tokenOnly=[],serialMatches=[],visibleCount={value:0};
                           const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&e.getClientRects().length>0};
                           const exact=(a,id)=>a.split(/[^A-Za-z0-9_-]+/).includes(id);
-                          for(const e of document.querySelectorAll('a,button,[onclick],[data-drive-id],[data-id],[data-song-id]')){
+                          const norm=s=>String(s||'').normalize('NFKC').replace(/[_\\s]+/g,' ').trim().toLowerCase();
+                          for(const e of document.querySelectorAll('a[href],button,[onclick],[data-drive-id],[data-id],[data-song-id],[data-serial],[data-song-serial]')){
                             if(!visible(e)||e.closest('script,style,template'))continue;
                             visibleCount.value++;
                             const a=Array.from(e.attributes).map(x=>x.value).join(' ');
                             let decoded=a;
                             try{decoded=decodeURIComponent(a)}catch(error){}
-                            for(const id of ids){
+                            for(const m of members){
+                              const id=m.driveId,serial=String(m.serial),name=norm(m.name);
                               if(a.includes(id)||decoded.includes(id))legacy.push(id);
                               if(exact(a,id)||exact(decoded,id)){
                                 tokenOnly.push(id);
                                 if(!e.checkVisibility||e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))strict.push(id);
                               }
+                              // The new index exposes serial rather than Drive ID.
+                              // Require exact serial in a public result link or an
+                              // explicit serial attribute AND matching rendered title
+                              // on that same control or small enclosing result card.
+                              if(!name)continue;
+                              const serialAttr=['data-serial','data-song-serial','data-song-id'].some(k=>e.getAttribute(k)===serial);
+                              let serialLink=false;
+                              if(e.tagName==='A')try{
+                                const u=new URL(e.getAttribute('href'),location.href);
+                                if(u.origin===location.origin){
+                                  serialLink=u.pathname.split('/').includes(serial)||
+                                    ['serial','song','songId','id'].some(k=>u.searchParams.get(k)===serial);
+                                }
+                              }catch(error){}
+                              if(!serialAttr&&!serialLink)continue;
+                              let node=e;
+                              for(let i=0;i<4&&node&&node!==document.body;i++,node=node.parentElement){
+                                const text=norm(node.innerText||node.getAttribute('aria-label')||'');
+                                if(text.length>Math.max(500,name.length*3))break;
+                                if(text.includes(name)){serialMatches.push(serial);strict.push(id);break;}
+                              }
                             }
                           }
                           return {strict:[...new Set(strict)],legacy:[...new Set(legacy)],tokens:[...new Set(tokenOnly)],
-                                  visibleControls:visibleCount.value,bodyLength:document.body.innerText.length};
-                        }""",ids)
+                                  serials:[...new Set(serialMatches)],visibleControls:visibleCount.value,bodyLength:document.body.innerText.length};
+                        }""",members)
                     observed=inspect()
                     # Initial feed download may complete after the first query.
-                    if index==0 and not observed["legacy"]:
+                    if index==0 and not observed["strict"]:
                         page.wait_for_timeout(3500)
                         if not denied:observed=inspect()
                     sightings.update(observed["strict"]);legacy_sightings.update(observed["legacy"])
                     outcomes.append({"matchedSerials":[m["serial"] for m in members if m["driveId"] in observed["strict"]],
                                      "legacyMatchedSerials":[m["serial"] for m in members if m["driveId"] in observed["legacy"]],
                                      "tokenMatchedSerials":[m["serial"] for m in members if m["driveId"] in observed["tokens"]],
+                                     "serialLinkMatches":observed["serials"],
                                      "visibleControls":observed["visibleControls"],"bodyLength":observed["bodyLength"],
                                      "inputMatches":inp.input_value()==query,
                                      "bothInSameResult":len(observed["strict"])==2})
@@ -157,7 +191,7 @@ def main():
                     "absenceConclusion":"none; result cap, paging or non-DOM handlers may explain absence"})
                 if index==0:
                     control_ok=len(sightings)==2
-                    report["positiveControl"]={"passed":control_ok,"legacyBoth":len(legacy_sightings)==2}
+                    report["positiveControl"]={"passed":control_ok,"legacyBoth":len(legacy_sightings)==2,"usesSerialOrExactDriveEvidence":True}
                     if not control_ok:break
             report["responseEvidence"]=responses
             report["blockedRequests"]=blocked
