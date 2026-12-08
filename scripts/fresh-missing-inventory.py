@@ -30,6 +30,11 @@ REC=runpy.run_path("scripts/recover-file-inventory.py")
 PROBE=runpy.run_path("scripts/enrich-catalog-file-info.py")
 DRIVE_META=runpy.run_path("scripts/drive-metadata-pilot.py")
 KEY=REC["key"]
+POLICY=runpy.run_path("scripts/missing-fields-policy.py")
+known_size=POLICY["known_size"]
+known_duration=POLICY["known_duration"]
+needs_media_fields=POLICY["needs_media_fields"]
+archive=POLICY["archive"]
 ROOT=pathlib.Path("catalog-seed")
 MAX_FILE=512*1024*1024
 MAX_HTML=512*1024
@@ -384,8 +389,8 @@ def run(args):
         if now<deadline:limiter.paused[f]=reason;limiter.retry_at[f]=deadline
     buckets={f:collections.defaultdict(list) for f in FAMILIES}
     origin_counts=collections.defaultdict(collections.Counter)
-    missing=sorted((r for r in rows.values() if not (old.get(KEY(r),{}).get("size") and old.get(KEY(r),{}).get("durationMs"))),
-                   key=lambda r:(bool(old.get(KEY(r),{}).get("size")),past.get(KEY(r),{}).get("checkedAt",0),-int(r.get("date") or 0),r["id"]))
+    missing=sorted((r for r in rows.values() if needs_media_fields(r,old.get(KEY(r),{}))),
+                   key=lambda r:(known_size(r,old.get(KEY(r),{})),past.get(KEY(r),{}).get("checkedAt",0),-int(r.get("date") or 0),r["id"]))
     active=priority_sources(missing)
     for row in missing:
         source=row["source"]
@@ -415,22 +420,26 @@ def run(args):
             after={KEY(r):r for r in merged["observations"]}
             for k,r in rows.items():
                 c=counts[r["source"]];prev=old.get(k,{});new=after.get(k,{})
-                for field in ("size","durationMs"):
-                    c["before_"+field]+=int(bool(prev.get(field)))
-                    c["after_"+field]+=int(bool(new.get(field)))
-                c["after_both"]+=int(bool(new.get("size") and new.get("durationMs")))
-                c["missing_size"]+=int(not new.get("size"))
-                c["missing_durationMs"]+=int(not new.get("durationMs"))
-                c["missing_either"]+=int(not (new.get("size") and new.get("durationMs")))
-                c["new_size"]+=int(not prev.get("size") and bool(new.get("size")))
-                c["new_durationMs"]+=int(not prev.get("durationMs") and bool(new.get("durationMs")))
+                c["before_size"]+=int(known_size(r,prev))
+                c["after_size"]+=int(known_size(r,new))
+                c["before_durationMs"]+=int(POLICY["actual_duration"](r,prev))
+                c["after_durationMs"]+=int(POLICY["actual_duration"](r,new))
+                c["exact_size"]+=int(bool(new.get("size") or r.get("size")))
+                c["published_size_only"]+=int(not(new.get("size") or r.get("size")) and bool(r.get("sizeEstimate")))
+                c["duration_not_applicable"]+=int(archive(r))
+                c["after_both"]+=int(not needs_media_fields(r,new))
+                c["missing_size"]+=int(not known_size(r,new))
+                c["missing_durationMs"]+=int(not known_duration(r,new))
+                c["missing_either"]+=int(needs_media_fields(r,new))
+                c["new_size"]+=int(not known_size(r,prev) and known_size(r,new))
+                c["new_durationMs"]+=int(not POLICY["actual_duration"](r,prev) and POLICY["actual_duration"](r,new))
                 c["rows"]+=1
-            next_active=priority_sources([r for k,r in rows.items() if not (after.get(k,{}).get("size") and after.get(k,{}).get("durationMs"))])
+            next_active=priority_sources([r for k,r in rows.items() if needs_media_fields(r,after.get(k,{}))])
             merged_attempts={KEY(r):r for r in merged["attempts"]}
             origin_counts.clear()
             for k,r in rows.items():
                 v=after.get(k,{})
-                if v.get("size") and v.get("durationMs"):continue
+                if not needs_media_fields(r,v):continue
                 try:f=storage_provider(r,merged_attempts.get(k))
                 except ValueError:continue
                 origin_counts[r["source"]][f]+=1
@@ -461,14 +470,15 @@ def run(args):
             actual_provider=f
             try:
                 previous_observation=old.get(KEY(row),{})
-                if not previous_observation.get("size"):
+                if not known_size(row,previous_observation):
                     result=probe_exact_size(row,limiter)
-                if not previous_observation.get("durationMs") or not (previous_observation.get("size") or result):
+                if not archive(row) and (not known_duration(row,previous_observation) or not (known_size(row,previous_observation) or result)):
                     # Keep a verified HEAD size even if the full download or
                     # decoding subsequently raises an exception.
                     result=measure(row,limiter)
                 actual_provider=LOCAL.provider
-                status="verified" if result.get("durationMs") or previous_observation.get("durationMs") else "size-only"
+                combined={**previous_observation,**(result or {})}
+                status="verified" if not needs_media_fields(row,combined) else "size-only"
             except Deferred as e:
                 if e.provider==f or str(e)=="time-budget":
                     if result is None:
@@ -516,6 +526,11 @@ def run(args):
         with lock:checkpoint(final=True)
 
 class Tests(unittest.TestCase):
+    def test_published_size_satisfies_catalog(self):
+        self.assertTrue(known_size({"sizeEstimate":123},{}))
+        self.assertFalse(needs_media_fields({"sizeEstimate":123,"durationMs":4000},{}))
+        self.assertFalse(needs_media_fields({"sizeEstimate":123,"fileName":"album.7z"},{}))
+        self.assertTrue(needs_media_fields({"sizeEstimate":123},{}))
     def test_quota_temporarily_deferred(self):
         row={"status":"drive-download-quota","checkedAt":1000}
         self.assertFalse(status_due(row,1001,True))
