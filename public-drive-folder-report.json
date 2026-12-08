@@ -4,6 +4,7 @@
     "174f50d035a337844c4ec645c5fcf87ba20792994f9ec1fd27c7d0a80630557d",
     "1facbd1c9391a95dd39870f1859d6eb6e516eec3935ef9dce2cfffe342a1f9ee",
     "64e9c7c816e124bdfc7c8023a76e1bfc57faad037637cce28e956742231cfb0f",
+    "65773e1d9ac28db8e12bd2f823cccd72d1e3dc327885327a26178b38e5509d60",
     "8fcf8482e02fc54ada653c03d558957bcc4d2976ae6da2248ccf60088e5566cb",
     "b83e78d23b7ca2ac6b9b361e20ae47397c34d908d8e2c59e84c72e3cbf8ca46d",
     "c653061991068a0bee25d7d9da8178f75adb3528068285b6a2daa11a6799f20e"
@@ -13,6 +14,7 @@
     "174f50d035a337844c4ec645c5fcf87ba20792994f9ec1fd27c7d0a80630557d",
     "1facbd1c9391a95dd39870f1859d6eb6e516eec3935ef9dce2cfffe342a1f9ee",
     "64e9c7c816e124bdfc7c8023a76e1bfc57faad037637cce28e956742231cfb0f",
+    "65773e1d9ac28db8e12bd2f823cccd72d1e3dc327885327a26178b38e5509d60",
     "8fcf8482e02fc54ada653c03d558957bcc4d2976ae6da2248ccf60088e5566cb",
     "b83e78d23b7ca2ac6b9b361e20ae47397c34d908d8e2c59e84c72e3cbf8ca46d",
     "c653061991068a0bee25d7d9da8178f75adb3528068285b6a2daa11a6799f20e"
@@ -20,31 +22,10 @@
   "mediaRequests": 0,
   "metadataRetryAt": 1796718212910,
   "records": [],
-  "reviewedFolders": 6,
+  "reviewedFolders": 7,
   "samples": [
     {
-      "folderKey": "64e9c7c816e124bdfc7c8023a76e1bfc57faad037637cce28e956742231cfb0f",
-      "httpStatus": 200,
-      "matchedVisible": 0,
-      "sourceEvidence": [
-        "retained-news",
-        "retained-public-archive"
-      ],
-      "status": "no-exact-visible-list-fields",
-      "verified": 0
-    },
-    {
-      "folderKey": "174f50d035a337844c4ec645c5fcf87ba20792994f9ec1fd27c7d0a80630557d",
-      "httpStatus": 404,
-      "matchedVisible": 0,
-      "sourceEvidence": [
-        "retained-news"
-      ],
-      "status": "no-exact-visible-list-fields",
-      "verified": 0
-    },
-    {
-      "folderKey": "8fcf8482e02fc54ada653c03d558957bcc4d2976ae6da2248ccf60088e5566cb",
+      "folderKey": "65773e1d9ac28db8e12bd2f823cccd72d1e3dc327885327a26178b38e5509d60",
       "httpStatus": 200,
       "matchedVisible": 0,
       "sourceEvidence": [
@@ -59,5 +40,5 @@
     "retained-public-archive": 1
   },
   "status": "pilot-finished",
-  "unreviewedFolders": 1
+  "unreviewedFolders": 0
 }
