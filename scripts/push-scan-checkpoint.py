@@ -19,6 +19,10 @@ class Tests(unittest.TestCase):
     def test_transient_pack_error(self):
         run=Mock(side_effect=[subprocess.CompletedProcess(COMMAND,1,"remote unpack failed: index-pack failed"),subprocess.CompletedProcess(COMMAND,0,"ok")])
         wait=Mock();push(run,wait);self.assertEqual(run.call_count,2);wait.assert_called_once_with(5)
+    def test_actual_remote_pack_rename_error(self):
+        message="remote: fatal: unable to rename temporary '*.pack' file\nerror: remote unpack failed: index-pack failed"
+        run=Mock(side_effect=[subprocess.CompletedProcess(COMMAND,1,message),subprocess.CompletedProcess(COMMAND,1,message),subprocess.CompletedProcess(COMMAND,0,"ok")])
+        wait=Mock();push(run,wait);self.assertEqual(run.call_count,3);self.assertEqual([x.args[0] for x in wait.call_args_list],[5,15])
     def test_conflict_stops_without_force(self):
         run=Mock(return_value=subprocess.CompletedProcess(COMMAND,1,"rejected (non-fast-forward)"))
         with self.assertRaises(subprocess.CalledProcessError):push(run,Mock())

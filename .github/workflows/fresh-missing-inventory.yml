@@ -3,7 +3,7 @@ name: Fresh missing audio file measurements
 on:
   push:
     branches: [scan/fresh-missing-20261206]
-    paths: ['.github/workflows/fresh-missing-inventory.yml', 'scripts/push-scan-checkpoint.py']
+    paths: ['.github/workflows/fresh-missing-inventory.yml', 'scripts/push-scan-checkpoint.py', 'scripts/public-drive-player-scan.py', 'scripts/resume-public-drive-player.py', 'scripts/recover-missing-from-artifacts.py', 'scripts/merge-exact-file-aliases.py']
   workflow_dispatch:
 permissions:
   contents: write
@@ -39,6 +39,7 @@ jobs:
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
           python scripts/load-latest-catalog.py --latest "$RUNNER_TEMP/latest-catalog.json.gz" --report "$RUNNER_TEMP/latest-catalog-report.json"
           python scripts/recover-file-inventory.py --self-test
+          python scripts/recover-missing-from-artifacts.py --self-test
           python scripts/merge-exact-file-aliases.py --self-test
           python scripts/reconcile-provider-metadata.py --self-test
           python scripts/fresh-missing-inventory.py --self-test
@@ -51,7 +52,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python scripts/recover-missing-from-artifacts.py --self-test
           python -u scripts/recover-missing-from-artifacts.py
           git add catalog-seed/file-details-20261203.json.gz recovered-missing-report.json
           if ! git diff --cached --quiet; then

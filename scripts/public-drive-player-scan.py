@@ -355,7 +355,14 @@ class Tests(unittest.TestCase):
         self.assertEqual(out["durationMs"],192000)
         self.assertEqual(out["durationPrecisionMs"],1000)
         self.assertEqual(out["fieldEvidence"]["durationMs"],[192000,"public-drive-viewer",now])
+        # Without calibration an already known size is not a new observation.
         out,status=keep(k,ident,old,4000,{},192000,1000,now,False)
+        self.assertIsNone(out)
+        self.assertEqual(status,"no-new-fields")
+        # Independently verified missing size remains acceptable, but not duration.
+        out,status=keep(k,ident,{},4000,{},192000,1000,now,False)
+        self.assertEqual(status,"retained")
+        self.assertEqual(out["size"],4000)
         self.assertNotIn("durationMs",out)
         self.assertIsNone(keep(k,ident,old,5000,{},192000,1000,now,True)[0])
         self.assertEqual(keep(k,ident,old,0,{},0,1000,now,True),(None,"no-new-fields"))
