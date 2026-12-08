@@ -251,11 +251,23 @@ public final class SyncSession {
                             long now=android.os.SystemClock.elapsedRealtime();
                             if(statuses!=null || pendingSearchRows.size()>=128 || lastPublication[0]==0 || now-lastPublication[0]>=250) {
                                 store.appendSearchResults(songId,pendingSearchRows,statuses,message);
-                                if(searchSizes!=null)for(Song song:pendingSearchRows)searchSizes.offer(song.id);
+                                if(searchSizes!=null)for(Song song:pendingSearchRows)
+                                    if(song.size<=0||SearchSizeResolver.durationDue(song,System.currentTimeMillis()))
+                                        searchSizes.offer(song.id);
                                 pendingSearchRows.clear();lastPublication[0]=now;
                             }
                             if (statuses != null) state("searching", message, 0, true);
                         });
+                // A producer normally flushes on each terminal source status.
+                // Keep any final partial batch even if no status callback follows.
+                check();
+                if(!pendingSearchRows.isEmpty()){
+                    store.appendSearchResults(songId,pendingSearchRows,null,AppText.sync_search_active);
+                    if(searchSizes!=null)for(Song song:pendingSearchRows)
+                        if(song.size<=0||SearchSizeResolver.durationDue(song,System.currentTimeMillis()))
+                            searchSizes.offer(song.id);
+                    pendingSearchRows.clear();
+                }
                 int enabled = 0, usable = 0;
                 for (int i = 0; i < search.statuses.length(); i++) {
                     String status = search.statuses.getJSONObject(i).optString("status");

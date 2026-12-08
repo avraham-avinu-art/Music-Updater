@@ -66,7 +66,10 @@ final class SearchSizeResolver {
         return song.durationMs<=0&&(song.durationCheckedAt<=0||now<song.durationCheckedAt||now-song.durationCheckedAt>=DURATION_RETRY_MS);
     }
     void offer(String id){
-        if(!current()||total.get()>=MAX_PROBES||remaining()<=0)return;
+        // Store.writeSearchResults already merges durable local observations.
+        // A blocked network cannot supply anything further; avoid decoding
+        // and querying every retained result solely to reject its network probe.
+        if(!current()||total.get()>=MAX_PROBES||remaining()<=0||!permitted())return;
         Song song=store.searchSizeCandidate(query,id);
         if(song==null||song.url.isEmpty())return;
         long now=System.currentTimeMillis();
