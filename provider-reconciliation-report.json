@@ -1,19 +1,19 @@
 {
   "audioRequests": 0,
-  "checkedAt": 1796699121718,
+  "checkedAt": 1796728740697,
   "driveRequests": 0,
   "mode": "public-catalog-only",
   "paused_hosts": [],
   "requests": {},
   "sources": {
     "bot": {
-      "after_durationMs": 6821,
+      "after_durationMs": 6827,
       "after_size": 10215,
-      "before_durationMs": 6821,
+      "before_durationMs": 6827,
       "before_size": 10215,
       "documents_ok": 2,
-      "exact_published_identity": 3416,
-      "published_rows": 10238,
+      "exact_published_identity": 3410,
+      "published_rows": 10287,
       "rows": 10237
     },
     "news": {
