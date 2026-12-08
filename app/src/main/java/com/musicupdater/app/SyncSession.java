@@ -580,7 +580,10 @@ public final class SyncSession {
                         : "stopped".equals(phase) || "waiting".equals(phase) ? "cancelled" : "error";
                 store.finishSearch(songId, status, "cancelled".equals(status) ? AppText.search_cancelled : message);
             }
-        } else writeState(ctx, phase, message, progress, running, done, total, homeMessage);
+        } else synchronized(store){
+            if(generation<App.DISMISSED_WAIT_GENERATION.get())return;
+            writeState(ctx, phase, message, progress, running, done, total, homeMessage);
+        }
         long now = android.os.SystemClock.elapsedRealtime();
         if (running && observer != null && (lastNotificationAt < 0 || now - lastNotificationAt >= NOTIFICATION_INTERVAL_MS)
                 && (!message.equals(lastNotificationMessage) || progress != lastNotificationProgress)) {

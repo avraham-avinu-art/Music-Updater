@@ -18,6 +18,7 @@ public final class SyncWorker extends Worker {
     public SyncWorker(@NonNull Context context, @NonNull WorkerParameters parameters) { super(context, parameters); }
     @NonNull @Override public Result doWork() {
         Context context = getApplicationContext();
+        long generation=App.CANCEL_GENERATION.get();
         AppSettings settings = AppSettings.load(context);
         long next = System.currentTimeMillis() + settings.scanIntervalMillis();
         try {
@@ -36,17 +37,18 @@ public final class SyncWorker extends Worker {
                 next = Math.max(next, store.nextQuotaOpening(settings));
                 return Result.success();
             }
-            Result result = runEligible(context);
+            if(generation!=App.CANCEL_GENERATION.get())return Result.success();
+            Result result = runEligible(context,generation);
             next = System.currentTimeMillis() + settings.scanIntervalMillis();
             if (!isStopped() && store.remainingBytes(settings) <= 0)
                 next = Math.max(next, store.nextQuotaOpening(settings));
             return result;
         } finally {
-            if (!isStopped() && getInputData().getBoolean("managedSchedule", false))
+            if (!isStopped() && generation==App.CANCEL_GENERATION.get() && getInputData().getBoolean("managedSchedule", false))
                 Scheduler.scheduleNext(context, getId(), next, settings);
         }
     }
-    private Result runEligible(Context context) {
+    private Result runEligible(Context context,long generation) {
         Notification notification = ManualUpdateService.progressNotification(context, AppText.sync_worker_sync_worker, 0, null, NOTIFICATION_ID);
         ForegroundInfo foreground = Build.VERSION.SDK_INT >= 29
                 ? new ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -58,16 +60,23 @@ public final class SyncWorker extends Worker {
             return Result.retry();
         } catch (ExecutionException | RuntimeException unavailable) {
             android.util.Log.w("MusicUpdater", "Automatic foreground work deferred", unavailable);
-            if (!App.running && !ManualUpdateService.isRequested())
-                SyncSession.writeState(context, "waiting", AppText.sync_worker_set_foreground_async, 0, false, 0, 0);
+            synchronized(App.SETTINGS_LOCK){
+                if(generation!=App.CANCEL_GENERATION.get())return Result.success();
+                if (!App.running && !ManualUpdateService.isRequested())
+                    SyncSession.writeState(context, "waiting", AppText.sync_worker_set_foreground_async, 0, false, 0, 0);
+            }
             return Result.retry();
         }
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        SyncSession active = new SyncSession(context, "auto", "", this::isStopped, (message, progress) -> {
-            if (manager != null && !isStopped())
-                manager.notify(NOTIFICATION_ID, ManualUpdateService.progressNotification(context, message, progress, null, NOTIFICATION_ID));
-        });
-        session = active;
+        SyncSession active;
+        synchronized(App.SETTINGS_LOCK){
+            if(generation!=App.CANCEL_GENERATION.get()||isStopped())return Result.success();
+            active=new SyncSession(context,"auto","",this::isStopped,(message,progress)->{
+                if(manager!=null&&!isStopped()&&generation==App.CANCEL_GENERATION.get())
+                    manager.notify(NOTIFICATION_ID,ManualUpdateService.progressNotification(context,message,progress,null,NOTIFICATION_ID));
+            });
+            session=active;
+        }
         try {
             SyncSession.Outcome result = active.run();
             if (result == SyncSession.Outcome.RETRY) return Result.retry();

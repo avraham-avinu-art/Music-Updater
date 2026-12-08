@@ -32,6 +32,10 @@ final class NativeDialogs {
             }
         };
     }
+    private static void installListWheel(View view){
+        if(view instanceof ListView)DesktopScrollView.installListWheel((ListView)view);
+        if(view instanceof android.view.ViewGroup){android.view.ViewGroup group=(android.view.ViewGroup)view;for(int i=0;i<group.getChildCount();i++)installListWheel(group.getChildAt(i));}
+    }
     static int pickerTheme(String theme){return "light".equals(theme)?R.style.AppPickerDialogThemeLight:"dim".equals(theme)?R.style.AppPickerDialogThemeDim:R.style.AppPickerDialogTheme;}
     static int cappedWidth(int current,int visible,int margin,int cap){
         int maximum=Math.max(1,Math.min(cap,visible-2*margin));
@@ -78,6 +82,7 @@ final class NativeDialogs {
             GradientDrawable fill=new GradientDrawable();fill.setColor(which==AlertDialog.BUTTON_POSITIVE?raised:Color.TRANSPARENT);fill.setCornerRadius(10*density);
             button.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x22000000),fill,null));
         }
+        installListWheel(decor);
         ListView list=dialog.getListView();if(list!=null){
             list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);list.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);list.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             list.setDivider(new android.graphics.drawable.ColorDrawable(line));list.setDividerHeight(Math.max(1,Math.round(density)));list.setCacheColorHint(Color.TRANSPARENT);

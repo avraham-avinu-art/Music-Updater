@@ -168,10 +168,21 @@ public final class MainActivity extends Activity {
         if(nativeUi!=null&&nativeUi.dispatchWheel(event))return true;
         return super.dispatchGenericMotionEvent(event);
     }
+    private boolean touchpadScrolling;
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
-        // Some bridges deliver scroll as a touch-window event. Never consume
-        // ordinary touch/drag events or prevent child click handling.
-        if(nativeUi!=null&&nativeUi.dispatchWheel(event))return true;
+        int action=event.getActionMasked();
+        if(action==android.view.MotionEvent.ACTION_DOWN)touchpadScrolling=false;
+        boolean consumed=nativeUi!=null&&nativeUi.dispatchWheel(event);
+        if(consumed&&action==android.view.MotionEvent.ACTION_MOVE&&!touchpadScrolling){
+            // End a raw touchpad sequence in the original child before taking
+            // over scrolling; releasing the fingers must not click a button.
+            android.view.MotionEvent cancel=android.view.MotionEvent.obtain(event);
+            cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+            try{super.dispatchTouchEvent(cancel);}finally{cancel.recycle();}
+            touchpadScrolling=true;
+        }
+        if(touchpadScrolling){if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)touchpadScrolling=false;return true;}
+        if(consumed)return true;
         return super.dispatchTouchEvent(event);
     }
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
@@ -204,7 +215,8 @@ public final class MainActivity extends Activity {
         if (destroyed) return;
         final boolean search="searchSongs".equals(action);
         final boolean stop="stopSearch".equals(action);
-        final boolean updateStop="stop".equals(action)||"cancelWaiting".equals(action);
+        final boolean dismissWaiting="cancelWaiting".equals(action);
+        final boolean updateStop="stop".equals(action)||dismissWaiting;
         final boolean updateStart=java.util.Arrays.asList("sync","refresh","download","downloadSelected",
                 "downloadSearchSelected","retryFailure","retryFiltered","scanReferenceFolder","indexFolder").contains(action);
         final long updateGeneration=updateStop?nativeUpdateGeneration.incrementAndGet():nativeUpdateGeneration.get();
@@ -225,7 +237,7 @@ public final class MainActivity extends Activity {
                 }
                 if(updateStop){
                     synchronized(nativeUpdateAdmission){
-                        try{execute(action,payload);}
+                        try{if(dismissWaiting)Scheduler.cancelWaiting(this);else execute(action,payload);}
                         finally{nativeUpdateStopApplied=Math.max(nativeUpdateStopApplied,updateGeneration);nativeUpdateAdmission.notifyAll();}
                     }
                 }else if(updateStart){
@@ -248,7 +260,10 @@ public final class MainActivity extends Activity {
                         if(generation==nativeSearchGeneration.get())execute(action,payload);
                     }
                 }else execute(action,payload);
-            } catch(Exception e) { message(SyncWorker.friendly(e),true); }
+            } catch(Exception e) {
+                if(dismissWaiting){android.util.Log.e("MusicUpdater","Local waiting cancellation failed",e);message("לא ניתן היה לשמור את ביטול ההמתנה. נסה שוב.",true);}
+                else message(SyncWorker.friendly(e),true);
+            }
             finally { publish(); }
         });
     }

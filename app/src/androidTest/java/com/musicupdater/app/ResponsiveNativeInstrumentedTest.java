@@ -199,6 +199,13 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Coordinate-less touchpad did not scroll",scroll.getScrollY()>0);
                 sendWheelAxis(a,0,0,3f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_SCROLL,true);
                 assertEquals("Touch-dispatch wheel did not restore top",0,scroll.getScrollY());
+                sendMotionAxis(a,0,0,-3f,android.view.InputDevice.SOURCE_MOUSE,android.view.MotionEvent.AXIS_VSCROLL,android.view.MotionEvent.ACTION_SCROLL,false);
+                assertTrue("Zero-coordinate mouse/trackpad scroll did not reach viewport",scroll.getScrollY()>0);
+                sendMotionAxis(a,0,0,3f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_SCROLL,android.view.MotionEvent.ACTION_MOVE,false);
+                assertEquals("Trackpad MOVE scroll axis did not restore top",0,scroll.getScrollY());
+                sendMotionAxis(a,0,0,120f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_GESTURE_SCROLL_Y_DISTANCE,android.view.MotionEvent.ACTION_MOVE,false);
+                assertTrue("Pixel-distance trackpad scroll did not reach viewport",scroll.getScrollY()>0);
+                scroll.scrollTo(0,0);
             }
             scroll.scrollTo(0,old);
         });
@@ -207,12 +214,15 @@ public final class ResponsiveNativeInstrumentedTest {
         sendWheelAxis(activity,x,y,vertical,source,android.view.MotionEvent.AXIS_VSCROLL,false);
     }
     private static void sendWheelAxis(MainActivity activity,int x,int y,float vertical,int source,int axis,boolean touchDispatch){
+        sendMotionAxis(activity,x,y,vertical,source,axis,android.view.MotionEvent.ACTION_SCROLL,touchDispatch);
+    }
+    private static void sendMotionAxis(MainActivity activity,int x,int y,float vertical,int source,int axis,int action,boolean touchDispatch){
         android.view.MotionEvent.PointerProperties property=new android.view.MotionEvent.PointerProperties();
         property.id=0;property.toolType=android.view.MotionEvent.TOOL_TYPE_MOUSE;
         android.view.MotionEvent.PointerCoords coordinate=new android.view.MotionEvent.PointerCoords();
         coordinate.x=x;coordinate.y=y;coordinate.setAxisValue(axis,vertical);
         long time=SystemClock.uptimeMillis();
-        android.view.MotionEvent event=android.view.MotionEvent.obtain(time,time,android.view.MotionEvent.ACTION_SCROLL,1,
+        android.view.MotionEvent event=android.view.MotionEvent.obtain(time,time,action,1,
                 new android.view.MotionEvent.PointerProperties[]{property},new android.view.MotionEvent.PointerCoords[]{coordinate},
                 0,0,1f,1f,0,0,source,0);
         try{assertTrue("Wheel event not consumed",touchDispatch?activity.dispatchTouchEvent(event):activity.dispatchGenericMotionEvent(event));}finally{event.recycle();}
@@ -595,6 +605,27 @@ public final class ResponsiveNativeInstrumentedTest {
             assertTrue(count.getTop()>=title.getBottom());
         }
     }
+    private void checkLocalLibraryRow(MainActivity a) throws Exception {
+        NativeUi ui=actualUi(a);java.lang.reflect.Field rows=NativeUi.class.getDeclaredField("rows");rows.setAccessible(true);
+        ins.runOnMainSync(()->{
+            try{
+                android.widget.ListView list=(android.widget.ListView)tagged(a.getWindow().getDecorView(),"bounded-results-list");
+                org.json.JSONArray old=(org.json.JSONArray)rows.get(ui);
+                try{
+                    rows.set(ui,new org.json.JSONArray().put(new org.json.JSONObject().put("id","local:test").put("source","local").put("title","קובץ בדיקה.mp3").put("dateKind","unknown").put("durationMs",185000).put("size",2097152)));
+                    View wrapper=list.getAdapter().getView(0,null,list);
+                    wrapper.measure(View.MeasureSpec.makeMeasureSpec(Math.max(1,list.getWidth()),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));wrapper.layout(0,0,wrapper.getMeasuredWidth(),wrapper.getMeasuredHeight());
+                    View row=tagged(wrapper,"result-row"),play=tagged(wrapper,"library-play-action");assertNotNull(row);assertNotNull(play);
+                    assertEquals("קובץ בדיקה",((TextView)row.findViewById(R.id.native_result_title)).getText().toString());
+                    TextView metadata=(TextView)tagged(row,"result-details");assertNotNull(metadata);assertFalse(metadata.getText().toString().contains("local"));assertFalse(metadata.getText().toString().contains("לא ידוע"));
+                    int center=play.getHeight()/2;for(View v=play;v!=row&&v.getParent() instanceof View;v=(View)v.getParent())center+=v.getTop();
+                    assertEquals("Library play button not vertically centered",row.getHeight()/2,center,2);
+                    assertTrue(play.getBackground() instanceof android.graphics.drawable.RippleDrawable);
+                    assertTrue(((android.graphics.drawable.RippleDrawable)play.getBackground()).getDrawable(0) instanceof android.graphics.drawable.InsetDrawable);
+                }finally{rows.set(ui,old);}
+            }catch(Exception ex){throw new AssertionError(ex);}
+        });
+    }
     private void checkDesktopResultPairs(MainActivity a,int tab) throws Exception {
         NativeUi ui=actualUi(a);
         java.lang.reflect.Method grid=NativeUi.class.getDeclaredMethod(tab==2?"libraryGrid":"journalGrid");grid.setAccessible(true);
@@ -695,6 +726,10 @@ public final class ResponsiveNativeInstrumentedTest {
         item.put("durationMs",185000);
         assertTrue(NativeUi.resultDetails(item).contains("3:05"));
         assertTrue(NativeUi.resultDetails(item).contains(" • "));
+        org.json.JSONObject local=new org.json.JSONObject().put("source","local").put("sourceLabel","local").put("title","קובץ לדוגמה.MP3").put("dateKind","unknown").put("date",123456789L);
+        assertEquals("קובץ לדוגמה",NativeUi.libraryResultTitle(local));assertEquals("",NativeUi.resultSourceLabel(local));assertEquals("",NativeUi.resultDetails(local));
+        local.put("size",2097152).put("durationMs",185000);assertTrue(NativeUi.resultDetails(local).contains("3:05"));assertTrue(NativeUi.resultDetails(local).contains("MB"));
+        local.put("source","news").put("sourceLabel","חדשות המוזיקה");assertEquals("חדשות המוזיקה",NativeUi.resultSourceLabel(local));assertEquals("קובץ לדוגמה.MP3",NativeUi.libraryResultTitle(local));
         assertEquals(63,new AppSettings().updateDays);
     }
     @Test public void compactDialogAndDropdownWidthRules(){
@@ -749,11 +784,31 @@ public final class ResponsiveNativeInstrumentedTest {
         assertTrue("Schedule time not retained correctly: "+key,saved);
         waitView(a,v->("schedule-time:"+key).equals(v.getTag())&&v instanceof Button&&wanted.contentEquals(((Button)v).getText()));
     }
+    private void checkOfflineCancelWaiting(MainActivity a,AppSettings chosen) throws Exception {
+        verifyOffline();
+        chosen.autoEnabled=true;chosen.save(context);
+        Store store=Store.get(context);long generation=App.CANCEL_GENERATION.get();
+        try{
+            for(String phase:new String[]{"waiting","error","quota"}){
+                SyncSession.writeState(context,phase,"בדיקת מצב המתנה ללא רשת",0,false,0,0);
+                View cancel=waitView(a,v->"home-action-cancel".equals(v.getTag())&&v.isEnabled());
+                ins.runOnMainSync(()->assertTrue(cancel.performClick()));
+                long until=SystemClock.elapsedRealtime()+15000;boolean idle=false;
+                do{if("idle".equals(new org.json.JSONObject(store.readState("sync","{}")).optString("phase"))){idle=true;break;}SystemClock.sleep(100);}while(SystemClock.elapsedRealtime()<until);
+                assertTrue("Offline waiting cancellation did not return to idle: "+phase,idle);
+                assertTrue("Automatic preference changed by cancel",AppSettings.load(context).autoEnabled);
+                ins.waitForIdleSync();ins.runOnMainSync(()->assertNull("Cancel emitted an unrelated error notice",tagged(a.getWindow().getDecorView(),"reference-notice")));
+            }
+            assertTrue("Cancellation generation not advanced",App.CANCEL_GENERATION.get()>generation);
+        }finally{chosen.autoEnabled=false;chosen.save(context);Scheduler.configure(context);}
+    }
     private void checkJournalDisclosure(MainActivity activity,File dir) throws Exception {
         // Use the actual three journal filters and test the collapsed and
         // expanded state. No special behavior at the desktop breakpoint.
         for(String filter:new String[]{"כפילויות","נכשלו","נחסמו"}){
+            AtomicReference<View> before=new AtomicReference<>();ins.runOnMainSync(()->before.set(tagged(activity.getWindow().getDecorView(),"screen-scroll")));
             open(activity,filter,false);
+            ins.runOnMainSync(()->assertSame("Journal kind rebuilt the scrolling surface",before.get(),tagged(activity.getWindow().getDecorView(),"screen-scroll")));
             ins.runOnMainSync(()->{
                 View root=activity.getWindow().getDecorView();
                 View raw=tagged(root,"journal-help-trigger");
@@ -933,7 +988,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 checkScroll(a,i);
                 checkWidePanes(a,i);
                 if(i==2||i==3)checkDesktopResultPairs(a,i);
-                if(i==2)checkAttachedLibraryFilter(a);
+                if(i==2){checkAttachedLibraryFilter(a);checkLocalLibraryRow(a);}
                 capture(a,dir,"screen-"+i);
                 if(i==3){
                     final MainActivity current=a;
@@ -970,6 +1025,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                     assertTrue("A Home folder change remains after selecting the destination",hidden);
                     capture(a,dir,"home-with-destination");
+                    checkOfflineCancelWaiting(a,chosen);
                 }
                 if(i==1){
                     EditText q=(EditText)waitView(a,v->v instanceof EditText);

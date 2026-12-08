@@ -68,7 +68,10 @@ final class NativeUi {
     private CheckBox botDateChoice;
     private boolean includeUncertainBotMonths,uncertainBotMonth;
     private String botChoiceRange="";
-    private ScrollView searchScroll, screenScroll, resultsPaneScroll;
+    private ScrollView searchScroll, screenScroll, resultsPaneScroll, controlsPaneScroll;
+    private final DesktopScrollView.ScrollMotion touchpadMotion=new DesktopScrollView.ScrollMotion();
+    private int gesherScrollDiagnostics;
+    private boolean loadingReplacementPage;
     private int screenViewportHeight, renderedWindowWidth;
     private int lastPointerX=Integer.MIN_VALUE,lastPointerY=Integer.MIN_VALUE;
     private final Runnable reflowWindow=this::reflowWindowIfNeeded;
@@ -77,7 +80,7 @@ final class NativeUi {
     private int screenGutter;
     private LinearLayout searchResultsPanel;
     private Button homePickDestination;
-    private boolean revealSearchResults,clearingSearch;
+    private boolean clearingSearch;
     private static final int[] NAV_ICONS = {R.drawable.nav_home, R.drawable.nav_search,
             R.drawable.nav_library, R.drawable.nav_journal, R.drawable.nav_sources, R.drawable.nav_settings};
     private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -687,7 +690,7 @@ final class NativeUi {
         if("search".equals(screen)&&"screen".equals(settings.searchRetention)){
             clearingSearch=true;host.nativeCommand("clearSearch",obj());selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();requestKey="";
         }
-        revealSearchResults=false;scrollPageAfterLoad=false;
+        scrollPageAfterLoad=false;loadingReplacementPage=false;touchpadMotion.reset();
         screen=dest;offset=0;filter="";epoch++;rows=new JSONArray();sourceDetails=new JSONArray();total=0;renderedSettings="";settingsPage="";pageLoading=false;
         rebuildNav();buildScreen();refresh();
     }
@@ -700,19 +703,21 @@ final class NativeUi {
     private void reflowWindowIfNeeded(){
         if(active&&!destroyed&&frame.getWidth()>0&&frame.getWidth()!=renderedWindowWidth)configurationChanged();
     }
+    private static int retainedY(ScrollView scroll){return scroll instanceof DesktopScrollView?((DesktopScrollView)scroll).retainedScrollY():scroll==null?0:scroll.getScrollY();}
+    private static void keepY(ScrollView scroll,int y){if(scroll instanceof DesktopScrollView)((DesktopScrollView)scroll).restoreOnLayout(y);}
+    private void rebuildPreservingScroll(){
+        int outer=retainedY(screenScroll),results=retainedY(resultsPaneScroll),controls=retainedY(controlsPaneScroll);
+        buildScreen();keepY(screenScroll,outer);keepY(resultsPaneScroll,results);keepY(controlsPaneScroll,controls);
+    }
     void configurationChanged(){
         handler.removeCallbacks(reflowWindow);
-        int outerY=screenScroll==null?0:screenScroll.getScrollY();
-        int resultY=resultsPaneScroll==null?0:resultsPaneScroll.getScrollY();
         View focused=host.getCurrentFocus();
         boolean editFocused=focused==queryField&&queryField!=null;
         int cursor=editFocused?queryField.getSelectionStart():0;
-        epoch++;renderedSettings="";rebuildNav();buildScreen();refresh();
-        ScrollView outer=screenScroll,results=resultsPaneScroll;
+        epoch++;renderedSettings="";rebuildNav();rebuildPreservingScroll();refresh();
+        ScrollView outer=screenScroll;
         if(outer!=null)outer.post(()->{
             if(outer!=screenScroll)return;
-            outer.scrollTo(0,outerY);
-            if(results!=null&&results==resultsPaneScroll)results.scrollTo(0,resultY);
             if(editFocused&&queryField!=null){
                 queryField.requestFocus();
                 queryField.setSelection(Math.max(0,Math.min(cursor,queryField.length())));
@@ -833,7 +838,7 @@ final class NativeUi {
         dailyLimitNote=null;monthlyLimitNote=null;heroTitle=null;homeMode=null;lastSync=null;homeAutomatic=null;
         datePolicyControls=null;
         if(list!=null)list.setAdapter(null);
-        searchSelection=null;searchScroll=null;resultsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
+        searchSelection=null;searchScroll=null;resultsPaneScroll=null;controlsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;downloadAllResults=null;
         botDateChoicePanel=null;botDateChoice=null;
         searchResultSummary=null;searchSourcePanel=null;shownSearchSources="";
@@ -959,7 +964,7 @@ final class NativeUi {
         updateStop=button("עצור",()->command("stop"));heroAction(updateStop,R.drawable.action_stop,accent);updateStop.setTag("home-action-stop");
         updateStop.setVisibility(View.GONE);
         lineGap(panel,updateStop,compact?4:8);
-        cancelWaiting=button(AppText.home_cancel_waiting,()->command("cancelWaiting"));
+        cancelWaiting=button(AppText.home_cancel_waiting,()->{cancelWaiting.setEnabled(false);command("cancelWaiting");});
         // 1.0.38 secondary-button uses #d3dbea in dark mode and --text
         // in the other themes. Its SVG inherits the button's currentColor.
         int cancelInk=light||dim?foreground:0xffd3dbea;
@@ -1062,7 +1067,7 @@ final class NativeUi {
             line(panel,searchStart);
         }else{
             calendarChoice(panel,hebrew,AppText.search_date_fields_aria_label,useHebrew->{
-                if(hebrew!=useHebrew){hebrew=useHebrew;buildScreen();applyRows();refresh();}
+                if(hebrew!=useHebrew){hebrew=useHebrew;rebuildPreservingScroll();applyRows();refresh();}
             });
             dateEndpoint(panel,true);
             dateEndpoint(panel,false);
@@ -1148,7 +1153,7 @@ final class NativeUi {
         dateEndpoint(panel,start?AppText.calendar_start:AppText.calendar_end,start?dateFrom:dateTo,hebrew,chosen->{
             if(start)dateFrom=chosen;else dateTo=chosen;
             includeUncertainBotMonths=false;uncertainBotMonth=false;botChoiceRange="";
-            epoch++;buildScreen();applyRows();refresh();
+            epoch++;rebuildPreservingScroll();applyRows();refresh();
         });
     }
     private void calendarChoice(LinearLayout panel,boolean heb,String description,Consumer<Boolean> change){
@@ -1219,7 +1224,7 @@ final class NativeUi {
     private void switchDateMode(boolean dates){
         if(dateMode==dates)return;
         dateMode=dates;
-        buildScreen();
+        rebuildPreservingScroll();
         applyRows();
         refresh();
     }
@@ -1300,7 +1305,7 @@ final class NativeUi {
         try{
             JSONObject payload=dateMode?obj("mode","dates","dateFrom",dateFrom,"dateTo",dateTo,
                     "includeUncertainBotMonths",botDateChoicePanel!=null&&botDateChoicePanel.getVisibility()==View.VISIBLE&&includeUncertainBotMonths):obj("mode","name","query",searchText);
-            SongSearch.parseRequest(payload);clearingSearch=false;revealSearchResults=true;restoredSearch=true;offset=0;epoch++;selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();rows=new JSONArray();total=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
+            SongSearch.parseRequest(payload);clearingSearch=false;loadingReplacementPage=false;restoredSearch=true;offset=0;epoch++;selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();rows=new JSONArray();total=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
             if(searchStatus!=null){searchStatus.setText(AppText.search_music_search_notice);searchStatus.setVisibility(View.VISIBLE);}
             ((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
             if(queryField!=null)queryField.clearFocus();
@@ -1308,7 +1313,7 @@ final class NativeUi {
         }catch(Exception e){message(SyncWorker.friendly(e),true);}
     }
     private void clearNameSearch(){
-        clearingSearch=true;revealSearchResults=false;restoredSearch=true;scrollPageAfterLoad=false;pageLoading=false;
+        clearingSearch=true;loadingReplacementPage=false;restoredSearch=true;scrollPageAfterLoad=false;pageLoading=false;
         offset=0;total=0;epoch++;selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();requestKey="";rows=new JSONArray();sourceDetails=new JSONArray();
         if(searchStatus!=null){searchStatus.setText("");searchStatus.setVisibility(View.GONE);}
         searchSourcesExpanded=false;renderSearchSourceDetails();
@@ -1375,15 +1380,29 @@ final class NativeUi {
         // Explicitly requested label above the three journal filters.
         TextView journalType=text(AppText.journal_activity_log_panel_aria_label,15,true);
         journalType.setTag("journal-type-heading");lineGap(panel,journalType,8);
-        LinearLayout tabs=row();tabs.setContentDescription(AppText.journal_activity_log_panel_aria_label);
+        LinearLayout tabs=row();tabs.setTag("journal-kind-tabs");tabs.setContentDescription(AppText.journal_activity_log_panel_aria_label);
         String[][] entries={{"duplicates","כפילויות"},{"failures","נכשלו"},{"filtered","נחסמו"}};
         for(String[] entry:entries){
             String k=entry[0];
             Button button=button(entry[1],()->{
-                journal=k;offset=0;epoch++;rows=new JSONArray();buildScreen();refresh();
+                if(k.equals(journal))return;
+                journal=k;offset=0;epoch++;
+                for(int n=0;n<tabs.getChildCount();n++){
+                    Button tab=(Button)tabs.getChildAt(n);boolean current=entries[n][0].equals(journal);
+                    styleButton(tab,current?accentSoft:control,current?accent:foreground,true);tab.setSelected(current);
+                }
+                TextView heading=panel.findViewWithTag("graphic-panel-title");
+                if(heading!=null)heading.setText("duplicates".equals(k)?AppText.journal_duplicates_title:"failures".equals(k)?AppText.journal_failures_title:AppText.journal_filtered_title);
+                TextView detail=panel.findViewWithTag("journal-help-content");
+                Button disclosure=panel.findViewWithTag("journal-help-trigger");
+                if(detail!=null){detail.setText("duplicates".equals(k)?AppText.journal_activity_log_intro:"failures".equals(k)?AppText.journal_activity_log:AppText.journal_activity_log_2);detail.setVisibility(View.GONE);}
+                if(disclosure!=null)inlineDisclosureState(disclosure,false,muted);
+                // Keep the actual form and scrolling container attached. Old rows
+                // are hidden, not relabelled as a different kind of journal event.
+                beginReplacementPage();refresh();
             });
             if(k.equals(journal))styleButton(button,accentSoft,accent,true);
-            button.setMinimumHeight(dp(52));
+            button.setSelected(k.equals(journal));button.setMinimumHeight(dp(52));
             weighted(tabs,button);
         }
         lineGap(panel,tabs,14);
@@ -1425,10 +1444,10 @@ final class NativeUi {
         if("journal".equals(screen))input.setContentDescription(AppText.journal_query_label);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(256)});
-        final String owner=screen,kind=journal;
+        final String owner=screen;
         Runnable apply=()->{
             if(filterDebounce!=null){handler.removeCallbacks(filterDebounce);filterDebounce=null;}
-            if(!input.isAttachedToWindow()||!owner.equals(screen)||!kind.equals(journal))return;
+            if(!input.isAttachedToWindow()||!owner.equals(screen))return;
             String query=input.getText().toString().trim();
             if(query.equals(filter))return;
             filter=query;offset=0;epoch++;refresh();
@@ -1495,35 +1514,35 @@ final class NativeUi {
         if(!active||screenScroll==null)return false;
         int action=event.getActionMasked();
         boolean pointer=event.isFromSource(android.view.InputDevice.SOURCE_CLASS_POINTER);
-        boolean positionSource=event.isFromSource(android.view.InputDevice.SOURCE_TOUCHPAD);
+        boolean pad=event.isFromSource(android.view.InputDevice.SOURCE_TOUCHPAD);
         int x=Math.round(event.getX()),y=Math.round(event.getY());
-        if(action==android.view.MotionEvent.ACTION_HOVER_MOVE||action==android.view.MotionEvent.ACTION_HOVER_ENTER
-                ||action==android.view.MotionEvent.ACTION_DOWN||(action==android.view.MotionEvent.ACTION_MOVE&&pointer)){
-            if((pointer||positionSource)&&pointInside(frame,x,y)){
-                lastPointerX=x;lastPointerY=y;
-            }
-        }
-        if(action!=android.view.MotionEvent.ACTION_SCROLL||modalShowing())return false;
-        int delta=DesktopScrollView.wheelPixels(host,event);
+        boolean usable=Float.isFinite(event.getX())&&Float.isFinite(event.getY())&&(x!=0||y!=0)&&pointInside(frame,x,y);
+        if((action==android.view.MotionEvent.ACTION_HOVER_MOVE||action==android.view.MotionEvent.ACTION_HOVER_ENTER
+                ||action==android.view.MotionEvent.ACTION_DOWN||action==android.view.MotionEvent.ACTION_MOVE)
+                &&pointer&&!pad&&usable){lastPointerX=x;lastPointerY=y;}
+        if(modalShowing()){touchpadMotion.reset();return false;}
+        int delta=touchpadMotion.pixels(host,event);
         if(delta==0)return false;
-        boolean coordinatesKnown=Float.isFinite(event.getX())&&Float.isFinite(event.getY())
-                &&(pointer||positionSource&&(x!=0||y!=0))&&pointInside(frame,x,y);
-        if(coordinatesKnown){
-            lastPointerX=x;lastPointerY=y;
-            // A real pointer over the navigation must not scroll a different pane.
-            return scrollWheel(frame,x,y,delta);
+        boolean consumed=false;
+        // POSITION sources may report pad coordinates, not window coordinates;
+        // zero/unknown mouse coordinates must not be mistaken for a real pointer.
+        if(usable&&(pointer||pad)&&pointInside(body,x,y)){
+            if(pointer&&!pad){lastPointerX=x;lastPointerY=y;}
+            consumed=scrollWheel(frame,x,y,delta);
         }
-        // Some Windows-to-Android bridges report source POSITION with x=y=0,
-        // or emit AXIS_SCROLL with no pointer. Prefer the most recent hover,
-        // then the focused scrolling ancestor, then the visible primary pane.
-        if(pointInside(frame,lastPointerX,lastPointerY)
-                &&scrollWheel(frame,lastPointerX,lastPointerY,delta))return true;
-        return scrollFocusedOrPrimary(delta);
+        if(!consumed&&(!usable||pad||!pointer)){
+            if(pointInside(body,lastPointerX,lastPointerY))consumed=scrollWheel(frame,lastPointerX,lastPointerY,delta);
+            if(!consumed)consumed=scrollFocusedOrPrimary(delta);
+        }
+        if(RuntimePlatform.isGesher()&&gesherScrollDiagnostics++<40)
+            android.util.Log.d("MusicUpdaterInput","scroll source="+event.getSource()+" action="+action+" pointers="+event.getPointerCount()+" delta="+delta+" handled="+consumed);
+        return consumed;
     }
     private boolean modalShowing(){
         return referenceChoice!=null&&referenceChoice.isShowing()
                 ||reviewDialog!=null&&reviewDialog.isShowing()
-                ||alternativesDialog!=null&&alternativesDialog.isShowing();
+                ||alternativesDialog!=null&&alternativesDialog.isShowing()
+                ||schedulePicker!=null&&schedulePicker.isShowing();
     }
     boolean dispatchPageKey(android.view.KeyEvent event){
         if(!active||screenScroll==null||modalShowing()||event.getAction()!=android.view.KeyEvent.ACTION_DOWN
@@ -1593,6 +1612,7 @@ final class NativeUi {
                 controls.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(-1,-2,1));
             }
             View first=home?controls:pane(controls,"wide-search-controls-scroll");
+            if(!home)controlsPaneScroll=(ScrollView)first;
             resultsPaneScroll=pane(results,"wide-results-scroll");
             LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-1,1);right.setMarginEnd(wideGap());
             addView(first,right);addView(resultsPaneScroll,new LinearLayout.LayoutParams(0,-1,1));
@@ -1666,9 +1686,7 @@ final class NativeUi {
         list=new ListView(host){
             private int measuredWidthSpec=Integer.MIN_VALUE,measuredRevision=-1,measuredPageHeight=-1;
             @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){
-                if(event.getActionMasked()==android.view.MotionEvent.ACTION_SCROLL
-                        &&(event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL)!=0
-                        ||event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL)!=0))return false;
+                if(DesktopScrollView.wheelPixels(host,event)!=0)return false;
                 return super.dispatchGenericMotionEvent(event);
             }
             @Override protected void onMeasure(int width,int height){
@@ -1724,6 +1742,19 @@ final class NativeUi {
         void setText(String label){String[] lines=label.split("\\n",2);textIfChanged(headline,lines[0]);textIfChanged(description,lines.length>1?lines[1]:"");description.setVisibility(lines.length>1?View.VISIBLE:View.GONE);}
     }
     private EmptyState emptyResults(String label){return new EmptyState(label);}
+    private void preserveVisibleRow(View anchor){
+        ScrollView scroll=null;for(View v=anchor;v.getParent() instanceof View;){v=(View)v.getParent();if(v instanceof ScrollView){scroll=(ScrollView)v;break;}}
+        if(scroll==null||!anchor.isAttachedToWindow()||!anchor.getGlobalVisibleRect(new android.graphics.Rect()))return;
+        final ScrollView target=scroll;final int before=target.getScrollY();int[] location=new int[2];anchor.getLocationOnScreen(location);final int y=location[1];
+        final android.view.ViewTreeObserver observer=target.getViewTreeObserver();
+        observer.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener(){
+            public boolean onPreDraw(){
+                if(observer.isAlive())observer.removeOnPreDrawListener(this);
+                if(anchor.isAttachedToWindow()&&target.isAttachedToWindow()&&target.getScrollY()==before){int[] after=new int[2];anchor.getLocationOnScreen(after);target.scrollBy(0,after[1]-y);}
+                return true;
+            }
+        });
+    }
     private void updateSelection(){
         if(searchSelection==null)return;
         boolean hasResults=total>0||!requestKey.isEmpty();
@@ -1738,9 +1769,21 @@ final class NativeUi {
         searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
         if(downloadAllResults!=null)downloadAllResults.setEnabled(connected&&!busy&&total>0&&!requestKey.isEmpty());
     }
-    private void page(int delta){int value=Math.max(0,offset+delta);if(pageLoading||value==offset||delta>0&&value>=total)return;offset=value;epoch++;pageLoading=true;scrollPageAfterLoad=true;rows=new JSONArray();applyRows();refresh();}
+    private void beginReplacementPage(){
+        pageLoading=true;loadingReplacementPage=true;
+        if(list!=null)list.setVisibility(View.INVISIBLE);
+        if(pageLabel!=null){textIfChanged(pageLabel,"טוען…");pageLabel.setVisibility(View.VISIBLE);}
+        if(previous!=null)previous.setEnabled(false);if(next!=null)next.setEnabled(false);
+        keepY(screenScroll,retainedY(screenScroll));keepY(resultsPaneScroll,retainedY(resultsPaneScroll));
+    }
+    private void page(int delta){int value=Math.max(0,offset+delta);if(pageLoading||value==offset||delta>0&&value>=total)return;offset=value;epoch++;beginReplacementPage();refresh();}
     private void applyRows(){
-        if(adapter!=null&&adapter.refreshIfChanged()&&list!=null)list.requestLayout();
+        int outer=retainedY(screenScroll),results=retainedY(resultsPaneScroll);
+        boolean changed=adapter!=null&&adapter.refreshIfChanged()&&list!=null;
+        if(changed)list.requestLayout();
+        if(loadingReplacementPage&&pageLoading)return;
+        if(loadingReplacementPage){loadingReplacementPage=false;if(list!=null)list.setVisibility(View.VISIBLE);changed=true;}
+        if(changed){keepY(screenScroll,outer);keepY(resultsPaneScroll,results);}
         if(pageLabel!=null)textIfChanged(pageLabel,pageLoading?"טוען…":"");
         if(previous!=null)previous.setVisibility(offset>0?View.VISIBLE:View.GONE);
         if(next!=null)next.setVisibility(offset+PAGE<total?View.VISIBLE:View.GONE);
@@ -1752,7 +1795,6 @@ final class NativeUi {
         }
         updateResultCount();
         if(pageLabel!=null)pageLabel.setVisibility(pageLoading?View.VISIBLE:View.GONE);
-        if(scrollPageAfterLoad&&!pageLoading&&rows.length()>0){scrollPageAfterLoad=false;scrollTo(pageAnchor);}
         updateSelection();
     }
 
@@ -1830,10 +1872,11 @@ final class NativeUi {
             super(host);setTag("result-row");setOrientation(VERTICAL);setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             boolean search="search".equals(screen);
             compactRow=modal||compactPhone();
+            if("library".equals(screen))setGravity(Gravity.CENTER_VERTICAL);
             int vertical=dp("compact".equals(settings.listDensity)?3:"spacious".equals(settings.listDensity)?12:7);
             setPadding(dp(search?8:11),vertical,dp(search?8:11),vertical);
             heading=row();copy=column();
-            if(compactRow)heading.setGravity(Gravity.TOP);
+            if(compactRow&&!"library".equals(screen))heading.setGravity(Gravity.TOP);
             name=text("",16,true);name.setId(R.id.native_result_title);name.setTag("result-original-title");
             name.setMaxLines(Integer.MAX_VALUE);name.setEllipsize(null);
             name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -1880,7 +1923,9 @@ final class NativeUi {
             int pane=layoutWidth()>=760?layoutWidth()/2-36:layoutWidth();
             if(("library".equals(screen)||"journal".equals(screen))&&!resultGrid())pane=layoutWidth();
             if(resultGrid())pane=Math.min(pane,584);
-            if(!compactRow&&pane>=420)heading.addView(actions,new LinearLayout.LayoutParams(-2,-2));
+            if("library".equals(screen)||!compactRow&&pane>=420){
+                LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-2,-2);slot.gravity=Gravity.CENTER_VERTICAL;heading.addView(actions,slot);
+            }
             else{actions.setTag("compact-result-actions");addView(actions,new LinearLayout.LayoutParams(-1,-2));}
         }
         ImageButton actionIcon(int resource,String label){
@@ -1893,9 +1938,14 @@ final class NativeUi {
             action.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             action.setScaleType(ImageView.ScaleType.FIT_CENTER);
             action.setImageDrawable(repeatedRowIcon(resource,accent,18));
+            android.graphics.drawable.Drawable frame=gradient(control,control,controlLine,12);
+            if("library".equals(screen)&&resource==R.drawable.action_play){
+                // 32dp visible frame, 44dp hit target, 18dp glyph; center in the actual card.
+                frame=new android.graphics.drawable.InsetDrawable(gradient(control,control,controlLine,9),dp(6));
+                action.setTag("library-play-action");
+            }
             action.setBackground(new android.graphics.drawable.RippleDrawable(
-                    ColorStateList.valueOf((accent&0xffffff)|0x33000000),
-                    gradient(control,control,controlLine,12),null));
+                    ColorStateList.valueOf((accent&0xffffff)|0x33000000),frame,null));
             action.setPadding(dp(13),dp(13),dp(13),dp(13));
             action.setMinimumWidth(0);action.setMinimumHeight(0);
             action.setClickable(true);action.setFocusable(true);
@@ -1990,6 +2040,15 @@ final class NativeUi {
         }
         return artist+" - "+title;
     }
+    static String libraryResultTitle(JSONObject item){
+        String title=originalResultTitle(item);
+        return "local".equalsIgnoreCase(item.optString("source"))?title.replaceFirst("(?i)\\.(mp3|m4a|aac|flac|ogg|oga|opus|wav|wma|m4b|mp2|aiff|aif|amr|3ga|3gp|mp4|alac)$","").trim():title;
+    }
+    static String resultSourceLabel(JSONObject item){
+        String source=item.optString("source").trim();
+        if(!Arrays.asList(SOURCES).contains(source))return "";
+        String label=item.optString("sourceLabel").trim();return label.isEmpty()?sourceLabel(source):label;
+    }
     static String resultDetails(JSONObject item){
         ArrayList<String> parts=new ArrayList<>();
         long duration=item.optLong("durationMs"),size=item.optLong("size"),date=item.optLong("date");
@@ -1998,7 +2057,7 @@ final class NativeUi {
         else if(item.optLong("sizeEstimate")>0){long estimate=item.optLong("sizeEstimate");parts.add(estimate<1048576?trafficBytes(estimate):bytes(estimate));}
         String kind=item.optString("dateKind"),month=item.optString("archiveMonthLabel");
         if(!month.isEmpty()&&"archive-month".equals(kind))parts.add(month);
-        else if(date>0){
+        else if(date>0&&!("local".equalsIgnoreCase(item.optString("source"))&&("unknown".equals(kind)||kind.isEmpty()))){
             String day=gregorianLabel(Instant.ofEpochMilli(date).atZone(ZoneId.systemDefault()).toLocalDate());
             parts.add(kind.startsWith("drive-")?"תאריך קובץ "+day:day);
         }
@@ -2006,7 +2065,7 @@ final class NativeUi {
     }
     private CharSequence resultDetailsWithSource(JSONObject item,boolean journalRow){
         android.text.SpannableStringBuilder value=new android.text.SpannableStringBuilder(resultDetails(item));
-        String source=item.optString("sourceLabel",sourceLabel(item.optString("source")));
+        String source=resultSourceLabel(item);
         if(!source.isEmpty()){
             if(value.length()>0)value.append(" • ");int start=value.length();
             if(compactPhone())value.append("מקור: ").append(source.replace(' ','\u00a0'));
@@ -2052,7 +2111,7 @@ final class NativeUi {
                 &&row.boundBusy==busy&&row.boundChecked==checked&&row.boundKey.equals(key))return row;
         row.boundItem=item;row.boundChoice=chosenId;row.boundAlternate=alternate;row.boundConnected=connected;
         row.boundBusy=busy;row.boundChecked=checked;row.boundKey=key;
-        String title=originalResultTitle(item);row.name.setText(title);
+        String title=library?libraryResultTitle(item):originalResultTitle(item);row.name.setText(title);
         CharSequence details=resultDetailsWithSource(item,journalRow);
         if(!alternate&&alternateChoices.containsKey(id))details=new android.text.SpannableStringBuilder(details).append("\nנבחר מקור חלופי: ").append(alternateLabels.getOrDefault(id,""));
         row.meta.setText(details);row.meta.setVisibility(row.meta.length()==0?View.GONE:View.VISIBLE);
@@ -2066,7 +2125,8 @@ final class NativeUi {
                     if(selected.size()>=DownloadSelection.MAX_IDS){view.setChecked(false);return;}
                     selected.put(chosenId,sequence);
                 }else selected.remove(chosenId);
-                row.boundChecked=on;row.setBackground(gradient(on?accentSoft:surface,on?accentSoft:surface,on?accent:border,14));updateSelection();
+                row.boundChecked=on;row.setBackground(gradient(on?accentSoft:surface,on?accentSoft:surface,on?accent:border,14));
+                preserveVisibleRow(row);updateSelection();
             });
         }
         JSONObject existing=item.optJSONObject("existing");
@@ -2131,7 +2191,7 @@ final class NativeUi {
                             return super.onGenericMotionEvent(event);
                         }
                     };
-                    alternatives.setTag("alternatives-list");
+                    alternatives.setTag("alternatives-list");DesktopScrollView.installListWheel(alternatives);
                     alternatives.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));alternatives.setDividerHeight(dp(6));
                     alternatives.setCacheColorHint(Color.TRANSPARENT);alternatives.setItemsCanFocus(true);
                     alternatives.setAdapter(new BaseAdapter(){
@@ -2168,6 +2228,7 @@ final class NativeUi {
     private void openSettingsPage(String page){
         closeSchedulePicker();
         settingsPage=page;renderedSettings="";epoch++;
+        if(screenScroll instanceof DesktopScrollView)((DesktopScrollView)screenScroll).clearRetainedScroll();
         if(screenScroll!=null)screenScroll.scrollTo(0,0);
         renderTitle();renderSettings();
         refresh();
@@ -2179,7 +2240,7 @@ final class NativeUi {
         if(detailsPanel==null)return;
         closeReferenceChoice();
         final ScrollView scroller=screenScroll;
-        final int top=scroller==null?0:scroller.getScrollY();
+        final int top=retainedY(scroller);
         if("settings".equals(screen)&&detailsPanel.getParent() instanceof LinearLayout){
             LinearLayout content=(LinearLayout)detailsPanel.getParent();
             int available=windowPixels(),width=layoutWidth();
@@ -2192,7 +2253,7 @@ final class NativeUi {
             detailsPanel.setTag("settings-content-width");
         }
         renderSettingsContent();
-        if(scroller!=null&&top>0)scroller.post(()->{if(screenScroll==scroller)scroller.scrollTo(0,top);});
+        keepY(scroller,top);
     }
     private void renderSettingsContent(){
         datePolicyControls=null;detailsPanel.removeAllViews();LinearLayout p=detailsPanel;
@@ -3025,11 +3086,7 @@ final class NativeUi {
             list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));list.setDividerHeight(dp(3));
             list.setCacheColorHint(Color.TRANSPARENT);list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
             list.setFocusableInTouchMode(true);
-            list.setOnGenericMotionListener((v,event)->{
-                int delta=DesktopScrollView.wheelPixels(host,event);
-                if(delta==0||!list.canScrollVertically(delta>0?1:-1))return false;
-                list.scrollListBy(delta);return true;
-            });
+            DesktopScrollView.installListWheel(list);
             list.requestFocus();
             // Keep legacy key navigation and desktop Escape as well as
             // the newer window-level back dispatch.
@@ -3235,7 +3292,7 @@ final class NativeUi {
             final Data value=data;final Exception error=failure;
             host.runOnUiThread(()->{
                 reading=false;if(destroyed||!active)return;
-                if(generation==epoch){pageLoading=false;if(value!=null)receive(value);else if(error!=null){busy=false;applyRows();message(SyncWorker.friendly(error),true);}}
+                if(generation==epoch){pageLoading=false;if(value!=null)receive(value);else if(error!=null){busy=false;if(loadingReplacementPage){rows=new JSONArray();total=0;}applyRows();message(SyncWorker.friendly(error),true);}}
                 if(pending||generation!=epoch)refresh();
             });
         });
@@ -3257,7 +3314,7 @@ final class NativeUi {
         String oldAppearance=settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity;
         settings=d.settings;busy=d.busy;referenceScanning=d.referenceScanning;traffic=d.traffic;reference=d.reference;updateRepairNotice();
         boolean appearanceChanged=!oldAppearance.equals(settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity);
-        if(appearanceChanged){colors();rebuildNav();buildScreen();}
+        if(appearanceChanged){colors();rebuildNav();rebuildPreservingScroll();}
         rows=d.rows;total=d.info.optInt("total",rows.length());
         if(total>0&&offset>=total){offset=Math.max(0,((total-1)/PAGE)*PAGE);epoch++;refresh();return;}
         if("home".equals(screen)){
@@ -3299,13 +3356,13 @@ final class NativeUi {
             updateStart.setEnabled(!d.busy);
             // Keep the icon visible on the disabled primary button.
             updateStart.setCompoundDrawableTintList(ColorStateList.valueOf(d.busy?accent:primaryInk));refreshHome.setEnabled(!d.busy);updateStop.setEnabled(d.busy&&!d.searching);updateStop.setVisibility(d.busy&&!d.searching?View.VISIBLE:View.GONE);
-            cancelWaiting.setVisibility(!d.busy&&Arrays.asList("waiting","quota","queued","error","stopped","partial").contains(d.sync.optString("phase"))?View.VISIBLE:View.GONE);
+            cancelWaiting.setEnabled(!d.busy);cancelWaiting.setVisibility(!d.busy&&Arrays.asList("waiting","quota","queued","error","stopped","partial").contains(d.sync.optString("phase"))?View.VISIBLE:View.GONE);
         }else if("search".equals(screen)){
             String newKey=d.info.optString("requestKey");
             if(!newKey.equals(requestKey)){selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();requestKey=newKey;}
             if(!restoredSearch&&!requestKey.isEmpty()){
                 restoredSearch=true;
-                if(SongSearch.isDateRequest(requestKey)){dateMode=true;dateFrom=SongSearch.dateFrom(requestKey);dateTo=SongSearch.dateTo(requestKey);buildScreen();}
+                if(SongSearch.isDateRequest(requestKey)){dateMode=true;dateFrom=SongSearch.dateFrom(requestKey);dateTo=SongSearch.dateTo(requestKey);rebuildPreservingScroll();}
                 else if(searchText.isEmpty()){searchText=requestKey;if(queryField!=null)queryField.setText(searchText);}
             }
             if(dateMode){
@@ -3331,15 +3388,6 @@ final class NativeUi {
             searchStart.setEnabled(!d.busy);
             searchStop.setEnabled(d.searching||d.sizes.optBoolean("active"));
             searchStop.setVisibility(searchStop.isEnabled()?View.VISIBLE:View.GONE);
-            if(revealSearchResults&&!d.searching&&!d.busy&&d.rows.length()>0){
-                revealSearchResults=false;
-                if(searchScroll!=null&&list!=null){
-                    // Wide search already exposes its own results pane.
-                    // Do not auto-hide its heading, sorting and selection tools.
-                    if(resultsPaneScroll!=null)resultsPaneScroll.smoothScrollTo(0,0);
-                    else scrollTo(list);
-                }
-            }
         }else if("library".equals(screen)){
             libraryCount.setText(String.format(Locale.US,"%,d",d.library));
             libraryMonthValue.setText(String.format(Locale.US,"%,d",d.monthCount));
