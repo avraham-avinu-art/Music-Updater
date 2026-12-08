@@ -586,6 +586,7 @@ public final class ResponsiveNativeInstrumentedTest {
             assertTrue("Count separated from title",title.getLeft()-count.getRight()<=Math.max(2,pair.getWidth()/8));
         }else{
             assertEquals("Wrapped count not aligned to its title",title.getRight(),count.getRight(),2);
+            assertEquals("Wrapped badge must not keep a horizontal margin",0,((LinearLayout.LayoutParams)count.getLayoutParams()).rightMargin);
             assertTrue(count.getTop()>=title.getBottom());
         }
     }

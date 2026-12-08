@@ -469,7 +469,12 @@ final class NativeUi {
                 setGravity(Gravity.RIGHT|(horizontal?Gravity.CENTER_VERTICAL:Gravity.TOP));
                 LinearLayout.LayoutParams a=(LinearLayout.LayoutParams)first.getLayoutParams(),b=(LinearLayout.LayoutParams)second.getLayoutParams();
                 a.width=stretchFirst?(horizontal?0:-1):-2;a.weight=stretchFirst&&horizontal?1:0;
-                b.width=-2;b.weight=0;b.setMarginStart(horizontal&&secondWidth>0?dp(8):0);b.topMargin=horizontal?0:dp(4);
+                // This pair is explicitly RTL. Use physical margins here
+                // instead of mutable relative margins: Android can retain a
+                // resolved rightMargin when switching to vertical mid-measure.
+                a.gravity=horizontal?Gravity.CENTER_VERTICAL:Gravity.RIGHT;
+                b.width=-2;b.weight=0;b.gravity=horizontal?Gravity.CENTER_VERTICAL:Gravity.RIGHT;
+                b.setMargins(0,horizontal?0:dp(4),horizontal&&secondWidth>0?dp(8):0,0);
                 super.onMeasure(MeasureSpec.makeMeasureSpec(target,MeasureSpec.EXACTLY),height);
             }
         };
@@ -1624,6 +1629,7 @@ final class NativeUi {
         // A single scrolling surface, with at most PAGE (40) result rows.
         // No database materialization beyond the existing bounded page.
         list=new ListView(host){
+            private int measuredWidthSpec=Integer.MIN_VALUE,measuredRevision=-1,measuredPageHeight=-1;
             @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){
                 if(event.getActionMasked()==android.view.MotionEvent.ACTION_SCROLL
                         &&(event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL)!=0
@@ -1631,9 +1637,20 @@ final class NativeUi {
                 return super.dispatchGenericMotionEvent(event);
             }
             @Override protected void onMeasure(int width,int height){
-                if(MeasureSpec.getMode(height)==MeasureSpec.UNSPECIFIED)
-                    super.onMeasure(width,MeasureSpec.makeMeasureSpec(1000000,MeasureSpec.AT_MOST));
-                else super.onMeasure(width,height);
+                if(MeasureSpec.getMode(height)!=MeasureSpec.UNSPECIFIED){
+                    super.onMeasure(width,height);return;
+                }
+                // The surrounding ScrollView owns scrolling. The bounded
+                // 40-item page still has exactly the same height and rows,
+                // but avoid re-binding/measuring every offscreen row for
+                // unrelated title, counter, or viewport layout passes.
+                int revision=adapter==null?-1:adapter.measureRevision;
+                if(revision>=0&&measuredWidthSpec==width&&measuredRevision==revision&&measuredPageHeight>=0){
+                    super.onMeasure(width,MeasureSpec.makeMeasureSpec(measuredPageHeight,MeasureSpec.EXACTLY));
+                    return;
+                }
+                super.onMeasure(width,MeasureSpec.makeMeasureSpec(1000000,MeasureSpec.AT_MOST));
+                measuredWidthSpec=width;measuredRevision=revision;measuredPageHeight=getMeasuredHeight();
             }
         };
         list.setTag("bounded-results-list");list.setBackgroundColor(Color.TRANSPARENT);
@@ -1872,6 +1889,13 @@ final class NativeUi {
         private String shownKey="";
         private boolean shownConnected,shownBusy;
         private long shownSelection;
+        private int measureRevision;
+        @Override public void notifyDataSetChanged(){
+            measureRevision++;super.notifyDataSetChanged();
+        }
+        @Override public void notifyDataSetInvalidated(){
+            measureRevision++;super.notifyDataSetInvalidated();
+        }
         /** A state notification does not necessarily change the displayed page.
          * Preserve native row layouts when only a status/counter was updated. */
         boolean refreshIfChanged(){

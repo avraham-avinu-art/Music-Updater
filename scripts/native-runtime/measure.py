@@ -131,6 +131,14 @@ def capture(label):
     memory=int(pss.group(1));sw=int(swap.group(1)) if swap else None
     cpu_ok=len(samples)>=3 and max(samples[-3:])<=2
     row=dict(stage=label,pss_mib=round(memory/1024,2),rss_mib=round(int(rss.group(1))/1024,2) if rss else None,swap_mib=round(sw/1024,2) if sw is not None else None,new_sandbox_processes=sandboxes,pass_pss=memory<=51200,cpu_samples=samples[-3:],pass_cpu=cpu_ok)
+    # Retain evidence of native heap vs. Java heap vs. SQLite cache, not
+    # only the aggregate PSS, to diagnose any future strict-gate failure.
+    for metric,pattern in (("native_heap_pss_kib",r"(?m)^\s*Native Heap\s+(\d+)"),
+                           ("dalvik_heap_pss_kib",r"(?m)^\s*Dalvik Heap\s+(\d+)"),
+                           ("sqlite_memory_kib",r"MEMORY_USED:\s+(\d+)"),
+                           ("view_count",r"Views:\s+(\d+)")):
+        match=re.search(pattern,text)
+        if match:row[metric]=int(match.group(1))
     rows.append(row);print("MEMORY",json.dumps(row),flush=True)
     (out/"native-memory.json").write_text(json.dumps(rows,indent=2))
     if memory>51200 or sandboxes or sw is None or sw>2048 or not cpu_ok:
