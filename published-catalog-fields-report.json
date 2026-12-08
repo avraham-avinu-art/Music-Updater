@@ -1,13 +1,15 @@
 {
-  "checkedAt": 1796737366089,
-  "displaySizesAreNotExactBytes": true,
+  "checkedAt": 1796738548800,
   "mediaRequests": 0,
+  "publishedSizesAcceptedAsComplete": true,
   "recoveredObservations": 0,
   "sources": {
     "bot": {
       "rows": 10237
     },
     "news": {
+      "archiveRows": 3,
+      "displaySizeOnly": 3,
       "rows": 5153
     },
     "nigun": {
