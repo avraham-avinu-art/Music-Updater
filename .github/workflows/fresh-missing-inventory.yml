@@ -3,7 +3,7 @@ name: Fresh missing audio file measurements
 on:
   push:
     branches: [scan/fresh-missing-20261206]
-    paths: ['.github/workflows/fresh-missing-inventory.yml']
+    paths: ['.github/workflows/fresh-missing-inventory.yml', 'scripts/push-scan-checkpoint.py']
   workflow_dispatch:
 permissions:
   contents: write
@@ -42,13 +42,14 @@ jobs:
           python scripts/public-drive-catalog-scan.py --self-test
           python scripts/public-drive-player-scan.py --self-test
           python scripts/resume-public-drive-player.py --self-test
+          python scripts/push-scan-checkpoint.py --self-test
       - name: Resume missing non-Drive data and retain checkpoint
         run: |
           python -u scripts/fresh-missing-inventory.py --seconds 300
           git add catalog-seed/verified-live.json.gz catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible completion measurements"
-            git push origin HEAD:scan/fresh-missing-20261206
+            python3 scripts/push-scan-checkpoint.py
           fi
       - name: Continue ordinary public preview batches from durable progress
         run: python -u scripts/resume-public-drive-player.py --limit 40 --seconds 10800 --wait --git-checkpoint
@@ -58,7 +59,7 @@ jobs:
           git add catalog-seed/file-details-20261203.json.gz catalog-seed/public-drive-player-progress.json.gz public-drive-player-report.json public-drive-details-report.json public-drive-continuation-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Checkpoint verified public player observations"
-            git push origin HEAD:scan/fresh-missing-20261206
+            python3 scripts/push-scan-checkpoint.py
           fi
       - name: Resume ordinary public date and size scan when eligible
         run: |
@@ -67,7 +68,7 @@ jobs:
           git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Refresh actual completion coverage after public preview pass"
-            git push origin HEAD:scan/fresh-missing-20261206
+            python3 scripts/push-scan-checkpoint.py
           fi
       - uses: actions/upload-artifact@v4
         if: always()

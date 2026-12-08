@@ -38,7 +38,7 @@ def push():
     if diff.returncode==1:
         subprocess.run(["git","-c","user.name=github-actions","-c","user.email=github-actions@users.noreply.github.com",
                         "commit","-m","Checkpoint resumable public player completion"],check=True)
-        subprocess.run(["git","push","origin","HEAD:scan/fresh-missing-20261206"],check=True)
+        subprocess.run(["python3","scripts/push-scan-checkpoint.py"],check=True)
     elif diff.returncode!=0:raise RuntimeError("git diff failed")
 def main(seconds,limit,wait,git_checkpoint):
     end=time.time()+seconds
@@ -64,7 +64,7 @@ def main(seconds,limit,wait,git_checkpoint):
                 time.sleep(max(1,min(60,due-time.time())))
             continue
         report.update(status="scanning",nextEligibleAt=0)
-        save()
+        checkpoint(report) # local status only; publish with the completed batch
         budget=max(30,min(1800,int(end-time.time())-15))
         subprocess.run(["python3","-u","scripts/public-drive-player-scan.py","--limit",str(limit),"--seconds",str(budget)],check=True)
         last=read(REPORT)
@@ -73,7 +73,6 @@ def main(seconds,limit,wait,git_checkpoint):
             report[k]+=int(last.get(k,0))
         report["remainingBySource"]=last.get("remainingBySource",{})
         report["lastBatchStatus"]=last.get("status")
-        save()
         status=last.get("status")
         if status in ("provider-cooldown","provider-denied-or-preview-stopped"):
             # A real response may require another pause. Cap each invocation's
@@ -82,6 +81,9 @@ def main(seconds,limit,wait,git_checkpoint):
             new_due=deadline(read("fresh-scan-report.json"),[read(p) for p in FIELDS])/1000
             if report["providerPauses"]>=2 or new_due<=time.time() or not wait:
                 report.update(status="deferred-to-schedule",nextEligibleAt=int(new_due*1000));save();return
+            # Save once with the actual retry state instead of first publishing
+            # a misleading scanning status and then immediately pushing again.
+            report.update(status="waiting-for-provider",nextEligibleAt=int(new_due*1000))
             continue
         if status=="no-eligible-preview" or not last.get("attempted"):
             report["status"]="no-eligible-preview";save();return
@@ -91,6 +93,8 @@ def main(seconds,limit,wait,git_checkpoint):
         # Date/size observations may still have been retained.
         if status=="duration-calibration-unresolved":
             report["status"]=status;save();return
+        report["status"]="batch-finished"
+        save()
         time.sleep(3)
 class Tests(unittest.TestCase):
     def test_independent_download_quota(self):

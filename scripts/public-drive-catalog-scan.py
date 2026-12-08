@@ -260,7 +260,7 @@ def main(limit,seconds,retry_missing,git_checkpoint):
             if diff.returncode==1:
                 subprocess.run(["git","-c","user.name=github-actions","-c","user.email=github-actions@users.noreply.github.com","commit","-m","Checkpoint full public Drive date/size pass"],check=True)
                 # Non-force push: never overwrite concurrent source changes.
-                subprocess.run(["git","push","origin","HEAD:scan/fresh-missing-20261206"],check=True)
+                subprocess.run(["python3","scripts/push-scan-checkpoint.py"],check=True)
             elif diff.returncode!=0:raise RuntimeError("git diff failed")
             last_push=time.monotonic()
     if now<deadline:report["status"]="metadata-provider-cooldown"

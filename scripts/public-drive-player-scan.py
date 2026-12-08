@@ -164,7 +164,7 @@ def main(limit,seconds):
                   const begin=()=>{document.querySelectorAll('audio,video').forEach(tune);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){tune(n);n.querySelectorAll('audio,video').forEach(tune);}}).observe(document.documentElement,{childList:true,subtree:true});};
                   if(document.documentElement)begin();else document.addEventListener('DOMContentLoaded',begin,{once:true});
                 }""")
-                state={"metadataDenied":False,"playerDenied":False,"retry":0,"previewBytes":0,"blocked":collections.Counter(),"downloadAttempt":False}
+                state={"metadataDenied":False,"playerDenied":False,"retry":0,"previewBytes":0,"blocked":collections.Counter(),"downloadAttempt":False,"denials":[]}
                 def route_handler(route):
                     req=route.request
                     if not state["metadataDenied"] and not state["playerDenied"] and state["previewBytes"]<MAX_PREVIEW_BYTES and permit(req.url,req.resource_type,req.method):
@@ -180,6 +180,10 @@ def main(limit,seconds):
                     retry=res.headers.get("retry-after")
                     if relevant and (res.status in (401,403,429) or (res.status>=400 and retry)):
                         state["retry"]=max(state["retry"],R["retry_deadline"](retry,int(time.time()*1000),3600))
+                        # Record only response classification, never cookies,
+                        # private URLs, identifiers or arbitrary response bodies.
+                        state["denials"].append({"httpStatus":res.status,"host":urllib.parse.urlsplit(req.url).hostname,
+                            "resourceType":req.resource_type,"retryAfterPresent":bool(retry)})
                         if req.resource_type=="document" or urllib.parse.urlsplit(req.url).hostname=="drive.google.com" and req.resource_type not in ("media",):
                             state["metadataDenied"]=True
                         else:state["playerDenied"]=True
@@ -262,6 +266,7 @@ def main(limit,seconds):
                     rec["previewBytesObserved"]=state["previewBytes"]
                     rec["blockedResourceKinds"]=[{"host":h,"kind":kind,"count":n} for (h,kind),n in state["blocked"].most_common(8)]
                     rec["downloadCancelled"]=state["downloadAttempt"]
+                    rec["denials"]=state["denials"][:10]
                     report["records"].append(rec)
                     rec["retryAt"]=int(time.time()*1000)+(7 if rec["status"]=="http-404" else 1)*86400000
                     if not control:past[k]=rec
