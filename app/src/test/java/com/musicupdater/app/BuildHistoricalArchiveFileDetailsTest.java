@@ -37,6 +37,26 @@ public class BuildHistoricalArchiveFileDetailsTest {
         incoming.revision="another";incoming.date=1;incoming.dateKind="archive-month";
         incoming.retainDriveDate(s);assertEquals(1,incoming.date);
     }
+    @Test public void botAssignedUploadDayIsExactAndUnassignedRemainsEvidence() throws Exception {
+        long start=1735682400000L,end=start+29L*86400000L,day=start+10L*86400000L,checked=day+1000;
+        Song assigned=song();assigned.source="bot";assigned.archiveMonthId="fixture-month";
+        assigned.date=start;assigned.dateEnd=end;assigned.dateKind="archive-month";
+        JSONObject d=detail(assigned).put("date",day).put("dateKind","drive-created").put("datePrecision","day").put("checkedAt",checked);
+        d.getJSONObject("fieldEvidence").put("date",new JSONArray().put(day).put("provider-catalog-metadata").put(checked));
+        BuildHistoricalArchive.applyMeasuredFields(assigned,d);
+        assertEquals(day,assigned.date);assertEquals(0,assigned.dateEnd);assertEquals("drive-created",assigned.dateKind);
+        assertEquals(day,assigned.driveUploadDate);assertFalse(assigned.driveUploadDateNeedsReview);
+        Song unassigned=song();unassigned.source="bot";
+        BuildHistoricalArchive.applyMeasuredFields(unassigned,d);
+        assertEquals(0,unassigned.date);assertEquals(day,unassigned.driveUploadDate);assertTrue(unassigned.driveUploadDateNeedsReview);
+        Song restored=Song.fromJson(unassigned.toJson());assertEquals(day,restored.driveUploadDate);assertEquals(0,restored.date);
+        Song next=song();next.source="bot";next.archiveMonthId="fixture-month";next.date=start;next.dateEnd=end;next.dateKind="archive-month";
+        next.retainDriveDate(restored);assertEquals(day,next.date);assertFalse(next.driveUploadDateNeedsReview);
+        Song conflicting=song();conflicting.source="bot";conflicting.archiveMonthId="other-month";
+        conflicting.date=end+86400000L;conflicting.dateEnd=end+30L*86400000L;conflicting.dateKind="archive-month";
+        BuildHistoricalArchive.applyMeasuredFields(conflicting,d);
+        assertEquals("archive-month",conflicting.dateKind);assertEquals(day,conflicting.driveUploadDate);assertTrue(conflicting.driveUploadDateNeedsReview);
+    }
     @Test public void unverifiedDateDoesNotReplaceExistingDate() throws Exception {
         Song s=song();s.date=5;s.dateKind="publication";
         BuildHistoricalArchive.applyMeasuredFields(s,detail(s).put("date",20).put("dateKind","drive-created"));
