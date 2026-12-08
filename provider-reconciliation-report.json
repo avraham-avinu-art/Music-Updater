@@ -1,0 +1,44 @@
+{
+  "audioRequests": 0,
+  "checkedAt": 1796699121718,
+  "driveRequests": 0,
+  "mode": "public-catalog-only",
+  "paused_hosts": [],
+  "requests": {},
+  "sources": {
+    "bot": {
+      "after_durationMs": 6821,
+      "after_size": 10215,
+      "before_durationMs": 6821,
+      "before_size": 10215,
+      "documents_ok": 2,
+      "exact_published_identity": 3416,
+      "published_rows": 10238,
+      "rows": 10237
+    },
+    "news": {
+      "after_durationMs": 5125,
+      "after_size": 5127,
+      "before_durationMs": 5125,
+      "before_size": 5127,
+      "rows": 5131
+    },
+    "nigun": {
+      "after_durationMs": 9562,
+      "after_size": 9573,
+      "before_durationMs": 9562,
+      "before_size": 9573,
+      "rows": 9620
+    },
+    "shmil": {
+      "after_durationMs": 723,
+      "after_size": 723,
+      "before_durationMs": 723,
+      "before_size": 723,
+      "documents_ok": 1,
+      "exact_published_identity": 210,
+      "published_rows": 1024,
+      "rows": 933
+    }
+  }
+}
