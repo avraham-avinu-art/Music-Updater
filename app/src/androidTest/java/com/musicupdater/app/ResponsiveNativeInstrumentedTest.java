@@ -543,6 +543,21 @@ public final class ResponsiveNativeInstrumentedTest {
     /** Exercise real row creation and measurement using three synthetic items.
      * No persistent library or journal data is changed. Restore the UI page
      * before the next main-thread event can observe the temporary fixtures. */
+    private static void checkPanelIcon(View root,String title,int resource,java.util.Set<Integer> seen){
+        View heading=find(root,v->{
+            if(!"panel-title-row".equals(v.getTag())||!(v instanceof ViewGroup))return false;
+            ViewGroup row=(ViewGroup)v;
+            return row.getChildCount()==2&&row.getChildAt(1) instanceof TextView&&
+                    title.contentEquals(((TextView)row.getChildAt(1)).getText());
+        });
+        assertNotNull("Missing settings heading: "+title,heading);
+        View icon=((ViewGroup)heading).getChildAt(0);
+        assertTrue("Missing settings icon: "+title,icon instanceof android.widget.ImageView);
+        assertEquals("Wrong settings icon: "+title,Integer.valueOf(resource),icon.getTag());
+        assertNotNull("Settings icon not rendered: "+title,((android.widget.ImageView)icon).getDrawable());
+        assertTrue("Repeated icon among distinct settings groups: "+title,seen.add(resource));
+        assertTrue("Zero-sized icon: "+title,icon.getWidth()>0&&icon.getHeight()>0);
+    }
     private void checkCompactSettingsRows(View root,MainActivity activity,String tag,int cap){
         View row=tagged(root,tag);
         assertNotNull("Missing compact settings group "+tag,row);
@@ -996,6 +1011,37 @@ public final class ResponsiveNativeInstrumentedTest {
                 ins.runOnMainSync(()->{
                     View root=current.getWindow().getDecorView();
                     checkReferenceBack(root);
+                    java.util.HashSet<Integer> seen=new java.util.HashSet<>();
+                    if(section==0){
+                        checkPanelIcon(root,AppText.schedule_strong,R.drawable.entry_time,seen);
+                        checkPanelIcon(root,AppText.schedule_h2_2,R.drawable.entry_date,seen);
+                        checkPanelIcon(root,AppText.auto_conditions,R.drawable.entry_connection_power,seen);
+                        if(!RuntimePlatform.isGesher())checkPanelIcon(root,AppText.auto_system_settings,R.drawable.entry_background_power,seen);
+                    }
+                    else if(section==1){
+                        checkPanelIcon(root,AppText.quotas_h2,R.drawable.entry_download_quota,seen);
+                        checkPanelIcon(root,AppText.quotas_h2_2,R.drawable.entry_network_quota,seen);
+                        checkPanelIcon(root,AppText.traffic_dashboard_title,R.drawable.entry_usage,seen);
+                        checkPanelIcon(root,AppText.settings_quota_daily,R.drawable.entry_quota_day,seen);
+                        checkPanelIcon(root,AppText.settings_quota_monthly,R.drawable.entry_quota_month,seen);
+                        checkPanelIcon(root,"מצב השימוש הכללי",R.drawable.entry_usage_overview,seen);
+                    }
+                    else if(section==2){
+                        checkPanelIcon(root,AppText.settings_download_preferences,R.drawable.entry_download_preferences,seen);
+                        checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
+                        checkPanelIcon(root,AppText.quotas_h2_3,R.drawable.entry_file_size,seen);
+                        checkPanelIcon(root,AppText.settings_download_title_filter,R.drawable.entry_word_filter,seen);
+                    }
+                    else if(section==3){
+                        checkPanelIcon(root,AppText.storage_h2,R.drawable.entry_folder,seen);
+                        checkPanelIcon(root,"גישה לאחסון",R.drawable.entry_storage_access,seen);
+                        checkPanelIcon(root,"סידור הקבצים",R.drawable.entry_folder_tree,seen);
+                        checkPanelIcon(root,AppText.storage_h2_2,R.drawable.entry_album_folders,seen);
+                    }
+                    else if(section==4){
+                        checkPanelIcon(root,AppText.settings_appearance,R.drawable.entry_theme,seen);
+                        checkPanelIcon(root,AppText.settings_display_options,R.drawable.entry_display_scale,seen);
+                    }
                     if(section==0){
                         assertFullWidth(root,"schedule-automatic-card");
                         assertFullWidth(root,"schedule-date-card");

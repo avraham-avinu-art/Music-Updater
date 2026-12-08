@@ -391,19 +391,24 @@ final class NativeUi {
         return button;
     }
     private void panelTitle(LinearLayout parent,String label,int icon){
+        panelTitle(parent,label,icon,40,20,19,12);
+    }
+    private void panelTitle(LinearLayout parent,String label,int icon,int boxSize,int glyphSize,int textSize,int gap){
         LinearLayout heading=row();
-        heading.setMinimumHeight(dp(40));
+        heading.setTag("panel-title-row");
+        heading.setMinimumHeight(dp(boxSize));
         ImageView symbol=new ImageView(host);
         symbol.setScaleType(ImageView.ScaleType.CENTER);
-        symbol.setImageDrawable(tintedIcon(icon,accent,20));
+        symbol.setImageDrawable(tintedIcon(icon,accent,glyphSize));
+        symbol.setTag(icon);
         symbol.setBackground(bg(control,true));
         symbol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams iconSize=new LinearLayout.LayoutParams(dp(40),dp(40));
-        iconSize.setMarginEnd(dp(12));
+        LinearLayout.LayoutParams iconSize=new LinearLayout.LayoutParams(dp(boxSize),dp(boxSize));
+        iconSize.setMarginEnd(dp(boxSize>=40?12:8));
         heading.addView(symbol,iconSize);
-        heading.addView(text(label,19,true),new LinearLayout.LayoutParams(0,-2,1));
+        heading.addView(text(label,textSize,true),new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout.LayoutParams headingSize=new LinearLayout.LayoutParams(-1,-2);
-        headingSize.bottomMargin=dp(12);
+        headingSize.bottomMargin=dp(gap);
         parent.addView(heading,headingSize);
     }
     private ProgressBar rail(LinearLayout parent,int ink,String description){
@@ -2144,7 +2149,7 @@ final class NativeUi {
             LinearLayout folder=row(),copy=column();ImageView folderIcon=new ImageView(host);folderIcon.setScaleType(ImageView.ScaleType.CENTER);folderIcon.setImageDrawable(tintedIcon(R.drawable.entry_folder,mint,20));folderIcon.setBackground(gradient(mintSoft,mintSoft,0,11));folder.addView(folderIcon,new LinearLayout.LayoutParams(dp(36),dp(36)));
             copy.setPadding(dp(10),0,dp(10),0);lineGap(copy,text(AppText.settings_storage_select,15,true),5);copy.addView(caption(settings.treeName.isEmpty()?AppText.storage_settings_folder:settings.treeName));folder.addView(copy,new LinearLayout.LayoutParams(0,-2,1));ImageView chevron=new ImageView(host);chevron.setImageDrawable(tintedIcon(R.drawable.entry_back,muted,16));folder.addView(chevron,new LinearLayout.LayoutParams(dp(18),dp(18)));folder.setMinimumHeight(dp(60));folder.setTag("settings-change-destination");folder.setOnClickListener(v->command("pickFolder"));folder.setFocusable(true);lineGap(p,folder,12);
             Button browse=button(AppText.storage_span,()->command("browseFolders"));browse.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_folder,foreground,18),null,null,null);browse.setCompoundDrawablePadding(dp(6));centerCompoundButton(browse,18,6);lineGap(p,browse,14);
-            p=settingsGroup(detailsPanel,"גישה לאחסון",R.drawable.entry_folder);
+            p=settingsGroup(detailsPanel,"גישה לאחסון",R.drawable.entry_storage_access);
             boolean storageAccess=SharedMusicDirectory.hasAccess(host);
             LinearLayout access=column();access.setBackground(cardSurface(raised,raised,12));access.setPadding(dp(12),dp(12),dp(12),dp(12));lineGap(access,text(AppText.storage_access_title,16,true),8);help(access,storageAccess?AppText.storage_access_3:AppText.storage_access_4);
             Button accessButton=button(storageAccess?AppText.storage_access_6:AppText.storage_access_button,()->command("requestStorageAccess"));styleButton(accessButton,Color.TRANSPARENT,accent,false);accessButton.setGravity(Gravity.CENTER);lineGap(access,accessButton,0);lineGap(p,access,14);
@@ -2152,18 +2157,18 @@ final class NativeUi {
             if(RuntimePlatform.isDesktopRuntime()){
                 LinearLayout shared=disclosure(p,AppText.settings_storage_shared);help(shared,RuntimePlatform.isGesher()?AppText.storage_access_8:AppText.storage_shared_folder_help);help(shared,AppText.storage_shared_folder_status);line(shared,button(AppText.storage_shared_folder_action_label,()->command("browseSharedFolders")));
             }
-            p=settingsGroup(detailsPanel,"סידור הקבצים",R.drawable.entry_folder);
+            p=settingsGroup(detailsPanel,"סידור הקבצים",R.drawable.entry_folder_tree);
             choice(p,AppText.storage_folder_mode,"folderMode",settings.folderMode,new String[]{"hebrew","gregorian","none"},new String[]{AppText.storage_folder_mode_hebrew,AppText.storage_folder_mode_gregorian,AppText.storage_folder_mode_none});
             String sample=Storage.monthFolder(settings.folderMode,System.currentTimeMillis(),ZoneId.systemDefault());
             TextView example=caption("none".equals(settings.folderMode)?AppText.storage_folder_example_2:AppText.format(AppText.storage_example_month,sample));example.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_folder,mint,16),null,null,null);example.setCompoundDrawablePadding(dp(6));lineGap(p,example,8);
             help(p,AppText.storage_p_2);
-            p=settingsGroup(detailsPanel,AppText.storage_h2_2,R.drawable.entry_folder);
+            p=settingsGroup(detailsPanel,AppText.storage_h2_2,R.drawable.entry_album_folders);
             toggleWithHelp(p,AppText.storage_strong,AppText.storage_small,settings.driveAlbums,v->save("driveAlbums",v));
         }
         if("appearance".equals(settingsPage)){
-            p=settingsGroup(p,AppText.settings_appearance,R.drawable.nav_settings);
+            p=settingsGroup(p,AppText.settings_appearance,R.drawable.entry_theme);
             choice(p,AppText.settings_appearance_title,"theme",settings.theme,new String[]{"dark","dim","light"},new String[]{AppText.settings_theme_dark,AppText.settings_theme_dim,AppText.settings_theme_light});
-            p=settingsGroup(detailsPanel,AppText.settings_display_options,R.drawable.nav_settings);
+            p=settingsGroup(detailsPanel,AppText.settings_display_options,R.drawable.entry_display_scale);
             choice(p,AppText.settings_text_scale,"textScale",settings.textScale,new String[]{"90","100","110","120"},new String[]{"קטן","רגיל","גדול","גדול מאוד"});
             help(p,AppText.settings_text_scale_help);divider(p,6,12);
             choice(p,AppText.settings_display_scale,"displayScale",settings.displayScale,new String[]{"90","100","110"},new String[]{"קטן","רגיל","גדול"});
@@ -2184,26 +2189,26 @@ final class NativeUi {
             p=settingsGroup(detailsPanel,AppText.schedule_h2_2,R.drawable.entry_date);
             p.setTag("schedule-date-card");
             hint(p,AppText.schedule_p_3);updateDateControls(p);help(p,AppText.schedule_p_4);
-            p=settingsGroup(detailsPanel,AppText.auto_conditions,R.drawable.entry_time);p.setTag("schedule-conditions-card");
+            p=settingsGroup(detailsPanel,AppText.auto_conditions,R.drawable.entry_connection_power);p.setTag("schedule-conditions-card");
             toggle(p,AppText.schedule_strong_2,settings.wifiOnly,v->save("wifiOnly",v));
             toggle(p,AppText.schedule_strong_3,settings.chargingOnly,v->save("chargingOnly",v));
             if(!RuntimePlatform.isGesher()){
-                LinearLayout system=settingsGroup(detailsPanel,AppText.auto_system_settings,R.drawable.entry_time);
+                LinearLayout system=settingsGroup(detailsPanel,AppText.auto_system_settings,R.drawable.entry_background_power);
                 help(system,AppText.auto_system_help);line(system,button(AppText.schedule_open_battery_settings,()->command("openBatterySettings")));
             }
 
         }
         if("quotas".equals(settingsPage)){
-            p=settingsGroup(p,AppText.quotas_h2,R.drawable.entry_download);
+            p=settingsGroup(p,AppText.quotas_h2,R.drawable.entry_download_quota);
             hint(p,AppText.quotas_p);
             choice(p,AppText.quotas_quota_mode,"quotaMode",settings.quotaMode,new String[]{"none","daily","monthly","both"},new String[]{AppText.settings_quota_none,AppText.settings_quota_daily,AppText.settings_quota_monthly,AppText.settings_quota_both});
             if(Arrays.asList("daily","both").contains(settings.quotaMode)){
-                LinearLayout daily=quotaPanel(p,AppText.settings_quota_daily);
+                LinearLayout daily=quotaPanel(p,AppText.settings_quota_daily,R.drawable.entry_quota_day);
                 help(daily,AppText.quotas_daily_quota_fields);addQuotaPresets(daily);
                 numericField(daily,AppText.quotas_daily_limit_mb,Integer.toString(settings.dailyLimitMb),false,AppText.unit_mb+" "+AppText.quotas_daily_quota_fields_6,raw->{int n=Integer.parseInt(raw);if(n<1||n>1024000)throw new IllegalArgumentException();save("dailyLimitMb",n);});
             }
             if(Arrays.asList("monthly","both").contains(settings.quotaMode)){
-                LinearLayout monthly=quotaPanel(p,AppText.settings_quota_monthly);
+                LinearLayout monthly=quotaPanel(p,AppText.settings_quota_monthly,R.drawable.entry_quota_month);
                 help(monthly,AppText.quotas_monthly_quota_fields);
                 gigabytes(monthly,AppText.quotas_monthly_limit_mb,"monthlyLimitMb",settings.monthlyLimitMb);
                 number(monthly,AppText.quotas_quota_reset_day,"quotaResetDay",settings.quotaResetDay,1,31);
@@ -2211,7 +2216,7 @@ final class NativeUi {
             }
             if("both".equals(settings.quotaMode))help(p,AppText.quotas_quota_combined_help);
             help(p,AppText.quotas_p_2);
-            p=settingsGroup(detailsPanel,AppText.quotas_h2_2);
+            p=settingsGroup(detailsPanel,AppText.quotas_h2_2,R.drawable.entry_network_quota);
             help(p,AppText.quotas_p_3);
             choice(p,AppText.quotas_general_quota_mode,"generalQuotaMode",settings.generalQuotaMode,new String[]{"none","monthly"},new String[]{AppText.settings_quota_none,AppText.settings_quota_monthly});
             if("monthly".equals(settings.generalQuotaMode)){
@@ -2220,10 +2225,10 @@ final class NativeUi {
                 number(p,AppText.quotas_general_quota_reset_day,"generalQuotaResetDay",settings.generalQuotaResetDay,1,31);
                 help(p,AppText.quotas_general_monthly_fields_2);
             }
-            LinearLayout dashboard=settingsGroup(detailsPanel,AppText.traffic_dashboard_title);dashboard.setTag("full-width");trafficReport(dashboard);
+            LinearLayout dashboard=settingsGroup(detailsPanel,AppText.traffic_dashboard_title,R.drawable.entry_usage);dashboard.setTag("full-width");trafficReport(dashboard);
         }
         if("filter".equals(settingsPage)){
-            p=settingsGroup(detailsPanel,AppText.settings_download_preferences,R.drawable.entry_download);
+            p=settingsGroup(detailsPanel,AppText.settings_download_preferences,R.drawable.entry_download_preferences);
             choice(p,AppText.schedule_fresh_updates_policy,"freshUpdatesPolicy",settings.freshUpdatesPolicy,new String[]{"newFirst","continue"},new String[]{AppText.schedule_fresh_updates_policy_new_first,AppText.schedule_fresh_updates_policy_continue});
             help(p,AppText.schedule_p_5);divider(p,8,8);
             section(p,AppText.settings_search_preferences);
@@ -2241,7 +2246,7 @@ final class NativeUi {
             section(p,AppText.schedule_h3_2);
             number(p,AppText.schedule_defer_file_mb+" (MB)","deferFileMb",settings.deferFileMb,0,1024);
             help(p,AppText.schedule_p_6);
-            p=settingsGroup(detailsPanel,AppText.reference_scan_title,R.drawable.nav_library);
+            p=settingsGroup(detailsPanel,AppText.reference_scan_title,R.drawable.entry_folder_scan);
             LinearLayout referenceGroup=p;
             help(p,AppText.reference_help);
             LinearLayout countPanel=row(),countCopy=column();
@@ -2287,10 +2292,10 @@ final class NativeUi {
                 Button resetReference=resultLink(AppText.reference_reset,()->command("resetReferenceIndex"));
                 resetReference.setTag("reference-scan-reset");resetReference.setEnabled(!busy);lineGap(p,resetReference,0);
             }
-            p=settingsGroup(detailsPanel,AppText.quotas_h2_3,R.drawable.entry_usage);
+            p=settingsGroup(detailsPanel,AppText.quotas_h2_3,R.drawable.entry_file_size);
             number(p,AppText.quotas_max_file_mb+" (MB)","maxFileMb",settings.maxFileMb,0,1024);
             help(p,AppText.quotas_p_4);
-            p=settingsGroup(detailsPanel,AppText.settings_download_title_filter,R.drawable.entry_shield);
+            p=settingsGroup(detailsPanel,AppText.settings_download_title_filter,R.drawable.entry_word_filter);
             help(p,AppText.quotas_p_5);
             wordFilters(p);
             help(p,AppText.quotas_p_6);
@@ -2318,7 +2323,7 @@ final class NativeUi {
         // A single authoritative summary: settings above define the quota;
         // this card alone displays measured consumption for the chosen period.
         boolean cycle="cycle".equals(trafficPeriod);
-        LinearLayout usage=quotaPanel(panel,"מצב השימוש הכללי");usage.setTag("general-usage-card");
+        LinearLayout usage=quotaPanel(panel,"מצב השימוש הכללי",R.drawable.entry_usage_overview);usage.setTag("general-usage-card");
         if(cycle&&!traffic.optString("from").isEmpty()&&!traffic.optString("through").isEmpty())
             hint(usage,AppText.format(AppText.traffic_cycle_dates,traffic.optString("from"),traffic.optString("through")));
         if(use!=null){
@@ -2410,7 +2415,12 @@ final class NativeUi {
             lineGap(parent,pair,18);
         }
     }
-    private LinearLayout quotaPanel(LinearLayout parent,String label){LinearLayout panel=column();panel.setPadding(dp(14),dp(14),dp(14),dp(14));panel.setBackground(cardSurface(raised,raised,14));lineGap(panel,text(label,17,true),6);lineGap(parent,panel,12);return panel;}
+    private LinearLayout quotaPanel(LinearLayout parent,String label,int icon){
+        LinearLayout panel=column();panel.setPadding(dp(14),dp(14),dp(14),dp(14));
+        panel.setBackground(cardSurface(raised,raised,14));
+        panelTitle(panel,label,icon,32,18,17,6);
+        lineGap(parent,panel,12);return panel;
+    }
     private void addQuotaPresets(LinearLayout parent){
         int[] limits={500,100,2048,1024};
         String[] labels={"500 MB","100 MB","2 GB","1 GB"};
@@ -2431,9 +2441,6 @@ final class NativeUi {
     private void showHelp(String label,String description){
         NativeDialogs.builder(host).setTitle(label).setMessage(description)
                 .setPositiveButton("סגור",null).show();
-    }
-    private LinearLayout settingsGroup(LinearLayout parent,String label){
-        return settingsGroup(parent,label,R.drawable.nav_settings);
     }
     private LinearLayout settingsGroup(LinearLayout parent,String label,int icon){
         LinearLayout group=column();
@@ -2515,7 +2522,7 @@ final class NativeUi {
         }
         lineGap(siteColumn,orderPanel,12);
         section(driveColumn,AppText.sources_summary);
-        LinearLayout drive=settingsGroup(driveColumn,AppText.sources_p_4,R.drawable.nav_sources);
+        LinearLayout drive=settingsGroup(driveColumn,AppText.sources_p_4,R.drawable.entry_cloud_folder);
         Switch driveToggle=settingSwitch("Google Drive",settings.driveEnabled);driveToggle.setContentDescription(AppText.sources_drive_enabled_aria_label);driveToggle.setOnCheckedChangeListener((v,checked)->save("driveEnabled",checked));lineGap(drive,driveToggle,8);
         if(settings.effectiveDriveSources().isEmpty())help(drive,AppText.sources_drive_none);else statusForSource(drive,"drive");
         help(drive,AppText.sources_p_5);
