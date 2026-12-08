@@ -1,10 +1,10 @@
 {
-  "attempted": 520,
-  "batches": 13,
+  "attempted": 560,
+  "batches": 14,
   "downloadActions": 0,
   "lastBatchStatus": "batch-finished",
   "newDates": 0,
-  "newDurations": 3,
+  "newDurations": 4,
   "newSizes": 0,
   "nextEligibleAt": 0,
   "providerPauses": 0,
@@ -13,7 +13,7 @@
       "assignedRows": 2726,
       "assignedUploadDateMissing": 2726,
       "missingDriveDate": 10237,
-      "missingDuration": 3413,
+      "missingDuration": 3412,
       "missingSize": 22,
       "missingUsableDate": 10237,
       "total": 10237,
@@ -38,5 +38,5 @@
   "savedMediaFiles": 0,
   "startedAt": 1796716987910,
   "status": "batch-finished",
-  "updatedAt": 1796724744204
+  "updatedAt": 1796725245973
 }
