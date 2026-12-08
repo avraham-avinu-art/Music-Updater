@@ -1,14 +1,42 @@
 {
-  "attempted": 0,
-  "batches": 0,
+  "attempted": 40,
+  "batches": 1,
   "downloadActions": 0,
+  "lastBatchStatus": "batch-finished",
   "newDates": 0,
   "newDurations": 0,
   "newSizes": 0,
-  "nextEligibleAt": 1796718212910,
+  "nextEligibleAt": 0,
   "providerPauses": 0,
+  "remainingBySource": {
+    "bot": {
+      "assignedRows": 2726,
+      "assignedUploadDateMissing": 2726,
+      "missingDriveDate": 10237,
+      "missingDuration": 3416,
+      "missingSize": 22,
+      "missingUsableDate": 10237,
+      "total": 10237,
+      "unassignedRows": 7511,
+      "unassignedUploadDateMissing": 7511
+    },
+    "news": {
+      "missingDriveDate": 18,
+      "missingDuration": 6,
+      "missingSize": 4,
+      "missingUsableDate": 0,
+      "total": 18
+    },
+    "shmil": {
+      "missingDriveDate": 211,
+      "missingDuration": 210,
+      "missingSize": 210,
+      "missingUsableDate": 211,
+      "total": 211
+    }
+  },
   "savedMediaFiles": 0,
   "startedAt": 1796716987910,
-  "status": "waiting-for-provider",
-  "updatedAt": 1796716987910
+  "status": "batch-finished",
+  "updatedAt": 1796718710521
 }
