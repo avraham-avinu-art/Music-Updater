@@ -1,0 +1,455 @@
+{
+  "accountRequired": false,
+  "attempted": 8,
+  "calibrationPassed": true,
+  "downloadActions": 0,
+  "metadataRetryAt": 1796701869371,
+  "newDates": 0,
+  "newDurations": 2,
+  "newSizes": 0,
+  "normalPreviewMayBuffer": true,
+  "playerRetryAt": 0,
+  "records": [
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 3,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 2,
+          "host": "play.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "xhr"
+        }
+      ],
+      "checkedAt": 1796698213978,
+      "control": true,
+      "dateVerified": false,
+      "downloadCancelled": false,
+      "driveFileId": "14LrwXZ210VCDdRUwYUvrBX-30xNKMfyq",
+      "frames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Play",
+            "Sign in"
+          ],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 18
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "feedback-pa.clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "httpStatus": 200,
+      "id": "h:280b849b12e1f88149758d22",
+      "player": {
+        "available": true,
+        "durationMs": 235000,
+        "method": "player-elapsed-total",
+        "precisionMs": 1000
+      },
+      "previewBytesObserved": 0,
+      "retryAt": 1796784617842,
+      "revision": "",
+      "sizeBytes": 9427505,
+      "source": "news",
+      "status": "retained",
+      "url": "https://drive.usercontent.google.com/download?id=14LrwXZ210VCDdRUwYUvrBX-30xNKMfyq&export=download&confirm=t",
+      "visibleFields": []
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 3,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 2,
+          "host": "play.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "xhr"
+        }
+      ],
+      "checkedAt": 1796698221753,
+      "control": false,
+      "dateVerified": false,
+      "downloadCancelled": false,
+      "driveFileId": "1Qruncbj4whVR1lY0Vkogwo_mdz6AUOqm",
+      "frames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Play",
+            "Sign in"
+          ],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 18
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "feedback-pa.clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "httpStatus": 200,
+      "id": "h:26531e5bc399babd6dbfc480",
+      "player": {
+        "available": true,
+        "durationMs": 255000,
+        "method": "player-elapsed-total",
+        "precisionMs": 1000
+      },
+      "previewBytesObserved": 0,
+      "retryAt": 1796784625401,
+      "revision": "",
+      "sizeBytes": 11107557,
+      "source": "news",
+      "status": "retained",
+      "url": "https://drive.usercontent.google.com/download?id=1Qruncbj4whVR1lY0Vkogwo_mdz6AUOqm&export=download&confirm=t",
+      "visibleFields": []
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 2,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 1,
+          "host": "play.google.com",
+          "kind": "xhr"
+        }
+      ],
+      "checkedAt": 1796698229277,
+      "control": false,
+      "downloadCancelled": false,
+      "driveFileId": "1FhegBSYArToxap1e4eFa4m4EHFZuKUHc",
+      "httpStatus": 200,
+      "id": "h:b0259c91c65a792541182e8e",
+      "previewBytesObserved": 0,
+      "retryAt": 1796784631184,
+      "revision": "",
+      "source": "news",
+      "status": "identity-not-verified",
+      "url": "https://drive.usercontent.google.com/download?id=1FhegBSYArToxap1e4eFa4m4EHFZuKUHc&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 19,
+          "host": "csp.withgoogle.com",
+          "kind": "other"
+        },
+        {
+          "count": 4,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 2,
+          "host": "play.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "xhr"
+        }
+      ],
+      "checkedAt": 1796698235060,
+      "control": false,
+      "dateVerified": false,
+      "downloadCancelled": false,
+      "driveFileId": "1J9Ac94Nad_U2NZx3kimpieaZ7H1cjWb2",
+      "frames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Play",
+            "Sign in"
+          ],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 18
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "feedback-pa.clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "httpStatus": 200,
+      "id": "h:c49990130a49a80204636242",
+      "player": {
+        "available": true,
+        "durationMs": 202000,
+        "method": "player-elapsed-total",
+        "precisionMs": 1000
+      },
+      "previewBytesObserved": 0,
+      "retryAt": 1796784640006,
+      "revision": "",
+      "sizeBytes": 8579804,
+      "source": "news",
+      "status": "retained",
+      "url": "https://drive.usercontent.google.com/download?id=1J9Ac94Nad_U2NZx3kimpieaZ7H1cjWb2&export=download&confirm=t",
+      "visibleFields": []
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 2,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 1,
+          "host": "play.google.com",
+          "kind": "xhr"
+        }
+      ],
+      "checkedAt": 1796698243874,
+      "control": false,
+      "downloadCancelled": false,
+      "driveFileId": "1nu25vbh3g7GF0HxuxhRd-Dyrgs0TkaYz",
+      "httpStatus": 200,
+      "id": "h:ff64a2c0fca25c6f928f5c31",
+      "previewBytesObserved": 0,
+      "retryAt": 1796784645708,
+      "revision": "",
+      "source": "news",
+      "status": "identity-not-verified",
+      "url": "https://drive.usercontent.google.com/download?id=1nu25vbh3g7GF0HxuxhRd-Dyrgs0TkaYz&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 4,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 3,
+          "host": "play.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "xhr"
+        }
+      ],
+      "checkedAt": 1796698249584,
+      "control": false,
+      "dateVerified": false,
+      "downloadCancelled": false,
+      "driveFileId": "1vf3Dn6LN3b7_wQIxxhBdMlIE7xfcqoev",
+      "frames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 15
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "feedback-pa.clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "httpStatus": 200,
+      "id": "s:1542",
+      "player": {
+        "available": false
+      },
+      "previewBytesObserved": 0,
+      "retryAt": 1796784659510,
+      "revision": "",
+      "sizeBytes": 0,
+      "source": "bot",
+      "status": "no-verified-fields",
+      "url": "https://drive.usercontent.google.com/download?id=1vf3Dn6LN3b7_wQIxxhBdMlIE7xfcqoev&export=download&confirm=t",
+      "visibleFields": []
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 3,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 1,
+          "host": "play.google.com",
+          "kind": "xhr"
+        }
+      ],
+      "checkedAt": 1796698263390,
+      "control": false,
+      "downloadCancelled": false,
+      "driveFileId": "1Oa0yKRJPZ-nVytIP3apYeKvq7_ba5O3E",
+      "httpStatus": 200,
+      "id": "s:2356",
+      "previewBytesObserved": 0,
+      "retryAt": 1796784665330,
+      "revision": "",
+      "source": "bot",
+      "status": "identity-not-verified",
+      "url": "https://drive.usercontent.google.com/download?id=1Oa0yKRJPZ-nVytIP3apYeKvq7_ba5O3E&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "fonts.googleapis.com",
+          "kind": "stylesheet"
+        },
+        {
+          "count": 1,
+          "host": "www.gstatic.com",
+          "kind": "image"
+        }
+      ],
+      "checkedAt": 1796698269217,
+      "control": false,
+      "downloadCancelled": false,
+      "driveFileId": "1H0CaO5rfPQiTQZiOtemqaum50khhdGdK",
+      "httpStatus": 403,
+      "id": "s:3157",
+      "previewBytesObserved": 0,
+      "retryAt": 1796784670883,
+      "revision": "",
+      "source": "bot",
+      "status": "provider-denied",
+      "url": "https://drive.usercontent.google.com/download?id=1H0CaO5rfPQiTQZiOtemqaum50khhdGdK&export=download&confirm=t"
+    }
+  ],
+  "remainingBySource": {
+    "bot": {
+      "missingDriveDate": 10237,
+      "missingDuration": 3416,
+      "missingSize": 22,
+      "total": 10237
+    },
+    "news": {
+      "missingDriveDate": 18,
+      "missingDuration": 6,
+      "missingSize": 4,
+      "total": 18
+    },
+    "shmil": {
+      "missingDriveDate": 211,
+      "missingDuration": 210,
+      "missingSize": 210,
+      "total": 211
+    }
+  },
+  "savedMediaFiles": 0,
+  "startedAt": 1796698208519,
+  "status": "provider-denied-or-preview-stopped",
+  "updatedAt": 1796698274766
+}
