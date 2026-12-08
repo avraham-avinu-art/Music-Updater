@@ -11,25 +11,14 @@
   ],
   "folderCount": 7,
   "mediaRequests": 0,
-  "metadataRetryAt": 1796663244428,
+  "metadataRetryAt": 1796709094593,
   "records": [],
   "reviewedFolders": 7,
-  "samples": [
-    {
-      "folderKey": "65773e1d9ac28db8e12bd2f823cccd72d1e3dc327885327a26178b38e5509d60",
-      "httpStatus": 200,
-      "matchedVisible": 0,
-      "sourceEvidence": [
-        "retained-news"
-      ],
-      "status": "no-exact-visible-details",
-      "verified": 0
-    }
-  ],
+  "samples": [],
   "sourceEvidence": {
     "retained-news": 7,
     "retained-public-archive": 1
   },
-  "status": "pilot-finished",
+  "status": "folder-pass-reviewed",
   "unreviewedFolders": 0
 }
