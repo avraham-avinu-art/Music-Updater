@@ -61,7 +61,7 @@
   "folderVerifiedRecords": 0,
   "mediaRequests": 0,
   "metadataComplete": false,
-  "metadataRetryAt": 1796701869371,
+  "metadataRetryAt": 1796709094593,
   "missingDriveDates": 10466,
   "missingSizeOrDriveDate": 10466,
   "missingSizes": 236,
@@ -69,10 +69,10 @@
   "remainingFirstPass": 7838,
   "requests": 0,
   "reviewedFirstPassTotal": 2628,
-  "startedAt": 1796698909063,
+  "startedAt": 1796705505369,
   "status": "metadata-provider-cooldown",
   "totalIdentities": 10466,
-  "updatedAt": 1796698909110,
+  "updatedAt": 1796705505412,
   "verifiedDatesInPass": 0,
   "verifiedSizesInPass": 2409
 }
