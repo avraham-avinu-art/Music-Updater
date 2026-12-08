@@ -112,6 +112,7 @@ final class NativeUi {
     private Button previous, next, searchStart, searchStop, searchDownload, updateStart, updateStop, refreshHome, cancelWaiting;
     private EditText queryField;
     private AlertDialog alternativesDialog;
+    private TimePickerDialog schedulePicker;
     private ListPopupWindow referenceChoice;
     private JSONObject traffic=new JSONObject(),reference=new JSONObject();
     private LinearLayout detailsPanel,datePolicyControls;
@@ -564,6 +565,7 @@ final class NativeUi {
         }else ((LinearLayout)settingsBack.getParent()).setGravity(Gravity.TOP);
     }
     private void navigate(String dest){
+        closeSchedulePicker();
         if(screen.equals(dest)){
             if("settings".equals(dest)&&!settingsPage.isEmpty())openSettingsPage("");
             return;
@@ -615,7 +617,7 @@ final class NativeUi {
         }
         if(filterDebounce!=null){handler.removeCallbacks(filterDebounce);filterDebounce=null;}
         handler.removeCallbacks(countTick);
-        closeReferenceChoice();active=false;pending=false;epoch++;handler.removeCallbacks(reflowWindow);handler.removeCallbacks(refreshLater);handler.removeCallbacks(networkSettled);handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);
+        closeReferenceChoice();closeSchedulePicker();active=false;pending=false;epoch++;handler.removeCallbacks(reflowWindow);handler.removeCallbacks(refreshLater);handler.removeCallbacks(networkSettled);handler.removeCallbacks(hideNotice);notice.setVisibility(View.GONE);
         if(cm!=null&&networkCallback!=null){try{cm.unregisterNetworkCallback(networkCallback);}catch(RuntimeException ignored){}networkCallback=null;}
         if(dayReceiver!=null){try{host.unregisterReceiver(dayReceiver);}catch(RuntimeException ignored){}dayReceiver=null;}
         if(reviewDialog!=null){reviewDialog.dismiss();reviewDialog=null;reviewToken="";}
@@ -948,7 +950,7 @@ final class NativeUi {
             });
             dateEndpoint(panel,true);
             dateEndpoint(panel,false);
-            if(!compact)help(panel,AppText.search_date_fields);
+            help(panel,AppText.search_date_fields);
             botDateChoicePanel=column();botDateChoicePanel.setTag("bot-date-choice-panel");
             botDateChoice=new CheckBox(host);
             botDateChoice.setTag("bot-date-include-month");
@@ -965,7 +967,6 @@ final class NativeUi {
             lineGap(panel,botDateChoicePanel,compact?2:8);
             renderBotDateChoice();
             lineGap(panel,searchStart,compact?4:8);
-            if(compact)help(panel,AppText.search_date_fields);
         }
         divider(panel,compact?5:10,compact?8:16);
         TextView destination=caption(searchDestinationFor(dateMode));
@@ -2008,6 +2009,7 @@ final class NativeUi {
         });
     }
     private void openSettingsPage(String page){
+        closeSchedulePicker();
         settingsPage=page;renderedSettings="";epoch++;
         if(screenScroll!=null)screenScroll.scrollTo(0,0);
         renderTitle();renderSettings();
@@ -2622,42 +2624,20 @@ final class NativeUi {
         }
         if(settings.updateDays==0)help(parent,AppText.auto_no_days);
     }
+    /** Exactly the same two HH:mm fields and 24-hour chooser on every
+     * window. Responsive layout may resize the fields, not change the
+     * interaction from a dialog into four independent dropdowns. */
     private LinearLayout scheduleTime(String label,String key,String value){
         LinearLayout field=column();TextView name=caption(label);lineGap(field,name,6);
-        if(layoutWidth()>=760){
-            LocalTime current=LocalTime.parse(value);
-            LinearLayout parts=row();parts.setTag("schedule-time-parts:"+key);
-            parts.addView(schedulePart(key,current,false),new LinearLayout.LayoutParams(0,-2,1));
-            TextView colon=text(":",16,true);colon.setGravity(Gravity.CENTER_HORIZONTAL|Gravity.BOTTOM);
-            colon.setPadding(dp(4),0,dp(4),dp(12));
-            parts.addView(colon,new LinearLayout.LayoutParams(-2,-1));
-            parts.addView(schedulePart(key,current,true),new LinearLayout.LayoutParams(0,-2,1));
-            lineGap(field,parts,0);return field;
-        }
-        Button choose=settingButton(value,()->time(key,value));choose.setTag("schedule-time:"+key);
-        choose.setGravity(Gravity.CENTER);choose.setTextDirection(View.TEXT_DIRECTION_LTR);choose.setPadding(dp(6),dp(4),dp(6),dp(4));
-        if(layoutWidth()>430){choose.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_time,muted,16),null,null,null);choose.setCompoundDrawablePadding(dp(5));centerCompoundButton(choose,16,5);}else choose.setCompoundDrawablesRelative(null,null,null,null);
-        fitMetric(choose,15);
-        choose.setContentDescription(label+" — "+value);lineGap(field,choose,0);return field;
-    }
-    private LinearLayout schedulePart(String key,LocalTime current,boolean hour){
-        LinearLayout field=column();String label=hour?"שעה":"דקות";
-        TextView name=caption(label);name.setGravity(Gravity.CENTER);lineGap(field,name,4);
-        String[] values=new String[hour?24:60];
-        for(int i=0;i<values.length;i++)values[i]=String.format(Locale.ROOT,"%02d",i);
-        int selected=hour?current.getHour():current.getMinute();
-        Button option=settingButton(values[selected],()->{});
-        option.setTag("schedule-time:"+key+(hour?":hour":":minute"));
-        option.setContentDescription((key.equals("windowStart")?AppText.schedule_window_start:AppText.schedule_window_end)+" — "+label+" — "+values[selected]);
-        option.setGravity(Gravity.CENTER);option.setTextDirection(View.TEXT_DIRECTION_LTR);
-        option.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,12),null);
-        option.setOnClickListener(v->openReferenceChoice(v,values,selected,i->{
-            AppSettings saved=AppSettings.load(host);
-            LocalTime latest=LocalTime.parse(key.equals("windowStart")?saved.windowStart:saved.windowEnd);
-            LocalTime updated=hour?latest.withHour(i):latest.withMinute(i);
-            save(key,String.format(Locale.ROOT,"%02d:%02d",updated.getHour(),updated.getMinute()));
-        }));
-        lineGap(field,option,0);return field;
+        Button choose=settingButton(value,()->time(label,key));
+        choose.setTag("schedule-time:"+key);
+        choose.setGravity(Gravity.CENTER);choose.setTextDirection(View.TEXT_DIRECTION_LTR);
+        choose.setCompoundDrawablesRelative(null,null,null,null);
+        choose.setPadding(dp(6),dp(4),dp(6),dp(4));
+        choose.setMinHeight(dp(44));choose.setMinimumHeight(dp(44));
+        fitMetric(choose,16);
+        choose.setContentDescription(label+" — "+value);
+        lineGap(field,choose,0);return field;
     }
     private LinearLayout disclosure(LinearLayout parent,String label){
         LinearLayout wrapper=column(),content=column();content.setVisibility(View.GONE);
@@ -2718,7 +2698,40 @@ final class NativeUi {
         help(panel,AppText.format(AppText.filter_word_count,settings.excludedTitleWords.size()));
         help(panel,AppText.quotas_excluded_word_count);
     }
-    private void time(String key,String value){LocalTime t=LocalTime.parse(value);TimePickerDialog picker=new TimePickerDialog(host,NativeDialogs.pickerTheme(settings.theme),(v,h,m)->save(key,String.format(Locale.ROOT,"%02d:%02d",h,m)),t.getHour(),t.getMinute(),true);picker.show();NativeDialogs.style(picker,settings.theme);}
+    private void closeSchedulePicker(){
+        TimePickerDialog picker=schedulePicker;schedulePicker=null;
+        if(picker!=null&&picker.isShowing())picker.dismiss();
+    }
+    private static TimePicker findTimePicker(View view){
+        if(view instanceof TimePicker)return (TimePicker)view;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                TimePicker found=findTimePicker(group.getChildAt(i));
+                if(found!=null)return found;
+            }
+        }
+        return null;
+    }
+    private void time(String label,String key){
+        closeReferenceChoice();closeSchedulePicker();
+        AppSettings saved=AppSettings.load(host);
+        LocalTime t=LocalTime.parse("windowStart".equals(key)?saved.windowStart:saved.windowEnd);
+        // The spinner theme avoids a large radial clock on desktop and
+        // guarantees the same hour/minute component in portrait/landscape.
+        TimePickerDialog picker=new TimePickerDialog(host,NativeDialogs.pickerTheme(settings.theme),
+                (v,h,m)->save(key,String.format(Locale.ROOT,"%02d:%02d",h,m)),
+                t.getHour(),t.getMinute(),true);
+        schedulePicker=picker;
+        picker.setTitle(label);
+        picker.setOnDismissListener(dialog->{if(schedulePicker==picker)schedulePicker=null;});
+        picker.show();
+        View decor=picker.getWindow().getDecorView();
+        TimePicker time=findTimePicker(decor);
+        if(time!=null){time.setTag("reference-schedule-time-picker");time.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);}
+        NativeDialogs.style(picker,settings.theme);
+        decor.post(()->{if(schedulePicker==picker)NativeDialogs.style(picker,settings.theme);});
+    }
     private Switch settingSwitch(String label,boolean value){
         boolean light="light".equals(settings.theme),dim="dim".equals(settings.theme);
         // Original 1.0.38: 48 x 28 track, 20 dp thumb, 4 dp inset,

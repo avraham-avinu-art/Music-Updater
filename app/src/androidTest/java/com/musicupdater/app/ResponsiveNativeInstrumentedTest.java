@@ -648,6 +648,50 @@ public final class ResponsiveNativeInstrumentedTest {
         assertEquals(360,NativeDialogs.cappedWidth(360,1366,16,560));
         assertEquals(288,NativeDialogs.cappedWidth(600,320,16,560));
     }
+    private void checkUniformSchedulePicker(MainActivity a,File dir,String key,String expected,boolean confirm) throws Exception {
+        NativeUi nativeUi=actualUi(a);
+        java.lang.reflect.Field pickerField=NativeUi.class.getDeclaredField("schedulePicker");pickerField.setAccessible(true);
+        AtomicReference<android.app.TimePickerDialog> opened=new AtomicReference<>();
+        ins.runOnMainSync(()->{
+            View field=tagged(a.getWindow().getDecorView(),"schedule-time:"+key);
+            assertTrue(field instanceof Button);
+            field.requestRectangleOnScreen(new Rect(0,0,field.getWidth(),field.getHeight()),true);
+            Rect visible=new Rect();assertTrue("Time field cannot be reached by scrolling",field.getGlobalVisibleRect(visible));
+            assertTrue(field.performClick());
+            try{opened.set((android.app.TimePickerDialog)pickerField.get(nativeUi));}
+            catch(IllegalAccessException error){throw new AssertionError(error);}
+        });
+        ins.waitForIdleSync();SystemClock.sleep(250);
+        android.app.TimePickerDialog dialog=opened.get();assertNotNull(dialog);
+        ins.runOnMainSync(()->{
+            assertTrue(dialog.isShowing());
+            View decor=dialog.getWindow().getDecorView();
+            View view=tagged(decor,"reference-schedule-time-picker");
+            assertTrue("Missing shared native time picker",view instanceof android.widget.TimePicker);
+            android.widget.TimePicker picker=(android.widget.TimePicker)view;
+            assertTrue("Must use 24-hour mode",picker.is24HourView());
+            assertEquals(View.LAYOUT_DIRECTION_LTR,picker.getLayoutDirection());
+            assertNotNull("Must use hour/minute spinners on every width",find(picker,v->v instanceof android.widget.NumberPicker));
+            assertTrue("Picker spans desktop window",decor.getWidth()<=Math.round(360*a.getResources().getDisplayMetrics().density)+2);
+            java.time.LocalTime initial=java.time.LocalTime.parse(expected);
+            assertEquals(initial.getHour(),picker.getHour());
+            assertEquals(initial.getMinute(),picker.getMinute());
+            picker.setHour(2);picker.setMinute(35);
+        });
+        if(confirm)captureWindow(dir,"schedule-unified-time-picker");
+        ins.runOnMainSync(()->assertTrue(dialog.getButton(confirm?android.app.AlertDialog.BUTTON_POSITIVE:android.app.AlertDialog.BUTTON_NEGATIVE).performClick()));
+        ins.waitForIdleSync();
+        String wanted=confirm?"02:35":expected;
+        long deadline=SystemClock.elapsedRealtime()+10000;
+        boolean saved=false;
+        do{
+            AppSettings settings=AppSettings.load(context);
+            if(wanted.equals("windowStart".equals(key)?settings.windowStart:settings.windowEnd)){saved=true;break;}
+            SystemClock.sleep(100);
+        }while(SystemClock.elapsedRealtime()<deadline);
+        assertTrue("Schedule time not retained correctly: "+key,saved);
+        waitView(a,v->("schedule-time:"+key).equals(v.getTag())&&v instanceof Button&&wanted.contentEquals(((Button)v).getText()));
+    }
     private void checkOpenDateMenu(MainActivity a,File dir,String name,int part) throws Exception {
         NativeUi nativeUi=actualUi(a);
         java.lang.reflect.Field popupField=NativeUi.class.getDeclaredField("referenceChoice");popupField.setAccessible(true);
@@ -768,6 +812,7 @@ public final class ResponsiveNativeInstrumentedTest {
         boolean landscape=Boolean.parseBoolean(args.getString("landscape","false"));
         AppSettings previous=AppSettings.load(context),settings=AppSettings.load(context);
         settings.autoEnabled=false;settings.sourceBot=false;settings.treeUri="";settings.treeName="";
+        settings.windowStart="01:00";settings.windowEnd="07:00";
         settings.dateMode="range";settings.dateCalendar="hebrew";
         settings.dateFrom=java.time.LocalDate.now().minusDays(10).toString();settings.dateTo=java.time.LocalDate.now().toString();
         settings.quotaMode="both";settings.generalQuotaMode="monthly";
@@ -875,12 +920,15 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertFullWidth(root,"schedule-automatic-card");
                         assertFullWidth(root,"schedule-date-card");
                         checkReferenceSwitch(root);horizontalGroup(root,"schedule-window",2);horizontalGroup(root,"calendar-choice",2);
-                        View parts=tagged(root,"schedule-time-parts:windowStart");
-                        if(parts!=null){
-                            horizontalGroup(root,"schedule-time-parts:windowStart",3);
-                            horizontalGroup(root,"schedule-time-parts:windowEnd",3);
-                            assertNotNull(tagged(root,"schedule-time:windowStart:hour"));
-                            assertNotNull(tagged(root,"schedule-time:windowStart:minute"));
+                        // No width-dependent alternate control is allowed.
+                        assertNull(tagged(root,"schedule-time-parts:windowStart"));
+                        assertNull(tagged(root,"schedule-time-parts:windowEnd"));
+                        for(String key:new String[]{"windowStart","windowEnd"}){
+                            View field=tagged(root,"schedule-time:"+key);
+                            assertTrue("Missing uniform HH:mm control: "+key,field instanceof Button);
+                            assertTrue(((Button)field).getText().toString().matches("[0-9]{2}:[0-9]{2}"));
+                            assertEquals(View.TEXT_DIRECTION_LTR,field.getTextDirection());
+                            completeText((Button)field);
                         }
                         View panel=tagged(root,"settings-content-width");
                         View body=tagged(root,"screen-body");
@@ -918,6 +966,10 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                 });
                 capture(a,dir,"settings-"+i);
+                if(i==0){
+                    checkUniformSchedulePicker(a,dir,"windowEnd","07:00",false);
+                    checkUniformSchedulePicker(a,dir,"windowStart","01:00",true);
+                }
                 open(a,AppText.settings_back_aria_label,false);
             }
         } finally{

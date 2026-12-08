@@ -50,8 +50,13 @@ final class NativeDialogs {
         decor.getWindowVisibleDisplayFrame(viewport);
         // Native themes use a percentage of the display for dialogs. On
         // desktop this creates oversized, sparsely populated modal windows.
-        if(viewport.width()>=Math.round(760*density)){
-            int cap=Math.round((dialog instanceof android.app.TimePickerDialog||dialog instanceof android.app.DatePickerDialog?600:560)*density);
+        if(dialog instanceof android.app.TimePickerDialog&&viewport.width()>0){
+            // One compact 24-hour picker at every width, including narrow
+            // phones and very wide resizable desktop windows.
+            int width=Math.max(1,Math.min(Math.round(360*density),viewport.width()-Math.round(32*density)));
+            if(window.getAttributes().width!=width)window.setLayout(width,android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        }else if(viewport.width()>=Math.round(760*density)){
+            int cap=Math.round((dialog instanceof android.app.DatePickerDialog?600:560)*density);
             int width=cappedWidth(decor.getWidth(),viewport.width(),Math.round(16*density),cap);
             if(decor.getWidth()>width||decor.getWidth()==0)window.setLayout(width,android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         }
