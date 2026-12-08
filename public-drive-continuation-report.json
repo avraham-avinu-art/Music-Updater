@@ -1,35 +1,14 @@
 {
-  "attempted": 2,
-  "batches": 1,
+  "attempted": 0,
+  "batches": 0,
   "downloadActions": 0,
-  "lastBatchStatus": "provider-denied-or-preview-stopped",
   "newDates": 0,
   "newDurations": 0,
   "newSizes": 0,
   "nextEligibleAt": 1796718212910,
-  "providerPauses": 1,
-  "remainingBySource": {
-    "bot": {
-      "missingDriveDate": 10237,
-      "missingDuration": 3416,
-      "missingSize": 22,
-      "total": 10237
-    },
-    "news": {
-      "missingDriveDate": 18,
-      "missingDuration": 6,
-      "missingSize": 4,
-      "total": 18
-    },
-    "shmil": {
-      "missingDriveDate": 211,
-      "missingDuration": 210,
-      "missingSize": 210,
-      "total": 211
-    }
-  },
+  "providerPauses": 0,
   "savedMediaFiles": 0,
-  "startedAt": 1796714594868,
+  "startedAt": 1796715902634,
   "status": "waiting-for-provider",
-  "updatedAt": 1796714619384
+  "updatedAt": 1796715902634
 }
