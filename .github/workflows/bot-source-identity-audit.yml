@@ -2,7 +2,7 @@ name: Read-only Shir Bot source identity audit
 on:
   push:
     branches: [audit/bot-source-identity]
-    paths: [scripts/audit-bot-source-identity.py, scripts/audit-bot-frontend.py, .github/workflows/bot-source-identity-audit.yml]
+    paths: [scripts/audit-bot-source-identity.py, scripts/audit-bot-frontend.py, scripts/audit-bot-search-index.py, .github/workflows/bot-source-identity-audit.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,8 @@ jobs:
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/seed.json.gz"
       - name: Compare both public feeds and inspect frontend script signals
         run: python3 scripts/audit-bot-source-identity.py "$RUNNER_TEMP/seed.json.gz" bot-source-audit.json
+      - name: Compare the newly observed public search-index schema with retained identities
+        run: python3 scripts/audit-bot-search-index.py bot-search-index-audit.json
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -32,4 +34,5 @@ jobs:
           path: |
             bot-source-audit.json
             bot-frontend-audit.json
+            bot-search-index-audit.json
           if-no-files-found: warn
