@@ -69,10 +69,10 @@
   "remainingFirstPass": 7838,
   "requests": 0,
   "reviewedFirstPassTotal": 2628,
-  "startedAt": 1796698279996,
+  "startedAt": 1796698553963,
   "status": "metadata-provider-cooldown",
   "totalIdentities": 10466,
-  "updatedAt": 1796698280059,
+  "updatedAt": 1796698554015,
   "verifiedDatesInPass": 0,
   "verifiedSizesInPass": 2409
 }
