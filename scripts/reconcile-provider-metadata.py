@@ -13,6 +13,7 @@ import time
 import unittest
 import urllib.parse
 import urllib.request
+import urllib.error
 
 ROOT = pathlib.Path("catalog-seed")
 recovery = runpy.run_path("scripts/recover-file-inventory.py")
@@ -129,7 +130,7 @@ def write(path,data):
     temp.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0))
     temp.replace(path)
 
-def run():
+def run(catalog_only=False):
     snap=ROOT/"verified-live.json.gz"
     target=ROOT/"file-details-20261203.json.gz"
     rows=json.loads(gzip.decompress(snap.read_bytes()))["items"]
@@ -149,6 +150,12 @@ def run():
                 if not isinstance(parsed,list):raise ValueError("Expected a catalogue list")
                 records.extend(x for x in parsed if isinstance(x,dict))
                 count[source]["documents_ok"]+=1
+            except urllib.error.HTTPError as error:
+                count[source]["documents_failed"]+=1
+                count[source]["http_"+str(error.code)]+=1
+                if error.code in (401,403,429) or error.headers.get("Retry-After"):
+                    count[source]["provider_denied"]+=1
+                    break
             except (OSError,ValueError,UnicodeError):
                 count[source]["documents_failed"]+=1
         indexed=collections.defaultdict(list)
@@ -189,41 +196,43 @@ def run():
             observations.append(observed)
             known[k]=recovery["merge_observation"](prior or None,observed)
             count[source]["provider_fields_recovered"]+=len(fields)
-    # Use a shared rate limiter for a small follow-up batch, not 64 parallel
-    # jobs. Quota/permission denials are recorded and never circumvented.
-    now=int(time.time()*1000)
-    client=enrich["Client"](160,144)
-    for source in ("news","nigun","shmil","bot"):
-        candidates=[]
-        for row in rows:
-            if row.get("source")!=source or not row.get("url") or not row.get("id"):continue
-            k=key(row)
-            prior=known.get(k,{})
-            if prior.get("size") and prior.get("durationMs"):continue
-            if not retry_due(attempted.get(k,{}),now):
-                count[source]["deferred"]+=1
-                continue
-            candidates.append(row)
-        candidates.sort(key=lambda r:(bool(known.get(key(r),{}).get("size")),attempted.get(key(r),{}).get("checkedAt",0)))
-        for row in candidates[:16]:
-            k=key(row)
-            try:
-                result,status=enrich["probe"](client,row)
-            except enrich["RequestLimit"]:
-                break
-            except enrich["HostPaused"]:
-                count[source]["paused"]+=1
-                break
-            except (OSError,ValueError,RuntimeError):
-                result,status=None,"metadata-unavailable"
-            checked=int(time.time()*1000)
-            attempts.append(dict(zip(("source","id","url","revision"),k),status=status,checkedAt=checked))
-            count[source]["retry_"+status]+=1
-            if result:
-                method=result.pop("method")
-                observations.append(observation(row,result,method,checked))
-            if is_denied(status):
-                break
+    client=None
+    if not catalog_only:
+        # Use a shared rate limiter for a small follow-up batch, not 64 parallel
+        # jobs. Quota/permission denials are recorded and never circumvented.
+        now=int(time.time()*1000)
+        client=enrich["Client"](160,144)
+        for source in ("news","nigun","shmil","bot"):
+            candidates=[]
+            for row in rows:
+                if row.get("source")!=source or not row.get("url") or not row.get("id"):continue
+                k=key(row)
+                prior=known.get(k,{})
+                if prior.get("size") and prior.get("durationMs"):continue
+                if not retry_due(attempted.get(k,{}),now):
+                    count[source]["deferred"]+=1
+                    continue
+                candidates.append(row)
+            candidates.sort(key=lambda r:(bool(known.get(key(r),{}).get("size")),attempted.get(key(r),{}).get("checkedAt",0)))
+            for row in candidates[:16]:
+                k=key(row)
+                try:
+                    result,status=enrich["probe"](client,row)
+                except enrich["RequestLimit"]:
+                    break
+                except enrich["HostPaused"]:
+                    count[source]["paused"]+=1
+                    break
+                except (OSError,ValueError,RuntimeError):
+                    result,status=None,"metadata-unavailable"
+                checked=int(time.time()*1000)
+                attempts.append(dict(zip(("source","id","url","revision"),k),status=status,checkedAt=checked))
+                count[source]["retry_"+status]+=1
+                if result:
+                    method=result.pop("method")
+                    observations.append(observation(row,result,method,checked))
+                if is_denied(status):
+                    break
     merged=recovery["merge"](rows,[old,{"version":1,"observations":observations,"attempts":attempts}])
     final={key(r):r for r in merged["observations"]}
     for row in rows:
@@ -236,7 +245,7 @@ def run():
         if any(count[source]["after_"+field]<count[source]["before_"+field] for field in ("size","durationMs")):
             raise ValueError("Unexpected coverage loss: "+source)
     write(target,merged)
-    report={"sources":count,"requests":dict(client.requests),"paused_hosts":sorted(client.paused)}
+    report={"mode":"public-catalog-only" if catalog_only else "catalog-and-eligible-probes","sources":count,"requests":dict(client.requests) if client else {},"paused_hosts":sorted(client.paused) if client else [],"driveRequests":0 if catalog_only else None,"audioRequests":0 if catalog_only else None,"checkedAt":int(time.time()*1000)}
     pathlib.Path("provider-reconciliation-report.json").write_text(json.dumps(report,sort_keys=True,indent=2),encoding="utf-8")
     print(json.dumps(report,sort_keys=True,indent=2))
 
@@ -267,4 +276,4 @@ if __name__=="__main__":
     if "--self-test" in sys.argv:
         unittest.main(argv=[sys.argv[0]])
     else:
-        run()
+        run(catalog_only="--catalog-only" in sys.argv)

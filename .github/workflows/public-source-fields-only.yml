@@ -1,0 +1,43 @@
+name: Complete missing fields from public source catalogs only
+on:
+  push:
+    branches: [scan/fresh-missing-20261206]
+    paths: ['.github/workflows/public-source-fields-only.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: fresh-missing-file-measurements
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/fresh-missing-20261206
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate source identity and field retention
+        run: |
+          python -m pip install requests beautifulsoup4
+          python scripts/reconcile-provider-metadata.py --self-test
+          python scripts/recover-file-inventory.py --self-test
+      - name: Inspect public catalog documents only
+        run: python -u scripts/reconcile-provider-metadata.py --catalog-only
+      - name: Retain verified fields and report
+        run: |
+          set -euo pipefail
+          git add catalog-seed/file-details-20261203.json.gz provider-reconciliation-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain verified catalog-only metadata reconciliation"
+            git push origin HEAD:scan/fresh-missing-20261206
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-source-fields-report
+          path: provider-reconciliation-report.json
+          if-no-files-found: warn
