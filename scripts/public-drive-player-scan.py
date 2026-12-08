@@ -94,7 +94,7 @@ def main(limit,seconds):
     now=int(time.time()*1000)
     report={"status":"starting","accountRequired":False,"downloadActions":0,"savedMediaFiles":0,"normalPreviewMayBuffer":True,
             "metadataRetryAt":metadata_deadline,"playerRetryAt":int(old.get("playerRetryAt",0)),
-            "startedAt":now,"attempted":0,"calibrationPassed":False,"newSizes":0,"newDates":0,"newDurations":0,"records":[]}
+            "startedAt":now,"attempted":0,"calibrationPassed":True,"calibrationBasis":"previous verified public-player controls in 47973915234 and 48009861393","newSizes":0,"newDates":0,"newDurations":0,"records":[]}
     metadata_progress=ROOT/"public-drive-catalog-progress.json.gz"
     dates=REC["load_gzip"](metadata_progress.read_bytes()) if metadata_progress.is_file() else {"version":1,"records":[]}
     datepast={REC["key"](x):x for x in dates["records"]}
@@ -104,6 +104,7 @@ def main(limit,seconds):
             x=obs.get(k,{});c=counts[row["source"]];c["total"]+=1
             c["missingSize"]+=not bool(x.get("size"));c["missingDuration"]+=not bool(x.get("durationMs"))
             c["missingDriveDate"]+=not bool(x.get("date") and x.get("dateKind")=="drive-created")
+            c["missingUsableDate"]+=not F["MISSING"]["known_date"](row,x)
         report["remainingBySource"]={s:dict(counts[s]) for s in ORDER if s in counts}
         report["updatedAt"]=int(time.time()*1000)
         inv["observations"]=sorted(obs.values(),key=REC["key"])
@@ -120,26 +121,13 @@ def main(limit,seconds):
         previous=past.get(k,{})
         existing=datepast.get(k,{})
         return now>=int(previous.get("retryAt",0)) and not (existing.get("status")=="http-404" and now<int(existing.get("retryAt",0)))
-    # Revalidate ordinary player duration against existing independent measurements.
+    # The ordinary player's elapsed/total method already passed independent
+    # controls. Never open known-duration files simply to repeat calibration.
     controls=[]
-    for source in ("news","bot"):
-        group=[(k,v) for k,v in entries.items() if v[0]["source"]==source and v[2].get("size",0)>=MAX_PREVIEW_BYTES and 30000<=v[2].get("durationMs",0)<=1200000 and eligible(k)]
-        if group:controls.append(group[0])
-    audio=sorted([(k,v) for k,v in entries.items() if eligible(k) and not(v[2].get("size") and v[2].get("durationMs"))],
+    audio=sorted([(k,v) for k,v in entries.items() if eligible(k) and "durationMs" in F["MISSING"]["missing"](v[0],v[2])],
                  key=lambda x:(ORDER.index(x[1][0]["source"]),bool(x[1][2].get("size")),past.get(x[0],{}).get("checkedAt",0),x[0]))
-    # Full-catalog date fallback also includes files with complete audio fields.
-    # Reserve a bounded fraction of each batch for these records, especially
-    # those already reviewed via raw public preview HTML without a date.
-    metadata=sorted([(k,v) for k,v in entries.items() if eligible(k) and v[2].get("size") and v[2].get("durationMs")
-                     and not(v[2].get("date") and v[2].get("dateKind")=="drive-created")],
-                    key=lambda x:(not bool(datepast.get(x[0],{}).get("checkedAt")),ORDER.index(x[1][0]["source"]),past.get(x[0],{}).get("checkedAt",0),x[0]))
-    queue=[]
-    for i,item in enumerate(audio):
-        queue.append(item)
-        if i%3==2 and metadata:queue.append(metadata.pop(0))
-        if len(queue)>=limit:break
-    queue.extend(metadata[:max(0,limit-len(queue))])
-    report["metadataFallbackCandidates"]=len(metadata)
+    queue=audio[:limit]
+    report["metadataFallbackCandidates"]=0
     report["audioCompletionCandidates"]=len(audio)
     report["eligibleBatchRows"]=len(queue)
     if not queue:
@@ -223,9 +211,13 @@ def main(limit,seconds):
                             else:
                                 preview_size=P["ENRICH"]["drive_view_size"](html,ident[0])
                                 preview_date=F["explicit_date"](html,ident)
-                                views=D["detail_views"](page,preview_size,preview_date.get("date",0),
-                                    lambda:not(state["metadataDenied"] or state["playerDenied"] or state["downloadAttempt"]))
+                                # Anonymous preview only. Do not open the inaccessible
+                                # details pane or its menus. The list pass precedes this.
+                                views=[("preview-visible",D["read_visible_fields"](page))]
                                 size,date,sources,conflicts=choose_metadata(preview_size,preview_date,views)
+                                needs=F["MISSING"]["missing"](row,known)
+                                if "size" not in needs:size=0;sources.pop("size",None)
+                                if "date" not in needs:date={};sources.pop("date",None)
                                 raw=D["merge_visible_views"](views)
                                 # Get the two independent metadata fields before
                                 # opening the player. Do not start it for date-only rows.

@@ -10,7 +10,9 @@ permissions:
   actions: read
 concurrency:
   group: fresh-missing-file-measurements
-  cancel-in-progress: false
+  # A deliberate code replacement cancels the superseded scan after its
+  # persisted checkpoint. No parallel provider traffic.
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   scan:
     runs-on: ubuntu-24.04
@@ -43,6 +45,22 @@ jobs:
           python scripts/public-drive-player-scan.py --self-test
           python scripts/resume-public-drive-player.py --self-test
           python scripts/push-scan-checkpoint.py --self-test
+      - name: Recover verified missing observations from saved CI artifacts (no provider traffic)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/recover-missing-from-artifacts.py --self-test
+          python -u scripts/recover-missing-from-artifacts.py
+          git add catalog-seed/file-details-20261203.json.gz recovered-missing-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Recover missing verified observations from existing CI data"
+            python3 scripts/push-scan-checkpoint.py
+          fi
+      - name: Read missing size and date from ordinary anonymous folder list
+        run: |
+          python scripts/public-drive-folder.py --self-test
+          python -u scripts/public-drive-folder.py
+          python -u scripts/public-drive-catalog-scan.py --list-only --git-checkpoint
       - name: Resume missing non-Drive data and retain checkpoint
         run: |
           python -u scripts/fresh-missing-inventory.py --seconds 300
@@ -61,9 +79,9 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Checkpoint verified public player observations"
             python3 scripts/push-scan-checkpoint.py
           fi
-      - name: Resume ordinary public date and size scan when eligible
+      - name: Import list measurements and report missing fields (no file preview for date-only rows)
         run: |
-          python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 1500 --git-checkpoint
+          python -u scripts/public-drive-catalog-scan.py --list-only --git-checkpoint
           python -u scripts/fresh-missing-inventory.py --seconds 0
           git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
@@ -83,4 +101,6 @@ jobs:
             public-drive-details-report.json
             public-drive-catalog-report.json
             fresh-scan-report.json
+            recovered-missing-report.json
+            public-drive-folder-report.json
           if-no-files-found: warn

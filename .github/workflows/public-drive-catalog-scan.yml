@@ -1,8 +1,5 @@
 name: Full public Drive dates and sizes
 on:
-  push:
-    branches: [scan/fresh-missing-20261206]
-    paths: ['scripts/public-drive-catalog-scan.py', '.github/workflows/public-drive-catalog-scan.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -50,8 +47,8 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible non-Drive measurements and published-folder evidence"
             git push origin HEAD:scan/fresh-missing-20261206
           fi
-      - name: Full catalog pass; dates and exact sizes only
-        run: python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 18000 --git-checkpoint
+      - name: Import verified list metadata only (no individual file visits)
+        run: python -u scripts/public-drive-catalog-scan.py --list-only --git-checkpoint
       - uses: actions/upload-artifact@v4
         if: always()
         with:

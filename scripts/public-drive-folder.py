@@ -9,6 +9,8 @@ from bs4 import BeautifulSoup,SoupStrainer
 UI=runpy.run_path("scripts/public-drive-details.py")
 P,R,REC,ROOT=UI["P"],UI["R"],UI["REC"],UI["ROOT"]
 OUT=pathlib.Path("public-drive-folder-report.json")
+M=runpy.run_path("scripts/missing-fields-policy.py")
+F=runpy.run_path("scripts/public-drive-catalog-scan.py")
 
 def folder_url(url):
     if not isinstance(url,str) or not UI["public_folder_url"](url):return ""
@@ -85,6 +87,54 @@ def folder_queue(folders,attempted,limit=3):
     return [u for u in sorted(folders) if folder_key(u) not in attempted][:limit]
 
 
+def list_metadata(page,known):
+    """Read displayed list cells associated with exact row IDs and visible
+    semantic headers. Never select rows, open files or the details panel.
+    Rounded MB and modified dates are diagnostic only, not exact measurements."""
+    output=[]
+    for frame in page.frames:
+        try:
+            rows=frame.evaluate(r"""(ids)=>{
+              const wanted=new Set(ids);
+              const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+              const field=t=>/^(?:file size|size|גודל הקובץ|נפח)$/i.test(t)?'size':/^(?:created|date created|creation date|uploaded|date uploaded|upload date|תאריך יצירה|תאריך העלאה)$/i.test(t)?'created':'';
+              const result=[];
+              for(const row of document.querySelectorAll('[data-id][role=row], [data-id][aria-selected]')){
+                const id=row.getAttribute('data-id');
+                if(!wanted.has(id)||!visible(row))continue;
+                const grid=row.closest('[role=grid], [role=table], table')||document;
+                const headers=Array.from(grid.querySelectorAll('[role=columnheader],th')).filter(visible);
+                const cells=Array.from(row.querySelectorAll('[role=gridcell],[role=cell],td')).filter(visible);
+                const values={size:[],created:[]};
+                const add=(k,v)=>{if(k&&v&&!values[k].includes(v))values[k].push(v)};
+                for(let i=0;i<cells.length;i++){
+                  const e=cells[i];
+                  const col=e.getAttribute('aria-colindex');
+                  const indexed=col?headers.find(h=>h.getAttribute('aria-colindex')===col):headers.length===cells.length?headers[i]:null;
+                  const k=indexed?field((indexed.innerText||indexed.getAttribute('aria-label')||'').trim()):'';
+                  add(k,(e.innerText||'').trim());
+                  const aria=(e.getAttribute('aria-label')||'').trim(),title=(e.getAttribute('title')||'').trim();
+                  for(const text of [aria,title]){
+                    const m=text.match(/^([^:]+):\s*(.+)$/);
+                    if(m)add(field(m[1].trim()),m[2].trim());
+                    else if(k)add(k,text);
+                  }
+                }
+                result.push({id,values});
+              }
+              return result;
+            }""",list(known))
+            output.extend(rows)
+        except Exception:continue
+    return output
+def exact_fields(values):
+    sizes={n for v in values.get("size",[]) if (n:=UI["parse_size"](v))}
+    dates={n for v in values.get("created",[]) if (n:=UI["parse_created"](v))}
+    result={}
+    if len(sizes)==1:result["size"]=next(iter(sizes))
+    if len(dates)==1:result.update(date=next(iter(dates)),datePrecision="day")
+    return result
+
 def main():
     snapshot=json.loads(gzip.decompress((ROOT/"verified-live.json.gz").read_bytes()))
     inventory=REC["load_gzip"]((ROOT/REC["NAME"]).read_bytes())
@@ -95,7 +145,7 @@ def main():
             "samples":[],"records":[],"mediaRequests":0,"accountRequired":False,"metadataRetryAt":0}
     previous=json.loads(OUT.read_text()) if OUT.is_file() else {}
     valid_keys={folder_key(u) for u in folders}
-    attempted=set(previous.get("attemptedFolderKeys",[])) & valid_keys
+    attempted=set(previous.get("listReviewedFolderKeys",[])) & valid_keys
     pending=folder_queue(folders,attempted)
     # Keep verified evidence even if a later provider cooldown interrupts a run.
     report["records"]=[r for r in previous.get("records",[]) if REC["key"](r) in entries]
@@ -109,7 +159,8 @@ def main():
     elif pending:
         from playwright.sync_api import sync_playwright
         byid=collections.defaultdict(list)
-        for k,(row,ident,old) in entries.items():byid[ident[0]].append((k,row,ident,old))
+        for k,(row,ident,old) in entries.items():
+            if M["missing"](row,old)&{"size","date"}:byid[ident[0]].append((k,row,ident,old))
         stop={"yes":False}
         with sync_playwright() as pw:
             browser=pw.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox","--disable-dev-shm-usage"])
@@ -139,29 +190,18 @@ def main():
                     if re.search(r"you need access|request access|access denied|too many requests|unusual traffic|verify (?:that )?you are human",visible,re.I):
                         stop["yes"]=True;sample["status"]="access-denied"
                         report["metadataRetryAt"]=int(time.time()*1000)+6*3600000;break
-                    matches=selected_ids(page,byid)
-                    sample["matchedVisible"]=len(matches)
-                    for fid in matches[:3]:
-                        if stop["yes"]:break
-                        frame,row=select_exact(page,fid)
-                        if row is None:continue
-                        # Google's documented details-pane shortcuts. No Play or
-                        # download actions. Verify selection again after reading.
-                        UI["frame_click"](page,[r"^(?:View|Show|File) details$",r"^File information$"])
-                        if not UI["parse_created"](UI["visible_values"](frame).get("created","")):
-                            page.keyboard.press("Alt+g");page.keyboard.press("d")
-                        raw=UI["details"](page)
-                        if not row.is_visible() or row.get_attribute("aria-selected")!="true":continue
-                        for k,catalog,ident,old in byid[fid]:
-                            fields=UI["classify"](raw,old)
-                            if not(fields.get("date") or fields.get("sizeBytes")) or fields.get("sizeConflict"):continue
-                            record=dict(zip(("source","id","url","revision"),k),driveFileId=fid,resourceKey=ident[1],
-                                        selected=True,checkedAt=int(time.time()*1000),method="public-folder-details")
-                            if fields.get("date"):record.update(date=fields["date"],datePrecision=fields["datePrecision"])
-                            if fields.get("sizeBytes"):record["size"]=fields["sizeBytes"]
+                    matches=list_metadata(page,byid)
+                    sample["matchedVisible"]=len({item["id"] for item in matches})
+                    for item in matches:
+                        fields=exact_fields(item["values"])
+                        for k,catalog,ident,old in byid[item["id"]]:
+                            needs=M["missing"](catalog,old)
+                            vals={field:value for field,value in fields.items() if field in needs or field=="datePrecision" and "date" in needs}
+                            if not (vals.get("size") or vals.get("date")):continue
+                            record=dict(zip(("source","id","url","revision"),k),driveFileId=ident[0],resourceKey=ident[1],
+                                        selected=True,checkedAt=int(time.time()*1000),method="public-folder-list",**vals)
                             report["records"].append(record);sample["verified"]+=1
-                        time.sleep(2)
-                    sample["status"]="details-observed" if sample["verified"] else "no-exact-visible-details"
+                    sample["status"]="list-fields-observed" if sample["verified"] else "no-exact-visible-list-fields"
                     if not stop["yes"]:attempted.add(folder_key(folder))
                 except Exception as exc:
                     sample["status"]="browser-error";sample["errorType"]=type(exc).__name__
@@ -169,6 +209,7 @@ def main():
                 time.sleep(3)
             browser.close()
         report["status"]="metadata-provider-denied" if stop["yes"] else "pilot-finished"
+    report["listReviewedFolderKeys"]=sorted(attempted)
     report["attemptedFolderKeys"]=sorted(attempted)
     report["reviewedFolders"]=len(attempted)
     report["unreviewedFolders"]=len(valid_keys-attempted)
@@ -192,6 +233,10 @@ class Tests(unittest.TestCase):
         done={folder_key(u) for u in first}
         self.assertEqual(folder_queue(folders,done),folders[3:6])
         self.assertEqual(folder_queue(folders,{folder_key(u) for u in folders}),[])
+    def test_exact_list_fields(self):
+        self.assertEqual(exact_fields({"size":["1.2 MB"],"created":[]}),{})
+        self.assertEqual(exact_fields({"size":["1,234 bytes"],"created":["Dec 3, 2025"]})["size"],1234)
+        self.assertNotIn("size",exact_fields({"size":["1,234 bytes","1,235 bytes"]}))
     def test_published_only(self):
         valid="https://drive.google.com/drive/folders/abcdefghij?resourcekey=0-abc&usp=sharing"
         self.assertEqual(folder_url(valid),"https://drive.google.com/drive/folders/abcdefghij?resourcekey=0-abc")

@@ -128,6 +128,8 @@ def first_pass_reviewed(record):
     return bool(record.get("checkedAt")) and not transient_attempt(record)
 
 
+MISSING=runpy.run_path("scripts/missing-fields-policy.py")
+
 def queue_for(entries,past,now,retry_missing):
     # An origin-wide denial or transport error is a deferred attempt, not a
     # completed review. Revisit only when the recorded retry deadline permits.
@@ -139,7 +141,7 @@ def queue_for(entries,past,now,retry_missing):
         if int(record.get("retryAt",0))>now:return False
         if transient_attempt(record):return True
         return retry_missing and not (record.get("sizeVerified") and record.get("dateVerified"))
-    return sorted(((k,v) for k,v in entries.items() if eligible(k)),
+    return sorted(((k,v) for k,v in entries.items() if eligible(k) and MISSING["missing"](v[0],v[2]) & {"size","date"}),
                   key=lambda x:(first_pass_reviewed(past.get(x[0],{})),
                                 bool(past.get(x[0],{}).get("checkedAt")),
                                 ORDER.index(x[1][0]["source"]),past.get(x[0],{}).get("checkedAt",0),x[0]))
@@ -171,7 +173,7 @@ def retain(k,ident,old,data,checked):
     obs["fieldEvidence"]=evidence
     return (obs,"retained") if REC["valid_observation"](obs) and REC["valid_time"](obs) else (None,"invalid-observation")
 
-def main(limit,seconds,retry_missing,git_checkpoint):
+def main(limit,seconds,retry_missing,git_checkpoint,list_only=False):
     snapshot=json.loads(gzip.decompress((ROOT/"verified-live.json.gz").read_bytes()))
     inventory=REC["load_gzip"]((ROOT/REC["NAME"]).read_bytes())
     entries=R["catalog_entries"](snapshot,inventory)
@@ -191,11 +193,13 @@ def main(limit,seconds,retry_missing,git_checkpoint):
     folder_verified=0
     for r in folder_report.get("records",[]):
         k=REC["key"](r)
-        if k not in entries or r.get("selected") is not True or r.get("method")!="public-folder-details":continue
+        if k not in entries or r.get("selected") is not True or r.get("method") not in ("public-folder-details","public-folder-list"):continue
         _,ident,_=entries[k]
         if (r.get("driveFileId"),r.get("resourceKey",""))!=ident or not REC["valid_time"](r):continue
         old=obs.get(k,{})
-        value,status=retain(k,ident,old,r,r["checkedAt"])
+        needs=MISSING["missing"](entries[k][0],old)
+        values={field:r[field] for field in ("size","date","datePrecision") if field in r and (field in needs or field=="datePrecision" and "date" in needs)}
+        value,status=retain(k,ident,old,values,r["checkedAt"])
         if value is None:continue
         obs[k]=value
         record=past.setdefault(k,dict(zip(FIELDS,k),driveFileId=ident[0],checkedAt=0))
@@ -203,10 +207,13 @@ def main(limit,seconds,retry_missing,git_checkpoint):
         if r.get("size") and value.get("size")==r["size"]:record["sizeVerified"]=True
         if record.get("dateVerified") and record.get("sizeVerified"):record["checkedAt"]=max(record.get("checkedAt",0),r["checkedAt"]);record["status"]="folder-details-verified"
         folder_verified+=1
+    # The saved list-stage evidence may have filled fields just now.
+    entries={k:(row,ident,obs.get(k,{})) for k,(row,ident,old) in entries.items()}
     queue=queue_for(entries,past,now,retry_missing)
     errors=collections.Counter()
-    report={"mode":"full-public-preview-size-and-date","mediaRequests":0,"accountRequired":False,
+    report={"mode":"missing-only-public-preview-size-and-date","mediaRequests":0,"accountRequired":False,
             "metadataRetryAt":deadline,"durationPhase":"deferred","requests":0,"status":"starting",
+            "newSizes":0,"newDates":0,"skippedMetadataComplete":sum(not (MISSING["missing"](row,old)&{"size","date"}) for row,ident,old in entries.values()),
             "totalIdentities":len(entries),"eligibleAtStart":len(queue),"startedAt":now,"folderVerifiedRecords":folder_verified}
     last_save=time.monotonic()
     last_push=last_save
@@ -227,7 +234,8 @@ def main(limit,seconds,retry_missing,git_checkpoint):
             c["knownDurationUnchanged"]+=bool(o.get("durationMs"))
             c["missingSize"]+=not bool(o.get("size"))
             c["missingDriveDate"]+=not bool(o.get("date") and o.get("dateKind")=="drive-created")
-            c["missingSizeOrDriveDate"]+=not bool(o.get("size") and o.get("date") and o.get("dateKind")=="drive-created")
+            c["missingSizeOrDriveDate"]+=bool(MISSING["missing"](row,o)&{"size","date"})
+            c["missingUsableDate"]+=not MISSING["known_date"](row,o)
             if r.get("status"):c["result_"+r["status"]]+=1
         report["bySource"]={s:dict(counts[s]) for s in ORDER if s in counts}
         report["attemptedTotal"]=sum(c["attempted"] for c in counts.values())
@@ -263,7 +271,8 @@ def main(limit,seconds,retry_missing,git_checkpoint):
                 subprocess.run(["python3","scripts/push-scan-checkpoint.py"],check=True)
             elif diff.returncode!=0:raise RuntimeError("git diff failed")
             last_push=time.monotonic()
-    if now<deadline:report["status"]="metadata-provider-cooldown"
+    if list_only:report["status"]="list-evidence-imported"
+    elif now<deadline:report["status"]="metadata-provider-cooldown"
     elif not queue:report["status"]="no-eligible-identities"
     else:
         report["status"]="scanning"
@@ -279,8 +288,14 @@ def main(limit,seconds,retry_missing,git_checkpoint):
                 except requests.RequestException:data,status,retry={},"request-error",int(time.time()*1000)+3600000
                 checked=int(time.time()*1000)
                 prior_obs=obs.get(k,{})
+                needs=MISSING["missing"](row,prior_obs)
+                # Never write a known value again, even if it was incidentally displayed.
+                data={field:data[field] for field in ("size","date","datePrecision") if field in data and (field in needs or field=="datePrecision" and "date" in needs)}
                 value,retained=retain(k,ident,prior_obs,data,checked)
-                if value:obs[k]=value
+                if value:
+                    report["newSizes"]+=int(not prior_obs.get("size") and bool(value.get("size")))
+                    report["newDates"]+=int(not MISSING["known_date"](row,prior_obs) and MISSING["known_date"](row,value))
+                    obs[k]=value
                 size_verified=bool(data.get("size") and value and value.get("size")==data["size"])
                 date_verified=bool(data.get("date") and value and value.get("dateKind")=="drive-created")
                 previous_record=past.get(k,{})
@@ -304,12 +319,12 @@ def main(limit,seconds,retry_missing,git_checkpoint):
     checkpoint(True)
 
 class Tests(unittest.TestCase):
-    def test_full_pass_includes_complete_and_missing(self):
+    def test_pass_excludes_all_known_metadata(self):
         rows=[{"source":s,"id":str(i),"url":"https://drive.google.com/file/d/abcdefghij"+str(i)+"/view"} for i,s in enumerate(("bot","news","shmil","bot"))]
-        entries={REC["key"](r):(r,("abcdefghij"+r["id"],""),{"size":123,"durationMs":456} if r["source"]=="bot" else {}) for r in rows}
-        self.assertEqual([x[0][0] for x in queue_for(entries,{},1,False)],["news","shmil","bot","bot"])
+        entries={REC["key"](r):(r,("abcdefghij"+r["id"],""),{"size":123,"durationMs":456,"date":123,"dateKind":"drive-created"} if r["source"]=="bot" else {}) for r in rows}
+        self.assertEqual([x[0][0] for x in queue_for(entries,{},1,False)],["news","shmil"])
         past={REC["key"](rows[1]):{"checkedAt":1,"retryAt":1000}}
-        self.assertEqual(len(queue_for(entries,past,2,False)),3)
+        self.assertEqual(len(queue_for(entries,past,2,False)),1)
     def test_transient_attempt_is_not_completed_and_retries_only_when_due(self):
         rows=[{"source":"bot","id":str(i),"url":"https://drive.google.com/file/d/abcdefghij"+str(i)+"/view"} for i in range(4)]
         entries={REC["key"](r):(r,("abcdefghij"+r["id"],""),{}) for r in rows}
@@ -355,6 +370,7 @@ if __name__=="__main__":
     p.add_argument("--seconds",type=int,default=18000)
     p.add_argument("--retry-missing",action="store_true")
     p.add_argument("--git-checkpoint",action="store_true")
+    p.add_argument("--list-only",action="store_true")
     a=p.parse_args()
     if a.self_test:unittest.main(argv=["public-drive-catalog-scan"])
-    else:main(max(1,min(30000,a.limit)),max(30,min(18600,a.seconds)),a.retry_missing,a.git_checkpoint)
+    else:main(max(1,min(30000,a.limit)),max(30,min(18600,a.seconds)),a.retry_missing,a.git_checkpoint,a.list_only)
