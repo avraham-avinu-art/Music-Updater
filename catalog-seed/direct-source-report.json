@@ -17,12 +17,9 @@
     },
     "news": {
       "rows": 5153,
-      "recovered_sizeEstimate": 1,
+      "pageUnavailable": 2,
       "publicPages": 1,
-      "pageUnavailable": 1,
-      "missingDuration": 3,
-      "exactSizeKnown": 1,
-      "missingAnySize": 1,
+      "missingDuration": 1,
       "publishedSizeKnown": 1
     }
   },
@@ -2347,5 +2344,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1796738423215
+  "checkedAt": 1796740100203
 }

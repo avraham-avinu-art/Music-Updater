@@ -34,13 +34,6 @@
   "checkedAt": 1796730630764,
   "previousRows": 25945,
   "rows": 25945,
-  "snapshotSha256": "6ad2c9a82d68e4618c7b9af9b87a665b9ea748125afea43b9bcf39ad870592cc",
-  "sqliteRows": 25963,
-  "targetedSourceCorrection": {
-    "source": "news",
-    "rows": 2,
-    "sourcePage": "https://newsmusic.blogspot.com/2024/04/2.html",
-    "method": "published source labels matched by exact Drive file IDs",
-    "sqliteRebuildPending": true
-  }
+  "snapshotSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
+  "sqliteRows": 25963
 }
