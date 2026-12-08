@@ -148,3 +148,5 @@ Actual ZIP reviewed: 44 timestamped PNGs, 10:09–10:33, app 1.0.119. Do not att
 ### 1.0.128 — follow-up review before verification
 
 Exclusive alternate selection now uses actual checkboxes and shared selection state; primary option is included if missing from returned group, and unchecking clears the replacement. Per-result download confirms the destination only at download time. Added reversible choice assertions, journal heading hierarchy assertion, split card and combined storage assertions. Fix compact numeric padding and same-width dropdown rows, align wide settings groups, remove duplicate permission button while preserving managed folder and shared-folder options, refine native dialog gradient, action margins and time spinner styling. 1.0.127 intermediate run remains separate; no test outcomes claimed yet.
+
+- 1.0.129: Corrected Android lint's LineBreaker constant requirement without disabling lint or raising minSdk; API 26–28 retain platform default line breaking. Full native gate required before release.
