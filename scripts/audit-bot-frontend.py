@@ -56,12 +56,11 @@ def main():
             title=min((first["name"],second["name"]),key=len)
             if len(title)<4:continue
             pairs.append((members,title))
-        # Examine both feed-membership patterns, without trying every recording.
-        both=[p for p in pairs if all(m["allFeed"] for m in p[0])]
-        mixed=[p for p in pairs if sum(m["allFeed"] for m in p[0])==1]
-        chosen=both[:2]+mixed[:2]
-        explicit=next((p for p in pairs if any(m["serial"]==5741 for m in p[0])),None)
-        if explicit and explicit not in chosen:chosen.append(explicit)
+        # All 34 known byte-identical pairs, not just the previous pilot.
+        # Use the already-loaded UI; network requests remain strictly bounded.
+        chosen=pairs
+        report["candidatePairs"]=len(identity.PAIRS)
+        report["eligiblePairs"]=len(chosen)
         with sync_playwright() as pw:
             chrome=shutil.which("google-chrome") or shutil.which("chromium")
             if not chrome:raise RuntimeError("No installed Chromium browser")
@@ -96,25 +95,41 @@ def main():
             inp=inputs.nth(candidates[0])
             for members,title in chosen:
                 if denied:break
-                inp.fill(title);inp.press("Enter");page.wait_for_timeout(2200)
-                if denied:break
-                # Only accept exact provider ID in a visible rendered element or
-                # its interactive descendants, not the preloaded JSON/script.
-                observed=page.evaluate("""ids => {
-                  const rows=[];
-                  const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&e.getClientRects().length>0};
-                  for(const e of document.querySelectorAll('a,button,[onclick],[data-drive-id],[data-id],[data-song-id]')){
-                    if(!visible(e)||e.closest('script,style,template'))continue;
-                    const a=Array.from(e.attributes).map(x=>x.value).join(' ');
-                    for(const id of ids)if(a.includes(id))rows.push(id);
-                  }
-                  return [...new Set(rows)];
-                }""",[m["driveId"] for m in members])
+                ids=[m["driveId"] for m in members]
+                queries=list(dict.fromkeys([title]+[m["name"] for m in members if len(m["name"])>=4]))
+                sightings=set()
+                outcomes=[]
+                for query in queries:
+                    if denied:break
+                    inp.fill(query);inp.press("Enter");page.wait_for_timeout(2200)
+                    if denied:break
+                    observed=page.evaluate("""ids => {
+                      const rows=[];
+                      const visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&e.getClientRects().length>0&&(!e.checkVisibility||e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))};
+                      const exact=(a,id)=>a.split(/[^A-Za-z0-9_-]+/).includes(id);
+                      for(const e of document.querySelectorAll('a,button,[onclick],[data-drive-id],[data-id],[data-song-id]')){
+                        if(!visible(e)||e.closest('script,style,template'))continue;
+                        const a=Array.from(e.attributes).map(x=>x.value).join(' ');
+                        for(const id of ids)if(exact(a,id))rows.push(id);
+                      }
+                      return [...new Set(rows)];
+                    }""",ids)
+                    sightings.update(observed)
+                    outcomes.append({"matchedSerials":[m["serial"] for m in members if m["driveId"] in observed],
+                                     "bothInSameResult":len(observed)==2})
+                    if len(sightings)==2:break
                 report["queries"].append({"serials":[m["serial"] for m in members],
                     "allFeedMembership":[m["allFeed"] for m in members],
-                    "exactVisibleIds":[m["serial"] for m in members if m["driveId"] in observed],
-                    "bothExactVisible":len(observed)==2,
+                    "exactVisibleIds":[m["serial"] for m in members if m["driveId"] in sightings],
+                    "bothExactVisible":len(sightings)==2,
+                    "bothInSameResult":any(o["bothInSameResult"] for o in outcomes),
+                    "queryOutcomes":outcomes,
                     "absenceConclusion":"none; result cap, paging or non-DOM handlers may explain absence"})
+            report["summary"]={"pairsTested":len(report["queries"]),
+                "bothVisible":sum(q["bothExactVisible"] for q in report["queries"]),
+                "bothInSameResult":sum(q["bothInSameResult"] for q in report["queries"]),
+                "oneVisible":sum(len(q["exactVisibleIds"])==1 for q in report["queries"]),
+                "neitherVisible":sum(not q["exactVisibleIds"] for q in report["queries"])}
             report["requests"]=len(requests)
             report["denied"]=denied
             report["frontendCheck"]="partial" if denied else "observed visible DOM identities; missing identities remain inconclusive"
