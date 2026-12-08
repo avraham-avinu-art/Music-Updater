@@ -6,8 +6,8 @@
   "newDates": 0,
   "newDurations": 0,
   "newSizes": 0,
-  "nextEligibleAt": 0,
-  "providerPauses": 0,
+  "nextEligibleAt": 1796705485884,
+  "providerPauses": 1,
   "remainingBySource": {
     "bot": {
       "missingDriveDate": 10237,
@@ -30,6 +30,6 @@
   },
   "savedMediaFiles": 0,
   "startedAt": 1796699333540,
-  "status": "scanning",
-  "updatedAt": 1796701892315
+  "status": "waiting-for-provider",
+  "updatedAt": 1796701894623
 }
