@@ -2538,7 +2538,7 @@ final class NativeUi {
         Button unlimited=button("ללא הגבלה",()->change.accept(false)),limited=button("עם מכסה",()->change.accept(true));segment(unlimited,!enabled);segment(limited,enabled);segmentItem(options,unlimited);segmentItem(options,limited);lineGap(parent,options,10);
     }
     private void quotaMode(LinearLayout parent,String label,String mode,boolean current){
-        binaryChoice(parent,label,current,on->{boolean daily=Arrays.asList("daily","both").contains(settings.quotaMode),monthly=Arrays.asList("monthly","both").contains(settings.quotaMode);if("daily".equals(mode))daily=on;else monthly=on;save("quotaMode",daily?(monthly?"both":"daily"):(monthly?"monthly":"none"));});
+        binaryChoice(parent,label,current,on->host.nativeCommand("setDownloadQuotaEnabled",obj("mode",mode,"enabled",on)));
     }
     private LinearLayout quotaPanel(LinearLayout parent,String label,int icon){
         LinearLayout panel=column();panel.setPadding(dp(14),dp(14),dp(14),dp(14));

@@ -310,6 +310,14 @@ public final class MainActivity extends Activity {
                 if(folders.isEmpty())change.put("driveEnabled",false);
                 execute("saveSettings",change);break;
             }
+            case "setDownloadQuotaEnabled": {
+                // Apply independent switches against the latest saved settings on the serial command queue.
+                AppSettings current=AppSettings.load(this);
+                String mode=payload.getString("mode");
+                if(!"daily".equals(mode)&&!"monthly".equals(mode))throw new IllegalArgumentException("Invalid quota mode");
+                execute("saveSettings",new JSONObject().put("quotaMode",AppSettings.withDownloadQuota(current.quotaMode,mode,payload.getBoolean("enabled"))).put("lookupSearchSizes",current.lookupSearchSizes));
+                break;
+            }
             case "saveSettings": {
                 // Destinations are accepted only by the native folder selection flows, never by text fields.
                 payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince"); payload.remove("continuousUpdates"); payload.remove("dateTo");
@@ -332,7 +340,7 @@ public final class MainActivity extends Activity {
                         settings.dateTo = settings.anchorDate(java.time.LocalDate.now(), java.time.ZoneId.systemDefault()).toString();
                     settings.validate();
                     // No archive-wide confirmation: use verified dates and include whole archive months only when fully covered.
-                    if(settings.sourceBot&&!settings.newOnly())store.state(BotRangePolicy.key(settings),BotRangePolicy.EXCLUDE);
+                    BotRangePolicy.enforceVerifiedDates(store,settings);
                     updateChanged = !settings.sameUpdateConfiguration(previous);
                     interrupted = updateChanged && (App.running || ManualUpdateService.isRequested() || App.SYNC_LOCK.isLocked());
                     // Cancel the previous generation before invalidating its catalog.
@@ -522,29 +530,11 @@ public final class MainActivity extends Activity {
         inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url);
     }
     private interface CheckedAction { void run() throws Exception; }
-    private void askBotRange(AppSettings requested, CheckedAction next) {
-        runOnUiThread(() -> {
-            if (destroyed) return;
-            NativeDialogs.builder(this)
-                    .setTitle(AppText.main_activity_run_on_ui_thread_6)
-                    .setMessage(AppText.main_activity_run_on_ui_thread_7)
-                    .setPositiveButton(AppText.main_activity_run_on_ui_thread_8, (dialog, which) -> saveBotChoice(requested, BotRangePolicy.INCLUDE, next))
-                    .setNegativeButton(AppText.main_activity_run_on_ui_thread_9, (dialog, which) -> saveBotChoice(requested, BotRangePolicy.EXCLUDE, next))
-                    .setNeutralButton(AppText.cancel, (dialog, which) -> message(AppText.main_activity_run_on_ui_thread_10, true))
-                    .setOnCancelListener(dialog -> message(AppText.main_activity_run_on_ui_thread_10, true)).show();
-        });
-    }
-    private void saveBotChoice(AppSettings requested, String choice, CheckedAction next) {
-        commands.execute(() -> {
-            try { Store.get(this).state(BotRangePolicy.key(requested), choice); next.run(); }
-            catch (Exception error) { message(SyncWorker.friendly(error), true); }
-        });
-    }
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
         if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
-        if(("sync".equals(mode)||"refresh".equals(mode))&&settings.sourceBot&&!settings.newOnly())Store.get(this).state(BotRangePolicy.key(settings),BotRangePolicy.EXCLUDE);
+        if("sync".equals(mode)||"refresh".equals(mode))BotRangePolicy.enforceVerifiedDates(Store.get(this),settings);
         if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
         if(SyncSession.reuseBlockedPreparedCatalog(this,mode)){publish();return;}
         requestUpdateNotifications();

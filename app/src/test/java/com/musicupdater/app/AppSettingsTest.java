@@ -494,4 +494,11 @@ public final class AppSettingsTest {
         settings.apply(new JSONObject().put("driveSources", new JSONArray(Arrays.asList(sources).stream().map(DriveSource::toJson).toArray())));
         return settings;
     }
+    @org.junit.Test public void independentDownloadQuotaSwitchesPreserveEachOther(){
+        org.junit.Assert.assertEquals("both",AppSettings.withDownloadQuota(AppSettings.withDownloadQuota("none","daily",true),"monthly",true));
+        org.junit.Assert.assertEquals("both",AppSettings.withDownloadQuota(AppSettings.withDownloadQuota("none","monthly",true),"daily",true));
+        org.junit.Assert.assertEquals("monthly",AppSettings.withDownloadQuota("both","daily",false));
+        org.junit.Assert.assertEquals("daily",AppSettings.withDownloadQuota("both","monthly",false));
+        org.junit.Assert.assertEquals("none",AppSettings.withDownloadQuota("monthly","monthly",false));
+    }
 }

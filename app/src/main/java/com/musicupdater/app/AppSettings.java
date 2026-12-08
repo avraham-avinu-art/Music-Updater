@@ -458,6 +458,13 @@ public final class AppSettings {
         }
         return start;
     }
+    static String withDownloadQuota(String current,String mode,boolean enabled){
+        boolean daily="daily".equals(current)||"both".equals(current);
+        boolean monthly="monthly".equals(current)||"both".equals(current);
+        if("daily".equals(mode))daily=enabled;else if("monthly".equals(mode))monthly=enabled;
+        else throw new IllegalArgumentException("Invalid quota mode");
+        return daily?(monthly?"both":"daily"):(monthly?"monthly":"none");
+    }
     long activeDailyLimit() { return ("daily".equals(quotaMode) || "both".equals(quotaMode)) ? limitBytes() : Long.MAX_VALUE; }
     long activeMonthlyLimit() { return ("monthly".equals(quotaMode) || "both".equals(quotaMode)) ? monthlyLimitBytes() : Long.MAX_VALUE; }
     long generalDailyLimit() { return Long.MAX_VALUE; }
