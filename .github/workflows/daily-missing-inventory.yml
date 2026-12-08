@@ -1,7 +1,9 @@
 name: Fresh missing audio file measurements
 on:
   schedule:
-    - cron: '19 5 * * *'
+    # Revisit eligible unfinished work independently of ChatGPT. The provider
+    # and per-file cooldowns still govern every actual request.
+    - cron: '22,52 * * * *'
   workflow_run:
     workflows: ['Refresh recent public catalog']
     branches: [main]
@@ -31,15 +33,56 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: scan/fresh-missing-20261206
+      - name: Check whether an unfinished provider is actually eligible
+        id: due
+        env:
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, time
+          def read(name):
+              p=pathlib.Path(name)
+              return json.loads(p.read_text()) if p.exists() else {}
+          now=int(time.time()*1000)
+          fresh=read("fresh-scan-report.json")
+          full=read("public-drive-catalog-report.json")
+          ui=read("public-drive-details-report.json")
+          size=read("public-drive-size-report.json")
+          folder=read("public-drive-folder-report.json")
+          player=read("public-drive-player-report.json")
+          # Download-only quota and an actual public-preview denial are distinct.
+          pauses=fresh.get("paused_families",{})
+          retries=fresh.get("retry_at_ms",{})
+          drive_download_deadline=0 if pauses.get("drive")=="consecutive-file-quota" else int(retries.get("drive",0))
+          metadata_deadline=max([drive_download_deadline]+[int(r.get("metadataRetryAt",0)) for r in (full,ui,size,folder,player)])
+          next_eligible=fresh.get("next_eligible_at_ms",{})
+          non_drive_due=any(k!="drive" and max(int(t),int(retries.get(k,0)))<=now for k,t in next_eligible.items())
+          if not fresh:non_drive_due=True
+          remaining=player.get("remainingBySource",{})
+          drive_audio_missing=any(v.get("missingDuration",0) or v.get("missingSize",0) for v in remaining.values())
+          if not remaining:
+              drive_audio_missing=any(v.get("drive",0) for v in fresh.get("missing_by_source_and_provider",{}).values())
+          date_pending=not full.get("metadataComplete",False)
+          metadata_due=metadata_deadline<=now and date_pending
+          player_due=max(metadata_deadline,int(player.get("playerRetryAt",0)))<=now and (drive_audio_missing or date_pending)
+          run=os.environ["TRIGGER"]!="schedule" or non_drive_due or metadata_due or player_due
+          print(json.dumps({"eligible":run,"nonDriveDue":non_drive_due,"metadataDue":metadata_due,"playerDue":player_due,"metadataRetryAt":metadata_deadline,"now":now}))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("run="+str(run).lower()+"\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("Eligible scan: "+str(run)+"; a cooldown-only run does not count as new measurements.\n")
+          PY
       - uses: actions/setup-python@v5
+        if: steps.due.outputs.run == 'true'
         with:
           python-version: '3.12'
       - name: Install bounded metadata and audio analysis tools
+        if: steps.due.outputs.run == 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
           python -m pip install requests beautifulsoup4 'playwright==1.58.0'
       - name: Load the independently validated newest public catalog
+        if: steps.due.outputs.run == 'true'
         run: |
           set -euo pipefail
           python scripts/load-latest-catalog.py --self-test
@@ -48,15 +91,16 @@ jobs:
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
           python scripts/load-latest-catalog.py --latest "$RUNNER_TEMP/latest-catalog.json.gz" --report "$RUNNER_TEMP/latest-catalog-report.json"
       - name: Verify retention, provider cooldown and public metadata rules
+        if: steps.due.outputs.run == 'true'
         run: |
           python scripts/recover-file-inventory.py --self-test
           python scripts/fresh-missing-inventory.py --self-test
           python scripts/public-drive-catalog-scan.py --self-test
           python scripts/public-drive-details.py --self-test
           python scripts/public-drive-folder.py --self-test
-      - name: Inspect eligible public folders without starting playback
-        run: python scripts/public-drive-folder.py
+          python scripts/public-drive-player-scan.py --self-test
       - name: Advance eligible non-Drive measurements before the long full pass
+        if: steps.due.outputs.run == 'true'
         env:
           FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
         run: |
@@ -66,15 +110,70 @@ jobs:
           else
             python -u scripts/fresh-missing-inventory.py --seconds 900
           fi
-          git add catalog-seed/verified-live.json.gz catalog-seed/file-details-20261203.json.gz fresh-scan-report.json public-drive-folder-report.json
+          git add catalog-seed/verified-live.json.gz catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible measurements before full Drive metadata pass"
             git push origin HEAD:scan/fresh-missing-20261206
           fi
-      - name: Resume complete public Drive date and size pass
+      - name: Resume verified ordinary preview and both metadata views when eligible
+        if: steps.due.outputs.run == 'true'
         run: |
           set -euo pipefail
-          python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 12600 --git-checkpoint
+          # Check all existing public-metadata deadlines before entering a
+          # browser path. Never substitute another route for a real denial.
+          python - <<'PY' > "$RUNNER_TEMP/drive-preview-due.txt"
+          import json,pathlib,time
+          def read(name):
+              p=pathlib.Path(name)
+              return json.loads(p.read_text()) if p.exists() else {}
+          reports=[read(n) for n in ("public-drive-details-report.json","public-drive-catalog-report.json","public-drive-folder-report.json","public-drive-size-report.json","public-drive-player-report.json")]
+          now=int(time.time()*1000)
+          deadline=max([0]+[int(r.get("metadataRetryAt",0)) for r in reports]+[int(reports[-1].get("playerRetryAt",0))])
+          print("yes" if now>=deadline else "no")
+          PY
+          if [ "$(cat "$RUNNER_TEMP/drive-preview-due.txt")" = yes ]; then
+            python -u scripts/public-drive-player-scan.py --limit 40 --seconds 900
+            git add catalog-seed/file-details-20261203.json.gz catalog-seed/public-drive-player-progress.json.gz public-drive-player-report.json public-drive-details-report.json
+            if ! git diff --cached --quiet; then
+              git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain public preview and details measurements"
+              git push origin HEAD:scan/fresh-missing-20261206
+            fi
+          else
+            echo "Public preview not yet eligible; no provider request made"
+          fi
+      - name: Inspect eligible public folders without starting playback
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          # Do not enter a new metadata route during a shared preview pause.
+          python - <<'PY' > "$RUNNER_TEMP/drive-folder-due.txt"
+          import json,pathlib,time
+          paths=("public-drive-details-report.json","public-drive-catalog-report.json","public-drive-folder-report.json","public-drive-size-report.json","public-drive-player-report.json")
+          deadline=max([0]+[int(json.loads(pathlib.Path(n).read_text()).get("metadataRetryAt",0)) for n in paths if pathlib.Path(n).exists()])
+          print("yes" if int(time.time()*1000)>=deadline else "no")
+          PY
+          if [ "$(cat "$RUNNER_TEMP/drive-folder-due.txt")" = yes ]; then
+            python scripts/public-drive-folder.py
+            git add public-drive-folder-report.json
+            if ! git diff --cached --quiet; then
+              git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain public folder details evidence"
+              git push origin HEAD:scan/fresh-missing-20261206
+            fi
+          else
+            echo "Public metadata cooldown remains in force"
+          fi
+      - name: Resume complete public Drive date and size pass
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 10800 --git-checkpoint
+          # Recompute actual coverage after all public metadata/player phases.
+          python -u scripts/fresh-missing-inventory.py --seconds 0
+          git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Refresh actual completion coverage after metadata pass"
+            git push origin HEAD:scan/fresh-missing-20261206
+          fi
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           r=json.load(open("public-drive-catalog-report.json"))
@@ -87,7 +186,7 @@ jobs:
           print("No audio requests, account or API key in this phase.")
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.due.outputs.run == 'true'
         with:
           name: fresh-missing-inventory
           path: |
@@ -96,5 +195,8 @@ jobs:
             fresh-scan-report.json
             public-drive-catalog-report.json
             public-drive-folder-report.json
+            public-drive-player-report.json
+            public-drive-details-report.json
+            catalog-seed/public-drive-player-progress.json.gz
             catalog-seed/public-drive-catalog-progress.json.gz
           if-no-files-found: warn
