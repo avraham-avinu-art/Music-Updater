@@ -117,35 +117,20 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible measurements before full Drive metadata pass"
             python3 scripts/push-scan-checkpoint.py
           fi
-      - name: Resume public preview across batches with durable progress
-        if: steps.due.outputs.run == 'true'
-        run: python -u scripts/resume-public-drive-player.py --limit 40 --seconds 2400 --wait --git-checkpoint
-      - name: Inspect eligible public folders without starting playback
+      - name: Read public folder lists first, without opening a file or starting playback
         if: steps.due.outputs.run == 'true'
         run: |
           set -euo pipefail
-          # Do not enter a new metadata route during a shared preview pause.
-          python - <<'PY' > "$RUNNER_TEMP/drive-folder-due.txt"
-          import json,pathlib,time
-          paths=("public-drive-details-report.json","public-drive-catalog-report.json","public-drive-folder-report.json","public-drive-size-report.json","public-drive-player-report.json")
-          deadline=max([0]+[int(json.loads(pathlib.Path(n).read_text()).get("metadataRetryAt",0)) for n in paths if pathlib.Path(n).exists()])
-          print("yes" if int(time.time()*1000)>=deadline else "no")
-          PY
-          if [ "$(cat "$RUNNER_TEMP/drive-folder-due.txt")" = yes ]; then
-            python scripts/public-drive-folder.py
-            git add public-drive-folder-report.json
-            if ! git diff --cached --quiet; then
-              git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain public folder details evidence"
-              python3 scripts/push-scan-checkpoint.py
-            fi
-          else
-            echo "Public metadata cooldown remains in force"
-          fi
-      - name: Resume complete public Drive date and size pass
+          python -u scripts/public-drive-folder.py
+          python -u scripts/public-drive-catalog-scan.py --list-only --git-checkpoint
+      - name: Continue missing-only individual preview fallback and duration
+        if: steps.due.outputs.run == 'true'
+        run: python -u scripts/resume-public-drive-player.py --limit 40 --seconds 10800 --wait --git-checkpoint
+      - name: Recompute actual missing fields from saved evidence
         if: steps.due.outputs.run == 'true'
         run: |
           set -euo pipefail
-          python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 9600 --git-checkpoint
+          python -u scripts/public-drive-catalog-scan.py --list-only --git-checkpoint
           # Recompute actual coverage after all public metadata/player phases.
           python -u scripts/fresh-missing-inventory.py --seconds 0
           git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
@@ -156,12 +141,16 @@ jobs:
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           r=json.load(open("public-drive-catalog-report.json"))
-          print("## Public Drive full catalog")
+          print("## Missing-only public Drive completion")
           print("Status: "+r["status"])
           print("Attempted identities: "+str(r["attemptedTotal"])+"/"+str(r["totalIdentities"]))
           print("Reviewed first pass: "+str(r.get("reviewedFirstPassTotal","not recorded")))
-          print("Verified sizes in pass: "+str(r["verifiedSizesInPass"]))
-          print("Verified dates in pass: "+str(r["verifiedDatesInPass"]))
+          print("Historical verified sizes (not new measurements): "+str(r["verifiedSizesInPass"]))
+          print("Historical verified dates: "+str(r["verifiedDatesInPass"]))
+          p=json.load(open("public-drive-continuation-report.json"))
+          print("New durations in this continuation: "+str(p.get("newDurations",0)))
+          print("New sizes in this continuation: "+str(p.get("newSizes",0)))
+          print("New upload dates in this continuation: "+str(p.get("newDates",0)))
           print("No audio requests, account or API key in this phase.")
           PY
       - uses: actions/upload-artifact@v4

@@ -251,6 +251,11 @@ final class NativeUi {
         return Math.max(1,(int)(windowPixels()/Math.max(.01f,density)/(display*text)));
     }
     private int wideGap(){return dp(layoutWidth()>=1100?28:24);}
+    private boolean compactPhone(){return layoutWidth()<=420;}
+    private boolean shortPhone(){
+        int height=frame!=null&&frame.getHeight()>0?frame.getHeight():Math.round(host.getResources().getConfiguration().screenHeightDp*host.getResources().getDisplayMetrics().density);
+        return compactPhone()&&height<=dp(540);
+    }
     private boolean compactDesktopHome(){
         int height=frame!=null&&frame.getHeight()>0?frame.getHeight():Math.round(host.getResources().getConfiguration().screenHeightDp*host.getResources().getDisplayMetrics().density);
         return "home".equals(screen)&&layoutWidth()>=1100&&height<=dp(700);
@@ -299,7 +304,7 @@ final class NativeUi {
     private GradientDrawable cardSurface(int start,int finish,int radius){
         // Very restrained color transitions in the card fill itself, as
         // requested. Keep the neutral outline and the semantic colors intact.
-        float intensity="light".equals(settings.theme)?0.018f:"dim".equals(settings.theme)?0.023f:0.025f;
+        float intensity="light".equals(settings.theme)?0.020f:"dim".equals(settings.theme)?0.030f:0.040f;
         return new CardSurfaceDrawable(start,finish,border,dp(radius),Math.max(1,dp(1)),intensity);
     }
     private LinearLayout column(){LinearLayout v=new LinearLayout(host);v.setOrientation(LinearLayout.VERTICAL);v.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);return v;}
@@ -373,7 +378,7 @@ final class NativeUi {
         button.setElevation(0);
         android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
         int[][] enabledStates={{-android.R.attr.state_enabled},{}};
-        states.addState(enabledStates[0],bg(outline?surface:background,outline));
+        states.addState(enabledStates[0],bg(fill==Color.TRANSPARENT?Color.TRANSPARENT:outline?surface:background,outline));
         states.addState(enabledStates[1],gradient(fill,fill,outline?(fill==accentSoft&&ink==accent?accent:controlLine):0,12));
         button.setTextColor(new ColorStateList(enabledStates,new int[]{muted,ink}));
         button.setBackground(new android.graphics.drawable.RippleDrawable(
@@ -416,7 +421,7 @@ final class NativeUi {
         return button;
     }
     private void panelTitle(LinearLayout parent,String label,int icon){
-        panelTitle(parent,label,icon,40,20,19,12);
+        panelTitle(parent,label,icon,compactPhone()?36:40,compactPhone()?18:20,compactPhone()?18:19,compactPhone()?9:12);
     }
     private void panelTitle(LinearLayout parent,String label,int icon,int boxSize,int glyphSize,int textSize,int gap){
         LinearLayout heading=row();
@@ -560,7 +565,7 @@ final class NativeUi {
             LinearLayout copy=adaptivePair(name,screenCount,false,0,0,"heading-title-count");
             heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         }else heading.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-        heading.addView(stateArt(icon,narrow?40:64,narrow?40:52,muted,narrow?18:24));
+        heading.addView(stateArt(icon,narrow?32:64,narrow?36:52,muted,narrow?18:24));
         lineGap(parent,heading,8);
     }
     private void section(LinearLayout parent,String label){TextView t=text(label,19,true);t.setPadding(0,dp(12),0,dp(4));line(parent,t);}
@@ -580,8 +585,9 @@ final class NativeUi {
         boolean wide=layoutWidth()>=760;
         boolean inlineNav=false; // All window sizes keep icons above labels.
         boolean stackedWide=wide&&!inlineNav;
-        nav.setPadding(dp(wide?8:4),dp(stackedWide?10:6),dp(wide?8:4),dp(stackedWide?8:6));
-        nav.setMinimumHeight(dp(stackedWide?82:wide?72:80));
+        boolean shortNav=shortPhone();
+        nav.setPadding(dp(wide?8:2),dp(stackedWide?10:shortNav?4:6),dp(wide?8:2),dp(stackedWide?8:shortNav?4:6));
+        nav.setMinimumHeight(dp(stackedWide?82:wide?72:shortNav?66:80));
         nav.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams navLayout=(LinearLayout.LayoutParams)nav.getLayoutParams();
         navLayout.width=wide?Math.min(dp(1168),Math.max(dp(300),windowPixels()-dp(48))):-1;
@@ -628,7 +634,7 @@ final class NativeUi {
             ColorStateList pressOnly=new ColorStateList(new int[][]{{android.R.attr.state_pressed},{}},new int[]{(accent&0xffffff)|0x22000000,Color.TRANSPARENT});
             b.setBackground(new android.graphics.drawable.RippleDrawable(pressOnly,navStates,null));
             b.setSelected(current);b.setMinimumWidth(0);b.setMinWidth(0);
-            int buttonHeight=stackedWide?64:wide?52:56;
+            int buttonHeight=stackedWide?64:wide?52:shortNav?52:56;
             b.setMinHeight(dp(buttonHeight));b.setMinimumHeight(dp(buttonHeight));b.setPadding(dp(wide?6:0),dp(4),dp(wide?6:0),dp(4));
             if(inlineNav){centerCompoundButton(b,22,6);b.setTag("inline-nav-item");}
             weighted(nav,b);}
@@ -660,8 +666,8 @@ final class NativeUi {
         title.setText(heading);
         subtitle.setText(description);
         subtitle.setVisibility(description.isEmpty()?View.GONE:View.VISIBLE);
-        ((LinearLayout)title.getParent().getParent()).setPadding(0,dp(16),0,dp(detail||description.isEmpty()?12:2));
-        subtitle.setPadding(0,0,0,dp(14));
+        ((LinearLayout)title.getParent().getParent()).setPadding(0,dp(shortPhone()?10:16),0,dp(detail||description.isEmpty()?(shortPhone()?8:12):2));
+        subtitle.setPadding(0,0,0,dp(shortPhone()?9:14));
         title.setMinimumHeight(dp(35));
         screenIcon.setImageDrawable(tintedIcon(NAV_ICONS[index],accent,22));
         screenIcon.setBackground(gradient(accentSoft,accentSoft,0,13));
@@ -797,6 +803,7 @@ final class NativeUi {
             lp.width=target;lp.bottomMargin=bottom;notice.setLayoutParams(lp);
         }
     }
+    static int noticeIconResource(boolean error){return error?R.drawable.notice_error:R.drawable.notice_check;}
     void message(String message,boolean error){
         if(!active||message==null||message.isEmpty())return;
         handler.removeCallbacks(hideNotice);
@@ -808,7 +815,8 @@ final class NativeUi {
         int iconColor=error?(light?0xffb3455a:0xffff9ca6):mint;
         notice.setPadding(dp(12),dp(13),dp(12),dp(13));notice.setBackground(gradient(fill,fill,edge,13));
         notice.setElevation(dp(8));noticeText.setText(message);noticeText.setTextColor(ink);noticeScroll.scrollTo(0,0);
-        noticeIcon.setImageDrawable(tintedIcon(R.drawable.notice_check,iconColor,21));
+        noticeIcon.setImageDrawable(tintedIcon(noticeIconResource(error),iconColor,21));
+        noticeIcon.setContentDescription(error?"שגיאה":"הצלחה");
         styleButton(noticeClose,Color.TRANSPARENT,ink,false);
         noticeClose.setCompoundDrawables(null,tintedIcon(R.drawable.action_clear,ink,16),null,null);
         noticeClose.setGravity(Gravity.CENTER);noticeClose.setPadding(0,dp(14),0,dp(14));
@@ -921,7 +929,7 @@ final class NativeUi {
         hero.setCornerRadius(dp(22));
         hero.setStroke(dp(1),light?0xffd6cce9:dim?0xff656581:0xff494261);
         panel.setBackground(hero);
-        int heroPadding=dp(compact?14:wide?22:20);
+        int heroPadding=dp(compact||shortPhone()?14:wide?22:20);
         panel.setPadding(heroPadding,heroPadding,heroPadding,dp(compact?8:14));
         panel.setTag("home-update-card");
         panel.setClipToOutline(true);
@@ -940,8 +948,8 @@ final class NativeUi {
         heroTitle=text("",22,true);
         line(panel,heroTitle);
         summary=caption(AppText.home_hero_message);
-        summary.setLineSpacing(dp(compact?2:4),compact?1.15f:1.28f);
-        lineGap(panel,summary,compact?5:20);
+        summary.setLineSpacing(dp(compact||shortPhone()?2:4),compact||shortPhone()?1.15f:1.28f);
+        lineGap(panel,summary,compact?5:shortPhone()?10:20);
         updateProgress=rail(panel,accent,"התקדמות העדכון");
         updateProgress.setVisibility(View.GONE);
         updateStart=button(AppText.home_update_now,()->command(connected?"sync":"refresh"));
@@ -1010,7 +1018,7 @@ final class NativeUi {
         Button names=button(AppText.search_mode_name,()->switchDateMode(false));
         Button datesTab=button(AppText.search_mode_dates,()->switchDateMode(true));
         segment(names,!dateMode);segment(datesTab,dateMode);segmentItem(mode,names);segmentItem(mode,datesTab);
-        lineGap(panel,mode,compact?8:20);
+        lineGap(panel,mode,compact?8:shortPhone()?12:20);
         searchStart=button(AppText.search_start,this::startSearch);searchStart.setTag("search-start-action");
         styleButton(searchStart,accent,primaryInk,false);
         searchStart.setCompoundDrawablesRelative(tintedIcon(R.drawable.nav_search,primaryInk,18),null,null,null);
@@ -1076,7 +1084,7 @@ final class NativeUi {
             renderBotDateChoice();
             lineGap(panel,searchStart,compact?4:8);
         }
-        divider(panel,compact?5:10,compact?8:16);
+        divider(panel,compact?5:shortPhone()?6:10,compact||shortPhone()?8:16);
         TextView destination=caption(searchDestinationFor(dateMode));
         destination.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_folder,mint,20),null,null,null);
         destination.setCompoundDrawablePadding(dp(9));destination.setLineSpacing(dp(4),1.25f);
@@ -1807,6 +1815,7 @@ final class NativeUi {
     private final class RowView extends LinearLayout{
         final LinearLayout heading,copy;
         final TextView name,meta;
+        final boolean compactRow;
         CheckBox check;
         ImageView icon;
         TextView existing;
@@ -1816,12 +1825,15 @@ final class NativeUi {
         JSONObject boundItem;
         String boundKey="",boundChoice="";
         boolean boundAlternate,boundConnected,boundBusy,boundChecked;
-        RowView(){
+        RowView(){this(false);}
+        RowView(boolean modal){
             super(host);setTag("result-row");setOrientation(VERTICAL);setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             boolean search="search".equals(screen);
+            compactRow=modal||compactPhone();
             int vertical=dp("compact".equals(settings.listDensity)?3:"spacious".equals(settings.listDensity)?12:7);
             setPadding(dp(search?8:11),vertical,dp(search?8:11),vertical);
             heading=row();copy=column();
+            if(compactRow)heading.setGravity(Gravity.TOP);
             name=text("",16,true);name.setId(R.id.native_result_title);name.setTag("result-original-title");
             name.setMaxLines(Integer.MAX_VALUE);name.setEllipsize(null);
             name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -1835,7 +1847,9 @@ final class NativeUi {
                 if(check==null){
                     check=new CheckBox(host);check.setButtonTintList(ColorStateList.valueOf(accent));
                     check.setMinWidth(0);check.setMinimumWidth(0);
-                    heading.addView(check,0,new LinearLayout.LayoutParams(dp(36),dp(44)));
+                    LinearLayout.LayoutParams checkSlot=new LinearLayout.LayoutParams(dp(36),dp(44));
+                    if(compactRow)checkSlot.gravity=Gravity.TOP;
+                    heading.addView(check,0,checkSlot);
                 }
                 check.setVisibility(View.VISIBLE);
                 if(icon!=null)icon.setVisibility(View.GONE);
@@ -1866,8 +1880,8 @@ final class NativeUi {
             int pane=layoutWidth()>=760?layoutWidth()/2-36:layoutWidth();
             if(("library".equals(screen)||"journal".equals(screen))&&!resultGrid())pane=layoutWidth();
             if(resultGrid())pane=Math.min(pane,584);
-            if(pane>=420)heading.addView(actions,new LinearLayout.LayoutParams(-2,-2));
-            else addView(actions);
+            if(!compactRow&&pane>=420)heading.addView(actions,new LinearLayout.LayoutParams(-2,-2));
+            else{actions.setTag("compact-result-actions");addView(actions,new LinearLayout.LayoutParams(-1,-2));}
         }
         ImageButton actionIcon(int resource,String label){
             ensureActions();
@@ -1897,7 +1911,14 @@ final class NativeUi {
             if(download!=null){download.setVisibility(visible?View.VISIBLE:View.GONE);download.setOnClickListener(visible?v->action.run():null);}
         }
         void moreActions(int count,Runnable open,boolean showRetry,boolean canRetry,String retryLabel,Runnable tryAgain){
-            if(count>0&&alternatives==null){alternatives=resultLink("",()->{});alternatives.setTag("result-alternatives");line(this,alternatives);}
+            if(count>0&&alternatives==null){
+                alternatives=resultLink("",()->{});alternatives.setTag("result-alternatives");
+                if(compactRow){
+                    ensureActions();alternatives.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+                    alternatives.setPadding(dp(4),dp(4),dp(4),dp(4));
+                    actions.addView(alternatives,0,new LinearLayout.LayoutParams(0,-2,1));
+                }else line(this,alternatives);
+            }
             if(alternatives!=null){
                 alternatives.setVisibility(count>0?View.VISIBLE:View.GONE);
                 alternatives.setText(count>0?"מקורות חלופיים ("+count+")":"");
@@ -1908,7 +1929,7 @@ final class NativeUi {
                 retry=resultLink(retryLabel,()->{});retry.setTag("journal-retry");lineGap(this,retry,0);
             }
             if(retry!=null){retry.setText(retryLabel);retry.setVisibility(showRetry?View.VISIBLE:View.GONE);retry.setEnabled(canRetry);retry.setOnClickListener(canRetry?v->tryAgain.run():null);}
-            if(actions!=null)actions.setVisibility((play!=null&&play.getVisibility()==View.VISIBLE)||(download!=null&&download.getVisibility()==View.VISIBLE)?View.VISIBLE:View.GONE);
+            if(actions!=null)actions.setVisibility((play!=null&&play.getVisibility()==View.VISIBLE)||(download!=null&&download.getVisibility()==View.VISIBLE)||(compactRow&&alternatives!=null&&alternatives.getVisibility()==View.VISIBLE)?View.VISIBLE:View.GONE);
         }
     }
     private final class RowAdapter extends BaseAdapter{
@@ -1987,7 +2008,9 @@ final class NativeUi {
         android.text.SpannableStringBuilder value=new android.text.SpannableStringBuilder(resultDetails(item));
         String source=item.optString("sourceLabel",sourceLabel(item.optString("source")));
         if(!source.isEmpty()){
-            if(value.length()>0)value.append(" • ");int start=value.length();value.append("מקור: ").append(source);
+            if(value.length()>0)value.append(" • ");int start=value.length();
+            if(compactPhone())value.append("מקור: ").append(source.replace(' ','\u00a0'));
+            else value.append("מקור: ").append(source);
             value.setSpan(new android.text.style.ForegroundColorSpan(mint),start,value.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         for(int at=0;at<value.length();at++)if(value.charAt(at)=='•')value.setSpan(new android.text.style.ForegroundColorSpan(accent),at,at+1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -2117,7 +2140,7 @@ final class NativeUi {
                         public long getItemId(int i){return i;}
                         public View getView(int i,View reused,ViewGroup parent){
                             JSONObject item=data.rows.optJSONObject(i);
-                            RowView view=bindResult(item,reused instanceof RowView?(RowView)reused:new RowView(),true,key);
+                            RowView view=bindResult(item,reused instanceof RowView?(RowView)reused:new RowView(true),true,key);
                             if(view.chooseAlternative==null){
                                 view.chooseAlternative=resultLink("בחירת קובץ זה",()->{});
                                 view.chooseAlternative.setTag("choose-alternate-file");lineGap(view,view.chooseAlternative,0);
@@ -2358,6 +2381,7 @@ final class NativeUi {
         // groups even at desktop widths. Other settings retain their grid.
         if(!"schedule".equals(settingsPage))arrangeCards(detailsPanel);
     }
+    private static String displayIsoDate(String value){try{return gregorianLabel(LocalDate.parse(value));}catch(Exception ignored){return value;}}
     private void trafficReport(LinearLayout panel){
         LinearLayout periods=row();
         periods.setContentDescription(AppText.traffic_period_label);
@@ -2376,7 +2400,7 @@ final class NativeUi {
         boolean cycle="cycle".equals(trafficPeriod);
         LinearLayout usage=quotaPanel(panel,"מצב השימוש הכללי",R.drawable.entry_usage_overview);usage.setTag("general-usage-card");
         if(cycle&&!traffic.optString("from").isEmpty()&&!traffic.optString("through").isEmpty())
-            hint(usage,AppText.format(AppText.traffic_cycle_dates,traffic.optString("from"),traffic.optString("through")));
+            hint(usage,AppText.format(AppText.traffic_cycle_dates,displayIsoDate(traffic.optString("from")),displayIsoDate(traffic.optString("through"))));
         if(use!=null){
             long totalBytes=use.optLong("total");
             TextView volume=text(AppText.traffic_total+"   "+trafficBytes(totalBytes),17,true);
@@ -2704,6 +2728,7 @@ final class NativeUi {
             up.setEnabled(i>0);
             down.setEnabled(i+1<order.size());
             styleButton(up,Color.TRANSPARENT,foreground,false);styleButton(down,Color.TRANSPARENT,foreground,false);
+            up.setAlpha(up.isEnabled()?1f:.35f);down.setAlpha(down.isEnabled()?1f:.35f);
             line.addView(up,new LinearLayout.LayoutParams(dp(44),dp(44)));
             line.addView(down,new LinearLayout.LayoutParams(dp(44),dp(44)));
             lineGap(parent,line,0);if(i+1<order.size())divider(parent,4,4);
@@ -2722,6 +2747,7 @@ final class NativeUi {
         EditText name=edit(old==null?"":old.name,false),url=edit(old==null?"":old.url,false);
         name.setSingleLine(true);name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
         url.setSingleLine(true);url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
+        url.setTextDirection(View.TEXT_DIRECTION_LTR);url.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
         url.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4096)});
         name.setHint(AppText.sources_drive_editor_2);url.setHint(AppText.sources_drive_editor);
         line(p,text(AppText.sources_drive_editor_label,15,false));
@@ -3030,9 +3056,25 @@ final class NativeUi {
         field.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
         field.setMinHeight(dp(48));field.setMinimumHeight(dp(48));field.setPadding(dp(12),dp(7),dp(12),dp(7));field.setTag("full-width-choice");
         if(compact){
-            LinearLayout pair=row();pair.setTag("appearance-inline-choice");pair.addView(text(label,15,false),new LinearLayout.LayoutParams(0,-2,1));
-            LinearLayout.LayoutParams choiceSlot=new LinearLayout.LayoutParams(dp(layoutWidth()<=330?112:142),-2);choiceSlot.setMarginStart(dp(8));
-            field.setTag("compact-choice");pair.addView(field,choiceSlot);lineGap(parent,pair,14);
+            TextView name=text(label,15,false);
+            // Reserve enough width for the longest actual option, not a hard-coded narrow slot.
+            int wanted=dp(142);
+            for(String option:labels)wanted=Math.max(wanted,(int)Math.ceil(android.text.Layout.getDesiredWidth(option,field.getPaint()))+field.getCompoundPaddingLeft()+field.getCompoundPaddingRight()+dp(6));
+            final int preferred=Math.min(wanted,dp(224));
+            LinearLayout pair=new LinearLayout(host){
+                @Override protected void onMeasure(int w,int h){
+                    int available=MeasureSpec.getSize(w);
+                    boolean stacked=MeasureSpec.getMode(w)!=MeasureSpec.UNSPECIFIED&&desiredTextWidth(name)+preferred+dp(12)>available;
+                    setOrientation(stacked?VERTICAL:HORIZONTAL);setGravity(Gravity.RIGHT|(stacked?Gravity.TOP:Gravity.CENTER_VERTICAL));
+                    LinearLayout.LayoutParams a=(LinearLayout.LayoutParams)name.getLayoutParams(),b=(LinearLayout.LayoutParams)field.getLayoutParams();
+                    a.width=stacked?-1:0;a.weight=stacked?0:1;
+                    b.width=stacked?-1:preferred;b.weight=0;b.setMargins(0,stacked?dp(6):0,stacked?0:dp(10),0);
+                    super.onMeasure(w,h);
+                }
+            };
+            pair.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);pair.setTag("appearance-inline-choice");
+            pair.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            field.setTag("compact-choice");pair.addView(field,new LinearLayout.LayoutParams(preferred,-2));lineGap(parent,pair,14);
         }else lineGap(parent,field,14);
     }
     private void numericField(LinearLayout parent,String label,String shown,boolean decimal,String unit,Consumer<String> commit){

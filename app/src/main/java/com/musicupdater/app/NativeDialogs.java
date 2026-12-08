@@ -60,10 +60,21 @@ final class NativeDialogs {
             int width=cappedWidth(decor.getWidth(),viewport.width(),Math.round(16*density),cap);
             if(decor.getWidth()>width||decor.getWidth()==0)window.setLayout(width,android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+        boolean compact=viewport.width()>0&&(viewport.width()<=Math.round(420*density)||viewport.height()<=Math.round(500*density));
+        AppSettings settings=AppSettings.load(dialog.getContext());
+        float textScale=1f;try{textScale=Float.parseFloat(settings.textScale)*Float.parseFloat(settings.displayScale)/10000f;}catch(Exception ignored){}
+        if(compact){
+            int titleId=decor.getResources().getIdentifier("alertTitle","id","android");
+            View title=titleId==0?null:decor.findViewById(titleId);
+            if(title instanceof android.widget.TextView){android.widget.TextView t=(android.widget.TextView)title;t.setTextSize(18*textScale);t.setGravity(android.view.Gravity.RIGHT);t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);}
+            View message=decor.findViewById(android.R.id.message);
+            if(message instanceof android.widget.TextView){android.widget.TextView t=(android.widget.TextView)message;t.setTextSize(16*textScale);t.setGravity(android.view.Gravity.RIGHT);t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);t.setLineSpacing(2*density,1.12f);}
+        }
         for(int which:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){
             Button button=dialog.getButton(which);if(button==null)continue;
             button.setAllCaps(false);button.setTextColor(which==AlertDialog.BUTTON_POSITIVE?accent:muted);
             button.setSingleLine(false);button.setHorizontallyScrolling(false);button.setMinHeight(Math.round(44*density));
+            if(compact){button.setTextSize(14*textScale);button.setPadding(Math.round(10*density),Math.round(7*density),Math.round(10*density),Math.round(7*density));button.setGravity(android.view.Gravity.CENTER);button.setMinimumHeight(Math.round(44*density));}
             GradientDrawable fill=new GradientDrawable();fill.setColor(which==AlertDialog.BUTTON_POSITIVE?raised:Color.TRANSPARENT);fill.setCornerRadius(10*density);
             button.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x22000000),fill,null));
         }

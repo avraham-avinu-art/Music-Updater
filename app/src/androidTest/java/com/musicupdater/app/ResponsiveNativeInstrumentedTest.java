@@ -364,7 +364,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 completeText((TextView)titleView);
                 TextView details=(TextView)tagged(row,"result-details");assertNotNull(details);
                 String text=details.getText().toString();
-                assertTrue(text,text.contains("3:05")&&text.contains("2.0\u00a0MB")&&text.contains("12.10.2026")&&text.contains("מקור: שיר חדש"));
+                assertTrue(text,text.contains("3:05")&&text.contains("2.0\u00a0MB")&&text.contains("12.10.2026")&&text.replace('\u00a0',' ').contains("מקור: שיר חדש"));
                 assertTrue("Duration, size and date must be in that order",text.indexOf("3:05")<text.indexOf("MB")&&text.indexOf("MB")<text.indexOf("12.10.2026"));
                 completeText(details);
                 android.widget.ListView list=(android.widget.ListView)tagged(a.getWindow().getDecorView(),"bounded-results-list");
@@ -373,6 +373,11 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue(list.getDividerHeight()>0);
                 View play=find(row,v->label(v,"השמע"));
                 assertNotNull("Requested preview action must remain present",play);
+                View compactActions=tagged(row,"compact-result-actions");
+                if(compactActions!=null){
+                    assertTrue("Compact preview must be in the shared footer",play.getParent()==compactActions);
+                    assertTrue("Preview lost its touch target",play.getMeasuredWidth()>=Math.round(44*a.getResources().getDisplayMetrics().density*Float.parseFloat(AppSettings.load(context).displayScale)/100f)-1);
+                }
                 checkAdjacentHeadingCount(a.getWindow().getDecorView());
                 View sortGroup=tagged(a.getWindow().getDecorView(),"search-sort-reset-group");
                 View selectionGroup=tagged(a.getWindow().getDecorView(),"search-selection-toolbar");
@@ -856,7 +861,9 @@ public final class ResponsiveNativeInstrumentedTest {
                 View root=a.getWindow().getDecorView();
                 View notice=tagged(root,"reference-notice"),nav=tagged(root,"bottom-navigation");
                 assertNotNull(notice);assertNotNull(nav);
-                assertNotNull(tagged(root,"reference-notice-icon"));
+                View noticeIcon=tagged(root,"reference-notice-icon");assertNotNull(noticeIcon);
+                assertEquals(error?"שגיאה":"הצלחה",noticeIcon.getContentDescription());
+                assertEquals(error?R.drawable.notice_error:R.drawable.notice_check,NativeUi.noticeIconResource(error));
                 TextView text=(TextView)tagged(root,"reference-notice-text");assertNotNull(text);assertEquals(message,text.getText().toString());
                 int[] noteLocation=new int[2],navLocation=new int[2];notice.getLocationOnScreen(noteLocation);nav.getLocationOnScreen(navLocation);
                 assertTrue("Notice overlaps navigation",noteLocation[1]+notice.getHeight()<navLocation[1]);
