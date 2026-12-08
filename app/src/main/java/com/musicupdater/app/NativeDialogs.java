@@ -36,6 +36,11 @@ final class NativeDialogs {
         if(view instanceof ListView)DesktopScrollView.installListWheel((ListView)view);
         if(view instanceof android.view.ViewGroup){android.view.ViewGroup group=(android.view.ViewGroup)view;for(int i=0;i<group.getChildCount();i++)installListWheel(group.getChildAt(i));}
     }
+    private static void styleTimePicker(View view,int ink,float density){
+        if(view instanceof android.widget.NumberPicker){android.widget.NumberPicker picker=(android.widget.NumberPicker)view;picker.setPadding(0,0,0,0);if(android.os.Build.VERSION.SDK_INT>=29){picker.setTextColor(ink);picker.setTextSize(18*density);}}
+        if(view instanceof android.widget.EditText){android.widget.EditText input=(android.widget.EditText)view;input.setTypeface(android.graphics.Typeface.DEFAULT);input.setTextColor(ink);input.setTextSize(18);input.setGravity(android.view.Gravity.CENTER);}
+        if(view instanceof android.view.ViewGroup){android.view.ViewGroup group=(android.view.ViewGroup)view;for(int i=0;i<group.getChildCount();i++)styleTimePicker(group.getChildAt(i),ink,density);}
+    }
     static int pickerTheme(String theme){return "light".equals(theme)?R.style.AppPickerDialogThemeLight:"dim".equals(theme)?R.style.AppPickerDialogThemeDim:R.style.AppPickerDialogTheme;}
     static int cappedWidth(int current,int visible,int margin,int cap){
         int maximum=Math.max(1,Math.min(cap,visible-2*margin));
@@ -50,6 +55,10 @@ final class NativeDialogs {
         int raised=light?0xffeee8fa:dim?0xff423d5f:0xff2a2740;
         int line=light?0xffdce3ee:dim?0xff46546b:0xff293444;
         float density=decor.getResources().getDisplayMetrics().density;
+        int surface=light?0xfff8f9fc:dim?0xff333c4b:0xff171e2a;
+        int end=light?0xfff0f3f9:dim?0xff303b47:0xff18242c;
+        GradientDrawable background=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,end});background.setCornerRadius(18*density);background.setStroke(Math.max(1,Math.round(density)),line);
+        window.setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(background,Math.round(7*density),Math.round(7*density),Math.round(7*density),Math.round(7*density)));
         android.graphics.Rect viewport=new android.graphics.Rect();
         decor.getWindowVisibleDisplayFrame(viewport);
         // Native themes use a percentage of the display for dialogs. On
@@ -69,7 +78,7 @@ final class NativeDialogs {
         {
             int titleId=decor.getResources().getIdentifier("alertTitle","id","android");
             View title=titleId==0?null:decor.findViewById(titleId);
-            if(title instanceof android.widget.TextView){android.widget.TextView t=(android.widget.TextView)title;t.setTextSize(18*textScale);t.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);t.setGravity(android.view.Gravity.CENTER);t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);}
+            if(title instanceof android.widget.TextView){android.widget.TextView t=(android.widget.TextView)title;t.setTextSize(18*textScale);t.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);t.setGravity(android.view.Gravity.CENTER);t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);if(t.getLayoutParams()!=null){t.getLayoutParams().width=android.view.ViewGroup.LayoutParams.MATCH_PARENT;t.setLayoutParams(t.getLayoutParams());}}
             View message=decor.findViewById(android.R.id.message);
             if(message instanceof android.widget.TextView){android.widget.TextView t=(android.widget.TextView)message;t.setTextSize(15*textScale);t.setGravity(android.view.Gravity.CENTER);t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);t.setLineSpacing(2*density,1.12f);t.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);t.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);}
         }
@@ -83,6 +92,7 @@ final class NativeDialogs {
             if(button.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams){android.view.ViewGroup.MarginLayoutParams slot=(android.view.ViewGroup.MarginLayoutParams)button.getLayoutParams();slot.setMargins(Math.round(4*density),Math.round(4*density),Math.round(4*density),Math.round(4*density));button.setLayoutParams(slot);}
             if(button.getParent() instanceof View){View bar=(View)button.getParent();bar.setPadding(Math.round(12*density),Math.round(6*density),Math.round(12*density),Math.round(10*density));}
         }
+        if(dialog instanceof android.app.TimePickerDialog)styleTimePicker(decor,light?0xff1b2434:0xfff4f7fc,density);
         installListWheel(decor);
         ListView list=dialog.getListView();if(list!=null){
             list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);list.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);list.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);

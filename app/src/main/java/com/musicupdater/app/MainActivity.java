@@ -704,8 +704,9 @@ public final class MainActivity extends Activity {
         if (!SharedMusicDirectory.hasAccess(this)) {
             String permission = Build.VERSION.SDK_INT >= 30 ? AppText.storage_access : AppText.main_activity_browse_folders;
             NativeDialogs.builder(this).setTitle(AppText.main_activity_browse_folders_2)
-                    .setMessage(AppText.format(AppText.folder_picker_permission_prompt, permission))
+                    .setMessage(AppText.format(AppText.folder_picker_permission_prompt, permission)+"\n\nאפשר גם לשמור בתיקיית האפליקציה ללא הרשאת עיון בתיקיות אחרות.")
                     .setPositiveButton(AppText.main_activity_browse_folders_5, (dialog, which) -> requestStorageAccess(sharedOnly ? 2 : 1))
+                    .setNeutralButton("תיקיית האפליקציה",(dialog,which)->showManagedFolderChoice())
                     .setNegativeButton(AppText.cancel, null).show();
             return;
         }

@@ -345,6 +345,24 @@ public final class ResponsiveNativeInstrumentedTest {
         }while(SystemClock.elapsedRealtime()<until);
         fail("Cleared search was not acknowledged by the native UI");
     }
+    private void checkReversibleAlternateSelection(MainActivity activity) throws Exception {
+        NativeUi ui=actualUi(activity);
+        java.lang.reflect.Field chosen=NativeUi.class.getDeclaredField("selected"),choices=NativeUi.class.getDeclaredField("alternateChoices");chosen.setAccessible(true);choices.setAccessible(true);
+        ins.runOnMainSync(()->{
+            try{
+                java.util.Map selected=(java.util.Map)chosen.get(ui),alternates=(java.util.Map)choices.get(ui);
+                org.json.JSONObject original=new org.json.JSONObject().put("id","qa:primary").put("source","nigun").put("handledSequence",1);
+                org.json.JSONObject option=new org.json.JSONObject().put("id","qa:alternative").put("source","bot").put("handledSequence",2);
+                try{
+                    assertTrue(ui.setAlternativeSelection("qa:primary",option,true));assertTrue(selected.containsKey("qa:alternative"));assertFalse(selected.containsKey("qa:primary"));assertEquals("qa:alternative",alternates.get("qa:primary"));
+                    assertTrue(ui.setAlternativeSelection("qa:primary",option,false));assertFalse(selected.containsKey("qa:alternative"));assertFalse(alternates.containsKey("qa:primary"));
+                    assertTrue(ui.setAlternativeSelection("qa:primary",original,true));assertTrue(selected.containsKey("qa:primary"));assertFalse(alternates.containsKey("qa:primary"));
+                    assertTrue(ui.setAlternativeSelection("qa:primary",option,true));assertFalse(selected.containsKey("qa:primary"));assertTrue(selected.containsKey("qa:alternative"));
+                    assertTrue(ui.setAlternativeSelection("qa:primary",original,true));assertTrue(selected.containsKey("qa:primary"));assertFalse(selected.containsKey("qa:alternative"));assertFalse(alternates.containsKey("qa:primary"));
+                }finally{ui.setAlternativeSelection("qa:primary",original,false);ui.setAlternativeSelection("qa:primary",option,false);}
+            }catch(Exception e){throw new AssertionError(e);}
+        });
+    }
     private void checkOriginalSongRows(MainActivity a,File dir) throws Exception {
         Store store=Store.get(context);
         String query="בדיקת תצוגת רשומות";
@@ -621,7 +639,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     int center=play.getHeight()/2;for(View v=play;v!=row&&v.getParent() instanceof View;v=(View)v.getParent())center+=v.getTop();
                     assertEquals("Library play button not vertically centered",row.getHeight()/2,center,2);
                     assertTrue(play.getBackground() instanceof android.graphics.drawable.RippleDrawable);
-                    assertTrue(((android.graphics.drawable.RippleDrawable)play.getBackground()).getDrawable(0) instanceof android.graphics.drawable.InsetDrawable);
+                    assertTrue(((android.graphics.drawable.RippleDrawable)play.getBackground()).getDrawable(0) instanceof android.graphics.drawable.InsetDrawable);assertEquals(View.VISIBLE,play.getVisibility());
                 }finally{rows.set(ui,old);}
             }catch(Exception ex){throw new AssertionError(ex);}
         });
@@ -995,7 +1013,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     ins.runOnMainSync(()->{
                         View heading=tagged(current.getWindow().getDecorView(),"journal-type-heading");
                         assertNotNull("Missing requested journal type heading",heading);
-                        completeText((TextView)heading);
+                        completeText((TextView)heading);TextView resultTitle=(TextView)tagged(current.getWindow().getDecorView(),"graphic-panel-title");assertTrue(((TextView)heading).getTextSize()>resultTitle.getTextSize());View resultHeading=tagged(current.getWindow().getDecorView(),"graphic-panel-heading");assertEquals("Journal result title has unnecessary art",1,((ViewGroup)resultHeading).getChildCount());
                         checkAdjacentHeadingCount(current.getWindow().getDecorView());
                     });
                     checkJournalDisclosure(a,dir);
@@ -1032,7 +1050,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     ins.runOnMainSync(()->{q.requestFocus();q.setText("בדיקת חיפוש");});
                     assertTrue(q.getText().toString().contains("בדיקת"));
                     ins.runOnMainSync(()->q.clearFocus());
-                    checkClear(a);checkOriginalSongRows(a,dir);open(a,AppText.search_mode_dates,false);
+                    checkClear(a);checkReversibleAlternateSelection(a);checkOriginalSongRows(a,dir);open(a,AppText.search_mode_dates,false);
                     checkDates(a,true);
                     final MainActivity dateActivity=a;
                     ins.runOnMainSync(()->{
@@ -1092,13 +1110,15 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                     else if(section==2){
                         checkPanelIcon(root,AppText.settings_download_preferences,R.drawable.entry_time,seen);
+                        checkPanelIcon(root,"שמירת תוצאות החיפוש",R.drawable.nav_search,seen);
+                        checkPanelIcon(root,"בירור נפח ומשך הקבצים",R.drawable.entry_usage,seen);
+                        checkPanelIcon(root,AppText.schedule_h3,R.drawable.entry_download_preferences,seen);
                         checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
                         checkPanelIcon(root,"סדר וסינון לפי נפח קובץ",R.drawable.entry_file_size,seen);
                         checkPanelIcon(root,AppText.settings_download_title_filter,R.drawable.entry_word_filter,seen);
                     }
                     else if(section==3){
-                        checkPanelIcon(root,AppText.storage_h2,R.drawable.entry_folder,seen);
-                        checkPanelIcon(root,"גישה לאחסון",R.drawable.entry_storage_access,seen);
+                        checkPanelIcon(root,"תיקיית שמירה וגישה לאחסון",R.drawable.entry_folder,seen);assertEquals("Duplicate storage card",1,countTagged(root,"storage-destination-card"));
                         checkPanelIcon(root,"סידור הקבצים",R.drawable.entry_folder_tree,seen);
                         checkPanelIcon(root,AppText.storage_h2_2,R.drawable.entry_album_folders,seen);
                     }
@@ -1154,7 +1174,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         if(desktopColumns!=null){
                             ViewGroup columns=(ViewGroup)desktopColumns;
                             assertEquals(2,columns.getChildCount());
-                            assertEquals(2,((ViewGroup)columns.getChildAt(0)).getChildCount());
+                            assertEquals(1,((ViewGroup)columns.getChildAt(0)).getChildCount());
                             assertEquals(2,((ViewGroup)columns.getChildAt(1)).getChildCount());
                         }
                         View change=tagged(root,"settings-change-destination");
