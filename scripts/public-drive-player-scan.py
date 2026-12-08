@@ -105,6 +105,10 @@ def main(limit,seconds):
             c["missingSize"]+=not bool(x.get("size"));c["missingDuration"]+=not bool(x.get("durationMs"))
             c["missingDriveDate"]+=not bool(x.get("date") and x.get("dateKind")=="drive-created")
             c["missingUsableDate"]+=not F["MISSING"]["known_date"](row,x)
+            if row["source"]=="bot":
+                group="assigned" if F["MISSING"]["assigned_bot"](row) else "unassigned"
+                c[group+"Rows"]+=1
+                c[group+"UploadDateMissing"]+=not F["MISSING"]["known_date"](row,x)
         report["remainingBySource"]={s:dict(counts[s]) for s in ORDER if s in counts}
         report["updatedAt"]=int(time.time()*1000)
         inv["observations"]=sorted(obs.values(),key=REC["key"])
@@ -121,14 +125,21 @@ def main(limit,seconds):
         previous=past.get(k,{})
         existing=datepast.get(k,{})
         return now>=int(previous.get("retryAt",0)) and not (existing.get("status")=="http-404" and now<int(existing.get("retryAt",0)))
-    # The ordinary player's elapsed/total method already passed independent
-    # controls. Never open known-duration files simply to repeat calibration.
+    # First use public list observations (imported by the workflow). A file
+    # preview remains an independent fallback for missing size/date, and
+    # playback is only ever needed for a missing duration. Never revisit a
+    # complete record or reopen a control whose duration was already known.
     controls=[]
-    audio=sorted([(k,v) for k,v in entries.items() if eligible(k) and "durationMs" in F["MISSING"]["missing"](v[0],v[2])],
-                 key=lambda x:(ORDER.index(x[1][0]["source"]),bool(x[1][2].get("size")),past.get(x[0],{}).get("checkedAt",0),x[0]))
-    queue=audio[:limit]
-    report["metadataFallbackCandidates"]=0
-    report["audioCompletionCandidates"]=len(audio)
+    missing=F["MISSING"]["missing"]
+    priority=F["MISSING"]["priority"]
+    candidates=sorted([(k,v) for k,v in entries.items() if eligible(k) and missing(v[0],v[2])],
+                 key=lambda x:(priority(x[1][0],x[1][2]),ORDER.index(x[1][0]["source"]),
+                               past.get(x[0],{}).get("checkedAt",0),x[0]))
+    queue=candidates[:limit]
+    report["metadataFallbackCandidates"]=sum("durationMs" not in missing(v[0],v[2]) for _,v in candidates)
+    report["audioCompletionCandidates"]=sum("durationMs" in missing(v[0],v[2]) for _,v in candidates)
+    report["assignedBotDatesPending"]=sum(F["MISSING"]["assigned_bot"](v[0]) and "date" in missing(v[0],v[2]) for v in entries.values())
+    report["unassignedBotDatesPending"]=sum(v[0]["source"]=="bot" and not F["MISSING"]["assigned_bot"](v[0]) and "date" in missing(v[0],v[2]) for v in entries.values())
     report["eligibleBatchRows"]=len(queue)
     if not queue:
         report["status"]="no-eligible-preview"
@@ -143,7 +154,9 @@ def main(limit,seconds):
                 # Missing duration calibration must not block the independent
                 # size/date fallback. Only duration acceptance depends on it.
                 if control and report["calibrationPassed"]:continue
-                want_player=control or (report["calibrationPassed"] and not known.get("durationMs"))
+                needs=missing(row,known)
+                if not needs:continue
+                want_player=report["calibrationPassed"] and "durationMs" in needs
                 context=browser.new_context(locale="en-US",timezone_id="Asia/Jerusalem",accept_downloads=False,service_workers="block")
                 # Set preload to metadata as early as possible, and stop any
                 # autoplay once metadata is available. Never click Download.
@@ -155,7 +168,9 @@ def main(limit,seconds):
                 state={"metadataDenied":False,"playerDenied":False,"retry":0,"previewBytes":0,"blocked":collections.Counter(),"downloadAttempt":False,"denials":[]}
                 def route_handler(route):
                     req=route.request
-                    if not state["metadataDenied"] and not state["playerDenied"] and state["previewBytes"]<MAX_PREVIEW_BYTES and permit(req.url,req.resource_type,req.method):
+                    # No media buffers or player relay for date/size-only files.
+                    allowed=permit(req.url,req.resource_type,req.method) if want_player else D["permitted_request"](req.url,req.resource_type,req.headers)
+                    if not state["metadataDenied"] and not state["playerDenied"] and state["previewBytes"]<MAX_PREVIEW_BYTES and allowed:
                         route.continue_()
                     else:
                         p=urllib.parse.urlsplit(req.url)
@@ -277,6 +292,12 @@ def main(limit,seconds):
     if report["status"]=="starting":report["status"]="no-eligible-preview"
     checkpoint()
 class Tests(unittest.TestCase):
+    def test_only_missing_fields_and_bot_group_priority(self):
+        m=F["MISSING"]
+        self.assertEqual(m["missing"]({"source":"bot","archiveMonthId":"m","dateKind":"archive-month","date":1,"dateEnd":29},{"size":10,"durationMs":200}),{"date"})
+        self.assertEqual(m["missing"]({"source":"bot"},{"size":10,"durationMs":200,"date":20,"dateKind":"drive-created"}),set())
+        self.assertEqual(m["missing"]({"source":"shmil","date":1,"dateKind":"source-upload","size":10,"durationMs":20},{}),set())
+        self.assertLess(m["priority"]({"source":"bot","archiveMonthId":"m"},{"size":10,"durationMs":20}),m["priority"]({"source":"bot"},{"size":10,"durationMs":20}))
     def test_download_vs_preview(self):
         self.assertTrue(permit("https://drive.google.com/file/d/abcdefghij/view","document","GET"))
         self.assertTrue(permit("https://content-workspacevideo-pa.googleapis.com/viewer","xhr","POST"))

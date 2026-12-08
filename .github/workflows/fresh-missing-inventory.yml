@@ -56,7 +56,7 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Recover missing verified observations from existing CI data"
             python3 scripts/push-scan-checkpoint.py
           fi
-      - name: Read missing size and date from ordinary anonymous folder list
+      - name: Read missing size and date from ordinary anonymous folder list before individual previews
         run: |
           python scripts/public-drive-folder.py --self-test
           python -u scripts/public-drive-folder.py
@@ -79,7 +79,7 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Checkpoint verified public player observations"
             python3 scripts/push-scan-checkpoint.py
           fi
-      - name: Import list measurements and report missing fields (no file preview for date-only rows)
+      - name: Import saved list measurements and report remaining fields
         run: |
           python -u scripts/public-drive-catalog-scan.py --list-only --git-checkpoint
           python -u scripts/fresh-missing-inventory.py --seconds 0

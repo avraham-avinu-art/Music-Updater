@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Resumable full Drive catalog pass: creation/upload date and exact size only.
+"""Missing-only Drive size/date evidence and list import.
 
-All catalog identities participate, including rows with both audio fields
-already measured. No audio requests, player clicks, credentials or guessed
-timestamps. A failed/missing field is retained as unresolved, not as a value.
+Only missing fields participate; known values are not rechecked. No audio
+requests, player clicks, credentials or guessed timestamps.
 """
 import argparse
 import collections
