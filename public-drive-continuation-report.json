@@ -1,0 +1,14 @@
+{
+  "attempted": 0,
+  "batches": 0,
+  "downloadActions": 0,
+  "newDates": 0,
+  "newDurations": 0,
+  "newSizes": 0,
+  "nextEligibleAt": 1796701869371,
+  "providerPauses": 0,
+  "savedMediaFiles": 0,
+  "startedAt": 1796699333540,
+  "status": "waiting-for-provider",
+  "updatedAt": 1796699333540
+}
