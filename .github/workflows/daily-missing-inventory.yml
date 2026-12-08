@@ -50,6 +50,7 @@ jobs:
           size=read("public-drive-size-report.json")
           folder=read("public-drive-folder-report.json")
           player=read("public-drive-player-report.json")
+          continuation=read("public-drive-continuation-report.json")
           # Download-only quota and an actual public-preview denial are distinct.
           pauses=fresh.get("paused_families",{})
           retries=fresh.get("retry_at_ms",{})
@@ -64,7 +65,11 @@ jobs:
               drive_audio_missing=any(v.get("drive",0) for v in fresh.get("missing_by_source_and_provider",{}).values())
           date_pending=not full.get("metadataComplete",False)
           metadata_due=metadata_deadline<=now and date_pending
-          player_due=max(metadata_deadline,int(player.get("playerRetryAt",0)))<=now and (drive_audio_missing or date_pending)
+          yield_retry=int(continuation.get("localYieldRetryAt",0)) if continuation.get("methodRevision")=="bounded-visible-details-v2" else 0
+          player_due=max(metadata_deadline,int(player.get("playerRetryAt",0)),yield_retry)<=now and (drive_audio_missing or date_pending)
+          # During a local low-yield pause, only an eligible unreviewed public folder or non-Drive work can justify the scheduled run.
+          folder_due=metadata_deadline<=now and folder.get("unreviewedFolders",1)>0
+          metadata_due=folder_due or (metadata_due and player_due)
           run=os.environ["TRIGGER"]!="schedule" or non_drive_due or metadata_due or player_due
           print(json.dumps({"eligible":run,"nonDriveDue":non_drive_due,"metadataDue":metadata_due,"playerDue":player_due,"metadataRetryAt":metadata_deadline,"now":now}))
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("run="+str(run).lower()+"\n")
@@ -94,6 +99,7 @@ jobs:
         if: steps.due.outputs.run == 'true'
         run: |
           python scripts/recover-file-inventory.py --self-test
+          python scripts/merge-exact-file-aliases.py --self-test
           python scripts/fresh-missing-inventory.py --self-test
           python scripts/public-drive-catalog-scan.py --self-test
           python scripts/public-drive-details.py --self-test
@@ -101,6 +107,16 @@ jobs:
           python scripts/public-drive-player-scan.py --self-test
           python scripts/resume-public-drive-player.py --self-test
           python scripts/push-scan-checkpoint.py --self-test
+      - name: Recover exact same-file observations locally before network work
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          python -u scripts/merge-exact-file-aliases.py
+          git add catalog-seed/file-details-20261203.json.gz exact-alias-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Recover exact file aliases before scheduled scan"
+            python3 scripts/push-scan-checkpoint.py
+          fi
       - name: Advance eligible non-Drive measurements before the long full pass
         if: steps.due.outputs.run == 'true'
         env:
@@ -151,7 +167,9 @@ jobs:
           print("New durations in this continuation: "+str(p.get("newDurations",0)))
           print("New sizes in this continuation: "+str(p.get("newSizes",0)))
           print("New upload dates in this continuation: "+str(p.get("newDates",0)))
-          print("No audio requests, account or API key in this phase.")
+          print("Public browser preview may buffer media; no direct download actions, saved media, account or API key in this phase.")
+          print("Continuation status: "+str(p.get("status","unknown")))
+          print("Zero-yield batches: "+str(p.get("zeroYieldBatches",0)))
           PY
       - uses: actions/upload-artifact@v4
         if: always() && steps.due.outputs.run == 'true'
@@ -166,6 +184,7 @@ jobs:
             public-drive-player-report.json
             public-drive-continuation-report.json
             public-drive-details-report.json
+            exact-alias-report.json
             catalog-seed/public-drive-player-progress.json.gz
             catalog-seed/public-drive-catalog-progress.json.gz
           if-no-files-found: warn
