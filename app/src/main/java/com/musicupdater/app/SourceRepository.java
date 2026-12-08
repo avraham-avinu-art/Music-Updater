@@ -1313,6 +1313,10 @@ public final class SourceRepository {
                 if(declared>0){song.durationMs=declared;break;}
             }
             if(song.durationMs<=0)song.durationMs=trackDuration(detail(container, track, audio, "duration", "[itemprop=duration], .track-duration"));
+            if(song.durationMs<=0 && "nigun".equals(song.source)) {
+                Matcher visible=Pattern.compile("(?:⏱(?:️)?|משך(?: השמע)?\\s*[:：])\\s*(\\d{1,2}:\\d{2}(?::\\d{2})?)").matcher(container.text());
+                if(visible.find())song.durationMs=trackDuration(visible.group(1));
+            }
         }
         // Only explicitly byte-valued fields can supply an exact file length.
         for(Element element:new Element[]{track,audio,container}) {

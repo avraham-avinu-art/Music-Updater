@@ -44,6 +44,7 @@ jobs:
           PY
           git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
           git show FETCH_HEAD:fresh-scan-report.json > "$RUNNER_TEMP/fresh-scan-report.json"
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/current-inventory.json.gz"
           python3 - <<'PY' >> "$GITHUB_ENV"
           import json, os
           r=json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"fresh-scan-report.json")))
@@ -52,7 +53,15 @@ jobs:
       - name: Test incremental catalog merge
         run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*WeeklyCatalogRefreshTest'
       - name: Discover current public metadata and preserve prior rows
+        if: github.event_name != 'push'
         run: ./gradlew --no-daemon :app:refreshDailyCatalog
+      - name: Fill directly published missing values from source cards
+        run: |
+          set -euo pipefail
+          python3 -m pip install beautifulsoup4
+          python3 scripts/recover-visible-source-fields.py --self-test
+          mkdir -p daily-catalog
+          python3 scripts/recover-visible-source-fields.py --snapshot catalog-seed/verified-live.json --inventory "$RUNNER_TEMP/current-inventory.json.gz" --pauses "$CATALOG_PROVIDER_PAUSES" --report daily-catalog/direct-source-report.json
       - name: Build and verify indexed database
         run: |
           set -euo pipefail
@@ -76,8 +85,9 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/catalog-publish" FETCH_HEAD
           cp daily-catalog/verified-live.json.gz "$RUNNER_TEMP/catalog-publish/catalog-seed/"
           cp daily-catalog/catalog-refresh-report.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
+          cp daily-catalog/direct-source-report.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
           cd "$RUNNER_TEMP/catalog-publish"
-          git add catalog-seed/verified-live.json.gz catalog-seed/catalog-refresh-report.json
+          git add catalog-seed/verified-live.json.gz catalog-seed/catalog-refresh-report.json catalog-seed/direct-source-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain validated recent public catalog and coverage"
             git push origin HEAD:catalog-data
