@@ -373,6 +373,11 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue(list.getDividerHeight()>0);
                 View play=find(row,v->label(v,"השמע"));
                 assertNotNull("Requested preview action must remain present",play);
+                checkAdjacentHeadingCount(a.getWindow().getDecorView());
+                View sortGroup=tagged(a.getWindow().getDecorView(),"search-sort-reset-group");
+                View selectionGroup=tagged(a.getWindow().getDecorView(),"search-selection-toolbar");
+                assertNotNull("Missing unified sort/reset group",sortGroup);
+                assertNotNull("Missing compact selection group",selectionGroup);
                 assertTrue("Preview action rejected offline",play.performClick());
                 View notice=tagged(a.getWindow().getDecorView(),"reference-notice-text");
                 assertTrue("Offline preview must explain the network requirement",
@@ -538,6 +543,53 @@ public final class ResponsiveNativeInstrumentedTest {
     /** Exercise real row creation and measurement using three synthetic items.
      * No persistent library or journal data is changed. Restore the UI page
      * before the next main-thread event can observe the temporary fixtures. */
+    private static void checkPanelIcon(View root,String title,int resource,java.util.Set<Integer> seen){
+        View heading=find(root,v->{
+            if(!"panel-title-row".equals(v.getTag())||!(v instanceof ViewGroup))return false;
+            ViewGroup row=(ViewGroup)v;
+            return row.getChildCount()==2&&row.getChildAt(1) instanceof TextView&&
+                    title.contentEquals(((TextView)row.getChildAt(1)).getText());
+        });
+        assertNotNull("Missing settings heading: "+title,heading);
+        View icon=((ViewGroup)heading).getChildAt(0);
+        assertTrue("Missing settings icon: "+title,icon instanceof android.widget.ImageView);
+        assertEquals("Wrong settings icon: "+title,Integer.valueOf(resource),icon.getTag());
+        assertNotNull("Settings icon not rendered: "+title,((android.widget.ImageView)icon).getDrawable());
+        assertTrue("Repeated icon among distinct settings groups: "+title,seen.add(resource));
+        assertTrue("Zero-sized icon: "+title,icon.getWidth()>0&&icon.getHeight()>0);
+    }
+    private void checkCompactSettingsRows(View root,MainActivity activity,String tag,int cap){
+        View row=tagged(root,tag);
+        assertNotNull("Missing compact settings group "+tag,row);
+        float density=activity.getResources().getDisplayMetrics().density;
+        float scale=Float.parseFloat(AppSettings.load(context).displayScale)/100f;
+        assertTrue("Unbounded settings row "+tag,row.getWidth()<=Math.round(cap*density*scale)+2);
+        View parent=(View)row.getParent();
+        assertEquals("Settings row not RTL aligned",parent.getWidth()-parent.getPaddingRight(),row.getRight(),2);
+    }
+    private void checkAttachedLibraryFilter(MainActivity a){
+        ins.runOnMainSync(()->{
+            View root=a.getWindow().getDecorView(),card=tagged(root,"library-results-card"),field=tagged(root,"library-filter-field");
+            assertNotNull(card);assertNotNull(field);
+            assertTrue("Library search floats outside its results",field.getParent()==card);
+            assertEquals("Library filter not aligned with its results",card.getWidth()-card.getPaddingLeft()-card.getPaddingRight(),field.getWidth(),2);
+        });
+    }
+    private void checkAdjacentHeadingCount(View root){
+        View group=tagged(root,"heading-title-count");assertNotNull(group);
+        LinearLayout pair=(LinearLayout)group;
+        TextView title=(TextView)tagged(group,"graphic-panel-title"),count=(TextView)tagged(group,"graphic-panel-count");
+        assertNotNull(title);assertNotNull(count);
+        completeText(title);completeText(count);
+        if(pair.getOrientation()==LinearLayout.HORIZONTAL){
+            assertTrue("Count must follow the RTL title",title.getLeft()>=count.getRight());
+            assertTrue("Count separated from title",title.getLeft()-count.getRight()<=Math.max(2,pair.getWidth()/8));
+        }else{
+            assertEquals("Wrapped count not aligned to its title",title.getRight(),count.getRight(),2);
+            assertEquals("Wrapped badge must not keep a horizontal margin",0,((LinearLayout.LayoutParams)count.getLayoutParams()).rightMargin);
+            assertTrue(count.getTop()>=title.getBottom());
+        }
+    }
     private void checkDesktopResultPairs(MainActivity a,int tab) throws Exception {
         NativeUi ui=actualUi(a);
         java.lang.reflect.Method grid=NativeUi.class.getDeclaredMethod(tab==2?"libraryGrid":"journalGrid");grid.setAccessible(true);
@@ -874,6 +926,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 checkScroll(a,i);
                 checkWidePanes(a,i);
                 if(i==2||i==3)checkDesktopResultPairs(a,i);
+                if(i==2)checkAttachedLibraryFilter(a);
                 capture(a,dir,"screen-"+i);
                 if(i==3){
                     final MainActivity current=a;
@@ -881,6 +934,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         View heading=tagged(current.getWindow().getDecorView(),"journal-type-heading");
                         assertNotNull("Missing requested journal type heading",heading);
                         completeText((TextView)heading);
+                        checkAdjacentHeadingCount(current.getWindow().getDecorView());
                     });
                     checkJournalDisclosure(a,dir);
                 }
@@ -958,6 +1012,37 @@ public final class ResponsiveNativeInstrumentedTest {
                 ins.runOnMainSync(()->{
                     View root=current.getWindow().getDecorView();
                     checkReferenceBack(root);
+                    java.util.HashSet<Integer> seen=new java.util.HashSet<>();
+                    if(section==0){
+                        checkPanelIcon(root,AppText.schedule_strong,R.drawable.entry_time,seen);
+                        checkPanelIcon(root,AppText.schedule_h2_2,R.drawable.entry_date,seen);
+                        checkPanelIcon(root,AppText.auto_conditions,R.drawable.entry_connection_power,seen);
+                        if(!RuntimePlatform.isGesher())checkPanelIcon(root,AppText.auto_system_settings,R.drawable.entry_background_power,seen);
+                    }
+                    else if(section==1){
+                        checkPanelIcon(root,AppText.quotas_h2,R.drawable.entry_download_quota,seen);
+                        checkPanelIcon(root,AppText.quotas_h2_2,R.drawable.entry_network_quota,seen);
+                        checkPanelIcon(root,AppText.traffic_dashboard_title,R.drawable.entry_usage,seen);
+                        checkPanelIcon(root,AppText.settings_quota_daily,R.drawable.entry_quota_day,seen);
+                        checkPanelIcon(root,AppText.settings_quota_monthly,R.drawable.entry_quota_month,seen);
+                        checkPanelIcon(root,"מצב השימוש הכללי",R.drawable.entry_usage_overview,seen);
+                    }
+                    else if(section==2){
+                        checkPanelIcon(root,AppText.settings_download_preferences,R.drawable.entry_download_preferences,seen);
+                        checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
+                        checkPanelIcon(root,AppText.quotas_h2_3,R.drawable.entry_file_size,seen);
+                        checkPanelIcon(root,AppText.settings_download_title_filter,R.drawable.entry_word_filter,seen);
+                    }
+                    else if(section==3){
+                        checkPanelIcon(root,AppText.storage_h2,R.drawable.entry_folder,seen);
+                        checkPanelIcon(root,"גישה לאחסון",R.drawable.entry_storage_access,seen);
+                        checkPanelIcon(root,"סידור הקבצים",R.drawable.entry_folder_tree,seen);
+                        checkPanelIcon(root,AppText.storage_h2_2,R.drawable.entry_album_folders,seen);
+                    }
+                    else if(section==4){
+                        checkPanelIcon(root,AppText.settings_appearance,R.drawable.entry_theme,seen);
+                        checkPanelIcon(root,AppText.settings_display_options,R.drawable.entry_display_scale,seen);
+                    }
                     if(section==0){
                         assertFullWidth(root,"schedule-automatic-card");
                         assertFullWidth(root,"schedule-date-card");
@@ -980,12 +1065,21 @@ public final class ResponsiveNativeInstrumentedTest {
                         if(body.getWidth()/density/Math.max(.9f,scale)/Math.max(1f,textScale*current.getResources().getConfiguration().fontScale)>=1100)
                             assertTrue("Desktop schedule too wide",panel.getWidth()<=Math.round(920*scale*density)+2);
                         horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
+                        View conditions=tagged(root,"schedule-conditions-card");
+                        assertNotNull(conditions);
+                        checkCompactSettingsRows(conditions,current,"compact-toggle-row",360);
+                        assertNull("Time-window explanation under unrelated condition",find(conditions,v->label(v,AppText.schedule_p)));
                     }else if(section==1){
                         assertEquals("General usage summary duplicated or missing",1,countTagged(root,"general-usage-card"));
                         assertTrue("Usage total duplicated",countTagged(root,"general-usage-total")<=1);
                         assertTrue("Usage remaining duplicated",countTagged(root,"general-usage-remaining")<=1);
                         assertFullWidth(root,"full-width-numeric");assertFullWidth(root,"full-width-choice");
+                        View unitGroup=tagged(root,"numeric-value-unit");assertNotNull(unitGroup);
+                        View unit=tagged(unitGroup,"numeric-unit");assertNotNull(unit);
+                        View number=find(unitGroup,v->v instanceof EditText);assertNotNull(number);
+                        assertTrue("Number and unit must be adjacent",Math.abs(number.getLeft()-unit.getRight())<=2);
                     }else if(section==2){
+                        checkCompactSettingsRows(root,current,"compact-numeric-row",360);
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
                         assertNotNull(tagged(root,"reference-scan-status"));
                         assertNotNull(tagged(root,"reference-scan-actions"));

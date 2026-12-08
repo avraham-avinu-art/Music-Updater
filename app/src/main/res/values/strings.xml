@@ -507,6 +507,7 @@
     <string name="schedule_fresh_updates_policy_continue">המשך התור הנוכחי</string>
     <string name="schedule_fresh_updates_policy_new_first">העדפת שירים חדשים</string>
     <string name="schedule_p_5">בהעדפת שירים חדשים, האפליקציה בודקת אם נוספו שירים לכל היותר פעם בעשר דקות, בין קבצים. היא מסיימת את הקובץ הנוכחי ואז מקדימה שירים חדשים שמתאימים לטווח התאריכים ולמגבלת הנפח. בבחירה ידנית יורדים רק השירים שסומנו.</string>
+    <string name="settings_search_preferences">חיפוש ושמירת תוצאות</string>
     <string name="schedule_h3">בחירת גרסת השיר</string>
     <string name="schedule_strong_4">להעדיף קובץ קטן יותר</string>
     <string name="schedule_small_4">כשנמצאות כמה גרסאות של אותו שיר ונפחן ידוע, תועדף הגרסה הקטנה. אין זו מגבלת גודל להורדה.</string>

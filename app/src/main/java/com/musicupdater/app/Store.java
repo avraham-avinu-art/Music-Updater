@@ -870,6 +870,7 @@ public final class Store extends SQLiteOpenHelper {
             song.date = month.start; song.dateEnd = month.end; song.dateKind = "archive-month";
         }
         song.archiveMonthId = month.id; song.archiveMonthLabel = month.label;
+        song.reconcileBotUploadDate();
     }
 
     private static Song withSourceObservation(SQLiteDatabase db, Song incoming) {
@@ -884,6 +885,7 @@ public final class Store extends SQLiteOpenHelper {
                     if (!song.driveId.isEmpty() && song.driveId.equals(known.driveId) && !known.archiveMonthId.isEmpty()) {
                         song.date = known.date; song.dateEnd = known.dateEnd; song.dateKind = known.dateKind;
                         song.archiveMonthId = known.archiveMonthId; song.archiveMonthLabel = known.archiveMonthLabel;
+                        song.retainDriveDate(known);
                     }
                 } catch (org.json.JSONException malformed) { /* Keep an invalid legacy row isolated. */ }
             }

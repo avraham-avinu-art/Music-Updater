@@ -25,29 +25,17 @@ key = REC["key"]
 load_gzip = REC["load_gzip"]
 merge = REC["merge"]
 
-def hold_bot_upload_dates(scan):
-    # A public Drive upload day is not necessarily the publication day.
-    # Preserve the original evidence in the scan branch; strip only candidate
-    # Bot dates from the APK input until the user has reviewed the distribution.
-    clean=[]
-    for row in scan.get("observations",[]):
-        if row.get("source")=="bot" and row.get("dateKind")=="drive-created":
-            row=dict(row)
-            for field in ("date","dateKind","datePrecision","createdDayISO"):
-                row.pop(field,None)
-            evidence=dict(row.get("fieldEvidence",{}))
-            evidence.pop("date",None)
-            if evidence:row["fieldEvidence"]=evidence
-            else:row.pop("fieldEvidence",None)
-        if REC["valid_observation"](row):clean.append(row)
-    return {**scan,"observations":clean}
+def assigned_bot(row):
+    return row.get("source")=="bot" and bool(row.get("archiveMonthId") or row.get("archiveMonthLabel") or row.get("dateKind")=="archive-month")
 
 def combine(snapshot, base, scan):
     catalog = snapshot["items"]
     # The historical package can include known observations absent from the
     # current live feed. They must never disappear merely because of a refresh.
     known = catalog + base.get("observations", []) + base.get("attempts", [])
-    result = merge(known, [base, hold_bot_upload_dates(scan)])
+    # Preserve the independently verified upload date for every Bot file.
+    # Song.applyDriveDate determines whether it may become the search date.
+    result = merge(known, [base, scan])
     by_key = {key(row): row for row in result["observations"]}
     for old in base.get("observations", []):
         if not REC["valid_observation"](old) or not REC["valid_time"](old):
@@ -102,9 +90,8 @@ def integrate_drive_metadata(snapshot, inventory, stage):
             stats["invalidChecksum"]+=1;continue
         if (size and old.get("size") and size!=old["size"]) or (md5 and old.get("md5") and md5.lower()!=old["md5"].lower()):
             stats["conflict"]+=1;continue
-        if row.get('source')=='bot' and date:
-            stats['botUploadDateHeldForReview']+=1
-            date=0
+        if row.get("source")=="bot" and date:
+            stats["botAssignedUploadDate" if assigned_bot(row) else "botUnassignedUploadDateForReview"]+=1
         if not size and not date:continue
         value={**old,**dict(zip(("source","id","url","revision"),k))}
         value["checkedAt"]=max(old.get("checkedAt",0),record["checkedAt"])
@@ -164,7 +151,7 @@ def audit_bot_upload_dates(snapshot, scan, stage=None):
     for k,row in rows.items():
         if row.get("source")!="bot":continue
         d=row.get("date",0)
-        group="unassigned" if not (row.get("archiveMonthId") or row.get("archiveMonthLabel") or d) else "assigned"
+        group="assigned" if assigned_bot(row) else "unassigned"
         groups[group]["total"]+=1
         if k not in candidates:continue
         upload=candidates[k];uploaded=day(upload)
@@ -177,7 +164,7 @@ def audit_bot_upload_dates(snapshot, scan, stage=None):
         fid=drive_identity(row.get("url","")) or drive_identity(attempts.get(k,{}).get("driveMetadataUrl",""))
         if fid in refs:
             groups[group]["sameDriveFilePublicationDayMatch" if uploaded in refs[fid] else "sameDriveFilePublicationDayMismatch"]+=1
-    return {"policy":"hold-bot-upload-dates-for-review","candidateDates":len(candidates),
+    return {"policy":"assigned-month-use-verified-upload-day; unassigned-retain-upload-day-for-review","candidateDates":len(candidates),
             "byAssignment":{g:dict(v) for g,v in groups.items()},
             "byDay":{g:dict(sorted(v.items())) for g,v in days.items()},
             "byMonth":{g:dict(sorted(v.items())) for g,v in months.items()},
@@ -266,7 +253,7 @@ class Tests(unittest.TestCase):
         record.update(driveFileId="abcdefghij",size=2000)
         self.assertEqual(integrate_drive_metadata({"items":[row]},result,{"records":[record]})["conflict"],1)
         self.assertNotIn("date",result["observations"][0])
-    def test_bot_upload_date_is_audited_not_published(self):
+    def test_bot_upload_date_is_preserved_for_policy_at_database_build(self):
         row=self.row(url="https://drive.google.com/file/d/abcdefghij/view",size=0,durationMs=0,date=0)
         stamp=1735689600000;checked=stamp+1000
         candidate={**row,"size":321,"durationMs":4500,"date":stamp,"dateKind":"drive-created","datePrecision":"day",
@@ -276,20 +263,25 @@ class Tests(unittest.TestCase):
         out=combine({"items":[row]},self.inv(),scan)["observations"][0]
         self.assertEqual(out["size"],321)
         self.assertEqual(out["durationMs"],4500)
-        self.assertNotIn("date",out)
-        self.assertNotIn("date",out.get("fieldEvidence",{}))
+        self.assertEqual(out["date"],stamp)
+        self.assertEqual(out["fieldEvidence"]["date"],[stamp,"provider-catalog-metadata",checked])
         self.assertEqual(scan["observations"][0]["date"],stamp)
         report=audit_bot_upload_dates({"items":[row]},scan)
         self.assertEqual(report["byAssignment"]["unassigned"]["withUploadDate"],1)
         self.assertEqual(report["byDay"]["unassigned"],{"2025-01-01":1})
-    def test_bot_stage_date_is_held_but_size_imported(self):
+    def test_bot_stage_date_is_retained_separately_with_size(self):
         row=self.row(url="https://drive.google.com/file/d/abcdefghij/view",size=0,durationMs=0)
         result=self.inv()
         record={**row,"size":123,"method":"drive-api-metadata","driveFileId":"abcdefghij","metadataVerified":True,"date":10}
         report=integrate_drive_metadata({"items":[row]},result,{"records":[record]})
-        self.assertEqual(report["botUploadDateHeldForReview"],1)
+        self.assertEqual(report["botUnassignedUploadDateForReview"],1)
         self.assertEqual(result["observations"][0]["size"],123)
-        self.assertNotIn("date",result["observations"][0])
+        self.assertEqual(result["observations"][0]["date"],10)
+        assigned={**row,"archiveMonthId":"m","dateKind":"archive-month"}
+        result=self.inv()
+        report=integrate_drive_metadata({"items":[assigned]},result,{"records":[record]})
+        self.assertEqual(report["botAssignedUploadDate"],1)
+        self.assertEqual(result["observations"][0]["date"],10)
     def test_changed_file_does_not_inherit_obsolete_duration(self):
         old = self.row()
         scan = self.inv(self.row(checkedAt=20, size=2000, durationMs=0))

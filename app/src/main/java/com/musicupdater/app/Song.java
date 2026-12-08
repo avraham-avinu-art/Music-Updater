@@ -14,6 +14,10 @@ public final class Song {
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
     public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
+    /** Verified file upload date, independent of publication date. */
+    public long driveUploadDate;
+    public String driveUploadDatePrecision="";
+    public boolean driveUploadDateNeedsReview;
     // The legacy sizeEstimate column contains the size explicitly published by the source.
     // It is complete catalog information; size retains actual transport bytes when available.
     public long sizeEstimate, sizeCheckedAt, durationCheckedAt;
@@ -45,15 +49,63 @@ public final class Song {
                 recordEvidence(field,expected,record.optString(1),record.optLong(2));
         }
     }
-    /** The provider's verified creation date is the canonical date, not a month range. */
-    void applyDriveDate(long created){
+    /** Keep the file's verified creation date distinct from publication.
+     * For month-classified Bot rows an upload within that known month is
+     * the exact song day; unassigned rows and contradictory dates remain
+     * evidence for review, not invented publication dates. */
+    void applyDriveDate(long created){applyDriveDate(created,"timestamp");}
+    void applyDriveDate(long created,String precision){
         if(created<=0||created>System.currentTimeMillis()+300000L)return;
-        date=created;dateEnd=0;dateKind="drive-created";
+        if(driveUploadDate>0&&driveUploadDate!=created){
+            // Do not replace a verified timestamp with a rounded day.
+            if("timestamp".equals(driveUploadDatePrecision)&&"day".equals(precision))return;
+        }
+        driveUploadDate=created;
+        driveUploadDatePrecision="day".equals(precision)?"day":"timestamp";
+        if("bot".equals(source)){
+            reconcileBotUploadDate();
+        }else{
+            date=created;dateEnd=0;dateKind="drive-created";
+        }
+    }
+    void reconcileBotUploadDate(){
+        if(!"bot".equals(source)||driveUploadDate<=0)return;
+        boolean assigned=!archiveMonthId.isEmpty()||!archiveMonthLabel.isEmpty()||"archive-month".equals(dateKind);
+        driveUploadDateNeedsReview=!assigned;
+        if(!assigned)return;
+        if("publication".equals(dateKind)&&date>0){
+            // Independently known exact publication remains authoritative.
+            java.time.ZoneId zone=java.time.ZoneId.of("Asia/Jerusalem");
+            driveUploadDateNeedsReview=!java.time.Instant.ofEpochMilli(date).atZone(zone).toLocalDate().equals(
+                    java.time.Instant.ofEpochMilli(driveUploadDate).atZone(zone).toLocalDate());
+            return;
+        }
+        if("archive-month".equals(dateKind)&&date>0&&dateEnd>=date){
+            java.time.ZoneId zone=java.time.ZoneId.of("Asia/Jerusalem");
+            java.time.LocalDate upload=java.time.Instant.ofEpochMilli(driveUploadDate).atZone(zone).toLocalDate();
+            if(upload.isBefore(java.time.Instant.ofEpochMilli(date).atZone(zone).toLocalDate())||
+               upload.isAfter(java.time.Instant.ofEpochMilli(dateEnd).atZone(zone).toLocalDate())){
+                driveUploadDateNeedsReview=true;return;
+            }
+        }
+        date=driveUploadDate;dateEnd=0;dateKind="drive-created";
+        driveUploadDateNeedsReview=false;
     }
     void retainDriveDate(Song previous){
-        if(previous!=null&&!"drive-created".equals(dateKind)&&"drive-created".equals(previous.dateKind)
-                &&source.equals(previous.source)&&id.equals(previous.id)&&url.equals(previous.url)&&revision.equals(previous.revision))
-            applyDriveDate(previous.date);
+        if(previous==null||!source.equals(previous.source)||!id.equals(previous.id)||!url.equals(previous.url)||!revision.equals(previous.revision))return;
+        if("bot".equals(source)&&archiveMonthId.isEmpty()&&archiveMonthLabel.isEmpty()&&!previous.archiveMonthId.isEmpty()&&date<=0){
+            archiveMonthId=previous.archiveMonthId;archiveMonthLabel=previous.archiveMonthLabel;
+            if(previous.date>0){date=previous.date;dateEnd=previous.dateEnd;dateKind=previous.dateKind;}
+        }
+        long upload=previous.driveUploadDate>0?previous.driveUploadDate:"drive-created".equals(previous.dateKind)?previous.date:0;
+        if(upload>0&&driveUploadDate<=0)
+            applyDriveDate(upload,previous.driveUploadDatePrecision.isEmpty()?"timestamp":previous.driveUploadDatePrecision);
+        if("bot".equals(source))reconcileBotUploadDate();
+        if(previous.fileEvidence!=null){
+            org.json.JSONArray record=previous.fileEvidence.optJSONArray("date");
+            if(record!=null&&record.optLong(0)==driveUploadDate)
+                recordEvidence("date",driveUploadDate,record.optString(1),record.optLong(2));
+        }
     }
     /** True only for a new stable identity observed after its month's initial baseline. */
     public boolean observedNew;
@@ -86,6 +138,8 @@ public final class Song {
                     .put("resourceKey", resourceKey).put("md5", md5).put("revision", revision)
                     .put("cover", cover).put("dateKind", dateKind).put("date", date).put("dateEnd", dateEnd)
                     .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
+                    .put("driveUploadDate",driveUploadDate).put("driveUploadDatePrecision",driveUploadDatePrecision)
+                    .put("driveUploadDateNeedsReview",driveUploadDateNeedsReview)
                     .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("sizeLowerBound", sizeLowerBound).put("durationMs", durationMs)
                     .put("codec",codec).put("sampleRateHz",sampleRateHz).put("channels",channels)
                     .put("bitrateKbps",bitrateKbps).put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt).put("durationCheckedAt",durationCheckedAt)
@@ -114,6 +168,10 @@ public final class Song {
         song.dateEnd = song.date > 0 ? Math.max(0, value.optLong("dateEnd", 0)) : 0;
         if (song.dateEnd < song.date) song.dateEnd = 0;
         song.archiveMonthId = text(value, "archiveMonthId"); song.archiveMonthLabel = text(value, "archiveMonthLabel");
+        song.driveUploadDate=Math.max(0,value.optLong("driveUploadDate",0));
+        if(song.driveUploadDate==0&&"drive-created".equals(song.dateKind))song.driveUploadDate=song.date;
+        song.driveUploadDatePrecision=text(value,"driveUploadDatePrecision");
+        song.driveUploadDateNeedsReview=value.optBoolean("driveUploadDateNeedsReview",false);
         if("bot".equals(song.source) && song.album.equals(song.archiveMonthLabel)) song.album="";
         song.firstSeenAt = Math.max(0, value.optLong("firstSeenAt", 0));
         song.observedNew = song.firstSeenAt > 0 && value.optBoolean("observedNew", false);

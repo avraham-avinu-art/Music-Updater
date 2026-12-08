@@ -204,6 +204,7 @@ public final class RefreshHistoricalCatalog {
             if(fresh.codec.isEmpty())fresh.codec=old.codec;
             fresh.retainEvidence(old.fileEvidence);
         }
+        if(same)fresh.retainDriveDate(old);
         fresh.catalogAnalysis=null;return fresh;
     }
     static boolean recentComplete(JSONObject result){return result.optBoolean("recentComplete",true);}

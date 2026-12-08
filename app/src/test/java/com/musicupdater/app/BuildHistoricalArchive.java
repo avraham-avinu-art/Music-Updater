@@ -266,7 +266,8 @@ public final class BuildHistoricalArchive {
         if("drive-created".equals(detail.optString("dateKind"))&&dateEvidence!=null&&dateEvidence.optLong(0)==date
                 &&"provider-catalog-metadata".equals(dateEvidence.optString(1))&&dateEvidence.optLong(2)>0
                 &&dateEvidence.optLong(2)<=detail.optLong("checkedAt")&&date<=detail.optLong("checkedAt")+300000L){
-            song.applyDriveDate(date);
+            song.applyDriveDate(date,detail.optString("datePrecision","timestamp"));
+            song.recordEvidence("date",date,"provider-catalog-metadata",dateEvidence.optLong(2));
         }
         if(bytes>0&&bytes<=64L*1024*1024*1024){
             if(song.size!=bytes&&song.fileEvidence!=null)song.fileEvidence.remove("size");
@@ -325,6 +326,10 @@ public final class BuildHistoricalArchive {
                     applyMeasuredFields(song,detail);
                     if("drive-created".equals(song.dateKind)){
                         stored.put("date",song.date).put("dateKind",song.dateKind);stored.remove("dateEnd");
+                    }
+                    if(song.driveUploadDate>0){
+                        stored.put("driveUploadDate",song.driveUploadDate).put("driveUploadDatePrecision",song.driveUploadDatePrecision);
+                        if(song.driveUploadDateNeedsReview)stored.put("driveUploadDateNeedsReview",true);
                     }
                     if(song.fileEvidence!=null)stored.put("fileEvidence",song.fileEvidence);
                 }

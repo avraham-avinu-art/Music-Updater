@@ -2,18 +2,18 @@ name: Refresh recent public catalog
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, fix/targeted-source-metadata]
     paths: ['.github/workflows/daily-catalog-refresh.yml', 'scripts/recover-visible-source-fields.py']
   schedule:
     - cron: '10 1 * * *'
 permissions:
   contents: write
 concurrency:
-  group: public-catalog-refresh
+  group: public-catalog-refresh-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   refresh:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/targeted-source-metadata'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -78,6 +78,7 @@ jobs:
           path: daily-catalog/
           if-no-files-found: error
       - name: Publish only validated public catalog inputs to the data branch
+        if: github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
           git fetch --depth=1 origin refs/heads/catalog-data
