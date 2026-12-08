@@ -61,6 +61,23 @@ public final class BotArchiveTest {
         assertFalse(months.get(0).overlaps(months.get(0).end + 1, months.get(0).end + 100));
     }
 
+    @Test public void currentArchiveCardCountsAndExplicitMonthlyCellsAreSupported() throws Exception {
+        String index="<section class='archive-year-group'><h2>תשפז</h2><ul class='card-grid'><li>"
+                +"<a class='link-card' href='/archive/כסלו-תשפז/'>כסלו תשפז <span>2 שירים</span></a></li></ul></section>";
+        BotArchive.Month month=BotArchive.parseIndex(index,BOUNDS).get(0);
+        assertEquals(KISLEV,month.label);assertEquals(2,month.advertisedRows);
+        String first="<tr data-song-serial='1' data-drive-id='fixtureDriveId001'><td class='song-name'><a href='/song/1/'>Track</a></td>"
+                +"<td class='song-artist'><a href='/artists/fixture/'>Artist</a></td>"
+                +"<td class='song-album'><a href='/archive/כסלו-תשפז/'>כסלו תשפז</a></td><td class='song-actions'></td></tr>";
+        String second=first.replace("data-song-serial='1'","data-song-serial='2'").replace("fixtureDriveId001","fixtureDriveId002");
+        List<Song> songs=BotArchive.parseSongs(page(KISLEV,first+second),month);
+        assertEquals(2,songs.size());assertEquals("Artist",songs.get(0).artist);
+        assertEquals("archive-month",songs.get(0).dateKind);
+        assertThrows(IOException.class,()->BotArchive.parseSongs(page(KISLEV,first),month));
+        assertThrows(IOException.class,()->BotArchive.parseSongs(page(KISLEV,first+second.replace("href='/archive/כסלו-תשפז/'","href='/archive/חשון-תשפז/'")),month));
+        assertThrows(IOException.class,()->BotArchive.parseIndex(index.replace("כסלו תשפז <span>","חשון תשפז <span>"),BOUNDS));
+    }
+
     @Test public void brokenOrUntrustedIndexNeverGuessesAnotherArchiveUrl() {
         for (String html : Arrays.asList("<html>Unavailable</html>", "[]",
                 index(KISLEV).replace("<h2>תשפז</h2>", "<h2>תשפו</h2>"),

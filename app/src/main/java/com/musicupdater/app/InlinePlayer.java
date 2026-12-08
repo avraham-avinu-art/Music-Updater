@@ -5,6 +5,12 @@ import android.media.*;
 import android.net.Uri;
 import android.os.*;
 import android.view.View;
+import android.view.Gravity;
+import android.graphics.Color;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.widget.*;
 
 /** A small player for checking one recording, with no external player or playback service. */
@@ -24,13 +30,39 @@ final class InlinePlayer implements AutoCloseable {
     InlinePlayer(Activity activity) { this.activity = activity; }
     void show(String title, Uri local, String url) {
         thread.start(); player = new Handler(thread.getLooper());
-        LinearLayout layout = new LinearLayout(activity); layout.setOrientation(LinearLayout.VERTICAL);
-        int inset = Math.round(activity.getResources().getDisplayMetrics().density * 20);
-        layout.setPadding(inset, inset / 2, inset, inset / 2); layout.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        status = new TextView(activity); status.setText(AppText.inline_player_show); layout.addView(status);
-        seek = new SeekBar(activity); seek.setEnabled(false); seek.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); layout.addView(seek);
-        toggle = new Button(activity); toggle.setText(AppText.inline_player_show_2); toggle.setEnabled(false); layout.addView(toggle);
-        dialog = new AlertDialog.Builder(activity).setTitle(title).setView(layout).setNegativeButton(AppText.close, null).create();
+        AlertDialog.Builder builder=NativeDialogs.builder(activity);
+        android.content.Context themed=builder.getContext();
+        String theme=AppSettings.load(activity).theme;
+        boolean light="light".equals(theme),dim="dim".equals(theme);
+        int foreground=light?0xff1b2434:0xfff4f5fa;
+        int muted=light?0xff46546a:dim?0xffc2cddd:0xffb3bdcc;
+        int accent=light?0xff6844b3:dim?0xffc4b2ff:0xffb6a1ff;
+        int primaryInk=light?Color.WHITE:0xff201534;
+        int control=light?0xffedf0f6:dim?0xff374459:0xff1b2330;
+        float density=activity.getResources().getDisplayMetrics().density;
+        int inset=Math.round(density*20);
+        LinearLayout layout=new LinearLayout(themed);layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(inset,inset/2,inset,inset/2);layout.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        layout.setTag("inline-preview-content");layout.setDefaultFocusHighlightEnabled(false);
+        status=new TextView(themed);status.setText(AppText.inline_player_show);status.setTextColor(muted);
+        status.setTextSize(14);status.setGravity(Gravity.RIGHT);status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+        status.setTag("inline-preview-time");layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
+        seek=new SeekBar(themed);seek.setEnabled(false);seek.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        seek.setProgressTintList(ColorStateList.valueOf(accent));seek.setThumbTintList(ColorStateList.valueOf(accent));
+        seek.setTag("inline-preview-seek");layout.addView(seek,new LinearLayout.LayoutParams(-1,Math.round(44*density)));
+        toggle=new Button(themed);toggle.setText(AppText.inline_player_show_2);toggle.setEnabled(false);
+        toggle.setTag("inline-preview-toggle");toggle.setAllCaps(false);toggle.setTextSize(15);
+        toggle.setMinHeight(Math.round(44*density));toggle.setMinimumHeight(Math.round(44*density));
+        toggle.setBackgroundTintList(null);toggle.setStateListAnimator(null);toggle.setElevation(0);
+        toggle.setDefaultFocusHighlightEnabled(false);
+        StateListDrawable fills=new StateListDrawable();
+        fills.addState(new int[]{-android.R.attr.state_enabled},playerFill(control,0,density));
+        fills.addState(new int[]{android.R.attr.state_focused},playerFill(accent,foreground,density));
+        fills.addState(new int[]{},playerFill(accent,0,density));
+        toggle.setBackground(new RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x33000000),fills,null));
+        toggle.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{muted,primaryInk}));
+        layout.addView(toggle,new LinearLayout.LayoutParams(-1,-2));
+        dialog=builder.setTitle(title).setView(layout).setNegativeButton(AppText.close,null).create();
         dialog.setOnDismissListener(d -> close()); dialog.show();
         toggle.setOnClickListener(v -> player.post(() -> {
             if (closed || !ready) return;
@@ -73,12 +105,18 @@ final class InlinePlayer implements AutoCloseable {
                 seek.setEnabled(duration > 0); seek.setMax(Math.max(1, duration));
                 if (!dragging) seek.setProgress(position);
                 toggle.setEnabled(true); toggle.setText(playing ? AppText.inline_player_show_2 : AppText.inline_player_publish);
+                status.setTextDirection(View.TEXT_DIRECTION_LTR);
                 status.setText(time(position) + " / " + time(duration));
             });
         } catch (RuntimeException ignored) {}
     }
+    private static GradientDrawable playerFill(int color,int stroke,float density){
+        GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(12*density);
+        if(stroke!=0)shape.setStroke(Math.max(1,Math.round(density)),stroke);
+        return shape;
+    }
     private static String time(int millis) { int seconds = millis / 1000; return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60); }
-    private void error(String message) { ready = false; main.post(() -> { if (!closed) { status.setText(message); seek.setEnabled(false); toggle.setEnabled(false); } }); }
+    private void error(String message) { ready = false; main.post(() -> { if (!closed) { status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);status.setText(message); seek.setEnabled(false); toggle.setEnabled(false); } }); }
     @Override public void close() {
         if (closed) return; closed = true; ready = false;
         main.removeCallbacks(tick);

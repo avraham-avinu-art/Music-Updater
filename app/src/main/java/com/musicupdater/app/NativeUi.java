@@ -234,7 +234,6 @@ final class NativeUi {
         image.setContentDescription("home".equals(screen)?AppText.brand_home_accessibility:"מעדכן music");
         image.setBackground(gradient(0xff08042e,0xff08042e,0,16));
         image.setClipToOutline(true);
-        image.setClipToOutline(true);
         return image;
     }
     // Breakpoints use the current window, not physical device size. Large user text/display scales need more room.
@@ -343,7 +342,8 @@ final class NativeUi {
     }
     private void heroAction(Button b,int icon,int ink){
         b.setTextSize(sp(15));b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));
+        int actionHeight=compactDesktopHome()?44:48;
+        b.setMinHeight(dp(actionHeight));b.setMinimumHeight(dp(actionHeight));
         b.setCompoundDrawablesRelative(tintedIcon(icon,ink,20),null,null,null);
         b.setCompoundDrawablePadding(dp(7));centerCompoundButton(b,20,7);
     }
@@ -458,6 +458,11 @@ final class NativeUi {
     private void hint(LinearLayout parent,String label){line(parent,caption(label));}
     private void rebuildNav(){
         root.setBackgroundColor(background);
+        frame.setBackgroundColor(background);
+        body.setBackgroundColor(background);
+        root.setDefaultFocusHighlightEnabled(false);
+        frame.setDefaultFocusHighlightEnabled(false);
+        body.setDefaultFocusHighlightEnabled(false);
         header.setBackgroundColor(background);
         title.setTextColor(foreground);
         title.setTextSize(sp(26));
@@ -504,6 +509,15 @@ final class NativeUi {
                 b.setCompoundDrawables(null,slot,null,null);
             }
             b.setCompoundDrawablePadding(dp(2));
+            // Gesher sends keyboard/pointer focus to a second navigation
+            // item. Focus is an outline, not another selected-color tile.
+            b.setDefaultFocusHighlightEnabled(false);
+            int navFill=wide&&current?accentSoft:navy;
+            android.graphics.drawable.StateListDrawable navStates=new android.graphics.drawable.StateListDrawable();
+            navStates.addState(new int[]{android.R.attr.state_focused},gradient(navFill,navFill,accent,12));
+            navStates.addState(new int[]{},gradient(navFill,navFill,0,12));
+            ColorStateList pressOnly=new ColorStateList(new int[][]{{android.R.attr.state_pressed},{}},new int[]{(accent&0xffffff)|0x22000000,Color.TRANSPARENT});
+            b.setBackground(new android.graphics.drawable.RippleDrawable(pressOnly,navStates,null));
             b.setSelected(current);b.setMinimumWidth(0);b.setMinWidth(0);
             int buttonHeight=stackedWide?64:wide?52:56;
             b.setMinHeight(dp(buttonHeight));b.setMinimumHeight(dp(buttonHeight));b.setPadding(dp(wide?6:0),dp(4),dp(wide?6:0),dp(4));
@@ -797,8 +811,8 @@ final class NativeUi {
         hero.setCornerRadius(dp(22));
         hero.setStroke(dp(1),light?0xffd6cce9:dim?0xff656581:0xff494261);
         panel.setBackground(hero);
-        int heroPadding=dp(compact?16:wide?22:20);
-        panel.setPadding(heroPadding,heroPadding,heroPadding,dp(compact?10:14));
+        int heroPadding=dp(compact?14:wide?22:20);
+        panel.setPadding(heroPadding,heroPadding,heroPadding,dp(compact?8:14));
         panel.setTag("home-update-card");
         panel.setClipToOutline(true);
         line(body,panel);
@@ -816,17 +830,17 @@ final class NativeUi {
         heroTitle=text("",22,true);
         line(panel,heroTitle);
         summary=caption(AppText.home_hero_message);
-        summary.setLineSpacing(dp(4),1.28f);
-        lineGap(panel,summary,compact?9:20);
+        summary.setLineSpacing(dp(compact?2:4),compact?1.15f:1.28f);
+        lineGap(panel,summary,compact?5:20);
         updateProgress=rail(panel,accent,"התקדמות העדכון");
         updateProgress.setVisibility(View.GONE);
         updateStart=button(AppText.home_update_now,()->command(connected?"sync":"refresh"));
         styleButton(updateStart,accent,primaryInk,false);
         heroAction(updateStart,R.drawable.entry_download,primaryInk);updateStart.setTag("home-action-update");
-        line(panel,updateStart);
+        lineGap(panel,updateStart,compact?4:8);
         updateStop=button("עצור",()->command("stop"));heroAction(updateStop,R.drawable.action_stop,accent);updateStop.setTag("home-action-stop");
         updateStop.setVisibility(View.GONE);
-        line(panel,updateStop);
+        lineGap(panel,updateStop,compact?4:8);
         cancelWaiting=button(AppText.home_cancel_waiting,()->command("cancelWaiting"));
         // 1.0.38 secondary-button uses #d3dbea in dark mode and --text
         // in the other themes. Its SVG inherits the button's currentColor.
@@ -838,13 +852,13 @@ final class NativeUi {
         cancelWaiting.setCompoundDrawableTintList(ColorStateList.valueOf(accent));
         cancelWaiting.setTag("home-action-cancel");
         cancelWaiting.setVisibility(View.GONE);
-        line(panel,cancelWaiting);
+        lineGap(panel,cancelWaiting,compact?4:8);
         homeAutomatic=button(AppText.auto_enable,()->{
             if(!settings.autoEnabled&&settings.treeUri.isEmpty())command("pickFolder");
             else host.nativeCommand("toggleAutomatic",obj("enabled",!settings.autoEnabled));
         });
         heroAction(homeAutomatic,R.drawable.entry_time,accent);homeAutomatic.setTag("home-action-automatic");
-        line(panel,homeAutomatic);
+        lineGap(panel,homeAutomatic,compact?4:8);
         homePickDestination=button(AppText.home_folder_select,()->{
             // A folder can only be selected on Home when there is no saved
             // destination. Check persisted state as well as the visible state.
@@ -852,7 +866,7 @@ final class NativeUi {
             else{homePickDestination.setVisibility(View.GONE);refresh();}
         });
         heroAction(homePickDestination,R.drawable.entry_folder,accent);homePickDestination.setTag("home-pick-destination");
-        homePickDestination.setVisibility(settings.treeUri.isEmpty()?View.VISIBLE:View.GONE);line(panel,homePickDestination);
+        homePickDestination.setVisibility(settings.treeUri.isEmpty()?View.VISIBLE:View.GONE);lineGap(panel,homePickDestination,compact?4:8);
         lastSync=caption(AppText.home_never_updated);
         lastSync.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_time,muted,13),null,null,null);
         lastSync.setCompoundDrawablePadding(dp(6));
@@ -862,7 +876,7 @@ final class NativeUi {
         LinearLayout.LayoutParams dividerLayout=new LinearLayout.LayoutParams(-1,Math.max(1,dp(1)));
         dividerLayout.setMargins(0,dp(compact?3:6),0,dp(compact?7:13));
         panel.addView(heroDivider,dividerLayout);
-        line(panel,lastSync);
+        lineGap(panel,lastSync,compact?3:8);
         LinearLayout metrics=row();metrics.setTag("home-metrics");
         metric(metrics,true);
         metric(metrics,false);
@@ -1336,8 +1350,16 @@ final class NativeUi {
                 super.onMeasure(w,h);
             }
         };screenScroll.setTag("screen-scroll");screenScroll.setId(R.id.native_screen_scroll);
-        screenScroll.setFillViewport(false);screenScroll.setVerticalScrollBarEnabled(RuntimePlatform.isDesktopRuntime());
-        LinearLayout content=column();content.setTag("scroll-content");content.setPadding(screenGutter,dp("home".equals(screen)?(layoutWidth()>=760?16:12):0),screenGutter,dp(12));content.setFocusableInTouchMode(true);
+        // The scroll container stays a focus sink for keyboard and wheel
+        // routing, but must never paint Android's full-view focus overlay.
+        // On a short settings page the actual content covers the viewport.
+        screenScroll.setFillViewport("settings".equals(screen)||"sources".equals(screen));
+        screenScroll.setBackgroundColor(background);
+        screenScroll.setVerticalScrollBarEnabled(RuntimePlatform.isDesktopRuntime());
+        LinearLayout content=column();content.setTag("scroll-content");
+        content.setBackgroundColor(background);
+        content.setDefaultFocusHighlightEnabled(false);
+        content.setPadding(screenGutter,dp("home".equals(screen)?(layoutWidth()>=760?16:12):0),screenGutter,dp(12));content.setFocusableInTouchMode(true);
         screenScroll.addView(content,new ScrollView.LayoutParams(-1,-2));body.addView(screenScroll,new LinearLayout.LayoutParams(-1,-1));
         if(header.getParent() instanceof ViewGroup)((ViewGroup)header.getParent()).removeView(header);
         content.addView(header,new LinearLayout.LayoutParams(-1,-2));return content;
@@ -1485,6 +1507,7 @@ final class NativeUi {
         pane.setTag(tag);pane.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         pane.setId("wide-search-controls-scroll".equals(tag)?R.id.native_search_controls_scroll:R.id.native_results_scroll);
         pane.setFillViewport(true);pane.setVerticalScrollBarEnabled(true);
+        pane.setDefaultFocusHighlightEnabled(false);
         pane.setNestedScrollingEnabled(true);
         pane.addView(content,new ScrollView.LayoutParams(-1,-2));return pane;
     }
@@ -2266,6 +2289,31 @@ final class NativeUi {
     }
     private void arrangeCards(LinearLayout parent){
         if(layoutWidth()<760||parent.getChildCount()<2)return;
+        // On a desktop the tall preferences/access card previously left a
+        // full row of unused space beside it. Keep logical column groups
+        // without stretching short cards or hiding explanatory text.
+        if(layoutWidth()>=1100&&"filter".equals(settingsPage)&&parent.getChildCount()==4){
+            View preferences=parent.getChildAt(0),size=parent.getChildAt(1),words=parent.getChildAt(2),reference=parent.getChildAt(3);
+            if("full-width".equals(reference.getTag())){
+                parent.removeAllViews();
+                LinearLayout columns=row(),left=column();
+                columns.setTag("desktop-filter-columns");columns.setGravity(Gravity.TOP);
+                LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);right.setMarginEnd(wideGap());
+                columns.addView(preferences,right);lineGap(left,size,18);lineGap(left,words,0);
+                columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));
+                lineGap(parent,columns,18);lineGap(parent,reference,12);return;
+            }
+        }
+        if(layoutWidth()>=1100&&"storage".equals(settingsPage)&&parent.getChildCount()==4){
+            View destination=parent.getChildAt(0),access=parent.getChildAt(1),organization=parent.getChildAt(2),albums=parent.getChildAt(3);
+            parent.removeAllViews();LinearLayout columns=row(),right=column(),left=column();
+            columns.setTag("desktop-storage-columns");columns.setGravity(Gravity.TOP);
+            lineGap(right,destination,18);lineGap(right,organization,0);
+            lineGap(left,access,18);lineGap(left,albums,0);
+            LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-2,1);first.setMarginEnd(wideGap());
+            columns.addView(right,first);columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));
+            lineGap(parent,columns,12);return;
+        }
         java.util.ArrayList<View> cards=new java.util.ArrayList<>();
         while(parent.getChildCount()>0){
             cards.add(parent.getChildAt(0));
@@ -2350,7 +2398,10 @@ final class NativeUi {
         orderButton.setMinHeight(dp(44));orderButton.setMinimumHeight(dp(44));orderButton.setGravity(Gravity.CENTER);
         orderButton.setCompoundDrawablesRelative(null,null,tintedIcon(sourceOrderOpen?R.drawable.entry_up:R.drawable.entry_expand,accent,14),null);
         lineGap(orderPanel,orderButton,0);
-        if(sourceOrderOpen)renderSourceOrder(orderPanel);
+        if(sourceOrderOpen){
+            LinearLayout ordered=column();card(ordered);ordered.setTag("source-order-card");
+            renderSourceOrder(ordered);lineGap(orderPanel,ordered,0);
+        }
         boolean wide=layoutWidth()>=760,desktop=desktopSourceGrid();
         LinearLayout sourceColumns=wide?row():column();sourceColumns.setTag(desktop?"desktop-source-columns":wide?"wide-source-columns":"source-columns");sourceColumns.setGravity(Gravity.TOP);
         LinearLayout siteColumn=column(),driveColumn=column();
@@ -2962,8 +3013,10 @@ final class NativeUi {
                 }
                 // A completed offline/name search has already persisted its
                 // results to Store. The archive is not needed to display a page.
-                if("search".equals(tab)&&!out.busy&&!out.searching&&!checkBotDates)
+                if("search".equals(tab)&&!out.busy&&!out.searching){
                     SearchArchive.releaseIdleConnection();
+                    android.database.sqlite.SQLiteDatabase.releaseMemory();
+                }
                 lastReadScreen=tab;
                 data=out;
             }catch(Exception e){failure=e;}

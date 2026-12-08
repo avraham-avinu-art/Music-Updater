@@ -96,10 +96,13 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Unexpected desktop menu row count",tileRows==1||tileRows==2||tileRows==3);
             }else if(footer!=null&&tagged(root,"wide-settings-card-row")!=null)
                 assertEquals("Wide settings footer must align to RTL start",((View)footer.getParent()).getWidth(),footer.getRight(),2);
+            int selectedTabs=0;
             for(String name:NAV){
                 View view=find(root,v->v instanceof Button&&name.contentEquals(((Button)v).getText()));
                 assertNotNull("Missing navigation: "+name,view);
                 Button b=(Button)view;
+                if(b.isSelected())selectedTabs++;
+                assertFalse("Platform focus overlay can mimic a second active tab",b.getDefaultFocusHighlightEnabled());
                 assertNotNull("Navigation icon must be above text",b.getCompoundDrawablesRelative()[1]);
                 assertNull("Navigation icon must not be beside text",b.getCompoundDrawablesRelative()[0]);
                 Rect visible=new Rect();
@@ -111,6 +114,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Navigation text incomplete: "+name,lines>0&&b.getLayout().getLineEnd(lines-1)>=b.getText().length());
                 for(int i=0;i<lines;i++)assertEquals("Ellipsized navigation: "+name,0,b.getLayout().getEllipsisCount(i));
             }
+            assertEquals("Exactly one current navigation tab",1,selectedTabs);
         });
     }
     private static View tagged(View root,String tag){return find(root,x->tag.equals(x.getTag()));}
@@ -163,8 +167,15 @@ public final class ResponsiveNativeInstrumentedTest {
             View body=tagged(root,"screen-body"),nav=tagged(root,"bottom-navigation"),heading=tagged(root,"screen-heading");
             View scroller=tagged(root,"screen-scroll");assertTrue("No screen scroll",scroller instanceof ScrollView);
             ScrollView scroll=(ScrollView)scroller;
+            View content=tagged(root,"scroll-content");
+            assertNotNull(content);
+            assertFalse("Desktop focus paints whole scroll content",content.getDefaultFocusHighlightEnabled());
+            assertFalse("Desktop focus paints whole scrolling viewport",scroll.getDefaultFocusHighlightEnabled());
             assertNotNull(body);assertNotNull(nav);
             assertEquals("Unused space in scroll viewport",body.getHeight(),scroll.getHeight());
+            if(screen==4||screen==5){
+                assertTrue("Short settings/source page leaves uncovered viewport",content.getHeight()>=scroll.getHeight());
+            }
             assertFalse("Navigation must remain outside content",inside(nav,scroll));
             if(screen!=0){assertNotNull("Missing heading",heading);assertTrue("Heading pinned outside scrolling region",inside(heading,scroll));}
             int old=scroll.getScrollY();
@@ -892,6 +903,13 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertTrue(actions.getChildCount()>=1&&actions.getChildCount()<=2);
                         if(actions.getChildCount()==1)assertNull(tagged(root,"reference-scan-reset"));
                     }else if(section==3){
+                        View desktopColumns=tagged(root,"desktop-storage-columns");
+                        if(desktopColumns!=null){
+                            ViewGroup columns=(ViewGroup)desktopColumns;
+                            assertEquals(2,columns.getChildCount());
+                            assertEquals(2,((ViewGroup)columns.getChildAt(0)).getChildCount());
+                            assertEquals(2,((ViewGroup)columns.getChildAt(1)).getChildCount());
+                        }
                         View change=tagged(root,"settings-change-destination");
                         assertNotNull("Folder change must remain available in settings",change);
                         assertTrue(change.isClickable());

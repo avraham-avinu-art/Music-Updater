@@ -1,7 +1,7 @@
 name: Build and verify native runtime
 on:
   push:
-    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage, fix/desktop-window-wheel, fix/date-search-desktop, fix/compact-native-dialogs, fix/feedback-41-items, fix/full-search-selection-reference-scan, fix/search-grouping-performance, fix/native-feedback-qa, fix/archive-identity-migration, fix/offline-search-memory, fix/notice-qa-reliability]
+    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage, fix/desktop-window-wheel, fix/date-search-desktop, fix/compact-native-dialogs, fix/feedback-41-items, fix/full-search-selection-reference-scan, fix/search-grouping-performance, fix/native-feedback-qa, fix/archive-identity-migration, fix/offline-search-memory, fix/notice-qa-reliability, fix/gesher-screenshot-audit]
     paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
 permissions:
@@ -121,8 +121,16 @@ jobs:
           set -euo pipefail
           image="system-images;android-$API;default;x86_64"
           target="$ANDROID_HOME/system-images/android-$API/default/x86_64"
+          sdkmanager_bin="$(command -v sdkmanager || true)"
+          if [ -z "$sdkmanager_bin" ]; then
+            sdkmanager_bin="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          if [ ! -x "$sdkmanager_bin" ]; then
+            sdkmanager_bin="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"
+          fi
+          test -x "$sdkmanager_bin"
           for attempt in 1 2 3; do
-            if sdkmanager --install "$image" --channel=0 > "$RUNNER_TEMP/sdk-image-$attempt.log" 2>&1 && test -s "$target/system.img" && test -s "$target/package.xml"; then
+            if "$sdkmanager_bin" --install "$image" --channel=0 > "$RUNNER_TEMP/sdk-image-$attempt.log" 2>&1 && test -s "$target/system.img" && test -s "$target/package.xml"; then
               echo "Verified SDK image installation on attempt $attempt"
               exit 0
             fi
@@ -434,7 +442,7 @@ jobs:
           if-no-files-found: error
   publish-preview:
     needs: [build, verify, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, visual-reference, visual-parity]
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs' || github.ref == 'refs/heads/fix/feedback-41-items' || github.ref == 'refs/heads/fix/full-search-selection-reference-scan' || github.ref == 'refs/heads/fix/search-grouping-performance' || github.ref == 'refs/heads/fix/native-feedback-qa' || github.ref == 'refs/heads/fix/archive-identity-migration' || github.ref == 'refs/heads/fix/offline-search-memory' || github.ref == 'refs/heads/fix/notice-qa-reliability'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs' || github.ref == 'refs/heads/fix/feedback-41-items' || github.ref == 'refs/heads/fix/full-search-selection-reference-scan' || github.ref == 'refs/heads/fix/search-grouping-performance' || github.ref == 'refs/heads/fix/native-feedback-qa' || github.ref == 'refs/heads/fix/archive-identity-migration' || github.ref == 'refs/heads/fix/offline-search-memory' || github.ref == 'refs/heads/fix/notice-qa-reliability' || github.ref == 'refs/heads/fix/gesher-screenshot-audit'
     permissions:
       contents: write
       actions: read

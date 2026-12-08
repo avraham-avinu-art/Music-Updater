@@ -8,7 +8,7 @@ import android.widget.ScrollView;
 
 /** Native wheel support also for desktop bridges using SOURCE_POSITION or AXIS_SCROLL. */
 class DesktopScrollView extends ScrollView {
-    DesktopScrollView(Context context){super(context);}
+    DesktopScrollView(Context context){super(context);setDefaultFocusHighlightEnabled(false);}
     static int wheelPixels(Context context,MotionEvent event){
         if(event.getActionMasked()!=MotionEvent.ACTION_SCROLL)return 0;
         float vertical=event.getAxisValue(MotionEvent.AXIS_VSCROLL);

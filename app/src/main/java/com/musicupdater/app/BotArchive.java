@@ -33,12 +33,15 @@ public final class BotArchive {
 
     public static final class Month {
         public final String id, label, url;
-        public final int hebrewYear, month;
+        public final int hebrewYear, month, advertisedRows;
         public final long start, end;
 
         Month(String id, String label, String url, int hebrewYear, int month, long start, long end) {
+            this(id,label,url,hebrewYear,month,start,end,0);
+        }
+        Month(String id,String label,String url,int hebrewYear,int month,long start,long end,int advertisedRows){
             this.id = id; this.label = label; this.url = url;
-            this.hebrewYear = hebrewYear; this.month = month; this.start = start; this.end = end;
+            this.hebrewYear = hebrewYear; this.month = month; this.start = start; this.end = end;this.advertisedRows=advertisedRows;
         }
 
         boolean overlaps(long earliest, long latest) { return start <= latest && end >= earliest; }
@@ -119,7 +122,17 @@ public final class BotArchive {
                 int year = hebrewYear(unquoted(heading.text()));
                 for (Element link : group.select("a[href]")) {
                     String url = monthUrl(link.attr("href"));
-                    Month month = parseMonth(link.text(), url, resolver);
+                    String label=spaces(link.text());
+                    int advertised=0;
+                    // Current archive cards append an explicit count, not part
+                    // of the Hebrew month name. Accept only the observed card form.
+                    java.util.regex.Matcher count=Pattern.compile("^(.+?)\\s+([0-9]{1,6})\\s+שיר(?:ים)?$").matcher(label);
+                    if(link.hasClass("link-card")&&count.matches()){
+                        label=count.group(1);advertised=Integer.parseInt(count.group(2));
+                        if(advertised<=0)throw new UserMessage.Input(AppText.bot_archive_parse_index);
+                    }
+                    Month parsed=parseMonth(label,url,resolver);
+                    Month month=new Month(parsed.id,parsed.label,parsed.url,parsed.hebrewYear,parsed.month,parsed.start,parsed.end,advertised);
                     if (month.hebrewYear != year) throw new UserMessage.Input(AppText.bot_archive_parse_index_2);
                     String path = URLDecoder.decode(new URL(url).getPath(), StandardCharsets.UTF_8.name());
                     String slug = path.substring("/archive/".length(), path.length() - 1).replace('-', ' ');
@@ -152,15 +165,37 @@ public final class BotArchive {
             if (!row.tagName().equals("tr") || row.hasClass("inline-ad-row")) continue;
             String serial = row.attr("data-song-serial"), driveId = row.attr("data-drive-id");
             Element name = row.selectFirst("td"), artist = row.selectFirst("[data-singer-name]"), album = row.selectFirst("[data-album-name]");
+            String singer="",albumName="";
+            if(artist!=null&&album!=null){
+                singer=artist.attr("data-singer-name").trim();albumName=album.attr("data-album-name").trim();
+            }else{
+                // Verified current monthly HTML: explicit song-name, artist
+                // and album cells; the album links to this exact archive month.
+                Element modernName=row.selectFirst("td.song-name"),modernArtist=row.selectFirst("td.song-artist"),modernAlbum=row.selectFirst("td.song-album");
+                if(modernName==null||modernArtist==null||modernAlbum==null||row.select("td.song-name,td.song-artist,td.song-album").size()!=3
+                        ||modernAlbum.select("a[href]").size()!=1)
+                    throw new UserMessage.Io(AppText.bot_archive_ioexception_5);
+                Element link=modernAlbum.selectFirst("a[href]");
+                try{
+                    String linked=monthUrl(link.attr("href"));
+                    String path=URLDecoder.decode(new URL(linked).getPath(),StandardCharsets.UTF_8.name());
+                    String slug=path.substring("/archive/".length(),path.length()-1).replace('-',' ');
+                    // Verify the link against the known month label and URL,
+                    // without deriving a new publication day.
+                    if(!unquoted(slug).equals(unquoted(month.label)))
+                        throw new UserMessage.Io(AppText.bot_archive_ioexception_5);
+                }catch(Exception invalid){throw new UserMessage.Io(AppText.bot_archive_ioexception_5,invalid);}
+                name=modernName;singer=modernArtist.text().trim();albumName=link.text().trim();
+            }
             if (!SERIAL.matcher(serial).matches() || !DRIVE_ID.matcher(driveId).matches()
-                    || name == null || name.text().trim().isEmpty() || artist == null || album == null
-                    || !unquoted(album.attr("data-album-name")).equals(unquoted(month.label)))
+                    || name == null || name.text().trim().isEmpty()
+                    || !unquoted(albumName).equals(unquoted(month.label)))
                 throw new UserMessage.Io(AppText.bot_archive_ioexception_5);
             records++;
             try {
                 JSONObject value = new JSONObject().put("serial", serial).put("driveId", driveId)
-                        .put("name", name.text().trim()).put("singer", artist.attr("data-singer-name").trim())
-                        .put("album", album.attr("data-album-name").trim());
+                        .put("name", name.text().trim()).put("singer", singer)
+                        .put("album", albumName);
                 Song song = SourceRepository.botSong(value);
                 // The existing provider policy intentionally excludes explicitly marked video files.
                 if (song == null) continue;
@@ -171,7 +206,8 @@ public final class BotArchive {
             } catch (org.json.JSONException invalid) { throw new UserMessage.Io(AppText.bot_archive_ioexception_6, invalid); }
         }
         // An empty client-rendered/error page is not evidence that a previously known month was emptied.
-        if (records == 0) throw new UserMessage.Io(AppText.bot_archive_ioexception_7);
+        if (records == 0 || (month.advertisedRows>0&&records!=month.advertisedRows))
+            throw new UserMessage.Io(AppText.bot_archive_ioexception_7);
         return new ArrayList<>(songs.values());
     }
 
