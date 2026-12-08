@@ -1,5 +1,5 @@
 {
-  "added": 24,
+  "added": 0,
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
@@ -11,7 +11,7 @@
     },
     "news": {
       "lastVerifiedAt": 0,
-      "newRows": 22,
+      "newRows": 0,
       "refresh": "partial",
       "retryAt": 1796734239866,
       "rows": 5153
@@ -25,15 +25,15 @@
     },
     "shmil": {
       "lastVerifiedAt": 1796730630764,
-      "newRows": 2,
+      "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 935
     }
   },
   "checkedAt": 1796730630764,
-  "previousRows": 25921,
+  "previousRows": 25945,
   "rows": 25945,
-  "snapshotSha256": "67b5a530ab651f339085946ce5a9b612a1d815b490cabb034c8ac2d228825252",
-  "sqliteRows": 25945
+  "snapshotSha256": "6d2896ca7505600129b198da36b68d68ab5d2d0db0adbc57db5d3c784586adaa",
+  "sqliteRows": 25963
 }
