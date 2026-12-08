@@ -47,6 +47,11 @@ def hierarchy():
             return ET.fromstring(shell("cat","/sdcard/parity-window.xml"))
         except (ET.ParseError,ValueError,subprocess.CalledProcessError) as error:
             last_error=error
+            # AVD adbd can disconnect during long screenshot runs. Wait for
+            # the same device to recover, then require a new real hierarchy.
+            if isinstance(error,subprocess.CalledProcessError):
+                try:subprocess.run(["adb","wait-for-device"],check=True,timeout=15,capture_output=True)
+                except (subprocess.CalledProcessError,subprocess.TimeoutExpired):pass
             time.sleep(1)
     (OUT/"hierarchy-failed.png").write_bytes(adb("exec-out","screencap","-p",check=False))
     raise RuntimeError("Could not obtain fresh Android UI hierarchy") from last_error

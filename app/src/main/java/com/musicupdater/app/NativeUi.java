@@ -2957,9 +2957,13 @@ final class NativeUi {
                     // The prior screen has been detached and its cursors closed.
                     // Home reads Store, not the search archive. Release the idle
                     // archive pool without blocking concurrent readers or losing data.
-                    if("home".equals(tab))SearchArchive.releaseIdleConnection();
+                    if(!"search".equals(tab)||!checkBotDates)SearchArchive.releaseIdleConnection();
                     android.database.sqlite.SQLiteDatabase.releaseMemory();
                 }
+                // A completed offline/name search has already persisted its
+                // results to Store. The archive is not needed to display a page.
+                if("search".equals(tab)&&!out.busy&&!out.searching&&!checkBotDates)
+                    SearchArchive.releaseIdleConnection();
                 lastReadScreen=tab;
                 data=out;
             }catch(Exception e){failure=e;}

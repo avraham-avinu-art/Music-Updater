@@ -126,6 +126,7 @@ final class SearchArchive extends SQLiteOpenHelper {
      * Called before the singleton is exposed to any readers. */
     private static void replaceOutdatedArchive(Context context,java.io.File target,String version) throws Exception {
         try(SQLiteDatabase old=SQLiteDatabase.openDatabase(target.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
+            old.execSQL("PRAGMA cache_size=-768");
             boolean sameSnapshot=current(old,version);
             if(sameSnapshot&&freeBytes(old)<8L*1024*1024){cleanupReplacementFiles(context,target);return;}
             // Resolve any old rollback/WAL journal before replacement.
@@ -146,16 +147,18 @@ final class SearchArchive extends SQLiteOpenHelper {
         try {
             installAsset(context,staged);
             try(SQLiteDatabase next=SQLiteDatabase.openDatabase(staged.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
+                next.execSQL("PRAGMA cache_size=-768");
                 if(!current(next,version))throw new java.io.IOException("Packaged archive marker mismatch");
                 next.execSQL("ATTACH DATABASE ? AS previous",new Object[]{target.getPath()});
                 try {
+                    next.execSQL("PRAGMA previous.cache_size=-512");
                     next.beginTransaction();
                     try {
                         // Rebuild only genuinely new local identities with the
                         // current matcher; no stale analysis or unindexed JSON.
                         // Build this lookup only if an old-only Bot record exists.
                         // A changed source serial is not a new physical Drive file.
-                        Map<String,String> packagedBotIds=hasOldOnlyBot(next)?packagedBotIds(next):java.util.Collections.emptyMap();
+                        Map<String,String> packagedBotIds=packagedBotIds(next,oldOnlyBotDriveIds(next));
                         try(Cursor rows=next.rawQuery("SELECT o.item FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE n.id IS NULL",null)){
                             while(rows.moveToNext()){
                                 try {
@@ -248,24 +251,43 @@ final class SearchArchive extends SQLiteOpenHelper {
             java.nio.file.Files.move(staged.toPath(),target.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             android.util.Log.i("CatalogQA","CATALOG_REPLACED bytes="+target.length());
             cleanupReplacementFiles(context,target);
-        } finally {staged.delete();}
+        } finally {
+            staged.delete();
+            SQLiteDatabase.releaseMemory();
+        }
     }
 
     private static boolean validBotDriveId(String id){
         return id!=null&&id.matches("[A-Za-z0-9_-]{10,200}");
     }
-    private static boolean hasOldOnlyBot(SQLiteDatabase db){
-        try(Cursor rows=db.rawQuery("SELECT 1 FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE o.source='bot' AND n.id IS NULL LIMIT 1",null)){
-            return rows.moveToFirst();
-        }
-    }
-    private static Map<String,String> packagedBotIds(SQLiteDatabase db) throws org.json.JSONException {
-        Map<String,String> result=new HashMap<>();
-        try(Cursor rows=db.rawQuery("SELECT id,item FROM items WHERE source='bot'",null)){
+    private static final java.util.regex.Pattern BOT_DRIVE_FIELD=java.util.regex.Pattern.compile("\"driveId\"\\s*:\\s*\"([A-Za-z0-9_-]{10,200})\"");
+    private static java.util.Set<String> oldOnlyBotDriveIds(SQLiteDatabase db) throws org.json.JSONException {
+        java.util.Set<String> wanted=new java.util.HashSet<>();
+        try(Cursor rows=db.rawQuery("SELECT o.item FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE o.source='bot' AND n.id IS NULL",null)){
             while(rows.moveToNext()){
-                String drive=new JSONObject(rows.getString(1)).optString("driveId");
-                if(!validBotDriveId(drive))continue;
-                // An ambiguous seed must never select a canonical row arbitrarily.
+                try{
+                    String drive=new JSONObject(rows.getString(0)).optString("driveId");
+                    if(validBotDriveId(drive))wanted.add(drive);
+                }catch(org.json.JSONException malformed){
+                    android.util.Log.w("MusicUpdater","Malformed old-only Bot record");
+                }
+            }
+        }
+        return wanted;
+    }
+    private static Map<String,String> packagedBotIds(SQLiteDatabase db,java.util.Set<String> wanted) throws org.json.JSONException {
+        Map<String,String> result=new HashMap<>();
+        if(wanted.isEmpty())return result;
+        // Only relevant old identities need a mapping. The seed is compact
+        // canonical JSON; verify a matching field with the real parser.
+        try(Cursor rows=db.rawQuery("SELECT id,item FROM items WHERE source='bot'",null)){
+            java.util.regex.Matcher matcher=BOT_DRIVE_FIELD.matcher("");
+            while(rows.moveToNext()){
+                String item=rows.getString(1);
+                matcher.reset(item);
+                if(!matcher.find()||!wanted.contains(matcher.group(1)))continue;
+                String drive=new JSONObject(item).optString("driveId");
+                if(!wanted.contains(drive))continue;
                 if(result.containsKey(drive))result.put(drive,"");
                 else result.put(drive,rows.getString(0));
             }

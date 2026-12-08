@@ -413,7 +413,7 @@ jobs:
           if-no-files-found: error
   publish-preview:
     needs: [build, verify, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, visual-reference, visual-parity]
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs' || github.ref == 'refs/heads/fix/feedback-41-items' || github.ref == 'refs/heads/fix/full-search-selection-reference-scan' || github.ref == 'refs/heads/fix/search-grouping-performance' || github.ref == 'refs/heads/fix/native-feedback-qa'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs' || github.ref == 'refs/heads/fix/feedback-41-items' || github.ref == 'refs/heads/fix/full-search-selection-reference-scan' || github.ref == 'refs/heads/fix/search-grouping-performance' || github.ref == 'refs/heads/fix/native-feedback-qa' || github.ref == 'refs/heads/fix/archive-identity-migration'
     permissions:
       contents: write
       actions: read

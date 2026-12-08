@@ -59,7 +59,10 @@ def main():
     require(info["head_sha"]==SHA and info["conclusion"]=="success", "Original release run did not pass")
     jobs = api("actions/runs/"+run+"/jobs?per_page=100")["jobs"]
     qa = [j for j in jobs if j["name"] in {"build","pair","visual-reference"} or GATE.search(j["name"])]
-    require(len(qa)==33 and all(j["conclusion"]=="success" for j in qa), "Original QA gate incomplete")
+    # The existing immutable artifact must pass the exact current matrix.
+    # Earlier releases are not silently reclassified as current QA evidence.
+    gate=runpy.run_path(str(pathlib.Path(__file__).with_name("verify-native-qa-gate.py")))["verify"]
+    gate(jobs)
     require(any(j["name"]=="publish-preview / publish" and j["conclusion"]=="success" for j in jobs),
             "Original publication was not verified")
     filename = "Music-Updater-"+version+".apk"
