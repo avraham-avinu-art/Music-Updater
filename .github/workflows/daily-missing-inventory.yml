@@ -99,6 +99,8 @@ jobs:
           python scripts/public-drive-details.py --self-test
           python scripts/public-drive-folder.py --self-test
           python scripts/public-drive-player-scan.py --self-test
+          python scripts/resume-public-drive-player.py --self-test
+          python scripts/push-scan-checkpoint.py --self-test
       - name: Advance eligible non-Drive measurements before the long full pass
         if: steps.due.outputs.run == 'true'
         env:
@@ -113,34 +115,11 @@ jobs:
           git add catalog-seed/verified-live.json.gz catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible measurements before full Drive metadata pass"
-            git push origin HEAD:scan/fresh-missing-20261206
+            python3 scripts/push-scan-checkpoint.py
           fi
-      - name: Resume verified ordinary preview and both metadata views when eligible
+      - name: Resume public preview across batches with durable progress
         if: steps.due.outputs.run == 'true'
-        run: |
-          set -euo pipefail
-          # Check all existing public-metadata deadlines before entering a
-          # browser path. Never substitute another route for a real denial.
-          python - <<'PY' > "$RUNNER_TEMP/drive-preview-due.txt"
-          import json,pathlib,time
-          def read(name):
-              p=pathlib.Path(name)
-              return json.loads(p.read_text()) if p.exists() else {}
-          reports=[read(n) for n in ("public-drive-details-report.json","public-drive-catalog-report.json","public-drive-folder-report.json","public-drive-size-report.json","public-drive-player-report.json")]
-          now=int(time.time()*1000)
-          deadline=max([0]+[int(r.get("metadataRetryAt",0)) for r in reports]+[int(reports[-1].get("playerRetryAt",0))])
-          print("yes" if now>=deadline else "no")
-          PY
-          if [ "$(cat "$RUNNER_TEMP/drive-preview-due.txt")" = yes ]; then
-            python -u scripts/public-drive-player-scan.py --limit 40 --seconds 900
-            git add catalog-seed/file-details-20261203.json.gz catalog-seed/public-drive-player-progress.json.gz public-drive-player-report.json public-drive-details-report.json
-            if ! git diff --cached --quiet; then
-              git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain public preview and details measurements"
-              git push origin HEAD:scan/fresh-missing-20261206
-            fi
-          else
-            echo "Public preview not yet eligible; no provider request made"
-          fi
+        run: python -u scripts/resume-public-drive-player.py --limit 40 --seconds 2400 --wait --git-checkpoint
       - name: Inspect eligible public folders without starting playback
         if: steps.due.outputs.run == 'true'
         run: |
@@ -157,7 +136,7 @@ jobs:
             git add public-drive-folder-report.json
             if ! git diff --cached --quiet; then
               git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain public folder details evidence"
-              git push origin HEAD:scan/fresh-missing-20261206
+              python3 scripts/push-scan-checkpoint.py
             fi
           else
             echo "Public metadata cooldown remains in force"
@@ -166,13 +145,13 @@ jobs:
         if: steps.due.outputs.run == 'true'
         run: |
           set -euo pipefail
-          python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 10800 --git-checkpoint
+          python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 9600 --git-checkpoint
           # Recompute actual coverage after all public metadata/player phases.
           python -u scripts/fresh-missing-inventory.py --seconds 0
           git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Refresh actual completion coverage after metadata pass"
-            git push origin HEAD:scan/fresh-missing-20261206
+            python3 scripts/push-scan-checkpoint.py
           fi
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
@@ -196,6 +175,7 @@ jobs:
             public-drive-catalog-report.json
             public-drive-folder-report.json
             public-drive-player-report.json
+            public-drive-continuation-report.json
             public-drive-details-report.json
             catalog-seed/public-drive-player-progress.json.gz
             catalog-seed/public-drive-catalog-progress.json.gz

@@ -89,6 +89,11 @@ final class NativeUi {
     // Reader-thread only: do not trim on every UI revision.
     private String lastReadScreen="";
     private int background, surface, foreground, muted, accent, border;
+    // Tiny density-correct copies of repeated static vector glyphs.
+    // Each button owns its drawable wrapper, not a native vector tree.
+    private final LinkedHashMap<String,android.graphics.Bitmap> rowIcons=new LinkedHashMap<String,android.graphics.Bitmap>(12,0.75f,true){
+        @Override protected boolean removeEldestEntry(Map.Entry<String,android.graphics.Bitmap> entry){return size()>12;}
+    };
     private JSONArray rows=new JSONArray();
     private final LinkedHashMap<String,Long> selected=new LinkedHashMap<>();
     // Keep one physical download choice per displayed result group.
@@ -265,6 +270,7 @@ final class NativeUi {
     private int dp(float n){float scale=100;try{scale=Float.parseFloat(settings.displayScale);}catch(Exception ignored){}return Math.round(n*host.getResources().getDisplayMetrics().density*scale/100);}
     private float sp(float n){try{return n*Float.parseFloat(settings.textScale)*Float.parseFloat(settings.displayScale)/10000;}catch(Exception e){return n;}}
     private void colors(){
+        rowIcons.clear();
         boolean light="light".equals(settings.theme),dim="dim".equals(settings.theme);
         background=light?0xfff5f6fa:dim?0xff242d3d:0xff0b1017;
         surface=light?0xffffffff:dim?0xff2e394b:0xff151c26;
@@ -376,6 +382,25 @@ final class NativeUi {
     private android.graphics.drawable.Drawable tintedIcon(int resource,int color,int size){
         android.graphics.drawable.Drawable icon=host.getDrawable(resource).mutate();
         icon.setTint(color);icon.setBounds(0,0,dp(size),dp(size));return icon;
+    }
+    private android.graphics.drawable.Drawable repeatedRowIcon(int resource,int color,int size){
+        int pixels=Math.max(1,dp(size));
+        int density=host.getResources().getDisplayMetrics().densityDpi;
+        String key=resource+":"+color+":"+pixels+":"+density;
+        android.graphics.Bitmap bitmap=rowIcons.get(key);
+        if(bitmap==null){
+            android.graphics.drawable.Drawable source=tintedIcon(resource,color,size);
+            bitmap=android.graphics.Bitmap.createBitmap(pixels,pixels,android.graphics.Bitmap.Config.ARGB_8888);
+            bitmap.setDensity(density);
+            source.setBounds(0,0,pixels,pixels);
+            source.draw(new android.graphics.Canvas(bitmap));
+            rowIcons.put(key,bitmap);
+        }
+        android.graphics.drawable.BitmapDrawable copy=new android.graphics.drawable.BitmapDrawable(host.getResources(),bitmap);
+        copy.setFilterBitmap(true);copy.setBounds(0,0,pixels,pixels);return copy;
+    }
+    private static void textIfChanged(TextView view,CharSequence next){
+        if(!TextUtils.equals(view.getText(),next))view.setText(next);
     }
     private void card(View view){
         view.setBackground(cardSurface(raised,surface,20));
@@ -499,8 +524,10 @@ final class NativeUi {
         parent.addView(trigger,slot);
     }
     private void inlineDisclosureState(Button trigger,boolean expanded,int ink){
-        trigger.setCompoundDrawablesRelative(tintedIcon(expanded?R.drawable.entry_expand:R.drawable.entry_back,ink,14),null,null,null);
-        trigger.setCompoundDrawablePadding(dp(6));
+        if(trigger.isSelected()!=expanded||trigger.getCompoundDrawablesRelative()[0]==null){
+            trigger.setCompoundDrawablesRelative(tintedIcon(expanded?R.drawable.entry_expand:R.drawable.entry_back,ink,14),null,null,null);
+            trigger.setCompoundDrawablePadding(dp(6));
+        }
         trigger.setSelected(expanded);
         if(Build.VERSION.SDK_INT>=30)trigger.setStateDescription(expanded?"פתוח":"סגור");
     }
@@ -707,7 +734,7 @@ final class NativeUi {
         rows=new JSONArray();if(adapter!=null)adapter.refreshIfChanged();
         if(!"keep".equals(settings.searchRetention)){selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();requestKey="";}
     }
-    void destroy(){pause();destroyed=true;reader.shutdownNow();body.removeAllViews();}
+    void destroy(){pause();destroyed=true;reader.shutdownNow();body.removeAllViews();rowIcons.clear();}
     private void connectivity(){
         cm=host.getSystemService(ConnectivityManager.class);
         if(cm!=null&&networkCallback==null){
@@ -1686,27 +1713,27 @@ final class NativeUi {
             description=text("",16,false);description.setTextColor(muted);description.setGravity(Gravity.CENTER);description.setLineSpacing(dp(4),1.18f);lineGap(this,description,0);
             setText(label);
         }
-        void setText(String label){String[] lines=label.split("\\n",2);headline.setText(lines[0]);description.setText(lines.length>1?lines[1]:"");description.setVisibility(lines.length>1?View.VISIBLE:View.GONE);}
+        void setText(String label){String[] lines=label.split("\\n",2);textIfChanged(headline,lines[0]);textIfChanged(description,lines.length>1?lines[1]:"");description.setVisibility(lines.length>1?View.VISIBLE:View.GONE);}
     }
     private EmptyState emptyResults(String label){return new EmptyState(label);}
     private void updateSelection(){
         if(searchSelection==null)return;
         boolean hasResults=total>0||!requestKey.isEmpty();
         searchResultActions.setVisibility(hasResults?View.VISIBLE:View.GONE);
-        searchSortButton.setText(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))]);
+        textIfChanged(searchSortButton,SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))]);
         clearResults.setVisibility(requestKey.isEmpty()?View.GONE:View.VISIBLE);
         searchSelection.setVisibility(total>0?View.VISIBLE:View.GONE);
-        selectedLabel.setText(selected.isEmpty()?AppText.search_selection:selected.size()==1?AppText.search_selection_controls_count_text:"נבחרו "+selected.size()+" שירים");
+        textIfChanged(selectedLabel,selected.isEmpty()?AppText.search_selection:selected.size()==1?AppText.search_selection_controls_count_text:"נבחרו "+selected.size()+" שירים");
         selectVisible.setEnabled(rows.length()>0);clearSelection.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);
         searchDownloadArea.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);
-        searchDownload.setText((!requestKey.isEmpty()&&SongSearch.isDateRequest(requestKey))?AppText.search_download_selected:AppText.search_download_name_folder);
+        textIfChanged(searchDownload,(!requestKey.isEmpty()&&SongSearch.isDateRequest(requestKey))?AppText.search_download_selected:AppText.search_download_name_folder);
         searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
         if(downloadAllResults!=null)downloadAllResults.setEnabled(connected&&!busy&&total>0&&!requestKey.isEmpty());
     }
     private void page(int delta){int value=Math.max(0,offset+delta);if(pageLoading||value==offset||delta>0&&value>=total)return;offset=value;epoch++;pageLoading=true;scrollPageAfterLoad=true;rows=new JSONArray();applyRows();refresh();}
     private void applyRows(){
         if(adapter!=null&&adapter.refreshIfChanged()&&list!=null)list.requestLayout();
-        if(pageLabel!=null)pageLabel.setText(pageLoading?"טוען…":"");
+        if(pageLabel!=null)textIfChanged(pageLabel,pageLoading?"טוען…":"");
         if(previous!=null)previous.setVisibility(offset>0?View.VISIBLE:View.GONE);
         if(next!=null)next.setVisibility(offset+PAGE<total?View.VISIBLE:View.GONE);
         if(previous!=null)previous.setEnabled(!pageLoading&&offset>0);
@@ -1729,7 +1756,7 @@ final class NativeUi {
         if(screenCount==null)return;
         if(!countAnimating()||total<=displayedResultCount){
             displayedResultCount=total;
-            screenCount.setText(displayedResultCount+("journal".equals(screen)?" רשומות":" שירים"));
+            textIfChanged(screenCount,displayedResultCount+("journal".equals(screen)?" רשומות":" שירים"));
             return;
         }
         // Catch up on exceptionally large bursts, then increment per frame.
@@ -1817,7 +1844,7 @@ final class NativeUi {
                 // Journal retains its semantic icon; ordinary rows are text-first.
                 boolean showIcon="journal".equals(screen);
                 if(showIcon&&icon==null){
-                    icon=new ImageView(host);icon.setImageDrawable(tintedIcon(R.drawable.nav_journal,accent,17));
+                    icon=new ImageView(host);icon.setImageDrawable(repeatedRowIcon(R.drawable.nav_journal,accent,17));
                     icon.setBackground(bg(accentSoft,false));icon.setScaleType(ImageView.ScaleType.CENTER);
                     icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                     LinearLayout.LayoutParams artwork=new LinearLayout.LayoutParams(dp(33),dp(33));artwork.setMarginEnd(dp(8));
@@ -1851,7 +1878,7 @@ final class NativeUi {
             action.setContentDescription(label);
             action.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             action.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            action.setImageDrawable(tintedIcon(resource,accent,18));
+            action.setImageDrawable(repeatedRowIcon(resource,accent,18));
             action.setBackground(new android.graphics.drawable.RippleDrawable(
                     ColorStateList.valueOf((accent&0xffffff)|0x33000000),
                     gradient(control,control,controlLine,12),null));
