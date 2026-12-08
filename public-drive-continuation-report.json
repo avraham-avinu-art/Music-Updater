@@ -1,6 +1,6 @@
 {
-  "attempted": 440,
-  "batches": 11,
+  "attempted": 480,
+  "batches": 12,
   "downloadActions": 0,
   "lastBatchStatus": "batch-finished",
   "newDates": 0,
@@ -38,5 +38,5 @@
   "savedMediaFiles": 0,
   "startedAt": 1796716987910,
   "status": "batch-finished",
-  "updatedAt": 1796723733167
+  "updatedAt": 1796724238385
 }
