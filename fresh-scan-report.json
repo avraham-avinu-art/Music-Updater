@@ -21,15 +21,15 @@
       "rows": 10237
     },
     "news": {
-      "after_both": 5123,
-      "after_durationMs": 5123,
+      "after_both": 5125,
+      "after_durationMs": 5125,
       "after_size": 5127,
-      "before_durationMs": 5123,
+      "before_durationMs": 5125,
       "before_size": 5127,
-      "metadata_only_pending": 8,
-      "missing_at_start": 8,
-      "missing_durationMs": 8,
-      "missing_either": 8,
+      "metadata_only_pending": 6,
+      "missing_at_start": 6,
+      "missing_durationMs": 6,
+      "missing_either": 6,
       "missing_size": 4,
       "new_durationMs": 0,
       "new_size": 0,
@@ -74,7 +74,7 @@
       "drive": 3416
     },
     "news": {
-      "drive": 8
+      "drive": 6
     },
     "nigun": {
       "nigun": 58
@@ -104,7 +104,7 @@
   "retry_at_ms": {
     "nigun": 1796698790493
   },
-  "started_at_ms": 1796698202676,
+  "started_at_ms": 1796698284021,
   "unattempted": {
     "archive": 0,
     "drive": 0,
