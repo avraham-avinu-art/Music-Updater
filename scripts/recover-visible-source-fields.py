@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup
 ROOT=pathlib.Path("catalog-seed")
 EXT=(".zip",".rar",".7z",".tar",".gz",".tgz",".bz2",".tbz",".tbz2",".xz",".txz",".zst",".tzst",".cab",".arj",".lzma",".lz4",".z")
 MIME={".zip":"application/zip",".rar":"application/vnd.rar",".7z":"application/x-7z-compressed",".gz":"application/gzip",".tar":"application/x-tar"}
-SIZE=re.compile(r"(?i)([0-9]+(?:[.,][0-9]+)?)\s*(GB|MB|KB|ג\s*[\"״']?\s*[בג]|מ\s*[\"״']?\s*ב|ק\s*[\"״']?\s*ב)(?![A-Za-z])")
+SIZE=re.compile(r"(?i)(?<![\w.,])([0-9]+(?:[.,][0-9]+)?)\s*(GiB|MiB|KiB|GB|MB|KB|ג\s*[\"״']?\s*[בג]|מ\s*[\"״']?\s*ב|ק\s*[\"״']?\s*ב)(?![\w])")
 DURATION=re.compile(r"(?:⏱(?:️)?|(?:משך(?: השמע)?|אורך)\s*[:：])\s*(\d{1,2}:\d{2}(?::\d{2})?)")
 NIGUN="https://nigun.pages.dev/"
 NEWS="https://newsmusic.blogspot.com/"
@@ -24,6 +24,28 @@ def size_label(s):
     if not m:return 0
     unit=m[2].lower()[0]; factor={"g":1024**3,"ג":1024**3,"m":1024**2,"מ":1024**2,"k":1024,"ק":1024}[unit]
     return round(float(m[1].replace(",","."))*factor)
+def archive_row(row):
+    mime=str(row.get("mime","")).split(";",1)[0].lower()
+    return (mime in {"application/zip","application/x-zip-compressed","application/vnd.rar","application/x-rar-compressed","application/x-7z-compressed","application/gzip","application/x-gzip","application/x-bzip2","application/x-xz","application/zstd","application/x-tar","application/vnd.ms-cab-compressed","application/x-arj","application/x-lzma","application/x-lz4","application/x-compress"}
+            or any(unquote(urlsplit(str(row.get(f,""))).path).lower().endswith(EXT)
+                   for f in ("fileName","url","alternateDownloadUrl")))
+def missing_fields(row,obs):
+    return {field for field,known in (
+        ("size",row.get("size") or row.get("sizeEstimate") or obs.get("size")),
+        ("durationMs",archive_row(row) or row.get("durationMs") or obs.get("durationMs"))
+    ) if not known}
+def news_targets(rows,known,limit=12):
+    # Search by the actual unresolved row, not a fixed list of examples.
+    # Exact media identity is still required before accepting any field.
+    urls=[]
+    for row in rows:
+        if not missing_fields(row,known.get(key(row),{})):continue
+        title=str(row.get("title") or row.get("fileName") or "").strip()
+        if title:
+            url=NEWS+"search?"+urlencode({"q":title})
+            if url not in urls:urls.append(url)
+        if len(urls)>=limit:break
+    return urls
 def duration(s):
     try:
         parts=[int(v) for v in s.split(":")]
@@ -68,9 +90,8 @@ def nigun_fields(card,row):
     out={}
     if found and max(found)-min(found)<1000:out["durationMs"]=max(found)
     text=card.get_text(" ",strip=True)
-    if len(set(m[0] for m in SIZE.finditer(text)))==1:
-        n=size_label(text)
-        if n:out["sizeEstimate"]=n
+    n=unique_size(text)
+    if n:out["sizeEstimate"]=n
     return out
 def link_identity(url):
     did=driveid(url)
@@ -104,12 +125,16 @@ def news_fields(post,row):
     sizes.discard(0)
     if not sizes:
         for a in matching:
-            parent=a.parent
-            if parent is None:continue
-            local={link_identity(urljoin(NEWS,x.get("href",x.get("src","")))) for x in parent.select("a[href],audio[src],source[src]") if media_link(urljoin(NEWS,x.get("href",x.get("src",""))))}
-            if local=={identity}:
+            # The text label may sit beside several nested formatting elements.
+            # Ascend only while the enclosing element identifies this file alone.
+            for parent in a.parents:
+                local={link_identity(urljoin(NEWS,x.get("href",x.get("src","")))) for x in parent.select("a[href],audio[src],source[src]") if media_link(urljoin(NEWS,x.get("href",x.get("src",""))))}
+                if local!={identity}:break
                 value=unique_size(parent.get_text(" ",strip=True))
-                if value:sizes.add(value)
+                if value:
+                    sizes.add(value)
+                    break
+                if parent is post:break
     if not sizes and (len(media)==1 or "alternateDownloadUrl" in result):
         value=unique_size(body)
         if value:sizes.add(value)
@@ -148,7 +173,7 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
         source=r["source"];o=known.get(key(r),{})
         if source not in ("news","nigun","shmil"):continue
         c=counts[source];c["rows"]+=1
-        if not (r.get("durationMs") or o.get("durationMs") or r.get("fileName","").lower().endswith(EXT)) or not (r.get("size") or r.get("sizeEstimate") or o.get("size")):missing[source].append(r)
+        if missing_fields(r,o):missing[source].append(r)
     nindex={r["id"]:r for r in missing["nigun"]}
     dindex=collections.defaultdict(list)
     for r in missing["news"]:
@@ -187,15 +212,22 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
                         if any(ident[2:] in payload for ident in nindex):process(payload,source)
                     elif dindex:process(payload,source)
     if allow_live:
-        for url in NEWS_PAGES:
-            try:process(get(url),"news");counts["news"]["publicPages"]+=1
-            except (OSError,ValueError) as e:
-                counts["news"]["pageUnavailable"]+=1
-                if isinstance(e,HTTPError) and e.code in (401,403,429):break
+        if int((pauses or {}).get("news",0))<=int(time.time()*1000):
+            # Retained source cards were tried first; only still missing rows need a request.
+            targets=news_targets(missing["news"],known)
+            if targets:targets=list(dict.fromkeys(targets+NEWS_PAGES))
+            for url in targets:
+                if not any(missing_fields(r,known.get(key(r),{})) for r in missing["news"]):break
+                try:process(get(url),"news");counts["news"]["publicPages"]+=1
+                except (OSError,ValueError) as e:
+                    counts["news"]["pageUnavailable"]+=1
+                    if isinstance(e,HTTPError) and (e.code in (401,403,429) or e.headers.get("Retry-After")):break
+                time.sleep(.5)
+        else:counts["news"]["liveCooldown"]=1
         # Public HTML only, and no retry while the same provider is on cooldown.
         if int((pauses or {}).get("nigun",0))<=int(time.time()*1000):
             for r in missing["nigun"]:
-                if r.get("durationMs") or known.get(key(r),{}).get("durationMs"):continue
+                if not missing_fields(r,known.get(key(r),{})):continue
                 try:
                     q=urlencode({"sort":"new","f":"mp3","offset":0,"limit":40,"q":r.get("title","")})
                     payload=json.loads(get(NIGUN+"api/songs?"+q))
@@ -232,8 +264,7 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
     for source,group in missing.items():
         for r in group:
             o=known.get(key(r),{});c=counts[source]
-            archive_row=bool(r.get("alternateDownloadUrl")) or r.get("fileName","").lower().endswith(EXT)
-            if archive_row:c["durationNotApplicable"]+=1
+            if archive_row(r):c["durationNotApplicable"]+=1
             elif not (r.get("durationMs") or o.get("durationMs")):c["missingDuration"]+=1
             if r.get("size") or o.get("size"):c["exactSizeKnown"]+=1
             elif r.get("sizeEstimate"):c["publishedSizeKnown"]+=1
@@ -264,6 +295,26 @@ class Tests(unittest.TestCase):
         self.assertNotIn("sizeEstimate",news_fields(post,{"url":a}))
     def test_size(self):
         self.assertEqual(size_label("גודל הקובץ: 7.3 MB"),7654605)
+        self.assertEqual(size_label("7.3 MiB"),7654605)
+        self.assertEqual(size_label("7.3MBps"),0)
+        self.assertEqual(unique_size("8 MB / 8.0 MiB"),8*1024**2)
+    def test_nested_news_label_is_bound_to_one_file(self):
+        a="https://archive.org/download/test/a.mp3"
+        b="https://archive.org/download/test/b.mp3"
+        post=cards('<div class="post-outer"><div><span><a href="'+a+'">A</a></span><span>8 MB</span></div><div><b><a href="'+b+'">B</a></b><span>6 MiB</span></div></div>',"news")[0]
+        self.assertEqual(news_fields(post,{"url":a})["sizeEstimate"],8*1024**2)
+        self.assertEqual(news_fields(post,{"url":b})["sizeEstimate"],6*1024**2)
+    def test_only_unresolved_identity_gets_search(self):
+        complete={"source":"news","id":"c","url":"https://archive.org/download/test/c.mp3","title":"complete","size":123,"durationMs":1000}
+        missing=dict(complete,id="m",title="actual missing",size=0)
+        self.assertEqual(missing_fields(missing,{}),{"size"})
+        self.assertEqual(news_targets([complete,missing],{}),[NEWS+"search?"+urlencode({"q":"actual missing"})])
+        self.assertEqual(news_targets([complete,missing],{key(missing):{"size":321}}),[])
+    def test_archive_is_not_any_alternate_link(self):
+        row={"url":"https://example.invalid/a.mp3","alternateDownloadUrl":"https://example.invalid/b.mp3","size":100}
+        self.assertEqual(missing_fields(row,{}),{"durationMs"})
+        self.assertFalse(missing_fields(dict(row,alternateDownloadUrl="https://example.invalid/a.tar.xz"),{}))
+        self.assertFalse(missing_fields(dict(row,mime="application/x-7z-compressed"),{}))
 if __name__=="__main__":
     if "--self-test" in __import__("sys").argv:unittest.main(argv=["test"])
     else:
