@@ -692,6 +692,47 @@ public final class ResponsiveNativeInstrumentedTest {
         assertTrue("Schedule time not retained correctly: "+key,saved);
         waitView(a,v->("schedule-time:"+key).equals(v.getTag())&&v instanceof Button&&wanted.contentEquals(((Button)v).getText()));
     }
+    private void checkJournalDisclosure(MainActivity activity,File dir) throws Exception {
+        // Use the actual three journal filters and test the collapsed and
+        // expanded state. No special behavior at the desktop breakpoint.
+        for(String filter:new String[]{"כפילויות","נכשלו","נחסמו"}){
+            open(activity,filter,false);
+            ins.runOnMainSync(()->{
+                View root=activity.getWindow().getDecorView();
+                View raw=tagged(root,"journal-help-trigger");
+                assertTrue("Missing journal explanation trigger",raw instanceof Button);
+                Button trigger=(Button)raw;
+                View detail=taggedIncludingHidden(root,"journal-help-content");
+                assertNotNull(detail);
+                assertEquals(View.GONE,detail.getVisibility());
+                assertEquals(View.LAYOUT_DIRECTION_RTL,trigger.getLayoutDirection());
+                assertEquals(View.TEXT_ALIGNMENT_VIEW_START,trigger.getTextAlignment());
+                assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT,trigger.getLayoutParams().width);
+                View parent=(View)trigger.getParent();
+                assertEquals("Disclosure must be at RTL start",parent.getWidth()-parent.getPaddingRight(),trigger.getRight(),2);
+                assertNotNull("Disclosure arrow must sit on the right",trigger.getCompoundDrawables()[2]);
+                assertNull("Unexpected far-left disclosure arrow",trigger.getCompoundDrawables()[0]);
+                completeText(trigger);
+                int intrinsic=(int)Math.ceil(Layout.getDesiredWidth(trigger.getText(),trigger.getPaint()))
+                        +trigger.getCompoundPaddingLeft()+trigger.getCompoundPaddingRight();
+                assertTrue("Text and arrow must not span entire panel",trigger.getWidth()<=Math.max(intrinsic,trigger.getMinimumWidth())+4);
+                assertFalse(trigger.isSelected());
+                trigger.requestRectangleOnScreen(new Rect(0,0,trigger.getWidth(),trigger.getHeight()),true);
+                assertTrue(trigger.performClick());
+                assertEquals(View.VISIBLE,detail.getVisibility());assertTrue(trigger.isSelected());
+            });
+            ins.waitForIdleSync();
+            if("נחסמו".equals(filter))capture(activity,dir,"journal-filtered-explanation");
+            ins.runOnMainSync(()->{
+                View root=activity.getWindow().getDecorView();
+                Button trigger=(Button)tagged(root,"journal-help-trigger");
+                assertTrue(trigger.performClick());
+                assertEquals(View.GONE,taggedIncludingHidden(root,"journal-help-content").getVisibility());
+                assertFalse(trigger.isSelected());
+            });
+        }
+        open(activity,"כפילויות",false);
+    }
     private void checkOpenDateMenu(MainActivity a,File dir,String name,int part) throws Exception {
         NativeUi nativeUi=actualUi(a);
         java.lang.reflect.Field popupField=NativeUi.class.getDeclaredField("referenceChoice");popupField.setAccessible(true);
@@ -841,6 +882,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertNotNull("Missing requested journal type heading",heading);
                         completeText((TextView)heading);
                     });
+                    checkJournalDisclosure(a,dir);
                 }
                 if(i==0){
                     checkHome(a);checkNotices(a,dir);

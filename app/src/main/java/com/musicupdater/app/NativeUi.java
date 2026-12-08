@@ -422,6 +422,27 @@ final class NativeUi {
     private void weighted(LinearLayout row,View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(3),0,dp(3),0);row.addView(v,p);}
     private void line(LinearLayout parent,View v){lineGap(parent,v,8);}
     private void lineGap(LinearLayout parent,View v,int gap){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(gap);parent.addView(v,p);}
+    /** A compact RTL disclosure, not a full-width button with its compound
+     * icon stranded at the opposite edge of the panel. Keep the same
+     * geometry and touch target on phones, tablets and desktop. */
+    private void addInlineDisclosure(LinearLayout parent,Button trigger,int gap){
+        trigger.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        trigger.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+        trigger.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        trigger.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        trigger.setPadding(dp(2),dp(5),dp(2),dp(5));
+        trigger.setMinimumHeight(dp(44));trigger.setMinHeight(dp(44));
+        trigger.setMinimumWidth(dp(44));trigger.setMinWidth(dp(44));
+        LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-2,-2);
+        slot.gravity=Gravity.RIGHT;slot.bottomMargin=dp(gap);
+        parent.addView(trigger,slot);
+    }
+    private void inlineDisclosureState(Button trigger,boolean expanded,int ink){
+        trigger.setCompoundDrawablesRelative(tintedIcon(expanded?R.drawable.entry_expand:R.drawable.entry_back,ink,14),null,null,null);
+        trigger.setCompoundDrawablePadding(dp(6));
+        trigger.setSelected(expanded);
+        if(Build.VERSION.SDK_INT>=30)trigger.setStateDescription(expanded?"פתוח":"סגור");
+    }
     private void divider(LinearLayout parent,int above,int below){
         View rule=new View(host);rule.setBackgroundColor(border);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,Math.max(1,dp(1)));p.topMargin=dp(above);p.bottomMargin=dp(below);parent.addView(rule,p);
@@ -980,7 +1001,10 @@ final class NativeUi {
         styleButton(sourceDetailsButton,Color.TRANSPARENT,accent,false);
         sourceDetailsButton.setGravity(Gravity.CENTER);
         sourceDetailsButton.setTag("search-source-disclosure");
-        sourceDetailsButton.setVisibility(View.GONE);line(panel,sourceDetailsButton);
+        sourceDetailsButton.setVisibility(View.GONE);
+        sourceDetailsButton.setTextSize(sp(14));
+        inlineDisclosureState(sourceDetailsButton,searchSourcesExpanded,accent);
+        addInlineDisclosure(panel,sourceDetailsButton,0);
         searchSourcePanel=column();searchSourcePanel.setTag("search-source-results");
         searchSourcePanel.setVisibility(View.GONE);lineGap(panel,searchSourcePanel,6);
         LinearLayout resultPanel=column();
@@ -1161,8 +1185,7 @@ final class NativeUi {
             if(source!=null&&!"disabled".equals(source.optString("status"))&&settings.sourceEnabled(source.optString("id")))visible.add(source);
         }
         sourceDetailsButton.setVisibility(visible.isEmpty()?View.GONE:View.VISIBLE);
-        sourceDetailsButton.setCompoundDrawablesRelative(null,null,tintedIcon(searchSourcesExpanded?R.drawable.entry_up:R.drawable.entry_expand,accent,16),null);
-        sourceDetailsButton.setCompoundDrawablePadding(dp(6));
+        inlineDisclosureState(sourceDetailsButton,searchSourcesExpanded,accent);
         boolean expanded=searchSourcesExpanded&&!visible.isEmpty();
         searchSourcePanel.setVisibility(expanded?View.VISIBLE:View.GONE);
         if(!expanded){searchSourcePanel.removeAllViews();shownSearchSources="";return;}
@@ -1277,10 +1300,18 @@ final class NativeUi {
         graphicHeading(panel,duplicates?AppText.journal_duplicates_title:failures?AppText.journal_failures_title:AppText.journal_filtered_title,R.drawable.nav_journal,true);
         String explanation=duplicates?AppText.journal_activity_log_intro:failures?AppText.journal_activity_log:AppText.journal_activity_log_2;
         TextView detail=caption(explanation);
-        Button disclose=button(AppText.journal_activity_log_panel,()->detail.setVisibility(detail.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
-        styleButton(disclose,Color.TRANSPARENT,muted,false);disclose.setGravity(Gravity.CENTER);
-        disclose.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_back,muted,12),null,null,null);disclose.setCompoundDrawablePadding(dp(8));
-        line(panel,disclose);line(panel,detail);detail.setVisibility(View.GONE);
+        detail.setTag("journal-help-content");
+        Button disclose=button(AppText.journal_activity_log_panel,()->{});
+        disclose.setTag("journal-help-trigger");
+        disclose.setTextSize(sp(14));
+        styleButton(disclose,Color.TRANSPARENT,muted,false);
+        inlineDisclosureState(disclose,false,muted);
+        disclose.setOnClickListener(v->{
+            boolean expanded=detail.getVisibility()!=View.VISIBLE;
+            detail.setVisibility(expanded?View.VISIBLE:View.GONE);
+            inlineDisclosureState(disclose,expanded,muted);
+        });
+        addInlineDisclosure(panel,disclose,0);line(panel,detail);detail.setVisibility(View.GONE);
         filterField(panel,AppText.journal_query_placeholder);
         buildList(panel);
     }
