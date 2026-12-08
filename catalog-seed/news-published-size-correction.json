@@ -1,0 +1,30 @@
+{
+  "source": "news",
+  "method": "explicit published size; exact Drive identity",
+  "sourcePage": "https://newsmusic.blogspot.com/2024/04/2.html",
+  "rows": [
+    {
+      "id": "h:ff64a2c0fca25c6f928f5c31",
+      "driveId": "1nu25vbh3g7GF0HxuxhRd-Dyrgs0TkaYz",
+      "title": "גדל #2 - יציאת מצרים (אלבום שירי פסח באנגלית)",
+      "publishedSizeMB": 87,
+      "publishedSizeBytes": 91226112,
+      "sourcePage": "https://newsmusic.blogspot.com/2024/04/2.html",
+      "alternateDownloadUrl": "https://archive.org/download/hadshotmusic_20240416_2217/Gadeil%202%20-%20Pesach%20%28%D7%92%D7%93%D7%9C%20%232%20%D7%99%D7%A6%D7%99%D7%90%D7%AA%20%D7%9E%D7%A6%D7%A8%D7%99%D7%9D%20-%20%D7%A9%D7%99%D7%A8%D7%99%20%D7%A4%D7%A1%D7%97%29.zip",
+      "mime": "application/zip"
+    },
+    {
+      "id": "h:e1a777bb8e254b1373114d68",
+      "driveId": "1GEDjCfCjpV85leNBe3w1o5IE7YEhENwG",
+      "title": "גדל #1 - שבת קודש (אלבום שירי שבת באנגלית)",
+      "publishedSizeMB": 85,
+      "publishedSizeBytes": 89128960,
+      "sourcePage": "https://newsmusic.blogspot.com/2024/04/2.html",
+      "alternateDownloadUrl": "https://archive.org/download/hadshotmusic_20240417/Gadeil%201%20-%20Shabbos%20Kodesh%20%28%D7%92%D7%93%D7%9C%20%23%201%20-%20%D7%A9%D7%91%D7%AA%20%D7%A7%D7%95%D7%93%D7%A9%29.zip",
+      "mime": "application/zip"
+    }
+  ],
+  "previousCatalogSha256": "0ffc576e4bca20f6013e60981e46900f9100bb1ddd6b5e7496fa7ad004a5a3ae",
+  "snapshotSha256": "6ad2c9a82d68e4618c7b9af9b87a665b9ea748125afea43b9bcf39ad870592cc",
+  "mediaDownloads": 0
+}
