@@ -1,0 +1,32 @@
+name: Read-only Shmil unavailable-link audit
+on:
+  push:
+    branches: [audit/shmil-unavailable-links]
+    paths: [scripts/audit-shmil-unavailable-links.py, .github/workflows/shmil-unavailable-link-audit.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the matching scan snapshot and checkpoint
+        run: |
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git rev-parse FETCH_HEAD > scan-commit.txt
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/seed.json.gz"
+          git show FETCH_HEAD:catalog-seed/public-drive-catalog-progress.json.gz > "$RUNNER_TEMP/progress.json.gz"
+      - name: Validate audit and compare one public catalog response
+        run: |
+          python3 scripts/audit-shmil-unavailable-links.py --self-test
+          python3 scripts/audit-shmil-unavailable-links.py "$RUNNER_TEMP/seed.json.gz" "$RUNNER_TEMP/progress.json.gz" shmil-link-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shmil-unavailable-link-report
+          path: |
+            shmil-link-report.json
+            scan-commit.txt
+          if-no-files-found: warn
