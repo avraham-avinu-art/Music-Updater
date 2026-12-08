@@ -17,16 +17,13 @@
     },
     "news": {
       "rows": 5153,
-      "updated_mime": 3,
-      "updated_fileName": 3,
-      "updated_alternateDownloadUrl": 3,
-      "recovered_sizeEstimate": 2,
-      "publicPages": 2,
-      "durationNotApplicable": 3,
-      "exactSizeKnown": 2,
+      "recovered_sizeEstimate": 1,
+      "publicPages": 1,
+      "pageUnavailable": 1,
       "missingDuration": 3,
-      "missingAnySize": 2,
-      "publishedSizeKnown": 2
+      "exactSizeKnown": 1,
+      "missingAnySize": 1,
+      "publishedSizeKnown": 1
     }
   },
   "duplicateCandidates": [
@@ -2350,5 +2347,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1796738117352
+  "checkedAt": 1796738423215
 }
