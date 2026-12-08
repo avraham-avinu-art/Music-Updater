@@ -19,7 +19,9 @@ jobs:
       - name: Compare both public feeds and inspect frontend script signals
         run: python3 scripts/audit-bot-source-identity.py "$RUNNER_TEMP/seed.json.gz" bot-source-audit.json
       - name: Compare the newly observed public search-index schema with retained identities
-        run: python3 scripts/audit-bot-search-index.py bot-search-index-audit.json
+        run: |
+          python3 scripts/audit-bot-search-index.py --self-test
+          python3 scripts/audit-bot-search-index.py bot-search-index-audit.json
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

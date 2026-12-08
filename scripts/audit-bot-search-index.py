@@ -18,7 +18,24 @@ def describe(v,depth=0):
 def norm(v):
     return " ".join(str(v or "").replace("_"," ").split()).casefold()
 
-def records(doc):
+def records(doc,js=""):
+    # The public frontend explicitly declares the tuple field order:
+    # data.songs.map(([serial, name, album, artist, hasPage]) => ...)
+    compact=re.search(r"data\.songs\.map\(\s*\(\s*\[\s*serial\s*,\s*name\s*,\s*album\s*,\s*artist\s*,\s*hasPage\s*\]\s*\)",js)
+    if compact and isinstance(doc,dict) and isinstance(doc.get("songs"),list):
+        artists,albums=doc.get("artists"),doc.get("albums")
+        if not isinstance(artists,list) or not isinstance(albums,list):raise ValueError("Missing public index dictionaries")
+        out=[]
+        for row in doc["songs"]:
+            if not isinstance(row,list) or len(row) not in (4,5):raise ValueError("Invalid compact song record length")
+            serial,name,album,artist=row[:4]
+            if not isinstance(serial,str) or not re.fullmatch(r"\d+",serial) or not isinstance(name,str):raise ValueError("Invalid compact identity")
+            if type(album) is not int or type(artist) is not int:raise ValueError("Invalid compact dictionary references")
+            # Negative/out-of-range references decode to undefined in the site's JS;
+            # preserve the identity, do not invent a dictionary value.
+            out.append({"serial":serial,"name":name,"albumIndex":album,"artistIndex":artist,"hasPage":bool(row[4]) if len(row)==5 else False})
+        if not out:raise ValueError("Empty compact song index")
+        return out,"public-frontend-compact-tuples"
     if isinstance(doc,list) and doc and all(isinstance(r,dict) for r in doc):return doc,"root"
     if isinstance(doc,dict):
         # An explicitly named record list only; do not guess a compact array layout.
@@ -26,8 +43,9 @@ def records(doc):
         if len(lists)==1:return lists[0][1],lists[0][0]
     return [],"unrecognized"
 
-def compare(doc,all_keys,new_keys):
-    rows,layout=records(doc)
+def compare(doc,all_keys,new_keys,js=""):
+    rows,layout=records(doc,js)
+    if not rows:raise ValueError("Unrecognized or empty public search index; cannot establish membership")
     index=collections.defaultdict(list);drive_index=collections.defaultdict(list)
     serial_fields=("serial","id","songId","song_id","songSerial")
     drive_fields=("driveId","drive_id","fileId","file_id")
@@ -55,6 +73,7 @@ def compare(doc,all_keys,new_keys):
                 title=norm(feed.get("name"))
                 titled=[r for r in matches if title and any(norm(r.get(k))==title for k in ("name","title","songName","song_title","songTitle"))]
                 rec.update(serialCandidates=len(matches),directDriveMatches=len(direct),serialTitleMatches=len(titled))
+                if len(titled)==1 and "hasPage" in titled[0]:rec["hasPage"]=titled[0]["hasPage"]
                 if direct:rec["status"]="exact-drive-indexed"
                 elif titled:rec["status"]="serial-title-indexed"
                 elif rows:rec["status"]="not-established-in-recognized-records"
@@ -64,6 +83,13 @@ def compare(doc,all_keys,new_keys):
     report["summary"]={"candidatePairs":len(source.PAIRS),"bothIndexed":sum(all(positive(m) for m in p) for p in report["pairs"]),
                        "oneIndexed":sum(sum(positive(m) for m in p)==1 for p in report["pairs"]),
                        "neitherEstablished":sum(not any(positive(m) for m in p) for p in report["pairs"])}
+    # Exact full serial set comparison reveals whether the old feeds are
+    # missing any identities indexed by the current site. No names are logged.
+    feed_serials=set(all_keys)|set(new_keys)
+    indexed_serials=set(index)
+    report["serialSetComparison"]={"indexSerials":len(indexed_serials),"feedSerials":len(feed_serials),
+        "indexOnly":sorted(indexed_serials-feed_serials),"feedOnly":sorted(feed_serials-indexed_serials),
+        "ambiguousIndexedSerials":sum(len({id(r) for r in v})>1 for v in index.values())}
     report["interpretation"]="Index membership is evidence of search eligibility, not proof of rendered results or backup status. No source rows deleted."
     return report
 
@@ -75,7 +101,7 @@ def main():
         _,new_keys,_=source.feed("assets/data/new_songs.json")
         raw=source.get(source.BASE+"assets/data/search-index.json",12*1024*1024)
         js=source.get(source.BASE+"assets/js/song-search.js",3*1024*1024).decode("utf-8","replace")
-        report=compare(json.loads(raw),all_keys,new_keys)
+        report=compare(json.loads(raw),all_keys,new_keys,js)
         pat=re.compile(r"search-index\.json|songId|driveId|serial|renderResults|searchResults|\.map\s*\(|\.filter\s*\(|/search/",re.I)
         report["frontendDataFlow"]=[{"match":m.group(),"offset":m.start(),"context":" ".join(js[max(0,m.start()-70):m.end()+100].split())} for m in list(pat.finditer(js))[:40]]
         report["status"]="index-inspected"
@@ -84,4 +110,15 @@ def main():
     out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="pairs"},ensure_ascii=False,indent=2))
     if report.get("stopped"):sys.exit(2)
-if __name__=="__main__":main()
+class Tests(unittest.TestCase):
+    def test_compact_layout(self):
+        js="const songs = data.songs.map(([serial, name, album, artist, hasPage]) => ({serial,name}));"
+        doc={"artists":[["A","a",2]],"albums":["B"],"songs":[["1337","Title",0,0,1],["1398","Title",0,0]]}
+        rows,layout=records(doc,js)
+        self.assertEqual(layout,"public-frontend-compact-tuples")
+        self.assertTrue(rows[0]["hasPage"]);self.assertFalse(rows[1]["hasPage"])
+        self.assertEqual(records(doc,"")[1],"unrecognized")
+        with self.assertRaises(ValueError):records(dict(doc,songs=[["1337","Title",0]]),js)
+if __name__=="__main__":
+    if sys.argv[1]=="--self-test":unittest.main(argv=[sys.argv[0]])
+    else:main()
