@@ -98,6 +98,20 @@ jobs:
           git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/latest-catalog-report.json"
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
           python scripts/load-latest-catalog.py --latest "$RUNNER_TEMP/latest-catalog.json.gz" --report "$RUNNER_TEMP/latest-catalog-report.json"
+      - name: Apply published size policy under the shared scan lock
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          if ! grep -q 'SOURCE_SIZE_POLICY_V2' scripts/missing-fields-policy.py; then
+            git fetch --depth=2 origin refs/heads/scan/published-size-policy
+            test "$(git rev-parse FETCH_HEAD)" = eff5618743859b79b180a85ef4ee55a6922ad134
+            git diff FETCH_HEAD^ FETCH_HEAD -- scripts/ | git apply --index
+            python scripts/fresh-missing-inventory.py --self-test
+            python scripts/public-drive-catalog-scan.py --self-test
+            python scripts/public-drive-player-scan.py --self-test
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Apply complete source-published size policy without interrupting active scans"
+            python3 scripts/push-scan-checkpoint.py
+          fi
       - name: Recover already published exact metadata before requesting media
         if: steps.due.outputs.run == 'true'
         run: |
