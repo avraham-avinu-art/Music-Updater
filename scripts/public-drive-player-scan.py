@@ -103,7 +103,7 @@ def main(limit,seconds):
         counts=collections.defaultdict(collections.Counter)
         for k,(row,ident,_) in entries.items():
             x=obs.get(k,{});c=counts[row["source"]];c["total"]+=1
-            c["missingSize"]+=not bool(x.get("size"));c["missingDuration"]+=not bool(x.get("durationMs"))
+            c["missingSize"]+=not F["MISSING"]["known_size"](row,x);c["missingDuration"]+=not F["MISSING"]["known_duration"](row,x)
             c["missingDriveDate"]+=not bool(x.get("date") and x.get("dateKind")=="drive-created")
             c["missingUsableDate"]+=not F["MISSING"]["known_date"](row,x)
             if row["source"]=="bot":
