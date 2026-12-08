@@ -168,10 +168,21 @@ public final class MainActivity extends Activity {
         if(nativeUi!=null&&nativeUi.dispatchWheel(event))return true;
         return super.dispatchGenericMotionEvent(event);
     }
+    private boolean touchpadScrolling;
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
-        // Some bridges deliver scroll as a touch-window event. Never consume
-        // ordinary touch/drag events or prevent child click handling.
-        if(nativeUi!=null&&nativeUi.dispatchWheel(event))return true;
+        int action=event.getActionMasked();
+        if(action==android.view.MotionEvent.ACTION_DOWN)touchpadScrolling=false;
+        boolean consumed=nativeUi!=null&&nativeUi.dispatchWheel(event);
+        if(consumed&&action==android.view.MotionEvent.ACTION_MOVE&&!touchpadScrolling){
+            // End a raw touchpad sequence in the original child before taking
+            // over scrolling; releasing the fingers must not click a button.
+            android.view.MotionEvent cancel=android.view.MotionEvent.obtain(event);
+            cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+            try{super.dispatchTouchEvent(cancel);}finally{cancel.recycle();}
+            touchpadScrolling=true;
+        }
+        if(touchpadScrolling){if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)touchpadScrolling=false;return true;}
+        if(consumed)return true;
         return super.dispatchTouchEvent(event);
     }
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
@@ -204,7 +215,8 @@ public final class MainActivity extends Activity {
         if (destroyed) return;
         final boolean search="searchSongs".equals(action);
         final boolean stop="stopSearch".equals(action);
-        final boolean updateStop="stop".equals(action)||"cancelWaiting".equals(action);
+        final boolean dismissWaiting="cancelWaiting".equals(action);
+        final boolean updateStop="stop".equals(action)||dismissWaiting;
         final boolean updateStart=java.util.Arrays.asList("sync","refresh","download","downloadSelected",
                 "downloadSearchSelected","retryFailure","retryFiltered","scanReferenceFolder","indexFolder").contains(action);
         final long updateGeneration=updateStop?nativeUpdateGeneration.incrementAndGet():nativeUpdateGeneration.get();
@@ -225,7 +237,7 @@ public final class MainActivity extends Activity {
                 }
                 if(updateStop){
                     synchronized(nativeUpdateAdmission){
-                        try{execute(action,payload);}
+                        try{if(dismissWaiting)Scheduler.cancelWaiting(this);else execute(action,payload);}
                         finally{nativeUpdateStopApplied=Math.max(nativeUpdateStopApplied,updateGeneration);nativeUpdateAdmission.notifyAll();}
                     }
                 }else if(updateStart){
@@ -248,7 +260,10 @@ public final class MainActivity extends Activity {
                         if(generation==nativeSearchGeneration.get())execute(action,payload);
                     }
                 }else execute(action,payload);
-            } catch(Exception e) { message(SyncWorker.friendly(e),true); }
+            } catch(Exception e) {
+                if(dismissWaiting){android.util.Log.e("MusicUpdater","Local waiting cancellation failed",e);message("לא ניתן היה לשמור את ביטול ההמתנה. נסה שוב.",true);}
+                else message(SyncWorker.friendly(e),true);
+            }
             finally { publish(); }
         });
     }
@@ -295,6 +310,14 @@ public final class MainActivity extends Activity {
                 if(folders.isEmpty())change.put("driveEnabled",false);
                 execute("saveSettings",change);break;
             }
+            case "setDownloadQuotaEnabled": {
+                // Apply independent switches against the latest saved settings on the serial command queue.
+                AppSettings current=AppSettings.load(this);
+                String mode=payload.getString("mode");
+                if(!"daily".equals(mode)&&!"monthly".equals(mode))throw new IllegalArgumentException("Invalid quota mode");
+                execute("saveSettings",new JSONObject().put("quotaMode",AppSettings.withDownloadQuota(current.quotaMode,mode,payload.getBoolean("enabled"))).put("lookupSearchSizes",current.lookupSearchSizes));
+                break;
+            }
             case "saveSettings": {
                 // Destinations are accepted only by the native folder selection flows, never by text fields.
                 payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince"); payload.remove("continuousUpdates"); payload.remove("dateTo");
@@ -316,11 +339,8 @@ public final class MainActivity extends Activity {
                     if ("range".equals(settings.dateMode))
                         settings.dateTo = settings.anchorDate(java.time.LocalDate.now(), java.time.ZoneId.systemDefault()).toString();
                     settings.validate();
-                    if (BotRangePolicy.requiresChoice(store, settings)) {
-                        AppSettings requested = settings;
-                        askBotRange(requested, () -> execute("saveSettings", payload));
-                        return;
-                    }
+                    // No archive-wide confirmation: use verified dates and include whole archive months only when fully covered.
+                    BotRangePolicy.enforceVerifiedDates(store,settings);
                     updateChanged = !settings.sameUpdateConfiguration(previous);
                     interrupted = updateChanged && (App.running || ManualUpdateService.isRequested() || App.SYNC_LOCK.isLocked());
                     // Cancel the previous generation before invalidating its catalog.
@@ -386,7 +406,7 @@ public final class MainActivity extends Activity {
                     synchronized(nativeSearchAdmission){
                         if(destroyed || generation>=0 && generation!=nativeSearchGeneration.get())break;
                         store.state(BotRangePolicy.manualKey(requested),
-                                payload.optBoolean("includeUncertainBotMonths",false)?BotRangePolicy.INCLUDE:BotRangePolicy.EXCLUDE);
+                                BotRangePolicy.EXCLUDE);
                         start.run();
                     }
                     break;
@@ -510,36 +530,11 @@ public final class MainActivity extends Activity {
         inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url);
     }
     private interface CheckedAction { void run() throws Exception; }
-    private void askBotRange(AppSettings requested, CheckedAction next) {
-        runOnUiThread(() -> {
-            if (destroyed) return;
-            NativeDialogs.builder(this)
-                    .setTitle(AppText.main_activity_run_on_ui_thread_6)
-                    .setMessage(AppText.main_activity_run_on_ui_thread_7)
-                    .setPositiveButton(AppText.main_activity_run_on_ui_thread_8, (dialog, which) -> saveBotChoice(requested, BotRangePolicy.INCLUDE, next))
-                    .setNegativeButton(AppText.main_activity_run_on_ui_thread_9, (dialog, which) -> saveBotChoice(requested, BotRangePolicy.EXCLUDE, next))
-                    .setNeutralButton(AppText.cancel, (dialog, which) -> message(AppText.main_activity_run_on_ui_thread_10, true))
-                    .setOnCancelListener(dialog -> message(AppText.main_activity_run_on_ui_thread_10, true)).show();
-        });
-    }
-    private void saveBotChoice(AppSettings requested, String choice, CheckedAction next) {
-        commands.execute(() -> {
-            try { Store.get(this).state(BotRangePolicy.key(requested), choice); next.run(); }
-            catch (Exception error) { message(SyncWorker.friendly(error), true); }
-        });
-    }
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
         if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
-        if (("sync".equals(mode) || "refresh".equals(mode)) && BotRangePolicy.requiresChoice(Store.get(this), settings)) {
-            final long generation=nativeUpdateGeneration.get();
-            askBotRange(settings, () -> {
-                synchronized(nativeUpdateAdmission){
-                    if(!destroyed&&generation==nativeUpdateGeneration.get()&&nativeUpdateStopApplied>=generation)enqueue(mode,id);
-                }
-            }); return;
-        }
+        if("sync".equals(mode)||"refresh".equals(mode))BotRangePolicy.enforceVerifiedDates(Store.get(this),settings);
         if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
         if(SyncSession.reuseBlockedPreparedCatalog(this,mode)){publish();return;}
         requestUpdateNotifications();
@@ -699,8 +694,9 @@ public final class MainActivity extends Activity {
         if (!SharedMusicDirectory.hasAccess(this)) {
             String permission = Build.VERSION.SDK_INT >= 30 ? AppText.storage_access : AppText.main_activity_browse_folders;
             NativeDialogs.builder(this).setTitle(AppText.main_activity_browse_folders_2)
-                    .setMessage(AppText.format(AppText.folder_picker_permission_prompt, permission))
+                    .setMessage(AppText.format(AppText.folder_picker_permission_prompt, permission)+"\n\nאפשר גם לשמור בתיקיית האפליקציה ללא הרשאת עיון בתיקיות אחרות.")
                     .setPositiveButton(AppText.main_activity_browse_folders_5, (dialog, which) -> requestStorageAccess(sharedOnly ? 2 : 1))
+                    .setNeutralButton("תיקיית האפליקציה",(dialog,which)->showManagedFolderChoice())
                     .setNegativeButton(AppText.cancel, null).show();
             return;
         }

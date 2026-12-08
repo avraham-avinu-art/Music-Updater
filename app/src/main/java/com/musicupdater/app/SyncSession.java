@@ -115,6 +115,7 @@ public final class SyncSession {
             if (aborted || externalCancelled.getAsBoolean() || Thread.currentThread().isInterrupted()
                     || generation != App.CANCEL_GENERATION.get()) return Outcome.SUCCESS;
             settings = AppSettings.load(ctx);
+            if(scheduled)BotRangePolicy.enforceVerifiedDates(store,settings);
             // Capture the saved policy before converting Hebrew-month/recent ranges
             // into the fixed range used by this individual session.
             originalPreparationKey=preparationKey(store,settings);
@@ -124,6 +125,7 @@ public final class SyncSession {
                 java.time.LocalDate today = java.time.LocalDate.now();
                 settings.dateFrom = settings.rangeStart(today, java.time.ZoneId.systemDefault()).toString();
                 settings.dateTo = today.toString(); settings.dateMode = "range";
+                if(scheduled)BotRangePolicy.enforceVerifiedDates(store,settings);
             }
             if (scheduled && (!settings.autoEnabled || !settings.automaticAllowed(java.time.LocalDateTime.now())
                     || !UpdateConditions.blockedReason(ctx, settings, false).isEmpty())) return Outcome.SUCCESS;
@@ -580,7 +582,10 @@ public final class SyncSession {
                         : "stopped".equals(phase) || "waiting".equals(phase) ? "cancelled" : "error";
                 store.finishSearch(songId, status, "cancelled".equals(status) ? AppText.search_cancelled : message);
             }
-        } else writeState(ctx, phase, message, progress, running, done, total, homeMessage);
+        } else synchronized(store){
+            if(generation<App.DISMISSED_WAIT_GENERATION.get())return;
+            writeState(ctx, phase, message, progress, running, done, total, homeMessage);
+        }
         long now = android.os.SystemClock.elapsedRealtime();
         if (running && observer != null && (lastNotificationAt < 0 || now - lastNotificationAt >= NOTIFICATION_INTERVAL_MS)
                 && (!message.equals(lastNotificationMessage) || progress != lastNotificationProgress)) {

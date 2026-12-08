@@ -15,6 +15,11 @@ final class BotRangePolicy {
                 : settings.rangeStart(LocalDate.now(), ZoneId.systemDefault()) + ":" + (settings.dateTo == null ? "" : settings.dateTo));
     }
     static String choice(Store store, AppSettings settings) { return store.readState(key(settings), ASK); }
+    /** Old persisted INCLUDE choices cannot expand the new verified-date update policy. */
+    static void enforceVerifiedDates(Store store,AppSettings settings) {
+        if(settings.sourceBot&&!settings.newOnly()&&!EXCLUDE.equals(choice(store,settings)))
+            store.state(key(settings),EXCLUDE);
+    }
     // Manual search permission must never expand automatic updates.
     static String manualKey(AppSettings settings) {
         return "bot-manual-date-search:" + settings.dateFrom + ":" + settings.dateTo;
@@ -40,7 +45,7 @@ final class BotRangePolicy {
         LocalDate to = requestedEnd.isBefore(end) ? requestedEnd : end;
         if (to.isBefore(from)) return UNCERTAIN;
         long omitted = ChronoUnit.DAYS.between(start, from) + ChronoUnit.DAYS.between(to, end);
-        if (omitted <= (strict?0:5)) return FULL;
+        if (omitted == 0) return FULL;
         return store != null && store.hasBotObservationDays(monthStart, from, to) ? OBSERVED : UNCERTAIN;
     }
     static boolean requiresChoice(Store store, AppSettings settings) {

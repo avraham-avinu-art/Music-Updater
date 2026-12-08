@@ -143,21 +143,34 @@ public final class Scheduler {
     /** Dismiss a finished/waiting attempt without changing the automatic preference.
      * Replace an outstanding retry with the next ordinary scheduled occurrence. */
     static void cancelWaiting(Context context) {
+        Context app=context.getApplicationContext();
         synchronized (App.SETTINGS_LOCK) {
-            if (ManualUpdateService.isSearchRequested()) return;
-            if (App.running || ManualUpdateService.isRequested()) {
-                stop(context);
-                return;
+            // Dismiss the local UI state first. No network, destination probe,
+            // free-space check, foreground launch or remote catalog request.
+            if(!ManualUpdateService.isSearchRequested()){
+                long generation=App.CANCEL_GENERATION.incrementAndGet();
+                App.DISMISSED_WAIT_GENERATION.set(generation);
+                UpdatePause.wakeWaiters();
+                if(App.running||ManualUpdateService.isRequested()){
+                    try{NetClient.cancelActive();ManualUpdateService.cancel(app);}
+                    catch(RuntimeException failure){android.util.Log.w("MusicUpdater","Cleanup of dismissed request",failure);}
+                }
             }
-            App.CANCEL_GENERATION.incrementAndGet();
-            cancelLegacyManual(context);
-            AppSettings settings = AppSettings.load(context);
-            WorkManager manager = WorkManager.getInstance(context);
-            if (enabled(settings)) manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
-                    request(settings, System.currentTimeMillis()+settings.scanIntervalMillis()).build());
-            else manager.cancelUniqueWork(PERIODIC);
-            setError(context,"");
-            SyncSession.writeState(context,"idle",AppText.home_standby,0,false,0,0);
+            SyncSession.writeState(app,"idle",AppText.home_standby,0,false,0,0);
+            cancelLegacyManual(app);
+            AppSettings settings=AppSettings.load(app);
+            // Retain automatic enablement, but replace a queued retry with
+            // the next normal allowed interval. A scheduling exception cannot
+            // undo the locally completed cancellation or show a download error.
+            try{
+                WorkManager manager=WorkManager.getInstance(app);
+                Operation operation=enabled(settings)?manager.enqueueUniquePeriodicWork(PERIODIC,ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+                        request(settings,System.currentTimeMillis()+settings.scanIntervalMillis()).build()):manager.cancelUniqueWork(PERIODIC);
+                operation.getResult().addListener(()->{
+                    try{operation.getResult().get();setError(app,"");}
+                    catch(Exception failure){schedulingFailed(app,failure);}
+                },Runnable::run);
+            }catch(RuntimeException failure){schedulingFailed(app,failure);}
         }
     }
     public static void stop(Context context) {

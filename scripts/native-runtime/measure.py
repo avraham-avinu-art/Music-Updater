@@ -70,14 +70,27 @@ def wait_network(connected,require_ui=True):
             time.sleep(1)
         diagnostic(label+"-ui-failed")
         raise AssertionError("NATIVE_UI_CONNECTIVITY_MISMATCH: system route="+str(active_route())+" expected="+str(connected))
-def click(text,timeout=30):
+def click(text,timeout=30,scroll_menu=False):
     until=time.monotonic()+timeout
+    swipes=0
     while time.monotonic()<until:
-        for n in dump().iter("node"):
+        tree=dump()
+        for n in tree.iter("node"):
             if n.get("package")==pkg and n.get("text")==text and n.get("enabled")=="true":
                 x,y,X,Y=map(int,re.findall(r"\d+",n.get("bounds")))
                 if X>x and Y>y:
                     shell("input","tap",str((x+X)//2),str((y+Y)//2));return
+        if scroll_menu and swipes<5:
+            scrolls=[]
+            for n in tree.iter("node"):
+                if n.get("package")==pkg and n.get("scrollable")=="true":
+                    coords=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
+                    if len(coords)==4 and coords[3]-coords[1]>100 and coords[2]>coords[0]:scrolls.append(coords)
+            if scrolls:
+                x,y,X,Y=max(scrolls,key=lambda a:(a[2]-a[0])*(a[3]-a[1]))
+                center=(x+X)//2;span=Y-y
+                shell("input","swipe",str(center),str(y+span*4//5),str(center),str(y+span//5),"420")
+                swipes+=1
         time.sleep(1)
     diagnostic("missing-control")
     raise AssertionError("Missing enabled UI control: "+text)
@@ -172,6 +185,11 @@ try:
         result_titles=[n.get("text","").strip() for n in tree.iter("node")
                        if n.get("package")==pkg and n.get("resource-id")==pkg+":id/native_result_title"]
         if any(result_titles):break
+        # The app no longer jumps on completion; navigate its actual viewport to the results.
+        scrollers=[n for n in tree.iter("node") if n.get("package")==pkg and n.get("class")=="android.widget.ScrollView" and n.get("scrollable")=="true"]
+        if scrollers:
+            x,y,X,Y=map(int,re.findall(r"\d+",scrollers[-1].get("bounds")))
+            if Y-y>80 and X>x: shell("input","swipe",str((x+X)//2),str(y+int((Y-y)*.8)),str((x+X)//2),str(y+int((Y-y)*.2)),"350")
         time.sleep(2)
     else:
         (out/"search-failed-window.xml").write_text(ET.tostring(tree,encoding="unicode"))
@@ -195,7 +213,7 @@ try:
         for section,label in [("schedule","עדכונים ותזמון"),("quotas","מכסות ונפח גלישה"),
                               ("filter","העדפות וסינון הורדות"),("storage","אחסון ושמירה"),
                               ("appearance","תצוגה")]:
-            click(label)
+            click(label,scroll_menu=True)
             tree=dump()
             assert any(n.get("content-desc")=="חזרה להגדרות" for n in tree.iter("node")), section
             assert not any(n.get("class")=="android.webkit.WebView" for n in tree.iter("node")), section
