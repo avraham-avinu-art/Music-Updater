@@ -1,11 +1,11 @@
 {
   "accountRequired": false,
-  "attemptedTotal": 2633,
+  "attemptedTotal": 2634,
   "bySource": {
     "bot": {
-      "attempted": 2404,
+      "attempted": 2405,
       "dateVerifiedInPass": 0,
-      "deferredFirstPass": 5,
+      "deferredFirstPass": 6,
       "knownDriveDate": 0,
       "knownDurationUnchanged": 6821,
       "knownSize": 10215,
@@ -14,7 +14,7 @@
       "missingSizeOrDriveDate": 10237,
       "result_identity-not-verified": 2,
       "result_metadata-provider-denial": 2,
-      "result_metadata-provider-denial-http-403": 3,
+      "result_metadata-provider-denial-http-403": 4,
       "result_preview-verified": 2397,
       "reviewedFirstPass": 2399,
       "sizeVerifiedInPass": 2396,
@@ -55,24 +55,26 @@
     }
   },
   "durationPhase": "deferred",
-  "eligibleAtStart": 7837,
-  "errors": {},
+  "eligibleAtStart": 7838,
+  "errors": {
+    "metadata-provider-denial-http-403": 1
+  },
   "firstPassComplete": false,
   "folderVerifiedRecords": 0,
   "mediaRequests": 0,
   "metadataComplete": false,
-  "metadataRetryAt": 1796663244428,
+  "metadataRetryAt": 1796695195731,
   "missingDriveDates": 10466,
   "missingSizeOrDriveDate": 10466,
   "missingSizes": 236,
   "mode": "full-public-preview-size-and-date",
   "remainingFirstPass": 7838,
-  "requests": 0,
+  "requests": 1,
   "reviewedFirstPassTotal": 2628,
-  "startedAt": 1796663001297,
-  "status": "metadata-provider-cooldown",
+  "startedAt": 1796691595493,
+  "status": "metadata-provider-deferred",
   "totalIdentities": 10466,
-  "updatedAt": 1796663001375,
+  "updatedAt": 1796691595757,
   "verifiedDatesInPass": 0,
   "verifiedSizesInPass": 2409
 }
