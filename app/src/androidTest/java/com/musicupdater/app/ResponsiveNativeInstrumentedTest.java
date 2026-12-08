@@ -715,11 +715,27 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Notice outside window",noteLocation[0]>=0&&noteLocation[1]>=0);
                 completeText(text);
             });
-            captureWindow(dir,error?"notice-error":"notice-success");
-            ins.runOnMainSync(()->{
-                View root=a.getWindow().getDecorView();View close=tagged(root,"reference-notice-close");
-                assertNotNull(close);assertTrue(close.performClick());assertNull(tagged(root,"reference-notice"));
-            });
+            // Capture while the real notice is present. PNG compression and
+            // emulator diagnostics can take longer than the four-second success
+            // timer, so do not test dismissal of an already-expired notice.
+            Bitmap bitmap=ins.getUiAutomation().takeScreenshot();
+            assertNotNull("Notice screenshot unavailable",bitmap);
+            try {
+                ins.runOnMainSync(()->assertNotNull("Notice expired during screenshot",
+                        tagged(a.getWindow().getDecorView(),"reference-notice")));
+                // Exercise manual dismissal on a newly shown notice, independently
+                // of the screenshot encoding. Production timeout remains unchanged.
+                ins.runOnMainSync(()->nativeUi.message(message,error));
+                ins.waitForIdleSync();
+                ins.runOnMainSync(()->{
+                    View root=a.getWindow().getDecorView();View close=tagged(root,"reference-notice-close");
+                    assertNotNull("Fresh notice close control missing",close);
+                    assertTrue(close.performClick());assertNull(tagged(root,"reference-notice"));
+                });
+                try(FileOutputStream out=new FileOutputStream(new File(dir,(error?"notice-error":"notice-success")+".png"))){
+                    assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));
+                }
+            }finally{bitmap.recycle();}
         }
     }
     private void verifyOffline() {

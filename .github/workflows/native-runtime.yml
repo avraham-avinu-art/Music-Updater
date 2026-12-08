@@ -1,7 +1,7 @@
 name: Build and verify native runtime
 on:
   push:
-    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage, fix/desktop-window-wheel, fix/date-search-desktop, fix/compact-native-dialogs, fix/feedback-41-items, fix/full-search-selection-reference-scan, fix/search-grouping-performance, fix/native-feedback-qa, fix/archive-identity-migration, fix/offline-search-memory]
+    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage, fix/desktop-window-wheel, fix/date-search-desktop, fix/compact-native-dialogs, fix/feedback-41-items, fix/full-search-selection-reference-scan, fix/search-grouping-performance, fix/native-feedback-qa, fix/archive-identity-migration, fix/offline-search-memory, fix/notice-qa-reliability]
     paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
 permissions:
@@ -114,6 +114,27 @@ jobs:
           name: native-preview-apks
           path: deliver
       - run: sudo chmod 666 /dev/kvm
+      - name: Install the exact SDK image with bounded retry on transient corruption
+        env:
+          API: ${{ matrix.api }}
+        run: |
+          set -euo pipefail
+          image="system-images;android-$API;default;x86_64"
+          target="$ANDROID_HOME/system-images/android-$API/default/x86_64"
+          for attempt in 1 2 3; do
+            if sdkmanager --install "$image" --channel=0 > "$RUNNER_TEMP/sdk-image-$attempt.log" 2>&1 && test -s "$target/system.img" && test -s "$target/package.xml"; then
+              echo "Verified SDK image installation on attempt $attempt"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/sdk-image-$attempt.log"
+            if grep -Eiq 'HTTP (403|429)|rate limit|retry-after|license.*not accepted' "$RUNNER_TEMP/sdk-image-$attempt.log"; then
+              echo "::error::SDK provider or license restriction; not retrying"
+              exit 1
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt*15)); fi
+          done
+          echo "::error::SDK image installation failed after bounded retries"
+          exit 1
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -413,7 +434,7 @@ jobs:
           if-no-files-found: error
   publish-preview:
     needs: [build, verify, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, visual-reference, visual-parity]
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs' || github.ref == 'refs/heads/fix/feedback-41-items' || github.ref == 'refs/heads/fix/full-search-selection-reference-scan' || github.ref == 'refs/heads/fix/search-grouping-performance' || github.ref == 'refs/heads/fix/native-feedback-qa' || github.ref == 'refs/heads/fix/archive-identity-migration' || github.ref == 'refs/heads/fix/offline-search-memory'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs' || github.ref == 'refs/heads/fix/feedback-41-items' || github.ref == 'refs/heads/fix/full-search-selection-reference-scan' || github.ref == 'refs/heads/fix/search-grouping-performance' || github.ref == 'refs/heads/fix/native-feedback-qa' || github.ref == 'refs/heads/fix/archive-identity-migration' || github.ref == 'refs/heads/fix/offline-search-memory' || github.ref == 'refs/heads/fix/notice-qa-reliability'
     permissions:
       contents: write
       actions: read
