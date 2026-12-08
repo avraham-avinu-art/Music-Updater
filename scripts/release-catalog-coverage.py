@@ -22,8 +22,8 @@ def audit(apk_path, build_report):
         with closing(sqlite3.connect(path)) as db:
             if db.execute("PRAGMA quick_check").fetchone() != ("ok",):
                 raise ValueError("Invalid signed APK database")
-            for source, item, url, revision, size, duration in db.execute("""
-                SELECT i.source,i.item,f.url,f.revision,f.size,f.duration_ms
+            for source, item, url, revision, size, published, duration in db.execute("""
+                SELECT i.source,i.item,f.url,f.revision,f.size,f.estimate,f.duration_ms
                 FROM items i LEFT JOIN catalog_file_info f USING(source,id)
             """):
                 row = json.loads(item)
@@ -32,8 +32,12 @@ def audit(apk_path, build_report):
                         row["size"] = size
                     if duration:
                         row["durationMs"] = duration
+                    if published:
+                        row["sizeEstimate"] = published
                 c = counts[source]
-                has_size, has_duration = bool(row.get("size")), bool(row.get("durationMs"))
+                has_size, has_duration = bool(row.get("size") or row.get("sizeEstimate")), bool(row.get("durationMs"))
+                c["exactSize"] += bool(row.get("size"))
+                c["publishedSizeOnly"] += not row.get("size") and bool(row.get("sizeEstimate"))
                 c["rows"] += 1
                 c["size"] += has_size
                 c["durationMs"] += has_duration
@@ -73,26 +77,27 @@ class Tests(unittest.TestCase):
             with closing(sqlite3.connect(dbpath)) as db:
                 db.executescript("""
                     CREATE TABLE items(source TEXT,id TEXT,item TEXT);
-                    CREATE TABLE catalog_file_info(source TEXT,id TEXT,url TEXT,revision TEXT,size INTEGER,duration_ms INTEGER);
+                    CREATE TABLE catalog_file_info(source TEXT,id TEXT,url TEXT,revision TEXT,size INTEGER,estimate INTEGER,duration_ms INTEGER);
                 """)
                 rows = [("nigun", "a", {"url": "u1", "revision": "v1"}),
                         ("nigun", "b", {"url": "u2", "revision": "v2", "size": 30}),
-                        ("bot", "c", {"url": "u3", "durationMs": 1000})]
+                        ("bot", "c", {"url": "u3", "durationMs": 1000, "sizeEstimate": 123})]
                 db.executemany("INSERT INTO items VALUES(?,?,?)", [(s,i,json.dumps(r)) for s,i,r in rows])
-                db.executemany("INSERT INTO catalog_file_info VALUES(?,?,?,?,?,?)", [
-                    ("nigun", "a", "u1", "v1", 42, 5000),
-                    ("nigun", "b", "u2", "old", 999, 999),
+                db.executemany("INSERT INTO catalog_file_info VALUES(?,?,?,?,?,?,?)", [
+                    ("nigun", "a", "u1", "v1", 42, 0, 5000),
+                    ("nigun", "b", "u2", "old", 999, 0, 999),
                 ])
                 db.commit()
             apk = root / "fixture.apk"
             with zipfile.ZipFile(apk, "w") as z:
                 z.write(dbpath, "assets/catalog-ready-20261203.db")
                 z.writestr("assets/catalog-version.txt", "fixture")
-            expected = {"coverage": {"nigun": {"rows": 2, "size": 2, "durationMs": 1}, "bot": {"rows": 1, "size": 0, "durationMs": 1}}}
+            expected = {"coverage": {"nigun": {"rows": 2, "size": 2, "durationMs": 1}, "bot": {"rows": 1, "size": 1, "durationMs": 1}}}
             r = audit(apk, expected)
             self.assertEqual(r["bySource"]["nigun"]["missingDuration"], 1)
-            self.assertEqual(r["total"]["both"], 1)
-            self.assertEqual(r["total"]["missingEither"], 2)
+            self.assertEqual(r["total"]["both"], 2)
+            self.assertEqual(r["bySource"]["bot"]["publishedSizeOnly"],1)
+            self.assertEqual(r["total"]["missingEither"], 1)
             self.assertEqual(r["apkSha256"], hashlib.sha256(apk.read_bytes()).hexdigest())
             expected["coverage"]["nigun"]["durationMs"] = 2
             with self.assertRaisesRegex(ValueError, "differs from build"):

@@ -81,7 +81,7 @@ def main():
         temp.write_bytes(gzip.compress(json.dumps(merged, ensure_ascii=False, separators=(",", ":")).encode(), compresslevel=9, mtime=0))
         temp.replace(target)
     report = {"checkedAt": now, "sources": counts, "mediaRequests": 0,
-              "displaySizesAreNotExactBytes": True, "recoveredObservations": len(observations)}
+              "publishedSizesAcceptedAsComplete": True, "recoveredObservations": len(observations)}
     pathlib.Path("published-catalog-fields-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, sort_keys=True))
 

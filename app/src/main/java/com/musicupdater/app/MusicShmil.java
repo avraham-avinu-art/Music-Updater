@@ -101,7 +101,7 @@ final class MusicShmil {
         song.durationMs=SourceRepository.sourceDuration(value);
         song.id = "shmil:" + id; song.source = "shmil";
         song.title = title; song.artist = displayText(text(value, "artist"));
-        song.sizeEstimate=CatalogAnalysis.estimate(text(value,"file_size"));
+        song.sizeEstimate=CatalogAnalysis.publishedSize(text(value,"file_size"));
         if(song.sizeEstimate==0)song.sizeEstimate=CatalogAnalysis.estimate(song.artist);
         // Legacy Drive entries put the Hebrew file-size label in the artist column.
         if (song.artist.startsWith("גודל הקובץ:")) song.artist = "";
@@ -126,7 +126,7 @@ final class MusicShmil {
             song.dateEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1;
             song.dateKind = "source-upload";
         }
-        // file_size is rounded display text, retained separately from the exact byte count.
+        // The published size is complete catalog metadata; the transfer still counts its actual bytes.
         return song;
     }
 

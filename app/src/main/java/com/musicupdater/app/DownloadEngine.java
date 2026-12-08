@@ -61,7 +61,7 @@ public final class DownloadEngine {
     }
     File download(Song song, Progress progress, boolean enforceSize, String transfer, File destinationDirectory) throws Exception {
         check(true);
-        if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.size, song.sizeLowerBound), song.size > 0);
+        if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.catalogSize(), song.sizeLowerBound), song.size > 0);
         boolean direct=destinationDirectory!=null;
         File dir = direct?destinationDirectory:new File(ctx.getCacheDir(), "staging");
         if (!dir.exists() && (direct||!dir.mkdirs())) throw new UserMessage.Io(AppText.download_engine_check_2);

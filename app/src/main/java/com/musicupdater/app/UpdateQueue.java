@@ -118,7 +118,7 @@ final class UpdateQueue {
                     if(buildRepresentativeGroups)representativeGroups.computeIfAbsent(representative.id,unused->new ArrayList<>()).add(item);
                 }
                 if(buildQueue){
-                    if (Math.max(item.size, item.sizeLowerBound) > threshold) deferred.add(item);
+                    if (Math.max(item.catalogSize(), item.sizeLowerBound) > threshold) deferred.add(item);
                     else pending.addLast(item);
                 }
             }
@@ -147,17 +147,17 @@ final class UpdateQueue {
         if (settings.preferSmaller) {
             // An unknown size cannot win or lose a size comparison. Keep its fallback position.
             List<Song> sized = new ArrayList<>();
-            for (Song item : group) if (item.size > 0) sized.add(item);
-            Comparator<Song> bySize = Comparator.comparingLong(item -> item.size);
+            for (Song item : group) if (item.catalogSize() > 0) sized.add(item);
+            Comparator<Song> bySize = Comparator.comparingLong(Song::catalogSize);
             sized.sort("size".equals(settings.duplicatePriority) ? bySize : language.thenComparing(bySize));
             int index = 0;
-            for (int i = 0; i < group.size(); i++) if (group.get(i).size > 0) group.set(i, sized.get(index++));
+            for (int i = 0; i < group.size(); i++) if (group.get(i).catalogSize() > 0) group.set(i, sized.get(index++));
         }
         long threshold=settings.deferFileBytes();
         // Deferred files follow ordinary files in the real download queue.
         Song representative = group.get(0);
         for (Song item : group) {
-            if (Math.max(item.size, item.sizeLowerBound) <= threshold) { representative = item; break; }
+            if (Math.max(item.catalogSize(), item.sizeLowerBound) <= threshold) { representative = item; break; }
         }
         return representative;
     }

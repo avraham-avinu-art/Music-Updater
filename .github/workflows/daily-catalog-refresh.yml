@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/daily-catalog-refresh.yml']
+    paths: ['.github/workflows/daily-catalog-refresh.yml', 'scripts/recover-visible-source-fields.py']
   schedule:
     - cron: '10 1 * * *'
 permissions:

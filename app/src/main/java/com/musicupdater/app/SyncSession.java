@@ -252,7 +252,7 @@ public final class SyncSession {
                             if(statuses!=null || pendingSearchRows.size()>=128 || lastPublication[0]==0 || now-lastPublication[0]>=250) {
                                 store.appendSearchResults(songId,pendingSearchRows,statuses,message);
                                 if(searchSizes!=null)for(Song song:pendingSearchRows)
-                                    if(song.size<=0||SearchSizeResolver.durationDue(song,System.currentTimeMillis()))
+                                    if(song.catalogSize()<=0||SearchSizeResolver.durationDue(song,System.currentTimeMillis()))
                                         searchSizes.offer(song.id);
                                 pendingSearchRows.clear();lastPublication[0]=now;
                             }
@@ -264,7 +264,7 @@ public final class SyncSession {
                 if(!pendingSearchRows.isEmpty()){
                     store.appendSearchResults(songId,pendingSearchRows,null,AppText.sync_search_active);
                     if(searchSizes!=null)for(Song song:pendingSearchRows)
-                        if(song.size<=0||SearchSizeResolver.durationDue(song,System.currentTimeMillis()))
+                        if(song.catalogSize()<=0||SearchSizeResolver.durationDue(song,System.currentTimeMillis()))
                             searchSizes.offer(song.id);
                     pendingSearchRows.clear();
                 }
@@ -690,7 +690,7 @@ public final class SyncSession {
         long deadline=android.os.SystemClock.elapsedRealtime()+60000L;
         int probes=0;
         for(Song song:candidates){
-            if(!liveIds.contains(song.id)||song.url.isEmpty()||(song.size>0&&(song.durationMs>0||CompressedFile.is(song))))continue;
+            if(!liveIds.contains(song.id)||song.url.isEmpty()||(song.catalogSize()>0&&(song.durationMs>0||CompressedFile.is(song))))continue;
             if(probes>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
             check();
             if(store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
@@ -698,7 +698,7 @@ public final class SyncSession {
             boolean durationDue=SearchSizeResolver.durationDue(song,now)&&!store.recentMissingProbe(song,true,now);
             Long cached=song.size<=0?store.cachedProbe(song,now):null;
             if(cached!=null&&cached>0){song.size=cached;store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,cached);}
-            if(!durationDue&&(song.size>0||cached!=null||store.recentMissingProbe(song,false,now)))continue;
+            if(!durationDue&&(song.catalogSize()>0||cached!=null||store.recentMissingProbe(song,false,now)))continue;
             probes++;
             try{
                 if(durationDue){
@@ -736,11 +736,11 @@ public final class SyncSession {
                 && settings.deferFileMb == 0 ? UpdateQueue.alternativeIds(songs, settings) : Collections.emptySet();
         int total = 0, checked = 0,requests=0;
         long deadline=android.os.SystemClock.elapsedRealtime()+60000L;
-        for (Song song : songs) if (song.size <= 0 && !song.url.isEmpty() && !hidden.contains(song.id)) total++;
+        for (Song song : songs) if (song.catalogSize() <= 0 && !song.url.isEmpty() && !hidden.contains(song.id)) total++;
         if (total == 0) return;
         for (Song song : songs) {
             if(requests>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
-            if (song.size > 0 || song.url.isEmpty() || hidden.contains(song.id)) continue;
+            if (song.catalogSize() > 0 || song.url.isEmpty() || hidden.contains(song.id)) continue;
             check();
             if(!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
             Song cached = store.song(song.id);
@@ -800,7 +800,7 @@ public final class SyncSession {
     }
     private TransferResult transfer(Song song, Storage storage, DuplicateDetector detector, boolean[] approved) throws Exception {
         check();
-        if (filteredRetryId <= 0 && settings.sizeBlocked(song)) throw new DownloadEngine.SizeBlockedException(Math.max(song.size, song.sizeLowerBound), song.size > 0);
+        if (filteredRetryId <= 0 && settings.sizeBlocked(song)) throw new DownloadEngine.SizeBlockedException(Math.max(song.catalogSize(), song.sizeLowerBound), song.size > 0);
         String known = approved[0] ? "" : store.knownUri(song);
         if (!known.isEmpty() && !known.startsWith("history:") && !(Store.referenceRef(known)?store.referenceAudio(known)!=null:storage.unchanged(store.audioFile(known)))) {
             // A current location is not durable evidence of the original bytes. Successful

@@ -755,10 +755,13 @@ public final class SourceRepository {
                 if (CompressedFile.is(song) && song.fileName.isEmpty()) song.fileName=postTitle;
                 song.date = date; song.dateKind = date > 0 ? "publication" : "unknown"; song.cover = cover;
                 readTrackDetails(song, post, entry.getValue(), entry.getValue());
-                if (CompressedFile.is(song)) {
-                    song.durationMs=0;
-                    if(song.sizeEstimate==0) song.sizeEstimate=CatalogAnalysis.estimate(post.text());
+                if(song.catalogSize()==0){
+                    song.sizeEstimate=CatalogAnalysis.publishedSize(entry.getValue().text());
+                    // A single media identity may have more than one download link.
+                    // Never assign a post-wide size to several different files.
+                    if(song.sizeEstimate==0&&audio.size()==1) song.sizeEstimate=CatalogAnalysis.publishedSize(post.text());
                 }
+                if (CompressedFile.is(song)) song.durationMs=0;
                 song.recoverNewsTitle();
                 fillArtist(song);
                 output.putIfAbsent(song.id, song);
@@ -1326,7 +1329,8 @@ public final class SourceRepository {
                 if(song.size==0&&size.matches("[0-9]{1,15}"))try{song.size=Long.parseLong(size);}catch(NumberFormatException ignored){}
             }
         }
-        if(song.sizeEstimate==0)song.sizeEstimate=CatalogAnalysis.estimate(detail(container,track,audio,"file-size","[itemprop=contentSize], .file-size"));
+        if(song.sizeEstimate==0)song.sizeEstimate=CatalogAnalysis.publishedSize(detail(container,track,audio,"file-size","[itemprop=contentSize], .file-size"));
+        if(song.catalogSize()==0&&"nigun".equals(song.source))song.sizeEstimate=CatalogAnalysis.publishedSize(container.text());
     }
 
     private static String detail(Element container, Element track, Element audio, String name, String selector) {

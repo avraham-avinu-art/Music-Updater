@@ -49,7 +49,7 @@ public final class AppSettings {
     long scanIntervalMillis() { return java.util.concurrent.TimeUnit.MINUTES.toMillis(scanIntervalMinutes); }
     public long maxFileBytes() { return maxFileMb == 0 ? Long.MAX_VALUE : maxFileMb * 1048576L; }
     public long deferFileBytes() { return deferFileMb == 0 ? Long.MAX_VALUE : deferFileMb * 1048576L; }
-    public boolean sizeBlocked(Song song) { return Math.max(song.size, song.sizeLowerBound) > maxFileBytes(); }
+    public boolean sizeBlocked(Song song) { return Math.max(song.catalogSize(), song.sizeLowerBound) > maxFileBytes(); }
     public boolean newOnly() { return "new".equals(dateMode); }
     public boolean matchesUpdate(Song song) {
         if (continuousUpdates) {

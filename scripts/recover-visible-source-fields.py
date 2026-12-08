@@ -14,7 +14,7 @@ SIZE=re.compile(r"(?i)([0-9]+(?:[.,][0-9]+)?)\s*(GB|MB|KB|ג\s*[\"״']?\s*[בג]
 DURATION=re.compile(r"(?:⏱(?:️)?|(?:משך(?: השמע)?|אורך)\s*[:：])\s*(\d{1,2}:\d{2}(?::\d{2})?)")
 NIGUN="https://nigun.pages.dev/"
 NEWS="https://newsmusic.blogspot.com/"
-NEWS_PAGES=[NEWS+"search/label/GADEIL",NEWS+"2023/09/blog-post_96.html"]
+NEWS_PAGES=[NEWS+"search/label/GADEIL",NEWS+"search?"+urlencode({"q":"שמואל הוניג - הנה זה בא (אלבום מלא)"})]
 SHMIL="https://music.newsupdates.click/"
 def key(r):return (r.get("source"),r.get("id"),r.get("url"),r.get("revision",""))
 def norm(s):
@@ -72,27 +72,48 @@ def nigun_fields(card,row):
         n=size_label(text)
         if n:out["sizeEstimate"]=n
     return out
+def link_identity(url):
+    did=driveid(url)
+    if did:return "drive:"+did
+    p=urlsplit(url)
+    return (p.hostname or "")+unquote(p.path)+("?" + p.query if p.query else "")
+def media_link(url):
+    p=urlsplit(url)
+    return p.scheme=="https" and (bool(driveid(url)) or unquote(p.path).lower().endswith(EXT+(".mp3",".m4a",".aac",".wav",".ogg",".flac",".opus",".wma")))
+def unique_size(text):
+    sizes={size_label(m[0]) for m in SIZE.finditer(text or "")}
+    sizes.discard(0)
+    return next(iter(sizes)) if len(sizes)==1 else 0
 def news_fields(post,row):
-    fid=row.get("driveId") or driveid(row["url"])
-    if not fid:return {}
-    links=[(urljoin(NEWS,a.get("href","")),a.get_text(" ",strip=True)) for a in post.select("a[href]")]
-    matching=[label for url,label in links if driveid(url)==fid]
+    identity="drive:"+row["driveId"] if row.get("driveId") else link_identity(row["url"])
+    links=[(urljoin(NEWS,a.get("href",a.get("src",""))),a) for a in post.select("a[href],audio[src],source[src]")]
+    matching=[a for url,a in links if link_identity(url)==identity]
     if not matching:return {}
+    result={}
     body=post.get_text(" ",strip=True)
-    alts=sorted({url for url,label in links if archive(url)})
-    # Exactly one alternate archive in the same post and an explicit archive
-    # description. Never reinterpret a separate audio track as the album.
-    if len(alts)!=1 or not (any(re.search(r"(?i)zip|זיפ|דחוס",t) for t in matching) or re.search(r"(?i)(?:קובץ|גודל)\s+(?:קובץ\s+)?(?:זיפ|zip)",body)):return {}
-    link=alts[0]
-    filename=unquote(urlsplit(link).path.rsplit("/",1)[-1])
-    ext=next((e for e in EXT if filename.lower().endswith(e)),"")
-    result={"mime":MIME.get(ext,"application/octet-stream"),"fileName":filename,"durationMs":0,"alternateDownloadUrl":link}
-    # The original and alternate may have different bytes; the displayed
-    # album size belongs to the album label, not verified exact bytes.
-    matches=list(SIZE.finditer(body))
-    if len({m[0] for m in matches})==1:
-        n=size_label(body)
-        if n:result["sizeEstimate"]=n
+    media={link_identity(url) for url,a in links if media_link(url)}
+    alts=sorted({url for url,a in links if archive(url)})
+    archive_labels=any(re.search(r"(?i)zip|זיפ|דחוס",a.get_text(" ",strip=True)) for a in matching) or re.search(r"(?i)(?:קובץ|גודל)\s+(?:קובץ\s+)?(?:זיפ|zip)",body)
+    # Two published links to one archive, not two independent tracks.
+    if identity.startswith("drive:") and len(alts)==1 and archive_labels and len(media)<=2:
+        link=alts[0]
+        filename=unquote(urlsplit(link).path.rsplit("/",1)[-1])
+        ext=next((e for e in EXT if filename.lower().endswith(e)),"")
+        result.update(mime=MIME.get(ext,"application/octet-stream"),fileName=filename,durationMs=0,alternateDownloadUrl=link)
+    sizes={unique_size(a.get_text(" ",strip=True)) for a in matching}
+    sizes.discard(0)
+    if not sizes:
+        for a in matching:
+            parent=a.parent
+            if parent is None:continue
+            local={link_identity(urljoin(NEWS,x.get("href",x.get("src","")))) for x in parent.select("a[href],audio[src],source[src]") if media_link(urljoin(NEWS,x.get("href",x.get("src",""))))}
+            if local=={identity}:
+                value=unique_size(parent.get_text(" ",strip=True))
+                if value:sizes.add(value)
+    if not sizes and (len(media)==1 or "alternateDownloadUrl" in result):
+        value=unique_size(body)
+        if value:sizes.add(value)
+    if len(sizes)==1:result["sizeEstimate"]=next(iter(sizes))
     return result
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*a,**kw):return None
@@ -127,9 +148,12 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
         source=r["source"];o=known.get(key(r),{})
         if source not in ("news","nigun","shmil"):continue
         c=counts[source];c["rows"]+=1
-        if not (r.get("durationMs") or o.get("durationMs")) or not (r.get("size") or o.get("size")):missing[source].append(r)
+        if not (r.get("durationMs") or o.get("durationMs") or r.get("fileName","").lower().endswith(EXT)) or not (r.get("size") or r.get("sizeEstimate") or o.get("size")):missing[source].append(r)
     nindex={r["id"]:r for r in missing["nigun"]}
-    dindex={r.get("driveId") or driveid(r["url"]):r for r in missing["news"] if r.get("driveId") or driveid(r["url"])}
+    dindex=collections.defaultdict(list)
+    for r in missing["news"]:
+        ident="drive:"+r["driveId"] if r.get("driveId") else link_identity(r["url"])
+        dindex[ident].append(r)
     sindex={r["id"]:r for r in missing["shmil"]}
     # Shmil already stores the published rounded label; do not discard 210
     # usable values because the exact byte count has not been downloaded.
@@ -148,10 +172,9 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
                     r=nindex.get("n:"+ident)
                     if r:apply(r,nigun_fields(card,r),counts[source])
             else:
-                for a in card.select("a[href]"):
-                    fid=driveid(urljoin(NEWS,a.get("href","")))
-                    r=dindex.get(fid)
-                    if r:apply(r,news_fields(card,r),counts[source])
+                for a in card.select("a[href],audio[src],source[src]"):
+                    ident=link_identity(urljoin(NEWS,a.get("href",a.get("src",""))))
+                    for r in dindex.get(ident,[]):apply(r,news_fields(card,r),counts[source])
     if history.is_file():
         with tempfile.TemporaryDirectory() as td:
             p=pathlib.Path(td,"history.db")
@@ -162,7 +185,7 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
                     elif source=="nigun":
                         # Avoid parsing thousands of cards with no target PID.
                         if any(ident[2:] in payload for ident in nindex):process(payload,source)
-                    elif any(fid in payload for fid in dindex):process(payload,source)
+                    elif dindex:process(payload,source)
     if allow_live:
         for url in NEWS_PAGES:
             try:process(get(url),"news");counts["news"]["publicPages"]+=1
@@ -230,6 +253,15 @@ class Tests(unittest.TestCase):
         post=cards('<div class="post-outer">גודל קובץ זיפ: 72 מ"ב <a href="https://drive.google.com/file/d/abcdefghij/view">ZIP</a><a href="https://archive.org/download/test/album.zip">Download</a></div>',"news")[0]
         self.assertEqual(news_fields(post,row)["sizeEstimate"],72*1024**2)
         self.assertEqual(news_fields(post,row)["alternateDownloadUrl"],"https://archive.org/download/test/album.zip")
+    def test_news_single_audio_size(self):
+        url="https://archive.org/download/test/track.mp3"
+        post=cards('<div class="post-outer">גודל הקובץ: 8.4 MB <a href="'+url+'">Download</a></div>',"news")[0]
+        self.assertEqual(news_fields(post,{"url":url})["sizeEstimate"],round(8.4*1024**2))
+    def test_multiple_files_not_given_the_same_post_size(self):
+        a="https://archive.org/download/test/a.mp3"
+        b="https://archive.org/download/test/b.mp3"
+        post=cards('<div class="post-outer">8 MB <a href="'+a+'">A</a><a href="'+b+'">B</a></div>',"news")[0]
+        self.assertNotIn("sizeEstimate",news_fields(post,{"url":a}))
     def test_size(self):
         self.assertEqual(size_label("גודל הקובץ: 7.3 MB"),7654605)
 if __name__=="__main__":

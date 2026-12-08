@@ -2087,7 +2087,7 @@ public final class Store extends SQLiteOpenHelper {
         if (song.date <= 0) count.put("includedUndatedCount", count.optLong("includedUndatedCount") + 1);
         if (newStatus(status) && technicalFailures < FailureLog.MAX_ATTEMPTS) {
             count.put("eligibleCount", count.optLong("eligibleCount") + 1);
-            if (song.size > 0) count.put("eligibleBytes", count.optLong("eligibleBytes") + song.size);
+            if (song.catalogSize() > 0) count.put("eligibleBytes", count.optLong("eligibleBytes") + song.catalogSize());
             else count.put("unknownSizeCount", count.optLong("unknownSizeCount") + 1);
         }
     }
@@ -2172,7 +2172,7 @@ public final class Store extends SQLiteOpenHelper {
                     }
                     if (inspectRows) {
                         boolean pending = newStatus(status) && c.getInt(9) < FailureLog.MAX_ATTEMPTS;
-                        all++; if (pending) {fresh++;if(!history&&nativePage){long size=j.optLong("size");if(size>0)pendingBytes+=size;else pendingUnknown++;}} if (savedStatus(status)) downloaded++;
+                        all++; if (pending) {fresh++;if(!history&&nativePage){long size=j.optLong("size");if(size<=0)size=j.optLong("sizeEstimate");if(size>0)pendingBytes+=size;else pendingUnknown++;}} if (savedStatus(status)) downloaded++;
                         if (("new".equals(filter) && !pending) || ("downloaded".equals(filter) && !savedStatus(status))) continue;
                         total++; if (total<=offset || rows.length() >= limit) continue;
                     }

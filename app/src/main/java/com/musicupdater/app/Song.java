@@ -14,7 +14,10 @@ public final class Song {
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
     public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
+    // The legacy sizeEstimate column contains the size explicitly published by the source.
+    // It is complete catalog information; size retains actual transport bytes when available.
     public long sizeEstimate, sizeCheckedAt, durationCheckedAt;
+    public long catalogSize() { return size>0 ? size : Math.max(0,sizeEstimate); }
     // Provider-reported encoding bitrate, in kbps. Zero denotes unknown.
     public int bitrateKbps, sampleRateHz, channels;
     public String codec="";

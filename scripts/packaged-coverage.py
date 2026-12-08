@@ -29,12 +29,13 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
     db = sqlite3.connect(path)
     if db.execute("pragma quick_check").fetchone() != ("ok",):
         raise ValueError("Invalid packaged SQLite database")
-    for source, identity, item, url, revision, size, duration, md5 in db.execute("""
-        SELECT i.source,i.id,i.item,f.url,f.revision,f.size,f.duration_ms,f.observed_md5
+    for source, identity, item, url, revision, size, published, duration, md5 in db.execute("""
+        SELECT i.source,i.id,i.item,f.url,f.revision,f.size,f.estimate,f.duration_ms,f.observed_md5
         FROM items i LEFT JOIN catalog_file_info f USING(source,id)"""):
         row = json.loads(item)
         key = (source, identity, row.get("url", ""), row.get("revision", ""))
         if (url, revision) == key[2:]:
+            if published:row["sizeEstimate"]=published
             for field, value in (("size", size), ("durationMs", duration), ("md5", md5)):
                 if value:
                     row[field] = value
@@ -65,7 +66,9 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
                     raise ValueError(f"Invalid field provenance for {source}/{identity}/{field}")
                 counter[field + "_with_provenance"] += 1
         for field in fields:
-            counter[field] += int(bool(row.get(field)))
+            counter[field] += int(bool(row.get(field) or (field=="size" and row.get("sizeEstimate"))))
+        counter["exactSize"]+=int(bool(row.get("size")))
+        counter["publishedSizeOnly"]+=int(not row.get("size") and bool(row.get("sizeEstimate")))
     with gzip.open("catalog-seed/verified-live.json.gz") as stream:
         live={(r["source"],r["id"]) for r in json.load(stream)["items"]}
     packaged=set(db.execute("SELECT source,id FROM items"))

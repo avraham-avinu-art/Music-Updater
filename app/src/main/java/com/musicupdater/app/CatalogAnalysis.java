@@ -102,7 +102,21 @@ final class CatalogAnalysis {
         JSONObject a=cached(s);
         return a!=null && a.has("words") ? a.optString("words") : SongSearch.normalize(s.title+" "+s.artist);
     }
-    /** A rounded source label is informational only, never a quota or size-limit input. */
+    /** Accept the source-published size at its advertised precision. */
+    /** Read a single unambiguous published file size embedded in a provider card. */
+    static long publishedSize(String text) {
+        if(text==null)return 0;
+        long direct=estimate(text);if(direct>0)return direct;
+        Matcher m=Pattern.compile("(?iu)(?<![\\p{L}\\d])([0-9]+(?:[.,][0-9]+)?)\\s*(?:KiB|MiB|GiB|KB|MB|GB|ק\\s*[\"״']?\\s*ב|מ\\s*[\"״']?\\s*ב|ג\\s*[\"״']?\\s*ב)(?![\\p{L}\\d])").matcher(text);
+        long found=0;
+        while(m.find()){
+            long value=estimate(m.group());
+            if(value<=0)continue;
+            if(found>0&&value!=found)return 0;
+            found=value;
+        }
+        return found;
+    }
     static long estimate(String label) {
         if(label==null)return 0;
         Matcher m=ESTIMATE.matcher(label);if(!m.matches())return 0;
