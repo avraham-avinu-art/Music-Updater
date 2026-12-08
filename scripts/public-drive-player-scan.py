@@ -74,6 +74,7 @@ def keep(k,ident,old,size,date,duration,precision,checked,calibrated):
         updated["durationMethod"]="public-preview-player"
         updated.setdefault("fieldEvidence",{})["durationMs"]=[duration,"public-drive-viewer",checked]
     if not REC["valid_observation"](updated) or not REC["valid_time"](updated):return None,"no-verified-fields"
+    if not any(updated.get(f) and not old.get(f) for f in ("size","durationMs","date")):return None,"no-new-fields"
     return updated,"retained"
 def main(limit,seconds):
     from playwright.sync_api import sync_playwright
@@ -141,6 +142,9 @@ def main(limit,seconds):
     report["assignedBotDatesPending"]=sum(F["MISSING"]["assigned_bot"](v[0]) and "date" in missing(v[0],v[2]) for v in entries.values())
     report["unassignedBotDatesPending"]=sum(v[0]["source"]=="bot" and not F["MISSING"]["assigned_bot"](v[0]) and "date" in missing(v[0],v[2]) for v in entries.values())
     report["eligibleBatchRows"]=len(queue)
+    report["methodRevision"]="bounded-visible-details-v2"
+    report["visibleDetailsAttempts"]=0
+    report["readyWaits"]=0
     if not queue:
         report["status"]="no-eligible-preview"
         checkpoint();return
@@ -226,9 +230,27 @@ def main(limit,seconds):
                             else:
                                 preview_size=P["ENRICH"]["drive_view_size"](html,ident[0])
                                 preview_date=F["explicit_date"](html,ident)
-                                # Anonymous preview only. Do not open the inaccessible
-                                # details pane or its menus. The list pass precedes this.
+                                # Let an ordinary visible viewer finish its initial render.
+                                # Do not replay requests, navigate to hidden endpoints, or
+                                # change routes after a denial. Small bounded pilot only.
+                                if report["readyWaits"]<6 and not state["metadataDenied"] and not state["playerDenied"]:
+                                    initial=D["ui_evidence"](page)
+                                    if any(f.get("loading") for f in initial):
+                                        report["readyWaits"]+=1
+                                        until=time.monotonic()+6
+                                        while time.monotonic()<until and not state["metadataDenied"] and not state["playerDenied"]:
+                                            page.wait_for_timeout(500)
+                                            observed=D["ui_evidence"](page)
+                                            if any(f.get("audioElements") or "Play" in f.get("labels",[]) or "Details" in f.get("labels",[]) for f in observed) or not any(f.get("loading") for f in observed):break
                                 views=[("preview-visible",D["read_visible_fields"](page))]
+                                first_size,first_date,_,_=choose_metadata(preview_size,preview_date,views)
+                                needs=missing(row,known)
+                                if report["visibleDetailsAttempts"]<6 and (("date" in needs and not first_date) or ("size" in needs and not first_size)) and not state["metadataDenied"] and not state["playerDenied"]:
+                                    report["visibleDetailsAttempts"]+=1
+                                    # One actual, uniquely visible Details control; no menu fallback.
+                                    if D["frame_click"](page,[r"^(?:View|Show|File) details$",r"^File information$",r"^Details$",r"^פרטי הקובץ$",r"^פרטים$"]) and not state["metadataDenied"] and not state["playerDenied"]:
+                                        page.wait_for_timeout(750)
+                                        views.append(("file-details",D["read_visible_fields"](page)))
                                 size,date,sources,conflicts=choose_metadata(preview_size,preview_date,views)
                                 needs=F["MISSING"]["missing"](row,known)
                                 if "size" not in needs:size=0;sources.pop("size",None)
@@ -289,6 +311,8 @@ def main(limit,seconds):
     if report["status"]=="batch-progress":
         report["status"]="batch-finished" if report["calibrationPassed"] else "duration-calibration-unresolved"
     report["processedBatchRows"]=sum(not v.get("control") for v in report["records"])
+    report["statusCounts"]=dict(collections.Counter(v.get("status","unknown") for v in report["records"]))
+    report["loadingWithoutPlayer"]=sum(not v.get("player",{}).get("available") and any(f.get("loading") for f in v.get("frames",[])) for v in report["records"])
     if report["status"]=="starting":report["status"]="no-eligible-preview"
     checkpoint()
 class Tests(unittest.TestCase):
@@ -334,6 +358,7 @@ class Tests(unittest.TestCase):
         out,status=keep(k,ident,old,4000,{},192000,1000,now,False)
         self.assertNotIn("durationMs",out)
         self.assertIsNone(keep(k,ident,old,5000,{},192000,1000,now,True)[0])
+        self.assertEqual(keep(k,ident,old,0,{},0,1000,now,True),(None,"no-new-fields"))
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--limit",type=int,default=40);p.add_argument("--seconds",type=int,default=900)
     a=p.parse_args()

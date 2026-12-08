@@ -42,7 +42,12 @@ def push():
     elif diff.returncode!=0:raise RuntimeError("git diff failed")
 def main(seconds,limit,wait,git_checkpoint):
     end=time.time()+seconds
-    report={"status":"starting","batches":0,"attempted":0,"newDurations":0,"newSizes":0,"newDates":0,
+    previous=read(OUT)
+    local_due=int(previous.get("localYieldRetryAt",0)) if previous.get("methodRevision")=="bounded-visible-details-v2" else 0
+    if local_due>int(time.time()*1000):
+        print("LOCAL_LOW_YIELD_RETRY",datetime.fromtimestamp(local_due/1000,timezone.utc).isoformat(),flush=True)
+        return
+    report={"methodRevision":"bounded-visible-details-v2","zeroYieldBatches":0,"localYieldRetryAt":0,"status":"starting","batches":0,"attempted":0,"newDurations":0,"newSizes":0,"newDates":0,
             "downloadActions":0,"savedMediaFiles":0,"startedAt":int(time.time()*1000),"providerPauses":0}
     def save():
         checkpoint(report)
@@ -73,6 +78,10 @@ def main(seconds,limit,wait,git_checkpoint):
             report[k]+=int(last.get(k,0))
         report["remainingBySource"]=last.get("remainingBySource",{})
         report["lastBatchStatus"]=last.get("status")
+        new_fields=sum(int(last.get(k,0)) for k in ("newDurations","newSizes","newDates"))
+        report["zeroYieldBatches"]=0 if new_fields else report["zeroYieldBatches"]+1
+        report["lastStatusCounts"]=last.get("statusCounts",{})
+        report["lastLoadingWithoutPlayer"]=last.get("loadingWithoutPlayer",0)
         status=last.get("status")
         if status in ("provider-cooldown","provider-denied-or-preview-stopped"):
             # A real response may require another pause. Cap each invocation's
@@ -93,6 +102,11 @@ def main(seconds,limit,wait,git_checkpoint):
         # Date/size observations may still have been retained.
         if status=="duration-calibration-unresolved":
             report["status"]=status;save();return
+        if report["zeroYieldBatches"]>=2:
+            # Two successive unsuccessful batches are a method-quality problem,
+            # not a successful scan. Save the diagnosis and leave other sources eligible.
+            report.update(status="low-yield-paused",localYieldRetryAt=int(time.time()*1000)+6*3600000)
+            save();return
         report["status"]="batch-finished"
         save()
         time.sleep(3)

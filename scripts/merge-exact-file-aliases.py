@@ -8,6 +8,7 @@ import re
 import runpy
 import sys
 import unittest
+import urllib.parse
 
 recover=runpy.run_path("scripts/recover-file-inventory.py")
 key=recover["key"]
@@ -15,6 +16,25 @@ ROOT=pathlib.Path("catalog-seed")
 
 def checksum(value):
     return value.lower() if isinstance(value,str) and re.fullmatch(r"[0-9a-fA-F]{32}",value) else ""
+
+def drive_identity(row):
+    try:
+        p=urllib.parse.urlsplit(row.get("url",""))
+        if p.scheme!="https" or p.hostname not in ("drive.google.com","drive.usercontent.google.com","docs.google.com") or p.username or p.password or p.port not in (None,443):return None
+        q=urllib.parse.parse_qs(p.query);ids=q.get("id",[])
+        m=re.fullmatch(r"/file/d/([A-Za-z0-9_-]{10,200})(?:/view)?/?",p.path)
+        if m:
+            if ids and ids!=[m[1]]:return None
+            ids=[m[1]]
+        elif p.path not in ("/uc","/download"):return None
+        if len(ids)!=1 or not re.fullmatch(r"[A-Za-z0-9_-]{10,200}",ids[0]) or row.get("driveId") not in (None,"",ids[0]):return None
+        keys=q.get("resourcekey",[])
+        if len(keys)>1:return None
+        resource=keys[0] if keys else row.get("resourceKey","")
+        if row.get("resourceKey") and row["resourceKey"]!=resource:return None
+        if resource and not re.fullmatch(r"[A-Za-z0-9_-]{1,200}",resource):return None
+        return ("drive",ids[0],resource,row.get("revision",""))
+    except (ValueError,TypeError):return None
 
 def aliases(catalog, inventory):
     rows={key(r):r for r in catalog if r.get("source") in recover["SOURCES"] and r.get("url") and r.get("id")}
@@ -24,6 +44,8 @@ def aliases(catalog, inventory):
     for k,r in rows.items():
         current=known.get(k,{})
         keys=[("url",r["url"],r.get("revision",""))]
+        drive=drive_identity(r)
+        if drive:keys.append(drive)
         digest=checksum(current.get("md5")) or checksum(r.get("md5"))
         if digest:keys.append(("md5",digest))
         groups[k]=keys
@@ -32,7 +54,7 @@ def aliases(catalog, inventory):
     report=collections.defaultdict(collections.Counter)
     for k,row in rows.items():
         current=known.get(k,{})
-        if current.get("size") and current.get("durationMs"):continue
+        if (current.get("size") or row.get("size")) and (current.get("durationMs") or row.get("durationMs")):continue
         source=row["source"]
         fields={}
         evidence={}
@@ -50,12 +72,15 @@ def aliases(catalog, inventory):
                 continue
             # For a mutable URL without a declared revision, require an exact
             # same known size on the target before transferring duration.
-            mutable=identity[0]=="url" and not identity[2]
+            mutable=identity[0] in ("url","drive") and not identity[-1]
             for field in ("size","durationMs"):
-                if current.get(field) or field in fields:continue
+                if current.get(field) or row.get(field) or field in fields:continue
                 if mutable and field=="durationMs" and not (current.get("size") or row.get("size")):
                     continue
                 candidates=[(i,known[i]) for i in members if i!=k and i in known and known[i].get(field)]
+                if mutable and field=="durationMs":
+                    target_size=current.get("size") or row.get("size")
+                    candidates=[(i,obs) for i,obs in candidates if target_size and (obs.get("size") or rows[i].get("size"))==target_size]
                 values={v[field] for _,v in candidates}
                 if len(values)!=1:continue
                 i, donor=max(candidates,key=lambda p:p[1]["checkedAt"])
@@ -97,6 +122,16 @@ class Tests(unittest.TestCase):
         a,b=self.row("1",md5=digest),self.row("2",source="news",url="https://example.invalid/b",md5=digest)
         out,_=aliases([a,b],{"observations":[self.observation(a,md5=digest)]})
         self.assertEqual(out[0]["durationMs"],4000)
+    def test_same_drive_id_different_public_link_forms(self):
+        a=self.row("1",url="https://drive.google.com/file/d/abcdefghij/view",revision="",size=1000)
+        b=self.row("2",url="https://drive.usercontent.google.com/download?id=abcdefghij",revision="",size=1000)
+        out,_=aliases([a,b],{"observations":[self.observation(a)]})
+        self.assertEqual(out[0]["durationMs"],4000)
+        self.assertEqual(out[0]["aliasOrigins"]["durationMs"]["proof"],"drive")
+        b["url"]+="&resourcekey=other";self.assertEqual(aliases([a,b],{"observations":[self.observation(a)]})[0],[])
+    def test_no_duration_transfer_without_donor_size(self):
+        a=self.row("1",revision="");b=self.row("2",revision="",size=1000)
+        self.assertEqual(aliases([a,b],{"observations":[self.observation(a,size=0)]})[0],[])
     def test_conflicting_byte_size_blocks_copy(self):
         a,b,c=self.row("1"),self.row("2"),self.row("3")
         self.assertEqual(aliases([a,b,c],{"observations":[self.observation(a),self.observation(b,size=2000)]})[0],[])

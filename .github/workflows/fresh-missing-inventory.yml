@@ -39,6 +39,8 @@ jobs:
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
           python scripts/load-latest-catalog.py --latest "$RUNNER_TEMP/latest-catalog.json.gz" --report "$RUNNER_TEMP/latest-catalog-report.json"
           python scripts/recover-file-inventory.py --self-test
+          python scripts/merge-exact-file-aliases.py --self-test
+          python scripts/reconcile-provider-metadata.py --self-test
           python scripts/fresh-missing-inventory.py --self-test
           python scripts/public-drive-details.py --self-test
           python scripts/public-drive-catalog-scan.py --self-test
@@ -54,6 +56,16 @@ jobs:
           git add catalog-seed/file-details-20261203.json.gz recovered-missing-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Recover missing verified observations from existing CI data"
+            python3 scripts/push-scan-checkpoint.py
+          fi
+      - name: Recover exact same-file measurements and reconcile published source metadata
+        run: |
+          set -euo pipefail
+          python -u scripts/merge-exact-file-aliases.py
+          python -u scripts/reconcile-provider-metadata.py --catalog-only
+          git add catalog-seed/file-details-20261203.json.gz exact-alias-report.json provider-reconciliation-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Reconcile exact file aliases and public source evidence"
             python3 scripts/push-scan-checkpoint.py
           fi
       - name: Read missing size and date from ordinary anonymous folder list before individual previews
@@ -102,5 +114,7 @@ jobs:
             public-drive-catalog-report.json
             fresh-scan-report.json
             recovered-missing-report.json
+            exact-alias-report.json
+            provider-reconciliation-report.json
             public-drive-folder-report.json
           if-no-files-found: warn
