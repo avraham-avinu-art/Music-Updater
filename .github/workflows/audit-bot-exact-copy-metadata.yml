@@ -1,0 +1,28 @@
+name: Audit exact recorded Bot copies and metadata conflicts
+on:
+  push:
+    branches: [audit/bot-exact-copy-metadata]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read pinned current inventory and catalog
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 3ba1b52b6c5a2729f680f7c0ebe392073cafc959
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/catalog.gz"
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/inventory.gz"
+          python scripts/audit-bot-exact-copy-metadata.py --self-test
+          python scripts/audit-bot-exact-copy-metadata.py "$RUNNER_TEMP/catalog.gz" "$RUNNER_TEMP/inventory.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bot-exact-copy-metadata-report
+          path: bot-exact-copy-metadata-report.json
