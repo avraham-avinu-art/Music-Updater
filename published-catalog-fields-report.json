@@ -1,0 +1,21 @@
+{
+  "checkedAt": 1796737366089,
+  "displaySizesAreNotExactBytes": true,
+  "mediaRequests": 0,
+  "recoveredObservations": 0,
+  "sources": {
+    "bot": {
+      "rows": 10237
+    },
+    "news": {
+      "rows": 5153
+    },
+    "nigun": {
+      "rows": 9620
+    },
+    "shmil": {
+      "displaySizeOnly": 210,
+      "rows": 935
+    }
+  }
+}
