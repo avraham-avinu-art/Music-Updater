@@ -1,0 +1,20 @@
+{
+  "bySource": {},
+  "recoveredFields": [],
+  "artifactsRead": 26,
+  "artifactsRequested": 26,
+  "failures": [],
+  "driveRequests": 0,
+  "checkedAt": 1796715852036,
+  "dateKinds": {
+    "archive-month": 2726,
+    "unknown": 7515,
+    "source-upload": 933,
+    "publication": 14747
+  },
+  "missingAfter": {
+    "date": 11174,
+    "durationMs": 3690,
+    "size": 283
+  }
+}
