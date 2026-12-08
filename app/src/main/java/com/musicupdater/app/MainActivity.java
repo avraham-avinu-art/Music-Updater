@@ -331,11 +331,8 @@ public final class MainActivity extends Activity {
                     if ("range".equals(settings.dateMode))
                         settings.dateTo = settings.anchorDate(java.time.LocalDate.now(), java.time.ZoneId.systemDefault()).toString();
                     settings.validate();
-                    if (BotRangePolicy.requiresChoice(store, settings)) {
-                        AppSettings requested = settings;
-                        askBotRange(requested, () -> execute("saveSettings", payload));
-                        return;
-                    }
+                    // No archive-wide confirmation: use verified dates and include whole archive months only when fully covered.
+                    if(settings.sourceBot&&!settings.newOnly())store.state(BotRangePolicy.key(settings),BotRangePolicy.EXCLUDE);
                     updateChanged = !settings.sameUpdateConfiguration(previous);
                     interrupted = updateChanged && (App.running || ManualUpdateService.isRequested() || App.SYNC_LOCK.isLocked());
                     // Cancel the previous generation before invalidating its catalog.
@@ -401,7 +398,7 @@ public final class MainActivity extends Activity {
                     synchronized(nativeSearchAdmission){
                         if(destroyed || generation>=0 && generation!=nativeSearchGeneration.get())break;
                         store.state(BotRangePolicy.manualKey(requested),
-                                payload.optBoolean("includeUncertainBotMonths",false)?BotRangePolicy.INCLUDE:BotRangePolicy.EXCLUDE);
+                                BotRangePolicy.EXCLUDE);
                         start.run();
                     }
                     break;
@@ -547,14 +544,7 @@ public final class MainActivity extends Activity {
         AppSettings settings = AppSettings.load(this);
         if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
-        if (("sync".equals(mode) || "refresh".equals(mode)) && BotRangePolicy.requiresChoice(Store.get(this), settings)) {
-            final long generation=nativeUpdateGeneration.get();
-            askBotRange(settings, () -> {
-                synchronized(nativeUpdateAdmission){
-                    if(!destroyed&&generation==nativeUpdateGeneration.get()&&nativeUpdateStopApplied>=generation)enqueue(mode,id);
-                }
-            }); return;
-        }
+        if(("sync".equals(mode)||"refresh".equals(mode))&&settings.sourceBot&&!settings.newOnly())Store.get(this).state(BotRangePolicy.key(settings),BotRangePolicy.EXCLUDE);
         if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
         if(SyncSession.reuseBlockedPreparedCatalog(this,mode)){publish();return;}
         requestUpdateNotifications();

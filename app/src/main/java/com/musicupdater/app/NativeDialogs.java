@@ -57,30 +57,31 @@ final class NativeDialogs {
         if(dialog instanceof android.app.TimePickerDialog&&viewport.width()>0){
             // One compact 24-hour picker at every width, including narrow
             // phones and very wide resizable desktop windows.
-            int width=Math.max(1,Math.min(Math.round(360*density),viewport.width()-Math.round(32*density)));
+            int width=Math.max(1,Math.min(Math.round(300*density),viewport.width()-Math.round(24*density)));
             if(window.getAttributes().width!=width)window.setLayout(width,android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         }else if(viewport.width()>=Math.round(760*density)){
             int cap=Math.round((dialog instanceof android.app.DatePickerDialog?600:560)*density);
             int width=cappedWidth(decor.getWidth(),viewport.width(),Math.round(16*density),cap);
             if(decor.getWidth()>width||decor.getWidth()==0)window.setLayout(width,android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         }
-        boolean compact=viewport.width()>0&&(viewport.width()<=Math.round(420*density)||viewport.height()<=Math.round(500*density));
         AppSettings settings=AppSettings.load(dialog.getContext());
         float textScale=1f;try{textScale=Float.parseFloat(settings.textScale)*Float.parseFloat(settings.displayScale)/10000f;}catch(Exception ignored){}
-        if(compact){
+        {
             int titleId=decor.getResources().getIdentifier("alertTitle","id","android");
             View title=titleId==0?null:decor.findViewById(titleId);
-            if(title instanceof android.widget.TextView){android.widget.TextView t=(android.widget.TextView)title;t.setTextSize(18*textScale);t.setGravity(android.view.Gravity.RIGHT);t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);}
+            if(title instanceof android.widget.TextView){android.widget.TextView t=(android.widget.TextView)title;t.setTextSize(18*textScale);t.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);t.setGravity(android.view.Gravity.CENTER);t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);}
             View message=decor.findViewById(android.R.id.message);
-            if(message instanceof android.widget.TextView){android.widget.TextView t=(android.widget.TextView)message;t.setTextSize(16*textScale);t.setGravity(android.view.Gravity.RIGHT);t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);t.setLineSpacing(2*density,1.12f);}
+            if(message instanceof android.widget.TextView){android.widget.TextView t=(android.widget.TextView)message;t.setTextSize(15*textScale);t.setGravity(android.view.Gravity.CENTER);t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);t.setLineSpacing(2*density,1.12f);t.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);t.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);}
         }
         for(int which:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){
             Button button=dialog.getButton(which);if(button==null)continue;
             button.setAllCaps(false);button.setTextColor(which==AlertDialog.BUTTON_POSITIVE?accent:muted);
             button.setSingleLine(false);button.setHorizontallyScrolling(false);button.setMinHeight(Math.round(44*density));
-            if(compact){button.setTextSize(14*textScale);button.setPadding(Math.round(10*density),Math.round(7*density),Math.round(10*density),Math.round(7*density));button.setGravity(android.view.Gravity.CENTER);button.setMinimumHeight(Math.round(44*density));}
-            GradientDrawable fill=new GradientDrawable();fill.setColor(which==AlertDialog.BUTTON_POSITIVE?raised:Color.TRANSPARENT);fill.setCornerRadius(10*density);
+            button.setTextSize(14*textScale);button.setPadding(Math.round(12*density),Math.round(8*density),Math.round(12*density),Math.round(8*density));button.setGravity(android.view.Gravity.CENTER);button.setMinimumHeight(Math.round(44*density));
+            GradientDrawable fill=new GradientDrawable();fill.setColor(which==AlertDialog.BUTTON_POSITIVE?raised:light?0xfff4f6fa:dim?0xff343c4c:0xff1b2430);fill.setCornerRadius(10*density);fill.setStroke(Math.max(1,Math.round(density)),which==AlertDialog.BUTTON_POSITIVE?accent:line);
             button.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x22000000),fill,null));
+            if(button.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams){android.view.ViewGroup.MarginLayoutParams slot=(android.view.ViewGroup.MarginLayoutParams)button.getLayoutParams();slot.setMargins(Math.round(4*density),Math.round(4*density),Math.round(4*density),Math.round(4*density));button.setLayoutParams(slot);}
+            if(button.getParent() instanceof View){View bar=(View)button.getParent();bar.setPadding(Math.round(12*density),Math.round(6*density),Math.round(12*density),Math.round(10*density));}
         }
         installListWheel(decor);
         ListView list=dialog.getListView();if(list!=null){

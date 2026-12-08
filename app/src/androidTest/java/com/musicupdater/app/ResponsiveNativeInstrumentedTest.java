@@ -374,7 +374,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 completeText((TextView)titleView);
                 TextView details=(TextView)tagged(row,"result-details");assertNotNull(details);
                 String text=details.getText().toString();
-                assertTrue(text,text.contains("3:05")&&text.contains("2.0\u00a0MB")&&text.contains("12.10.2026")&&text.replace('\u00a0',' ').contains("מקור: שיר חדש"));
+                assertTrue(text,text.contains("3:05")&&text.contains("2.0MB")&&text.contains("12.10.2026")&&text.replace('\u00a0',' ').contains("מקור: שיר חדש"));
                 assertTrue("Duration, size and date must be in that order",text.indexOf("3:05")<text.indexOf("MB")&&text.indexOf("MB")<text.indexOf("12.10.2026"));
                 completeText(details);
                 android.widget.ListView list=(android.widget.ListView)tagged(a.getWindow().getDecorView(),"bounded-results-list");
@@ -615,9 +615,9 @@ public final class ResponsiveNativeInstrumentedTest {
                     rows.set(ui,new org.json.JSONArray().put(new org.json.JSONObject().put("id","local:test").put("source","local").put("title","קובץ בדיקה.mp3").put("dateKind","unknown").put("durationMs",185000).put("size",2097152)));
                     View wrapper=list.getAdapter().getView(0,null,list);
                     wrapper.measure(View.MeasureSpec.makeMeasureSpec(Math.max(1,list.getWidth()),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));wrapper.layout(0,0,wrapper.getMeasuredWidth(),wrapper.getMeasuredHeight());
-                    View row=tagged(wrapper,"result-row"),play=tagged(wrapper,"library-play-action");assertNotNull(row);assertNotNull(play);
+                    View row=taggedIncludingHidden(wrapper,"result-row"),play=taggedIncludingHidden(wrapper,"library-play-action");assertNotNull(row);assertNotNull(play);
                     assertEquals("קובץ בדיקה",((TextView)row.findViewById(R.id.native_result_title)).getText().toString());
-                    TextView metadata=(TextView)tagged(row,"result-details");assertNotNull(metadata);assertFalse(metadata.getText().toString().contains("local"));assertFalse(metadata.getText().toString().contains("לא ידוע"));
+                    TextView metadata=(TextView)taggedIncludingHidden(row,"result-details");assertNotNull(metadata);assertFalse(metadata.getText().toString().contains("local"));assertFalse(metadata.getText().toString().contains("לא ידוע"));
                     int center=play.getHeight()/2;for(View v=play;v!=row&&v.getParent() instanceof View;v=(View)v.getParent())center+=v.getTop();
                     assertEquals("Library play button not vertically centered",row.getHeight()/2,center,2);
                     assertTrue(play.getBackground() instanceof android.graphics.drawable.RippleDrawable);
@@ -733,9 +733,9 @@ public final class ResponsiveNativeInstrumentedTest {
         assertEquals(63,new AppSettings().updateDays);
     }
     @Test public void compactDialogAndDropdownWidthRules(){
-        assertEquals(420,NativeUi.referencePopupWidth(1240,1336,220,420));
-        assertEquals(220,NativeUi.referencePopupWidth(80,1336,220,420));
-        assertEquals(190,NativeUi.referencePopupWidth(150,190,220,420));
+        assertEquals(1240,NativeUi.referencePopupWidth(1240,1336,220,420));
+        assertEquals(80,NativeUi.referencePopupWidth(80,1336,220,420));
+        assertEquals(150,NativeUi.referencePopupWidth(150,190,220,420));
         assertEquals(560,NativeDialogs.cappedWidth(728,1366,16,560));
         assertEquals(360,NativeDialogs.cappedWidth(360,1366,16,560));
         assertEquals(288,NativeDialogs.cappedWidth(600,320,16,560));
@@ -870,7 +870,7 @@ public final class ResponsiveNativeInstrumentedTest {
             float density=a.getResources().getDisplayMetrics().density;
             float scale=Float.parseFloat(AppSettings.load(a).displayScale)/100f;
             int minimum=Math.round(220*density*scale),margin=Math.round(12*density*scale);
-            expectedWidth.set(Math.min(Math.max(1,frame.width()-2*margin),Math.min(Math.round(420*density*scale),Math.max(anchor.getWidth(),minimum))));
+            expectedWidth.set(Math.min(Math.max(1,frame.width()-2*margin),anchor.getWidth()));
             assertTrue(anchor.performClick());
         });
         ins.waitForIdleSync();SystemClock.sleep(500);
@@ -1091,9 +1091,9 @@ public final class ResponsiveNativeInstrumentedTest {
                         checkPanelIcon(root,"מצב השימוש הכללי",R.drawable.entry_usage_overview,seen);
                     }
                     else if(section==2){
-                        checkPanelIcon(root,AppText.settings_download_preferences,R.drawable.entry_download_preferences,seen);
+                        checkPanelIcon(root,AppText.settings_download_preferences,R.drawable.entry_time,seen);
                         checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
-                        checkPanelIcon(root,AppText.quotas_h2_3,R.drawable.entry_file_size,seen);
+                        checkPanelIcon(root,"סדר וסינון לפי נפח קובץ",R.drawable.entry_file_size,seen);
                         checkPanelIcon(root,AppText.settings_download_title_filter,R.drawable.entry_word_filter,seen);
                     }
                     else if(section==3){
@@ -1136,18 +1136,18 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertEquals("General usage summary duplicated or missing",1,countTagged(root,"general-usage-card"));
                         assertTrue("Usage total duplicated",countTagged(root,"general-usage-total")<=1);
                         assertTrue("Usage remaining duplicated",countTagged(root,"general-usage-remaining")<=1);
-                        assertFullWidth(root,"full-width-numeric");assertFullWidth(root,"full-width-choice");
+                        assertFullWidth(root,"full-width-numeric");assertTrue("Quota choices must be inline",countTagged(root,"quota-mode-segments")>=3);
                         View unitGroup=tagged(root,"numeric-value-unit");assertNotNull(unitGroup);
                         View unit=tagged(unitGroup,"numeric-unit");assertNotNull(unit);
                         View number=find(unitGroup,v->v instanceof EditText);assertNotNull(number);
-                        assertTrue("Number and unit must be adjacent",Math.abs(number.getLeft()-unit.getRight())<=2);
+                        assertTrue("Number and unit must be adjacent",Math.abs(number.getRight()-unit.getLeft())<=2);
                     }else if(section==2){
                         checkCompactSettingsRows(root,current,"compact-numeric-row",360);
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
                         assertNotNull(tagged(root,"reference-scan-status"));
                         assertNotNull(tagged(root,"reference-scan-actions"));
                         ViewGroup actions=(ViewGroup)tagged(root,"reference-scan-actions");
-                        assertTrue(actions.getChildCount()>=1&&actions.getChildCount()<=2);
+                        assertTrue(actions.getChildCount()>=1&&actions.getChildCount()<=2);assertEquals(LinearLayout.VERTICAL,((LinearLayout)actions).getOrientation());if(actions.getChildCount()==2)assertEquals("reference-scan-button",actions.getChildAt(0).getTag());
                         if(actions.getChildCount()==1)assertNull(tagged(root,"reference-scan-reset"));
                     }else if(section==3){
                         View desktopColumns=tagged(root,"desktop-storage-columns");

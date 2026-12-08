@@ -172,6 +172,11 @@ try:
         result_titles=[n.get("text","").strip() for n in tree.iter("node")
                        if n.get("package")==pkg and n.get("resource-id")==pkg+":id/native_result_title"]
         if any(result_titles):break
+        # The app no longer jumps on completion; navigate its actual viewport to the results.
+        scrollers=[n for n in tree.iter("node") if n.get("package")==pkg and n.get("class")=="android.widget.ScrollView" and n.get("scrollable")=="true"]
+        if scrollers:
+            x,y,X,Y=map(int,re.findall(r"\d+",scrollers[-1].get("bounds")))
+            if Y-y>80 and X>x: shell("input","swipe",str((x+X)//2),str(y+int((Y-y)*.8)),str((x+X)//2),str(y+int((Y-y)*.2)),"350")
         time.sleep(2)
     else:
         (out/"search-failed-window.xml").write_text(ET.tostring(tree,encoding="unicode"))

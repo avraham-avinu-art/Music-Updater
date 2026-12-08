@@ -40,7 +40,7 @@ final class BotRangePolicy {
         LocalDate to = requestedEnd.isBefore(end) ? requestedEnd : end;
         if (to.isBefore(from)) return UNCERTAIN;
         long omitted = ChronoUnit.DAYS.between(start, from) + ChronoUnit.DAYS.between(to, end);
-        if (omitted <= (strict?0:5)) return FULL;
+        if (omitted == 0) return FULL;
         return store != null && store.hasBotObservationDays(monthStart, from, to) ? OBSERVED : UNCERTAIN;
     }
     static boolean requiresChoice(Store store, AppSettings settings) {
