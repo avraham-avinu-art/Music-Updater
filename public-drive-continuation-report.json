@@ -6,7 +6,7 @@
   "newDates": 0,
   "newDurations": 0,
   "newSizes": 0,
-  "nextEligibleAt": 1796705485884,
+  "nextEligibleAt": 0,
   "providerPauses": 1,
   "remainingBySource": {
     "bot": {
@@ -30,6 +30,6 @@
   },
   "savedMediaFiles": 0,
   "startedAt": 1796699333540,
-  "status": "waiting-for-provider",
-  "updatedAt": 1796701894623
+  "status": "scanning",
+  "updatedAt": 1796705485884
 }
