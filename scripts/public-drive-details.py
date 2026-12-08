@@ -79,7 +79,7 @@ def parse_size(value):
 
 def parse_created(value):
     text=value.strip().replace("\u202f"," ").replace("\u00a0"," ")
-    for fmt in ("%b %d, %Y, %I:%M %p","%B %d, %Y, %I:%M %p","%b %d, %Y","%B %d, %Y","%m/%d/%Y"):
+    for fmt in ("%b %d, %Y, %I:%M %p","%B %d, %Y, %I:%M %p","%b %d, %Y","%B %d, %Y","%m/%d/%Y","%Y-%m-%d"):
         try:
             dt=datetime.datetime.strptime(text,fmt).replace(tzinfo=ZoneInfo("Asia/Jerusalem"))
             ms=int(dt.timestamp()*1000)
@@ -139,25 +139,57 @@ def frame_click(page,names):
         if click_named(frame,names):return True
     return False
 
-def details(page):
+def read_visible_fields(page):
+    found=collections.defaultdict(set)
+    for frame in page.frames:
+        try:
+            for field,value in visible_values(frame).items():found[field].add(value)
+        except Exception:pass
+    return {k:next(iter(v)) for k,v in found.items() if len(v)==1}
+
+def detail_views(page, preview_size=0, preview_date=0, can_continue=lambda:True):
+    """Read BOTH fields from the initial preview and each ordinary details view.
+    Open the pane when either exact field is missing, not just the date.
+    Keep earlier observations even if a later pane omits a field.
+    """
+    views=[("preview-visible",read_visible_fields(page))]
+    def missing():
+        return not ((preview_size or any(parse_size(v.get("size","")) for _,v in views)) and
+                    (preview_date or any(parse_created(v.get("created","")) for _,v in views)))
     names=[r"^(?:View|Show|File) details$",r"^File information$",r"^Details$",r"^פרטי הקובץ$",r"^פרטים$",r"^מידע על הקובץ$"]
-    def read():
-        found=collections.defaultdict(set)
-        for frame in page.frames:
-            try:
-                for field,value in visible_values(frame).items():found[field].add(value)
-            except Exception:pass
-        return {k:next(iter(v)) for k,v in found.items() if len(v)==1}
-    raw=read()
-    if not parse_created(raw.get("created","")):
-        frame_click(page,names)
-        raw=read()
-    if not parse_created(raw.get("created","")):
-        if frame_click(page,[r"^More actions$",r"^More options$",r"^More$",r"^פעולות נוספות$"]):
-            frame_click(page,names)
-            frame_click(page,[r"^Details$",r"^File details$",r"^פרטים$"])
-    page.wait_for_timeout(1000)
-    return read()
+    if missing() and can_continue():
+        if frame_click(page,names):
+            page.wait_for_timeout(750)
+            views.append(("file-details",read_visible_fields(page)))
+    if missing() and can_continue():
+        if frame_click(page,[r"^More actions$",r"^More options$",r"^More$",r"^פעולות נוספות$"]) and can_continue():
+            if frame_click(page,names) and can_continue():
+                page.wait_for_timeout(750)
+                views.append(("file-details",read_visible_fields(page)))
+                if missing() and can_continue() and frame_click(page,[r"^Details$",r"^File details$",r"^פרטים$"]):
+                    page.wait_for_timeout(750)
+                    views.append(("file-details",read_visible_fields(page)))
+    return views
+
+def merge_visible_views(views):
+    result={}
+    for field,parse in (("size",parse_size),("created",parse_created),("duration",parse_duration)):
+        candidates=[v[field] for _,v in views if v.get(field)]
+        verified=[(parse(v),v) for v in candidates if parse(v)]
+        if field=="created":
+            # Time-bearing and day-only displays of the same date agree.
+            def identity(x):
+                return datetime.datetime.fromtimestamp(x/1000,ZoneInfo("Asia/Jerusalem")).date()
+        else:
+            def identity(x):return x
+        if verified:
+            if len({identity(n) for n,_ in verified})==1:result[field]=verified[0][1]
+        elif len(set(candidates))==1:
+            result[field]=candidates[0]
+    return result
+
+def details(page):
+    return merge_visible_views(detail_views(page))
 
 def ui_evidence(page):
     # Generic labels and resource origins only, never file names or owner data.
@@ -452,6 +484,25 @@ class Tests(unittest.TestCase):
         self.assertEqual(parse_player_pair("00:00 / 1:02:03"),3723000)
         for value in ("3:18","1:59 / 1:00","0:00 / 0:00","9:99 / 3:18","3:18 of 4:12","0:00 / 3:18 other"):
             self.assertEqual(parse_player_pair(value),0)
+    def test_both_fields_independently_trigger_details_and_keep_preview(self):
+        from unittest.mock import Mock,patch
+        page=Mock()
+        for first,second in (
+            ({"created":"Dec 3, 2025"},{"size":"3,145,728 bytes"}),
+            ({"size":"3,145,728 bytes"},{"created":"Dec 3, 2025"})):
+            with patch(__name__+".read_visible_fields",side_effect=[first,second]),patch(__name__+".frame_click",return_value=True) as click:
+                self.assertEqual(merge_visible_views(detail_views(page)),{"size":"3,145,728 bytes","created":"Dec 3, 2025"})
+                click.assert_called_once()
+        with patch(__name__+".read_visible_fields",return_value={"size":"3,145,728 bytes","created":"Dec 3, 2025"}),patch(__name__+".frame_click") as click:
+            self.assertEqual(len(detail_views(page)),1)
+            click.assert_not_called()
+        with patch(__name__+".read_visible_fields",return_value={}),patch(__name__+".frame_click") as click:
+            self.assertEqual(len(detail_views(page,can_continue=lambda:False)),1)
+            click.assert_not_called()
+    def test_independent_conflict(self):
+        views=[("preview-visible",{"size":"12345 bytes","created":"Dec 3, 2025"}),
+               ("file-details",{"size":"12346 bytes","created":"2025-12-03"})]
+        self.assertEqual(merge_visible_views(views),{"created":"Dec 3, 2025"})
     def test_public_folder(self):
         self.assertTrue(public_folder_url("https://drive.google.com/drive/folders/abcdefghij"))
         self.assertFalse(public_folder_url("https://drive.google.com.evil.test/drive/folders/abcdefghij"))

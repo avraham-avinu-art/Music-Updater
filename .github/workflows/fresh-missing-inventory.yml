@@ -49,7 +49,7 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible completion measurements"
             git push origin HEAD:scan/fresh-missing-20261206
           fi
-      - name: Open the ordinary public player, validate time and retain missing fields
+      - name: Read size and date from either public metadata view, and calibrate the ordinary player
         run: python -u scripts/public-drive-player-scan.py --limit 40 --seconds 900
       - name: Preserve player measurements and retry deadlines before longer metadata pass
         run: |

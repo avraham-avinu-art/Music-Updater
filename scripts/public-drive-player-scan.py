@@ -4,7 +4,8 @@ Never request a direct download, save an audio file, replay private RPCs,
 sign in, or switch routes to evade a provider denial. The browser may
 buffer media as part of normal preview; pause and close as soon as measured.
 """
-import argparse,collections,gzip,json,pathlib,re,runpy,time,unittest,urllib.parse
+import argparse,collections,datetime,gzip,json,pathlib,re,runpy,time,unittest,urllib.parse
+from zoneinfo import ZoneInfo
 D=runpy.run_path("scripts/public-drive-details.py")
 F=runpy.run_path("scripts/public-drive-catalog-scan.py")
 R,P,REC,ROOT=D["R"],D["P"],D["REC"],D["ROOT"]
@@ -31,6 +32,35 @@ def permit(url,resource,method):
 def is_viewer_resource(url,kind):
     p=urllib.parse.urlsplit(url);h=p.hostname or ""
     return h in ("drive.google.com","docs.google.com","drive.usercontent.google.com","content-workspacevideo-pa.googleapis.com") or (kind=="media" and safe_host(h))
+def choose_metadata(preview_size,preview_date,views):
+    """Per-field alternatives; one absent/conflicting field does not erase the other."""
+    sizes=[]
+    dates=[]
+    if preview_size:sizes.append(("preview-html",preview_size))
+    if preview_date:dates.append(("preview-html",preview_date))
+    for route,raw in views:
+        size=D["parse_size"](raw.get("size",""))
+        date=F["date_value"](raw.get("created",""))
+        if size:sizes.append((route,size))
+        if date:dates.append((route,date))
+    sources={}
+    conflicts=[]
+    size=0
+    date={}
+    if sizes:
+        if len({n for _,n in sizes})==1:
+            size=sizes[0][1]
+            sources["size"]=list(dict.fromkeys(route for route,_ in sizes))
+        else:conflicts.append("size")
+    if dates:
+        days={datetime.datetime.fromtimestamp(v["date"]/1000,ZoneInfo("Asia/Jerusalem")).date() for _,v in dates}
+        stamps={v["date"] for _,v in dates if v.get("datePrecision")=="timestamp"}
+        if len(days)==1 and len(stamps)<=1:
+            date=next((v for _,v in dates if v.get("datePrecision")=="timestamp"),dates[0][1])
+            sources["date"]=list(dict.fromkeys(route for route,_ in dates))
+        else:conflicts.append("date")
+    return size,date,sources,conflicts
+
 def keep(k,ident,old,size,date,duration,precision,checked,calibrated):
     if size and old.get("size") and old["size"]!=size:return None,"size-conflict"
     if duration and old.get("durationMs") and abs(duration-old["durationMs"])>1500:return None,"duration-conflict"
@@ -92,8 +122,22 @@ def main(limit,seconds):
     for source in ("news","bot"):
         group=[(k,v) for k,v in entries.items() if v[0]["source"]==source and v[2].get("size",0)>=MAX_PREVIEW_BYTES and 30000<=v[2].get("durationMs",0)<=1200000 and eligible(k)]
         if group:controls.append(group[0])
-    queue=sorted([(k,v) for k,v in entries.items() if eligible(k) and not(v[2].get("size") and v[2].get("durationMs"))],
+    audio=sorted([(k,v) for k,v in entries.items() if eligible(k) and not(v[2].get("size") and v[2].get("durationMs"))],
                  key=lambda x:(ORDER.index(x[1][0]["source"]),bool(x[1][2].get("size")),past.get(x[0],{}).get("checkedAt",0),x[0]))
+    # Full-catalog date fallback also includes files with complete audio fields.
+    # Reserve a bounded fraction of each batch for these records, especially
+    # those already reviewed via raw public preview HTML without a date.
+    metadata=sorted([(k,v) for k,v in entries.items() if eligible(k) and v[2].get("size") and v[2].get("durationMs")
+                     and not(v[2].get("date") and v[2].get("dateKind")=="drive-created")],
+                    key=lambda x:(not bool(datepast.get(x[0],{}).get("checkedAt")),ORDER.index(x[1][0]["source"]),past.get(x[0],{}).get("checkedAt",0),x[0]))
+    queue=[]
+    for i,item in enumerate(audio):
+        queue.append(item)
+        if i%3==2 and metadata:queue.append(metadata.pop(0))
+        if len(queue)>=limit:break
+    queue.extend(metadata[:max(0,limit-len(queue))])
+    report["metadataFallbackCandidates"]=len(metadata)
+    report["audioCompletionCandidates"]=len(audio)
     stop_at=time.monotonic()+seconds
     stop=False
     with sync_playwright() as pw:
@@ -101,9 +145,10 @@ def main(limit,seconds):
         try:
             for control,(k,(row,ident,known)) in [(True,x) for x in controls]+[(False,x) for x in queue]:
                 if stop or report["attempted"]>=limit or time.monotonic()>=stop_at:break
-                if not control and not report["calibrationPassed"]:
-                    report["status"]="duration-calibration-unresolved";break
+                # Missing duration calibration must not block the independent
+                # size/date fallback. Only duration acceptance depends on it.
                 if control and report["calibrationPassed"]:continue
+                want_player=control or (report["calibrationPassed"] and not known.get("durationMs"))
                 context=browser.new_context(locale="en-US",timezone_id="Asia/Jerusalem",accept_downloads=False,service_workers="block")
                 # Set preload to metadata as early as possible, and stop any
                 # autoplay once metadata is available. Never click Download.
@@ -165,34 +210,41 @@ def main(limit,seconds):
                             if len(html)>2*1024*1024 or P["viewer_item"](html,ident[0]) is None:
                                 rec["status"]="identity-not-verified"
                             else:
-                                size=P["ENRICH"]["drive_view_size"](html,ident[0])
-                                player=D["player_duration"](page)
-                                if not player.get("available") and not state["metadataDenied"] and not state["playerDenied"]:
-                                    player=D["player_duration"](page,attempt_open=True)
-                                until=time.monotonic()+5
-                                while not player.get("available") and time.monotonic()<until and not state["metadataDenied"] and not state["playerDenied"] and state["previewBytes"]<MAX_PREVIEW_BYTES:
-                                    page.wait_for_timeout(250);player=D["player_duration"](page)
+                                preview_size=P["ENRICH"]["drive_view_size"](html,ident[0])
+                                preview_date=F["explicit_date"](html,ident)
+                                views=D["detail_views"](page,preview_size,preview_date.get("date",0),
+                                    lambda:not(state["metadataDenied"] or state["playerDenied"] or state["downloadAttempt"]))
+                                size,date,sources,conflicts=choose_metadata(preview_size,preview_date,views)
+                                raw=D["merge_visible_views"](views)
+                                # Get the two independent metadata fields before
+                                # opening the player. Do not start it for date-only rows.
+                                player={"available":False,"notNeeded":not want_player}
+                                if want_player and not state["metadataDenied"] and not state["playerDenied"]:
+                                    player=D["player_duration"](page)
+                                    if not player.get("available"):
+                                        player=D["player_duration"](page,attempt_open=True)
+                                    until=time.monotonic()+5
+                                    while not player.get("available") and time.monotonic()<until and not state["metadataDenied"] and not state["playerDenied"] and state["previewBytes"]<MAX_PREVIEW_BYTES:
+                                        page.wait_for_timeout(250);player=D["player_duration"](page)
                                 for frame in page.frames:
                                     try:frame.evaluate("()=>document.querySelectorAll('audio,video').forEach(e=>e.pause())")
                                     except Exception:pass
-                                raw={} if state["metadataDenied"] or state["playerDenied"] else D["details"](page)
-                                date=F["explicit_date"](html,ident)
-                                visible=F["date_value"](raw.get("created",""))
-                                if visible and not date:date=visible
-                                elif visible and date and D["parse_created"](raw.get("created","")) and abs(visible["date"]-date["date"])>=86400000:date={}
-                                ui_size=D["parse_size"](raw.get("size",""))
-                                if ui_size and size and ui_size!=size:raise ValueError("Conflicting exact size")
-                                size=size or ui_size
                                 duration=player.get("durationMs",0)
                                 precision=player.get("precisionMs",1000)
-                                if not duration:duration=D["parse_duration"](raw.get("duration",""));precision=1000
+                                if not duration and want_player:duration=D["parse_duration"](raw.get("duration",""));precision=1000
                                 if control and not state["metadataDenied"] and not state["playerDenied"] and not state["downloadAttempt"] and size==known.get("size") and duration and abs(duration-known.get("durationMs",0))<=1500:
                                     report["calibrationPassed"]=True
-                                rec.update(player=player,sizeBytes=size,visibleFields=sorted(raw),dateVerified=bool(date),frames=D["ui_evidence"](page))
+                                rec.update(player=player,sizeBytes=size,visibleFields=sorted(raw),dateVerified=bool(date),
+                                    metadataFieldSources=sources,metadataConflicts=conflicts,
+                                    inspectedMetadataViews=[route for route,_ in views],frames=D["ui_evidence"](page))
                                 if not state["metadataDenied"] and not state["playerDenied"] and not state["downloadAttempt"] and P["identity"]({"url":page.url})==ident:
                                     updated,status=keep(k,ident,obs.get(k,{}),size,date,duration,precision,int(time.time()*1000),report["calibrationPassed"])
                                     rec["status"]=status
                                     if updated:
+                                        provenance=dict(updated.get("metadataFieldSources",{}))
+                                        for field,routes in sources.items():
+                                            if field in updated:provenance[field]=routes
+                                        if provenance:updated["metadataFieldSources"]=provenance
                                         previous=obs.get(k,{})
                                         for field,counter in (("size","newSizes"),("date","newDates"),("durationMs","newDurations")):
                                             report[counter]+=int(not previous.get(field) and bool(updated.get(field)))
@@ -227,6 +279,22 @@ class Tests(unittest.TestCase):
         self.assertFalse(permit("https://www.googleapis.com/drive/v3/files/abcdefghij?alt=media","fetch","GET"))
         self.assertFalse(permit("https://accounts.google.com/signin","document","GET"))
         self.assertFalse(permit("https://drive.google.com.example.org/file/d/abcdefghij/view","document","GET"))
+    def test_metadata_routes_are_interchangeable(self):
+        stamp=F["date_value"]("2025-12-03")
+        for views in (
+            [("preview-visible",{"created":"Dec 3, 2025"}),("file-details",{"size":"12345 bytes"})],
+            [("preview-visible",{"size":"12345 bytes"}),("file-details",{"created":"Dec 3, 2025"})],
+            [("preview-visible",{"size":"12345 bytes","created":"Dec 3, 2025"})],
+            [("file-details",{"size":"12345 bytes","created":"Dec 3, 2025"})]):
+            size,date,sources,conflicts=choose_metadata(0,{},views)
+            self.assertEqual(size,12345)
+            self.assertEqual(date["date"],stamp["date"])
+            self.assertEqual(conflicts,[])
+        self.assertEqual(choose_metadata(12345,{},[("file-details",{"created":"Dec 3, 2025"})])[1]["date"],stamp["date"])
+        size,date,sources,conflicts=choose_metadata(12345,stamp,[("file-details",{"size":"12346 bytes"})])
+        self.assertEqual(size,0);self.assertEqual(date,stamp);self.assertEqual(conflicts,["size"])
+        size,date,sources,conflicts=choose_metadata(12345,stamp,[("file-details",{"created":"Dec 4, 2025"})])
+        self.assertEqual(size,12345);self.assertEqual(date,{});self.assertEqual(conflicts,["date"])
     def test_retain_only_valid_measurement(self):
         now=int(time.time()*1000)
         k=("bot","x","https://drive.google.com/file/d/abcdefghij/view","")
