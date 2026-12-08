@@ -115,7 +115,7 @@ public final class Storage {
                         store.recordExisting(uri, name, hashes); result.hashed++;
                     }
                     // A replaced tagless file must not inherit a previous recording's artist/title.
-                    AudioMetadata.Value metadata = metadata(uri, cancelled).fallback(unchanged ? store.savedMetadata(uri) : null);
+                    AudioMetadata.Value metadata = CompressedFile.is(name,file.getType())?AudioMetadata.empty():metadata(uri, cancelled).fallback(unchanged ? store.savedMetadata(uri) : null);
                     store.recordMetadata(uri, metadata); store.updateExistingMetadata(uri, metadata);
                     if (revealLibrary) store.revealLibraryFile(uri);
                     // Acoustic decoding is lazy: only suspected title matches are analyzed.
@@ -192,7 +192,7 @@ public final class Storage {
                         String uri=file.getUri().toString();long size=file.length(),modified=file.lastModified();
                         if(!store.stageUnchangedReference(uri,tree,name,size,modified)){
                             AudioHasher.Hashes hash=hashDocument(file.getUri(),cancelled);
-                            AudioMetadata.Value tags=metadata(uri,cancelled);
+                            AudioMetadata.Value tags=CompressedFile.is(name,file.getType())?AudioMetadata.empty():metadata(uri,cancelled);
                             store.stageReference(tree,uri,name,hash.size,modified,hash,tags);result.hashed++;
                         }
                         if(result.checked%10==0)progress.accept(AppText.format(AppText.storage_index_progress,result.checked));
@@ -238,6 +238,14 @@ public final class Storage {
         return "file".equals(uri.getScheme()) ? AcousticFingerprint.read(localFile(uri, false), cancelled) : AcousticFingerprint.read(ctx, uri, cancelled);
     }
     private AudioHasher.Hashes hashDocument(Uri uri, BooleanSupplier cancelled) throws Exception {
+        DocumentFile item=document(uri,false);
+        String name=item.getName(), mime=item.getType();
+        if(CompressedFile.is(name,mime)){
+            try(InputStream in="file".equals(uri.getScheme())?new FileInputStream(localFile(uri,false)):ctx.getContentResolver().openInputStream(uri)){
+                if(in==null)throw new IOException("Unavailable compressed file");
+                return CompressedFile.hash(in,name,mime,cancelled);
+            }
+        }
         if ("file".equals(uri.getScheme())) return AudioHasher.hash(localFile(uri, false), cancelled);
         if (!"content".equals(uri.getScheme())) throw new UserMessage.Io(AppText.shared_music_provider_file_not_found_exception);
         try {
@@ -253,7 +261,7 @@ public final class Storage {
         }
     }
     private static boolean isAudio(String name, String mime) {
-        return (mime != null && mime.startsWith("audio/")) || name.toLowerCase(Locale.ROOT).matches(".*\\.(mp3|m4a|aac|flac|ogg|opus|wav)$");
+        return CompressedFile.is(name,mime) || (mime != null && mime.startsWith("audio/")) || name.toLowerCase(Locale.ROOT).matches(".*\\.(mp3|m4a|aac|flac|ogg|opus|wav)$");
     }
     public String monthFolder(long date) {
         return monthFolder(settings.folderMode, date, ZoneId.systemDefault());
@@ -317,6 +325,7 @@ public final class Storage {
         if (!month.isEmpty()) folder = directory(folder, month, AppText.storage_save_2);
         if (album.present()) folder = directory(folder, albumName, AppText.storage_save_3);
         String stem = CoreRules.safeName(song.title.replaceAll("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", ""));
+        if(CompressedFile.is(song))stem=CoreRules.safeName(CompressedFile.strip(song.title));
         String name = stem + hashes.extension;
         if (folder.findFile(name) != null) name = stem + " [" + hashes.fullSha256.substring(0, 10) + "]" + hashes.extension;
         // A content collision with a different existing file never overwrites it.

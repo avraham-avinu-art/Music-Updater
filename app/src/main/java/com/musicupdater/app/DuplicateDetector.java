@@ -56,6 +56,7 @@ public final class DuplicateDetector {
     public Match beforeDownload(Song song) throws InterruptedException { return metadataMatch(song, AudioMetadata.empty()); }
     public Match metadataMatch(Song song, AudioMetadata.Value tags) throws InterruptedException {
         check();
+        if(CompressedFile.is(song))return NONE;
         List<MusicIdentity.Profile> profiles = incoming(song,tags);
         long duration = tags.durationMs > 0 ? tags.durationMs : song.durationMs;
         Set<String> titleKeys = MusicIdentity.evidenceTitleKeys(profiles);
@@ -73,7 +74,7 @@ public final class DuplicateDetector {
         for (String ref : store.duplicateRefs(titles,artists,cancelled)) {
             if (!examined.add(ref)) continue;
             check(); Evidence c = store.duplicateEvidence(ref);
-            if (c == null || !compatibleDuration(duration,c.file.metadata.durationMs)
+            if (c == null || CompressedFile.is(c.file.name,"") || !compatibleDuration(duration,c.file.metadata.durationMs)
                     || !MusicIdentity.strongEvidenceMatch(profiles,c.profiles) || !valid(c)) continue;
             return new Match(ref,"metadata",c.reference()?AppText.reference_duplicate_reason:c.historical()?AppText.duplicate_detector_match:AppText.duplicate_detector_match_2);
         }
@@ -82,12 +83,13 @@ public final class DuplicateDetector {
     /** Returns only uncertain title candidates capable of yielding acoustic evidence. */
     public List<String> acousticCandidates(Song song, AudioMetadata.Value tags) throws InterruptedException {
         check();
+        if(CompressedFile.is(song))return java.util.Collections.emptyList();
         List<MusicIdentity.Profile> profiles = incoming(song,tags);
         long duration = tags.durationMs > 0 ? tags.durationMs : song.durationMs;
         List<String> result = new ArrayList<>();
         for (String ref : store.duplicateRefs(MusicIdentity.evidenceTitleKeys(profiles),null,cancelled)) {
             check(); Evidence c = store.duplicateEvidence(ref);
-            if (c == null || !compatibleDuration(duration,c.file.metadata.durationMs)) continue;
+            if (c == null || CompressedFile.is(c.file.name,"") || !compatibleDuration(duration,c.file.metadata.durationMs)) continue;
             if (c.historical() && c.file.acousticVersion < AcousticFingerprint.ANALYSIS_VERSION) continue;
             if (!MusicIdentity.suspectedEvidenceMatch(profiles,c.profiles) || !valid(c)) continue;
             if (c.historical() && store.historicalFingerprintFor(ref).isEmpty()) continue;

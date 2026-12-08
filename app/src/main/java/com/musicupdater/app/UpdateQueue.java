@@ -127,13 +127,14 @@ final class UpdateQueue {
     }
 
     private static void indexProfile(Group group,Map<String,List<Group>> artists,Map<String,List<Group>> titles){
+        if(CompressedFile.is(group.anchor))return;
         if(group.profile==null)group.profile=CatalogAnalysis.profile(group.anchor);
         for(String key:MusicIdentity.candidateArtistKeys(group.profile))artists.computeIfAbsent(key,k->new ArrayList<>()).add(group);
         for(String key:MusicIdentity.candidateTitleKeys(group.profile))titles.computeIfAbsent(key,k->new ArrayList<>()).add(group);
     }
     private static boolean compatible(Song item,MusicIdentity.Profile profile,Group group){
         for(Song member:group.members){
-            if(!DuplicateDetector.compatibleDuration(item.durationMs,member.durationMs)
+            if(CompressedFile.is(item)||CompressedFile.is(member)||!DuplicateDetector.compatibleDuration(item.durationMs,member.durationMs)
                     ||!MusicIdentity.compare(profile,member==group.anchor?group.profile:CatalogAnalysis.profile(member)).automaticMatch())return false;
         }
         return true;

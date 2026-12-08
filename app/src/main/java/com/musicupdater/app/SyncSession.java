@@ -690,7 +690,7 @@ public final class SyncSession {
         long deadline=android.os.SystemClock.elapsedRealtime()+60000L;
         int probes=0;
         for(Song song:candidates){
-            if(!liveIds.contains(song.id)||song.url.isEmpty()||(song.size>0&&song.durationMs>0))continue;
+            if(!liveIds.contains(song.id)||song.url.isEmpty()||(song.size>0&&(song.durationMs>0||CompressedFile.is(song))))continue;
             if(probes>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
             check();
             if(store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
@@ -838,8 +838,9 @@ public final class SyncSession {
             file = engine.download(song, (received, length) -> state("downloading", AppText.format(AppText.sync_current_download, song.title),
                     length > 0 ? (int)Math.min(99, received * 100 / length) : 0, true), filteredRetryId <= 0, trafficId, storage.downloadStagingDirectory());
             check(); state("checking", AppText.sync_session_check_5, 100, true);
-            AudioContent.validate(file);
-            AudioHasher.Hashes hashes = AudioHasher.hash(file, this::cancelled);
+            boolean archive=CompressedFile.is(song);
+            if(!archive)AudioContent.validate(file);
+            AudioHasher.Hashes hashes = archive ? CompressedFile.hash(file,song,this::cancelled) : AudioHasher.hash(file, this::cancelled);
             song.mime = hashes.mime; song.size = hashes.size;
             if (!song.md5.isEmpty() && !song.md5.equalsIgnoreCase(hashes.md5))
                 throw new UserMessage.Technical("checksum", AppText.sync_session_check_6);
@@ -861,14 +862,14 @@ public final class SyncSession {
             if(!referenceHash.isEmpty()&&skipDuplicate(song,referenceHash,"exact",AppText.reference_duplicate_reason,approved)){
                 usageResult=NetworkUsage.DUPLICATE;return new TransferResult(false,referenceHash);
             }
-            AudioMetadata.Value tags = AudioMetadata.read(file, this::cancelled);
+            AudioMetadata.Value tags = archive ? AudioMetadata.empty() : AudioMetadata.read(file, this::cancelled);
             AudioMetadata.Value metadata = tags.fallback(song);
             if (metadata.durationMs > 0) {
                 song.durationMs = metadata.durationMs;
                 SearchArchive.rememberDownloadedMetadata(ctx,song,hashes.size,hashes.md5,song.durationMs);
             }
             AcousticFingerprint.Result acoustic = null;
-            if (!approved[0]) {
+            if (!archive && !approved[0]) {
                 DuplicateDetector.Match match = detector.metadataMatch(song, tags);
                 java.util.List<String> acousticRefs = match.found() ? Collections.emptyList() : detector.acousticCandidates(song, tags);
                 if (!match.found() && !acousticRefs.isEmpty()) {

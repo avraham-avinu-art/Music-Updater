@@ -114,7 +114,8 @@ final class MusicShmil {
             song.resourceKey = SourceRepository.queryValue(url, "resourcekey");
             song.url = SourceRepository.driveDownloadUrl(song.driveId, song.resourceKey);
         }
-        song.mime = SourceRepository.guessMime(url, "audio/mpeg");
+        song.mime = SourceRepository.guessMime(url, SourceRepository.guessMime(title,"audio/mpeg"));
+        if(CompressedFile.is(song)){song.fileName=title;song.durationMs=0;}
         song.cover = publicUrl(text(value, "image_url"));
         // The site displays created_at || update_date. Those values have no timezone;
         // preserve the advertised calendar day instead of inventing an exact UTC instant.
@@ -140,10 +141,10 @@ final class MusicShmil {
         // and malformed extensions never become audio through a guessed download route.
         // The source's legacy Drive titles include their real filename extension:
         // it has MP3, MP4, and even PDF rows in the same array.
-        if (!SourceRepository.driveFileId(url).isEmpty()) return SourceRepository.isAudio(title, "") ? url : "";
+        if (!SourceRepository.driveFileId(url).isEmpty()) return (SourceRepository.isAudio(title, "") || CompressedFile.is(title,"")) ? url : "";
         try {
             return new URL(url).getHost().equalsIgnoreCase("music.newsupdates.click")
-                    && SourceRepository.isAudio(url, "") ? url : "";
+                    && (SourceRepository.isAudio(url, "") || CompressedFile.is(url,"")) ? url : "";
         } catch (Exception invalid) { return ""; }
     }
 

@@ -338,7 +338,7 @@ public final class NetClient {
     private static boolean possibleAudio(String type) {
         if (type == null || type.trim().isEmpty()) return false;
         String mime = type.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
-        return mime.startsWith("audio/") || mime.equals("application/octet-stream")
+        return mime.startsWith("audio/") || CompressedFile.is("",mime) || mime.equals("application/octet-stream")
                 || mime.equals("application/ogg") || mime.equals("application/x-flac");
     }
     static long audioLength(HttpURLConnection connection, int status) {

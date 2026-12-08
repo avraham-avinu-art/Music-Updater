@@ -63,7 +63,7 @@ final class SearchSizeResolver {
         return out;
     }
     static boolean durationDue(Song song,long now){
-        return song.durationMs<=0&&(song.durationCheckedAt<=0||now<song.durationCheckedAt||now-song.durationCheckedAt>=DURATION_RETRY_MS);
+        return !CompressedFile.is(song)&&song.durationMs<=0&&(song.durationCheckedAt<=0||now<song.durationCheckedAt||now-song.durationCheckedAt>=DURATION_RETRY_MS);
     }
     void offer(String id){
         // Store.writeSearchResults already merges durable local observations.

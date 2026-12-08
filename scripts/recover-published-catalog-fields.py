@@ -27,8 +27,8 @@ def archive_hint(row):
     path = urllib.parse.unquote(urllib.parse.urlsplit(row.get("url", "")).path)
     name = row.get("fileName", "")
     mime = row.get("mime", "").split(";")[0].lower()
-    return mime in {"application/zip", "application/x-zip-compressed"} or any(
-        isinstance(v, str) and v.lower().endswith(".zip") for v in (path, name))
+    return mime in {"application/zip","application/x-zip-compressed","application/vnd.rar","application/x-rar-compressed","application/x-7z-compressed","application/gzip","application/x-gzip","application/x-bzip2","application/x-xz","application/zstd","application/x-tar","application/vnd.ms-cab-compressed","application/x-arj","application/x-lzma","application/x-lz4","application/x-compress"} or any(
+        isinstance(v, str) and v.lower().endswith((".zip",".rar",".7z",".tar",".gz",".tgz",".bz2",".tbz",".tbz2",".xz",".txz",".zst",".tzst",".cab",".arj",".lzma",".lz4",".z")) for v in (path, name))
 
 def reconcile(rows, old, key, now):
     known = {key(r): r for r in old["observations"]}
@@ -42,13 +42,12 @@ def reconcile(rows, old, key, now):
         prior = known.get(k, {})
         c = counts[source]
         c["rows"] += 1
-        if archive_hint(row):
-            c["explicitZip"] += 1
-            # Do not claim that an archive has a single audio duration.
-            continue
+        archive = archive_hint(row)
+        if archive:
+            c["archiveRows"] += 1
         if not prior.get("size") and row.get("sizeEstimate", 0):
             c["displaySizeOnly"] += 1
-        values = {f: explicit(row, f) for f in LIMITS}
+        values = {f: explicit(row, f) for f in LIMITS if not archive or f == "size"}
         if any(prior.get(f) and v and prior[f] != v for f, v in values.items()):
             c["conflictingIdentityFields"] += 1
             continue
@@ -106,8 +105,9 @@ class Tests(unittest.TestCase):
         self.assertFalse(out)
     def test_zip_is_not_single_audio(self):
         out, counts = reconcile([self.row(url="https://example.invalid/a.zip", size=10000, durationMs=2000)], {"observations": []}, self.key, 100)
-        self.assertFalse(out)
-        self.assertEqual(counts["nigun"]["explicitZip"], 1)
+        self.assertEqual(out[0]["size"],10000)
+        self.assertNotIn("durationMs",out[0])
+        self.assertEqual(counts["nigun"]["archiveRows"], 1)
     def test_identity_not_transferred(self):
         out, _ = reconcile([self.row()], {"observations": [self.row(id="n:2", durationMs=1000)]}, self.key, 100)
         self.assertFalse(out)

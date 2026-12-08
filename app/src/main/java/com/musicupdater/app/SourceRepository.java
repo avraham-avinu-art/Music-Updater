@@ -619,7 +619,7 @@ public final class SourceRepository {
             Element audioLink = null;
             for (Element link : card.select("a[href]")) {
                 String candidate = link.absUrl("href");
-                if (hasAudioExtension(candidate) && publicHttps(candidate) && !videoLink(link, candidate)) {
+                if ((hasAudioExtension(candidate) || CompressedFile.is(candidate, link.attr("type"))) && publicHttps(candidate) && !videoLink(link, candidate)) {
                     url = candidate; audioLink = link; break;
                 }
             }
@@ -633,6 +633,7 @@ public final class SourceRepository {
             readTrackDetails(song, card, button, audioLink);
             if (song.title.isEmpty()) continue;
             song.url = url; song.mime = guessMime(url, "audio/mpeg");
+            if (CompressedFile.is(song)) song.durationMs=0;
             try {
                 String[] segments = new URL(url).getPath().split("/", 4);
                 if ("nigun.pages.dev".equalsIgnoreCase(host(url)) && segments.length == 4
@@ -713,7 +714,7 @@ public final class SourceRepository {
             for (Element link : post.select("a[href], audio[src], source[src]")) {
                 String url = link.absUrl(link.hasAttr("href") ? "href" : "src");
                 if (!publicHttps(url) || videoLink(link, url)) continue;
-                if (host(url).equals("archive.org") && hasAudioExtension(url)) audio.putIfAbsent(url, link);
+                if ((host(url).equals("archive.org") && hasAudioExtension(url)) || CompressedFile.is(url, link.attr("type"))) audio.putIfAbsent(url, link);
                 else if (!driveFileId(url).isEmpty()) drive.putIfAbsent(url, link);
             }
             if (audio.isEmpty()) audio.putAll(drive);
@@ -725,7 +726,7 @@ public final class SourceRepository {
             for (Map.Entry<String, Element> entry : audio.entrySet()) {
                 Song song = new Song();
                 song.source = "news"; song.title = postTitle; song.url = entry.getKey();
-                song.fileName = hasAudioExtension(song.url) ? audioFilename(song.url) : "";
+                song.fileName = (hasAudioExtension(song.url) || CompressedFile.is(song.url, entry.getValue().attr("type"))) ? audioFilename(song.url) : "";
                 song.driveId = driveFileId(song.url);
                 if (!song.driveId.isEmpty()) {
                     song.resourceKey = queryValue(song.url, "resourcekey");
@@ -750,9 +751,14 @@ public final class SourceRepository {
                             break;
                     }
                 }
-                song.mime = guessMime(entry.getKey(), "audio/mpeg");
+                song.mime = guessMime(entry.getKey(), guessMime(postTitle, "audio/mpeg"));
+                if (CompressedFile.is(song) && song.fileName.isEmpty()) song.fileName=postTitle;
                 song.date = date; song.dateKind = date > 0 ? "publication" : "unknown"; song.cover = cover;
                 readTrackDetails(song, post, entry.getValue(), entry.getValue());
+                if (CompressedFile.is(song)) {
+                    song.durationMs=0;
+                    if(song.sizeEstimate==0) song.sizeEstimate=CatalogAnalysis.estimate(post.text());
+                }
                 song.recoverNewsTitle();
                 fillArtist(song);
                 output.putIfAbsent(song.id, song);
@@ -878,6 +884,9 @@ public final class SourceRepository {
         song.dateKind = song.date > 0 ? "publication" : "unknown";
         song.size = Math.max(0L, value.optLong("size", value.optLong("sizeBytes", 0)));
         song.durationMs=sourceDuration(value);
+        String suppliedName=value.optString("fileName",name);
+        String compressedMime=CompressedFile.guessedMime(suppliedName,mime);
+        if(!compressedMime.isEmpty()){song.fileName=suppliedName;song.mime=compressedMime;song.durationMs=0;}
         return song;
     }
 
@@ -1080,7 +1089,7 @@ public final class SourceRepository {
     public static Song driveSong(JSONObject value) {
         String id = value.optString("id", ""), name = value.optString("name", "").trim();
         String mime = normalizedMime(value.optString("mimeType", ""));
-        if (!DRIVE_ID.matcher(id).matches() || name.isEmpty() || !isAudio(name, mime)) return null;
+        if (!DRIVE_ID.matcher(id).matches() || name.isEmpty() || !(isAudio(name, mime) || CompressedFile.is(name,mime))) return null;
         JSONObject capabilities = value.optJSONObject("capabilities");
         if (capabilities != null && capabilities.has("canDownload") && !capabilities.optBoolean("canDownload")) return null;
         Song song = new Song();
@@ -1100,6 +1109,7 @@ public final class SourceRepository {
         song.revision = !song.md5.isEmpty() ? song.md5 : modified.isEmpty() ? "" : shortHash(modified);
         song.id = "g:" + id + (song.revision.isEmpty() ? "" : ":" + song.revision);
         song.mime = guessMime(name, mime.startsWith("audio/") ? mime : "audio/mpeg");
+        if(CompressedFile.is(name,mime)){song.mime=CompressedFile.guessedMime(name,mime);song.durationMs=0;}
         song.applyDriveDate(parseDate(value.optString("createdTime", "")));
         song.size = Math.max(0, value.optLong("size", 0));
         song.url = driveDownloadUrl(id, song.resourceKey);
@@ -1275,11 +1285,12 @@ public final class SourceRepository {
     private static String audioFilename(String address) {
         try {
             String path = new URL(address).getPath();
-            return stripExtension(URLDecoder.decode(path.substring(path.lastIndexOf('/') + 1).replace("+", "%2B"), "UTF-8"));
+            String name=URLDecoder.decode(path.substring(path.lastIndexOf('/') + 1).replace("+", "%2B"), "UTF-8");
+            return CompressedFile.is(name,"")?name:stripExtension(name);
         } catch (Exception ignored) { return ""; }
     }
 
-    private static String stripExtension(String name) { return name.replaceFirst("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", "").trim(); }
+    private static String stripExtension(String name) { if(CompressedFile.is(name,""))return CompressedFile.strip(name); return name.replaceFirst("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", "").trim(); }
 
     private static void fillArtist(Song song) {
         int separator = song.title.indexOf(" - ");
@@ -1383,6 +1394,7 @@ public final class SourceRepository {
 
     static String guessMime(String name, String fallback) {
         String value = mediaPath(name).toLowerCase(Locale.ROOT);
+        String archive=CompressedFile.guessedMime(name,fallback);if(!archive.isEmpty())return archive;
         if (value.endsWith(".mp3")) return "audio/mpeg";
         if (value.endsWith(".m4a")) return "audio/mp4";
         if (value.endsWith(".aac")) return "audio/aac";

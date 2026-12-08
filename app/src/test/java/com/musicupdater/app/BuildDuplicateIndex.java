@@ -72,7 +72,7 @@ final class BuildDuplicateIndex {
      * exact groups so an unknown duration cannot bridge incompatible takes. */
     private static boolean compatible(Group a,Group b){
         for(Member left:a.members)for(Member right:b.members){
-            if(!DuplicateDetector.compatibleDuration(left.song.durationMs,right.song.durationMs)
+            if(CompressedFile.is(left.song)||CompressedFile.is(right.song)||!DuplicateDetector.compatibleDuration(left.song.durationMs,right.song.durationMs)
                     ||!MusicIdentity.compare(left.profile(),right.profile()).automaticMatch())return false;
         }
         return true;

@@ -25,6 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/recover-file-inventory.py --self-test
+          python3 scripts/recover-published-catalog-fields.py --self-test
           python3 scripts/import-scan-inventory.py --self-test
           mkdir -p deliver/catalog-inputs
           git fetch --depth=1 origin refs/heads/catalog-data

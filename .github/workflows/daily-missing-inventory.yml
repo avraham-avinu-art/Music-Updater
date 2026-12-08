@@ -1,5 +1,8 @@
 name: Fresh missing audio file measurements
 on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/daily-missing-inventory.yml"]
   schedule:
     # Revisit eligible unfinished work independently of ChatGPT. The provider
     # and per-file cooldowns still govern every actual request.
@@ -95,6 +98,19 @@ jobs:
           git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/latest-catalog-report.json"
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
           python scripts/load-latest-catalog.py --latest "$RUNNER_TEMP/latest-catalog.json.gz" --report "$RUNNER_TEMP/latest-catalog-report.json"
+      - name: Recover already published exact metadata before requesting media
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/main
+          git show FETCH_HEAD:scripts/recover-published-catalog-fields.py > "$RUNNER_TEMP/recover-published-catalog-fields.py"
+          python "$RUNNER_TEMP/recover-published-catalog-fields.py" --self-test
+          python "$RUNNER_TEMP/recover-published-catalog-fields.py"
+          git add catalog-seed/file-details-20261203.json.gz published-catalog-fields-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain exact published metadata before file probes"
+            python3 scripts/push-scan-checkpoint.py
+          fi
       - name: Verify retention, provider cooldown and public metadata rules
         if: steps.due.outputs.run == 'true'
         run: |
@@ -185,6 +201,7 @@ jobs:
             public-drive-continuation-report.json
             public-drive-details-report.json
             exact-alias-report.json
+            published-catalog-fields-report.json
             catalog-seed/public-drive-player-progress.json.gz
             catalog-seed/public-drive-catalog-progress.json.gz
           if-no-files-found: warn

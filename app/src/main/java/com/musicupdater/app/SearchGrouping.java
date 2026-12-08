@@ -143,7 +143,7 @@ final class SearchGrouping {
                     String ready=PreparedDuplicates.groupFromKey(candidates.getString(2),exactOnly);
                     String anchor=ready.isEmpty()?exactAnchor(db,exact):preparedAnchors.getOrDefault(ready,"");
                     MusicIdentity.Profile profile=null;Set<String> artistKeys=Collections.emptySet(),titleKeys=Collections.emptySet();
-                    if(anchor.isEmpty()&&!exactOnly){
+                    if(anchor.isEmpty()&&!exactOnly&&!CompressedFile.is(song)){
                         profile=CatalogAnalysis.profile(song);artistKeys=MusicIdentity.candidateArtistKeys(profile);
                         titleKeys=MusicIdentity.candidateTitleKeys(profile);
                         if(ready.isEmpty())anchor=metadataAnchor(db,artistKeys,titleKeys,profile,song.durationMs,cache);
