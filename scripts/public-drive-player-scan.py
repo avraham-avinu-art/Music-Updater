@@ -87,10 +87,13 @@ def main(limit,seconds):
     old=read(REPORT,{})
     details=read(D["OUT"],{})
     fresh=read(pathlib.Path("fresh-scan-report.json"),{})
-    cooldown=max(D["metadata_deadline"](fresh,details),int(full.get("metadataRetryAt",0)),int(old.get("metadataRetryAt",0)),int(old.get("playerRetryAt",0)))
+    size_prior=read(pathlib.Path("public-drive-size-report.json"),{})
+    folder_prior=read(pathlib.Path("public-drive-folder-report.json"),{})
+    metadata_deadline=max(D["metadata_deadline"](fresh,details),*(int(v.get("metadataRetryAt",0)) for v in (full,old,size_prior,folder_prior)))
+    cooldown=max(metadata_deadline,int(old.get("playerRetryAt",0)))
     now=int(time.time()*1000)
     report={"status":"starting","accountRequired":False,"downloadActions":0,"savedMediaFiles":0,"normalPreviewMayBuffer":True,
-            "metadataRetryAt":max(D["metadata_deadline"](fresh,details),int(full.get("metadataRetryAt",0))),"playerRetryAt":int(old.get("playerRetryAt",0)),
+            "metadataRetryAt":metadata_deadline,"playerRetryAt":int(old.get("playerRetryAt",0)),
             "startedAt":now,"attempted":0,"calibrationPassed":False,"newSizes":0,"newDates":0,"newDurations":0,"records":[]}
     metadata_progress=ROOT/"public-drive-catalog-progress.json.gz"
     dates=REC["load_gzip"](metadata_progress.read_bytes()) if metadata_progress.is_file() else {"version":1,"records":[]}
@@ -138,6 +141,10 @@ def main(limit,seconds):
     queue.extend(metadata[:max(0,limit-len(queue))])
     report["metadataFallbackCandidates"]=len(metadata)
     report["audioCompletionCandidates"]=len(audio)
+    report["eligibleBatchRows"]=len(queue)
+    if not queue:
+        report["status"]="no-eligible-preview"
+        checkpoint();return
     stop_at=time.monotonic()+seconds
     stop=False
     with sync_playwright() as pw:
@@ -267,7 +274,9 @@ def main(limit,seconds):
                     checkpoint()
                 time.sleep(2)
         finally:browser.close()
-    if report["status"]=="batch-progress":report["status"]="batch-finished" if report["calibrationPassed"] else "duration-calibration-unresolved"
+    if report["status"]=="batch-progress":
+        report["status"]="batch-finished" if report["calibrationPassed"] else "duration-calibration-unresolved"
+    report["processedBatchRows"]=sum(not v.get("control") for v in report["records"])
     if report["status"]=="starting":report["status"]="no-eligible-preview"
     checkpoint()
 class Tests(unittest.TestCase):

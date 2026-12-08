@@ -41,6 +41,7 @@ jobs:
           python scripts/public-drive-details.py --self-test
           python scripts/public-drive-catalog-scan.py --self-test
           python scripts/public-drive-player-scan.py --self-test
+          python scripts/resume-public-drive-player.py --self-test
       - name: Resume missing non-Drive data and retain checkpoint
         run: |
           python -u scripts/fresh-missing-inventory.py --seconds 300
@@ -49,19 +50,19 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible completion measurements"
             git push origin HEAD:scan/fresh-missing-20261206
           fi
-      - name: Read size and date from either public metadata view, and calibrate the ordinary player
-        run: python -u scripts/public-drive-player-scan.py --limit 40 --seconds 900
+      - name: Continue ordinary public preview batches from durable progress
+        run: python -u scripts/resume-public-drive-player.py --limit 40 --seconds 10800 --wait --git-checkpoint
       - name: Preserve player measurements and retry deadlines before longer metadata pass
         run: |
           set -euo pipefail
-          git add catalog-seed/file-details-20261203.json.gz catalog-seed/public-drive-player-progress.json.gz public-drive-player-report.json public-drive-details-report.json
+          git add catalog-seed/file-details-20261203.json.gz catalog-seed/public-drive-player-progress.json.gz public-drive-player-report.json public-drive-details-report.json public-drive-continuation-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Checkpoint verified public player observations"
             git push origin HEAD:scan/fresh-missing-20261206
           fi
       - name: Resume ordinary public date and size scan when eligible
         run: |
-          python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 10800 --git-checkpoint
+          python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 1500 --git-checkpoint
           python -u scripts/fresh-missing-inventory.py --seconds 0
           git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
@@ -77,6 +78,7 @@ jobs:
             catalog-seed/public-drive-player-progress.json.gz
             catalog-seed/public-drive-catalog-progress.json.gz
             public-drive-player-report.json
+            public-drive-continuation-report.json
             public-drive-details-report.json
             public-drive-catalog-report.json
             fresh-scan-report.json
