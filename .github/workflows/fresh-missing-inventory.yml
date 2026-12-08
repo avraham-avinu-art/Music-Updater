@@ -1,16 +1,10 @@
 name: Fresh missing audio file measurements
-# Resume eligible providers independently; persistent retry deadlines are enforced by the scanner.
-# Priority: complete News, Nigun and Shmil before Bot; Drive metadata-only, no audio requests.
+# Serial, resumable completion, using ordinary public Drive preview controls.
 on:
   push:
     branches: [scan/fresh-missing-20261206]
     paths: ['.github/workflows/fresh-missing-inventory.yml']
   workflow_dispatch:
-    inputs:
-      fresh:
-        description: 'Refresh eligible missing identities; never bypass provider cooldowns'
-        type: boolean
-        default: false
 permissions:
   contents: write
   actions: read
@@ -25,22 +19,54 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: scan/fresh-missing-20261206
-      - name: Install audio analysis and network dependencies
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing analysis and ordinary browser preview dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg python3-requests python3-bs4
-      - name: Verify metadata retention and complete decode on local fixture
+          sudo apt-get install -y ffmpeg
+          python -m pip install requests beautifulsoup4 'playwright==1.58.0'
+          google-chrome --version
+      - name: Import validated newest source snapshot and run retention tests
         run: |
-          /usr/bin/python3 scripts/recover-file-inventory.py --self-test
-          /usr/bin/python3 scripts/fresh-missing-inventory.py --self-test
-      - name: Scan missing public identities using current provider responses
-        env:
-          FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
+          set -euo pipefail
+          python scripts/load-latest-catalog.py --self-test
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/latest-catalog-report.json"
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
+          python scripts/load-latest-catalog.py --latest "$RUNNER_TEMP/latest-catalog.json.gz" --report "$RUNNER_TEMP/latest-catalog-report.json"
+          python scripts/recover-file-inventory.py --self-test
+          python scripts/fresh-missing-inventory.py --self-test
+          python scripts/public-drive-details.py --self-test
+          python scripts/public-drive-catalog-scan.py --self-test
+          python scripts/public-drive-player-scan.py --self-test
+      - name: Resume missing non-Drive data and retain checkpoint
         run: |
-          if [ "$FRESH" = true ]; then
-            /usr/bin/python3 scripts/fresh-missing-inventory.py --fresh
-          else
-            /usr/bin/python3 scripts/fresh-missing-inventory.py
+          python -u scripts/fresh-missing-inventory.py --seconds 300
+          git add catalog-seed/verified-live.json.gz catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible completion measurements"
+            git push origin HEAD:scan/fresh-missing-20261206
+          fi
+      - name: Open the ordinary public player, validate time and retain missing fields
+        run: python -u scripts/public-drive-player-scan.py --limit 40 --seconds 900
+      - name: Preserve player measurements and retry deadlines before longer metadata pass
+        run: |
+          set -euo pipefail
+          git add catalog-seed/file-details-20261203.json.gz catalog-seed/public-drive-player-progress.json.gz public-drive-player-report.json public-drive-details-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Checkpoint verified public player observations"
+            git push origin HEAD:scan/fresh-missing-20261206
+          fi
+      - name: Resume ordinary public date and size scan when eligible
+        run: |
+          python -u scripts/public-drive-catalog-scan.py --limit 20000 --seconds 10800 --git-checkpoint
+          python -u scripts/fresh-missing-inventory.py --seconds 0
+          git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Refresh actual completion coverage after public preview pass"
+            git push origin HEAD:scan/fresh-missing-20261206
           fi
       - uses: actions/upload-artifact@v4
         if: always()
@@ -48,15 +74,10 @@ jobs:
           name: fresh-missing-inventory
           path: |
             catalog-seed/file-details-20261203.json.gz
-            fresh-observations.gz
+            catalog-seed/public-drive-player-progress.json.gz
+            catalog-seed/public-drive-catalog-progress.json.gz
+            public-drive-player-report.json
+            public-drive-details-report.json
+            public-drive-catalog-report.json
             fresh-scan-report.json
-          if-no-files-found: error
-      - name: Save verified results and attempt status in the dedicated scan branch
-        if: success()
-        run: |
-          git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
-          if ! git diff --cached --quiet; then
-            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain fresh audio measurements and unresolved-file audit"
-            git push origin HEAD:scan/fresh-missing-20261206
-          fi
-          git rev-parse HEAD
+          if-no-files-found: warn
