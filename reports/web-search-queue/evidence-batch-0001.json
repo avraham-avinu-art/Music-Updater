@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "method": "public web search with checked source excerpts; not a direct Google Search API",
+  "records": [
+    {
+      "source": "nigun",
+      "id": "n:11dbps3",
+      "url": "https://nigun.pages.dev/dl/11dbps3/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%99%D7%A1%20-%20%D7%94%D7%99%D7%95%D7%9D%20%D7%94%D7%A8%D7%AA.mp3",
+      "revision": "",
+      "artist": "מוטי וייס",
+      "title": "מוטי וייס - היום הרת",
+      "audioDurationMs": 233000,
+      "audioDurationKind": "published-audio-edition",
+      "youtubePublishedDay": "2024-09-25",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 233000,
+          "url": "https://hngn.co.il/albums/590/%D7%94%D7%A0%D7%94-%D7%96%D7%94-%D7%91%D7%90"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2024-09-25",
+          "url": "https://www.youtube.com/watch?v=0j2jYvGPaqE"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Album audio track listing; official video published same day as existing catalog date."
+    },
+    {
+      "source": "nigun",
+      "id": "n:13wc3la",
+      "url": "https://nigun.pages.dev/dl/13wc3la/0/%D7%91%D7%A0%D7%99%D7%9E%D7%99%D7%9F%20%D7%A9%D7%98%D7%99%D7%99%D7%A0%D7%91%D7%A8%D7%92%20-%20%D7%9E%D7%94%20%D7%99%D7%93%D7%99%D7%93%D7%95%D7%AA.mp3",
+      "revision": "",
+      "artist": "בנימין שטיינברג",
+      "title": "בנימין שטיינברג - מה ידידות",
+      "youtubePublishedDay": "2022-11-30",
+      "audioReleaseDay": "2022-11-21",
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2022-11-30",
+          "url": "https://www.youtube.com/watch?v=ONdwKJz-0Rw"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2022-11-21",
+          "url": "https://benyaminsteinberg.bandcamp.com/track/ma-yedidut"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2022-12-09",
+          "url": "https://www.inn.co.il/news/585411"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Official audio release on Bandcamp precedes video publication by nine days; exact source-file upload not established."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1",
+      "url": "https://drive.usercontent.google.com/download?id=1zWCgNXbtmrNaHsojQaCdjKY3YD3z911b&export=download&confirm=t",
+      "revision": "",
+      "artist": "יענקי היל",
+      "title": "יענקי היל - שבת שלי.mp3",
+      "audioReleaseDay": "2025-08-14",
+      "evidence": [
+        {
+          "field": "audioReleaseDay",
+          "value": "2025-08-14",
+          "url": "https://app.artist.tools/track/6UvdeKhb1Gc53DSgHVDebh"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Digital track release day found; video runtime excluded."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:10",
+      "url": "https://drive.usercontent.google.com/download?id=164zvXyMUBQb45Qm_b5tc2sSamFujFLBh&export=download&confirm=t",
+      "revision": "",
+      "artist": "אליה והב",
+      "title": "אליה והב - אומן.mp3",
+      "audioDurationMs": 207000,
+      "audioDurationKind": "published-audio-edition",
+      "audioReleaseDay": "2025-08-12",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 207000,
+          "url": "https://music.amazon.com/albums/B0FM4HHPRB"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2025-08-12",
+          "url": "https://music.amazon.com/albums/B0FM4HHPRB"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2025-08-12",
+          "url": "https://music.apple.com/us/song/1832745606"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Exact digital audio track and release; Apple Music confirms date."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:101",
+      "url": "https://drive.usercontent.google.com/download?id=1jGxsFay2HrFEPHDfF_xkE8UNM0XZ7Myx&export=download&confirm=t",
+      "revision": "",
+      "artist": "גד ובנימין אלבז",
+      "title": "גד ובנימין אלבז - ברכת המזון.mp3",
+      "audioDurationMs": 279000,
+      "audioDurationKind": "published-audio-edition",
+      "youtubePublishedDay": "2025-09-02",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 279000,
+          "url": "https://music.amazon.co.uk/albums/B0FPGG25FJ"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-09-02",
+          "url": "https://www.youtube.com/watch?v=lX_WAGBZ6eE"
+        },
+        {
+          "field": "audioListingReleaseDay",
+          "value": "2025-09-02",
+          "url": "https://music.amazon.co.uk/albums/B0FPGG25FJ"
+        },
+        {
+          "field": "distributorReleaseDay",
+          "value": "2025-09-03",
+          "url": "https://www.youtube.com/watch?v=lX_WAGBZ6eE"
+        },
+        {
+          "field": "otherAudioListingDurationMs",
+          "value": 278000,
+          "url": "https://nigun.pages.dev/?artist=%D7%91%D7%A0%D7%99%D7%9E%D7%99%D7%9F+%D7%90%D7%9C%D7%91%D7%96"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2025-08-31",
+          "url": "https://www.kikar.co.il/singles-clips/t1uxc7"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Digital audio listing 4:39; secondary catalog 4:38; official distribution lists different dates for publication and release."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:102",
+      "url": "https://drive.usercontent.google.com/download?id=1reGr8YIBRY3K3L0zNgu5fS4E10g2y5ba&export=download&confirm=t",
+      "revision": "",
+      "artist": "איציק דדיה",
+      "title": "איציק דדיה - לעולמים.mp3",
+      "evidence": [
+        {
+          "field": "articlePublicationDay",
+          "value": "2025-09-01",
+          "url": "https://www.jdn.co.il/music/2472546/"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Public article explicitly dated 2025-09-01 with corresponding MP3; duration and original Drive upload not yet verified."
+    }
+  ]
+}
