@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/daily-catalog-refresh.yml', 'scripts/recover-visible-source-fields.py']
+    paths: ['scripts/recover-visible-source-fields.py']
   schedule:
     - cron: '10 1 * * *'
 permissions:
@@ -19,6 +19,16 @@ jobs:
     steps:
       # The verified refresh code is now integrated into main.
       - uses: actions/checkout@v4
+      - name: Use verified ShirBot scanner until its application branch is integrated
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          # Once the repaired parser has been merged, use the ordinary main
+          # checkout. Until then, use the exact scanner tested by the repair.
+          if ! grep -q 'link-card-title' app/src/main/java/com/musicupdater/app/BotArchive.java || ! grep -q 'attachFeedMonth' app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java; then
+            git fetch --depth=1 origin 3d3ad425162371f93e6cda7b51d3d9a4008becbf
+            git checkout --detach FETCH_HEAD
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
