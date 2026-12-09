@@ -26,8 +26,21 @@ jobs:
         run: |
           python -m py_compile scripts/official-audio-metadata.py
           python scripts/official-audio-metadata.py --self-test -v
+      - name: Load current catalog and measurements
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/catalog.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/catalog-report.json"
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/inventory.json.gz"
+          python - <<'PY'
+          import hashlib,json,pathlib,os
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])
+          assert hashlib.sha256((p/"catalog.json.gz").read_bytes()).hexdigest()==json.loads((p/"catalog-report.json").read_text())["snapshotSha256"]
+          PY
       - name: Search MusicBrainz and iTunes audio metadata
-        run: python -u scripts/official-audio-metadata.py --limit 120 --seconds 900
+        run: python -u scripts/official-audio-metadata.py --limit 120 --seconds 900 --catalog "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz"
       - name: Retain checkpoint and public metadata evidence
         if: always()
         run: |

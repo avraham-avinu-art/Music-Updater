@@ -223,6 +223,14 @@ class Tests(unittest.TestCase):
         self.assertIsNone(d);self.assertEqual(why,"date-spread-over-five-days")
         d,why,_=archive_date_vote(r,["2025-09-11","2025-10-15"])
         self.assertIsNone(d);self.assertEqual(why,"outside-archive-over-30-days")
+    def test_zip_from_exact_source(self):
+        r=dict(source="news",id="x",url="https://example.invalid/a",title="Album",mime="audio/mpeg",sizeEstimate=56*1024*1024)
+        c={**r,"mime":"application/zip","expectedSizeEstimate":r["sizeEstimate"],"evidence":{"url":"https://example.invalid/post"}}
+        self.assertEqual(len(apply_source_formats([r],{"observations":[]},[c])),1)
+        self.assertEqual(r["mime"],"application/zip")
+        r["mime"]="audio/mpeg";r["durationMs"]=1000
+        self.assertFalse(apply_source_formats([r],{"observations":[]},[c]))
+        self.assertEqual(r["mime"],"audio/mpeg")
     def test_user_adjudication(self):
         r=dict(source="bot",id="x",url="https://example.invalid/a.mp3",date=stamp(dt.date(2025,1,1)),dateEnd=stamp(dt.date(2025,1,30)),dateKind="archive-month")
         chosen=dt.date(2025,6,2)
@@ -242,6 +250,22 @@ class Tests(unittest.TestCase):
         doc={"items":[r]};cross=[{**r,"durationCandidates":[{"source":"news","value":90000}],"publicationCandidates":[{"value":"2025-01-04"}]}]
         stats,changes,pending=resolve(doc,{"observations":[]},cross,[],lambda x:False)
         self.assertFalse(changes);self.assertEqual(r["durationMs"],60000);self.assertEqual(exact(r),dt.date(2025,1,1));self.assertNotIn("driveUploadDate",r)
+def apply_source_formats(rows,inventory,corrections):
+    observations={key(r):r for r in inventory["observations"]}
+    by_key={key(r):r for r in rows}
+    changes=[]
+    for c in corrections:
+        k=key(c); row=by_key.get(k)
+        if row is None:continue
+        if c["mime"]!="application/zip" or not c.get("evidence",{}).get("url"):raise ValueError("Unsupported source-format correction")
+        if row.get("mime")==c["mime"]:continue
+        if (row.get("title")!=c["title"] or row.get("sizeEstimate")!=c["expectedSizeEstimate"]
+                or row.get("durationMs") or observations.get(k,{}).get("durationMs")):
+            continue # changed source record or contrary measurement: do not guess
+        row["mime"]=c["mime"]
+        changes.append({"source":k[0],"id":k[1],"url":k[2],"revision":k[3],"mime":c["mime"],"evidence":c["evidence"]})
+    return changes
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--catalog",type=pathlib.Path,required=True)
@@ -267,6 +291,8 @@ def main():
                 if not ev.get("durationMs"):
                     ev["durationMs"]=[row["durationMs"],"external-audio-prior-canonical",int(time.time()*1000)]
                     marked+=1
+    formats=pathlib.Path("reports/verified-source-format-corrections.json")
+    format_changes=apply_source_formats(original["items"],inv,read(formats)["records"] if formats.is_file() else [])
     cross_rows,_=cross["collect"](original["items"],inv)
     official=[r for p in pathlib.Path("reports/official-audio-metadata").glob("matches-*.json") for r in read(p)]
     override_file=pathlib.Path("reports/user-approved-canonical-dates.json")
@@ -294,6 +320,8 @@ def main():
     raw=gzip.compress(json.dumps(original,ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0)
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_bytes(raw)
     summary={"status":"resolved-canonical-catalog","catalogInputSha256":hashlib.sha256(a.catalog.read_bytes()).hexdigest(),"inventorySha256":hashlib.sha256(a.inventory.read_bytes()).hexdigest(),"snapshotSha256":hashlib.sha256(raw).hexdigest(),"rows":len(after),"counts":stats,"changedRows":len(changes),"pendingRows":len(pending),"source":"cross-catalog plus official audio search; manual web notes not imported pending independent verification","existingExactDatesOverwritten":0,"existingDurationsOverwritten":0}
+    summary["sourceFormatCorrections"]=len(format_changes)
+    dump(a.audit/"source-format-corrections.json",format_changes)
     summary["priorDurationProvenanceAdded"]=marked
     summary["archiveGraceDays"]=ARCHIVE_GRACE_DAYS
     summary["datesOnly"]=a.dates_only

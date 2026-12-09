@@ -116,20 +116,38 @@ def save(state,groups,status,calls):
     print(json.dumps({k:v for k,v in report.items() if k!="parts"},ensure_ascii=False),flush=True)
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("--limit",type=int,default=120);ap.add_argument("--seconds",type=int,default=900);a=ap.parse_args()
-    manifest=json.loads((QROOT/"manifest.json").read_text())
+    ap=argparse.ArgumentParser();ap.add_argument("--limit",type=int,default=120);ap.add_argument("--seconds",type=int,default=900)
+    ap.add_argument("--catalog",type=pathlib.Path);ap.add_argument("--inventory",type=pathlib.Path)
+    a=ap.parse_args()
     groups=collections.defaultdict(list)
-    pending_path=pathlib.Path("reports/canonical-metadata/pending.json")
-    pending={key(r):r for r in json.loads(pending_path.read_text())} if pending_path.is_file() else None
-    for part in manifest["parts"]:
-        for r in json.loads((QROOT/part["file"]).read_text()):
-            if pending is not None:
-                item=pending.get(key(r))
-                if item is None:continue
-                r=dict(r,needsAudioDuration=bool(item.get("durationPending")),needsExactCatalogDay=bool(item.get("datePending")))
-            if r.get("archive") or not (r.get("needsAudioDuration") or r.get("needsExactCatalogDay")):continue
+    if a.catalog and a.inventory:
+        resolver=runpy.run_path(str(pathlib.Path(__file__).with_name("resolve-canonical-metadata.py")))
+        doc=resolver["read"](a.catalog);inventory=resolver["read"](a.inventory)
+        corrections=pathlib.Path("reports/verified-source-format-corrections.json")
+        if corrections.is_file():
+            resolver["apply_source_formats"](doc["items"],inventory,resolver["read"](corrections)["records"])
+        observations={key(x):x for x in inventory["observations"]}
+        for r in doc["items"]:
+            if r.get("source") not in BASE["SOURCES"] or BASE["archive"](r):continue
+            observed=observations.get(key(r),{})
+            needs_audio=not (valid_ms(r.get("durationMs")) or valid_ms(observed.get("durationMs")))
+            needs_date=not resolver["exact"](r)
+            if not(needs_audio or needs_date):continue
             p=pair(r)
-            if p:groups[p].append(r)
+            if p:groups[p].append(dict(r,needsAudioDuration=needs_audio,needsExactCatalogDay=needs_date))
+    else:
+        manifest=json.loads((QROOT/"manifest.json").read_text())
+        pending_path=pathlib.Path("reports/canonical-metadata/pending.json")
+        pending={key(r):r for r in json.loads(pending_path.read_text())} if pending_path.is_file() else None
+        for part in manifest["parts"]:
+            for r in json.loads((QROOT/part["file"]).read_text()):
+                if pending is not None:
+                    item=pending.get(key(r))
+                    if item is None:continue
+                    r=dict(r,needsAudioDuration=bool(item.get("durationPending")),needsExactCatalogDay=bool(item.get("datePending")))
+                if r.get("archive") or not (r.get("needsAudioDuration") or r.get("needsExactCatalogDay")):continue
+                p=pair(r)
+                if p:groups[p].append(r)
     state=load_state();calls=collections.Counter();status={};start=time.monotonic()
     order=sorted(groups,key=lambda p:(not any(r["needsAudioDuration"] for r in groups[p]),min(("news","nigun","shmil","bot").index(r["source"]) for r in groups[p]),p))
     for provider,delay in PROVIDERS.items():
