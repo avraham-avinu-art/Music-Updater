@@ -1,0 +1,52 @@
+name: Official audio catalog metadata scan
+on:
+  push:
+    branches: [scan/youtube-metadata-20261209]
+    paths:
+      - 'scripts/official-audio-metadata.py'
+      - '.github/workflows/official-audio-metadata.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: official-audio-metadata
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/youtube-metadata-20261209
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test strict audio matching and date validation
+        run: |
+          python -m py_compile scripts/official-audio-metadata.py
+          python scripts/official-audio-metadata.py --self-test -v
+      - name: Search MusicBrainz and iTunes audio metadata
+        run: python -u scripts/official-audio-metadata.py --limit 120 --seconds 900
+      - name: Retain checkpoint and public metadata evidence
+        if: always()
+        run: |
+          if [ -d reports/official-audio-metadata ]; then
+            git config user.name github-actions
+            git config user.email github-actions@users.noreply.github.com
+            git add reports/official-audio-metadata
+            if ! git diff --cached --quiet; then
+              git commit -m "Retain audio metadata matches and provider checkpoints"
+              git pull --rebase origin scan/youtube-metadata-20261209
+              git push origin HEAD:scan/youtube-metadata-20261209
+            fi
+            if [ -f reports/official-audio-metadata/report.json ]; then
+              cat reports/official-audio-metadata/report.json
+            fi
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-audio-metadata
+          path: reports/official-audio-metadata
+          if-no-files-found: warn
