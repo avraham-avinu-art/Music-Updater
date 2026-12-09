@@ -1,38 +1,29 @@
 {
   "status": "cross-catalog-evidence-only",
-  "catalogSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
+  "catalogSha256": "b37741d3a3ef21fce30214c8b3966863cc6a872f09d5a4c6906cfb47554ecb81",
   "inventorySha256": "06c56bcb48eb37683001bafd53026073554ce3c1dae246def48bbc18f2e50306",
   "counts": {
     "bot": {
       "rows": 10237,
-      "missingAudioDuration": 3268,
+      "missingAudioDuration": 2567,
       "missingExactCatalogDay": 10237,
       "missingOriginalUploadDay": 10237,
-      "publicationCandidate": 1902,
-      "recordsWithEvidence": 2185,
-      "publicationConflicts": 280,
-      "titleDurationCandidate": 495,
-      "durationConflicts": 206
+      "publicationCandidate": 1895,
+      "recordsWithEvidence": 2183,
+      "publicationConflicts": 287,
+      "titleDurationCandidate": 1
     },
     "shmil": {
       "rows": 935,
-      "missingAudioDuration": 210,
-      "missingExactCatalogDay": 935,
-      "missingOriginalUploadDay": 935,
-      "publicationCandidate": 341,
-      "recordsWithEvidence": 436,
-      "publicationConflicts": 72,
-      "durationConflicts": 64,
-      "titleDurationCandidate": 116
+      "missingAudioDuration": 30,
+      "missingExactCatalogDay": 0,
+      "missingOriginalUploadDay": 0
     },
     "nigun": {
       "rows": 9620,
-      "missingAudioDuration": 58,
+      "missingAudioDuration": 43,
       "missingExactCatalogDay": 4,
-      "missingOriginalUploadDay": 9620,
-      "durationConflicts": 2,
-      "recordsWithEvidence": 15,
-      "titleDurationCandidate": 13
+      "missingOriginalUploadDay": 9620
     },
     "news": {
       "rows": 5153,
@@ -42,30 +33,6 @@
     }
   },
   "parts": [
-    {
-      "file": "matches-nigun-0001.json",
-      "rows": 15
-    },
-    {
-      "file": "matches-shmil-0001.json",
-      "rows": 100
-    },
-    {
-      "file": "matches-shmil-0002.json",
-      "rows": 100
-    },
-    {
-      "file": "matches-shmil-0003.json",
-      "rows": 100
-    },
-    {
-      "file": "matches-shmil-0004.json",
-      "rows": 100
-    },
-    {
-      "file": "matches-shmil-0005.json",
-      "rows": 36
-    },
     {
       "file": "matches-bot-0001.json",
       "rows": 100
@@ -152,10 +119,10 @@
     },
     {
       "file": "matches-bot-0022.json",
-      "rows": 85
+      "rows": 83
     }
   ],
-  "recordsWithEvidence": 2636,
+  "recordsWithEvidence": 2183,
   "networkRequests": 0,
   "databaseFieldsModified": 0
 }
