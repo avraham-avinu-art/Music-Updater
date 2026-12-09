@@ -240,7 +240,8 @@ def main():
         if time.monotonic()-start>=args.seconds or (args.limit and processed>=args.limit):
             status="budget-reached";break
         q=json.dumps(p,ensure_ascii=False)
-        if q not in queries:
+        is_new=q not in queries
+        if is_new:
             try:
                 hit,reason=choose(p,client.search(p))
             except ProviderStop as e:
@@ -256,7 +257,7 @@ def main():
                 original=r.get("durationMs") or obs.get(key(r),{}).get("durationMs")
                 if original:record["durationDifferenceMs"]=h["durationMs"]-original
             saved[key(r)]=record
-        if processed and processed%20==0:checkpoint()
+        if is_new and processed%20==0:checkpoint()
     checkpoint()
 class Tests(unittest.TestCase):
     def test_match(self):
