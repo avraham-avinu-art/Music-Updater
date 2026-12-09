@@ -1,0 +1,17 @@
+[
+  {
+    "source": "news",
+    "id": "h:871e45d44fa834e0a69f0f1d",
+    "url": "https://drive.usercontent.google.com/download?id=1IXSVzJTL-xdq4HpKUL1iWV7-aqsG0sid&export=download&confirm=t",
+    "revision": "",
+    "mime": "application/zip",
+    "evidence": {
+      "url": "https://newsmusic.blogspot.com/2024/10/",
+      "publishedDay": "2024-10-18",
+      "displayedSizeMiB": 56,
+      "format": "ZIP",
+      "observedDay": "2026-12-09",
+      "basis": "Exact post title, published ZIP description and 56 MiB matching the retained catalog; original preview not accessible."
+    }
+  }
+]
