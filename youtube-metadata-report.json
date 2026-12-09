@@ -1,32 +1,30 @@
 {
-  "completedQueries": 112,
+  "completedQueries": 4,
+  "diagnostics": {
+    "exactTitleCandidates": 1,
+    "searchQueries": 5,
+    "searchVideoResults": 75,
+    "watchRequests": 1
+  },
   "inventorySha256": "e3d3c378354d68ce1e711e60383936d5f1989f091f47bf67b377fd66c8733de3",
   "mediaDownloads": 0,
   "policy": "Video metadata is separately labelled, not a verified measurement of source file bytes or upload day.",
-  "recordsSaved": 276,
-  "requests": 123,
+  "recordsSaved": 6,
+  "requests": 6,
   "results": {
-    "bot": {
-      "no-exact-result": 89
-    },
     "news": {
-      "no-exact-result": 99
+      "no-exact-result": 4
     },
     "nigun": {
-      "no-exact-result": 73
-    },
-    "shmil": {
-      "no-exact-result": 15
+      "no-exact-result": 2
     }
   },
   "sampleAudit": {
     "news": {
-      "sampleReviewed": 15
-    },
-    "nigun": {
-      "sampleReviewed": 15
+      "sampleReviewed": 4
     }
   },
+  "scannerRevision": 2,
   "snapshotSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
   "sourceBaseline": {
     "bot": {
@@ -56,6 +54,6 @@
   },
   "sourceDatesOverwritten": 0,
   "sourceDurationsOverwritten": 0,
-  "status": "public-search-metadata-invalid",
+  "status": "provider-http-429",
   "uniqueQueries": 20815
 }
