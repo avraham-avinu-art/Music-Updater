@@ -1,0 +1,58 @@
+{
+  "completedQueries": 8,
+  "inventorySha256": "e3d3c378354d68ce1e711e60383936d5f1989f091f47bf67b377fd66c8733de3",
+  "mediaDownloads": 0,
+  "policy": "Video metadata is separately labelled, not a verified measurement of source file bytes or upload day.",
+  "recordsSaved": 13,
+  "requests": 10,
+  "results": {
+    "bot": {
+      "no-exact-result": 1
+    },
+    "news": {
+      "no-exact-result": 8
+    },
+    "nigun": {
+      "no-exact-result": 4
+    }
+  },
+  "sampleAudit": {
+    "news": {
+      "sampleReviewed": 6
+    },
+    "nigun": {
+      "sampleReviewed": 2
+    }
+  },
+  "snapshotSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
+  "sourceBaseline": {
+    "bot": {
+      "archiveOrMissingArtistTitle": 3,
+      "missingDuration": 3268,
+      "missingUploadDate": 10237,
+      "rows": 10237
+    },
+    "news": {
+      "archiveOrMissingArtistTitle": 78,
+      "missingDuration": 1,
+      "missingUploadDate": 5153,
+      "rows": 5153
+    },
+    "nigun": {
+      "archiveOrMissingArtistTitle": 16,
+      "missingDuration": 58,
+      "missingUploadDate": 9620,
+      "rows": 9620
+    },
+    "shmil": {
+      "archiveOrMissingArtistTitle": 28,
+      "missingDuration": 210,
+      "missingUploadDate": 935,
+      "rows": 935
+    }
+  },
+  "sourceDatesOverwritten": 0,
+  "sourceDurationsOverwritten": 0,
+  "status": "budget-reached",
+  "uniqueQueries": 20815
+}
