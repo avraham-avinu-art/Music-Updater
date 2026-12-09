@@ -92,8 +92,18 @@ jobs:
             git pull --rebase origin scan/youtube-metadata-20261209
             git push origin HEAD:scan/youtube-metadata-20261209
           fi
-      - uses: actions/upload-artifact@v4
+      - name: Upload validated metadata audit
+        id: upload_audit
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
         with:
           name: canonical-metadata
+          path: reports/canonical-metadata/
+          if-no-files-found: error
+      - name: Retry audit upload after transport failure
+        if: steps.upload_audit.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: canonical-metadata-retry
           path: reports/canonical-metadata/
           if-no-files-found: error
