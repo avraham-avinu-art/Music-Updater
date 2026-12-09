@@ -16,7 +16,7 @@ def dump(p,d):
     p.parent.mkdir(parents=True,exist_ok=True)
     p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 def seconds(ms):
-    return (ms+500)//1000 if type(ms) is int and 0<ms<=86400000 else 0
+    return max(1,(ms+500)//1000) if type(ms) is int and 0<ms<=86400000 else 0
 def clock(raw):
     """Read M:SS:mmm or M:SS.mmm, never reinterpret milliseconds as seconds."""
     s=str(raw).strip()
@@ -135,7 +135,7 @@ def resolve(doc,inv,cross_rows,official_rows,archive):
                 eligible=[x for x in vals if inside_month(r,day(x))]
                 picked,reason=date_vote(eligible)
                 if picked:
-                    r.update(date=stamp(picked),dateEnd=0,dateKind="publication")
+                    r.update(date=stamp(picked),dateEnd=0,dateKind="external-release")
                     decision.update(date=picked.isoformat(),dateRule=reason)
                     c["newDate"]+=1;c["date_"+reason]+=1
                 else:
