@@ -1,33 +1,32 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "ac34bb510356dcbdcf4cab18e68feb70a3ce7e47431c5696badaa88794d1c0d9",
+  "catalogInputSha256": "b37741d3a3ef21fce30214c8b3966863cc6a872f09d5a4c6906cfb47554ecb81",
   "inventorySha256": "06c56bcb48eb37683001bafd53026073554ce3c1dae246def48bbc18f2e50306",
-  "snapshotSha256": "b37741d3a3ef21fce30214c8b3966863cc6a872f09d5a4c6906cfb47554ecb81",
+  "snapshotSha256": "6d64db3911e1c674a1d3ad5f40058579c39d29a4eecaa564914959c5a858177e",
   "rows": 25945,
   "counts": {
     "bot": {
       "rows": 10237,
       "beforeMissingDuration": 2567,
-      "beforeMissingExactDate": 8095,
-      "remainingExactDate": 8075,
+      "beforeMissingExactDate": 8075,
+      "remainingExactDate": 8074,
       "datePending_no-date-evidence": 8054,
-      "remainingDuration": 2567,
-      "durationPending_no-evidence": 2565,
-      "newDate": 20,
-      "date_archive-first-day": 9,
-      "datePending_date-spread-over-five-days": 21,
-      "date_archive-last-day": 4,
-      "date_user-approved": 6,
-      "durationPending_date-only-pass": 2,
-      "date_single-release-day": 1
+      "remainingDuration": 2566,
+      "durationPending_no-evidence": 2566,
+      "newDate": 1,
+      "date_earliest-within-five-days": 1,
+      "datePending_date-spread-over-five-days": 20,
+      "newDuration": 1,
+      "duration_single-audio-source": 1
     },
     "shmil": {
       "rows": 935,
       "beforeMissingDuration": 30,
       "beforeMissingExactDate": 0,
-      "remainingDuration": 30,
+      "remainingDuration": 29,
       "durationPending_no-evidence": 29,
-      "durationPending_date-only-pass": 1
+      "newDuration": 1,
+      "duration_single-audio-source": 1
     },
     "nigun": {
       "rows": 9620,
@@ -47,13 +46,14 @@
       "durationPending_no-evidence": 1
     }
   },
-  "changedRows": 20,
-  "pendingRows": 8159,
+  "changedRows": 3,
+  "pendingRows": 8156,
   "source": "cross-catalog plus official audio search; manual web notes not imported pending independent verification",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
+  "priorDurationProvenanceAdded": 896,
   "archiveGraceDays": 30,
-  "datesOnly": true,
+  "datesOnly": false,
   "auditSqliteValidated": true,
   "auditSqliteRows": 25945,
   "appPackageVerified": false
