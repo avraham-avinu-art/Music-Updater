@@ -92,7 +92,7 @@ def save(state,groups,status,calls):
             c=stats[r["source"]];c["attempted"]+=1;c["bothProvidersAttempted"]+=len(attempts)==len(PROVIDERS)
             if hits:c["matchedAudioEdition"]+=1
             if r.get("needsAudioDuration") and ds:
-                if ds[-1]-ds[0]<=1000:c["consistentAudioDurationCandidate"]+=1
+                if (ds[-1]+500)//1000-(ds[0]+500)//1000<=5:c["consistentAudioDurationCandidate"]+=1
                 else:c["durationConflict"]+=1
             if r.get("needsExactCatalogDay") and dates:
                 if len(dates)==1:c["consistentReleaseDayCandidate"]+=1
@@ -101,7 +101,7 @@ def save(state,groups,status,calls):
             x={f:r.get(f,"") for f in ("source","id","url","revision","artist","title")}
             x.update(needsAudioDuration=r.get("needsAudioDuration"),needsExactCatalogDay=r.get("needsExactCatalogDay"),matches=hits,
                      durationValuesMs=ds,releaseDays=dates,originalFileMeasured=False,originalUploadDayVerified=False)
-            if r.get("needsAudioDuration") and ds and ds[-1]-ds[0]<=1000:x["candidateAudioDurationMs"]=ds[0]
+            if r.get("needsAudioDuration") and ds and (ds[-1]+500)//1000-(ds[0]+500)//1000<=5:x["candidateAudioDurationMs"]=ds[0]
             if r.get("needsExactCatalogDay") and len(dates)==1:x["candidateAudioReleaseDay"]=dates[0]
             records.append(x)
     for old in ROOT.glob("matches-*.json"):old.unlink()
@@ -119,8 +119,14 @@ def main():
     ap=argparse.ArgumentParser();ap.add_argument("--limit",type=int,default=120);ap.add_argument("--seconds",type=int,default=900);a=ap.parse_args()
     manifest=json.loads((QROOT/"manifest.json").read_text())
     groups=collections.defaultdict(list)
+    pending_path=pathlib.Path("reports/canonical-metadata/pending.json")
+    pending={key(r):r for r in json.loads(pending_path.read_text())} if pending_path.is_file() else None
     for part in manifest["parts"]:
         for r in json.loads((QROOT/part["file"]).read_text()):
+            if pending is not None:
+                item=pending.get(key(r))
+                if item is None:continue
+                r=dict(r,needsAudioDuration=bool(item.get("durationPending")),needsExactCatalogDay=bool(item.get("datePending")))
             if r.get("archive") or not (r.get("needsAudioDuration") or r.get("needsExactCatalogDay")):continue
             p=pair(r)
             if p:groups[p].append(r)
