@@ -1,82 +1,11 @@
 [
   {
-    "source": "bot",
-    "id": "s:71073",
-    "url": "https://drive.usercontent.google.com/download?id=1aJ8v47UQxHDcRio2D0VjKiyJAHAziP8Z&export=download&confirm=t",
+    "source": "nigun",
+    "id": "n:10on1bb",
+    "url": "https://nigun.pages.dev/dl/10on1bb/0/%D7%9E%D7%90%D7%95%D7%A8%20%D7%A9%D7%95%D7%A9%D7%9F%20-%20%D7%A0%D7%A8%D7%92%D7%99%D7%A9%20%D7%90%D7%AA%20%D7%94%D7%90%D7%95%D7%A9%D7%A8.mp3",
     "revision": "",
-    "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער",
-    "durationMs": 246000,
-    "durationRule": "within-five-seconds",
-    "date": "2025-10-02",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
-    "id": "s:71055",
-    "url": "https://drive.usercontent.google.com/download?id=1yEmlYf85sOJyG8C5JeyMARLel9VWZwMW&export=download&confirm=t",
-    "revision": "",
-    "title": "אברהם פריד - נא כל מדה נכונה",
-    "durationMs": 385000,
-    "durationRule": "within-five-seconds",
-    "date": "2025-09-28",
-    "dateRule": "earliest-within-five-days"
-  },
-  {
-    "source": "bot",
-    "id": "s:70990",
-    "url": "https://drive.usercontent.google.com/download?id=1JvVftVUZgSUcgOXAe26h5zPPWmi6uRsW&export=download&confirm=t",
-    "revision": "",
-    "title": "מקהלת מלכות - מלכויות",
-    "durationPending": "no-evidence",
-    "date": "2025-09-16",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
-    "id": "s:70913",
-    "url": "https://drive.usercontent.google.com/download?id=1jO4yMTYbuucxMDQJOnxof9iAvTajnsTV&export=download&confirm=t",
-    "revision": "",
-    "title": "יואלי קליין - פסוקי דזמרה",
-    "durationPending": "no-evidence",
-    "date": "2025-09-02",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
-    "id": "s:4768",
-    "url": "https://drive.usercontent.google.com/download?id=1_FxU_eB4QSaTyEKYrdQtrIkR89VMacv5&export=download&confirm=t",
-    "revision": "",
-    "title": "יוסף קרדונר - פדה בשלום צמאה יוסף קרדונר",
-    "date": "2022-12-02",
-    "dateRule": "earliest-within-five-days"
-  },
-  {
-    "source": "bot",
-    "id": "s:4776",
-    "url": "https://drive.usercontent.google.com/download?id=1PvDgDnCzg2shWGNX3Hfgm53OVejNVjGu&export=download&confirm=t",
-    "revision": "",
-    "title": "יוסף קרדונר - פדה בשלום  צמאה יוסף קרדונר",
-    "durationMs": 263000,
-    "durationRule": "within-five-seconds",
-    "date": "2022-12-02",
-    "dateRule": "earliest-within-five-days"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:252",
-    "url": "https://drive.usercontent.google.com/download?id=182m8F6kCNOxvRg6veogQPQHCMJCJCQyk&export=download&confirm=t",
-    "revision": "",
-    "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער.mp3",
-    "durationMs": 246000,
-    "durationRule": "within-five-seconds"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:194",
-    "url": "https://drive.usercontent.google.com/download?id=1LXmVq_PizrihyNVBuRUii_H9Lr9HHVxb&export=download&confirm=t",
-    "revision": "",
-    "title": "אברהם פריד - נא כל מדה נכונה.mp3",
-    "durationMs": 385000,
+    "title": "מאור שושן - נרגיש את האושר",
+    "durationMs": 179000,
     "durationRule": "within-five-seconds"
   }
 ]
