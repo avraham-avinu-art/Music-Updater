@@ -1,0 +1,96 @@
+name: Daily YouTube audio discovery
+on:
+  schedule:
+    - cron: '27 10 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: youtube-metadata-scan
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/youtube-metadata-20261209
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate scanner
+        run: |
+          python -m py_compile scripts/scan-youtube-metadata.py
+          python scripts/scan-youtube-metadata.py --self-test -v
+      - name: Check official API credentials without exposing them
+        id: access
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY || secrets.GOOGLE_API_KEY }}
+        run: |
+          if [ -z "$YOUTUBE_API_KEY" ]; then
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
+            echo "## Scan blocked: missing YOUTUBE_API_KEY or GOOGLE_API_KEY" >> "$GITHUB_STEP_SUMMARY"
+            echo "Unit tests only. No requests were sent and no new metadata was collected. Previous public scan stopped on HTTP 429." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Official API key not configured; scan intentionally not run"
+          else
+            echo "eligible=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Load current catalog and verified measurements
+        if: steps.access.outputs.eligible == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/catalog.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/catalog-report.json"
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/inventory.json.gz"
+          python - <<'PY'
+          import gzip,hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          raw=(root/"catalog.json.gz").read_bytes()
+          report=json.loads((root/"catalog-report.json").read_text())
+          assert hashlib.sha256(raw).hexdigest()==report["snapshotSha256"],"Snapshot hash mismatch"
+          rows=json.loads(gzip.decompress(raw))["items"]
+          assert len(rows)==report["rows"],"Snapshot row count mismatch"
+          inventory=json.loads(gzip.decompress((root/"inventory.json.gz").read_bytes()))
+          assert inventory["version"]==1
+          print("Validated input rows:",len(rows),"observations:",len(inventory["observations"]))
+          PY
+      - name: Scan current gaps through official API (temporary evidence only)
+        if: steps.access.outputs.eligible == 'true'
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY || secrets.GOOGLE_API_KEY }}
+        run: |
+          set -euo pipefail
+          # Do not reuse or commit old video metadata. Preserve only local
+          # query hashes and quota usage in Git, not API response data.
+          rm -f catalog-seed/youtube-metadata.json.gz
+          python -u scripts/scan-youtube-metadata.py --snapshot "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --limit 85 --seconds 900
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add youtube-search-progress.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Record YouTube search progress without API response data"
+            git pull --rebase origin scan/youtube-metadata-20261209
+            git push origin HEAD:scan/youtube-metadata-20261209
+          fi
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r=json.load(open("youtube-metadata-report.json"))
+          print("## YouTube audio discovery")
+          print("Status:",r["status"])
+          print("API requests:",r["requests"])
+          print("Search quota:",r["searchUsage"])
+          print("Results:",json.dumps(r["results"]))
+          print("Audio candidates require independent confirmation before permanent catalog import.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.access.outputs.eligible == 'true'
+        with:
+          name: youtube-metadata-audit
+          retention-days: 7
+          path: |
+            catalog-seed/youtube-metadata.json.gz
+            youtube-metadata-report.json
+          if-no-files-found: warn
