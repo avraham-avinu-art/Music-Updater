@@ -40,6 +40,21 @@ jobs:
                   expected=r.headers.get("Content-Length")
                   print("DOWNLOAD_RESPONSE",r.status,kind,"length",expected,"host",urllib.parse.urlsplit(r.url).hostname,flush=True)
                   if kind not in ("audio/mpeg","audio/mp3","application/octet-stream","binary/octet-stream"):
+                      if kind=="text/html":
+                          from html.parser import HTMLParser
+                          class Visible(HTMLParser):
+                              def __init__(self):super().__init__();self.ignore=0;self.text=[];self.forms=0
+                              def handle_starttag(self,tag,attrs):
+                                  if tag in ("script","style"):self.ignore+=1
+                                  if tag=="form":self.forms+=1
+                              def handle_endtag(self,tag):
+                                  if tag in ("script","style"):self.ignore=max(0,self.ignore-1)
+                              def handle_data(self,data):
+                                  if not self.ignore:self.text.append(data)
+                          p=Visible();p.feed(r.read(16384).decode("utf-8","replace"))
+                          msg=" ".join(" ".join(p.text).split())
+                          # Do not log form fields, redirect tokens or cookies.
+                          print("DRIVE_PAGE",msg[:600],"forms",p.forms,flush=True)
                       print("No audio response; do not retry or bypass any warning/denial.",flush=True)
                       raise SystemExit(2)
                   if expected and int(expected)>64*1024*1024:raise SystemExit("Sample exceeds bounded transfer size")
