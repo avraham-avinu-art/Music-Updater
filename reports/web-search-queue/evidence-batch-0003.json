@@ -1,0 +1,339 @@
+{
+  "version": 1,
+  "method": "Public web search and retrieved source excerpts. Direct Google search URL inaccessible. No media downloads.",
+  "records": [
+    {
+      "source": "shmil",
+      "id": "shmil:1",
+      "url": "https://drive.usercontent.google.com/download?id=1zWCgNXbtmrNaHsojQaCdjKY3YD3z911b&export=download&confirm=t",
+      "revision": "",
+      "artist": "יענקי היל",
+      "title": "יענקי היל - שבת שלי.mp3",
+      "audioDurationMs": 196000,
+      "audioDurationKind": "published-audio-edition",
+      "audioReleaseDay": "2025-08-14",
+      "youtubePublishedDay": "2025-08-13",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 196000,
+          "url": "https://music.amazon.in/albums/B0FMFRYW2S"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 196000,
+          "url": "https://24six.app/preview/music/artist/858/yanky-hill"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 196000,
+          "url": "https://music.apple.com/us/album/%D7%A9%D7%91%D7%AA-%D7%A9%D7%9C%D7%99/1833305218?i=1833305220"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2025-08-14",
+          "url": "https://music.amazon.in/albums/B0FMFRYW2S"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-08-13",
+          "url": "https://videovinkel.com/watch/bGh8S-oPJPw"
+        },
+        {
+          "field": "videoDurationMs",
+          "value": 203000,
+          "url": "https://videovinkel.com/watch/bGh8S-oPJPw"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2025-08-14",
+          "url": "https://www.jdn.co.il/music/2461972/"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Three audio listings agree 3:16; video 3:23 excluded."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:102",
+      "url": "https://drive.usercontent.google.com/download?id=1reGr8YIBRY3K3L0zNgu5fS4E10g2y5ba&export=download&confirm=t",
+      "revision": "",
+      "artist": "איציק דדיה",
+      "title": "איציק דדיה - לעולמים.mp3",
+      "audioDurationMs": 272000,
+      "audioDurationKind": "published-audio-edition",
+      "audioReleaseDay": "2025-08-20",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 272000,
+          "url": "https://24six.app/preview/music/collection/15112/forever-vol-3"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 272000,
+          "url": "https://music.amazon.com/albums/B0G5X7YBTK"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 272000,
+          "url": "https://www.qobuz.com/us-en/album/forever-itzik-dadya/tekh1e964o7ti"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2025-08-20",
+          "url": "https://songdata.io/track/0hM5YsHmkyhBKkFQRLURUC/Leolamim-by-Itzik-Dadya"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2025-09-01",
+          "url": "https://www.jdn.co.il/music/2472546/"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Three track listings agree; release date differs from article publication."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:105",
+      "url": "https://drive.usercontent.google.com/download?id=1nJvVm1uhV3GOe6IvvPonYh-a9Y-BGVhp&export=download&confirm=t",
+      "revision": "",
+      "artist": "מענדי וויס",
+      "title": "מענדי וויס - הנני.mp3",
+      "youtubePublishedDay": "2025-09-01",
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-09-01",
+          "url": "https://www.youtube.com/watch?v=HkHSi1Z6m_8"
+        },
+        {
+          "field": "otherProviderAddedDay",
+          "value": "2025-09-02",
+          "url": "https://hamenagen.net/singers/%D7%9E%D7%A2%D7%A0%D7%93%D7%99-%D7%95%D7%95%D7%99%D7%A1/"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Video date confirmed; no audio-specific duration located; video runtime excluded."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:106",
+      "url": "https://drive.usercontent.google.com/download?id=1ZhdB9-nzp6bory_UJ6WJASfGkoLLa48I&export=download&confirm=t",
+      "revision": "",
+      "artist": "יהוידע שחר",
+      "title": "יהוידע שחר - ברוך השם.mp3",
+      "youtubePublishedDay": "2025-09-01",
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-09-01",
+          "url": "https://www.youtube.com/watch?v=BE7e7ntZNPU"
+        },
+        {
+          "field": "otherProviderCatalogDay",
+          "value": "2025-09-01",
+          "url": "https://shomim.org/artists/yehoyada-shachar"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2025-09-03",
+          "url": "https://www.emess.co.il/radio/1758305"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Publication date confirmed; audio duration pending."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:107",
+      "url": "https://drive.usercontent.google.com/download?id=1nW9aC8iSymm_2zdHtAWBZ3fmIqEQBifk&export=download&confirm=t",
+      "revision": "",
+      "artist": "שמחה יעקבי",
+      "title": "שמחה יעקבי - האוצר שבלב.mp3",
+      "audioDurationMs": 219000,
+      "audioDurationKind": "published-audio-edition",
+      "audioReleaseDay": "2025-09-04",
+      "youtubePublishedDay": "2025-09-03",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 219000,
+          "url": "https://24six.app/preview/music/collection/15983/haotzar-shebalev"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 219000,
+          "url": "https://24six.app/preview/music/artist/299/simcha-jacoby/content"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 219000,
+          "url": "https://tunebat.com/Info/Haotzar-Shebalev-Simcha-Jacoby/5V80BBk7R7IB3Tkm24qG00"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2025-09-04",
+          "url": "https://music.apple.com/us/album/haotzar-shebalev-%D7%94%D7%90%D7%95%D7%A6%D7%A8-%D7%A9%D7%91%D7%9C%D7%91-single/1836929953"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-09-03",
+          "url": "https://www.youtube.com/watch?v=X1HR4ok59P4"
+        },
+        {
+          "field": "musicVideoPublishedDay",
+          "value": "2025-08-31",
+          "url": "https://www.youtube.com/watch?v=GKehJKhE2qY"
+        },
+        {
+          "field": "videoDurationMs",
+          "value": 221000,
+          "url": "https://24six.app/preview/video/content/340406/haotzar-shebalev-simcha-jacoby"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Published album audio 3:39; single release date confirmed; album and original MP3 identity not established."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:108",
+      "url": "https://drive.usercontent.google.com/download?id=1Or4OEWeBMidUFULdU8Ml06Tk2kHiBT8i&export=download&confirm=t",
+      "revision": "",
+      "artist": "מנדי ג'רופי",
+      "title": "מנדי ג'רופי - רפאני.mp3",
+      "audioDurationMs": 304000,
+      "audioDurationKind": "published-audio-edition",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 304000,
+          "url": "https://24six.app/preview/music/artist/251/mendy-jerufi/content"
+        },
+        {
+          "field": "otherProviderDisplayedDurationMs",
+          "value": 304000,
+          "url": "https://nigun.pages.dev/?artist=%D7%9E%D7%A0%D7%93%D7%99+%D7%92%27%D7%A8%D7%95%D7%A4%D7%99"
+        },
+        {
+          "field": "otherProviderAddedDay",
+          "value": "2025-09-01",
+          "url": "https://nigun.pages.dev/?artist=%D7%9E%D7%A0%D7%93%D7%99+%D7%92%27%D7%A8%D7%95%D7%A4%D7%99"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2025-09-20",
+          "url": "https://www.kikar.co.il/singles-clips/t2wh1e"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Audio track listing and secondary provider agree."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:109",
+      "url": "https://drive.usercontent.google.com/download?id=1OriWG0u_6rTqQLN6Y0ChQy4p2qZvi0nl&export=download&confirm=t",
+      "revision": "",
+      "artist": "אבי הס",
+      "title": "אבי הס - לדוד.mp3",
+      "audioReleaseDay": "2025-09-01",
+      "youtubePublishedDay": "2025-09-01",
+      "evidence": [
+        {
+          "field": "audioReleaseDay",
+          "value": "2025-09-01",
+          "url": "https://music.apple.com/us/artist/%D7%90%D7%91%D7%99-%D7%94%D7%A1/1579679726"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-09-01",
+          "url": "https://www.youtube.com/watch?v=eSUDvpCWJ5A"
+        },
+        {
+          "field": "otherProviderDisplayedDurationMs",
+          "value": 204000,
+          "url": "https://nigun.pages.dev/?artist=%D7%90%D7%91%D7%99+%D7%94%D7%A1"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Date comparison agrees; provider duration shown alongside video, not accepted as audio track duration."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:110",
+      "url": "https://drive.usercontent.google.com/download?id=1s1EG2LCWe6a7iR5XZhfrCPE0-KvrZHJT&export=download&confirm=t",
+      "revision": "",
+      "artist": "חילי וגשל",
+      "title": "חילי וגשל - הנני העני ממעש.mp3",
+      "audioDurationMs": 185000,
+      "audioDurationKind": "published-audio-edition",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 185000,
+          "url": "https://24six.app/preview/music/artist/1516/chilly-wagschal"
+        },
+        {
+          "field": "forumPublicationDay",
+          "value": "2025-09-01",
+          "url": "https://www.prog.co.il/threads/%D7%94%D7%A1%D7%99%D7%A0%D7%92%D7%9C%D7%99%D7%9D-%D7%95%D7%94%D7%A7%D7%9C%D7%99%D7%A4%D7%99%D7%9D-%D7%94%D7%97%D7%93%D7%A9%D7%99%D7%9D.387726/page-1287"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Explicit audio track duration; dated forum entry lists corresponding MP3."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:119",
+      "url": "https://drive.usercontent.google.com/download?id=12DQrqlnmgvpf0D_M8WUtRLsdg0Hgri2c&export=download&confirm=t",
+      "revision": "",
+      "artist": "איצי אקרמן",
+      "title": "איצי אקרמן - ארשת שפתינו.mp3",
+      "audioDurationMs": 200000,
+      "audioDurationKind": "published-audio-edition",
+      "audioReleaseDay": "2025-09-02",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 200000,
+          "url": "https://24six.app/preview/music/artist/773/yitzi-ackerman"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 200000,
+          "url": "https://musicbrainz.org/release/f9a110bf-b7ef-4cf7-98d8-dce1b5857cb2/aliases"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2025-09-02",
+          "url": "https://musicbrainz.org/release/f9a110bf-b7ef-4cf7-98d8-dce1b5857cb2/aliases"
+        },
+        {
+          "field": "videoDurationMs",
+          "value": 203000,
+          "url": "https://24six.app/preview/video/content/341036/reb-yitzi-ackerman-areshet-sfatenu"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Two audio listings agree 3:20; video 3:23 excluded."
+    }
+  ]
+}
