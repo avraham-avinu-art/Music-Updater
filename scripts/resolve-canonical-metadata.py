@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Apply the user's 2026-12-09 single-value metadata policy.
+Raw evidence and disagreements remain in an audit outside the app catalog.
+"""
+import argparse, collections, datetime as dt, gzip, hashlib, json, pathlib, re, runpy, statistics, unittest
+from zoneinfo import ZoneInfo
+
+ZONE=ZoneInfo("Asia/Jerusalem")
+SOURCES=("news","nigun","shmil","bot")
+def key(r):return tuple(str(r.get(f) or "") for f in ("source","id","url","revision"))
+def sid(r):return (r.get("source"),r.get("id"))
+def read(p):
+    b=p.read_bytes()
+    return json.loads(gzip.decompress(b) if p.suffix==".gz" else b)
+def dump(p,d):
+    p.parent.mkdir(parents=True,exist_ok=True)
+    p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+def seconds(ms):
+    return (ms+500)//1000 if type(ms) is int and 0<ms<=86400000 else 0
+def clock(raw):
+    """Read M:SS:mmm or M:SS.mmm, never reinterpret milliseconds as seconds."""
+    s=str(raw).strip()
+    m=re.fullmatch(r"(\d{1,4}):([0-5]\d)[:.](\d{3})",s)
+    if m:return seconds((int(m[1])*60+int(m[2]))*1000+int(m[3]))
+    m=re.fullmatch(r"(?:(\d{1,2}):)?(\d{1,4}):([0-5]\d)",s)
+    if m and (not m[1] or int(m[2])<60):return seconds((int(m[1] or 0)*3600+int(m[2])*60+int(m[3]))*1000)
+    return 0
+def day(s):
+    try:
+        d=dt.date.fromisoformat(str(s));return d if dt.date(1900,1,1)<=d<=dt.date.today() else None
+    except (ValueError,TypeError):return None
+def epoch_day(v):
+    try:return dt.datetime.fromtimestamp(v/1000,ZONE).date() if type(v) is int and v>0 else None
+    except (ValueError,OverflowError,OSError):return None
+def stamp(d):return int(dt.datetime.combine(d,dt.time(12),ZONE).timestamp()*1000)
+def exact(r):
+    d=epoch_day(r.get("date"))
+    end=epoch_day(r.get("dateEnd"))
+    return d if d and r.get("dateKind") in ("publication","source-upload","drive-created","external-release") and (not end or end==d) else None
+def rounded_mean(values):return (sum(values)*2+len(values))//(2*len(values))
+def cluster(values,limit=5):
+    vals=sorted(values)
+    groups=[vals[i:j] for i in range(len(vals)) for j in range(i+1,len(vals)+1) if vals[j-1]-vals[i]<=limit]
+    best=max(map(len,groups),default=0)
+    choices={tuple(g) for g in groups if len(g)==best}
+    return list(next(iter(choices))) if len(choices)==1 else []
+def audio_vote(candidates):
+    # Each independent provider has one vote, even if several catalog entries
+    # or storefronts mirror that same provider's metadata.
+    by=collections.defaultdict(list)
+    for provider,ms in candidates:
+        s=seconds(ms)
+        if s:by[provider].append(s)
+    votes=[]
+    for vs in by.values():
+        if max(vs)-min(vs)<=5:votes.append(rounded_mean(vs))
+    if not votes:return 0,"no-unambiguous-provider"
+    if max(votes)-min(votes)>3600 and min(votes)<600:
+        # Apply the user's short-track preference only when the spread exceeds
+        # an hour, not to standalone long sets/medleys without a short match.
+        votes=[s for s in votes if s<600]
+        reason="short-track-over-hour-outlier"
+        if max(votes)-min(votes)<=5:return rounded_mean(votes),reason
+    if len(votes)==1:return votes[0],"single-audio-source"
+    if max(votes)-min(votes)<=5:return rounded_mean(votes),"within-five-seconds"
+    if len(votes)==2:return rounded_mean(votes),"two-source-midpoint"
+    best=cluster(votes)
+    if len(best)*2>len(votes):return rounded_mean(best),"majority-within-five-seconds"
+    return 0,"no-duration-majority"
+def date_vote(candidates):
+    vals=sorted({d for v in candidates if (d:=day(v))})
+    if not vals:return None,"no-date-evidence"
+    if (vals[-1]-vals[0]).days<=5:return vals[0],"earliest-within-five-days" if len(vals)>1 else "single-release-day"
+    return None,"date-spread-over-five-days"
+def inside_month(r,d):
+    if not d:return False
+    if r.get("dateKind")!="archive-month":return True
+    start,end=epoch_day(r.get("date")),epoch_day(r.get("dateEnd"))
+    return not(start and end) or start<=d<=end
+def provider(url):
+    from urllib.parse import urlparse
+    h=(urlparse(url).hostname or "").lower()
+    if h.endswith("apple.com"):return "itunes"
+    if h.startswith("music.amazon."):return "amazon-music"
+    if h.endswith("24six.app"):return "24six"
+    if h.endswith("musicbrainz.org"):return "musicbrainz"
+    if h.endswith("nigun.pages.dev"):return "nigun"
+    if h.endswith("archive.org"):return "news"
+    return h.removeprefix("www.")
+def candidates(cross_rows,official_rows):
+    d=collections.defaultdict(list);dates=collections.defaultdict(list)
+    for r in cross_rows:
+        k=key(r)
+        for x in r.get("durationCandidates",[]):
+            d[k].append((x["source"],x["value"]))
+        for x in r.get("publicationCandidates",[]):dates[k].append(x["value"])
+    for r in official_rows:
+        k=key(r)
+        for x in r.get("matches",[]):
+            if x.get("audioDurationMs"):d[k].append((x["provider"],x["audioDurationMs"]))
+            if x.get("audioEditionReleaseDay"):dates[k].append(x["audioEditionReleaseDay"])
+    return d,dates
+def resolve(doc,inv,cross_rows,official_rows,archive):
+    ds,dates=candidates(cross_rows,official_rows)
+    obs={key(r):r for r in inv["observations"]}
+    stats=collections.defaultdict(collections.Counter); changes=[]; pending=[]
+    for r in doc["items"]:
+        k=key(r);o=obs.get(k,{});c=stats[r["source"]];c["rows"]+=1
+        dur=seconds(o.get("durationMs")) or seconds(r.get("durationMs"))
+        a=archive(r)
+        own=exact(r)
+        upload=next((x for x in [exact(o) if o.get("dateKind") in ("drive-created","source-upload") else None,epoch_day(r.get("driveUploadDate")),epoch_day(o.get("driveUploadDate"))] if x),None)
+        c["beforeMissingDuration"]+=not a and not dur
+        c["beforeMissingExactDate"]+=not own and not (upload and inside_month(r,upload))
+        decision={"source":k[0],"id":k[1],"url":k[2],"revision":k[3],"title":r.get("title","")}
+        if not a and not dur:
+            val,reason=audio_vote(ds[k])
+            if val:
+                r["durationMs"]=val*1000
+                decision.update(durationMs=val*1000,durationRule=reason)
+                c["newDuration"]+=1;c["duration_"+reason]+=1
+            else:
+                c["remainingDuration"]+=1
+                c["durationPending_"+("no-evidence" if not ds[k] else reason)]+=1
+                decision["durationPending"]="no-evidence" if not ds[k] else reason
+        elif a:c["durationNotApplicable"]+=1
+        # Do not overwrite known source date; use direct upload date before external data.
+        if not own:
+            if upload and inside_month(r,upload):
+                r.update(date=stamp(upload),dateEnd=0,dateKind="drive-created")
+                decision.update(date=upload.isoformat(),dateRule="source-drive-upload")
+                c["directUploadPromoted"]+=1
+            else:
+                vals=dates[k]
+                eligible=[x for x in vals if inside_month(r,day(x))]
+                picked,reason=date_vote(eligible)
+                if picked:
+                    r.update(date=stamp(picked),dateEnd=0,dateKind="publication")
+                    decision.update(date=picked.isoformat(),dateRule=reason)
+                    c["newDate"]+=1;c["date_"+reason]+=1
+                else:
+                    c["remainingExactDate"]+=1
+                    reason="outside-known-site-month" if vals and not eligible else reason
+                    c["datePending_"+reason]+=1;decision["datePending"]=reason
+        # Only one canonical date in the exported catalog. Keep alternative
+        # evidence in scan reports, not in the app's serialized record.
+        for field in ("driveUploadDate","driveUploadDatePrecision","driveUploadDateNeedsReview","audioReleaseDay","youtubeUploadDay","youtubePublishedDay","publicationDay"):
+            r.pop(field,None)
+        if "durationMs" in decision or "date" in decision:changes.append(decision)
+        if "durationPending" in decision or "datePending" in decision:pending.append(decision)
+    return stats,changes,pending
+class Tests(unittest.TestCase):
+    def test_clock(self):
+        self.assertEqual(clock("03:48:220"),228)
+        self.assertEqual(clock("03:48.220"),228)
+        self.assertEqual(clock("1:02:03"),3723)
+        self.assertEqual(seconds(228220),228)
+    def test_midpoint(self):self.assertEqual(audio_vote([("a",60000),("b",70000)])[0],65)
+    def test_tolerance(self):self.assertEqual(audio_vote([("a",60000),("b",65000)])[0],63)
+    def test_majority(self):self.assertEqual(audio_vote([("news",228220),("nigun",226373),("shmil",62000)])[0],227)
+    def test_outlier(self):self.assertEqual(audio_vote([("a",228000),("b",18000000)])[0],228)
+    def test_distinct_sources(self):self.assertEqual(audio_vote([("a",60000),("a",60000),("b",70000),("c",71000)])[0],71)
+    def test_no_majority(self):self.assertEqual(audio_vote([("a",60000),("b",70000),("c",80000)])[0],0)
+    def test_earliest(self):
+        self.assertEqual(date_vote(["2025-01-06","2025-01-01"])[0],dt.date(2025,1,1))
+        self.assertIsNone(date_vote(["2025-01-07","2025-01-01"])[0])
+    def test_priorities(self):
+        r=dict(source="bot",id="x",url="https://example.invalid/a.mp3",date=stamp(dt.date(2025,1,1)),dateKind="publication",durationMs=60000,driveUploadDate=stamp(dt.date(2025,1,2)))
+        doc={"items":[r]};cross=[{**r,"durationCandidates":[{"source":"news","value":90000}],"publicationCandidates":[{"value":"2025-01-04"}]}]
+        stats,changes,pending=resolve(doc,{"observations":[]},cross,[],lambda x:False)
+        self.assertFalse(changes);self.assertEqual(r["durationMs"],60000);self.assertEqual(exact(r),dt.date(2025,1,1));self.assertNotIn("driveUploadDate",r)
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--catalog",type=pathlib.Path,required=True)
+    ap.add_argument("--inventory",type=pathlib.Path,required=True)
+    ap.add_argument("--output",type=pathlib.Path,required=True)
+    ap.add_argument("--audit",type=pathlib.Path,required=True)
+    a=ap.parse_args()
+    cross=runpy.run_path(str(pathlib.Path(__file__).with_name("cross-catalog-metadata.py")))
+    original=read(a.catalog); inv=read(a.inventory)
+    before={key(r):dict(r) for r in original["items"]}
+    if len(before)!=len(original["items"]):raise ValueError("duplicate identity")
+    cross_rows,_=cross["collect"](original["items"],inv)
+    official=[r for p in pathlib.Path("reports/official-audio-metadata").glob("matches-*.json") for r in read(p)]
+    stats,changes,pending=resolve(original,inv,cross_rows,official,cross["archive"])
+    after={key(r):r for r in original["items"]}
+    assert before.keys()==after.keys()
+    for k,b in before.items():
+        r=after[k]
+        assert r.get("size")==b.get("size"),"size changed"
+        if b.get("durationMs"):assert b["durationMs"]==r["durationMs"],"existing duration overwritten"
+        if exact(b):assert exact(b)==exact(r),"existing day overwritten"
+    raw=gzip.compress(json.dumps(original,ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0)
+    a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_bytes(raw)
+    summary={"status":"resolved-canonical-catalog","catalogInputSha256":hashlib.sha256(a.catalog.read_bytes()).hexdigest(),"inventorySha256":hashlib.sha256(a.inventory.read_bytes()).hexdigest(),"snapshotSha256":hashlib.sha256(raw).hexdigest(),"rows":len(after),"counts":stats,"changedRows":len(changes),"pendingRows":len(pending),"source":"cross-catalog plus official audio search; manual web notes not imported pending independent verification","existingExactDatesOverwritten":0,"existingDurationsOverwritten":0}
+    dump(a.audit/"summary.json",summary);dump(a.audit/"decisions.json",changes);dump(a.audit/"pending.json",pending)
+    print(json.dumps(summary,ensure_ascii=False,indent=2))
+if __name__=="__main__":
+    import sys
+    if "--self-test" in sys.argv:unittest.main(argv=[sys.argv[0]])
+    else:main()
