@@ -4,6 +4,9 @@ on:
     branches: [scan/youtube-metadata-20261209]
     paths:
       - 'scripts/resolve-canonical-metadata.py'
+      - 'reports/verified-web-audio/evidence-*.json'
+      - 'reports/user-approved-canonical-dates.json'
+      - 'reports/verified-source-format-corrections.json'
       - '.github/workflows/resolve-canonical-metadata.yml'
   workflow_dispatch:
 permissions:
