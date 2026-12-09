@@ -2,7 +2,7 @@
 """Apply the user's 2026-12-09 single-value metadata policy.
 Raw evidence and disagreements remain in an audit outside the app catalog.
 """
-import argparse, collections, datetime as dt, gzip, hashlib, json, pathlib, re, runpy, statistics, unittest
+import argparse, collections, datetime as dt, gzip, hashlib, json, pathlib, re, runpy, statistics, time, unittest
 from zoneinfo import ZoneInfo
 
 ZONE=ZoneInfo("Asia/Jerusalem")
@@ -132,7 +132,8 @@ def candidates(cross_rows,official_rows):
         k=key(r)
         for x in r.get("matches",[]):
             if x.get("audioDurationMs"):d[k].append((x["provider"],x["audioDurationMs"]))
-            if x.get("audioEditionReleaseDay"):dates[k].append(x["audioEditionReleaseDay"])
+            for field in ("audioFirstReleaseDay","audioEditionReleaseDay"):
+                if x.get(field):dates[k].append(x[field])
     return d,dates
 def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=None):
     overrides=overrides or {}
@@ -152,6 +153,7 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=N
             val,reason=audio_vote(ds[k]) if not date_only else (0,"date-only-pass")
             if val:
                 r["durationMs"]=val*1000
+                r.setdefault("fileEvidence",{})["durationMs"]=[val*1000,"external-audio-"+reason,int(time.time()*1000)]
                 decision.update(durationMs=val*1000,durationRule=reason)
                 c["newDuration"]+=1;c["duration_"+reason]+=1
             else:
@@ -247,11 +249,24 @@ def main():
     ap.add_argument("--output",type=pathlib.Path,required=True)
     ap.add_argument("--audit",type=pathlib.Path,required=True)
     ap.add_argument("--dates-only",action="store_true",help="Reconcile date fields without importing new durations")
+    ap.add_argument("--original-source-baseline",type=pathlib.Path,help="Recognize prior inferred durations so they cannot become independent votes")
     a=ap.parse_args()
     cross=runpy.run_path(str(pathlib.Path(__file__).with_name("cross-catalog-metadata.py")))
     original=read(a.catalog); inv=read(a.inventory)
     before={key(r):dict(r) for r in original["items"]}
     if len(before)!=len(original["items"]):raise ValueError("duplicate identity")
+    # The initial approved resolution added duration values without provenance.
+    # Mark those existing values, not new measurements, by exact identity.
+    marked=0
+    if a.original_source_baseline:
+        baseline={key(r):r for r in read(a.original_source_baseline)["items"]}
+        for row in original["items"]:
+            old=baseline.get(key(row))
+            if old is not None and not old.get("durationMs") and row.get("durationMs"):
+                ev=row.setdefault("fileEvidence",{})
+                if not ev.get("durationMs"):
+                    ev["durationMs"]=[row["durationMs"],"external-audio-prior-canonical",int(time.time()*1000)]
+                    marked+=1
     cross_rows,_=cross["collect"](original["items"],inv)
     official=[r for p in pathlib.Path("reports/official-audio-metadata").glob("matches-*.json") for r in read(p)]
     override_file=pathlib.Path("reports/user-approved-canonical-dates.json")
@@ -279,6 +294,7 @@ def main():
     raw=gzip.compress(json.dumps(original,ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0)
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_bytes(raw)
     summary={"status":"resolved-canonical-catalog","catalogInputSha256":hashlib.sha256(a.catalog.read_bytes()).hexdigest(),"inventorySha256":hashlib.sha256(a.inventory.read_bytes()).hexdigest(),"snapshotSha256":hashlib.sha256(raw).hexdigest(),"rows":len(after),"counts":stats,"changedRows":len(changes),"pendingRows":len(pending),"source":"cross-catalog plus official audio search; manual web notes not imported pending independent verification","existingExactDatesOverwritten":0,"existingDurationsOverwritten":0}
+    summary["priorDurationProvenanceAdded"]=marked
     summary["archiveGraceDays"]=ARCHIVE_GRACE_DAYS
     summary["datesOnly"]=a.dates_only
     dump(a.audit/"summary.json",summary);dump(a.audit/"decisions.json",changes);dump(a.audit/"pending.json",pending)

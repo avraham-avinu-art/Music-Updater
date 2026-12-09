@@ -16,6 +16,9 @@ import re
 import unittest
 import unicodedata
 import urllib.parse
+from zoneinfo import ZoneInfo
+
+ZONE=ZoneInfo("Asia/Jerusalem")
 
 SOURCES = ("news", "nigun", "shmil", "bot")
 AUDIO_EXT = re.compile(r"\.(mp3|m4a|aac|flac|ogg|opus|wav|wma|aiff|alac)$", re.I)
@@ -61,9 +64,11 @@ def drive_id(url):
 
 def exact_day(r):
     d=r.get("date",0)
-    if type(d) is not int or d<=0 or (r.get("dateEnd") and r["dateEnd"]!=d) or r.get("dateKind") not in DATE_KINDS: return ""
+    if type(d) is not int or d<=0 or r.get("dateKind") not in DATE_KINDS: return ""
     try:
-        day=dt.datetime.fromtimestamp(d/1000,dt.timezone.utc).date()
+        day=dt.datetime.fromtimestamp(d/1000,ZONE).date()
+        end=r.get("dateEnd",0)
+        if end and dt.datetime.fromtimestamp(end/1000,ZONE).date()!=day:return ""
         return day.isoformat() if dt.date(1900,1,1)<=day<=dt.date.today() else ""
     except (ValueError,OverflowError,OSError): return ""
 
@@ -121,7 +126,10 @@ def collect(rows, inventory):
             # Title equality is a candidate, never a proof of file identity.
             match="same-storage-object" if any(m in ("drive","direct") for m in modes) else "same-md5-audio" if "md5" in modes else "exact-artist-title"
             if match=="exact-artist-title" and donor[0]==k[0]:continue
-            dm=valid_ms(do.get("durationMs")) or valid_ms(dr.get("durationMs"))
+            # A previously inferred external duration is not a new independent vote.
+            ev=(dr.get("fileEvidence") or {}).get("durationMs")
+            inferred=isinstance(ev,list) and len(ev)==3 and str(ev[1]).startswith("external-audio-")
+            dm=valid_ms(do.get("durationMs")) or (0 if inferred else valid_ms(dr.get("durationMs")))
             donor_info={"source":donor[0],"id":donor[1],"url":donor[2],"revision":donor[3],"match":match,"sizeConflict":size_conflict,"sameExactSize":bool(own_size and own_size==donor_size)}
             if needs_duration and dm:
                 ev=do.get("fieldEvidence",{}).get("durationMs")
@@ -190,6 +198,16 @@ class Tests(unittest.TestCase):
         a=self.row("bot","1","https://example.test/1.mp3",durationMs=9000)
         b=self.row("news","2","https://example.test/2.mp3",durationMs=3000)
         self.assertFalse(collect([a,b],{"observations":[]})[0])
+    def test_same_local_day_interval(self):
+        start=int(dt.datetime(2025,8,1,0,0,tzinfo=ZONE).timestamp()*1000)
+        self.assertEqual(exact_day({"date":start,"dateEnd":start+86399000,"dateKind":"publication"}),"2025-08-01")
+        self.assertFalse(exact_day({"date":start,"dateEnd":start+86400000,"dateKind":"publication"}))
+    def test_inferred_duration_is_not_independent_evidence(self):
+        a=self.row("bot","1","https://example.test/1.mp3")
+        b=self.row("news","2","https://example.test/2.mp3",durationMs=3000,fileEvidence={"durationMs":[3000,"external-audio-single",1000]})
+        self.assertFalse(collect([a,b],{"observations":[]})[0])
+        b["fileEvidence"]={}
+        self.assertTrue(collect([a,b],{"observations":[]})[0])
     def test_archive(self):
         a=self.row("bot","1","https://example.test/1.zip")
         b=self.row("news","2","https://example.test/2.mp3",durationMs=3000)
