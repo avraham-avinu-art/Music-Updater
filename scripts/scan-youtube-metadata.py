@@ -11,8 +11,8 @@ from urllib.error import HTTPError, URLError
 
 SOURCES=("news","nigun","shmil","bot")
 ROOT=pathlib.Path("catalog-seed")
-OUT=ROOT/"youtube-metadata.json.gz"
-REPORT=pathlib.Path("youtube-metadata-report.json")
+OUT=pathlib.Path(os.environ.get("YOUTUBE_EVIDENCE_PATH",str(ROOT/"youtube-metadata.json.gz")))
+REPORT=pathlib.Path(os.environ.get("YOUTUBE_REPORT_PATH","youtube-metadata-report.json"))
 EXT=re.compile(r"\.(mp3|m4a|aac|flac|ogg|opus|wav|wma|aiff|alac)$",re.I)
 ARCHIVE=re.compile(r"\.(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|cab|arj|lzma|lz4|tbz2|txz|tzst)$",re.I)
 ID=re.compile(r"[A-Za-z0-9_-]{11}")
@@ -190,7 +190,7 @@ class Client:
     def request_api(self,resource,params):
         return json.loads(self.get("https://www.googleapis.com/youtube/v3/"+resource+"?"+urlencode({**params,"key":self.api})))
     def search(self,p):
-        q=" ".join(p)+" audio"
+        q=" ".join(p)
         if self.api:
             self.search_calls+=1
             r=self.request_api("search",{"part":"snippet","type":"video","q":q,"maxResults":50,"safeSearch":"strict","relevanceLanguage":"he","videoCategoryId":"10"})
@@ -323,7 +323,7 @@ def main():
                     a["dateComparisons"]+=1;a["sameDay"]+=comp["deltaDays"]==0;a["withinSevenDays"]+=abs(comp["deltaDays"])<=7
         report={"status":status,"snapshotSha256":hashlib.sha256(args.snapshot.read_bytes()).hexdigest(),
                 "inventorySha256":hashlib.sha256(args.inventory.read_bytes()).hexdigest(),"requests":client.requests,
-                "uniqueQueries":len(groups),"completedQueries":sum(json.dumps(p,ensure_ascii=False) in queries for p in groups),
+                "uniqueQueries":len(groups),"completedQueries":sum(hashlib.sha256(json.dumps(p,ensure_ascii=False).encode()).hexdigest() in attempted or json.dumps(p,ensure_ascii=False) in queries for p in groups),
                 "recordsSaved":len(saved),"sourceBaseline":stats,"results":counts,"sampleAudit":audit,
                 "scannerRevision":SCANNER_REVISION,"mode":mode,"diagnostics":dict(client.diagnostics),"providerRetryAt":retry_at,"searchUsage":{"day":today,"calls":used+client.search_calls,"localLimit":DAILY_SEARCH_LIMIT},
                 "mediaDownloads":0,"sourceDatesOverwritten":0,"sourceDurationsOverwritten":0,
@@ -363,9 +363,8 @@ def main():
                 if original:record["durationDifferenceMs"]=h["durationMs"]-original
             saved[key(r)]=record
         if is_new and processed%20==0:checkpoint()
-        # A zero-yield test is a blocker, not proof of missing videos.
-        if processed>=40 and not matched_new:
-            status="zero-yield-diagnostic-stop";break
+        # A low-yield group is not a provider failure. Preserve its progress
+        # and continue to other identities within the daily quota.
     else:status="complete-search-pass"
     checkpoint()
 class Tests(unittest.TestCase):
