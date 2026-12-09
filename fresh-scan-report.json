@@ -45,10 +45,11 @@
       "after_both": 9562,
       "after_durationMs": 9562,
       "after_size": 9573,
+      "attempted": 1,
       "before_durationMs": 9562,
       "before_size": 9573,
-      "cooldown": 1,
       "duration_not_applicable": 0,
+      "eligible": 58,
       "exact_size": 9573,
       "missing_at_start": 58,
       "missing_durationMs": 58,
@@ -56,9 +57,9 @@
       "missing_size": 47,
       "new_durationMs": 0,
       "new_size": 0,
-      "provider_cooldown": 57,
       "published_size_only": 0,
-      "rows": 9620
+      "rows": 9620,
+      "status_http-502": 1
     },
     "shmil": {
       "after_both": 725,
@@ -101,7 +102,7 @@
     "shmil"
   ],
   "next_eligible_at_ms": {
-    "nigun": 1796743302964
+    "nigun": 1796834068689
   },
   "paused_families": {
     "nigun": "provider-retry-after"
@@ -110,18 +111,20 @@
   "provider_failure_counts": {
     "archive": 0,
     "drive": 1,
-    "nigun": 4,
+    "nigun": 5,
     "shmil": 0
   },
-  "requests": {},
-  "retry_at_ms": {
-    "nigun": 1796743302964
+  "requests": {
+    "nigun": 1
   },
-  "started_at_ms": 1796742811802,
+  "retry_at_ms": {
+    "nigun": 1796834068689
+  },
+  "started_at_ms": 1796776467100,
   "unattempted": {
     "archive": 0,
     "drive": 0,
-    "nigun": 0,
+    "nigun": 57,
     "shmil": 0
   }
 }
