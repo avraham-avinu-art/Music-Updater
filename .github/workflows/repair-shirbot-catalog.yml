@@ -1,0 +1,145 @@
+name: Repair and verify current ShirBot catalog
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/repair-shirbot-catalog.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: public-catalog-refresh-refs/heads/main
+  cancel-in-progress: false
+jobs:
+  repair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CATALOG_REFRESH_ONLY: bot
+      REPAIR_SHA: 3d3ad425162371f93e6cda7b51d3d9a4008becbf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3d3ad425162371f93e6cda7b51d3d9a4008becbf
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Pin and validate prior catalog
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REPAIR_SHA"
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/catalog-base.txt"
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/prior.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/prior-report.json"
+          python3 - <<'PY'
+          import gzip,hashlib,json,os,pathlib
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])
+          raw=(t/"prior.json.gz").read_bytes()
+          p=json.loads((t/"prior-report.json").read_text())
+          data=json.loads(gzip.decompress(raw))
+          assert hashlib.sha256(raw).hexdigest()==p["snapshotSha256"]
+          assert len(data["items"])==p["rows"]
+          pathlib.Path("catalog-seed/verified-live.json").write_bytes(gzip.decompress(raw))
+          PY
+      - name: Regression tests for real archive and both complementary feeds
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*BotArchiveTest' --tests '*SourceSearchTest' --tests '*WeeklyCatalogRefreshTest'
+      - name: Refresh only ShirBot through its actual public index and feeds
+        run: ./gradlew --no-daemon :app:refreshDailyCatalog
+      - name: Keep existing catalog values, validate source and merge new identities
+        run: |
+          set -euo pipefail
+          mkdir -p repair-report
+          python3 - <<'PY'
+          import gzip,json,os,pathlib,copy,collections
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])
+          path=pathlib.Path("catalog-seed/verified-live.json")
+          old=json.loads(gzip.decompress((t/"prior.json.gz").read_bytes()))
+          live=json.loads(path.read_text())
+          audit=live["weeklyAudit"]["bot"]
+          assert audit["status"]=="verified",audit
+          assert not audit.get("monthFailures"),audit
+          assert audit.get("feedAudioDriveIds",0)>=10290,audit
+          month=next((x for x in audit["verifiedMonths"] if x["month"]=="5787-03"),None)
+          assert month is not None and month["items"]>=126,month
+          def keyed(doc):
+              d={(r["source"],r["id"]):r for r in doc["items"]}
+              assert len(d)==len(doc["items"])
+              return d
+          previous=keyed(old);current=keyed(live)
+          assert not(previous.keys()-current.keys())
+          assert all(k[0]=="bot" for k in current.keys()-previous.keys())
+          assert ("bot","s:72784") in current and ("bot","s:72785") in current
+          merged=copy.deepcopy(old)
+          output=keyed(merged)
+          added=[];months=[];changes=[]
+          for k,row in current.items():
+              if k[0]!="bot":continue
+              if k not in previous:
+                  output[k]=row
+                  added.append({"id":k[1],"driveId":row.get("driveId"),"month":row.get("archiveMonthId")})
+                  continue
+              prior=output[k]
+              # A serial changing file identity is not permission to carry over
+              # durations/checksums. Preserve the old row and report separately.
+              if prior.get("driveId")!=row.get("driveId") or prior.get("url")!=row.get("url") or prior.get("revision","")!=row.get("revision",""):
+                  changes.append({"id":k[1],"oldDriveId":prior.get("driveId"),"newDriveId":row.get("driveId")})
+                  continue
+              if row.get("archiveMonthId") and not prior.get("archiveMonthId"):
+                  prior["archiveMonthId"]=row["archiveMonthId"]
+                  prior["archiveMonthLabel"]=row.get("archiveMonthLabel","")
+                  if not prior.get("date") and row.get("dateKind")=="archive-month":
+                      for field in ("date","dateEnd","dateKind"):prior[field]=row[field]
+                  months.append(k[1])
+          assert not changes,{"identityConflicts":changes}
+          merged["items"]=list(output.values())
+          for key in ("coverage","fullCatalog","fullCatalogCheckedAt","weeklyCheckedAt","weeklySourceCheckedAt","weeklyAudit","weeklyRequests"):
+              if key in live:merged[key]=live[key]
+          # No known source duration, size, exact date, provenance or link lost.
+          for k,prior in previous.items():
+              after=output[k]
+              for field in prior:
+                  if field in ("archiveMonthId","archiveMonthLabel","date","dateEnd","dateKind") and not prior.get("date") and k[1] in months:continue
+                  if field in ("archiveMonthId","archiveMonthLabel") and not prior.get("archiveMonthId") and k[1] in months:continue
+                  assert after.get(field)==prior[field],(k,field)
+          path.write_text(json.dumps(merged,ensure_ascii=False,separators=(",",":")))
+          report={"newRows":len(added),"newMonthMappings":len(months),"identityConflicts":changes,"sourceAudit":audit,"added":added,"priorRows":len(previous),"rows":len(output)}
+          pathlib.Path("repair-report/repair.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print("SHIRBOT_REPAIR",json.dumps({k:v for k,v in report.items() if k!="added"},ensure_ascii=False))
+          PY
+      - name: Build and validate actual indexed catalog
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:generateHistoricalCatalog
+          gzip -n -9 -c catalog-seed/verified-live.json > repair-report/verified-live.json.gz
+          python3 scripts/verify-daily-catalog.py --prior "$RUNNER_TEMP/prior.json.gz" --snapshot repair-report/verified-live.json.gz --db app/build/generated/catalog/assets/catalog-ready-20261203.db --report repair-report/catalog-refresh-report.json
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path("repair-report/catalog-refresh-report.json")
+          r=json.loads(p.read_text())
+          old=json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"prior-report.json")))
+          if "metadataResolution" in old:r["metadataResolution"]=old["metadataResolution"]
+          r["shirBotRepair"]=json.load(open("repair-report/repair.json"))
+          p.write_text(json.dumps(r,ensure_ascii=False,indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shirbot-repair-audit
+          path: repair-report/
+          if-no-files-found: warn
+      - name: Publish only the validated catalog snapshot
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          test "$(git rev-parse FETCH_HEAD)" = "$(cat "$RUNNER_TEMP/catalog-base.txt")"
+          git worktree add --detach "$RUNNER_TEMP/catalog-publish" FETCH_HEAD
+          cp repair-report/verified-live.json.gz repair-report/catalog-refresh-report.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
+          cd "$RUNNER_TEMP/catalog-publish"
+          git add catalog-seed/verified-live.json.gz catalog-seed/catalog-refresh-report.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Restore verified ShirBot new records with all prior metadata preserved"
+            git push origin HEAD:catalog-data
+          fi
