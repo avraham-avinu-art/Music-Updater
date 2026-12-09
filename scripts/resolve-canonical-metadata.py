@@ -199,20 +199,20 @@ class Tests(unittest.TestCase):
         self.assertEqual(date_vote(["2025-01-06","2025-01-01"])[0],dt.date(2025,1,1))
         self.assertIsNone(date_vote(["2025-01-07","2025-01-01"])[0])
     def test_archive_boundaries(self):
-        r=dict(dateKind="archive-month",date=stamp(dt.date(2026,10,12)),dateEnd=stamp(dt.date(2026,11,10)))
+        r=dict(dateKind="archive-month",date=stamp(dt.date(2025,10,12)),dateEnd=stamp(dt.date(2025,11,10)))
         for candidate,wanted,rule in [
-            ("2026-09-12","2026-10-12","archive-first-day"),
-            ("2026-12-10","2026-11-10","archive-last-day"),
-            ("2026-10-22","2026-10-22","single-release-day"),
-            ("2026-09-11",None,"outside-archive-over-30-days"),
-            ("2026-12-11",None,"outside-archive-over-30-days")]:
+            ("2025-09-12","2025-10-12","archive-first-day"),
+            ("2025-12-10","2025-11-10","archive-last-day"),
+            ("2025-10-22","2025-10-22","single-release-day"),
+            ("2025-09-11",None,"outside-archive-over-30-days"),
+            ("2025-12-11",None,"outside-archive-over-30-days")]:
             d,why,_=archive_date_vote(r,[candidate])
             self.assertEqual(d.isoformat() if d else None,wanted);self.assertEqual(why,rule)
-        d,why,_=archive_date_vote(r,["2026-09-15","2026-10-11"])
-        self.assertEqual(d,dt.date(2026,10,12));self.assertEqual(why,"archive-first-day")
-        d,why,_=archive_date_vote(r,["2026-10-15","2026-10-25"])
+        d,why,_=archive_date_vote(r,["2025-09-15","2025-10-11"])
+        self.assertEqual(d,dt.date(2025,10,12));self.assertEqual(why,"archive-first-day")
+        d,why,_=archive_date_vote(r,["2025-10-15","2025-10-25"])
         self.assertIsNone(d);self.assertEqual(why,"date-spread-over-five-days")
-        d,why,_=archive_date_vote(r,["2026-09-11","2026-10-15"])
+        d,why,_=archive_date_vote(r,["2025-09-11","2025-10-15"])
         self.assertIsNone(d);self.assertEqual(why,"outside-archive-over-30-days")
     def test_priorities(self):
         r=dict(source="bot",id="x",url="https://example.invalid/a.mp3",date=stamp(dt.date(2025,1,1)),dateKind="publication",durationMs=60000,driveUploadDate=stamp(dt.date(2025,1,2)))
