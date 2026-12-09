@@ -16,7 +16,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1yEmlYf85sOJyG8C5JeyMARLel9VWZwMW&export=download&confirm=t",
     "revision": "",
     "title": "אברהם פריד - נא כל מדה נכונה",
-    "durationPending": "no-evidence",
+    "durationMs": 385000,
+    "durationRule": "within-five-seconds",
     "date": "2025-09-28",
     "dateRule": "earliest-within-five-days"
   },
@@ -55,7 +56,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1PvDgDnCzg2shWGNX3Hfgm53OVejNVjGu&export=download&confirm=t",
     "revision": "",
     "title": "יוסף קרדונר - פדה בשלום  צמאה יוסף קרדונר",
-    "durationPending": "no-evidence",
+    "durationMs": 263000,
+    "durationRule": "within-five-seconds",
     "date": "2022-12-02",
     "dateRule": "earliest-within-five-days"
   },
@@ -66,6 +68,15 @@
     "revision": "",
     "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער.mp3",
     "durationMs": 246000,
+    "durationRule": "within-five-seconds"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:194",
+    "url": "https://drive.usercontent.google.com/download?id=1LXmVq_PizrihyNVBuRUii_H9Lr9HHVxb&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם פריד - נא כל מדה נכונה.mp3",
+    "durationMs": 385000,
     "durationRule": "within-five-seconds"
   }
 ]
