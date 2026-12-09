@@ -6969,15 +6969,6 @@
   },
   {
     "source": "bot",
-    "id": "s:71073",
-    "url": "https://drive.usercontent.google.com/download?id=1aJ8v47UQxHDcRio2D0VjKiyJAHAziP8Z&export=download&confirm=t",
-    "revision": "",
-    "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:71072",
     "url": "https://drive.usercontent.google.com/download?id=1yFcgvNOWNa3z4jLcefwcvgJ62IReX41K&export=download&confirm=t",
     "revision": "",
@@ -7100,7 +7091,8 @@
     "revision": "",
     "title": "אברהם פריד - נא כל מדה נכונה",
     "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
+    "date": "2025-09-28",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -7445,7 +7437,8 @@
     "revision": "",
     "title": "מקהלת מלכות - מלכויות",
     "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
+    "date": "2025-09-16",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -7735,15 +7728,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1QVl7sHe-JBZ-MmldIaA476KDzxY_hzdg&export=download&confirm=t",
     "revision": "",
     "title": "שרולי פרידמן & מקהלת מנגן - היה עם פיפיות",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:70913",
-    "url": "https://drive.usercontent.google.com/download?id=1jO4yMTYbuucxMDQJOnxof9iAvTajnsTV&export=download&confirm=t",
-    "revision": "",
-    "title": "יואלי קליין - פסוקי דזמרה",
-    "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
   },
   {
@@ -45964,14 +45948,6 @@
   },
   {
     "source": "bot",
-    "id": "s:4768",
-    "url": "https://drive.usercontent.google.com/download?id=1_FxU_eB4QSaTyEKYrdQtrIkR89VMacv5&export=download&confirm=t",
-    "revision": "",
-    "title": "יוסף קרדונר - פדה בשלום צמאה יוסף קרדונר",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:4769",
     "url": "https://drive.usercontent.google.com/download?id=1DTfXGkW9bimdo-FEQfQAa-wpZAU0DL8i&export=download&confirm=t",
     "revision": "",
@@ -46040,7 +46016,8 @@
     "revision": "",
     "title": "יוסף קרדונר - פדה בשלום  צמאה יוסף קרדונר",
     "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
+    "date": "2022-12-02",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -67377,14 +67354,6 @@
   },
   {
     "source": "shmil",
-    "id": "shmil:252",
-    "url": "https://drive.usercontent.google.com/download?id=182m8F6kCNOxvRg6veogQPQHCMJCJCQyk&export=download&confirm=t",
-    "revision": "",
-    "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער.mp3",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "shmil",
     "id": "shmil:239",
     "url": "https://drive.usercontent.google.com/download?id=1Q3CekAwx8uo1BIsdhz8BMfx_kRfNHJV_&export=download&confirm=t",
     "revision": "",
@@ -67477,14 +67446,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1fIBSlQSMeeLDK0DRmAOxj1FNuUiK8fBx&export=download&confirm=t",
     "revision": "",
     "title": "אהר'לע סאמעט & חיים פולק - הייליגע מינוטן 4 - סלח נא.mp3",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:123",
-    "url": "https://drive.usercontent.google.com/download?id=1iN1VIjUJ37hbLuFTwZIqhFqh1G6PZS93&export=download&confirm=t",
-    "revision": "",
-    "title": "יואלי קליין - פסוקי דזמרה.mp3",
     "durationPending": "no-evidence"
   },
   {

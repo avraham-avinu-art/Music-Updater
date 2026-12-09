@@ -1,1 +1,81 @@
-[]
+[
+  {
+    "source": "bot",
+    "id": "s:71073",
+    "url": "https://drive.usercontent.google.com/download?id=1aJ8v47UQxHDcRio2D0VjKiyJAHAziP8Z&export=download&confirm=t",
+    "revision": "",
+    "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער",
+    "durationMs": 246000,
+    "durationRule": "within-five-seconds",
+    "date": "2025-10-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:71055",
+    "url": "https://drive.usercontent.google.com/download?id=1yEmlYf85sOJyG8C5JeyMARLel9VWZwMW&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם פריד - נא כל מדה נכונה",
+    "durationPending": "no-evidence",
+    "date": "2025-09-28",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
+    "id": "s:70990",
+    "url": "https://drive.usercontent.google.com/download?id=1JvVftVUZgSUcgOXAe26h5zPPWmi6uRsW&export=download&confirm=t",
+    "revision": "",
+    "title": "מקהלת מלכות - מלכויות",
+    "durationPending": "no-evidence",
+    "date": "2025-09-16",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:70913",
+    "url": "https://drive.usercontent.google.com/download?id=1jO4yMTYbuucxMDQJOnxof9iAvTajnsTV&export=download&confirm=t",
+    "revision": "",
+    "title": "יואלי קליין - פסוקי דזמרה",
+    "durationMs": 3755000,
+    "durationRule": "single-audio-source",
+    "date": "2025-09-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4768",
+    "url": "https://drive.usercontent.google.com/download?id=1_FxU_eB4QSaTyEKYrdQtrIkR89VMacv5&export=download&confirm=t",
+    "revision": "",
+    "title": "יוסף קרדונר - פדה בשלום צמאה יוסף קרדונר",
+    "date": "2022-12-02",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
+    "id": "s:4776",
+    "url": "https://drive.usercontent.google.com/download?id=1PvDgDnCzg2shWGNX3Hfgm53OVejNVjGu&export=download&confirm=t",
+    "revision": "",
+    "title": "יוסף קרדונר - פדה בשלום  צמאה יוסף קרדונר",
+    "durationPending": "no-evidence",
+    "date": "2022-12-02",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:252",
+    "url": "https://drive.usercontent.google.com/download?id=182m8F6kCNOxvRg6veogQPQHCMJCJCQyk&export=download&confirm=t",
+    "revision": "",
+    "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער.mp3",
+    "durationMs": 246000,
+    "durationRule": "within-five-seconds"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:123",
+    "url": "https://drive.usercontent.google.com/download?id=1iN1VIjUJ37hbLuFTwZIqhFqh1G6PZS93&export=download&confirm=t",
+    "revision": "",
+    "title": "יואלי קליין - פסוקי דזמרה.mp3",
+    "durationMs": 3755000,
+    "durationRule": "single-audio-source"
+  }
+]

@@ -1,26 +1,35 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "6d64db3911e1c674a1d3ad5f40058579c39d29a4eecaa564914959c5a858177e",
+  "catalogInputSha256": "f3af29168259cd0047a135adce7b4e0f4a361cb987e93bc21fdb7896840949d0",
   "inventorySha256": "06c56bcb48eb37683001bafd53026073554ce3c1dae246def48bbc18f2e50306",
-  "snapshotSha256": "f3af29168259cd0047a135adce7b4e0f4a361cb987e93bc21fdb7896840949d0",
+  "snapshotSha256": "e418b96a17820fc142816ef9ff4ad68a4e5c32cde22ef481efafe7778d3506a1",
   "rows": 25945,
   "counts": {
     "bot": {
       "rows": 10237,
       "beforeMissingDuration": 2566,
       "beforeMissingExactDate": 8074,
-      "remainingExactDate": 8074,
-      "datePending_no-date-evidence": 8054,
-      "remainingDuration": 2566,
-      "durationPending_no-evidence": 2566,
-      "datePending_date-spread-over-five-days": 20
+      "remainingExactDate": 8068,
+      "datePending_no-date-evidence": 8048,
+      "remainingDuration": 2564,
+      "durationPending_no-evidence": 2564,
+      "datePending_date-spread-over-five-days": 20,
+      "newDuration": 2,
+      "duration_within-five-seconds": 1,
+      "newDate": 6,
+      "date_single-release-day": 3,
+      "date_earliest-within-five-days": 3,
+      "duration_single-audio-source": 1
     },
     "shmil": {
       "rows": 935,
       "beforeMissingDuration": 29,
       "beforeMissingExactDate": 0,
-      "remainingDuration": 29,
-      "durationPending_no-evidence": 29
+      "remainingDuration": 27,
+      "durationPending_no-evidence": 27,
+      "newDuration": 2,
+      "duration_within-five-seconds": 1,
+      "duration_single-audio-source": 1
     },
     "nigun": {
       "rows": 9620,
@@ -38,12 +47,12 @@
       "durationNotApplicable": 6
     }
   },
-  "changedRows": 0,
-  "pendingRows": 8155,
-  "source": "cross-catalog plus official audio search; manual web notes not imported pending independent verification",
+  "changedRows": 8,
+  "pendingRows": 8150,
+  "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
-  "sourceFormatCorrections": 1,
+  "sourceFormatCorrections": 0,
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
