@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:4739",
+      "url": "https://drive.usercontent.google.com/download?id=1Fgsnkizsp0GDxaqdaZtto8kD0hyRNLsc&export=download&confirm=t",
+      "revision": "",
+      "title": "יעקב שוואקי - LIGHT UP THE NIGHT יעקב שוואקי",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "qobuz",
+          "url": "https://www.qobuz.com/nz-en/album/light-up-the-night-yaakov-shwekey/o8m8v0pop8bw3",
+          "audioDurationMs": 182000,
+          "audioEditionReleaseDay": "2022-12-21",
+          "kind": "published-audio-track"
+        },
+        {
+          "provider": "amazon-music",
+          "url": "https://music.amazon.co.uk/tracks/B0GRSFW3WC",
+          "audioDurationMs": 182000,
+          "audioEditionReleaseDay": "2022-12-21",
+          "kind": "published-audio-track"
+        }
+      ],
+      "note": "Two published audio storefronts agree on the original single's exact title and artist, 3:02 duration and 2022-12-21 release. The later lyric-video date is not used. Preserve existing catalog fields."
+    },
+    {
+      "source": "nigun",
+      "id": "n:i45xjn",
+      "url": "https://nigun.pages.dev/dl/i45xjn/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%20-%20Light%20Up%20the%20Night.mp3",
+      "revision": "",
+      "title": "יעקב שוואקי - Light Up the Night",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "qobuz",
+          "url": "https://www.qobuz.com/nz-en/album/light-up-the-night-yaakov-shwekey/o8m8v0pop8bw3",
+          "audioDurationMs": 182000,
+          "audioEditionReleaseDay": "2022-12-21",
+          "kind": "published-audio-track"
+        },
+        {
+          "provider": "amazon-music",
+          "url": "https://music.amazon.co.uk/tracks/B0GRSFW3WC",
+          "audioDurationMs": 182000,
+          "audioEditionReleaseDay": "2022-12-21",
+          "kind": "published-audio-track"
+        }
+      ],
+      "note": "Two published audio storefronts agree on the original single's exact title and artist, 3:02 duration and 2022-12-21 release. The later lyric-video date is not used. Preserve existing catalog fields."
+    }
+  ]
+}
