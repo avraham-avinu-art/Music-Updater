@@ -429,7 +429,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertNotNull("Missing all-results download control",all);
                 assertFalse("Offline bulk download must be disabled",all.isEnabled());
                 assertNull("Unneeded offline download button",find(row,v->label(v,"הורד")));
-                assertEquals("Unexpected page size",40,list.getAdapter().getCount());
+                assertEquals("Unexpected page size",NativeUi.SEARCH_PAGE,list.getAdapter().getCount());
                 Button more=(Button)tagged(a.getWindow().getDecorView(),"results-more");
                 assertTrue(more.getBackground() instanceof android.graphics.drawable.ColorDrawable);
                 assertEquals(android.graphics.Color.TRANSPARENT,((android.graphics.drawable.ColorDrawable)more.getBackground()).getColor());
@@ -520,7 +520,7 @@ public final class ResponsiveNativeInstrumentedTest {
             });
             View more=waitView(a,v->"results-more".equals(v.getTag())&&v.isEnabled());
             ins.runOnMainSync(()->assertTrue(more.performClick()));
-            waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 40"));
+            waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ "+NativeUi.SEARCH_PAGE));
             ins.runOnMainSync(()->{
                 Button previous=(Button)tagged(a.getWindow().getDecorView(),"results-previous");
                 assertTrue(previous.getBackground() instanceof android.graphics.drawable.ColorDrawable);

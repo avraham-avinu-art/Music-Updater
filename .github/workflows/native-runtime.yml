@@ -274,6 +274,8 @@ jobs:
           path: deliver
       - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
       - run: sudo chmod 666 /dev/kvm
+      - name: Validate SDK platform and image before responsive tests
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           PIXELS: ${{ matrix.pixels }}
@@ -321,6 +323,8 @@ jobs:
           path: deliver
       - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
       - run: sudo chmod 666 /dev/kvm
+      - name: Validate SDK platform and image before responsive tests
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           PIXELS: ${{ matrix.pixels }}
