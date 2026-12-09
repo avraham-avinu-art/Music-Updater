@@ -36,7 +36,7 @@ def stamp(d):return int(dt.datetime.combine(d,dt.time(12),ZONE).timestamp()*1000
 def exact(r):
     d=epoch_day(r.get("date"))
     end=epoch_day(r.get("dateEnd"))
-    return d if d and r.get("dateKind") in ("publication","source-upload","drive-created","external-release") and (not end or end==d) else None
+    return d if d and r.get("dateKind") in ("publication","source-upload","drive-created","external-release","user-approved") and (not end or end==d) else None
 def rounded_mean(values):return (sum(values)*2+len(values))//(2*len(values))
 def cluster(values,limit=5):
     vals=sorted(values)
@@ -134,7 +134,8 @@ def candidates(cross_rows,official_rows):
             if x.get("audioDurationMs"):d[k].append((x["provider"],x["audioDurationMs"]))
             if x.get("audioEditionReleaseDay"):dates[k].append(x["audioEditionReleaseDay"])
     return d,dates
-def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False):
+def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=None):
+    overrides=overrides or {}
     ds,dates=candidates(cross_rows,official_rows)
     obs={key(r):r for r in inv["observations"]}
     stats=collections.defaultdict(collections.Counter); changes=[]; pending=[]
@@ -163,11 +164,17 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False):
         if not own:
             vals=[upload.isoformat()] if upload else dates[k]
             picked,reason,detail=archive_date_vote(r,vals)
+            # Explicit user adjudication is bound to this exact file identity.
+            # It may deliberately lie outside the archive month. A usable
+            # original source or Drive day still takes priority.
+            approved=overrides.get(k)
+            if approved and not (upload and picked):
+                picked,reason=approved,"user-approved"
             if picked:
-                direct=upload and picked==upload and reason not in ("archive-first-day","archive-last-day")
-                r.update(date=stamp(picked),dateEnd=0,dateKind="drive-created" if direct else "external-release")
+                direct=upload and picked==upload and reason not in ("archive-first-day","archive-last-day","user-approved")
+                r.update(date=stamp(picked),dateEnd=0,dateKind="drive-created" if direct else "user-approved" if reason=="user-approved" else "external-release")
                 decision.update(date=picked.isoformat(),dateRule="source-drive-upload" if direct else reason)
-                if detail and reason in ("archive-first-day","archive-last-day"):decision.update(detail)
+                if detail and reason in ("archive-first-day","archive-last-day","user-approved"):decision.update(detail)
                 if direct:c["directUploadPromoted"]+=1
                 else:c["newDate"]+=1;c["date_"+reason]+=1
             else:
@@ -214,6 +221,20 @@ class Tests(unittest.TestCase):
         self.assertIsNone(d);self.assertEqual(why,"date-spread-over-five-days")
         d,why,_=archive_date_vote(r,["2025-09-11","2025-10-15"])
         self.assertIsNone(d);self.assertEqual(why,"outside-archive-over-30-days")
+    def test_user_adjudication(self):
+        r=dict(source="bot",id="x",url="https://example.invalid/a.mp3",date=stamp(dt.date(2025,1,1)),dateEnd=stamp(dt.date(2025,1,30)),dateKind="archive-month")
+        chosen=dt.date(2025,6,2)
+        doc={"items":[r]}
+        stats,changes,pending=resolve(doc,{"observations":[]},[],[],lambda x:False,date_only=True,overrides={key(r):chosen})
+        self.assertEqual(exact(r),chosen)
+        self.assertEqual(r["dateKind"],"user-approved")
+        self.assertEqual(r["dateEnd"],0)
+        self.assertEqual(stats["bot"]["date_user-approved"],1)
+        self.assertEqual(changes[0]["dateRule"],"user-approved")
+        r.update(date=stamp(dt.date(2025,1,5)),dateEnd=0,dateKind="publication")
+        stats,changes,pending=resolve(doc,{"observations":[]},[],[],lambda x:False,date_only=True,overrides={key(r):chosen})
+        self.assertEqual(exact(r),dt.date(2025,1,5))
+        self.assertFalse(changes)
     def test_priorities(self):
         r=dict(source="bot",id="x",url="https://example.invalid/a.mp3",date=stamp(dt.date(2025,1,1)),dateKind="publication",durationMs=60000,driveUploadDate=stamp(dt.date(2025,1,2)))
         doc={"items":[r]};cross=[{**r,"durationCandidates":[{"source":"news","value":90000}],"publicationCandidates":[{"value":"2025-01-04"}]}]
@@ -233,7 +254,21 @@ def main():
     if len(before)!=len(original["items"]):raise ValueError("duplicate identity")
     cross_rows,_=cross["collect"](original["items"],inv)
     official=[r for p in pathlib.Path("reports/official-audio-metadata").glob("matches-*.json") for r in read(p)]
-    stats,changes,pending=resolve(original,inv,cross_rows,official,cross["archive"],date_only=a.dates_only)
+    override_file=pathlib.Path("reports/user-approved-canonical-dates.json")
+    overrides={}
+    if override_file.is_file():
+        for item in read(override_file)["records"]:
+            k=key(item)
+            d=day(item["date"])
+            if item.get("approvedBy")!="user" or not d or k in overrides:
+                raise ValueError("Invalid user-approved date")
+            overrides[k]=d
+    stats,changes,pending=resolve(original,inv,cross_rows,official,cross["archive"],date_only=a.dates_only,overrides=overrides)
+    for k,approved in overrides.items():
+        if k in before and not exact(before[k]):
+            current=next(r for r in original["items"] if key(r)==k)
+            if current.get("dateKind")!="drive-created" and exact(current)!=approved:
+                raise ValueError("Explicit user date did not apply: "+str(k[:2]))
     after={key(r):r for r in original["items"]}
     assert before.keys()==after.keys()
     for k,b in before.items():
