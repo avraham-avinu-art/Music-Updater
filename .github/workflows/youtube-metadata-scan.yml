@@ -29,11 +29,11 @@ jobs:
       - name: Check official API credentials without exposing them
         id: access
         env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY || secrets.GOOGLE_API_KEY }}
         run: |
           if [ -z "$YOUTUBE_API_KEY" ]; then
             echo "eligible=false" >> "$GITHUB_OUTPUT"
-            echo "## Scan blocked: missing YOUTUBE_API_KEY" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Scan blocked: missing YOUTUBE_API_KEY or GOOGLE_API_KEY" >> "$GITHUB_STEP_SUMMARY"
             echo "Unit tests only. No requests were sent and no new metadata was collected. Previous public scan stopped on HTTP 429." >> "$GITHUB_STEP_SUMMARY"
             echo "::warning::Official API key not configured; scan intentionally not run"
           else
@@ -63,7 +63,7 @@ jobs:
       - name: Run quota-bounded official API scan and save evidence
         if: steps.access.outputs.eligible == 'true'
         env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY || secrets.GOOGLE_API_KEY }}
         run: |
           set -euo pipefail
           python -u scripts/scan-youtube-metadata.py --snapshot "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --limit 90 --seconds 1800
