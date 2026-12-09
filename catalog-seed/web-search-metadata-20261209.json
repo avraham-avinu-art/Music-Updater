@@ -2,7 +2,7 @@
   "version": 1,
   "checkedDay": "2026-12-09",
   "snapshotSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
-  "policy": "Indexed public metadata evidence only. The target duration is the downloadable audio version, never a clip or a video duration substituted by matching title. Preserve original provider-displayed values separately from external durations; fill durationMs only when the downloadable audio edition is identified. Keep YouTube published/upload dates separate from the original file upload date. Never overwrite verified source-file measurements.",
+  "policy": "Indexed public metadata evidence only. Prefer published audio-edition track duration (audioDurationMs) to video runtime. Use matching audio-edition metadata as a fallback only for missing duration, never overwrite verified source-file measurements; candidateDurationMs alone is not eligible. A one-second rounding difference is retained in evidence. YouTube upload/published days and digital audio release days are distinct from original provider file upload dates. Source-file identity is not asserted without matching evidence.",
   "records": [
     {
       "source": "bot",
@@ -530,11 +530,58 @@
           "field": "digitalReleaseDay",
           "value": "2026-10-15",
           "url": "https://musicbrainz.org/release/a5810c66-137b-4b47-85b4-e03536316964"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 324000,
+          "url": "https://musicbrainz.org/release/a5810c66-137b-4b47-85b4-e03536316964"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 324000,
+          "url": "https://nigun.pages.dev/song/d1igde"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2026-10-15",
+          "url": "https://musicbrainz.org/release/a5810c66-137b-4b47-85b4-e03536316964"
+        },
+        {
+          "field": "audioVersionLinkEvidence",
+          "value": "same live performance separately released as audio",
+          "url": "https://www.jdn.co.il/music/2746077/"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2026-10-12",
+          "url": "https://www.youtube.com/watch?v=uTkt9RlTspI"
         }
       ],
       "match": "Exact live version title; digital audio and video durations differ by 15 seconds; do not substitute video duration",
       "audioVersionVerified": false,
-      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
+      "durationUse": "published-audio-edition-fallback-for-missing-duration-only; not measured original file",
+      "audioDurationMs": 324000,
+      "audioDurationKind": "published-audio-edition",
+      "audioEditionMatch": "exact artist, track title and release/version designation",
+      "audioDurationEvidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 324000,
+          "url": "https://musicbrainz.org/release/a5810c66-137b-4b47-85b4-e03536316964"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 324000,
+          "url": "https://nigun.pages.dev/song/d1igde"
+        }
+      ],
+      "audioReleaseDay": "2026-10-15",
+      "audioReleaseDayEvidence": {
+        "field": "audioReleaseDay",
+        "value": "2026-10-15",
+        "url": "https://musicbrainz.org/release/a5810c66-137b-4b47-85b4-e03536316964"
+      },
+      "youtubePublishedDay": "2026-10-12"
     },
     {
       "source": "bot",
@@ -652,11 +699,58 @@
           "field": "youtubeUploadDay",
           "value": "2026-09-21",
           "url": "https://www.youtube.com/watch?v=r_iYbb2Anho"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 158000,
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 158000,
+          "url": "https://24six.app/preview/music/collection/21608/ananim"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2026-09-24",
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "otherAudioListingDurationMs",
+          "value": 159000,
+          "url": "https://new.hngn.co.il/albums/506/%D7%A2%D7%A0%D7%A0%D7%99%D7%9D"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2026-09-21",
+          "url": "https://www.youtube.com/watch?v=r_iYbb2Anho"
         }
       ],
       "match": "Exact artist/title; three listings agree",
       "audioVersionVerified": false,
-      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
+      "durationUse": "published-audio-edition-fallback-for-missing-duration-only; not measured original file",
+      "audioDurationMs": 158000,
+      "audioDurationKind": "published-audio-edition",
+      "audioEditionMatch": "exact artist, track title and release/version designation",
+      "audioDurationEvidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 158000,
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 158000,
+          "url": "https://24six.app/preview/music/collection/21608/ananim"
+        }
+      ],
+      "audioReleaseDay": "2026-09-24",
+      "audioReleaseDayEvidence": {
+        "field": "audioReleaseDay",
+        "value": "2026-09-24",
+        "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+      },
+      "youtubePublishedDay": "2026-09-21"
     },
     {
       "source": "bot",
@@ -686,11 +780,52 @@
           "field": "youtubeUploadDay",
           "value": "2026-09-21",
           "url": "https://trari.com/il/c/yoeli-davidovich/"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 122000,
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 122000,
+          "url": "https://24six.app/preview/music/collection/21608/ananim"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2026-09-24",
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "otherAudioListingDurationMs",
+          "value": 123000,
+          "url": "https://new.hngn.co.il/albums/506/%D7%A2%D7%A0%D7%A0%D7%99%D7%9D"
         }
       ],
       "match": "Exact artist/title; three listings agree",
       "audioVersionVerified": false,
-      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
+      "durationUse": "published-audio-edition-fallback-for-missing-duration-only; not measured original file",
+      "audioDurationMs": 122000,
+      "audioDurationKind": "published-audio-edition",
+      "audioEditionMatch": "exact artist, track title and release/version designation",
+      "audioDurationEvidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 122000,
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 122000,
+          "url": "https://24six.app/preview/music/collection/21608/ananim"
+        }
+      ],
+      "audioReleaseDay": "2026-09-24",
+      "audioReleaseDayEvidence": {
+        "field": "audioReleaseDay",
+        "value": "2026-09-24",
+        "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+      }
     },
     {
       "source": "bot",
@@ -721,11 +856,57 @@
           "field": "youtubeUploadDay",
           "value": "2026-09-21",
           "url": "https://www.youtube.com/watch?v=S4TK2Hls4es"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 298000,
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 298000,
+          "url": "https://24six.app/preview/music/collection/21608/ananim"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 298000,
+          "url": "https://new.hngn.co.il/albums/506/%D7%A2%D7%A0%D7%A0%D7%99%D7%9D"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2026-09-24",
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
         }
       ],
       "match": "Exact artist/title; one-second difference between video and other provider",
       "audioVersionVerified": false,
-      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
+      "durationUse": "published-audio-edition-fallback-for-missing-duration-only; not measured original file",
+      "audioDurationMs": 298000,
+      "audioDurationKind": "published-audio-edition",
+      "audioEditionMatch": "exact artist, track title and release/version designation",
+      "audioDurationEvidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 298000,
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 298000,
+          "url": "https://24six.app/preview/music/collection/21608/ananim"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 298000,
+          "url": "https://new.hngn.co.il/albums/506/%D7%A2%D7%A0%D7%A0%D7%99%D7%9D"
+        }
+      ],
+      "audioReleaseDay": "2026-09-24",
+      "audioReleaseDayEvidence": {
+        "field": "audioReleaseDay",
+        "value": "2026-09-24",
+        "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+      }
     },
     {
       "source": "bot",
@@ -756,11 +937,142 @@
           "field": "youtubeUploadDay",
           "value": "2026-09-21",
           "url": "https://www.youtube.com/watch?v=9olBiXrGp2Q"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 312000,
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 312000,
+          "url": "https://24six.app/preview/music/collection/21608/ananim"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 312000,
+          "url": "https://new.hngn.co.il/albums/506/%D7%A2%D7%A0%D7%A0%D7%99%D7%9D"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2026-09-24",
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "youtubeUploadDay",
+          "value": "2026-09-21",
+          "url": "https://trari.com/il/c/yoeli-davidovich/"
         }
       ],
       "match": "Exact artist/title; three listings agree; excludes 0:57 AI short",
       "audioVersionVerified": false,
-      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
+      "durationUse": "published-audio-edition-fallback-for-missing-duration-only; not measured original file",
+      "audioDurationMs": 312000,
+      "audioDurationKind": "published-audio-edition",
+      "audioEditionMatch": "exact artist, track title and release/version designation",
+      "audioDurationEvidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 312000,
+          "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 312000,
+          "url": "https://24six.app/preview/music/collection/21608/ananim"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 312000,
+          "url": "https://new.hngn.co.il/albums/506/%D7%A2%D7%A0%D7%A0%D7%99%D7%9D"
+        }
+      ],
+      "audioReleaseDay": "2026-09-24",
+      "audioReleaseDayEvidence": {
+        "field": "audioReleaseDay",
+        "value": "2026-09-24",
+        "url": "https://music.amazon.co.uk/tracks/B0HKW3G54S"
+      }
+    },
+    {
+      "source": "bot",
+      "id": "s:72523",
+      "artist": "מרדכי שפירא",
+      "title": "מרדכי שפירא - חננו",
+      "revision": "",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 202000,
+          "url": "https://music.apple.com/us/album/chaneinu-just-the-way-you-are-single/6814405432"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2026-09-21",
+          "url": "https://music.apple.com/us/album/chaneinu-just-the-way-you-are-single/6814405432"
+        }
+      ],
+      "audioVersionVerified": false,
+      "audioDurationMs": 202000,
+      "audioDurationKind": "published-audio-edition",
+      "audioEditionMatch": "exact artist, track title and release/version designation",
+      "audioDurationEvidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 202000,
+          "url": "https://music.apple.com/us/album/chaneinu-just-the-way-you-are-single/6814405432"
+        }
+      ],
+      "audioReleaseDay": "2026-09-21",
+      "audioReleaseDayEvidence": {
+        "field": "audioReleaseDay",
+        "value": "2026-09-21",
+        "url": "https://music.apple.com/us/album/chaneinu-just-the-way-you-are-single/6814405432"
+      },
+      "durationUse": "published-audio-edition-fallback-for-missing-duration-only; not measured original file"
+    },
+    {
+      "source": "bot",
+      "id": "s:72524",
+      "artist": "מרדכי שפירא",
+      "title": "מרדכי שפירא - Just The Way You Are",
+      "revision": "",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 150000,
+          "url": "https://music.apple.com/us/album/chaneinu-just-the-way-you-are-single/6814405432"
+        },
+        {
+          "field": "audioReleaseDay",
+          "value": "2026-09-21",
+          "url": "https://music.apple.com/us/album/chaneinu-just-the-way-you-are-single/6814405432"
+        }
+      ],
+      "audioVersionVerified": false,
+      "audioDurationMs": 150000,
+      "audioDurationKind": "published-audio-edition",
+      "audioEditionMatch": "exact artist, track title and release/version designation",
+      "audioDurationEvidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 150000,
+          "url": "https://music.apple.com/us/album/chaneinu-just-the-way-you-are-single/6814405432"
+        }
+      ],
+      "audioReleaseDay": "2026-09-21",
+      "audioReleaseDayEvidence": {
+        "field": "audioReleaseDay",
+        "value": "2026-09-21",
+        "url": "https://music.apple.com/us/album/chaneinu-just-the-way-you-are-single/6814405432"
+      },
+      "durationUse": "published-audio-edition-fallback-for-missing-duration-only; not measured original file"
     }
-  ]
+  ],
+  "audioEditionAudit": {
+    "checkedDay": "2026-12-09",
+    "method": "public web search; audio track listings, not video runtime",
+    "audioRecords": 7,
+    "originalFileMeasurementsOverwritten": 0
+  }
 }
