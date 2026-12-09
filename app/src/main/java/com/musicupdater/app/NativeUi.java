@@ -37,8 +37,9 @@ import java.util.function.Consumer;
  * handled by MainActivity's existing command controller. */
 final class NativeUi {
     static final int PAGE = 40;
-    static final int SEARCH_PAGE = 24;
-    private int resultPageSize(){return "search".equals(screen)?SEARCH_PAGE:PAGE;}
+    static final int SEARCH_PAGE = 16;
+    static final int LIBRARY_PAGE = 24;
+    private int resultPageSize(){return "search".equals(screen)?SEARCH_PAGE:"library".equals(screen)?LIBRARY_PAGE:PAGE;}
     private static final String[] TABS={"home","search","library","journal","sources","settings"};
     private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
     private static final String[] SORTS={"relevance","title","artist","album","source","newest","oldest","smallest","largest","shortest","longest"};
@@ -1665,7 +1666,7 @@ final class NativeUi {
         pageLabel=caption("");pageLabel.setTag("results-loading");pageLabel.setGravity(Gravity.CENTER);
         lineGap(destination,previous,6);lineGap(destination,pageLabel,6);
         homeEmpty=emptyResults(emptyLabel());lineGap(destination,homeEmpty,0);
-        // One scrolling surface, with 24 search rows or 40 rows on other screens.
+        // One scrolling surface with bounded pages: search 16, library 24, other screens 40.
         // No database materialization beyond the existing bounded page.
         list=new ListView(host){
             private int measuredWidthSpec=Integer.MIN_VALUE,measuredRevision=-1,measuredPageHeight=-1;
@@ -1678,7 +1679,7 @@ final class NativeUi {
                     super.onMeasure(width,height);return;
                 }
                 // The surrounding ScrollView owns scrolling. The bounded
-                // bounded page still has exactly the same height and rows,
+                // page still has exactly the same height and rows,
                 // but avoid re-binding/measuring every offscreen row for
                 // unrelated title, counter, or viewport layout passes.
                 int revision=adapter==null?-1:adapter.measureRevision;
@@ -3250,7 +3251,7 @@ final class NativeUi {
                     if(!selection.isEmpty()){out.selectionBaseline=selection;out.handled=store.nativeHandledSelections(key,selection); }
                 }else if("library".equals(tab)){
                     out.library=store.visibleLibrarySavedCount();out.monthCount=store.downloadedThisMonth(System.currentTimeMillis(),ZoneId.systemDefault());
-                    Store.SongPage p=store.nativeSongPage(true,out.settings,q,at);out.rows=p.rows;out.info=p.info;
+                    Store.SongPage p=store.nativeSongPage(true,out.settings,q,at,LIBRARY_PAGE);out.rows=p.rows;out.info=p.info;
                 }else if("journal".equals(tab)){
                     if("duplicates".equals(kind)){DuplicateLog.Page p=store.nativeDuplicateLogPage(out.settings,q,at);out.rows=p.rows;out.info=p.info;}
                     else if("filtered".equals(kind)){FilteredLog.Page p=store.nativeFilteredLogPage(out.settings,q,at);out.rows=p.rows;out.info=p.info;}

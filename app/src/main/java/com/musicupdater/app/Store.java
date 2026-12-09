@@ -24,7 +24,7 @@ import java.util.Set;
 
 /** Durable catalog, successful-file identities and conservative byte reservations. */
 public final class Store extends SQLiteOpenHelper {
-    static final int SCHEMA_VERSION = 7;
+    static final int SCHEMA_VERSION = 8;
     private static Store instance;
     private final Context context;
     private static final java.util.concurrent.atomic.AtomicLong UI_REVISION = new java.util.concurrent.atomic.AtomicLong();
@@ -126,8 +126,13 @@ public final class Store extends SQLiteOpenHelper {
         super.onConfigure(db);
         // Bound SQLite page caches without changing WAL durability or data.
         // Apply to future pooled connections as well on supported Android versions.
-        if(android.os.Build.VERSION.SDK_INT>=30) db.execPerConnectionSQL("PRAGMA cache_size=-768",null);
-        else db.execSQL("PRAGMA cache_size=-768");
+        if(android.os.Build.VERSION.SDK_INT>=30) {
+            db.execPerConnectionSQL("PRAGMA cache_size=-768",null);
+            db.execPerConnectionSQL("PRAGMA temp_store=FILE",null);
+        } else {
+            db.execSQL("PRAGMA cache_size=-768");
+            db.execSQL("PRAGMA temp_store=FILE");
+        }
     }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE songs(id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, published_end INTEGER NOT NULL DEFAULT 0, archive_month TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', local_uri TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, downloaded_at INTEGER NOT NULL DEFAULT 0, duplicate_of TEXT NOT NULL DEFAULT '', duplicate_kind TEXT NOT NULL DEFAULT '', duplicate_reason TEXT NOT NULL DEFAULT '', catalog_active INTEGER NOT NULL DEFAULT 1, library_visible INTEGER NOT NULL DEFAULT 1, technical_failures INTEGER NOT NULL DEFAULT 0)");
@@ -146,6 +151,12 @@ public final class Store extends SQLiteOpenHelper {
         createFilteredTable(db);
         createDownloadHistoryTable(db);
         createSourceSnapshotTables(db);
+        createLibraryOrderIndex(db);
+    }
+    private static void createLibraryOrderIndex(SQLiteDatabase db) {
+        // Match the actual library predicate and order. This avoids sorting
+        // thousands of wide JSON records just to display a small page.
+        db.execSQL("CREATE INDEX IF NOT EXISTS songs_library_order ON songs(downloaded_at DESC,updated DESC,id ASC) WHERE library_visible=1 AND status IN ('downloaded','existing')");
     }
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
@@ -191,6 +202,7 @@ public final class Store extends SQLiteOpenHelper {
             }
         }
         if(oldVersion<7) pruneUnusedSearchRows(db);
+        if(oldVersion<8) createLibraryOrderIndex(db);
     }
 
     private static void createUsageBreakdown(SQLiteDatabase db) {
@@ -2131,7 +2143,10 @@ public final class Store extends SQLiteOpenHelper {
         return songPageInternal(history,settings,query,requestedFilter,0,SONG_PAGE_LIMIT,false);
     }
     synchronized SongPage nativeSongPage(boolean history,AppSettings settings,String query,int offset) {
-        return songPageInternal(history,settings,query,history?"all":"new",Math.max(0,offset),40,true);
+        return nativeSongPage(history,settings,query,offset,40);
+    }
+    synchronized SongPage nativeSongPage(boolean history,AppSettings settings,String query,int offset,int requestedLimit) {
+        return songPageInternal(history,settings,query,history?"all":"new",Math.max(0,offset),Math.max(1,Math.min(40,requestedLimit)),true);
     }
     private SongPage songPageInternal(boolean history,AppSettings settings,String query,String requestedFilter,int offset,int limit,boolean nativePage) {
         String originalQuery = query == null ? "" : query;
@@ -2213,6 +2228,7 @@ public final class Store extends SQLiteOpenHelper {
         } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
         PageCache entry = new PageCache(key, songRevision, page);
         if (history) historyPage = entry; else catalogPage = entry;
+        if(nativePage) SQLiteDatabase.releaseMemory();
         return page;
     }
 

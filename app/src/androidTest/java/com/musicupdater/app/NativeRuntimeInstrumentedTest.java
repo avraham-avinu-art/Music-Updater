@@ -123,6 +123,16 @@ public final class NativeRuntimeInstrumentedTest {
             Store.SongPage last=store.nativeSongPage(true,settings,"",11960);
             assertEquals(12000,first.info.getInt("total"));assertEquals(40,first.rows.length());
             assertEquals(40,last.rows.length());assertFalse(last.info.getBoolean("hasMore"));
+            Store.SongPage boundedFirst=store.nativeSongPage(true,settings,"",0,NativeUi.LIBRARY_PAGE);
+            Store.SongPage boundedNext=store.nativeSongPage(true,settings,"",NativeUi.LIBRARY_PAGE,NativeUi.LIBRARY_PAGE);
+            Store.SongPage boundedLast=store.nativeSongPage(true,settings,"",12000-NativeUi.LIBRARY_PAGE,NativeUi.LIBRARY_PAGE);
+            assertEquals(12000,boundedFirst.info.getInt("total"));
+            assertEquals(NativeUi.LIBRARY_PAGE,boundedFirst.rows.length());
+            assertEquals(NativeUi.LIBRARY_PAGE,boundedNext.rows.length());
+            java.util.HashSet<String> boundedIds=new java.util.HashSet<>();
+            for(int i=0;i<boundedFirst.rows.length();i++)assertTrue(boundedIds.add(boundedFirst.rows.getJSONObject(i).getString("id")));
+            for(int i=0;i<boundedNext.rows.length();i++)assertTrue(boundedIds.add(boundedNext.rows.getJSONObject(i).getString("id")));
+            assertEquals(NativeUi.LIBRARY_PAGE,boundedLast.rows.length());assertFalse(boundedLast.info.getBoolean("hasMore"));
             assertEquals("news:history-11999",first.rows.getJSONObject(0).getString("id"));
             assertEquals("news:history-0",last.rows.getJSONObject(39).getString("id"));
         }
