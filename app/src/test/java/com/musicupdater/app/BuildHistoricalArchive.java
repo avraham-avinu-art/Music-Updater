@@ -101,6 +101,7 @@ public final class BuildHistoricalArchive {
             }
             Files.move(tmp,output,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
             Files.write(output.resolveSibling("catalog-version.txt"),(snapshotVersion(seed)+"\n").getBytes(StandardCharsets.UTF_8));
+            Files.write(output.resolveSibling("catalog-built-at.txt"),(System.currentTimeMillis()+"\n").getBytes(StandardCharsets.UTF_8));
         } finally {
             Files.deleteIfExists(tmp);
             Files.deleteIfExists(raw);

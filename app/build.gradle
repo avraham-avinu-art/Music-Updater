@@ -27,6 +27,7 @@ def generateHistoricalCatalog = tasks.register('generateHistoricalCatalog', Java
     inputs.files('src/main/java/com/musicupdater/app/SourceRepository.java', 'src/main/java/com/musicupdater/app/BotArchive.java', 'src/main/java/com/musicupdater/app/MusicShmil.java', 'src/main/java/com/musicupdater/app/SongSearch.java', 'src/main/java/com/musicupdater/app/Song.java', 'src/main/java/com/musicupdater/app/MusicIdentity.java', 'src/main/java/com/musicupdater/app/CatalogAnalysis.java', 'src/main/java/com/musicupdater/app/PreparedDuplicates.java', 'src/main/java/com/musicupdater/app/CatalogPostings.java', 'src/main/java/com/musicupdater/app/UpdateQueue.java', 'src/main/java/com/musicupdater/app/DuplicateDetector.java')
     outputs.file(catalogDatabase)
     outputs.file(generatedCatalogAssets.map { it.file('catalog-version.txt') })
+    outputs.file(generatedCatalogAssets.map { it.file('catalog-built-at.txt') })
     outputs.file(layout.buildDirectory.file("generated/catalog/news-archive-audit.json"))
     args catalogInputs.absolutePath, catalogDatabase.get().asFile.absolutePath
 }
@@ -67,8 +68,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 133
-        versionName '1.0.132-native-preview'
+        versionCode 134
+        versionName '1.0.133-native-preview'
         buildConfigField 'boolean', 'NATIVE_UI', 'true'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }

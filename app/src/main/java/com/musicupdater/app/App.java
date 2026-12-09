@@ -40,6 +40,7 @@ public final class App extends Application {
      * SQLite, scan the library or recover old transfers until data is needed. */
     static synchronized void prepareData(android.content.Context context) {
         if (dataPrepared) return;
+        SearchArchive.restoreInstalledGeneration(context);
         Store store = Store.get(context); store.recoverInterrupted();
         store.finishNetworkTransfer("", NetworkUsage.INTERRUPTED);
         // Old refresh summaries counted the entire fetched catalog. Recalculate the screen on upgrade.

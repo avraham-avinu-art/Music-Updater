@@ -19,12 +19,15 @@ final class PreparedDuplicates {
     static final String COUNTER="catalog_duplicate_counter";
     static final String CREATE_COUNTER="CREATE TABLE IF NOT EXISTS "+COUNTER+" (id INTEGER PRIMARY KEY CHECK(id=1),next INTEGER NOT NULL)";
     private static volatile String generation="";
+    private static final ThreadLocal<String> threadGeneration=new ThreadLocal<>();
     private PreparedDuplicates(){}
     static void setGeneration(String value){
         generation=value!=null&&value.matches(CatalogAnalysis.SNAPSHOT_FORMAT+"-[0-9a-f]{64}")?value:"";
     }
-    static String generation(){return generation;}
-    static String prefix(){return generation.isEmpty()?"pd:unconfigured:":"pd:"+generation+":";}
+    static String generation(){String local=threadGeneration.get();return local==null?generation:local;}
+    static String useThreadGeneration(String value){String prior=threadGeneration.get();threadGeneration.set(value);return prior;}
+    static void restoreThreadGeneration(String prior){if(prior==null)threadGeneration.remove();else threadGeneration.set(prior);}
+    static String prefix(){String value=generation();return value.isEmpty()?"pd:unconfigured:":"pd:"+value+":";}
     /** Date, display preferences and ordinary size estimates do not change a
      * name match. Exact sizes, duration and checksums can signal changed bytes. */
     static String basis(Song song){
@@ -53,7 +56,7 @@ final class PreparedDuplicates {
     /** Return a compact SQL grouping key only after validating the stamp. */
     static String indexKey(Song song){
         String stamp=song.duplicateStamp,prefix=prefix();
-        if(generation.isEmpty()||stamp==null||!stamp.startsWith(prefix))return "";
+        if(generation().isEmpty()||stamp==null||!stamp.startsWith(prefix))return "";
         int end=stamp.lastIndexOf(':');
         if(end<=prefix.length()||!stamp.substring(end+1).equals(basis(song)))return "";
         String key=stamp.substring(0,end);
@@ -61,7 +64,7 @@ final class PreparedDuplicates {
     }
     static String groupFromKey(String key,boolean exactOnly){
         String prefix=prefix();
-        if(generation.isEmpty()||key==null||!key.startsWith(prefix))return "";
+        if(generation().isEmpty()||key==null||!key.startsWith(prefix))return "";
         int split=key.indexOf(':',prefix.length());
         if(split<=prefix.length()||split==key.length()-1)return "";
         String smart=key.substring(prefix.length(),split),exact=key.substring(split+1);

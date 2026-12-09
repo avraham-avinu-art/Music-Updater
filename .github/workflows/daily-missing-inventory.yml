@@ -68,7 +68,8 @@ jobs:
               drive_audio_missing=any(v.get("drive",0) for v in fresh.get("missing_by_source_and_provider",{}).values())
           date_pending=not full.get("metadataComplete",False)
           metadata_due=metadata_deadline<=now and date_pending
-          yield_retry=int(continuation.get("localYieldRetryAt",0)) if continuation.get("methodRevision")=="bounded-visible-details-v2" else 0
+          # Never shorten a recorded low-yield pause when the scanner changes.
+          yield_retry=int(continuation.get("localYieldRetryAt",0))
           player_due=max(metadata_deadline,int(player.get("playerRetryAt",0)),yield_retry)<=now and (drive_audio_missing or date_pending)
           # During a local low-yield pause, only an eligible unreviewed public folder or non-Drive work can justify the scheduled run.
           folder_due=metadata_deadline<=now and folder.get("unreviewedFolders",1)>0
@@ -110,6 +111,23 @@ jobs:
             python scripts/public-drive-catalog-scan.py --self-test
             python scripts/public-drive-player-scan.py --self-test
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Apply complete source-published size policy without interrupting active scans"
+            python3 scripts/push-scan-checkpoint.py
+          fi
+      - name: Validate and apply missing-only viewer improvements under the shared scan lock
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          if ! grep -q 'VISIBLE_VIEWER_V3' scripts/public-drive-player-scan.py; then
+            git fetch --depth=2 origin refs/heads/scan/visible-metadata-v3
+            test "$(git rev-parse FETCH_HEAD)" = f67ead3e73d7e070525a2ded0baddb7105f85710
+            git diff FETCH_HEAD^ FETCH_HEAD -- scripts/ | git apply --index
+            python scripts/fresh-missing-inventory.py --self-test
+            python scripts/public-drive-catalog-scan.py --self-test
+            python scripts/public-drive-details.py --self-test
+            python scripts/public-drive-folder.py --self-test
+            python scripts/public-drive-player-scan.py --self-test
+            python scripts/resume-public-drive-player.py --self-test
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Advance missing-only visible metadata scanning with independent date slots"
             python3 scripts/push-scan-checkpoint.py
           fi
       - name: Recover already published exact metadata before requesting media
