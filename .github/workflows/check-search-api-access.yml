@@ -1,0 +1,64 @@
+name: Check Google and YouTube API access
+on:
+  push:
+    branches: [scan/youtube-metadata-20261209]
+    paths: ['.github/workflows/check-search-api-access.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check each configured API with one read-only request
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          GOOGLE_SEARCH_API_KEY: ${{ secrets.GOOGLE_SEARCH_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GOOGLE_SEARCH_CX: ${{ secrets.GOOGLE_SEARCH_CX }}
+          GOOGLE_SEARCH_CX_VAR: ${{ vars.GOOGLE_SEARCH_CX }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request, urllib.error, urllib.parse
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def check(label,endpoint,params,required):
+              if not all(required):
+                  print(f"{label}: credentials or configuration missing; no request made")
+                  return False
+              try:
+                  req=urllib.request.Request(endpoint+"?"+urllib.parse.urlencode(params),headers={"Accept":"application/json"})
+                  with opener.open(req,timeout=20) as response:
+                      data=json.load(response)
+                  if not isinstance(data,dict) or "error" in data:
+                      print(f"{label}: unexpected API response")
+                      return False
+                  print(f"{label}: API access verified (HTTP 200)")
+                  return True
+              except urllib.error.HTTPError as e:
+                  # Never log the URL, request, exception text, key or response body.
+                  try:
+                      err=json.loads(e.read(65536)).get("error",{})
+                      reason=(err.get("errors") or [{}])[0].get("reason","")
+                      if not re.fullmatch(r"[A-Za-z0-9_]{1,80}",reason):reason="unspecified"
+                  except Exception:reason="unspecified"
+                  print(f"{label}: HTTP {e.code}; reason={reason}")
+              except Exception:
+                  print(f"{label}: connection or response error")
+              return False
+          yt=os.environ.get("YOUTUBE_API_KEY","").strip()
+          g=os.environ.get("GOOGLE_SEARCH_API_KEY","").strip() or os.environ.get("GOOGLE_API_KEY","").strip()
+          cx=os.environ.get("GOOGLE_SEARCH_CX","").strip() or os.environ.get("GOOGLE_SEARCH_CX_VAR","").strip()
+          a=check("YouTube Data API v3","https://www.googleapis.com/youtube/v3/search",{"part":"snippet","q":"Android Developers","type":"channel","maxResults":1,"key":yt},[yt])
+          b=check("Google Custom Search JSON API","https://www.googleapis.com/customsearch/v1",{"q":"Android developer documentation","num":1,"key":g,"cx":cx},[g,cx])
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write("## API access check\n\n")
+              f.write(f"- YouTube Data API: {'verified' if a else 'not verified'}\n")
+              f.write(f"- Google Custom Search JSON API: {'verified' if b else 'not verified'}\n")
+              f.write("At most one request per configured service. No catalog fields changed.\n")
+          if not (a and b):
+              raise SystemExit(1)
+          PY
