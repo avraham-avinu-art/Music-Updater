@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:71055",
+      "url": "https://drive.usercontent.google.com/download?id=1yEmlYf85sOJyG8C5JeyMARLel9VWZwMW&export=download&confirm=t",
+      "revision": "",
+      "title": "אברהם פריד - נא כל מדה נכונה",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/collection/15902/midoh-nechonoh",
+          "audioDurationMs": 385000,
+          "kind": "published-audio-track"
+        },
+        {
+          "provider": "musicbrainz",
+          "url": "https://musicbrainz.org/release/89af21a8-06b0-4d2b-ad63-c8b96eba6d9c",
+          "audioDurationMs": 385000,
+          "audioEditionReleaseDay": "2025-09-28",
+          "kind": "published-audio-track"
+        }
+      ],
+      "note": "Two explicit digital audio track listings agree 6:25; credits match Avraham Fried and composer Yossi Green."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:194",
+      "url": "https://drive.usercontent.google.com/download?id=1LXmVq_PizrihyNVBuRUii_H9Lr9HHVxb&export=download&confirm=t",
+      "revision": "",
+      "title": "אברהם פריד - נא כל מדה נכונה.mp3",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/collection/15902/midoh-nechonoh",
+          "audioDurationMs": 385000,
+          "kind": "published-audio-track"
+        },
+        {
+          "provider": "musicbrainz",
+          "url": "https://musicbrainz.org/release/89af21a8-06b0-4d2b-ad63-c8b96eba6d9c",
+          "audioDurationMs": 385000,
+          "audioEditionReleaseDay": "2025-09-28",
+          "kind": "published-audio-track"
+        }
+      ],
+      "note": "Two explicit digital audio track listings agree 6:25; credits match Avraham Fried and composer Yossi Green."
+    },
+    {
+      "source": "bot",
+      "id": "s:4776",
+      "url": "https://drive.usercontent.google.com/download?id=1PvDgDnCzg2shWGNX3Hfgm53OVejNVjGu&export=download&confirm=t",
+      "revision": "",
+      "title": "יוסף קרדונר - פדה בשלום  צמאה יוסף קרדונר",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "jmusicwiki",
+          "url": "https://www.jmusicwiki.com/albums/pdh-bshlv-album?album=1",
+          "audioDurationMs": 263000,
+          "audioEditionReleaseDay": "2022-12-03",
+          "kind": "published-audio-track"
+        },
+        {
+          "provider": "zvuk",
+          "url": "https://zvuk.com/artist/3102751",
+          "audioDurationMs": 263000,
+          "kind": "published-audio-track"
+        },
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/us/album/%D7%A4%D7%93%D7%94-%D7%91%D7%A9%D7%9C%D7%95%D7%9D-single/1656698239",
+          "audioEditionReleaseDay": "2022-12-03",
+          "kind": "audio-release"
+        }
+      ],
+      "note": "Explicit Tzama version in original filename; audio listings agree on 4:23; wiki indicates unverified completeness, duration corroborated by independent listing. Existing release announcement dated 2022-12-02."
+    }
+  ]
+}
