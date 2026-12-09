@@ -56,7 +56,10 @@ public class BuildHistoricalArchiveFileDetailsTest {
         Song conflicting=song();conflicting.source="bot";conflicting.archiveMonthId="other-month";
         conflicting.date=end+86400000L;conflicting.dateEnd=end+30L*86400000L;conflicting.dateKind="archive-month";
         BuildHistoricalArchive.applyMeasuredFields(conflicting,d);
-        assertEquals("archive-month",conflicting.dateKind);assertEquals(0,conflicting.driveUploadDate);
+        assertEquals("external-release",conflicting.dateKind);assertEquals(conflicting.date, end+86400000L);assertEquals(0,conflicting.driveUploadDate);
+        Song distant=song();distant.source="bot";distant.date=end+60L*86400000L;distant.dateEnd=end+89L*86400000L;distant.dateKind="archive-month";
+        BuildHistoricalArchive.applyMeasuredFields(distant,d);
+        assertEquals("archive-month",distant.dateKind);assertEquals(0,distant.driveUploadDate);
     }
     @Test public void siteDayWinsOverDriveAndExternalDate() throws Exception {
         Song s=song();s.date=1735682400000L;s.dateKind="publication";

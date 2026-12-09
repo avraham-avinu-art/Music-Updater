@@ -52,13 +52,14 @@ public final class Song {
     private static java.time.LocalDate day(long millis){
         return java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.of("Asia/Jerusalem")).toLocalDate();
     }
-    // Exact source day > public file upload day > external release fallback.
+    // Exact source day > explicit adjudication > public file upload > external fallback.
     int canonicalDateRank(){
         if(date<=0||"archive-month".equals(dateKind)||"unknown".equals(dateKind))return 0;
         if(dateEnd>0&&!day(date).equals(day(dateEnd)))return 0;
         if("external-release".equals(dateKind))return 1;
         if("drive-created".equals(dateKind))return 2;
-        return 3;
+        if("user-approved".equals(dateKind))return 3;
+        return 4;
     }
     boolean sameFile(Song other){
         return other!=null&&source.equals(other.source)&&id.equals(other.id)&&url.equals(other.url)&&revision.equals(other.revision);
@@ -79,7 +80,16 @@ public final class Song {
     void applyDriveDate(long created){applyDriveDate(created,"timestamp");}
     void applyDriveDate(long created,String precision){
         if(created<=0||created>System.currentTimeMillis()+300000L)return;
-        if(canonicalDateRank()>=3||!dateFitsMonth(created)){clearAlternativeDate();return;}
+        if(canonicalDateRank()>=3){clearAlternativeDate();return;}
+        if(!dateFitsMonth(created)){
+            java.time.LocalDate candidate=day(created),first=day(date),last=day(dateEnd);
+            if(candidate.isBefore(first.minusDays(30))||candidate.isAfter(last.plusDays(30))){
+                clearAlternativeDate();return;
+            }
+            date=candidate.isBefore(first)?date:dateEnd;
+            dateEnd=0;dateKind="external-release";
+            clearAlternativeDate();return;
+        }
         if(canonicalDateRank()==2&&"timestamp".equals(driveUploadDatePrecision)&&"day".equals(precision))return;
         date=created;dateEnd=0;dateKind="drive-created";
         driveUploadDatePrecision="day".equals(precision)?"day":"timestamp";
@@ -92,7 +102,7 @@ public final class Song {
     }
     void retainDriveDate(Song previous){
         if(!sameFile(previous))return;
-        if(previous.canonicalDateRank()>canonicalDateRank()&&dateFitsMonth(previous.date)){
+        if(previous.canonicalDateRank()>canonicalDateRank()&&(previous.canonicalDateRank()>=3||dateFitsMonth(previous.date))){
             date=previous.date;dateEnd=previous.dateEnd;dateKind=previous.dateKind;
             if(archiveMonthId.isEmpty())archiveMonthId=previous.archiveMonthId;
             if(archiveMonthLabel.isEmpty())archiveMonthLabel=previous.archiveMonthLabel;

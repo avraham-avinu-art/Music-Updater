@@ -357,13 +357,12 @@ public final class BuildHistoricalArchive {
                     song.bitrateKbps=Math.max(song.bitrateKbps,detail.optInt("bitrateKbps"));
                     stored=CatalogAnalysis.archiveItem(song);
                     applyMeasuredFields(song,detail);
-                    if("drive-created".equals(song.dateKind)){
-                        stored.put("date",song.date).put("dateKind",song.dateKind);stored.remove("dateEnd");
+                    if(song.date>0){
+                        stored.put("date",song.date).put("dateKind",song.dateKind);
+                        if(song.dateEnd>0)stored.put("dateEnd",song.dateEnd);else stored.remove("dateEnd");
                     }
-                    if(song.driveUploadDate>0){
-                        stored.put("driveUploadDate",song.driveUploadDate).put("driveUploadDatePrecision",song.driveUploadDatePrecision);
-                        if(song.driveUploadDateNeedsReview)stored.put("driveUploadDateNeedsReview",true);
-                    }
+                    // Legacy upload alternatives are migration inputs only.
+                    stored.remove("driveUploadDate");stored.remove("driveUploadDatePrecision");stored.remove("driveUploadDateNeedsReview");
                     if(song.fileEvidence!=null)stored.put("fileEvidence",song.fileEvidence);
                 }
                 JSONObject analysis=CatalogAnalysis.prepare(song);

@@ -355,7 +355,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         }
                         // Enrich new undated rows with earlier local dates without
                         // retaining a second copy of the original item.
-                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE (o.start>0 AND (n.start=0 OR (instr(o.item,'\"dateKind\":\"drive-created\"')>0 AND instr(n.item,'\"dateKind\":\"drive-created\"')=0))) OR (instr(o.item,'\"driveUploadDate\":')>0 AND instr(n.item,'\"driveUploadDate\":')=0)",null)){
+                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE (o.start>0 AND (n.start<>o.start OR n.end<>o.end OR (instr(o.item,'\"dateKind\":\"user-approved\"')>0 AND instr(n.item,'\"dateKind\":\"user-approved\"')=0) OR (instr(o.item,'\"dateKind\":\"publication\"')>0 AND instr(n.item,'\"dateKind\":\"publication\"')=0))) OR instr(o.item,'\"driveUploadDate\":')>0",null)){
                             while(rows.moveToNext()){
                                 checkReplacement(cancelled);
                                 Song n=Song.fromJson(new JSONObject(rows.getString(0))),o=Song.fromJson(new JSONObject(rows.getString(1)));
