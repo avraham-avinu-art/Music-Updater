@@ -1,159 +1,29 @@
 [
   {
     "source": "bot",
-    "id": "s:71073",
-    "url": "https://drive.usercontent.google.com/download?id=1aJ8v47UQxHDcRio2D0VjKiyJAHAziP8Z&export=download&confirm=t",
+    "id": "s:4739",
+    "url": "https://drive.usercontent.google.com/download?id=1Fgsnkizsp0GDxaqdaZtto8kD0hyRNLsc&export=download&confirm=t",
     "revision": "",
-    "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער",
-    "date": "2025-10-02",
+    "title": "יעקב שוואקי - LIGHT UP THE NIGHT יעקב שוואקי",
+    "date": "2022-12-21",
     "dateRule": "single-release-day"
   },
   {
-    "source": "bot",
-    "id": "s:71055",
-    "url": "https://drive.usercontent.google.com/download?id=1yEmlYf85sOJyG8C5JeyMARLel9VWZwMW&export=download&confirm=t",
+    "source": "nigun",
+    "id": "n:10on1bb",
+    "url": "https://nigun.pages.dev/dl/10on1bb/0/%D7%9E%D7%90%D7%95%D7%A8%20%D7%A9%D7%95%D7%A9%D7%9F%20-%20%D7%A0%D7%A8%D7%92%D7%99%D7%A9%20%D7%90%D7%AA%20%D7%94%D7%90%D7%95%D7%A9%D7%A8.mp3",
     "revision": "",
-    "title": "אברהם פריד - נא כל מדה נכונה",
-    "date": "2025-09-28",
-    "dateRule": "earliest-within-five-days"
-  },
-  {
-    "source": "bot",
-    "id": "s:70990",
-    "url": "https://drive.usercontent.google.com/download?id=1JvVftVUZgSUcgOXAe26h5zPPWmi6uRsW&export=download&confirm=t",
-    "revision": "",
-    "title": "מקהלת מלכות - מלכויות",
-    "durationPending": "no-evidence",
-    "date": "2025-09-16",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
-    "id": "s:70913",
-    "url": "https://drive.usercontent.google.com/download?id=1jO4yMTYbuucxMDQJOnxof9iAvTajnsTV&export=download&confirm=t",
-    "revision": "",
-    "title": "יואלי קליין - פסוקי דזמרה",
-    "durationPending": "no-evidence",
-    "date": "2025-09-02",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
-    "id": "s:4768",
-    "url": "https://drive.usercontent.google.com/download?id=1_FxU_eB4QSaTyEKYrdQtrIkR89VMacv5&export=download&confirm=t",
-    "revision": "",
-    "title": "יוסף קרדונר - פדה בשלום צמאה יוסף קרדונר",
-    "date": "2022-12-02",
-    "dateRule": "earliest-within-five-days"
-  },
-  {
-    "source": "bot",
-    "id": "s:4776",
-    "url": "https://drive.usercontent.google.com/download?id=1PvDgDnCzg2shWGNX3Hfgm53OVejNVjGu&export=download&confirm=t",
-    "revision": "",
-    "title": "יוסף קרדונר - פדה בשלום  צמאה יוסף קרדונר",
-    "durationMs": 263000,
-    "durationRule": "within-five-seconds",
-    "date": "2022-12-02",
-    "dateRule": "earliest-within-five-days"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:264",
-    "url": "https://drive.usercontent.google.com/download?id=1R-kFNAr5FhDA6kqaz7HBu5Zxz1BC9DOp&export=download&confirm=t",
-    "revision": "",
-    "title": "אבי לוי - ירושלים.mp3",
-    "durationMs": 253000,
-    "durationRule": "single-audio-source"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:260",
-    "url": "https://drive.usercontent.google.com/download?id=1O82sLQiuNU-7gpvSKFKL_4ACFXZ3sZWb&export=download&confirm=t",
-    "revision": "",
-    "title": "גובי כהן - זמן שמחתינו.mp3",
-    "durationMs": 195000,
-    "durationRule": "single-audio-source"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:252",
-    "url": "https://drive.usercontent.google.com/download?id=182m8F6kCNOxvRg6veogQPQHCMJCJCQyk&export=download&confirm=t",
-    "revision": "",
-    "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער.mp3",
-    "durationMs": 246000,
+    "title": "מאור שושן - נרגיש את האושר",
+    "durationMs": 179000,
     "durationRule": "within-five-seconds"
   },
   {
-    "source": "shmil",
-    "id": "shmil:194",
-    "url": "https://drive.usercontent.google.com/download?id=1LXmVq_PizrihyNVBuRUii_H9Lr9HHVxb&export=download&confirm=t",
+    "source": "nigun",
+    "id": "n:i45xjn",
+    "url": "https://nigun.pages.dev/dl/i45xjn/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%20-%20Light%20Up%20the%20Night.mp3",
     "revision": "",
-    "title": "אברהם פריד - נא כל מדה נכונה.mp3",
-    "durationMs": 385000,
+    "title": "יעקב שוואקי - Light Up the Night",
+    "durationMs": 182000,
     "durationRule": "within-five-seconds"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:90",
-    "url": "https://drive.usercontent.google.com/download?id=1cw17mvkam0KyGVhPsqjFwEVWAvcNMIkA&export=download&confirm=t",
-    "revision": "",
-    "title": "שלמה זלמן הורוויץ - פעמונים - תקציר האלבום.mp3",
-    "durationMs": 269000,
-    "durationRule": "single-audio-source"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:79",
-    "url": "https://drive.usercontent.google.com/download?id=1opv5cxnwCbnLMzITHoCKgagPYbv9pQpg&export=download&confirm=t",
-    "revision": "",
-    "title": "יעקב שוואקי - דור צמא לאור - רמיקס.mp3",
-    "durationMs": 174000,
-    "durationRule": "single-audio-source"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:77",
-    "url": "https://drive.usercontent.google.com/download?id=14h7hL-sFbL47w8qAZrjBVDly-az7GcBC&export=download&confirm=t",
-    "revision": "",
-    "title": "אריה בלום והתלמידים - ממקומך.mp3",
-    "durationMs": 355000,
-    "durationRule": "single-audio-source"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:78",
-    "url": "https://drive.usercontent.google.com/download?id=14h7hL-sFbL47w8qAZrjBVDly-az7GcBC&export=download&confirm=t",
-    "revision": "",
-    "title": "אריה בלום והתלמידים - ממקומך.mp3",
-    "durationMs": 355000,
-    "durationRule": "single-audio-source"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:73",
-    "url": "https://drive.usercontent.google.com/download?id=14h7hL-sFbL47w8qAZrjBVDly-az7GcBC&export=download&confirm=t",
-    "revision": "",
-    "title": "אריה בלום והתלמידים - ממקומך.mp3",
-    "durationMs": 355000,
-    "durationRule": "single-audio-source"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:75",
-    "url": "https://drive.usercontent.google.com/download?id=14h7hL-sFbL47w8qAZrjBVDly-az7GcBC&export=download&confirm=t",
-    "revision": "",
-    "title": "אריה בלום והתלמידים - ממקומך.mp3",
-    "durationMs": 355000,
-    "durationRule": "single-audio-source"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:76",
-    "url": "https://drive.usercontent.google.com/download?id=14h7hL-sFbL47w8qAZrjBVDly-az7GcBC&export=download&confirm=t",
-    "revision": "",
-    "title": "אריה בלום והתלמידים - ממקומך.mp3",
-    "durationMs": 355000,
-    "durationRule": "single-audio-source"
   }
 ]

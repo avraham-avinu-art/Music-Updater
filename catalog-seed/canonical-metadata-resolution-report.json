@@ -1,41 +1,37 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "5aa92cddad63bdce49207ab5bd247c8acb74e81d35b2e699379ebd27cf9bbe44",
+  "catalogInputSha256": "a355207efe1fc4964879a96b3aaf9743d0513cc1e348e71a81271509d79abca2",
   "inventorySha256": "a0af3fa91c4e0e0ea25701c44df865258664d2571e6c93beaefd73894c3bf852",
-  "snapshotSha256": "a355207efe1fc4964879a96b3aaf9743d0513cc1e348e71a81271509d79abca2",
+  "snapshotSha256": "37934b222b83ec6f458c61047c6eedf954d0e87a433473e9916311434752fd66",
   "rows": 25956,
   "counts": {
     "bot": {
       "rows": 10237,
-      "beforeMissingDuration": 2131,
-      "beforeMissingExactDate": 8074,
-      "remainingExactDate": 8068,
-      "datePending_no-date-evidence": 8048,
+      "beforeMissingDuration": 2130,
+      "beforeMissingExactDate": 8068,
+      "remainingExactDate": 8067,
+      "datePending_no-date-evidence": 8047,
       "remainingDuration": 2130,
       "durationPending_no-evidence": 2130,
       "datePending_date-spread-over-five-days": 20,
-      "newDate": 6,
-      "date_single-release-day": 3,
-      "date_earliest-within-five-days": 3,
-      "newDuration": 1,
-      "duration_within-five-seconds": 1
+      "newDate": 1,
+      "date_single-release-day": 1
     },
     "shmil": {
       "rows": 945,
-      "beforeMissingDuration": 29,
+      "beforeMissingDuration": 18,
       "beforeMissingExactDate": 0,
       "remainingDuration": 18,
-      "durationPending_no-evidence": 18,
-      "newDuration": 11,
-      "duration_single-audio-source": 9,
-      "duration_within-five-seconds": 2
+      "durationPending_no-evidence": 18
     },
     "nigun": {
       "rows": 9620,
       "beforeMissingDuration": 43,
       "beforeMissingExactDate": 4,
-      "remainingDuration": 43,
-      "durationPending_no-evidence": 43,
+      "remainingDuration": 41,
+      "durationPending_no-evidence": 41,
+      "newDuration": 2,
+      "duration_within-five-seconds": 2,
       "remainingExactDate": 4,
       "datePending_no-date-evidence": 4
     },
@@ -46,8 +42,8 @@
       "durationNotApplicable": 7
     }
   },
-  "changedRows": 17,
-  "pendingRows": 8140,
+  "changedRows": 3,
+  "pendingRows": 8137,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
