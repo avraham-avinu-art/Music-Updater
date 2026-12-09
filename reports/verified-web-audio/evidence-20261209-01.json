@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:71073",
+      "url": "https://drive.usercontent.google.com/download?id=1aJ8v47UQxHDcRio2D0VjKiyJAHAziP8Z&export=download&confirm=t",
+      "revision": "",
+      "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "24six",
+          "audioDurationMs": 246000,
+          "url": "https://24six.app/preview/music/collection/15942/kol-bayaar",
+          "kind": "published-audio-track"
+        },
+        {
+          "provider": "amazon-music",
+          "audioDurationMs": 246000,
+          "audioEditionReleaseDay": "2025-10-02",
+          "url": "https://music.amazon.co.uk/albums/B0FTLZLF11",
+          "kind": "published-audio-track"
+        },
+        {
+          "provider": "itunes",
+          "audioEditionReleaseDay": "2025-10-02",
+          "url": "https://music.apple.com/us/album/kol-bayaar-single/1844004929",
+          "kind": "audio-release"
+        }
+      ],
+      "note": "Exact title and both performer credits, with additional producer credit. Two audio listings agree; official digital release day matches."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:252",
+      "url": "https://drive.usercontent.google.com/download?id=182m8F6kCNOxvRg6veogQPQHCMJCJCQyk&export=download&confirm=t",
+      "revision": "",
+      "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער.mp3",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "24six",
+          "audioDurationMs": 246000,
+          "url": "https://24six.app/preview/music/collection/15942/kol-bayaar",
+          "kind": "published-audio-track"
+        },
+        {
+          "provider": "amazon-music",
+          "audioDurationMs": 246000,
+          "audioEditionReleaseDay": "2025-10-02",
+          "url": "https://music.amazon.co.uk/albums/B0FTLZLF11",
+          "kind": "published-audio-track"
+        }
+      ],
+      "note": "Exact title and both performer credits, with additional producer credit. Two audio listings agree; official digital release day matches."
+    },
+    {
+      "source": "bot",
+      "id": "s:70913",
+      "url": "https://drive.usercontent.google.com/download?id=1jO4yMTYbuucxMDQJOnxof9iAvTajnsTV&export=download&confirm=t",
+      "revision": "",
+      "title": "יואלי קליין - פסוקי דזמרה",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "kolhalashon",
+          "audioDurationMs": 3755000,
+          "url": "https://www.kolhalashon.com/en/regularSite/playShiur/42063927/-1/0/false",
+          "kind": "published-audio-recording"
+        },
+        {
+          "provider": "official-release",
+          "audioFirstReleaseDay": "2025-09-02",
+          "url": "https://www.youtube.com/watch?v=IJkJNXvM1qU",
+          "kind": "release-announcement-date-only"
+        }
+      ],
+      "note": "Kol Halashon explicitly lists audio length 1:02:35. Heichal Hanegina displays 1:02:36, but its duration provenance is unclear, so not counted as another audio vote."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:123",
+      "url": "https://drive.usercontent.google.com/download?id=1iN1VIjUJ37hbLuFTwZIqhFqh1G6PZS93&export=download&confirm=t",
+      "revision": "",
+      "title": "יואלי קליין - פסוקי דזמרה.mp3",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "kolhalashon",
+          "audioDurationMs": 3755000,
+          "url": "https://www.kolhalashon.com/en/regularSite/playShiur/42063927/-1/0/false",
+          "kind": "published-audio-recording"
+        }
+      ],
+      "note": "Kol Halashon explicitly lists audio length 1:02:35. Heichal Hanegina displays 1:02:36, but its duration provenance is unclear, so not counted as another audio vote."
+    },
+    {
+      "source": "bot",
+      "id": "s:71055",
+      "url": "https://drive.usercontent.google.com/download?id=1yEmlYf85sOJyG8C5JeyMARLel9VWZwMW&export=download&confirm=t",
+      "revision": "",
+      "title": "אברהם פריד - נא כל מדה נכונה",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "jewishinsights",
+          "audioFirstReleaseDay": "2025-09-28",
+          "url": "https://www.thejewishinsights.com/wp/history-repeats-avraham-fried-and-yossi-green-in-a-new-single-middoh-nechonoh/",
+          "kind": "release-announcement-date-only"
+        },
+        {
+          "provider": "jdn",
+          "audioFirstReleaseDay": "2025-09-29",
+          "url": "https://www.jdn.co.il/music/2488548/",
+          "kind": "dated-audio-publication"
+        }
+      ],
+      "note": "Exact performer and recording. Dated news post includes an audio version; release announcement one day earlier. No duration accepted."
+    },
+    {
+      "source": "bot",
+      "id": "s:70990",
+      "url": "https://drive.usercontent.google.com/download?id=1JvVftVUZgSUcgOXAe26h5zPPWmi6uRsW&export=download&confirm=t",
+      "revision": "",
+      "title": "מקהלת מלכות - מלכויות",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "official-release",
+          "audioFirstReleaseDay": "2025-09-16",
+          "url": "https://www.youtube.com/watch?v=S6QAsqux44s",
+          "kind": "release-announcement-date-only"
+        },
+        {
+          "provider": "hngn",
+          "audioFirstReleaseDay": "2025-09-16",
+          "url": "https://hngn.co.il/songs/8662/%D7%9E%D7%9C%D7%9B%D7%95%D7%A1%D7%98-%D7%9E%D7%9C%D7%9B%D7%95%D7%99%D7%95%D7%AA",
+          "kind": "release-date-listing"
+        }
+      ],
+      "note": "Exact medley and date. No audio-specific duration independently verified; video length not used."
+    },
+    {
+      "source": "bot",
+      "id": "s:4768",
+      "url": "https://drive.usercontent.google.com/download?id=1_FxU_eB4QSaTyEKYrdQtrIkR89VMacv5&export=download&confirm=t",
+      "revision": "",
+      "title": "יוסף קרדונר - פדה בשלום צמאה יוסף קרדונר",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "official-release",
+          "audioFirstReleaseDay": "2022-12-02",
+          "url": "https://www.youtube.com/watch?v=xxTeu21Z4_I",
+          "kind": "release-announcement-date-only"
+        },
+        {
+          "provider": "col",
+          "audioFirstReleaseDay": "2022-12-04",
+          "url": "https://col.org.il/news/142413",
+          "kind": "release-announcement-date-only"
+        }
+      ],
+      "note": "Both filenames explicitly identify the Tzama edition and the same artist. Dates differ by two days; no video duration used."
+    },
+    {
+      "source": "bot",
+      "id": "s:4776",
+      "url": "https://drive.usercontent.google.com/download?id=1PvDgDnCzg2shWGNX3Hfgm53OVejNVjGu&export=download&confirm=t",
+      "revision": "",
+      "title": "יוסף קרדונר - פדה בשלום  צמאה יוסף קרדונר",
+      "checkedDay": "2026-12-09",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "official-release",
+          "audioFirstReleaseDay": "2022-12-02",
+          "url": "https://www.youtube.com/watch?v=xxTeu21Z4_I",
+          "kind": "release-announcement-date-only"
+        },
+        {
+          "provider": "col",
+          "audioFirstReleaseDay": "2022-12-04",
+          "url": "https://col.org.il/news/142413",
+          "kind": "release-announcement-date-only"
+        }
+      ],
+      "note": "Both filenames explicitly identify the Tzama edition and the same artist. Dates differ by two days; no video duration used."
+    }
+  ]
+}

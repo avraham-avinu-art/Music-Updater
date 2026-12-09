@@ -295,6 +295,13 @@ def main():
     format_changes=apply_source_formats(original["items"],inv,read(formats)["records"] if formats.is_file() else [])
     cross_rows,_=cross["collect"](original["items"],inv)
     official=[r for p in pathlib.Path("reports/official-audio-metadata").glob("matches-*.json") for r in read(p)]
+    for p in sorted(pathlib.Path("reports/verified-web-audio").glob("evidence-*.json")):
+        for record in read(p)["records"]:
+            if record.get("verifiedBy")!="web-source-excerpt":raise ValueError("Unreviewed external evidence")
+            for match in record["matches"]:
+                if not match.get("url","").startswith("https://"):raise ValueError("Missing evidence link")
+                if match.get("audioDurationMs") and match.get("kind") not in ("published-audio-track","published-audio-recording"):raise ValueError("Video duration is not audio evidence")
+            official.append(record)
     override_file=pathlib.Path("reports/user-approved-canonical-dates.json")
     overrides={}
     if override_file.is_file():
@@ -319,7 +326,7 @@ def main():
         if exact(b):assert exact(b)==exact(r),"existing day overwritten"
     raw=gzip.compress(json.dumps(original,ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0)
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_bytes(raw)
-    summary={"status":"resolved-canonical-catalog","catalogInputSha256":hashlib.sha256(a.catalog.read_bytes()).hexdigest(),"inventorySha256":hashlib.sha256(a.inventory.read_bytes()).hexdigest(),"snapshotSha256":hashlib.sha256(raw).hexdigest(),"rows":len(after),"counts":stats,"changedRows":len(changes),"pendingRows":len(pending),"source":"cross-catalog plus official audio search; manual web notes not imported pending independent verification","existingExactDatesOverwritten":0,"existingDurationsOverwritten":0}
+    summary={"status":"resolved-canonical-catalog","catalogInputSha256":hashlib.sha256(a.catalog.read_bytes()).hexdigest(),"inventorySha256":hashlib.sha256(a.inventory.read_bytes()).hexdigest(),"snapshotSha256":hashlib.sha256(raw).hexdigest(),"rows":len(after),"counts":stats,"changedRows":len(changes),"pendingRows":len(pending),"source":"cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded","existingExactDatesOverwritten":0,"existingDurationsOverwritten":0}
     summary["sourceFormatCorrections"]=len(format_changes)
     dump(a.audit/"source-format-corrections.json",format_changes)
     summary["priorDurationProvenanceAdded"]=marked
