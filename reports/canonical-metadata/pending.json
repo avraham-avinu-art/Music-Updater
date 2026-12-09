@@ -1022,31 +1022,6 @@
   },
   {
     "source": "bot",
-    "id": "s:72524",
-    "url": "https://drive.usercontent.google.com/download?id=1JWolahAIrEe8lKtGb_uuYMrH0fzbeAPF&export=download&confirm=t",
-    "revision": "",
-    "title": "מרדכי שפירא - Just The Way You Are",
-    "datePending": "date-spread-over-five-days",
-    "archiveMonth": "תשרי תשפז",
-    "archiveStart": "2026-09-12",
-    "archiveEnd": "2026-10-11",
-    "dateCandidates": [
-      {
-        "date": "2026-09-21",
-        "outsideDays": 0,
-        "direction": "inside",
-        "adjustedDay": "2026-09-21"
-      },
-      {
-        "date": "2026-09-27",
-        "outsideDays": 0,
-        "direction": "inside",
-        "adjustedDay": "2026-09-27"
-      }
-    ]
-  },
-  {
-    "source": "bot",
     "id": "s:72521",
     "url": "https://drive.usercontent.google.com/download?id=16J9Fa4p8XyBbvq5rqDgMvZfwJoZdgpa-&export=download&confirm=t",
     "revision": "",
@@ -3354,10 +3329,10 @@
     "archiveEnd": "2026-06-15",
     "dateCandidates": [
       {
-        "date": "2026-05-19",
+        "date": "2026-05-20",
         "outsideDays": 0,
         "direction": "inside",
-        "adjustedDay": "2026-05-19"
+        "adjustedDay": "2026-05-20"
       },
       {
         "date": "2026-06-04",
@@ -4143,10 +4118,10 @@
     "archiveEnd": "2026-04-17",
     "dateCandidates": [
       {
-        "date": "2026-03-29",
+        "date": "2026-03-30",
         "outsideDays": 0,
         "direction": "inside",
-        "adjustedDay": "2026-03-29"
+        "adjustedDay": "2026-03-30"
       },
       {
         "date": "2026-04-07",
@@ -6774,7 +6749,7 @@
     "url": "https://drive.usercontent.google.com/download?id=1mFbLMfhuC-LQPTTZlcg8MzrvEXAKfk0v&export=download&confirm=t",
     "revision": "",
     "title": "משה גרונר - מחרוזת חב''ד",
-    "durationPending": "date-only-pass",
+    "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
   },
   {
@@ -7117,16 +7092,6 @@
     "revision": "",
     "title": "יהונתן צרפתי - ואזכה",
     "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:71056",
-    "url": "https://drive.usercontent.google.com/download?id=1DemfvDt9mGvcyqZPgSJqwbMhxHjDWJjg&export=download&confirm=t",
-    "revision": "",
-    "title": "דניאל יטיב - ותן בליבנו Live",
-    "durationPending": "date-only-pass",
-    "date": "2025-09-29",
-    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -21048,7 +21013,7 @@
     "datePending": "date-spread-over-five-days",
     "dateCandidates": [
       "2015-07-29",
-      "2018-12-22"
+      "2018-12-23"
     ]
   },
   {
@@ -28528,7 +28493,7 @@
     "title": "אברהם פריד - - מאמע",
     "datePending": "date-spread-over-five-days",
     "dateCandidates": [
-      "2021-12-05",
+      "2021-12-06",
       "2024-07-28"
     ]
   },
@@ -67473,14 +67438,6 @@
     "revision": "",
     "title": "מאיר אדלר, אהר'לע סאמעט, מנחם מאשקאוויטש - לכם.mp3",
     "durationPending": "no-evidence"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:206",
-    "url": "https://drive.usercontent.google.com/download?id=1eM2GFRzAt4Ti4yF7bMoYcfL8gxNGsGUu&export=download&confirm=t",
-    "revision": "",
-    "title": "דניאל יטיב - ותן בליבנו Live.mp3",
-    "durationPending": "date-only-pass"
   },
   {
     "source": "shmil",
