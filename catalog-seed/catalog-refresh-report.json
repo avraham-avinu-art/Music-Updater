@@ -1,5 +1,5 @@
 {
-  "added": 58,
+  "added": 0,
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
@@ -32,22 +32,22 @@
     }
   },
   "checkedAt": 1796835945478,
-  "previousRows": 25956,
+  "previousRows": 26014,
   "rows": 26014,
-  "snapshotSha256": "af758ef88765d82620537b897f0189ad9fef5076b85ff79f43d9609057b64390",
+  "snapshotSha256": "730b6e5e559933c8525508ba9adfdedb64ac80ee6a099212529a25b053b2d1ee",
   "sqliteRows": 26031,
   "metadataResolution": {
     "policy": "single-date-seconds-reviewed-evidence",
-    "previousSnapshotSha256": "a355207efe1fc4964879a96b3aaf9743d0513cc1e348e71a81271509d79abca2",
-    "newDuration": 2,
-    "newDate": 1,
+    "previousSnapshotSha256": "af758ef88765d82620537b897f0189ad9fef5076b85ff79f43d9609057b64390",
+    "newDuration": 21,
+    "newDate": 18,
     "sourceFormatCorrections": 0,
     "priorDurationProvenanceAdded": 0,
-    "cumulativeNewDuration": 14,
-    "cumulativeNewDate": 7,
+    "cumulativeNewDuration": 35,
+    "cumulativeNewDate": 25,
     "auditSqliteValidated": true,
     "appPackageVerified": false,
-    "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/48355317069"
+    "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/48371835892"
   },
   "shirBotRepair": {
     "newRows": 58,

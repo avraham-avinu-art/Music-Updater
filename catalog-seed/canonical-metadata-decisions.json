@@ -1,29 +1,240 @@
 [
   {
     "source": "bot",
-    "id": "s:4739",
-    "url": "https://drive.usercontent.google.com/download?id=1Fgsnkizsp0GDxaqdaZtto8kD0hyRNLsc&export=download&confirm=t",
+    "id": "s:72780",
+    "url": "https://drive.usercontent.google.com/download?id=1S4yhzIPSSWDMaftTCFmyLc_aE1_-ExJq&export=download&confirm=t",
     "revision": "",
-    "title": "יעקב שוואקי - LIGHT UP THE NIGHT יעקב שוואקי",
-    "date": "2022-12-21",
+    "title": "שימי וייס - חדש בקרבי",
+    "durationMs": 196000,
+    "durationRule": "single-audio-source",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:72774",
+    "url": "https://drive.usercontent.google.com/download?id=1lJQ5ldVDsz1SUSO5VHLbvmMFxhP6xCWx&export=download&confirm=t",
+    "revision": "",
+    "title": "מקהלת רננו - כדי להודות",
+    "durationMs": 249000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-06",
     "dateRule": "single-release-day"
   },
   {
-    "source": "nigun",
-    "id": "n:10on1bb",
-    "url": "https://nigun.pages.dev/dl/10on1bb/0/%D7%9E%D7%90%D7%95%D7%A8%20%D7%A9%D7%95%D7%A9%D7%9F%20-%20%D7%A0%D7%A8%D7%92%D7%99%D7%A9%20%D7%90%D7%AA%20%D7%94%D7%90%D7%95%D7%A9%D7%A8.mp3",
+    "source": "bot",
+    "id": "s:72768",
+    "url": "https://drive.usercontent.google.com/download?id=1KtRkUoinpgKqsUcIq1pOl0t2VTOLxHJZ&export=download&confirm=t",
     "revision": "",
-    "title": "מאור שושן - נרגיש את האושר",
-    "durationMs": 179000,
-    "durationRule": "within-five-seconds"
+    "title": "יוני Z - אבנה",
+    "durationMs": 335000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-05",
+    "dateRule": "single-release-day"
   },
   {
-    "source": "nigun",
-    "id": "n:i45xjn",
-    "url": "https://nigun.pages.dev/dl/i45xjn/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%20-%20Light%20Up%20the%20Night.mp3",
+    "source": "bot",
+    "id": "s:72767",
+    "url": "https://drive.usercontent.google.com/download?id=1qMdWhNInWas2W7Ke_H4tOCqtFQL9aVtY&export=download&confirm=t",
     "revision": "",
-    "title": "יעקב שוואקי - Light Up the Night",
-    "durationMs": 182000,
-    "durationRule": "within-five-seconds"
+    "title": "הרשי אייזנבך - מקדים שלום Live",
+    "durationMs": 189000,
+    "durationRule": "single-audio-source",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:72765",
+    "url": "https://drive.usercontent.google.com/download?id=1X8_7gjFnGLVDhTUFoV-wu6lKvqJLeQCP&export=download&confirm=t",
+    "revision": "",
+    "title": "מנדי גולדברג - ניגון התעוררות",
+    "durationMs": 158000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-06",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72763",
+    "url": "https://drive.usercontent.google.com/download?id=1UVzewwAl6w_MnCRN1N1LeHtk26l7RoEj&export=download&confirm=t",
+    "revision": "",
+    "title": "מאור שושן - אהבת חינם",
+    "durationMs": 213000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-07",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72755",
+    "url": "https://drive.usercontent.google.com/download?id=1Vg-ChJE0UieZoJMgxKeNrRbJkqn7THcU&export=download&confirm=t",
+    "revision": "",
+    "title": "פרחי ניו יורק - בשיר מזמור",
+    "durationMs": 247000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-06",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72754",
+    "url": "https://drive.usercontent.google.com/download?id=13QVJbfvuxmF1Wuo7kY4yGe2tUKD6Z6Uo&export=download&confirm=t",
+    "revision": "",
+    "title": "יוני Z - HEILIG FIRE",
+    "durationMs": 176000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-04",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72753",
+    "url": "https://drive.usercontent.google.com/download?id=1NKCs5lAgxHzkTSKhAzDigCzkLDVSZAnj&export=download&confirm=t",
+    "revision": "",
+    "title": "שלמה ברונר - לך נאה",
+    "durationMs": 237000,
+    "durationRule": "within-five-seconds",
+    "date": "2026-12-05",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
+    "id": "s:72752",
+    "url": "https://drive.usercontent.google.com/download?id=1rA9DG0hsINfmFxX02QBZx7iGj-eW8hRS&export=download&confirm=t",
+    "revision": "",
+    "title": "שלומי גאלדמאן - ליכטיגקייט",
+    "durationMs": 170000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-06",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72751",
+    "url": "https://drive.usercontent.google.com/download?id=1l9FknzH3znqEuxmJiobC2pxs6r8NsJZr&export=download&confirm=t",
+    "revision": "",
+    "title": "משה קליין - עוד תתגלה",
+    "durationMs": 173000,
+    "durationRule": "within-five-seconds",
+    "date": "2026-12-05",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
+    "id": "s:72744",
+    "url": "https://drive.usercontent.google.com/download?id=1J2bsL__hSbX5APiUC5aJ5cbeZjsGtqQW&export=download&confirm=t",
+    "revision": "",
+    "title": "נחמן פילמר - להודות ולהלל  2 - סט שירי חנוכה חסידי",
+    "durationMs": 6512000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72743",
+    "url": "https://drive.usercontent.google.com/download?id=1SPtg4HotJWddRuRYqcDtqEopll95Kmpi&export=download&confirm=t",
+    "revision": "",
+    "title": "דודי קאליש - איך האב דיר ליב",
+    "durationMs": 237000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72742",
+    "url": "https://drive.usercontent.google.com/download?id=1pIzNyLeoNEDv3uVW2oxCELZIh9W5u77t&export=download&confirm=t",
+    "revision": "",
+    "title": "מענדי מאשקאוויטש - ליבע מנורה",
+    "durationMs": 208000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72741",
+    "url": "https://drive.usercontent.google.com/download?id=1a4XjLAh3pkviGCs8GjO1o5HQnLf7X2SM&export=download&confirm=t",
+    "revision": "",
+    "title": "מנדי גולדברג - ניגון רבי דוד מלעלוב",
+    "durationMs": 139000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72736",
+    "url": "https://drive.usercontent.google.com/download?id=1WVXZDQ0mNm61k28K4oRSka5Iug0KYFON&export=download&confirm=t",
+    "revision": "",
+    "title": "יענקי רוזנבוים - מינוטן פון הודאה",
+    "durationMs": 529000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-07",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72734",
+    "url": "https://drive.usercontent.google.com/download?id=1mHBYwfStrUxECMmBoYMU0JCNtvdFRW-t&export=download&confirm=t",
+    "revision": "",
+    "title": "Six13 - ChanuCountry",
+    "durationMs": 258000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72732",
+    "url": "https://drive.usercontent.google.com/download?id=1eBOfjD8HL9f17llQwTUyv1VezpOgkjjl&export=download&confirm=t",
+    "revision": "",
+    "title": "נתן שוהם - מחרוזת חנוכה",
+    "durationMs": 520000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72731",
+    "url": "https://drive.usercontent.google.com/download?id=1kGuJknCZp_ShVq-ybDSZAGTmFHL2TnOM&export=download&confirm=t",
+    "revision": "",
+    "title": "משה דוויק - אמא",
+    "durationMs": 222000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72730",
+    "url": "https://drive.usercontent.google.com/download?id=1BAP8tGogjuAttcjhEcRkOvwKE1be8KYG&export=download&confirm=t",
+    "revision": "",
+    "title": "מנדי גולדברג - ניגון אהבה רבה",
+    "durationMs": 133000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:72728",
+    "url": "https://drive.usercontent.google.com/download?id=1tHRXI2FkQJWBP5dM-wRC3Fa4AD-0Elhb&export=download&confirm=t",
+    "revision": "",
+    "title": "יוני שלמה - והכל טוב",
+    "durationMs": 234000,
+    "durationRule": "single-audio-source",
+    "datePending": "outside-archive-over-30-days",
+    "archiveMonth": "כסלו תשפז",
+    "archiveStart": "2026-11-11",
+    "archiveEnd": "2026-12-10",
+    "dateCandidates": [
+      {
+        "date": "2018-06-20",
+        "outsideDays": 3066,
+        "direction": "before"
+      }
+    ]
   }
 ]
