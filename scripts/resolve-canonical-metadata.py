@@ -77,6 +77,40 @@ def inside_month(r,d):
     if r.get("dateKind")!="archive-month":return True
     start,end=epoch_day(r.get("date")),epoch_day(r.get("dateEnd"))
     return not(start and end) or start<=d<=end
+ARCHIVE_GRACE_DAYS=30
+
+def archive_date_vote(r,candidates):
+    """Apply the archive boundary rule only to missing days.
+    A source day is never passed here. Keep all raw dates in the audit.
+    Dates more than 30 days beyond a boundary require review.
+    """
+    start,end=epoch_day(r.get("date")),epoch_day(r.get("dateEnd"))
+    if r.get("dateKind")!="archive-month" or not start or not end or end<start:
+        picked,reason=date_vote(candidates)
+        return picked,reason,{}
+    values=sorted({d for v in candidates if (d:=day(v))})
+    info={"archiveMonth":r.get("archiveMonthLabel",""),"archiveStart":start.isoformat(),
+          "archiveEnd":end.isoformat(),"dateCandidates":[]}
+    adjusted=[]
+    for value in values:
+        gap=max((start-value).days,(value-end).days,0)
+        item={"date":value.isoformat(),"outsideDays":gap,
+              "direction":"before" if value<start else "after" if value>end else "inside"}
+        if gap<=ARCHIVE_GRACE_DAYS:
+            selected=max(start,min(end,value))
+            item["adjustedDay"]=selected.isoformat()
+            adjusted.append(selected)
+        info["dateCandidates"].append(item)
+    if any(x["outsideDays"]>ARCHIVE_GRACE_DAYS for x in info["dateCandidates"]):
+        return None,"outside-archive-over-30-days",info
+    picked,reason=date_vote([d.isoformat() for d in adjusted])
+    if picked:
+        if picked==start and any(x["direction"]=="before" and x.get("adjustedDay")==picked.isoformat() for x in info["dateCandidates"]):
+            reason="archive-first-day"
+        elif picked==end and any(x["direction"]=="after" and x.get("adjustedDay")==picked.isoformat() for x in info["dateCandidates"]):
+            reason="archive-last-day"
+    return picked,reason,info
+
 def provider(url):
     from urllib.parse import urlparse
     h=(urlparse(url).hostname or "").lower()
@@ -100,7 +134,7 @@ def candidates(cross_rows,official_rows):
             if x.get("audioDurationMs"):d[k].append((x["provider"],x["audioDurationMs"]))
             if x.get("audioEditionReleaseDay"):dates[k].append(x["audioEditionReleaseDay"])
     return d,dates
-def resolve(doc,inv,cross_rows,official_rows,archive):
+def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False):
     ds,dates=candidates(cross_rows,official_rows)
     obs={key(r):r for r in inv["observations"]}
     stats=collections.defaultdict(collections.Counter); changes=[]; pending=[]
@@ -111,10 +145,10 @@ def resolve(doc,inv,cross_rows,official_rows,archive):
         own=exact(r)
         upload=next((x for x in [exact(o) if o.get("dateKind") in ("drive-created","source-upload") else None,epoch_day(r.get("driveUploadDate")),epoch_day(o.get("driveUploadDate"))] if x),None)
         c["beforeMissingDuration"]+=not a and not dur
-        c["beforeMissingExactDate"]+=not own and not (upload and inside_month(r,upload))
+        c["beforeMissingExactDate"]+=not own
         decision={"source":k[0],"id":k[1],"url":k[2],"revision":k[3],"title":r.get("title","")}
         if not a and not dur:
-            val,reason=audio_vote(ds[k])
+            val,reason=audio_vote(ds[k]) if not date_only else (0,"date-only-pass")
             if val:
                 r["durationMs"]=val*1000
                 decision.update(durationMs=val*1000,durationRule=reason)
@@ -124,24 +158,24 @@ def resolve(doc,inv,cross_rows,official_rows,archive):
                 c["durationPending_"+("no-evidence" if not ds[k] else reason)]+=1
                 decision["durationPending"]="no-evidence" if not ds[k] else reason
         elif a:c["durationNotApplicable"]+=1
-        # Do not overwrite known source date; use direct upload date before external data.
+        # A day supplied by the original catalog always wins. Otherwise use
+        # public Drive upload, then outside publication/release evidence.
         if not own:
-            if upload and inside_month(r,upload):
-                r.update(date=stamp(upload),dateEnd=0,dateKind="drive-created")
-                decision.update(date=upload.isoformat(),dateRule="source-drive-upload")
-                c["directUploadPromoted"]+=1
+            vals=[upload.isoformat()] if upload else dates[k]
+            picked,reason,detail=archive_date_vote(r,vals)
+            if picked:
+                direct=upload and picked==upload and reason not in ("archive-first-day","archive-last-day")
+                r.update(date=stamp(picked),dateEnd=0,dateKind="drive-created" if direct else "external-release")
+                decision.update(date=picked.isoformat(),dateRule="source-drive-upload" if direct else reason)
+                if detail and reason in ("archive-first-day","archive-last-day"):decision.update(detail)
+                if direct:c["directUploadPromoted"]+=1
+                else:c["newDate"]+=1;c["date_"+reason]+=1
             else:
-                vals=dates[k]
-                eligible=[x for x in vals if inside_month(r,day(x))]
-                picked,reason=date_vote(eligible)
-                if picked:
-                    r.update(date=stamp(picked),dateEnd=0,dateKind="external-release")
-                    decision.update(date=picked.isoformat(),dateRule=reason)
-                    c["newDate"]+=1;c["date_"+reason]+=1
-                else:
-                    c["remainingExactDate"]+=1
-                    reason="outside-known-site-month" if vals and not eligible else reason
-                    c["datePending_"+reason]+=1;decision["datePending"]=reason
+                c["remainingExactDate"]+=1
+                c["datePending_"+reason]+=1
+                decision["datePending"]=reason
+                if detail and vals:decision.update(detail)
+                elif vals:decision["dateCandidates"]=sorted(set(vals))
         # Only one canonical date in the exported catalog. Keep alternative
         # evidence in scan reports, not in the app's serialized record.
         for field in ("driveUploadDate","driveUploadDatePrecision","driveUploadDateNeedsReview","audioReleaseDay","youtubeUploadDay","youtubePublishedDay","publicationDay"):
@@ -164,6 +198,22 @@ class Tests(unittest.TestCase):
     def test_earliest(self):
         self.assertEqual(date_vote(["2025-01-06","2025-01-01"])[0],dt.date(2025,1,1))
         self.assertIsNone(date_vote(["2025-01-07","2025-01-01"])[0])
+    def test_archive_boundaries(self):
+        r=dict(dateKind="archive-month",date=stamp(dt.date(2026,10,12)),dateEnd=stamp(dt.date(2026,11,10)))
+        for candidate,wanted,rule in [
+            ("2026-09-12","2026-10-12","archive-first-day"),
+            ("2026-12-10","2026-11-10","archive-last-day"),
+            ("2026-10-22","2026-10-22","single-release-day"),
+            ("2026-09-11",None,"outside-archive-over-30-days"),
+            ("2026-12-11",None,"outside-archive-over-30-days")]:
+            d,why,_=archive_date_vote(r,[candidate])
+            self.assertEqual(d.isoformat() if d else None,wanted);self.assertEqual(why,rule)
+        d,why,_=archive_date_vote(r,["2026-09-15","2026-10-11"])
+        self.assertEqual(d,dt.date(2026,10,12));self.assertEqual(why,"archive-first-day")
+        d,why,_=archive_date_vote(r,["2026-10-15","2026-10-25"])
+        self.assertIsNone(d);self.assertEqual(why,"date-spread-over-five-days")
+        d,why,_=archive_date_vote(r,["2026-09-11","2026-10-15"])
+        self.assertIsNone(d);self.assertEqual(why,"outside-archive-over-30-days")
     def test_priorities(self):
         r=dict(source="bot",id="x",url="https://example.invalid/a.mp3",date=stamp(dt.date(2025,1,1)),dateKind="publication",durationMs=60000,driveUploadDate=stamp(dt.date(2025,1,2)))
         doc={"items":[r]};cross=[{**r,"durationCandidates":[{"source":"news","value":90000}],"publicationCandidates":[{"value":"2025-01-04"}]}]
@@ -175,6 +225,7 @@ def main():
     ap.add_argument("--inventory",type=pathlib.Path,required=True)
     ap.add_argument("--output",type=pathlib.Path,required=True)
     ap.add_argument("--audit",type=pathlib.Path,required=True)
+    ap.add_argument("--dates-only",action="store_true",help="Reconcile date fields without importing new durations")
     a=ap.parse_args()
     cross=runpy.run_path(str(pathlib.Path(__file__).with_name("cross-catalog-metadata.py")))
     original=read(a.catalog); inv=read(a.inventory)
@@ -182,7 +233,7 @@ def main():
     if len(before)!=len(original["items"]):raise ValueError("duplicate identity")
     cross_rows,_=cross["collect"](original["items"],inv)
     official=[r for p in pathlib.Path("reports/official-audio-metadata").glob("matches-*.json") for r in read(p)]
-    stats,changes,pending=resolve(original,inv,cross_rows,official,cross["archive"])
+    stats,changes,pending=resolve(original,inv,cross_rows,official,cross["archive"],date_only=a.dates_only)
     after={key(r):r for r in original["items"]}
     assert before.keys()==after.keys()
     for k,b in before.items():
@@ -193,7 +244,11 @@ def main():
     raw=gzip.compress(json.dumps(original,ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0)
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_bytes(raw)
     summary={"status":"resolved-canonical-catalog","catalogInputSha256":hashlib.sha256(a.catalog.read_bytes()).hexdigest(),"inventorySha256":hashlib.sha256(a.inventory.read_bytes()).hexdigest(),"snapshotSha256":hashlib.sha256(raw).hexdigest(),"rows":len(after),"counts":stats,"changedRows":len(changes),"pendingRows":len(pending),"source":"cross-catalog plus official audio search; manual web notes not imported pending independent verification","existingExactDatesOverwritten":0,"existingDurationsOverwritten":0}
+    summary["archiveGraceDays"]=ARCHIVE_GRACE_DAYS
+    summary["datesOnly"]=a.dates_only
     dump(a.audit/"summary.json",summary);dump(a.audit/"decisions.json",changes);dump(a.audit/"pending.json",pending)
+    dump(a.audit/"archive-boundary-review.json",[r for r in pending if r.get("datePending")=="outside-archive-over-30-days"])
+    dump(a.audit/"external-date-conflicts.json",[r for r in pending if r.get("datePending")=="date-spread-over-five-days"])
     print(json.dumps(summary,ensure_ascii=False,indent=2))
 if __name__=="__main__":
     import sys

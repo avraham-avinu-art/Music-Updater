@@ -45,8 +45,12 @@ jobs:
           assert len(json.loads(gzip.decompress(raw))["items"])==rep["rows"]
           PY
       - name: Apply rules to all four sources
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          python scripts/resolve-canonical-metadata.py --catalog "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --output reports/canonical-metadata/verified-live.json.gz --audit reports/canonical-metadata
+          args=()
+          if [[ "$COMMIT_MESSAGE" == *"[dates-only]"* ]]; then args+=(--dates-only); fi
+          python scripts/resolve-canonical-metadata.py --catalog "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --output reports/canonical-metadata/verified-live.json.gz --audit reports/canonical-metadata "${args[@]}"
           cp "$RUNNER_TEMP/catalog-base.txt" reports/canonical-metadata/base-revision.txt
       - name: Validate complete canonical data and build independent SQLite audit
         run: |
