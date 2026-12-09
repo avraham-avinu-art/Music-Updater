@@ -37,8 +37,14 @@ import java.util.function.Consumer;
  * handled by MainActivity's existing command controller. */
 final class NativeUi {
     static final int PAGE = 40;
-    static final int SEARCH_PAGE = 12;
+    static final int SEARCH_PAGE = 10;
     static final int LIBRARY_PAGE = 24;
+    static final int COMPACT_LIBRARY_PAGE = 16;
+    static int libraryPageForViewport(int width,int height){
+        // A nested ListView measures all rows of its current page. Limit
+        // retained phone views without reducing the desktop page capacity.
+        return width<=420&&height<900?COMPACT_LIBRARY_PAGE:LIBRARY_PAGE;
+    }
     // Small phones retain fewer expensive row layouts; large displays use
     // longer pages so results still have a useful, naturally scrollable area.
     static int searchPageForViewport(int width,int height){
@@ -48,12 +54,13 @@ final class NativeUi {
         if(height>=900)return 20;
         return SEARCH_PAGE;
     }
-    int searchPageSize(){
+    private int effectiveViewportHeight(){
         int height=host.getResources().getConfiguration().screenHeightDp;
         try{height=Math.round(height/Math.max(.9f,Float.parseFloat(settings.displayScale)/100f));}catch(Exception ignored){}
-        return searchPageForViewport(layoutWidth(),height);
+        return height;
     }
-    private int resultPageSize(){return "search".equals(screen)?searchPageSize():"library".equals(screen)?LIBRARY_PAGE:PAGE;}
+    int searchPageSize(){return searchPageForViewport(layoutWidth(),effectiveViewportHeight());}
+    private int resultPageSize(){return "search".equals(screen)?searchPageSize():"library".equals(screen)?libraryPageForViewport(layoutWidth(),effectiveViewportHeight()):PAGE;}
     private static final String[] TABS={"home","search","library","journal","sources","settings"};
     private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
     private static final String[] SORTS={"relevance","title","artist","album","source","newest","oldest","smallest","largest","shortest","longest"};
@@ -1680,7 +1687,7 @@ final class NativeUi {
         pageLabel=caption("");pageLabel.setTag("results-loading");pageLabel.setGravity(Gravity.CENTER);
         lineGap(destination,previous,6);lineGap(destination,pageLabel,6);
         homeEmpty=emptyResults(emptyLabel());lineGap(destination,homeEmpty,0);
-        // One scrolling surface with viewport-aware bounded search pages; library 24, other screens 40.
+        // One scrolling surface with viewport-aware bounded search and library pages; other screens 40.
         // No database materialization beyond the existing bounded page.
         list=new ListView(host){
             private int measuredWidthSpec=Integer.MIN_VALUE,measuredRevision=-1,measuredPageHeight=-1;
@@ -3265,7 +3272,7 @@ final class NativeUi {
                     if(!selection.isEmpty()){out.selectionBaseline=selection;out.handled=store.nativeHandledSelections(key,selection); }
                 }else if("library".equals(tab)){
                     out.library=store.visibleLibrarySavedCount();out.monthCount=store.downloadedThisMonth(System.currentTimeMillis(),ZoneId.systemDefault());
-                    Store.SongPage p=store.nativeSongPage(true,out.settings,q,at,LIBRARY_PAGE);out.rows=p.rows;out.info=p.info;
+                    Store.SongPage p=store.nativeSongPage(true,out.settings,q,at,requestedPageSize);out.rows=p.rows;out.info=p.info;
                 }else if("journal".equals(tab)){
                     if("duplicates".equals(kind)){DuplicateLog.Page p=store.nativeDuplicateLogPage(out.settings,q,at);out.rows=p.rows;out.info=p.info;}
                     else if("filtered".equals(kind)){FilteredLog.Page p=store.nativeFilteredLogPage(out.settings,q,at);out.rows=p.rows;out.info=p.info;}
@@ -3315,7 +3322,7 @@ final class NativeUi {
         settings=d.settings;busy=d.busy;referenceScanning=d.referenceScanning;traffic=d.traffic;reference=d.reference;updateRepairNotice();
         boolean appearanceChanged=!oldAppearance.equals(settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity);
         if(appearanceChanged){colors();rebuildNav();rebuildPreservingScroll();}
-        if("search".equals(screen)&&d.info.has("limit")&&d.info.optInt("limit")!=resultPageSize()){
+        if(("search".equals(screen)||"library".equals(screen))&&d.info.has("limit")&&d.info.optInt("limit")!=resultPageSize()){
             // A resize or scale change occurred while the previous page was
             // loading. Re-page from the beginning rather than skip results.
             offset=0;epoch++;beginReplacementPage();refresh();return;

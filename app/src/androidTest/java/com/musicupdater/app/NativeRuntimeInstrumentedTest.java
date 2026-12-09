@@ -27,6 +27,15 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class NativeRuntimeInstrumentedTest {
+    @Test public void boundedPhonePagesPreserveDesktopCapacity() {
+        assertEquals(NativeUi.SEARCH_PAGE,NativeUi.searchPageForViewport(393,780));
+        assertEquals(NativeUi.COMPACT_LIBRARY_PAGE,NativeUi.libraryPageForViewport(393,780));
+        assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(800,780));
+        assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(393,1000));
+        assertEquals(40,NativeUi.searchPageForViewport(1280,1440));
+        assertEquals(24,NativeUi.searchPageForViewport(1000,800));
+    }
+
     private final Instrumentation ins=InstrumentationRegistry.getInstrumentation();
     private final Context context=ins.getTargetContext();
 
