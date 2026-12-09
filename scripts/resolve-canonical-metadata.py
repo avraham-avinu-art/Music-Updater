@@ -121,6 +121,12 @@ def provider(url):
     if h.endswith("nigun.pages.dev"):return "nigun"
     if h.endswith("archive.org"):return "news"
     return h.removeprefix("www.")
+def permitted_evidence(x):
+    from urllib.parse import urlsplit
+    host=(urlsplit(x.get("url","")).hostname or "").lower().rstrip(".")
+    label=re.sub(r"[^a-z0-9]","",str(x.get("provider","")).casefold())
+    return not ("kolhalashon" in label or "kolhalashon" in host or "קול הלשון" in str(x.get("provider","")))
+
 def candidates(cross_rows,official_rows):
     d=collections.defaultdict(list);dates=collections.defaultdict(list)
     for r in cross_rows:
@@ -131,6 +137,7 @@ def candidates(cross_rows,official_rows):
     for r in official_rows:
         k=key(r)
         for x in r.get("matches",[]):
+            if not permitted_evidence(x):continue
             if x.get("audioDurationMs"):d[k].append((x["provider"],x["audioDurationMs"]))
             for field in ("audioFirstReleaseDay","audioEditionReleaseDay"):
                 if x.get(field):dates[k].append(x[field])
@@ -193,6 +200,13 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=N
         if "durationPending" in decision or "datePending" in decision:pending.append(decision)
     return stats,changes,pending
 class Tests(unittest.TestCase):
+    def test_excluded_provider(self):
+        r=dict(source="bot",id="x",url="https://example.invalid/a",matches=[{"provider":"kolhalashon","audioDurationMs":3755000,"audioFirstReleaseDay":"2025-09-02"},{"provider":"other","url":"https://www.kolhalashon.com/a","audioDurationMs":3755000},{"provider":"itunes","url":"https://music.apple.com/a","audioDurationMs":120000}])
+        ds,dates=candidates([], [r])
+        self.assertEqual(ds[key(r)],[("itunes",120000)])
+        self.assertFalse(dates[key(r)])
+        self.assertFalse(permitted_evidence({"provider":"קול הלשון"}))
+        self.assertFalse(permitted_evidence({"provider":"Kol-Halashon"}))
     def test_clock(self):
         self.assertEqual(clock("03:48:220"),228)
         self.assertEqual(clock("03:48.220"),228)

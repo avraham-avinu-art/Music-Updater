@@ -67,37 +67,13 @@
       "verifiedBy": "web-source-excerpt",
       "matches": [
         {
-          "provider": "kolhalashon",
-          "audioDurationMs": 3755000,
-          "url": "https://www.kolhalashon.com/en/regularSite/playShiur/42063927/-1/0/false",
-          "kind": "published-audio-recording"
-        },
-        {
           "provider": "official-release",
           "audioFirstReleaseDay": "2025-09-02",
           "url": "https://www.youtube.com/watch?v=IJkJNXvM1qU",
           "kind": "release-announcement-date-only"
         }
       ],
-      "note": "Kol Halashon explicitly lists audio length 1:02:35. Heichal Hanegina displays 1:02:36, but its duration provenance is unclear, so not counted as another audio vote."
-    },
-    {
-      "source": "shmil",
-      "id": "shmil:123",
-      "url": "https://drive.usercontent.google.com/download?id=1iN1VIjUJ37hbLuFTwZIqhFqh1G6PZS93&export=download&confirm=t",
-      "revision": "",
-      "title": "יואלי קליין - פסוקי דזמרה.mp3",
-      "checkedDay": "2026-12-09",
-      "verifiedBy": "web-source-excerpt",
-      "matches": [
-        {
-          "provider": "kolhalashon",
-          "audioDurationMs": 3755000,
-          "url": "https://www.kolhalashon.com/en/regularSite/playShiur/42063927/-1/0/false",
-          "kind": "published-audio-recording"
-        }
-      ],
-      "note": "Kol Halashon explicitly lists audio length 1:02:35. Heichal Hanegina displays 1:02:36, but its duration provenance is unclear, so not counted as another audio vote."
+      "note": "Kol Halashon is excluded by user; no remaining audio-duration evidence in this record."
     },
     {
       "source": "bot",

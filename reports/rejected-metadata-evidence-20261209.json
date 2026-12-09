@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "excludedProviders": [
+    "kolhalashon"
+  ],
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:70913",
+      "url": "https://drive.usercontent.google.com/download?id=1jO4yMTYbuucxMDQJOnxof9iAvTajnsTV&export=download&confirm=t",
+      "revision": "",
+      "excluded": [
+        {
+          "provider": "kolhalashon",
+          "audioDurationMs": 3755000,
+          "url": "https://www.kolhalashon.com/en/regularSite/playShiur/42063927/-1/0/false",
+          "kind": "published-audio-recording"
+        }
+      ],
+      "reason": "Source rejected by user on 2026-12-09"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:123",
+      "url": "https://drive.usercontent.google.com/download?id=1iN1VIjUJ37hbLuFTwZIqhFqh1G6PZS93&export=download&confirm=t",
+      "revision": "",
+      "excluded": [
+        {
+          "provider": "kolhalashon",
+          "audioDurationMs": 3755000,
+          "url": "https://www.kolhalashon.com/en/regularSite/playShiur/42063927/-1/0/false",
+          "kind": "published-audio-recording"
+        }
+      ],
+      "reason": "Source rejected by user on 2026-12-09"
+    }
+  ]
+}
