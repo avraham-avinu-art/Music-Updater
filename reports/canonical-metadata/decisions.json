@@ -36,8 +36,7 @@
     "url": "https://drive.usercontent.google.com/download?id=1jO4yMTYbuucxMDQJOnxof9iAvTajnsTV&export=download&confirm=t",
     "revision": "",
     "title": "יואלי קליין - פסוקי דזמרה",
-    "durationMs": 3755000,
-    "durationRule": "single-audio-source",
+    "durationPending": "no-evidence",
     "date": "2025-09-02",
     "dateRule": "single-release-day"
   },
@@ -68,14 +67,5 @@
     "title": "אלכס קלייר & לוי פאלקאוויטש - קול ביער.mp3",
     "durationMs": 246000,
     "durationRule": "within-five-seconds"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:123",
-    "url": "https://drive.usercontent.google.com/download?id=1iN1VIjUJ37hbLuFTwZIqhFqh1G6PZS93&export=download&confirm=t",
-    "revision": "",
-    "title": "יואלי קליין - פסוקי דזמרה.mp3",
-    "durationMs": 3755000,
-    "durationRule": "single-audio-source"
   }
 ]

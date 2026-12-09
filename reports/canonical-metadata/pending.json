@@ -7732,6 +7732,16 @@
   },
   {
     "source": "bot",
+    "id": "s:70913",
+    "url": "https://drive.usercontent.google.com/download?id=1jO4yMTYbuucxMDQJOnxof9iAvTajnsTV&export=download&confirm=t",
+    "revision": "",
+    "title": "יואלי קליין - פסוקי דזמרה",
+    "durationPending": "no-evidence",
+    "date": "2025-09-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:70910",
     "url": "https://drive.usercontent.google.com/download?id=1Kx9Fn3oTPgfHqxw2vvlbMGPYCEkfSK2_&export=download&confirm=t",
     "revision": "",
@@ -67446,6 +67456,14 @@
     "url": "https://drive.usercontent.google.com/download?id=1fIBSlQSMeeLDK0DRmAOxj1FNuUiK8fBx&export=download&confirm=t",
     "revision": "",
     "title": "אהר'לע סאמעט & חיים פולק - הייליגע מינוטן 4 - סלח נא.mp3",
+    "durationPending": "no-evidence"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:123",
+    "url": "https://drive.usercontent.google.com/download?id=1iN1VIjUJ37hbLuFTwZIqhFqh1G6PZS93&export=download&confirm=t",
+    "revision": "",
+    "title": "יואלי קליין - פסוקי דזמרה.mp3",
     "durationPending": "no-evidence"
   },
   {
