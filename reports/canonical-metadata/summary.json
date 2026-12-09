@@ -2,7 +2,7 @@
   "status": "resolved-canonical-catalog",
   "catalogInputSha256": "f3af29168259cd0047a135adce7b4e0f4a361cb987e93bc21fdb7896840949d0",
   "inventorySha256": "06c56bcb48eb37683001bafd53026073554ce3c1dae246def48bbc18f2e50306",
-  "snapshotSha256": "dd0581941e798e4b198c6e459766cdea87a5e03641b072f235cd4590bfb155fe",
+  "snapshotSha256": "8edbf2d04e634fdefd4db60411de04104d6a3e2fc4710b1f548a44f77c97dbcd",
   "rows": 25945,
   "counts": {
     "bot": {
