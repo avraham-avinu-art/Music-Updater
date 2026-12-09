@@ -1,25 +1,26 @@
 {
-  "attempted": 1,
-  "batches": 1,
+  "attempted": 41,
+  "batches": 2,
   "downloadActions": 0,
-  "lastBatchStatus": "provider-denied-or-preview-stopped",
-  "lastLoadingWithoutPlayer": 0,
+  "lastBatchStatus": "batch-finished",
+  "lastLoadingWithoutPlayer": 39,
   "lastStatusCounts": {
-    "provider-denied": 1
+    "no-new-fields": 39,
+    "retained": 1
   },
   "localYieldRetryAt": 0,
   "methodRevision": "bounded-visible-details-v3",
   "newDates": 0,
-  "newDurations": 0,
+  "newDurations": 1,
   "newSizes": 0,
-  "nextEligibleAt": 1796835398022,
+  "nextEligibleAt": 0,
   "providerPauses": 1,
   "remainingBySource": {
     "bot": {
       "assignedRows": 2726,
       "assignedUploadDateMissing": 2726,
       "missingDriveDate": 10237,
-      "missingDuration": 2131,
+      "missingDuration": 2130,
       "missingSize": 22,
       "missingUsableDate": 10237,
       "total": 10237,
@@ -43,7 +44,7 @@
   },
   "savedMediaFiles": 0,
   "startedAt": 1796828286261,
-  "status": "waiting-for-provider",
-  "updatedAt": 1796831804839,
-  "zeroYieldBatches": 1
+  "status": "batch-finished",
+  "updatedAt": 1796836057590,
+  "zeroYieldBatches": 0
 }
