@@ -377,6 +377,11 @@ public final class SourceRepository {
                 boolean covered = archive != null && (search || localHistory) && !local.partial
                         && (name ? archive.coversName(id, searchKey, !offline)
                         : archive.covers(id, from, to, false));
+                // ShirBot changes throughout the current month. The old
+                // seven-day full-catalog/name marker must not suppress a
+                // live check for new releases. Use the normal scan interval
+                // only after both feeds have actually been checked.
+                if(name&&"bot".equals(id)&&!offline)covered=false;
                 // A name-only/undated feed cannot establish a complete update range.
                 // Retain the existing online policy for new-only and undated updates.
                 if(!search && (settings.newOnly() || settings.includeUndated && !settings.continuousUpdates))
@@ -774,19 +779,33 @@ public final class SourceRepository {
         if (nameSearch()) {
             // Filter every available record before the result cap. Old or undated matches must not
             // disappear behind thousands of unrelated recent records.
-            JSONArray catalog = new JSONArray(fetch(BOT + "all_songs.json", JSON_LIMIT));
-            Set<String> matchedFiles = new HashSet<>(); int valid = 0;
-            List<Song> page = new ArrayList<>();
-            for (int index = catalog.length() - 1; index >= 0; index--) {
-                if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
-                Song song = botSong(catalog.optJSONObject(index)); if (song == null) continue;
-                valid++;
-                page.add(song);
-                if(page.size()>=256){publishBotPage(batch,matchedFiles,page);page.clear();}
+            batch.recordSuccess=false;
+            Set<String> matchedFiles = new HashSet<>();
+            // The two site feeds are complementary, not duplicate snapshots:
+            // new_songs.json is the dated recent archive; all_songs.json
+            // contains older tracks. Read the recent feed first.
+            for(String feed:new String[]{"new_songs.json","all_songs.json"}){
+                JSONArray catalog=new JSONArray(fetch(BOT+feed,JSON_LIMIT));
+                if(catalog.length()==0)throw new UserMessage.Io(AppText.source_repository_load_bot);
+                int valid=0;List<Song> page=new ArrayList<>();
+                for(int index=catalog.length()-1;index>=0;index--){
+                    if((index&63)==0)NetClient.checkCancelled(cancelled);
+                    JSONObject item=catalog.optJSONObject(index);
+                    Song song=botSong(item);if(song==null)continue;
+                    if("new_songs.json".equals(feed))
+                        BotArchive.attachFeedMonth(song,item,botMonthBounds);
+                    valid++;page.add(song);
+                    if(page.size()>=256){publishBotPage(batch,matchedFiles,page);page.clear();}
+                }
+                if(valid==0)throw new UserMessage.Io(AppText.source_repository_load_bot);
+                publishBotPage(batch,matchedFiles,page);
+                batch.successfulPages++;
             }
-            if (catalog.length() > 0 && valid == 0) throw new UserMessage.Io(AppText.source_repository_load_bot);
-            publishBotPage(batch,matchedFiles,page);
-            if(archive("bot")!=null) archive("bot").markFull("bot",false);
+            if(archive("bot")!=null){
+                archive("bot").markFull("bot",false);
+                archive("bot").markNameObservation("bot","",System.currentTimeMillis());
+            }
+            batch.recordSuccess=true;
             batch.note = AppText.source_repository_note_2;
             return;
         }
@@ -1221,6 +1240,19 @@ public final class SourceRepository {
     public static String driveDownloadUrl(String id, String key) {
         return "https://drive.usercontent.google.com/download?id=" + encode(id) + "&export=download&confirm=t"
                 + (key == null || key.isEmpty() ? "" : "&resourcekey=" + encode(key));
+    }
+
+    /** Use ShirBot's currently advertised public download entry point.
+     * Keep the stored identity URL unchanged for inventory/metadata joins. */
+    static String transferAddress(Song song) {
+        if(!"bot".equals(song.source))return song.url;
+        String id=driveFileId(song.url);
+        if(id.isEmpty())return song.url;
+        if(!song.driveId.isEmpty()&&!id.equals(song.driveId))
+            throw new IllegalArgumentException("ShirBot Drive identity mismatch");
+        String key=song.resourceKey.isEmpty()?queryValue(song.url,"resourcekey"):song.resourceKey;
+        return "https://drive.google.com/uc?export=download&id="+encode(id)
+                +(key.isEmpty()?"":"&resourcekey="+encode(key));
     }
 
     public static String driveFileId(String address) {

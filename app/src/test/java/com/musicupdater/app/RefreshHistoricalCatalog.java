@@ -107,11 +107,18 @@ public final class RefreshHistoricalCatalog {
         if(fresh==null)fresh=new JSONObject();
         JSONObject report=new JSONObject();int successes=0,totalRequests=0;
         JSONObject previousAudit=prior.optJSONObject("weeklyAudit");
+        String only=System.getenv().getOrDefault("CATALOG_REFRESH_ONLY","");
+        if(!only.isEmpty()&&!"bot".equals(only))throw new IllegalArgumentException("Unsupported targeted refresh");
         JSONObject externalPauses=new JSONObject(System.getenv().getOrDefault("CATALOG_PROVIDER_PAUSES","{}"));
         // Daily incremental scans, with a global audit each Wednesday or
         // whenever a source's last complete scan is older than seven days.
         long sevenDays=7L*24*60*60*1000;
         for(String source:new String[]{"bot","shmil","nigun","news"}) {
+            if(!only.isEmpty()&&!only.equals(source)){
+                JSONObject oldAudit=previousAudit==null?null:previousAudit.optJSONObject(source);
+                if(oldAudit==null)oldAudit=new JSONObject().put("status","retained");
+                report.put(source,oldAudit);continue;
+            }
             RefreshHistoricalCatalog staged=new RefreshHistoricalCatalog();
             staged.outputPath=Files.createTempFile(output.toAbsolutePath().getParent(),"weekly-stage-",".json");
             staged.checked=now;
@@ -390,8 +397,11 @@ public final class RefreshHistoricalCatalog {
                 Song date=dated.get(song.driveId);
                 if(date!=null) {
                     // Stable file identity, not fuzzy title matching, establishes a month.
-                    song.date=date.date;song.dateEnd=date.dateEnd;song.dateKind=date.dateKind;
-                    song.archiveMonthId=date.archiveMonthId;song.archiveMonthLabel=date.archiveMonthLabel;
+                    if(song.date<=0){song.date=date.date;song.dateEnd=date.dateEnd;song.dateKind=date.dateKind;}
+                    song.archiveMonthId=date.archiveMonthId;song.archiveMonthLabel=date.archiveMonthLabel;song.album="";
+                }else if(feed==recent){
+                    if(!BotArchive.attachFeedMonth(song,item,RefreshHistoricalCatalog::bounds))
+                        throw new java.io.IOException("Invalid month in recent ShirBot feed");
                 }
                 if(song.date==0)undated.add(song.driveId);
                 add(song);
@@ -401,8 +411,12 @@ public final class RefreshHistoricalCatalog {
         result.put("feedAudioDriveIds",ids.size()).put("feedWithoutKnownMonth",undated.size()).put("feedFields",new java.util.TreeSet<>(fields));
         // The global feed has names even when the older archive months were
         // not rechecked. Retain the older full-coverage timestamp on daily runs.
-        if(!recentOnly)markFull("bot");
-        if(!failures.isEmpty()||completed.length()!=months.size())throw new java.io.IOException("At least one requested archive month was not verified");
+        if(!recentOnly&&failures.isEmpty()&&completed.length()==months.size())markFull("bot");
+        if(!failures.isEmpty()||completed.length()!=months.size()){
+            // Valid source-feed records survive a failed monthly page, but
+            // the incomplete archive must not renew complete coverage.
+            result.put("recentComplete",false);
+        }
     }
 
     private List<Song> scanNigun(String filter) throws Exception {
