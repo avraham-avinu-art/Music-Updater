@@ -199,6 +199,12 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Coordinate-less touchpad did not scroll",scroll.getScrollY()>0);
                 sendWheelAxis(a,0,0,3f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_SCROLL,true);
                 assertEquals("Touch-dispatch wheel did not restore top",0,scroll.getScrollY());
+                // A sub-wheel offset can remain after scrolling to a clamped
+                // edge. Reverse dispatch must still consume it and reach zero.
+                scroll.scrollTo(0,1);
+                assertEquals("One-pixel scroll fixture",1,scroll.getScrollY());
+                sendWheelAxis(a,0,0,3f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_SCROLL,true);
+                assertEquals("Reverse wheel left a residual offset",0,scroll.getScrollY());
                 sendMotionAxis(a,0,0,-3f,android.view.InputDevice.SOURCE_MOUSE,android.view.MotionEvent.AXIS_VSCROLL,android.view.MotionEvent.ACTION_SCROLL,false);
                 assertTrue("Zero-coordinate mouse/trackpad scroll did not reach viewport",scroll.getScrollY()>0);
                 sendMotionAxis(a,0,0,3f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_SCROLL,android.view.MotionEvent.ACTION_MOVE,false);
@@ -225,7 +231,8 @@ public final class ResponsiveNativeInstrumentedTest {
         android.view.MotionEvent event=android.view.MotionEvent.obtain(time,time,action,1,
                 new android.view.MotionEvent.PointerProperties[]{property},new android.view.MotionEvent.PointerCoords[]{coordinate},
                 0,0,1f,1f,0,0,source,0);
-        try{assertTrue("Wheel event not consumed",touchDispatch?activity.dispatchTouchEvent(event):activity.dispatchGenericMotionEvent(event));}finally{event.recycle();}
+        try{assertTrue("Wheel event not consumed: source="+source+" axis="+axis+" action="+action+" value="+vertical+" touch="+touchDispatch+" x="+x+" y="+y,
+                touchDispatch?activity.dispatchTouchEvent(event):activity.dispatchGenericMotionEvent(event));}finally{event.recycle();}
     }
     private void checkHome(MainActivity a){
         ins.runOnMainSync(()->{

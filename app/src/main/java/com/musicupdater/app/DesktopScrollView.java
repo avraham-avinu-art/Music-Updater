@@ -75,10 +75,22 @@ class DesktopScrollView extends ScrollView {
         });
     }
     static boolean move(View view,int delta){
-        if(view==null||delta==0||!view.isShown()||!view.canScrollVertically(delta>0?1:-1))return false;
+        if(view==null||delta==0||!view.isShown())return false;
         int before=view.getScrollY();
-        view.scrollBy(0,delta);
-        return before!=view.getScrollY();
+        // ScrollView.scrollTo clamps to its real child/viewport geometry.
+        // canScrollVertically() uses estimated scroll range/offset; on some
+        // layouts it rejects a reverse wheel even while the view is offset.
+        if(view instanceof ScrollView){
+            if(delta<0&&before<=0)return false;
+            view.scrollTo(view.getScrollX(),Math.max(0,before+delta));
+        }else{
+            if(!view.canScrollVertically(delta>0?1:-1))return false;
+            view.scrollBy(0,delta);
+        }
+        boolean moved=before!=view.getScrollY();
+        // An actual user scroll supersedes a pending programmatic restore.
+        if(moved&&view instanceof DesktopScrollView)((DesktopScrollView)view).clearRetainedScroll();
+        return moved;
     }
     @Override public boolean onGenericMotionEvent(MotionEvent event){
         int delta=motion.pixels(getContext(),event);

@@ -70,6 +70,7 @@ final class NativeUi {
     private boolean loadingReplacementPage;
     private int screenViewportHeight, renderedWindowWidth;
     private int lastPointerX=Integer.MIN_VALUE,lastPointerY=Integer.MIN_VALUE;
+    private java.lang.ref.WeakReference<ScrollView> lastWheelTarget=new java.lang.ref.WeakReference<>(null);
     private final Runnable reflowWindow=this::reflowWindowIfNeeded;
     private View pageAnchor;
     private boolean scrollPageAfterLoad;
@@ -824,6 +825,7 @@ final class NativeUi {
         positionNotice();notice.setVisibility(View.VISIBLE);handler.postDelayed(hideNotice,error?7000:4000);
     }
     private void buildScreen(){
+        lastWheelTarget.clear();lastPointerX=lastPointerY=Integer.MIN_VALUE;touchpadMotion.reset();
         if(filterDebounce!=null){handler.removeCallbacks(filterDebounce);filterDebounce=null;}
         handler.removeCallbacks(countTick);displayedResultCount=Math.min(displayedResultCount,total);
         closeReferenceChoice();usageComparison=null;libraryComparison=null;monthUsageBar=null;allSongsBar=null;
@@ -1499,7 +1501,14 @@ final class NativeUi {
             consumed=scrollWheel(frame,x,y,delta);
         }
         if(!consumed&&(!usable||pad||!pointer)){
-            if(pointInside(body,lastPointerX,lastPointerY))consumed=scrollWheel(frame,lastPointerX,lastPointerY,delta);
+            // Coordinate-free continuation belongs to the actual last scroller,
+            // rather than an unrelated child which moved under an old pointer.
+            ScrollView previous=lastWheelTarget.get();
+            if(previous!=null&&previous.isAttachedToWindow()&&previous.isShown()){
+                for(View v=previous;v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)
+                    if(v instanceof ScrollView&&moveWheelTarget(v,delta)){consumed=true;break;}
+            }
+            if(!consumed&&pointInside(body,lastPointerX,lastPointerY))consumed=scrollWheel(frame,lastPointerX,lastPointerY,delta);
             if(!consumed)consumed=scrollFocusedOrPrimary(delta);
         }
         if(RuntimePlatform.isGesher()&&gesherScrollDiagnostics++<40)
@@ -1520,16 +1529,21 @@ final class NativeUi {
         int amount=Math.max(dp(48),screenScroll.getHeight()-dp(56));
         return scrollFocusedOrPrimary(key==android.view.KeyEvent.KEYCODE_PAGE_UP?-amount:amount);
     }
+    private boolean moveWheelTarget(View view,int delta){
+        if(!(view instanceof ScrollView)||!DesktopScrollView.move(view,delta))return false;
+        lastWheelTarget=new java.lang.ref.WeakReference<>((ScrollView)view);
+        return true;
+    }
     private boolean scrollFocusedOrPrimary(int delta){
         for(View v=host.getCurrentFocus();v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)
-            if(v instanceof ScrollView&&DesktopScrollView.move(v,delta))return true;
-        if(DesktopScrollView.move(screenScroll,delta))return true;
-        if(resultsPaneScroll!=null&&DesktopScrollView.move(resultsPaneScroll,delta))return true;
+            if(moveWheelTarget(v,delta))return true;
+        if(moveWheelTarget(screenScroll,delta))return true;
+        if(moveWheelTarget(resultsPaneScroll,delta))return true;
         return scrollFirstVisible(screenScroll,delta);
     }
     private boolean scrollFirstVisible(View view,int delta){
         if(view==null||!view.isShown())return false;
-        if(view instanceof ScrollView&&DesktopScrollView.move(view,delta))return true;
+        if(moveWheelTarget(view,delta))return true;
         if(view instanceof ViewGroup){
             ViewGroup group=(ViewGroup)view;
             for(int i=0;i<group.getChildCount();i++)
@@ -1549,7 +1563,7 @@ final class NativeUi {
             for(int i=group.getChildCount()-1;i>=0;i--)
                 if(scrollWheel(group.getChildAt(i),x,y,delta))return true;
         }
-        return view instanceof ScrollView&&DesktopScrollView.move(view,delta);
+        return moveWheelTarget(view,delta);
     }
     private void scrollTo(View target){
         if(screenScroll==null||target==null)return;
