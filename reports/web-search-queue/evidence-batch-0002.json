@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "method": "public web search, not direct Google API",
+  "records": [
+    {
+      "source": "news",
+      "id": "h:871e45d44fa834e0a69f0f1d",
+      "url": "https://drive.usercontent.google.com/download?id=1IXSVzJTL-xdq4HpKUL1iWV7-aqsG0sid&export=download&confirm=t",
+      "revision": "",
+      "artist": "גדל #5",
+      "title": "גדל #5 - ושמחתם (אלבום שירי סוכות באנגלית)",
+      "evidence": [
+        {
+          "field": "catalogTypeCandidate",
+          "value": "album",
+          "url": "https://newsmusic.blogspot.com/2024/10/"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "status": "pending",
+      "note": "Album identified in source index; compressed format and exact file identity not confirmed. Do not use single-track duration."
+    },
+    {
+      "source": "nigun",
+      "id": "n:11juq6l",
+      "url": "https://nigun.pages.dev/dl/11juq6l/0/%D7%90%D7%99%D7%99%D7%A0%D7%94%D7%95%D7%A8%D7%9F%2C%20%D7%90%D7%91%D7%99%D7%A9%D7%99%20%D7%90%D7%A9%D7%9C%2C%20%D7%90%D7%9C%D7%99%20%D7%94%D7%A8%D7%A6%D7%9C%D7%99%D7%9A%2C%20%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%95%D7%99%D7%A7%2C%20%D7%A0%D7%9E%D7%95%D7%90%D7%9C%20%D7%94%D7%A8%D7%95%D7%A9%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%A4%D7%AA%D7%95%D7%AA%D7%99%D7%A0%D7%95%20%D7%A0%D7%A8%D7%A0%D7%A0%D7%94%20-%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%9E%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D...mp3",
+      "revision": "",
+      "artist": "איינהורן, אבישי אשל, אלי הרצליך, משה דוויק, נמואל הרוש, מקהלת שפתותינו נרננה",
+      "title": "איינהורן, אבישי אשל, אלי הרצליך, משה דוויק, נמואל הרוש, מקהלת שפתותינו נרננה - חנוכה מירושלים..",
+      "audioDurationMs": 668000,
+      "audioDurationKind": "published-audio-edition",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 668000,
+          "url": "https://24six.app/preview/music/artist/782/ami-cohen-band/content"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "status": "audio-candidate",
+      "note": "Audio listing matches five lead performers and the Hanukkah medley title; choir credit omitted on secondary platform; confirm edition before importing."
+    },
+    {
+      "source": "nigun",
+      "id": "n:14n0mqm",
+      "url": "https://nigun.pages.dev/dl/14n0mqm/0/%D7%A2%D7%95%D7%91%D7%93%D7%99%D7%94%20%D7%97%D7%9E%D7%9E%D7%94%20-%20%D7%93%D7%91%D7%A8%20%D7%90%D7%9C%20%D7%94%D7%A1%D7%9C%D7%A2%20%D7%94%D7%9E%D7%93%D7%A8%D7%A9%D7%99%D7%A8.mp3",
+      "revision": "",
+      "artist": "עובדיה חממה",
+      "title": "עובדיה חממה - דבר אל הסלע המדרשיר",
+      "evidence": [
+        {
+          "field": "existingProviderPublicationDay",
+          "value": "2019-07-02",
+          "url": "https://nigun.pages.dev/?artist=%D7%A2%D7%95%D7%91%D7%93%D7%99%D7%94+%D7%97%D7%9E%D7%9E%D7%94"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "status": "pending",
+      "note": "Provider listing reconfirmed; no new duration or original upload date found."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:103",
+      "url": "https://drive.usercontent.google.com/download?id=1ggQ1Jl9Tkunye49YbmpxCoouvd8Fadd7&export=download&confirm=t",
+      "revision": "",
+      "artist": "שרוליק רוט",
+      "title": "שרוליק רוט - מחרוזת ימים נוראים.mp3",
+      "audioDurationMs": 414000,
+      "audioDurationKind": "published-audio-edition",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 414000,
+          "url": "https://24six.app/preview/music/collection/15308/yomim-noraim-medley"
+        },
+        {
+          "field": "audioDurationMs",
+          "value": 414000,
+          "url": "https://www.hngn.co.il/artists/2029/%D7%A9%D7%A8%D7%95%D7%9C%D7%99%D7%A7-%D7%A8%D7%95%D7%98"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-08-31",
+          "url": "https://www.youtube.com/watch?v=1ZGVrdAc9no"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2025-08-31",
+          "url": "https://www.emess.co.il/radio/1756705"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "status": "audio-candidate",
+      "note": "Two audio listings agree; date comparison matches."
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:105",
+      "url": "https://drive.usercontent.google.com/download?id=1nJvVm1uhV3GOe6IvvPonYh-a9Y-BGVhp&export=download&confirm=t",
+      "revision": "",
+      "artist": "מענדי וויס",
+      "title": "מענדי וויס - הנני.mp3",
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-09-01",
+          "url": "https://www.youtube.com/watch?v=HkHSi1Z6m_8"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2025-09-03",
+          "url": "https://www.emess.co.il/radio/1758381"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "status": "pending",
+      "note": "Video runtime excluded. Audio duration pending."
+    }
+  ]
+}
