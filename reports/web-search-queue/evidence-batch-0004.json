@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "method": "Public web search with retrieved source excerpts; not direct Google Search",
+  "records": [
+    {
+      "source": "shmil",
+      "id": "shmil:114",
+      "url": "https://drive.usercontent.google.com/download?id=1RdgOdiRK0SQ8nchazYghpetb17eBbSQ5&export=download&confirm=t",
+      "revision": "",
+      "artist": "יואלי קליין, שייע גרוס, מנחם ברנשטיין",
+      "title": "יואלי קליין, שייע גרוס, מנחם ברנשטיין - א פייער זאל ברענען.mp3",
+      "audioDurationMs": 209000,
+      "audioDurationKind": "published-audio-edition",
+      "youtubePublishedDay": "2025-09-01",
+      "evidence": [
+        {
+          "field": "audioDurationMs",
+          "value": 209000,
+          "url": "https://24six.app/preview/music/collection/15316/a-fire-zal-brenen"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-09-01",
+          "url": "https://www.youtube.com/watch?v=Gp0WihFpM70"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-09-01",
+          "url": "https://shomim.org/songs/gp0wihfpm70-yoeli-klein"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2025-09-02",
+          "url": "https://www.kore.co.il/viewArticle/192678"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Audio single lists Yoeli Klein and Shaya Gross; official recording credits also match Menachem Bernstein. Published audio candidate, original MP3 identity unverified."
+    },
+    {
+      "source": "nigun",
+      "id": "n:1j0a1i1",
+      "url": "https://nigun.pages.dev/dl/1j0a1i1/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%96%D7%9C%20%26%20%D7%91%D7%A0%D7%A6%D7%99%20%D7%A7%D7%9C%D7%A6%D7%A7%D7%99%D7%9F%20-%20%D7%9E%D7%A2%D7%95%D7%96%20%D7%A6%D7%95%D7%A8.mp3",
+      "revision": "",
+      "artist": "מוטי ויזל & בנצי קלצקין",
+      "title": "מוטי ויזל & בנצי קלצקין - מעוז צור",
+      "youtubePublishedDay": "2022-12-15",
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2022-12-15",
+          "url": "https://www.youtube.com/watch?v=YmROPDHTrmM"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2022-12-15",
+          "url": "https://www.jdn.co.il/music/1873909/"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Date agrees with catalog day and original release announcement; no audio duration verified."
+    },
+    {
+      "source": "nigun",
+      "id": "n:18cy072",
+      "url": "https://nigun.pages.dev/dl/18cy072/0/%D7%90%D7%91%D7%99%20%D7%9E%D7%9F%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%20%D7%95%D7%A9%D7%91%D7%97%20-%20%D7%9B%D7%93%20%D7%99%D7%AA%D7%91%D7%99%D7%9F.mp3",
+      "revision": "",
+      "artist": "אבי מן & מקהלת שיר ושבח",
+      "title": "אבי מן & מקהלת שיר ושבח - כד יתבין",
+      "evidence": [
+        {
+          "field": "articlePublicationDay",
+          "value": "2022-05-26",
+          "url": "https://hm-news.co.il/278110/"
+        },
+        {
+          "field": "forumPublicationDay",
+          "value": "2022-05-26",
+          "url": "https://miktzav.com/topic/2263/%D7%90%D7%91%D7%99-%D7%9E%D7%9F/77"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2022-05-27",
+          "url": "https://www.kore.co.il/viewArticle/106216"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Earliest observed dated publication matches existing catalog day. Forum post identifies exact performers and MP3. No audio duration established."
+    }
+  ]
+}
