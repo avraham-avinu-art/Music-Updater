@@ -2,22 +2,22 @@
   "status": "resolved-canonical-catalog",
   "catalogInputSha256": "ac34bb510356dcbdcf4cab18e68feb70a3ce7e47431c5696badaa88794d1c0d9",
   "inventorySha256": "06c56bcb48eb37683001bafd53026073554ce3c1dae246def48bbc18f2e50306",
-  "snapshotSha256": "785751a56aff249d1694e33ec61c7624a1c921b34e615a82e377faa3dbadf552",
+  "snapshotSha256": "b37741d3a3ef21fce30214c8b3966863cc6a872f09d5a4c6906cfb47554ecb81",
   "rows": 25945,
   "counts": {
     "bot": {
       "rows": 10237,
       "beforeMissingDuration": 2567,
       "beforeMissingExactDate": 8095,
-      "remainingExactDate": 8081,
+      "remainingExactDate": 8075,
       "datePending_no-date-evidence": 8054,
       "remainingDuration": 2567,
       "durationPending_no-evidence": 2565,
-      "newDate": 14,
+      "newDate": 20,
       "date_archive-first-day": 9,
       "datePending_date-spread-over-five-days": 21,
       "date_archive-last-day": 4,
-      "datePending_outside-archive-over-30-days": 6,
+      "date_user-approved": 6,
       "durationPending_date-only-pass": 2,
       "date_single-release-day": 1
     },
@@ -47,8 +47,8 @@
       "durationPending_no-evidence": 1
     }
   },
-  "changedRows": 14,
-  "pendingRows": 8165,
+  "changedRows": 20,
+  "pendingRows": 8159,
   "source": "cross-catalog plus official audio search; manual web notes not imported pending independent verification",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,

@@ -173,6 +173,63 @@
   },
   {
     "source": "bot",
+    "id": "s:72388",
+    "url": "https://drive.usercontent.google.com/download?id=1dpMmW1l2FtVJETGGC1COnW6i-A4HiOr3&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן שחר - ילדי היקר",
+    "date": "2026-08-31",
+    "dateRule": "user-approved",
+    "archiveMonth": "אלול תשפו",
+    "archiveStart": "2026-08-14",
+    "archiveEnd": "2026-09-11",
+    "dateCandidates": [
+      {
+        "date": "2024-09-01",
+        "outsideDays": 712,
+        "direction": "before"
+      }
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:71805",
+    "url": "https://drive.usercontent.google.com/download?id=1hsDfUDn8TDvTh4fSnf30AkUwahKB9Sbe&export=download&confirm=t",
+    "revision": "",
+    "title": "אהר'לע סאמעט - חסל סידור פסח",
+    "date": "2026-03-31",
+    "dateRule": "user-approved",
+    "archiveMonth": "ניסן תשפו",
+    "archiveStart": "2026-03-19",
+    "archiveEnd": "2026-04-17",
+    "dateCandidates": [
+      {
+        "date": "2025-04-09",
+        "outsideDays": 344,
+        "direction": "before"
+      }
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:71458",
+    "url": "https://drive.usercontent.google.com/download?id=1aSeHUz84kiBtSN5NfayDDZUr14pGjYlX&export=download&confirm=t",
+    "revision": "",
+    "title": "אושרי פאר - רצונות טובים",
+    "date": "2026-01-25",
+    "dateRule": "user-approved",
+    "archiveMonth": "שבט תשפו",
+    "archiveStart": "2026-01-19",
+    "archiveEnd": "2026-02-17",
+    "dateCandidates": [
+      {
+        "date": "2024-06-21",
+        "outsideDays": 577,
+        "direction": "before"
+      }
+    ]
+  },
+  {
+    "source": "bot",
     "id": "s:71056",
     "url": "https://drive.usercontent.google.com/download?id=1DemfvDt9mGvcyqZPgSJqwbMhxHjDWJjg&export=download&confirm=t",
     "revision": "",
@@ -180,6 +237,25 @@
     "durationPending": "date-only-pass",
     "date": "2025-09-29",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:70563",
+    "url": "https://drive.usercontent.google.com/download?id=1rEdcwcBxyYFqX8CLuWBzLn7-SwSggF9h&export=download&confirm=t",
+    "revision": "",
+    "title": "שמחה יעקבי - מחרוזת חופה",
+    "date": "2025-06-08",
+    "dateRule": "user-approved",
+    "archiveMonth": "סיון תשפה",
+    "archiveStart": "2025-05-28",
+    "archiveEnd": "2025-06-26",
+    "dateCandidates": [
+      {
+        "date": "2023-05-28",
+        "outsideDays": 731,
+        "direction": "before"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -243,6 +319,25 @@
   },
   {
     "source": "bot",
+    "id": "s:70130",
+    "url": "https://drive.usercontent.google.com/download?id=1mo8qGhnqrqUC5qdMqTuoGoKKg2iteZiT&export=download&confirm=t",
+    "revision": "",
+    "title": "אלעד שער - מי שאמר",
+    "date": "2025-03-02",
+    "dateRule": "user-approved",
+    "archiveMonth": "אדר תשפה",
+    "archiveStart": "2025-03-01",
+    "archiveEnd": "2025-03-29",
+    "dateCandidates": [
+      {
+        "date": "2025-07-16",
+        "outsideDays": 109,
+        "direction": "after"
+      }
+    ]
+  },
+  {
+    "source": "bot",
     "id": "s:70052",
     "url": "https://drive.usercontent.google.com/download?id=1KEmCrt_Bb_ev-03473MQZq5J8HvdJpCj&export=download&confirm=t",
     "revision": "",
@@ -284,6 +379,25 @@
         "outsideDays": 1,
         "direction": "before",
         "adjustedDay": "2025-01-30"
+      }
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:70019",
+    "url": "https://drive.usercontent.google.com/download?id=1hT6IKYcgwWXBwODPjZQ9xwfnd-NJSzQL&export=download&confirm=t",
+    "revision": "",
+    "title": "נסים סאאל - בריך שמיה",
+    "date": "2025-06-02",
+    "dateRule": "user-approved",
+    "archiveMonth": "שבט תשפה",
+    "archiveStart": "2025-01-30",
+    "archiveEnd": "2025-02-28",
+    "dateCandidates": [
+      {
+        "date": "2023-05-24",
+        "outsideDays": 617,
+        "direction": "before"
       }
     ]
   }
