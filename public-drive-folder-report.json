@@ -20,7 +20,7 @@
     "c653061991068a0bee25d7d9da8178f75adb3528068285b6a2daa11a6799f20e"
   ],
   "mediaRequests": 0,
-  "metadataRetryAt": 1796784231373,
+  "metadataRetryAt": 1796831784756,
   "records": [],
   "reviewedFolders": 7,
   "samples": [],
@@ -28,6 +28,6 @@
     "retained-news": 7,
     "retained-public-archive": 1
   },
-  "status": "folder-pass-reviewed",
+  "status": "metadata-provider-cooldown",
   "unreviewedFolders": 0
 }
