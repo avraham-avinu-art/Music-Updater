@@ -9,7 +9,7 @@ permissions:
   actions: read
 concurrency:
   group: native-runtime-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -209,8 +209,8 @@ jobs:
           name: native-upgrade-pair
           path: deliver
       - run: sudo chmod 666 /dev/kvm
-      - name: Verify emulator and exact system image before QA
-        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} default --with-emulator
+      - name: Validate exact system image before QA
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} default
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -367,8 +367,8 @@ jobs:
           path: deliver
       - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
       - run: sudo chmod 666 /dev/kvm
-      - name: Verify emulator and exact system image before QA
-        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} google_apis --with-emulator
+      - name: Validate exact system image before QA
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} google_apis
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

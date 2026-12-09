@@ -10,30 +10,9 @@ if [[ ! -x "$sdkmanager_bin" ]]; then
   sdkmanager_bin="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"
 fi
 test -x "$sdkmanager_bin"
-if [[ "${3:-}" == "--with-emulator" ]]; then
-  # Diagnose corrupted emulator packages before starting the runtime tests.
-  installed=false
-  "$sdkmanager_bin" --licenses < <(yes) >"$RUNNER_TEMP/sdk-emulator-license.log" 2>&1 || true
-  for attempt in 1 2 3; do
-    log="$RUNNER_TEMP/sdk-emulator-$attempt.log"
-    if "$sdkmanager_bin" --install emulator --channel=0 >"$log" 2>&1 &&
-       ! grep -Eiq 'Error on ZipFile|error occurred while preparing SDK package|failed to install' "$log" &&
-       "$ANDROID_HOME/emulator/emulator" -version >/dev/null 2>&1; then
-      installed=true
-      break
-    fi
-    cat "$log"
-    if grep -Eiq 'HTTP (403|429)|rate limit|retry-after|license.*not accepted' "$log"; then
-      echo "::error::SDK provider or license restriction"
-      exit 1
-    fi
-    if [[ "$attempt" -lt 3 ]]; then sleep $((attempt*15)); fi
-  done
-  if [[ "$installed" != true ]]; then
-    echo "::error::Emulator installation failed validation after bounded retries"
-    exit 1
-  fi
-fi
+# Validate the system image only. The emulator-runner action installs and
+# launches the executable, then verifies a real boot. A standalone version
+# command on a headless runner is not a reliable runtime acceptance check.
 target="$ANDROID_HOME/system-images/android-$api/$target_type/x86_64"
 image="system-images;android-$api;$target_type;x86_64"
 valid() {
