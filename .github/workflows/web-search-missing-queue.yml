@@ -1,0 +1,108 @@
+name: Prepare all missing audio and date search records
+on:
+  push:
+    branches: [scan/youtube-metadata-20261209]
+    paths: ['.github/workflows/web-search-missing-queue.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: web-search-missing-queue
+  cancel-in-progress: false
+jobs:
+  queue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/youtube-metadata-20261209
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify current catalog and inventory
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/catalog.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/catalog-report.json"
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/inventory.json.gz"
+      - name: Build complete search queue (no external search requests)
+        run: |
+          python - <<'PY'
+          import collections, gzip, hashlib, json, os, pathlib, runpy, urllib.parse
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])
+          raw=(p/"catalog.json.gz").read_bytes()
+          inventory_raw=(p/"inventory.json.gz").read_bytes()
+          report=json.loads((p/"catalog-report.json").read_text())
+          assert hashlib.sha256(raw).hexdigest()==report["snapshotSha256"]
+          rows=json.loads(gzip.decompress(raw))["items"]
+          assert len(rows)==report["rows"]
+          inv=json.loads(gzip.decompress(inventory_raw))
+          assert inv["version"]==1
+          scan=runpy.run_path("scripts/scan-youtube-metadata.py")
+          key,archive,upload_day,exact_day=(scan[x] for x in ("key","archive","upload_day","exact_day"))
+          observations={key(r):r for r in inv["observations"]}
+          assert len({key(r) for r in rows})==len(rows)
+          queue=collections.defaultdict(list)
+          counts=collections.defaultdict(collections.Counter)
+          for r in rows:
+              source=r.get("source")
+              if source not in ("news","nigun","shmil","bot"): continue
+              k=key(r)
+              assert r.get("id") and r.get("url")
+              o=observations.get(k,{})
+              duration=r.get("durationMs") or o.get("durationMs")
+              needs_duration=not archive(r) and not duration
+              needs_upload=not upload_day(r,o)
+              needs_exact_date=not (exact_day(r) or exact_day(o))
+              c=counts[source]
+              c["rows"]+=1
+              c["missingAudioDuration"]+=bool(needs_duration)
+              c["missingOriginalUploadDay"]+=bool(needs_upload)
+              c["missingExactCatalogDay"]+=bool(needs_exact_date)
+              if not (needs_duration or needs_upload or needs_exact_date): continue
+              c["queued"]+=1
+              artist=str(r.get("artist") or "")
+              title=str(r.get("title") or r.get("fileName") or "")
+              query=title if artist and artist in title else " ".join(filter(None,[artist,title]))
+              q={"source":source,"id":r["id"],"url":r["url"],"revision":r.get("revision",""),
+                 "artist":artist,"title":title,"archive":archive(r),"needsAudioDuration":bool(needs_duration),
+                 "needsOriginalUploadDay":bool(needs_upload),"needsExactCatalogDay":bool(needs_exact_date),
+                 "existingExactCatalogDay":exact_day(r) or exact_day(o),
+                 "existingAudioDurationMs":duration or 0,
+                 "googleAudioSearch":"https://www.google.com/search?"+urllib.parse.urlencode({"q":query+" audio track duration"}),
+                 "googleDateSearch":"https://www.google.com/search?"+urllib.parse.urlencode({"q":query+" official audio release upload date"})}
+              queue[source].append(q)
+          root=pathlib.Path("reports/web-search-queue")
+          root.mkdir(parents=True,exist_ok=True)
+          for old in root.glob("queue-*.json"):old.unlink()
+          parts=[]
+          for source in ("news","nigun","shmil","bot"):
+              rr=sorted(queue[source],key=lambda x:(not x["needsAudioDuration"],x["id"],x["revision"],x["url"]))
+              for i in range(0,len(rr),100):
+                  name=f"queue-{source}-{i//100+1:04d}.json"
+                  (root/name).write_text(json.dumps(rr[i:i+100],ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
+                  parts.append({"file":name,"source":source,"rows":len(rr[i:i+100]),"durationGaps":sum(x["needsAudioDuration"] for x in rr[i:i+100])})
+          manifest={"status":"queue-ready-not-searched","catalogSha256":hashlib.sha256(raw).hexdigest(),
+                    "inventorySha256":hashlib.sha256(inventory_raw).hexdigest(),"counts":counts,"parts":parts,
+                    "queued":sum(len(v) for v in queue.values()),"searchRequests":0,
+                    "policy":"Search indexed audio editions, not video runtime. Distinguish original upload, release and video publication dates. Do not claim source-file upload from release date alone. Preserve verified fields and exact identity. No media download. Google links are search tasks, not results."}
+          assert manifest["queued"]==sum(x["rows"] for x in parts)
+          (root/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          print(json.dumps({k:v for k,v in manifest.items() if k!="parts"},ensure_ascii=False,indent=2))
+          PY
+      - name: Save complete queue to dedicated scan branch
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add reports/web-search-queue
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate full missing audio and date search queue from current catalog"
+            git push origin HEAD:scan/youtube-metadata-20261209
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-search-queue
+          path: reports/web-search-queue
