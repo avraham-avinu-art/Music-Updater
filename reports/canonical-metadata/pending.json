@@ -747,24 +747,6 @@
   },
   {
     "source": "bot",
-    "id": "s:72574",
-    "url": "https://drive.usercontent.google.com/download?id=1iY151AyTRBolRisCs-Zm24lQXT7Kdtrd&export=download&confirm=t",
-    "revision": "",
-    "title": "יענקי הוכהייזר - מחרוזת הודאה",
-    "datePending": "outside-known-site-month"
-  },
-  {
-    "source": "bot",
-    "id": "s:72573",
-    "url": "https://drive.usercontent.google.com/download?id=1abBHc6qe4We6pEJV7sALWoIYRqpYKRBn&export=download&confirm=t",
-    "revision": "",
-    "title": "גד אלבז - הגלה נא",
-    "durationMs": 226000,
-    "durationRule": "within-five-seconds",
-    "datePending": "outside-known-site-month"
-  },
-  {
-    "source": "bot",
     "id": "s:72572",
     "url": "https://drive.usercontent.google.com/download?id=1kdFWOEKeP-flVfyUm_fzBa2Ixoa3CeCr&export=download&confirm=t",
     "revision": "",
@@ -791,27 +773,11 @@
   },
   {
     "source": "bot",
-    "id": "s:72569",
-    "url": "https://drive.usercontent.google.com/download?id=13_b0nqUhmi0jbthCXpYFmgE72OcLb_c0&export=download&confirm=t",
-    "revision": "",
-    "title": "יומי לאווי - מי אדיר",
-    "datePending": "outside-known-site-month"
-  },
-  {
-    "source": "bot",
     "id": "s:72568",
     "url": "https://drive.usercontent.google.com/download?id=1MJuN-3jyBR2TdIP3oFh-LD-cw-FCkwTr&export=download&confirm=t",
     "revision": "",
     "title": "אלחנן ענבל - חופה",
     "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:72567",
-    "url": "https://drive.usercontent.google.com/download?id=1KxCw3iCNSEH64acZEkpfcPOyOXEUeezu&export=download&confirm=t",
-    "revision": "",
-    "title": "משה קרישבסקי - עשה ועושה ויעשה",
-    "datePending": "outside-known-site-month"
   },
   {
     "source": "bot",
@@ -828,14 +794,6 @@
     "revision": "",
     "title": "הפרויקט של רביבו - וטהר ליבנו",
     "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:72564",
-    "url": "https://drive.usercontent.google.com/download?id=1XPiBf4xG_30gDN54AaYCyOYS-XsBpQjM&export=download&confirm=t",
-    "revision": "",
-    "title": "קובי ברומר - המאורות הגדולים",
-    "datePending": "outside-known-site-month"
   },
   {
     "source": "bot",
@@ -868,22 +826,6 @@
     "revision": "",
     "title": "מרדכי בן דוד & שמוליק סוכות - אמת",
     "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:72559",
-    "url": "https://drive.usercontent.google.com/download?id=1XrjWTSxPGcl_Ll3GumSzU_uOdbMXBR46&export=download&confirm=t",
-    "revision": "",
-    "title": "מני דיסקינד - ניחוח קדם",
-    "datePending": "outside-known-site-month"
-  },
-  {
-    "source": "bot",
-    "id": "s:72558",
-    "url": "https://drive.usercontent.google.com/download?id=1YedvqyfVU8DBLsissiXsJ36pElF58bGE&export=download&confirm=t",
-    "revision": "",
-    "title": "הרשי אייזנבך - מקדים שלום",
-    "datePending": "outside-known-site-month"
   },
   {
     "source": "bot",
@@ -1084,9 +1026,24 @@
     "url": "https://drive.usercontent.google.com/download?id=1JWolahAIrEe8lKtGb_uuYMrH0fzbeAPF&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי שפירא - Just The Way You Are",
-    "durationMs": 151000,
-    "durationRule": "within-five-seconds",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "archiveMonth": "תשרי תשפז",
+    "archiveStart": "2026-09-12",
+    "archiveEnd": "2026-10-11",
+    "dateCandidates": [
+      {
+        "date": "2026-09-21",
+        "outsideDays": 0,
+        "direction": "inside",
+        "adjustedDay": "2026-09-21"
+      },
+      {
+        "date": "2026-09-27",
+        "outsideDays": 0,
+        "direction": "inside",
+        "adjustedDay": "2026-09-27"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -1360,14 +1317,6 @@
     "revision": "",
     "title": "עלאי ונתאי צרפתי - מחרוזת מחיה הנשמות",
     "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:72454",
-    "url": "https://drive.usercontent.google.com/download?id=1sOC9yEGMRUzVZMRPWmKXXNsBgkoAvsMD&export=download&confirm=t",
-    "revision": "",
-    "title": "דוד פרלמן - קרוב",
-    "datePending": "outside-known-site-month"
   },
   {
     "source": "bot",
@@ -1652,9 +1601,17 @@
     "url": "https://drive.usercontent.google.com/download?id=1dpMmW1l2FtVJETGGC1COnW6i-A4HiOr3&export=download&confirm=t",
     "revision": "",
     "title": "יונתן שחר - ילדי היקר",
-    "durationMs": 246000,
-    "durationRule": "single-audio-source",
-    "datePending": "outside-known-site-month"
+    "datePending": "outside-archive-over-30-days",
+    "archiveMonth": "אלול תשפו",
+    "archiveStart": "2026-08-14",
+    "archiveEnd": "2026-09-11",
+    "dateCandidates": [
+      {
+        "date": "2024-09-01",
+        "outsideDays": 712,
+        "direction": "before"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -2949,9 +2906,7 @@
     "url": "https://drive.usercontent.google.com/download?id=1WB2-Ol3vLfVg5DLTlPl9f49-DHgVt8QK&export=download&confirm=t",
     "revision": "",
     "title": "נחמן פילמר - סט חזנות - קבלת שבת",
-    "durationPending": "no-evidence",
-    "date": "2026-06-11",
-    "dateRule": "single-release-day"
+    "durationPending": "no-evidence"
   },
   {
     "source": "bot",
@@ -3196,9 +3151,7 @@
     "url": "https://drive.usercontent.google.com/download?id=1hMYx7ggMzbGiNrou55OrwiGFCnZUjfSs&export=download&confirm=t",
     "revision": "",
     "title": "נחמן פילמר - סט הבעל שם טוב הקדוש",
-    "durationPending": "no-evidence",
-    "date": "2026-05-24",
-    "dateRule": "single-release-day"
+    "durationPending": "no-evidence"
   },
   {
     "source": "bot",
@@ -3307,9 +3260,7 @@
     "url": "https://drive.usercontent.google.com/download?id=10OyAYV_1T-bCOXbN12qobLvdDLC1zjrs&export=download&confirm=t",
     "revision": "",
     "title": "נחמן פילמר - סט התורה הקדושה",
-    "durationPending": "no-evidence",
-    "date": "2026-05-20",
-    "dateRule": "single-release-day"
+    "durationPending": "no-evidence"
   },
   {
     "source": "bot",
@@ -3415,7 +3366,24 @@
     "url": "https://drive.usercontent.google.com/download?id=16heSBYAMjflMt4fhsjSrwCU4TRLmDmCx&export=download&confirm=t",
     "revision": "",
     "title": "בערל פיידן - חגיגה",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "archiveMonth": "סיון תשפו",
+    "archiveStart": "2026-05-17",
+    "archiveEnd": "2026-06-15",
+    "dateCandidates": [
+      {
+        "date": "2026-05-19",
+        "outsideDays": 0,
+        "direction": "inside",
+        "adjustedDay": "2026-05-19"
+      },
+      {
+        "date": "2026-06-04",
+        "outsideDays": 0,
+        "direction": "inside",
+        "adjustedDay": "2026-06-04"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -3751,9 +3719,7 @@
     "url": "https://drive.usercontent.google.com/download?id=1IuUx84XP2Av6P_F-0CPyFOEPqf7EgFv6&export=download&confirm=t",
     "revision": "",
     "title": "נחמן פילמר - סט ווקאלי 2026 - הלהיטים הגדולים",
-    "durationPending": "no-evidence",
-    "date": "2026-04-23",
-    "dateRule": "single-release-day"
+    "durationPending": "no-evidence"
   },
   {
     "source": "bot",
@@ -3989,9 +3955,7 @@
     "url": "https://drive.usercontent.google.com/download?id=1Fc0UPRneYdewXVgbyfop_pHNOf6HkAKb&export=download&confirm=t",
     "revision": "",
     "title": "יונתן שטרן - סט ווקאלי 2026",
-    "durationPending": "no-evidence",
-    "date": "2026-04-12",
-    "dateRule": "single-release-day"
+    "durationPending": "no-evidence"
   },
   {
     "source": "bot",
@@ -4065,9 +4029,17 @@
     "url": "https://drive.usercontent.google.com/download?id=1hsDfUDn8TDvTh4fSnf30AkUwahKB9Sbe&export=download&confirm=t",
     "revision": "",
     "title": "אהר'לע סאמעט - חסל סידור פסח",
-    "durationMs": 381000,
-    "durationRule": "single-audio-source",
-    "datePending": "outside-known-site-month"
+    "datePending": "outside-archive-over-30-days",
+    "archiveMonth": "ניסן תשפו",
+    "archiveStart": "2026-03-19",
+    "archiveEnd": "2026-04-17",
+    "dateCandidates": [
+      {
+        "date": "2025-04-09",
+        "outsideDays": 344,
+        "direction": "before"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -4128,7 +4100,24 @@
     "url": "https://drive.usercontent.google.com/download?id=1uz8evuaTLtWg2i2Fj3vZXG9__zGrWgm8&export=download&confirm=t",
     "revision": "",
     "title": "יהודה וינברג - ונצעק",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "archiveMonth": "ניסן תשפו",
+    "archiveStart": "2026-03-19",
+    "archiveEnd": "2026-04-17",
+    "dateCandidates": [
+      {
+        "date": "2026-03-31",
+        "outsideDays": 0,
+        "direction": "inside",
+        "adjustedDay": "2026-03-31"
+      },
+      {
+        "date": "2026-04-07",
+        "outsideDays": 0,
+        "direction": "inside",
+        "adjustedDay": "2026-04-07"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -4184,7 +4173,24 @@
     "url": "https://drive.usercontent.google.com/download?id=1r8-OpG-T1hKSLIeKenvetbp6SXIzR_HB&export=download&confirm=t",
     "revision": "",
     "title": "אליהו חייט - אני קורא לך",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "archiveMonth": "ניסן תשפו",
+    "archiveStart": "2026-03-19",
+    "archiveEnd": "2026-04-17",
+    "dateCandidates": [
+      {
+        "date": "2026-03-29",
+        "outsideDays": 0,
+        "direction": "inside",
+        "adjustedDay": "2026-03-29"
+      },
+      {
+        "date": "2026-04-07",
+        "outsideDays": 0,
+        "direction": "inside",
+        "adjustedDay": "2026-04-07"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -4720,8 +4726,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1AQ8NFUL2V-R4DYJ6SW1GP4v5aWkWbTzz&export=download&confirm=t",
     "revision": "",
     "title": "מאיר אדלר - השתפכות עלאה",
-    "durationMs": 1641000,
-    "durationRule": "single-audio-source",
     "datePending": "no-date-evidence"
   },
   {
@@ -4821,8 +4825,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1aqUACR59iZPtCroSOnyGpePr6i0R4Ib0&export=download&confirm=t",
     "revision": "",
     "title": "ניסים בלאק - פורים",
-    "durationMs": 158000,
-    "durationRule": "single-audio-source",
     "datePending": "no-date-evidence"
   },
   {
@@ -4831,8 +4833,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1BjQX5_Bu9t9NEqSjMyKFdI5s-rbwst6a&export=download&confirm=t",
     "revision": "",
     "title": "מוישי שווארץ - חדרום",
-    "durationMs": 135000,
-    "durationRule": "single-audio-source",
     "datePending": "no-date-evidence"
   },
   {
@@ -5534,9 +5534,17 @@
     "url": "https://drive.usercontent.google.com/download?id=1aSeHUz84kiBtSN5NfayDDZUr14pGjYlX&export=download&confirm=t",
     "revision": "",
     "title": "אושרי פאר - רצונות טובים",
-    "durationMs": 154000,
-    "durationRule": "single-audio-source",
-    "datePending": "outside-known-site-month"
+    "datePending": "outside-archive-over-30-days",
+    "archiveMonth": "שבט תשפו",
+    "archiveStart": "2026-01-19",
+    "archiveEnd": "2026-02-17",
+    "dateCandidates": [
+      {
+        "date": "2024-06-21",
+        "outsideDays": 577,
+        "direction": "before"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -6820,7 +6828,7 @@
     "url": "https://drive.usercontent.google.com/download?id=1mFbLMfhuC-LQPTTZlcg8MzrvEXAKfk0v&export=download&confirm=t",
     "revision": "",
     "title": "משה גרונר - מחרוזת חב''ד",
-    "durationPending": "no-evidence",
+    "durationPending": "date-only-pass",
     "datePending": "no-date-evidence"
   },
   {
@@ -7170,8 +7178,9 @@
     "url": "https://drive.usercontent.google.com/download?id=1DemfvDt9mGvcyqZPgSJqwbMhxHjDWJjg&export=download&confirm=t",
     "revision": "",
     "title": "דניאל יטיב - ותן בליבנו Live",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
+    "durationPending": "date-only-pass",
+    "date": "2025-09-29",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -9160,9 +9169,17 @@
     "url": "https://drive.usercontent.google.com/download?id=1rEdcwcBxyYFqX8CLuWBzLn7-SwSggF9h&export=download&confirm=t",
     "revision": "",
     "title": "שמחה יעקבי - מחרוזת חופה",
-    "durationMs": 613000,
-    "durationRule": "single-audio-source",
-    "datePending": "outside-known-site-month"
+    "datePending": "outside-archive-over-30-days",
+    "archiveMonth": "סיון תשפה",
+    "archiveStart": "2025-05-28",
+    "archiveEnd": "2025-06-26",
+    "dateCandidates": [
+      {
+        "date": "2023-05-28",
+        "outsideDays": 731,
+        "direction": "before"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -9846,14 +9863,6 @@
   },
   {
     "source": "bot",
-    "id": "s:70396",
-    "url": "https://drive.usercontent.google.com/download?id=1P872___kv_CTbtEjMES8qZt300Jb9I4c&export=download&confirm=t",
-    "revision": "",
-    "title": "עדי גביסון - אורות של תקווה - ווקאלי",
-    "datePending": "outside-known-site-month"
-  },
-  {
-    "source": "bot",
     "id": "s:70395",
     "url": "https://drive.usercontent.google.com/download?id=1LgyC488iIziKYUqJkbw0lR1Ms_hUN47o&export=download&confirm=t",
     "revision": "",
@@ -9867,14 +9876,6 @@
     "revision": "",
     "title": "אברימי סול - התפילה - ווקאלי",
     "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:70393",
-    "url": "https://drive.usercontent.google.com/download?id=1jYmz70py5pC0Yg9vw4TXeWgWOtos3BZu&export=download&confirm=t",
-    "revision": "",
-    "title": "יוסף עבאדי - בדרך אל האור - ווקאלי",
-    "datePending": "outside-known-site-month"
   },
   {
     "source": "bot",
@@ -9977,16 +9978,6 @@
     "title": "יונתן שטרן & סהר חלוצי - מחרוזת עקיבא - ווקאלי",
     "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:70380",
-    "url": "https://drive.usercontent.google.com/download?id=1xytQ51SlEhOZkZfrVXCEyTlbliur5cGk&export=download&confirm=t",
-    "revision": "",
-    "title": "ישראל גברא - מזמור לתודה - ווקאלי",
-    "durationMs": 132000,
-    "durationRule": "single-audio-source",
-    "datePending": "outside-known-site-month"
   },
   {
     "source": "bot",
@@ -10996,7 +10987,17 @@
     "url": "https://drive.usercontent.google.com/download?id=1mo8qGhnqrqUC5qdMqTuoGoKKg2iteZiT&export=download&confirm=t",
     "revision": "",
     "title": "אלעד שער - מי שאמר",
-    "datePending": "outside-known-site-month"
+    "datePending": "outside-archive-over-30-days",
+    "archiveMonth": "אדר תשפה",
+    "archiveStart": "2025-03-01",
+    "archiveEnd": "2025-03-29",
+    "dateCandidates": [
+      {
+        "date": "2025-07-16",
+        "outsideDays": 109,
+        "direction": "after"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -11272,14 +11273,6 @@
   },
   {
     "source": "bot",
-    "id": "s:70052",
-    "url": "https://drive.usercontent.google.com/download?id=1KEmCrt_Bb_ev-03473MQZq5J8HvdJpCj&export=download&confirm=t",
-    "revision": "",
-    "title": "אלי סייפרס - אם אין אני לי מי לי",
-    "datePending": "outside-known-site-month"
-  },
-  {
-    "source": "bot",
     "id": "s:70051",
     "url": "https://drive.usercontent.google.com/download?id=12fS6b25QafMhDaaai2dSgPSBI2U5OBLA&export=download&confirm=t",
     "revision": "",
@@ -11379,14 +11372,6 @@
   },
   {
     "source": "bot",
-    "id": "s:70026",
-    "url": "https://drive.usercontent.google.com/download?id=1Ig9vDJ9hSDTWSBkvsTkiphdljNHjPKYj&export=download&confirm=t",
-    "revision": "",
-    "title": "נתנאל אבקסיס - געגועים",
-    "datePending": "outside-known-site-month"
-  },
-  {
-    "source": "bot",
     "id": "s:70025",
     "url": "https://drive.usercontent.google.com/download?id=15XNndVVZNzJRmwsMv4OGox3ynvF9c2rD&export=download&confirm=t",
     "revision": "",
@@ -11407,7 +11392,17 @@
     "url": "https://drive.usercontent.google.com/download?id=1hT6IKYcgwWXBwODPjZQ9xwfnd-NJSzQL&export=download&confirm=t",
     "revision": "",
     "title": "נסים סאאל - בריך שמיה",
-    "datePending": "outside-known-site-month"
+    "datePending": "outside-archive-over-30-days",
+    "archiveMonth": "שבט תשפה",
+    "archiveStart": "2025-01-30",
+    "archiveEnd": "2025-02-28",
+    "dateCandidates": [
+      {
+        "date": "2023-05-24",
+        "outsideDays": 617,
+        "direction": "before"
+      }
+    ]
   },
   {
     "source": "bot",
@@ -16781,9 +16776,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1zFCDxrJaHYCS_i7j2-e-HEM6DysYCdms&export=download&confirm=t",
     "revision": "",
     "title": "אלעד כהן - כח השמחה",
-    "durationMs": 187000,
-    "durationRule": "two-source-midpoint",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2017-05-17",
+      "2019-05-12"
+    ]
   },
   {
     "source": "bot",
@@ -17138,7 +17135,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1XXE9Vj5pU31-ya8WtZwqXbnA9RfNC6Fh&export=download&confirm=t",
     "revision": "",
     "title": "ישי שין - ענני כבוד",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2022-08-18",
+      "2022-09-04"
+    ]
   },
   {
     "source": "bot",
@@ -21152,7 +21153,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1tMO6l_Pf_ggn0pTynuPPEbiKhkBQqY5f&export=download&confirm=t",
     "revision": "",
     "title": "סיני מעודה - אמר ר' יוסי",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2015-07-29",
+      "2018-12-22"
+    ]
   },
   {
     "source": "bot",
@@ -21841,7 +21846,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1C4ZhZfi3iLzVzpQt7qiQrg_B7uyhY5nl&export=download&confirm=t",
     "revision": "",
     "title": "עידו קפטן - עולם של ילדים",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2018-06-10",
+      "2019-04-22"
+    ]
   },
   {
     "source": "bot",
@@ -24709,7 +24718,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1htC8vjXppz-fOlbDbg0CKX3rle7sUF-t&export=download&confirm=t",
     "revision": "",
     "title": "מוטי עויזר - שוש אשיש",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2019-12-09",
+      "2019-12-30"
+    ]
   },
   {
     "source": "bot",
@@ -28621,7 +28634,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1IH267bEsdh4MEAwvaGGgHqMJF-_82x3C&export=download&confirm=t",
     "revision": "",
     "title": "אברהם פריד - - מאמע",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2021-12-05",
+      "2024-07-28"
+    ]
   },
   {
     "source": "bot",
@@ -31861,7 +31878,11 @@
     "url": "https://drive.usercontent.google.com/download?id=16yBJQUICxW7Bk-6mb5OF277KBKYpQNmd&export=download&confirm=t",
     "revision": "",
     "title": "קינדרלעך - שיר לירושלים",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2018-05-10",
+      "2018-12-22"
+    ]
   },
   {
     "source": "bot",
@@ -32245,7 +32266,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1HFnez7efZkzTrZDJuywKdRCo_qKu1bN_&export=download&confirm=t",
     "revision": "",
     "title": "קובי ברומר - נטיעות",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2020-02-04",
+      "2021-01-26"
+    ]
   },
   {
     "source": "bot",
@@ -36018,7 +36043,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1Z4GynqbjtavXz-HL62QH2zSvcHk1JJMh&export=download&confirm=t",
     "revision": "",
     "title": "נחמן גולדברג - מלך",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2018-11-11",
+      "2018-11-17"
+    ]
   },
   {
     "source": "bot",
@@ -36026,7 +36055,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1H862DogebR307cyUj89wHt-LThPvbDIf&export=download&confirm=t",
     "revision": "",
     "title": "נחמן גולדברג - מלך",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2018-11-11",
+      "2018-11-17"
+    ]
   },
   {
     "source": "bot",
@@ -36989,7 +37022,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1COQwmB04M-Lg8Yt0ZvK0aP7QzVCRKHuo&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי שפירא - אין עוד מלבדו",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2020-09-29",
+      "2020-10-13"
+    ]
   },
   {
     "source": "bot",
@@ -36997,9 +37034,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1_sON4TfZVqiRrpnBetobeVyWiTeMaU13&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי שפירא - אין עוד מלבדו",
-    "durationMs": 194000,
-    "durationRule": "single-audio-source",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2020-09-29",
+      "2020-10-13"
+    ]
   },
   {
     "source": "bot",
@@ -44476,9 +44515,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1iXYS3_RcYUK9hnvVjEHgUicjJLfJLoDM&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - - לשוב הביתה",
-    "durationMs": 197000,
-    "durationRule": "within-five-seconds",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2017-11-29",
+      "2019-08-06"
+    ]
   },
   {
     "source": "bot",
@@ -54333,9 +54374,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1RA9DNPmbAwMuGuIg7y16o_jcloWK-bO3&export=download&confirm=t",
     "revision": "",
     "title": "גד אלבז - אדון הסליחות",
-    "durationMs": 222000,
-    "durationRule": "within-five-seconds",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2019-09-15",
+      "2019-09-23"
+    ]
   },
   {
     "source": "bot",
@@ -54540,9 +54583,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1ED6m-Iq0rF8TSpPgCOMJY1mGTzwqkyww&export=download&confirm=t",
     "revision": "",
     "title": "ברוך לוין - ומחה ה' דמעה - ווקאלי",
-    "durationMs": 230000,
-    "durationRule": "within-five-seconds",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2020-04-20",
+      "2020-04-30"
+    ]
   },
   {
     "source": "bot",
@@ -63732,7 +63777,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1bhxWGfs3BOsNRhCbHEbuu2Q6ZpWHeoie&export=download&confirm=t",
     "revision": "",
     "title": "אודי אולמן - תודה",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2023-02-08",
+      "2023-08-31"
+    ]
   },
   {
     "source": "bot",
@@ -66100,7 +66149,11 @@
     "url": "https://drive.usercontent.google.com/download?id=1J-SSuzWzV1bVh3JuvFwEjUMZ72LuVxLk&export=download&confirm=t",
     "revision": "",
     "title": "אבי אילסון - אשריך",
-    "datePending": "date-spread-over-five-days"
+    "datePending": "date-spread-over-five-days",
+    "dateCandidates": [
+      "2018-05-13",
+      "2019-07-10"
+    ]
   },
   {
     "source": "bot",
@@ -67535,7 +67588,7 @@
     "url": "https://drive.usercontent.google.com/download?id=1eM2GFRzAt4Ti4yF7bMoYcfL8gxNGsGUu&export=download&confirm=t",
     "revision": "",
     "title": "דניאל יטיב - ותן בליבנו Live.mp3",
-    "durationPending": "no-evidence"
+    "durationPending": "date-only-pass"
   },
   {
     "source": "shmil",
