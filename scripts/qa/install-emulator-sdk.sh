@@ -21,6 +21,12 @@ for attempt in 1 2 3; do
     exit 0
   fi
   log="$RUNNER_TEMP/sdk-$api-$target_type-$attempt.log"
+  # Match the standard Android emulator runner's SDK license setup before
+  # installation; use process substitution so an early exit of yes cannot
+  # incorrectly fail a successful sdkmanager operation under pipefail.
+  if [[ "$attempt" -eq 1 ]]; then
+    "$sdkmanager_bin" --licenses < <(yes) >"$RUNNER_TEMP/sdk-license-$api.log" 2>&1 || true
+  fi
   "$sdkmanager_bin" --install "$image" --channel=0 >"$log" 2>&1 || true
   cat "$log"
   if valid; then exit 0; fi

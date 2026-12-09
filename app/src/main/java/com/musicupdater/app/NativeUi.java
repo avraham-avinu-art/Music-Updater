@@ -37,9 +37,23 @@ import java.util.function.Consumer;
  * handled by MainActivity's existing command controller. */
 final class NativeUi {
     static final int PAGE = 40;
-    static final int SEARCH_PAGE = 16;
+    static final int SEARCH_PAGE = 12;
     static final int LIBRARY_PAGE = 24;
-    private int resultPageSize(){return "search".equals(screen)?SEARCH_PAGE:"library".equals(screen)?LIBRARY_PAGE:PAGE;}
+    // Small phones retain fewer expensive row layouts; large displays use
+    // longer pages so results still have a useful, naturally scrollable area.
+    static int searchPageForViewport(int width,int height){
+        if(height>=1400)return 40;
+        if(height>=1000)return 32;
+        if(width>=760)return 24;
+        if(height>=900)return 20;
+        return SEARCH_PAGE;
+    }
+    int searchPageSize(){
+        int height=host.getResources().getConfiguration().screenHeightDp;
+        try{height=Math.round(height/Math.max(.9f,Float.parseFloat(settings.displayScale)/100f));}catch(Exception ignored){}
+        return searchPageForViewport(layoutWidth(),height);
+    }
+    private int resultPageSize(){return "search".equals(screen)?searchPageSize():"library".equals(screen)?LIBRARY_PAGE:PAGE;}
     private static final String[] TABS={"home","search","library","journal","sources","settings"};
     private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
     private static final String[] SORTS={"relevance","title","artist","album","source","newest","oldest","smallest","largest","shortest","longest"};
@@ -1666,7 +1680,7 @@ final class NativeUi {
         pageLabel=caption("");pageLabel.setTag("results-loading");pageLabel.setGravity(Gravity.CENTER);
         lineGap(destination,previous,6);lineGap(destination,pageLabel,6);
         homeEmpty=emptyResults(emptyLabel());lineGap(destination,homeEmpty,0);
-        // One scrolling surface with bounded pages: search 16, library 24, other screens 40.
+        // One scrolling surface with viewport-aware bounded search pages; library 24, other screens 40.
         // No database materialization beyond the existing bounded page.
         list=new ListView(host){
             private int measuredWidthSpec=Integer.MIN_VALUE,measuredRevision=-1,measuredPageHeight=-1;
@@ -2027,7 +2041,7 @@ final class NativeUi {
     static String resultDetails(JSONObject item){
         ArrayList<String> parts=new ArrayList<>();
         long duration=item.optLong("durationMs"),size=item.optLong("size"),date=item.optLong("date");
-        if(duration>0){long seconds=duration/1000;parts.add(ltrToken(String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60)));}
+        if(duration>0){long seconds=duration/1000,rem=seconds%60;parts.add(ltrToken((seconds/60)+":"+(rem<10?"0":"")+rem));}
         if(size>0)parts.add(size<1048576?trafficBytes(size):bytes(size));
         else if(item.optLong("sizeEstimate")>0){long estimate=item.optLong("sizeEstimate");parts.add(estimate<1048576?trafficBytes(estimate):bytes(estimate));}
         String kind=item.optString("dateKind"),month=item.optString("archiveMonthLabel");
@@ -3225,7 +3239,7 @@ final class NativeUi {
     void refresh(){
         if(!active||destroyed)return;
         if(reading){pending=true;return;}reading=true;pending=false;
-        final int generation=epoch,at=offset;final String tab=screen,kind=journal,order=sort,q=filter,subpage=settingsPage;
+        final int generation=epoch,at=offset,requestedPageSize=resultPageSize();final String tab=screen,kind=journal,order=sort,q=filter,subpage=settingsPage;
         final Map<String,Long> selection=new LinkedHashMap<>(selected);
         reader.execute(()->{
             Data data=null;Exception failure=null;
@@ -3246,7 +3260,7 @@ final class NativeUi {
                     JSONObject state=store.nativeSearchState();out.info=state;
                     String key=state.optString("query");out.sizes=SearchSizeResolver.info(key);out.sources=store.searchSourceStates();
                     if(!out.searching&&!"running".equals(state.optString("status"))){
-                        Store.SongPage p=store.nativeSearchPage(out.settings,at,order,SEARCH_PAGE);out.rows=p.rows;out.info=p.info;
+                        Store.SongPage p=store.nativeSearchPage(out.settings,at,order,requestedPageSize);out.rows=p.rows;out.info=p.info;
                     }else{out.info.put("requestKey",key).put("total",store.searchResultCount());}
                     if(!selection.isEmpty()){out.selectionBaseline=selection;out.handled=store.nativeHandledSelections(key,selection); }
                 }else if("library".equals(tab)){
@@ -3301,6 +3315,11 @@ final class NativeUi {
         settings=d.settings;busy=d.busy;referenceScanning=d.referenceScanning;traffic=d.traffic;reference=d.reference;updateRepairNotice();
         boolean appearanceChanged=!oldAppearance.equals(settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity);
         if(appearanceChanged){colors();rebuildNav();rebuildPreservingScroll();}
+        if("search".equals(screen)&&d.info.has("limit")&&d.info.optInt("limit")!=resultPageSize()){
+            // A resize or scale change occurred while the previous page was
+            // loading. Re-page from the beginning rather than skip results.
+            offset=0;epoch++;beginReplacementPage();refresh();return;
+        }
         rows=d.rows;total=d.info.optInt("total",rows.length());
         if(total>0&&offset>=total){offset=Math.max(0,((total-1)/resultPageSize())*resultPageSize());epoch++;refresh();return;}
         if("home".equals(screen)){

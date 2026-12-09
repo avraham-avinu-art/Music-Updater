@@ -390,6 +390,8 @@ public final class ResponsiveNativeInstrumentedTest {
             View titleView=waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 0"));
             waitView(a,v->"graphic-panel-count".equals(v.getTag())&&v instanceof TextView&&"42 שירים".contentEquals(((TextView)v).getText())&&((TextView)v).getLayout()!=null);
             final AtomicReference<View> rowRef=new AtomicReference<>();
+            final NativeUi ui=actualUi(a);
+            final java.util.concurrent.atomic.AtomicInteger expectedPageSize=new java.util.concurrent.atomic.AtomicInteger();
             ins.runOnMainSync(()->{
                 View row=titleView;
                 while(row.getParent() instanceof View&&!"result-row".equals(row.getTag()))row=(View)row.getParent();
@@ -429,7 +431,8 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertNotNull("Missing all-results download control",all);
                 assertFalse("Offline bulk download must be disabled",all.isEnabled());
                 assertNull("Unneeded offline download button",find(row,v->label(v,"הורד")));
-                assertEquals("Unexpected page size",NativeUi.SEARCH_PAGE,list.getAdapter().getCount());
+                expectedPageSize.set(ui.searchPageSize());
+                assertEquals("Unexpected page size",expectedPageSize.get(),list.getAdapter().getCount());
                 Button more=(Button)tagged(a.getWindow().getDecorView(),"results-more");
                 assertTrue(more.getBackground() instanceof android.graphics.drawable.ColorDrawable);
                 assertEquals(android.graphics.Color.TRANSPARENT,((android.graphics.drawable.ColorDrawable)more.getBackground()).getColor());
@@ -520,7 +523,7 @@ public final class ResponsiveNativeInstrumentedTest {
             });
             View more=waitView(a,v->"results-more".equals(v.getTag())&&v.isEnabled());
             ins.runOnMainSync(()->assertTrue(more.performClick()));
-            waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ "+NativeUi.SEARCH_PAGE));
+            waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ "+expectedPageSize.get()));
             ins.runOnMainSync(()->{
                 Button previous=(Button)tagged(a.getWindow().getDecorView(),"results-previous");
                 assertTrue(previous.getBackground() instanceof android.graphics.drawable.ColorDrawable);
