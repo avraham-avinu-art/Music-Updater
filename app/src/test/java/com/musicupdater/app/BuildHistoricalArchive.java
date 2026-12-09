@@ -225,6 +225,38 @@ public final class BuildHistoricalArchive {
         full("bot");
     }
 
+    // The current catalog can supply missing metadata to a dated historical
+    // row. The legacy put() only replaced undated rows and lost these fields.
+    static Song mergeVerifiedLive(Song old,Song fresh){
+        if(old==null||!fresh.sameFile(old))return fresh;
+        fresh.retainDriveDate(old);
+        if(fresh.size<=0){fresh.size=old.size;fresh.sizeCheckedAt=old.sizeCheckedAt;}
+        if(fresh.sizeEstimate<=0)fresh.sizeEstimate=old.sizeEstimate;
+        if(fresh.durationMs<=0)fresh.durationMs=old.durationMs;
+        if(fresh.artist.isEmpty())fresh.artist=old.artist;
+        if(fresh.title.isEmpty())fresh.title=old.title;
+        if(fresh.album.isEmpty())fresh.album=old.album;
+        if(fresh.fileName.isEmpty())fresh.fileName=old.fileName;
+        if(fresh.md5.isEmpty())fresh.md5=old.md5;
+        if(fresh.observedMd5.isEmpty())fresh.observedMd5=old.observedMd5;
+        fresh.retainEvidence(old.fileEvidence);
+        return fresh;
+    }
+    private void putVerifiedLive(Song fresh) throws Exception {
+        if(fresh.id.isEmpty())return;
+        Song old=null;
+        try(PreparedStatement q=db.prepareStatement("SELECT item FROM items WHERE source=? AND id=?")){
+            q.setString(1,fresh.source);q.setString(2,fresh.id);
+            try(ResultSet r=q.executeQuery()){if(r.next())old=Song.fromJson(new JSONObject(r.getString(1)));}
+        }
+        Song song=mergeVerifiedLive(old,fresh);
+        try(PreparedStatement q=db.prepareStatement("INSERT OR REPLACE INTO items VALUES(?,?,?,?,?,?)")){
+            q.setString(1,song.source);q.setString(2,song.id);q.setLong(3,song.date);
+            q.setLong(4,Math.max(song.date,song.dateEnd));q.setString(5,CatalogAnalysis.archiveItem(song).toString());
+            q.setString(6,SongSearch.normalize(song.title+" "+song.artist));q.executeUpdate();
+        }
+    }
+
     private void readVerifiedLive(Path path) throws Exception {
         if(!Files.isRegularFile(path))return;
         JSONObject data;
@@ -234,7 +266,7 @@ public final class BuildHistoricalArchive {
         }
         long checked=data.getLong("checkedAt");
         JSONArray rows=data.getJSONArray("items");
-        for(int i=0;i<rows.length();i++)put(Song.fromJson(rows.getJSONObject(i)));
+        for(int i=0;i<rows.length();i++)putVerifiedLive(Song.fromJson(rows.getJSONObject(i)));
         JSONArray periods=data.getJSONArray("coverage");
         for(int i=0;i<periods.length();i++) {
             JSONObject period=periods.getJSONObject(i);

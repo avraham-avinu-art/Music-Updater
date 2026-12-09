@@ -1317,7 +1317,7 @@ public final class SourceRepository {
             }
             if(song.durationMs<=0)song.durationMs=trackDuration(detail(container, track, audio, "duration", "[itemprop=duration], .track-duration"));
             if(song.durationMs<=0 && "nigun".equals(song.source)) {
-                Matcher visible=Pattern.compile("(?:⏱(?:️)?|משך(?: השמע)?\\s*[:：])\\s*(\\d{1,2}:\\d{2}(?::\\d{2})?)").matcher(container.text());
+                Matcher visible=Pattern.compile("(?:⏱(?:️)?|משך(?: השמע)?\\s*[:：])\\s*(\\d{1,4}:\\d{2}(?:[:.]\\d{3}|:\\d{2})?)(?![:.\\d])").matcher(container.text());
                 if(visible.find())song.durationMs=trackDuration(visible.group(1));
             }
         }
@@ -1355,14 +1355,20 @@ public final class SourceRepository {
 
     private static long trackDuration(String value) {
         try {
+            value=value.trim();
             double seconds;
-            if (value.startsWith("PT")) seconds = java.time.Duration.parse(value).toMillis() / 1000.0;
+            if(value.startsWith("PT"))seconds=java.time.Duration.parse(value).toMillis()/1000.0;
             else {
-                seconds = 0;
-                for (String part : value.split(":")) seconds = seconds * 60 + Double.parseDouble(part.trim());
+                Matcher fractional=Pattern.compile("^(\\d{1,4}):([0-5]\\d)[:.](\\d{3})$").matcher(value);
+                Matcher clock=Pattern.compile("^(?:(\\d{1,2}):)?(\\d{1,4}):([0-5]\\d)$").matcher(value);
+                if(fractional.matches())seconds=Long.parseLong(fractional.group(1))*60+Long.parseLong(fractional.group(2))+Long.parseLong(fractional.group(3))/1000.0;
+                else if(clock.matches()&&(clock.group(1)==null||Long.parseLong(clock.group(2))<60))
+                    seconds=(clock.group(1)==null?0:Long.parseLong(clock.group(1))*3600)+Long.parseLong(clock.group(2))*60+Long.parseLong(clock.group(3));
+                else if(value.matches("[0-9]+(?:\\.[0-9]+)?"))seconds=Double.parseDouble(value);
+                else return 0;
             }
-            return seconds > 0 && seconds <= 86400 ? Math.round(seconds * 1000) : 0;
-        } catch (RuntimeException invalid) { return 0; }
+            return seconds>0&&seconds<=86400?Math.round(seconds*1000):0;
+        }catch(RuntimeException invalid){return 0;}
     }
 
     static boolean isAudio(String name, String mime) {

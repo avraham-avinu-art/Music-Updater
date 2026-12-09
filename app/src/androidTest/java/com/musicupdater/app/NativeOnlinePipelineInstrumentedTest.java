@@ -87,8 +87,8 @@ public final class NativeOnlinePipelineInstrumentedTest {
         store=constructor.newInstance(isolated);storeField.set(null,store);
         archiveField=SearchArchive.class.getDeclaredField("instance");archiveField.setAccessible(true);
         previousArchive=(SearchArchive)archiveField.get(null);
-        Constructor<SearchArchive> ac=SearchArchive.class.getDeclaredConstructor(Context.class);ac.setAccessible(true);
-        archive=ac.newInstance(isolated);archiveField.set(null,archive);
+        Constructor<SearchArchive> ac=SearchArchive.class.getDeclaredConstructor(Context.class,String.class);ac.setAccessible(true);
+        archive=ac.newInstance(isolated,"fixture");archiveField.set(null,archive);
         AppSettings settings=new AppSettings();settings.apply(previousSettings.toJson());
         settings.treeUri=Uri.fromFile(ManagedMusicDirectory.create(context)).toString();
         settings.treeName="Native online QA";settings.autoEnabled=false;settings.folderMode="none";

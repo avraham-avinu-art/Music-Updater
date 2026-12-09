@@ -19,6 +19,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.Assert.*;
 
 public class SourceRepositoryTest {
+    @Test public void durationParsesMillisecondsNotHours() throws Exception {
+        assertEquals(228220L,SourceRepository.sourceDuration(new JSONObject().put("duration","03:48:220")));
+        assertEquals(228220L,SourceRepository.sourceDuration(new JSONObject().put("duration","03:48.220")));
+        assertEquals(3723000L,SourceRepository.sourceDuration(new JSONObject().put("duration","1:02:03")));
+        assertEquals(0L,SourceRepository.sourceDuration(new JSONObject().put("duration","3:48:9999")));
+    }
     @Test public void nigunUsesCardScopeAndDecodedAttributes() {
         String html = "<article class='song' data-artist='Artist &amp; Band'>"
                 + "<span class='d-greg'>28/11/2026</span>"

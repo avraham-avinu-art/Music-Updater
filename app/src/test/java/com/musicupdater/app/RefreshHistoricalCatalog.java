@@ -181,7 +181,7 @@ public final class RefreshHistoricalCatalog {
     static Song mergeObservation(Song old,Song fresh) {
         if(old==null)return fresh;
         boolean same=old.source.equals(fresh.source)&&old.id.equals(fresh.id)&&old.url.equals(fresh.url)&&old.revision.equals(fresh.revision);
-        if(same&&(fresh.date<=0 || ("archive-month".equals(fresh.dateKind)&&old.date>0&&"publication".equals(old.dateKind)))) {
+        if(same&&fresh.date<=0&&old.date>0) {
             fresh.date=old.date;fresh.dateEnd=old.dateEnd;fresh.dateKind=old.dateKind;
             fresh.archiveMonthId=old.archiveMonthId;fresh.archiveMonthLabel=old.archiveMonthLabel;
         }

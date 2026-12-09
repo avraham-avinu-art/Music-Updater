@@ -598,20 +598,13 @@ final class SearchArchive extends SQLiteOpenHelper {
                     Song old=Song.fromJson(new JSONObject(c.getString(0)));
                     CatalogAnalysis.attach(old,c.getString(1));
                     if(seed) {
-                        // Seed imports must not overwrite newer live metadata, but
-                        // a verified month may enrich a previously undated identity.
-                        boolean exact="drive-created".equals(incoming.dateKind)&&!"drive-created".equals(old.dateKind)
-                                &&old.url.equals(incoming.url)&&old.revision.equals(incoming.revision);
-                        boolean upload=incoming.driveUploadDate>0&&old.driveUploadDate<=0&&old.url.equals(incoming.url)&&old.revision.equals(incoming.revision);
-                        if(upload)old.retainDriveDate(incoming);
-                        if(!exact&&(old.date>0 || incoming.date<=0)){
-                            if(!upload)return;
-                            song=old;
-                        }else{
-                        old.date=incoming.date; old.dateEnd=incoming.dateEnd; old.dateKind=incoming.dateKind;
-                        old.archiveMonthId=incoming.archiveMonthId; old.archiveMonthLabel=incoming.archiveMonthLabel;
+                        if(!old.sameFile(incoming))return;
+                        old.retainDriveDate(incoming);
+                        if(old.durationMs<=0)old.durationMs=incoming.durationMs;
+                        if(old.size<=0){old.size=incoming.size;old.sizeCheckedAt=incoming.sizeCheckedAt;}
+                        if(old.sizeEstimate<=0)old.sizeEstimate=incoming.sizeEstimate;
+                        old.retainEvidence(incoming.fileEvidence);
                         song=old;
-                        }
                     } else {
                         song.retainDriveDate(old);
                         if(song.date<=0 && old.date>0 && song.url.equals(old.url)&&song.revision.equals(old.revision)) {
