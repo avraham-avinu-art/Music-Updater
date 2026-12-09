@@ -28,6 +28,7 @@ jobs:
               global stopped
               if stopped:return ""
               try:
+                  url=urllib.parse.quote(url,safe=":/?=&%+,-._~")
                   req=urllib.request.Request(url,headers={"User-Agent":"MusicUpdater/1.0","Accept-Encoding":"identity"})
                   with opener.open(req,timeout=20) as r:
                       data=r.read(16*1024*1024+1)
@@ -68,11 +69,18 @@ jobs:
               print("INDEX",json.dumps({"headings":p.headings,"groups":p.groups[:40],"links":links[:30],"scripts":p.scripts},ensure_ascii=False),flush=True)
               (out/"index.html").write_text(index)
               if links and not stopped:
-                  month=get(urllib.parse.urljoin(base,links[0]["href"]))
+                  month=get(urllib.parse.urljoin(base,next((a["href"] for a in links if a["class"]=="link-card"),links[0]["href"])))
                   if month:
                       q=inspect(month)
                       print("MONTH",json.dumps({"headings":q.headings,"rows":q.rows[:3],"links":[x for x in q.links if "drive.google" in x["href"] or "download" in x["href"]][:5],"scripts":q.scripts},ensure_ascii=False),flush=True)
                       (out/"month.html").write_text(month)
+          for script in ("core.js","song-search.js","search.js","shared-redirect-handler.js"):
+              raw=get(base+"assets/js/"+script)
+              if raw:
+                  (out/script).write_text(raw)
+                  # Output bounded surrounding source; no credentials or media requests.
+                  for match in list(re.finditer(r"drive\\.google|drive\\.usercontent|downloadSong|downloadUrl|download-url|/api/|new_songs\\.json",raw,re.I))[:18]:
+                      print("JS",script,raw[max(0,match.start()-100):match.end()+180].replace("\\n"," "),flush=True)
           for name in ("new_songs","all_songs"):
               raw=get(base+"assets/data/"+name+".json")
               if raw:
