@@ -1,0 +1,161 @@
+{
+  "status": "cross-catalog-evidence-only",
+  "catalogSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
+  "inventorySha256": "06c56bcb48eb37683001bafd53026073554ce3c1dae246def48bbc18f2e50306",
+  "counts": {
+    "bot": {
+      "rows": 10237,
+      "missingAudioDuration": 3268,
+      "missingExactCatalogDay": 10237,
+      "missingOriginalUploadDay": 10237,
+      "publicationCandidate": 1902,
+      "recordsWithEvidence": 2185,
+      "publicationConflicts": 280,
+      "titleDurationCandidate": 495,
+      "durationConflicts": 206
+    },
+    "shmil": {
+      "rows": 935,
+      "missingAudioDuration": 210,
+      "missingExactCatalogDay": 935,
+      "missingOriginalUploadDay": 935,
+      "publicationCandidate": 341,
+      "recordsWithEvidence": 436,
+      "publicationConflicts": 72,
+      "durationConflicts": 64,
+      "titleDurationCandidate": 116
+    },
+    "nigun": {
+      "rows": 9620,
+      "missingAudioDuration": 58,
+      "missingExactCatalogDay": 4,
+      "missingOriginalUploadDay": 9620,
+      "durationConflicts": 2,
+      "recordsWithEvidence": 15,
+      "titleDurationCandidate": 13
+    },
+    "news": {
+      "rows": 5153,
+      "missingAudioDuration": 1,
+      "missingExactCatalogDay": 0,
+      "missingOriginalUploadDay": 5153
+    }
+  },
+  "parts": [
+    {
+      "file": "matches-nigun-0001.json",
+      "rows": 15
+    },
+    {
+      "file": "matches-shmil-0001.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-shmil-0002.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-shmil-0003.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-shmil-0004.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-shmil-0005.json",
+      "rows": 36
+    },
+    {
+      "file": "matches-bot-0001.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0002.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0003.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0004.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0005.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0006.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0007.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0008.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0009.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0010.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0011.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0012.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0013.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0014.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0015.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0016.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0017.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0018.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0019.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0020.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0021.json",
+      "rows": 100
+    },
+    {
+      "file": "matches-bot-0022.json",
+      "rows": 85
+    }
+  ],
+  "recordsWithEvidence": 2636,
+  "networkRequests": 0,
+  "databaseFieldsModified": 0
+}
