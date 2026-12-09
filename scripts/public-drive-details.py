@@ -104,15 +104,32 @@ def visible_values(page):
       for(const [key,pattern] of Object.entries(patterns)){
         const re=new RegExp(pattern.replace('(?i)',''),'i');
         let vals=new Set();
+        const add=v=>{const t=(v||'').trim();if(t&&t.length<=100&&!re.test(t))vals.add(t)};
         for(const e of elements){
           if(!re.test((e.innerText||e.textContent||'').trim()))continue;
+          // Semantic label/value pairs or adjacent visible siblings. A
+          // label and value in one horizontal row need not contain a newline.
+          if(e.tagName==='DT'&&e.nextElementSibling?.tagName==='DD'&&visible(e.nextElementSibling))
+            add(e.nextElementSibling.innerText);
+          if(e.tagName==='TH'&&e.nextElementSibling?.tagName==='TD'&&visible(e.nextElementSibling))
+            add(e.nextElementSibling.innerText);
           for(let p=e.parentElement,level=0;p&&level<3;p=p.parentElement,level++){
             const lines=(p.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean);
             const i=lines.findIndex(s=>re.test(s));
             if(lines.length>=2&&lines.length<=4&&i>=0&&i+1<lines.length){
-              vals.add(lines[i+1]);break;
+              add(lines[i+1]);break;
+            }
+            const kids=Array.from(p.children).filter(visible);
+            if(kids.length===2&&re.test((kids[0].innerText||'').trim())){
+              add(kids[1].innerText);break;
             }
           }
+        }
+        for(const e of document.querySelectorAll('[aria-label]')){
+          if(!visible(e))continue;
+          const label=(e.getAttribute('aria-label')||'').trim();
+          const pair=label.match(/^([^:]+):\s*(.+)$/);
+          if(pair&&re.test(pair[1].trim()))add(pair[2]);
         }
         if(vals.size===1)out[key]=Array.from(vals)[0];
       }
@@ -204,7 +221,7 @@ def ui_evidence(page):
               const labels=new Set();
               for(const e of list)for(const v of [e.getAttribute('aria-label'),e.getAttribute('title'),e.getAttribute('data-tooltip'),e.innerText]){
                 const t=(v||'').trim();
-                if(t.length<=60&&generic.test(t))labels.add(t);
+                if(t.length<=60&&(generic.test(t)||/^(?:פרטים|פרטי הקובץ|מידע על הקובץ|פעולות נוספות|נגן|הפעל|השהה)$/i.test(t)))labels.add(t);
               }
               return {visibleControls:list.length,labels:[...labels].sort(),
                       audioElements:document.querySelectorAll('audio,video').length,

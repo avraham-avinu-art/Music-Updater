@@ -229,12 +229,13 @@ def main(limit,seconds,retry_missing,git_checkpoint,list_only=False):
             c["sizeVerifiedInPass"]+=bool(r.get("sizeVerified"))
             c["dateVerifiedInPass"]+=bool(r.get("dateVerified"))
             c["knownSize"]+=MISSING["known_size"](row,o)
-            c["knownDriveDate"]+=bool(o.get("date") and o.get("dateKind")=="drive-created")
+            c["knownDriveDate"]+=MISSING["known_drive_upload"](row,o)
             c["knownDurationUnchanged"]+=MISSING["actual_duration"](row,o)
             c["missingSize"]+=not MISSING["known_size"](row,o)
-            c["missingDriveDate"]+=not bool(o.get("date") and o.get("dateKind")=="drive-created")
+            c["missingDriveDate"]+=not MISSING["known_drive_upload"](row,o)
             c["missingSizeOrDriveDate"]+=bool(MISSING["missing"](row,o)&{"size","date"})
-            c["missingUsableDate"]+=not MISSING["known_date"](row,o)
+            c["missingRequiredDate"]+=not MISSING["known_date"](row,o)
+            c["missingUsableDate"]+=not MISSING["known_usable_date"](row,o)
             if r.get("status"):c["result_"+r["status"]]+=1
         report["bySource"]={s:dict(counts[s]) for s in ORDER if s in counts}
         report["attemptedTotal"]=sum(c["attempted"] for c in counts.values())
@@ -243,6 +244,7 @@ def main(limit,seconds,retry_missing,git_checkpoint,list_only=False):
         report["reviewedFirstPassTotal"]=sum(c["reviewedFirstPass"] for c in counts.values())
         report["remainingFirstPass"]=len(entries)-report["reviewedFirstPassTotal"]
         report["missingDriveDates"]=sum(c["missingDriveDate"] for c in counts.values())
+        report["missingRequiredDates"]=sum(c["missingRequiredDate"] for c in counts.values())
         report["missingSizes"]=sum(c["missingSize"] for c in counts.values())
         report["missingSizeOrDriveDate"]=sum(c["missingSizeOrDriveDate"] for c in counts.values())
         report["firstPassComplete"]=report["reviewedFirstPassTotal"]==len(entries)

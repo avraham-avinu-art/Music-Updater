@@ -14,12 +14,20 @@ def known_duration(row,obs):
     return archive(row) or actual_duration(row,obs)
 def needs_media_fields(row,obs):
     return not (known_size(row,obs) and known_duration(row,obs))
+def known_drive_upload(row,obs):
+    return bool((obs.get("date",0)>0 and obs.get("dateKind")=="drive-created")
+                or row.get("driveUploadDate",0)>0
+                or (row.get("date",0)>0 and row.get("dateKind")=="drive-created"))
+def known_usable_date(row,obs):
+    # Publication precision and verified file-upload evidence are not the same.
+    # A Bot day becomes the canonical publication/search day only under the
+    # two-group policy in the indexed catalog, not just because it was observed.
+    exact=row.get("date",0)>0 and row.get("dateKind") in ("publication","drive-created","source-upload") and (not row.get("dateEnd") or row["dateEnd"]==row["date"])
+    return bool(exact or (row.get("source")!="bot" and known_drive_upload(row,obs)))
 def known_date(row,obs):
-    if obs.get("date",0)>0 and obs.get("dateKind")=="drive-created":return True
-    # The upload date is retained even when an unassigned Bot song still
-    # has no confirmed publication day. It never needs scanning twice.
-    if row.get("driveUploadDate",0)>0:return True
-    return row.get("date",0)>0 and row.get("dateKind") in ("publication","drive-created","source-upload") and (not row.get("dateEnd") or row["dateEnd"]==row["date"])
+    # All Bot records require their own verified Drive upload evidence, even
+    # when an independently published day is already known.
+    return known_drive_upload(row,obs) if row.get("source")=="bot" else known_usable_date(row,obs)
 def missing(row,obs):
     return {field for field,known in (("size",known_size(row,obs)),
         ("durationMs",known_duration(row,obs)),("date",known_date(row,obs))) if not known}
