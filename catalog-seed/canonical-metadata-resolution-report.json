@@ -1,0 +1,66 @@
+{
+  "status": "resolved-canonical-catalog",
+  "catalogInputSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
+  "inventorySha256": "06c56bcb48eb37683001bafd53026073554ce3c1dae246def48bbc18f2e50306",
+  "snapshotSha256": "ac34bb510356dcbdcf4cab18e68feb70a3ce7e47431c5696badaa88794d1c0d9",
+  "rows": 25945,
+  "counts": {
+    "bot": {
+      "rows": 10237,
+      "beforeMissingDuration": 3268,
+      "beforeMissingExactDate": 10237,
+      "remainingExactDate": 8095,
+      "datePending_no-date-evidence": 8055,
+      "newDate": 2142,
+      "date_single-release-day": 1894,
+      "date_earliest-within-five-days": 248,
+      "newDuration": 701,
+      "duration_single-audio-source": 489,
+      "remainingDuration": 2567,
+      "durationPending_no-evidence": 2567,
+      "datePending_outside-known-site-month": 19,
+      "duration_within-five-seconds": 191,
+      "datePending_date-spread-over-five-days": 21,
+      "duration_two-source-midpoint": 19,
+      "duration_majority-within-five-seconds": 2
+    },
+    "shmil": {
+      "rows": 935,
+      "beforeMissingDuration": 210,
+      "beforeMissingExactDate": 0,
+      "newDuration": 180,
+      "duration_within-five-seconds": 79,
+      "duration_single-audio-source": 101,
+      "remainingDuration": 30,
+      "durationPending_no-evidence": 30
+    },
+    "nigun": {
+      "rows": 9620,
+      "beforeMissingDuration": 58,
+      "beforeMissingExactDate": 4,
+      "remainingDuration": 43,
+      "durationPending_no-evidence": 43,
+      "newDuration": 15,
+      "duration_within-five-seconds": 2,
+      "duration_single-audio-source": 13,
+      "remainingExactDate": 4,
+      "datePending_no-date-evidence": 4
+    },
+    "news": {
+      "rows": 5153,
+      "beforeMissingDuration": 1,
+      "beforeMissingExactDate": 0,
+      "durationNotApplicable": 5,
+      "remainingDuration": 1,
+      "durationPending_no-evidence": 1
+    }
+  },
+  "changedRows": 2352,
+  "pendingRows": 8178,
+  "source": "cross-catalog plus official audio search; manual web notes not imported pending independent verification",
+  "existingExactDatesOverwritten": 0,
+  "existingDurationsOverwritten": 0,
+  "auditSqliteValidated": true,
+  "auditSqliteRows": 25945,
+  "appPackageVerified": false
+}

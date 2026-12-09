@@ -34,6 +34,15 @@
   "checkedAt": 1796730630764,
   "previousRows": 25945,
   "rows": 25945,
-  "snapshotSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
-  "sqliteRows": 25963
+  "snapshotSha256": "ac34bb510356dcbdcf4cab18e68feb70a3ce7e47431c5696badaa88794d1c0d9",
+  "sqliteRows": 25963,
+  "metadataResolution": {
+    "policy": "single-date-seconds-20261209",
+    "previousSnapshotSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
+    "newDuration": 896,
+    "newDate": 2142,
+    "auditSqliteValidated": true,
+    "appPackageVerified": false,
+    "report": "https://github.com/avraham-avinu-art/Music-Updater/blob/scan/youtube-metadata-20261209/reports/canonical-metadata/summary.json"
+  }
 }
