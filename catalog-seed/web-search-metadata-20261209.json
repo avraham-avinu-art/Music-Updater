@@ -2,7 +2,7 @@
   "version": 1,
   "checkedDay": "2026-12-09",
   "snapshotSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
-  "policy": "Public indexed evidence. Original source values take precedence; externally reported durations are candidates, not measurements of the downloaded bytes. YouTube publication/upload dates are separate from original file upload dates. Only missing fields may be filled after identity and provenance checks.",
+  "policy": "Indexed public metadata evidence only. The target duration is the downloadable audio version, never a clip or a video duration substituted by matching title. Preserve original provider-displayed values separately from external durations; fill durationMs only when the downloadable audio edition is identified. Keep YouTube published/upload dates separate from the original file upload date. Never overwrite verified source-file measurements.",
   "records": [
     {
       "source": "bot",
@@ -35,7 +35,9 @@
           "url": "https://trari.com/il/v/nachmenfilmer148-754078/"
         }
       ],
-      "match": "artist-title-number; independent listings agree; original file not measured"
+      "match": "artist-title-number; independent listings agree; original file not measured",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
     },
     {
       "source": "bot",
@@ -57,7 +59,9 @@
           "url": "https://new.hngn.co.il/songs/13169/%D7%A0%D7%99%D7%92%D7%95%D7%9F-%D7%A8%D7%95%D7%96-%D7%99%D7%9F"
         }
       ],
-      "match": "exact artist/title; day falls within catalog archive month"
+      "match": "exact artist/title; day falls within catalog archive month",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
     },
     {
       "source": "nigun",
@@ -91,9 +95,16 @@
           "field": "youtubeUploadDay",
           "value": "2026-08-27",
           "url": "https://www.hngn.co.il/songs/12269/%D7%94%D7%AA%D7%A2%D7%95%D7%A8%D7%A8%D7%95%D7%AA-%D7%A2%D7%9C%D7%90%D7%94"
+        },
+        {
+          "field": "candidateDurationMs",
+          "value": 2087000,
+          "url": "https://videovinkel.com/channel/meiradlerofficial"
         }
       ],
-      "match": "original provider ID exact; prefer provider's displayed duration; external duration differs"
+      "match": "Original provider displays 35:13; indexed video listing displays 34:47. Do not use video duration for downloadable audio.",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
     },
     {
       "source": "nigun",
@@ -115,7 +126,9 @@
           "url": "https://nigun.pages.dev/?artist=%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%93%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99"
         }
       ],
-      "match": "same provider, exact title and artist; card found in indexed artist listing; link identity not independently checked"
+      "match": "same provider, exact title and artist; card found in indexed artist listing; link identity not independently checked",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
     },
     {
       "source": "nigun",
@@ -137,7 +150,9 @@
           "url": "https://nigun.pages.dev/?artist=%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%98%D7%A8%D7%9F"
         }
       ],
-      "match": "same provider, exact title, artist and vocal version; link identity not independently checked"
+      "match": "same provider, exact title, artist and vocal version; link identity not independently checked",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
     },
     {
       "source": "nigun",
@@ -159,7 +174,9 @@
           "url": "https://new.hngn.co.il/songs/11240/%D7%95%D7%96%D7%9B%D7%A0%D7%95-%D7%9C%D7%A8%D7%90%D7%95%D7%AA-%D7%91%D7%A0%D7%99%D7%9D"
         }
       ],
-      "match": "artist/title and set designation"
+      "match": "artist/title and set designation",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
     },
     {
       "source": "nigun",
@@ -182,7 +199,9 @@
           "url": "https://www.hngn.co.il/songs/11987/%D7%A1%D7%98-%D7%97%D7%96%D7%A0%D7%95%D7%AA-%D7%A7%D7%91%D7%9C%D7%AA-%D7%A9%D7%91%D7%AA"
         }
       ],
-      "match": "exact artist/title"
+      "match": "exact artist/title",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
     },
     {
       "source": "shmil",
@@ -213,7 +232,9 @@
           "url": "https://24six.app/preview/music/artist/2716/yanki-rothschild"
         }
       ],
-      "match": "artist/title; conflicting durations; do not choose by title alone"
+      "match": "artist/title; conflicting durations; do not choose by title alone",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
     },
     {
       "source": "shmil",
@@ -244,7 +265,9 @@
           "url": "https://24six.app/preview/music/artist/2716/yanki-rothschild"
         }
       ],
-      "match": "artist/title; conflicting durations; do not choose by title alone"
+      "match": "artist/title; conflicting durations; do not choose by title alone",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
     },
     {
       "source": "news",
@@ -268,7 +291,113 @@
           "url": "https://newsmusic.blogspot.com/2024/10/"
         }
       ],
-      "match": "source article exact title; 8-track compressed album; verify download link before modifying MIME"
+      "match": "source article exact title; 8-track compressed album; verify download link before modifying MIME",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
+    },
+    {
+      "source": "nigun",
+      "id": "n:40vpln",
+      "artist": "משה רדנר, צביקי נוילנדר",
+      "title": "משה רדנר, צביקי נוילנדר - מחרוזת חנוכה רגאיי",
+      "revision": "",
+      "providerDurationMs": 306000,
+      "providerPublicationDay": "2026-12-06",
+      "crossSourcePublicationDay": "2026-12-08",
+      "evidence": [
+        {
+          "field": "providerDurationMs",
+          "value": 306000,
+          "url": "https://nigun.pages.dev/song/40vpln"
+        },
+        {
+          "field": "providerPublicationDay",
+          "value": "2026-12-06",
+          "url": "https://nigun.pages.dev/song/40vpln"
+        },
+        {
+          "field": "crossSourcePublicationDay",
+          "value": "2026-12-08",
+          "url": "https://www.emess.co.il/radio/1978032"
+        }
+      ],
+      "match": "Exact provider ID. Original page displays 5:06 but also labels a clip; separate downloadable audio length not independently established.",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
+    },
+    {
+      "source": "nigun",
+      "id": "n:1sgwcpk",
+      "artist": "נחמן פילמר",
+      "title": "נחמן פילמר - סט הבעל שם טוב הקדוש",
+      "revision": "",
+      "candidateDurationMs": 2974000,
+      "youtubePublishedDay": "2026-05-23",
+      "videoId": "LfCPfYbZLfU",
+      "evidence": [
+        {
+          "field": "candidateDurationMs",
+          "value": 2974000,
+          "url": "https://www.hngn.co.il/artists/2153/%D7%A0%D7%97%D7%9E%D7%9F-%D7%A4%D7%99%D7%9C%D7%9E%D7%A8"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2026-05-23",
+          "url": "https://www.youtube.com/watch?v=LfCPfYbZLfU"
+        }
+      ],
+      "match": "Matching artist and set title; official description links to audio download; duration listing alone does not establish exact downloadable audio length.",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
+    },
+    {
+      "source": "nigun",
+      "id": "n:1831vy7",
+      "artist": "נחמן פילמר",
+      "title": "נחמן פילמר - סט התורה הקדושה",
+      "revision": "",
+      "candidateDurationMs": 5773000,
+      "youtubePublishedDay": "2026-05-19",
+      "videoId": "lsZAL4AWWac",
+      "evidence": [
+        {
+          "field": "candidateDurationMs",
+          "value": 5773000,
+          "url": "https://www.hngn.co.il/artists/2153/%D7%A0%D7%97%D7%9E%D7%9F-%D7%A4%D7%99%D7%9C%D7%9E%D7%A8"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2026-05-19",
+          "url": "https://www.youtube.com/watch?v=lsZAL4AWWac"
+        }
+      ],
+      "match": "Matching artist and set title; external duration, not verified original audio length.",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:287",
+      "artist": "גרשי ישראלי",
+      "title": "גרשי ישראלי - מחרוזת חתונה.mp3",
+      "revision": "",
+      "candidateDurationMs": 734000,
+      "crossSourcePublicationDay": "2025-10-26",
+      "evidence": [
+        {
+          "field": "candidateDurationMs",
+          "value": 734000,
+          "url": "https://nigun.pages.dev/song/wuoiux"
+        },
+        {
+          "field": "crossSourcePublicationDay",
+          "value": "2025-10-26",
+          "url": "https://nigun.pages.dev/song/wuoiux"
+        }
+      ],
+      "match": "Matching artist/title; cross-provider displayed duration; exact audio-file identity not established.",
+      "audioVersionVerified": false,
+      "durationUse": "evidence-only-until-downloadable-audio-version-confirmed"
     }
   ]
 }
