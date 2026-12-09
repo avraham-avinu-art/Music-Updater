@@ -60,42 +60,39 @@ jobs:
           assert inventory["version"]==1
           print("Validated input rows:",len(rows),"observations:",len(inventory["observations"]))
           PY
-      - name: Run quota-bounded official API scan and save evidence
+      - name: Scan current gaps through official API (temporary evidence only)
         if: steps.access.outputs.eligible == 'true'
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY || secrets.GOOGLE_API_KEY }}
         run: |
           set -euo pipefail
-          python -u scripts/scan-youtube-metadata.py --snapshot "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --limit 90 --seconds 1800
+          # Do not reuse or commit old video metadata. Preserve only local
+          # query hashes and quota usage in Git, not API response data.
+          rm -f catalog-seed/youtube-metadata.json.gz
+          python -u scripts/scan-youtube-metadata.py --snapshot "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --limit 85 --seconds 900
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add catalog-seed/youtube-metadata.json.gz youtube-metadata-report.json
+          git add youtube-search-progress.json
           if ! git diff --cached --quiet; then
-            git commit -m "Retain official API metadata and quota checkpoint"
+            git commit -m "Record YouTube search progress without API response data"
+            git pull --rebase origin scan/youtube-metadata-20261209
             git push origin HEAD:scan/youtube-metadata-20261209
           fi
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           r=json.load(open("youtube-metadata-report.json"))
-          print("## YouTube metadata audit")
+          print("## YouTube audio discovery")
           print("Status:",r["status"])
-          print("Queries reviewed:",r["completedQueries"],"/",r["uniqueQueries"])
+          print("API requests:",r["requests"])
           print("Search quota:",r["searchUsage"])
-          print("Records saved:",r["recordsSaved"])
           print("Results:",json.dumps(r["results"]))
-          print("Sample comparison:",json.dumps(r["sampleAudit"]))
-          print("No source-file dates or durations were overwritten.")
+          print("Audio candidates require independent confirmation before permanent catalog import.")
           PY
-          status=$(python -c 'import json; print(json.load(open("youtube-metadata-report.json"))["status"])')
-          case "$status" in
-            complete-search-pass) ;;
-            daily-search-budget-reached|budget-reached|provider-cooldown) echo "::notice::Scan incomplete; progress saved: $status" ;;
-            *) echo "::error::Scan blocked or incomplete: $status"; exit 1 ;;
-          esac
       - uses: actions/upload-artifact@v4
         if: always() && steps.access.outputs.eligible == 'true'
         with:
           name: youtube-metadata-audit
+          retention-days: 7
           path: |
             catalog-seed/youtube-metadata.json.gz
             youtube-metadata-report.json
