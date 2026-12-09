@@ -1,0 +1,90 @@
+name: Resolve approved canonical metadata
+on:
+  push:
+    branches: [scan/youtube-metadata-20261209]
+    paths:
+      - 'scripts/resolve-canonical-metadata.py'
+      - '.github/workflows/resolve-canonical-metadata.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: canonical-metadata-resolution
+  cancel-in-progress: false
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/youtube-metadata-20261209
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test approved date, rounding, midpoint and majority rules
+        run: |
+          python -m py_compile scripts/resolve-canonical-metadata.py
+          python scripts/resolve-canonical-metadata.py --self-test -v
+          python scripts/cross-catalog-metadata.py --self-test -v
+      - name: Load current verified catalog and measured inventory
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/catalog-base.txt"
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/catalog.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/catalog-report.json"
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/inventory.json.gz"
+          python - <<'PY'
+          import hashlib,gzip,json,os,pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])
+          raw=(p/"catalog.json.gz").read_bytes()
+          rep=json.loads((p/"catalog-report.json").read_text())
+          assert hashlib.sha256(raw).hexdigest()==rep["snapshotSha256"]
+          assert len(json.loads(gzip.decompress(raw))["items"])==rep["rows"]
+          PY
+      - name: Apply rules to all four sources
+        run: |
+          python scripts/resolve-canonical-metadata.py --catalog "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --output reports/canonical-metadata/verified-live.json.gz --audit reports/canonical-metadata
+          cp "$RUNNER_TEMP/catalog-base.txt" reports/canonical-metadata/base-revision.txt
+      - name: Validate complete canonical data and build independent SQLite audit
+        run: |
+          python - <<'PY'
+          import gzip,json,sqlite3,pathlib,os,hashlib,collections
+          p=pathlib.Path("reports/canonical-metadata")
+          out=p/"verified-live.json.gz"
+          rows=json.loads(gzip.decompress(out.read_bytes()))["items"]
+          summary=json.loads((p/"summary.json").read_text())
+          assert len(rows)==summary["rows"]
+          assert hashlib.sha256(out.read_bytes()).hexdigest()==summary["snapshotSha256"]
+          path=p/"canonical-catalog-audit.db"
+          if path.exists():path.unlink()
+          db=sqlite3.connect(path)
+          db.execute("CREATE TABLE items(source TEXT,id TEXT,url TEXT,revision TEXT,date INTEGER,durationMs INTEGER,item TEXT,PRIMARY KEY(source,id))")
+          db.executemany("INSERT INTO items VALUES(?,?,?,?,?,?,?)",[(r["source"],r["id"],r["url"],r.get("revision",""),r.get("date",0),r.get("durationMs",0),json.dumps(r,ensure_ascii=False)) for r in rows])
+          db.commit()
+          assert db.execute("PRAGMA quick_check").fetchone()==("ok",)
+          assert db.execute("SELECT count(*) FROM items").fetchone()[0]==len(rows)
+          assert not any(r.get("driveUploadDate") or r.get("audioReleaseDay") or r.get("youtubePublishedDay") for r in rows)
+          db.close()
+          summary["auditSqliteValidated"]=True
+          summary["auditSqliteRows"]=len(rows)
+          summary["appPackageVerified"]=False
+          (p/"summary.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n")
+          PY
+      - name: Commit canonical output and decisions to scan branch
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add reports/canonical-metadata/verified-live.json.gz reports/canonical-metadata/*.json reports/canonical-metadata/base-revision.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Apply approved single-date and duration conflict resolution"
+            git pull --rebase origin scan/youtube-metadata-20261209
+            git push origin HEAD:scan/youtube-metadata-20261209
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: canonical-metadata
+          path: reports/canonical-metadata/
+          if-no-files-found: error
