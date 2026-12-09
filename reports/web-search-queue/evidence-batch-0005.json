@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "method": "Web-index search; actual retrieved official publication and independent catalog excerpts. Unverified runtimes excluded.",
+  "records": [
+    {
+      "source": "shmil",
+      "id": "shmil:12",
+      "url": "https://drive.usercontent.google.com/download?id=1MopxpxjmX2QOf-634vNAxnQrWZ65y12U&export=download&confirm=t",
+      "revision": "",
+      "artist": "נחמן פילמר",
+      "title": "נחמן פילמר - סט רגאיי יהודי.mp3",
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-08-12",
+          "url": "https://www.youtube.com/watch?v=MA47btcKtbw"
+        },
+        {
+          "field": "indexedListingDurationMs",
+          "value": 4255000,
+          "url": "https://www.hngn.co.il/artists/2153/%D7%A0%D7%97%D7%9E%D7%9F-%D7%A4%D7%99%D7%9C%D7%9E%D7%A8"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Official publication links to audio download, but indexed duration is not independently identified as the audio edition; do not import runtime."
+    },
+    {
+      "source": "nigun",
+      "id": "n:1oamj1c",
+      "url": "https://nigun.pages.dev/dl/1oamj1c/0/%D7%99%D7%95%D7%A1%D7%A3%20%D7%A7%D7%A8%D7%93%D7%95%D7%A0%D7%A8%20-%20%D7%A4%D7%93%D7%94%20%D7%91%D7%A9%D7%9C%D7%95%D7%9D.mp3",
+      "revision": "",
+      "artist": "יוסף קרדונר",
+      "title": "יוסף קרדונר - פדה בשלום",
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2022-12-02",
+          "url": "https://www.youtube.com/watch?v=xxTeu21Z4_I"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Official publication day differs by one day from stored provider day. Audio duration remains unverified."
+    },
+    {
+      "source": "nigun",
+      "id": "n:1j0a1i1",
+      "url": "https://nigun.pages.dev/dl/1j0a1i1/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%96%D7%9C%20%26%20%D7%91%D7%A0%D7%A6%D7%99%20%D7%A7%D7%9C%D7%A6%D7%A7%D7%99%D7%9F%20-%20%D7%9E%D7%A2%D7%95%D7%96%20%D7%A6%D7%95%D7%A8.mp3",
+      "revision": "",
+      "artist": "מוטי ויזל & בנצי קלצקין",
+      "title": "מוטי ויזל & בנצי קלצקין - מעוז צור",
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2022-12-15",
+          "url": "https://www.youtube.com/watch?v=YmROPDHTrmM"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2022-12-15",
+          "url": "https://www.jdn.co.il/music/1873909/"
+        },
+        {
+          "field": "articlePublicationDay",
+          "value": "2022-12-16",
+          "url": "https://www.kore.co.il/viewArticle/120248"
+        }
+      ],
+      "originalFileMeasured": false,
+      "originalUploadDayVerified": false,
+      "checkedDay": "2026-12-09",
+      "note": "Rechecked official date and two independent announcements; audio duration not verified; player runtime not imported."
+    }
+  ]
+}
