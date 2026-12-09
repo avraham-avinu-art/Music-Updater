@@ -15,6 +15,7 @@ EXT=re.compile(r"\.(mp3|m4a|aac|flac|ogg|opus|wav|wma|aiff|alac)$",re.I)
 ARCHIVE=re.compile(r"\.(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|cab|arj|lzma|lz4|tbz2|txz|tzst)$",re.I)
 ID=re.compile(r"[A-Za-z0-9_-]{11}")
 LIMIT=15*1024*1024
+SCANNER_REVISION=2
 class ProviderStop(Exception): pass
 def key(r): return tuple(r.get(x,"") for x in ("source","id","url","revision"))
 def norm(s):
@@ -85,11 +86,19 @@ def walk(x):
         for v in x.values(): yield from walk(v)
     elif isinstance(x,list):
         for v in x: yield from walk(v)
+def assigned_json(page,name):
+    # Parse actual inline JSON assignments; never execute scripts or solve challenges.
+    pat=re.compile(r"(?:\b(?:var|let|const)\s+"+re.escape(name)+r"|window\[\s*['\"]"+re.escape(name)+r"['\"]\s*\]|(?<![\w.])"+re.escape(name)+r")\s*=\s*(?=\{)")
+    for script in re.finditer(r"<script\b[^>]*>(.*?)</script\s*>",page,re.I|re.S):
+        body=script[1]
+        for m in pat.finditer(body):
+            try: raw,_=json.JSONDecoder().raw_decode(body[m.end():])
+            except ValueError:continue
+            if isinstance(raw,dict) and raw:return raw
+    return None
 def parse_results(page):
-    m=re.search(r"(?:var\s+ytInitialData|window\[['\"]ytInitialData['\"]\])\s*=\s*",page)
-    if not m: raise ProviderStop("public-search-metadata-unavailable")
-    try: raw,_=json.JSONDecoder().raw_decode(page[m.end():])
-    except ValueError: raise ProviderStop("public-search-metadata-invalid")
+    raw=assigned_json(page,"ytInitialData")
+    if raw is None:raise ProviderStop("public-search-metadata-unavailable-or-invalid")
     result=[]
     for r in walk(raw):
         vid=r.get("videoId","")
@@ -106,10 +115,33 @@ class Metas(HTMLParser):
         if d.get("itemprop") and d.get("content"):self.values[d["itemprop"]].add(d["content"])
     def one(self,k):
         v=self.values[k];return next(iter(v)) if len(v)==1 else ""
+def watch_metadata(page,expected_id):
+    parser=Metas();parser.feed(page)
+    raw=assigned_json(page,"ytInitialPlayerResponse") or {}
+    details=raw.get("videoDetails") or {}
+    micro=(raw.get("microformat") or {}).get("playerMicroformatRenderer") or {}
+    play=raw.get("playabilityStatus") or {}
+    if play.get("status") and play["status"]!="OK":return None,"watch-unavailable"
+    if details.get("isLiveContent") or details.get("isLive"):return None,"watch-live"
+    if (details.get("videoId") or parser.one("videoId"))!=expected_id:
+        return None,"watch-identity-unverified"
+    lengths=set()
+    for value in (details.get("lengthSeconds"),micro.get("lengthSeconds")):
+        if str(value).isdigit() and 0<int(value)<=86400:lengths.add(int(value)*1000)
+    length=dur(parser.one("duration"))
+    if length:lengths.add(length)
+    if not lengths:return None,"watch-duration-missing"
+    if max(lengths)-min(lengths)>1000:return None,"watch-duration-conflict"
+    def day(*values):
+        valid={iso_day(v) for v in values if iso_day(v)}
+        return next(iter(valid)) if len(valid)==1 else ""
+    return {"durationMs":max(lengths),"publishedDay":day(micro.get("publishDate"),parser.one("datePublished")),
+            "uploadDay":day(micro.get("uploadDate"),parser.one("uploadDate")),
+            "title":details.get("title",""),"owner":details.get("author","")},"watch-verified"
 class Client:
     def __init__(self):
         self.api=os.environ.get("YOUTUBE_API_KEY","").strip()
-        self.requests=0;self.last=0
+        self.requests=0;self.last=0;self.diagnostics=collections.Counter()
     def get(self,url):
         time.sleep(max(0,1.5-(time.monotonic()-self.last)))
         self.requests+=1;self.last=time.monotonic()
@@ -138,22 +170,30 @@ class Client:
             videos=self.request_api("videos",{"part":"snippet,contentDetails","id":",".join(dict.fromkeys(hits))})
             return [{"id":v["id"],"title":v["snippet"]["title"],"owner":v["snippet"]["channelTitle"],"durationMs":dur(v["contentDetails"]["duration"]),
                      "publishedDay":iso_day(v["snippet"].get("publishedAt")),"uploadDay":"","method":"youtube-data-api"} for v in videos.get("items",[]) if ID.fullmatch(v["id"])]
-        hits=[x for x in parse_results(self.get("https://www.youtube.com/results?"+urlencode({"search_query":q}))) if match(p,x["title"],x["owner"]) and x["durationMs"]]
-        if len(hits)>5:return [] # do not silently pick from many competing versions
+        candidates=parse_results(self.get("https://www.youtube.com/results?"+urlencode({"search_query":q})))
+        self.diagnostics["searchQueries"]+=1
+        self.diagnostics["searchVideoResults"]+=len(candidates)
+        if not candidates:self.diagnostics["emptySearchResults"]+=1
+        hits=[x for x in candidates if match(p,x["title"],x["owner"])]
+        self.diagnostics["exactTitleCandidates"]+=len(hits)
+        if len(hits)>5:
+            self.diagnostics["tooManyCandidates"]+=1;return []
         result=[]
         for x in hits:
+            self.diagnostics["watchRequests"]+=1
             page=self.get("https://www.youtube.com/watch?"+urlencode({"v":x["id"]}))
-            parser=Metas();parser.feed(page)
-            ms=dur(parser.one("duration"))
-            # Require watch-page corroboration before accepting a length.
-            if not ms or abs(ms-x["durationMs"])>1000:continue
-            v=parser.one("videoId")
-            if v and v!=x["id"]:continue
-            result.append({**x,"durationMs":ms,"publishedDay":iso_day(parser.one("datePublished")),
-                           "uploadDay":iso_day(parser.one("uploadDate")),"method":"youtube-public-page"})
+            info,reason=watch_metadata(page,x["id"])
+            self.diagnostics[reason]+=1
+            if not info:continue
+            if info["title"] and not match(p,info["title"],info["owner"] or x["owner"]):
+                self.diagnostics["watchTitleMismatch"]+=1;continue
+            if x["durationMs"] and abs(info["durationMs"]-x["durationMs"])>1000:
+                self.diagnostics["searchWatchLengthMismatch"]+=1;continue
+            if not (info["publishedDay"] or info["uploadDay"]):self.diagnostics["watchDateMissing"]+=1
+            result.append({**x,**info,"title":info["title"] or x["title"],"owner":info["owner"] or x["owner"],"method":"youtube-public-page"})
         return result
 def choose(p,hits):
-    hits=[h for h in hits if match(p,h["title"],h["owner"]) and h["durationMs"]>0 and (h.get("publishedDay") or h.get("uploadDay"))]
+    hits=[h for h in hits if match(p,h["title"],h["owner"]) and h["durationMs"]>0]
     if not hits:return None,"no-exact-result"
     values={h["durationMs"] for h in hits}
     if max(values)-min(values)>1000:return None,"conflicting-video-lengths"
@@ -186,8 +226,9 @@ def main():
     rows=load(args.snapshot,{})["items"]
     obs={key(r):r for r in load(args.inventory,{})["observations"]}
     prior=load(OUT,{"version":1,"records":[],"queries":{}})
-    saved={key(r):r for r in prior["records"]}
-    queries=prior.get("queries",{})
+    # Retain positive observations; retry old negatives once with the corrected parser.
+    saved={key(r):r for r in prior["records"] if r.get("youtubeVideoId") or prior.get("scannerRevision")==SCANNER_REVISION}
+    queries={k:v for k,v in prior.get("queries",{}).items() if v.get("hit") or prior.get("scannerRevision")==SCANNER_REVISION}
     refs=collections.defaultdict(list); groups=collections.defaultdict(list)
     stats=collections.defaultdict(collections.Counter)
     samples=collections.defaultdict(list)
@@ -199,7 +240,7 @@ def main():
         s["missingDuration"]+=m;s["missingUploadDate"]+=d
         p=pair(r)
         if p and exact_day(r):refs[p].append(r)
-        if p and exact_day(r) and (r.get("durationMs") or o.get("durationMs")) and not archive(r):samples[r["source"]].append(r)
+        if p and (r.get("durationMs") or o.get("durationMs")) and not archive(r):samples[r["source"]].append(r)
         if not (m or d):continue
         if not p or archive(r):
             s["archiveOrMissingArtistTitle"]+=1;continue
@@ -212,9 +253,9 @@ def main():
             if not any(key(z[0])==key(r) for z in groups[p]):groups[p].append((r,False,False,True))
             else:
                 groups[p]=[(x,m,d,c or key(x)==key(r)) for x,m,d,c in groups[p]]
-    client=Client();start=time.monotonic();processed=0;status="complete-search-pass"
+    client=Client();start=time.monotonic();processed=0;matched_new=0;status="in-progress"
     def checkpoint():
-        write(OUT,{"version":1,"records":sorted(saved.values(),key=key),"queries":queries})
+        write(OUT,{"version":1,"scannerRevision":SCANNER_REVISION,"records":sorted(saved.values(),key=key),"queries":queries})
         counts=collections.defaultdict(collections.Counter)
         audit=collections.defaultdict(collections.Counter)
         for r in saved.values():
@@ -231,6 +272,7 @@ def main():
                 "inventorySha256":hashlib.sha256(args.inventory.read_bytes()).hexdigest(),"requests":client.requests,
                 "uniqueQueries":len(groups),"completedQueries":sum(json.dumps(p,ensure_ascii=False) in queries for p in groups),
                 "recordsSaved":len(saved),"sourceBaseline":stats,"results":counts,"sampleAudit":audit,
+                "scannerRevision":SCANNER_REVISION,"diagnostics":dict(client.diagnostics),
                 "mediaDownloads":0,"sourceDatesOverwritten":0,"sourceDurationsOverwritten":0,
                 "policy":"Video metadata is separately labelled, not a verified measurement of source file bytes or upload day."}
         REPORT.write_text(json.dumps(report,ensure_ascii=False,indent=2,sort_keys=True)+"\n",encoding="utf-8")
@@ -247,6 +289,7 @@ def main():
             except ProviderStop as e:
                 status=str(e);break
             queries[q]={"hit":hit,"status":reason,"checkedAt":int(time.time()*1000)};processed+=1
+            matched_new+=bool(hit)
         data=queries[q];h=data["hit"]
         for r,m,d,c in items:
             record=dict(zip(("source","id","url","revision"),key(r)),needsDuration=m,needsUploadDate=d,control=c,status=data["status"],checkedAt=data["checkedAt"])
@@ -258,6 +301,10 @@ def main():
                 if original:record["durationDifferenceMs"]=h["durationMs"]-original
             saved[key(r)]=record
         if is_new and processed%20==0:checkpoint()
+        # A zero-yield test is a blocker, not proof of missing videos.
+        if processed>=20 and not matched_new:
+            status="zero-yield-diagnostic-stop";break
+    else:status="complete-search-pass"
     checkpoint()
 class Tests(unittest.TestCase):
     def test_match(self):
@@ -277,6 +324,20 @@ class Tests(unittest.TestCase):
     def test_archive(self):
         self.assertTrue(archive({"fileName":"bundle.7z"}))
         self.assertFalse(missing({"fileName":"bundle.rar"},{} )[0])
+    def test_public_search_assignment(self):
+        page='<script>var ytInitialData = {bad};</script><script>window["ytInitialData"] = {"contents":[{"videoRenderer":{"videoId":"abcdefghijk","title":{"simpleText":"Artist Song"},"lengthText":{"simpleText":"3:20"}}}]};</script>'
+        self.assertEqual(parse_results(page)[0]["durationMs"],200000)
+    def test_player_microformat(self):
+        raw={"playabilityStatus":{"status":"OK"},"videoDetails":{"videoId":"abcdefghijk","lengthSeconds":"200","title":"Artist Song","author":"Artist"},"microformat":{"playerMicroformatRenderer":{"uploadDate":"2026-01-01","publishDate":"2026-01-02"}}}
+        page="<script>var ytInitialPlayerResponse = "+json.dumps(raw)+";</script>"
+        result,reason=watch_metadata(page,"abcdefghijk")
+        self.assertEqual(reason,"watch-verified")
+        self.assertEqual(result["durationMs"],200000)
+        self.assertEqual(result["uploadDay"],"2026-01-01")
+        self.assertIsNone(watch_metadata(page,"zzzzzzzzzzz")[0])
+    def test_duration_without_date(self):
+        h={"id":"abcdefghijk","title":"Artist Song","owner":"","durationMs":2000}
+        self.assertEqual(choose(("artist","song"),[h])[1],"matched-video")
     def test_parser(self):
         p=Metas();p.feed('<meta itemprop="duration" content="PT2M"><meta itemprop="uploadDate" content="2026-01-01">')
         self.assertEqual(p.one("duration"),"PT2M")
