@@ -6,20 +6,20 @@
   ],
   "by_source": {
     "bot": {
-      "after_both": 7668,
-      "after_durationMs": 7671,
+      "after_both": 8103,
+      "after_durationMs": 8106,
       "after_size": 10215,
-      "before_durationMs": 7671,
+      "before_durationMs": 8106,
       "before_size": 10215,
       "duration_not_applicable": 0,
       "exact_size": 10215,
-      "missing_at_start": 2569,
-      "missing_durationMs": 2566,
-      "missing_either": 2569,
+      "missing_at_start": 2134,
+      "missing_durationMs": 2131,
+      "missing_either": 2134,
       "missing_size": 22,
       "new_durationMs": 0,
       "new_size": 0,
-      "priority_deferred": 2569,
+      "priority_deferred": 2134,
       "published_size_only": 0,
       "rows": 10237
     },
@@ -27,7 +27,6 @@
       "after_both": 5153,
       "after_durationMs": 5147,
       "after_size": 5153,
-      "attempted": 1,
       "before_durationMs": 5147,
       "before_size": 5153,
       "duration_not_applicable": 7,
@@ -40,8 +39,7 @@
       "new_durationMs": 0,
       "new_size": 0,
       "published_size_only": 4,
-      "rows": 5154,
-      "status_size-only": 1
+      "rows": 5154
     },
     "nigun": {
       "after_both": 9563,
@@ -66,29 +64,26 @@
       "after_both": 916,
       "after_durationMs": 916,
       "after_size": 945,
-      "attempted": 10,
-      "before_durationMs": 906,
+      "before_durationMs": 916,
       "before_size": 945,
       "duration_not_applicable": 0,
-      "eligible": 10,
       "exact_size": 735,
       "metadata_only_pending": 29,
-      "missing_at_start": 39,
+      "missing_at_start": 29,
       "missing_durationMs": 29,
       "missing_either": 29,
       "missing_size": 0,
-      "new_durationMs": 10,
+      "new_durationMs": 0,
       "new_size": 0,
       "published_size_only": 210,
-      "rows": 945,
-      "status_verified": 10
+      "rows": 945
     }
   },
   "drive_policy": "metadata-only-no-media-transfer",
   "fresh_pass": false,
   "missing_by_source_and_provider": {
     "bot": {
-      "drive": 2569
+      "drive": 2134
     },
     "news": {
       "archive": 1
@@ -106,7 +101,7 @@
     "shmil"
   ],
   "next_eligible_at_ms": {
-    "archive": 1796823877229,
+    "archive": 1796828199253,
     "nigun": 1796834068689
   },
   "paused_families": {
@@ -119,16 +114,13 @@
     "nigun": 5,
     "shmil": 0
   },
-  "requests": {
-    "archive": 2,
-    "shmil": 10
-  },
+  "requests": {},
   "retry_at_ms": {
     "nigun": 1796834068689
   },
-  "started_at_ms": 1796820275562,
+  "started_at_ms": 1796828197353,
   "unattempted": {
-    "archive": 0,
+    "archive": 1,
     "drive": 0,
     "nigun": 0,
     "shmil": 0
