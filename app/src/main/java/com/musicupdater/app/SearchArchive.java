@@ -27,6 +27,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;
     private final java.util.concurrent.locks.ReentrantReadWriteLock access = new java.util.concurrent.locks.ReentrantReadWriteLock();
+    private final java.util.concurrent.locks.ReentrantLock deliveryInstall = new java.util.concurrent.locks.ReentrantLock();
 
     /** Close the read-heavy SQLite pool only between operations. Never wait for a reader
      * while holding the Store monitor: archive visitors can also access Store. */
@@ -185,6 +186,12 @@ final class SearchArchive extends SQLiteOpenHelper {
         return installVerifiedCatalog(compressed,m,cancelled);
     }
     private boolean installVerifiedCatalog(java.io.File compressed,CatalogDeliveryPackage.Manifest m,BooleanSupplier cancelled) throws Exception {
+        checkReplacement(cancelled);
+        if(!deliveryInstall.tryLock())return false;
+        try{return installOneVerifiedCatalog(compressed,m,cancelled);}
+        finally{deliveryInstall.unlock();}
+    }
+    private boolean installOneVerifiedCatalog(java.io.File compressed,CatalogDeliveryPackage.Manifest m,BooleanSupplier cancelled) throws Exception {
         checkReplacement(cancelled);
         java.io.File target=context.getDatabasePath("search-archive.db");
         if(compressed.getCanonicalFile().equals(target.getCanonicalFile()))throw new java.io.IOException("Catalog package overlaps live DB");

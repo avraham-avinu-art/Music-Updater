@@ -66,7 +66,7 @@ public final class CatalogDeliveryInstallInstrumentedTest {
         try{
             try(InputStream input=ctx.getAssets().open("catalog-ready-20261203.db")){Files.copy(input,raw.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);}
             long rows;
-            try(SQLiteDatabase db=SQLiteDatabase.openDatabase(raw.getPath(),null,SQLiteDatabase.OPEN_READWRITE)){
+            try(SQLiteDatabase db=SQLiteDatabase.openDatabase(raw.getPath(),null,SQLiteDatabase.OPEN_READWRITE|SQLiteDatabase.NO_LOCALIZED_COLLATORS)){
                 db.execSQL("UPDATE seed_imports SET version=?",new Object[]{next});
                 db.execSQL("UPDATE "+PreparedDuplicates.TABLE+" SET stamp=replace(stamp,?,?)",new Object[]{original,next});
                 rows=scalar(db,"SELECT count(*) FROM items");
