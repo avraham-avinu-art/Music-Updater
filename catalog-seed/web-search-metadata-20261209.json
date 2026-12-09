@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "checkedDay": "2026-12-09",
+  "snapshotSha256": "51bb1faaee8c5a246bea24713e8dc4a81b709ed1b25631325d80c2400ed63100",
+  "policy": "Public indexed evidence. Original source values take precedence; externally reported durations are candidates, not measurements of the downloaded bytes. YouTube publication/upload dates are separate from original file upload dates. Only missing fields may be filled after identity and provenance checks.",
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:72687",
+      "artist": "נחמן פילמר",
+      "title": "נחמן פילמר - סט שירי שבת מובחרים 6",
+      "revision": "",
+      "candidateDurationMs": 7707000,
+      "youtubeUploadDay": "2026-11-19",
+      "videoId": "SYvqRrR6Cr0",
+      "evidence": [
+        {
+          "field": "candidateDurationMs",
+          "value": 7707000,
+          "url": "https://trari.com/il/v/nachmenfilmer148-754078/"
+        },
+        {
+          "field": "candidateDurationMs",
+          "value": 7707000,
+          "url": "https://www.hngn.co.il/artists/2153/%D7%A0%D7%97%D7%9E%D7%9F-%D7%A4%D7%99%D7%9C%D7%9E%D7%A8"
+        },
+        {
+          "field": "youtubeUploadDay",
+          "value": "2026-11-19",
+          "url": "https://www.hngn.co.il/songs/13820/%D7%A1%D7%98-%D7%A9%D7%99%D7%A8%D7%99-%D7%A9%D7%91%D7%AA-%D7%9E%D7%95%D7%91%D7%97%D7%A8%D7%99%D7%9D-6"
+        },
+        {
+          "field": "youtubeUploadDay",
+          "value": "2026-11-19",
+          "url": "https://trari.com/il/v/nachmenfilmer148-754078/"
+        }
+      ],
+      "match": "artist-title-number; independent listings agree; original file not measured"
+    },
+    {
+      "source": "bot",
+      "id": "s:72579",
+      "artist": "חיים גולד",
+      "title": "חיים גולד - ניגון רוז'ין",
+      "revision": "",
+      "candidateDurationMs": 188000,
+      "youtubeUploadDay": "2026-10-13",
+      "evidence": [
+        {
+          "field": "candidateDurationMs",
+          "value": 188000,
+          "url": "https://new.hngn.co.il/artists/1063/%D7%97%D7%99%D7%99%D7%9D-%D7%92%D7%95%D7%9C%D7%93"
+        },
+        {
+          "field": "youtubeUploadDay",
+          "value": "2026-10-13",
+          "url": "https://new.hngn.co.il/songs/13169/%D7%A0%D7%99%D7%92%D7%95%D7%9F-%D7%A8%D7%95%D7%96-%D7%99%D7%9F"
+        }
+      ],
+      "match": "exact artist/title; day falls within catalog archive month"
+    },
+    {
+      "source": "nigun",
+      "id": "n:l6kkw8",
+      "artist": "מאיר אדלר",
+      "title": "מאיר אדלר - התעוררות עלאה",
+      "revision": "",
+      "providerDurationMs": 2113000,
+      "candidateDurationMs": 2087000,
+      "youtubePublishedDay": "2026-08-27",
+      "youtubeUploadDay": "2026-08-27",
+      "videoId": "29_foRzvWA8",
+      "durationConflictMs": 26000,
+      "evidence": [
+        {
+          "field": "providerDurationMs",
+          "value": 2113000,
+          "url": "https://nigun.pages.dev/song/l6kkw8"
+        },
+        {
+          "field": "candidateDurationMs",
+          "value": 2087000,
+          "url": "https://www.hngn.co.il/artists/149/%D7%9E%D7%90%D7%99%D7%A8-%D7%90%D7%93%D7%9C%D7%A8"
+        },
+        {
+          "field": "youtubePublishedDay",
+          "value": "2026-08-27",
+          "url": "https://www.youtube.com/watch?v=29_foRzvWA8"
+        },
+        {
+          "field": "youtubeUploadDay",
+          "value": "2026-08-27",
+          "url": "https://www.hngn.co.il/songs/12269/%D7%94%D7%AA%D7%A2%D7%95%D7%A8%D7%A8%D7%95%D7%AA-%D7%A2%D7%9C%D7%90%D7%94"
+        }
+      ],
+      "match": "original provider ID exact; prefer provider's displayed duration; external duration differs"
+    },
+    {
+      "source": "nigun",
+      "id": "n:st0qz9",
+      "artist": "משה דוד שוואקי",
+      "title": "משה דוד שוואקי - אתה תקום תרחם ציון",
+      "revision": "",
+      "providerDurationMs": 250000,
+      "providerPublicationDay": "2026-08-19",
+      "evidence": [
+        {
+          "field": "providerDurationMs",
+          "value": 250000,
+          "url": "https://nigun.pages.dev/?artist=%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%93%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99"
+        },
+        {
+          "field": "providerPublicationDay",
+          "value": "2026-08-19",
+          "url": "https://nigun.pages.dev/?artist=%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%93%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99"
+        }
+      ],
+      "match": "same provider, exact title and artist; card found in indexed artist listing; link identity not independently checked"
+    },
+    {
+      "source": "nigun",
+      "id": "n:nuh5fx",
+      "artist": "יונתן שטרן",
+      "title": "יונתן שטרן - סט שירי ירושלים - ווקאלי",
+      "revision": "",
+      "providerDurationMs": 1891000,
+      "providerPublicationDay": "2026-07-07",
+      "evidence": [
+        {
+          "field": "providerDurationMs",
+          "value": 1891000,
+          "url": "https://nigun.pages.dev/?artist=%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%98%D7%A8%D7%9F"
+        },
+        {
+          "field": "providerPublicationDay",
+          "value": "2026-07-07",
+          "url": "https://nigun.pages.dev/?artist=%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%98%D7%A8%D7%9F"
+        }
+      ],
+      "match": "same provider, exact title, artist and vocal version; link identity not independently checked"
+    },
+    {
+      "source": "nigun",
+      "id": "n:1uoh049",
+      "artist": "נחמן פילמר",
+      "title": "נחמן פילמר - סט וזכנו לראות בנים",
+      "revision": "",
+      "candidateDurationMs": 5164000,
+      "youtubeUploadDay": "2026-06-25",
+      "evidence": [
+        {
+          "field": "candidateDurationMs",
+          "value": 5164000,
+          "url": "https://www.hngn.co.il/artists/2153/%D7%A0%D7%97%D7%9E%D7%9F-%D7%A4%D7%99%D7%9C%D7%9E%D7%A8"
+        },
+        {
+          "field": "youtubeUploadDay",
+          "value": "2026-06-25",
+          "url": "https://new.hngn.co.il/songs/11240/%D7%95%D7%96%D7%9B%D7%A0%D7%95-%D7%9C%D7%A8%D7%90%D7%95%D7%AA-%D7%91%D7%A0%D7%99%D7%9D"
+        }
+      ],
+      "match": "artist/title and set designation"
+    },
+    {
+      "source": "nigun",
+      "id": "n:ymf6a5",
+      "artist": "נחמן פילמר",
+      "title": "נחמן פילמר - סט חזנות - קבלת שבת",
+      "revision": "",
+      "youtubeUploadDay": "2026-06-11",
+      "youtubePublishedDay": "2026-06-11",
+      "videoId": "jkE2sVyNSkg",
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2026-06-11",
+          "url": "https://www.youtube.com/watch?v=jkE2sVyNSkg"
+        },
+        {
+          "field": "youtubeUploadDay",
+          "value": "2026-06-11",
+          "url": "https://www.hngn.co.il/songs/11987/%D7%A1%D7%98-%D7%97%D7%96%D7%A0%D7%95%D7%AA-%D7%A7%D7%91%D7%9C%D7%AA-%D7%A9%D7%91%D7%AA"
+        }
+      ],
+      "match": "exact artist/title"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:289",
+      "artist": "יענקי רוטשילד",
+      "title": "יענקי רוטשילד - והבוטח.mp3",
+      "revision": "",
+      "youtubePublishedDay": "2025-10-25",
+      "videoId": "INQhgp6_fqo",
+      "durationCandidatesMs": [
+        249000,
+        242000
+      ],
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-10-25",
+          "url": "https://www.youtube.com/watch?v=INQhgp6_fqo"
+        },
+        {
+          "field": "durationCandidatesMs",
+          "value": 249000,
+          "url": "https://nigun.pages.dev/?artist=%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%A8%D7%95%D7%98%D7%A9%D7%99%D7%9C%D7%93"
+        },
+        {
+          "field": "durationCandidatesMs",
+          "value": 242000,
+          "url": "https://24six.app/preview/music/artist/2716/yanki-rothschild"
+        }
+      ],
+      "match": "artist/title; conflicting durations; do not choose by title alone"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:290",
+      "artist": "יענקי רוטשילד",
+      "title": "יענקי רוטשילד - והבוטח.mp3",
+      "revision": "",
+      "youtubePublishedDay": "2025-10-25",
+      "videoId": "INQhgp6_fqo",
+      "durationCandidatesMs": [
+        249000,
+        242000
+      ],
+      "evidence": [
+        {
+          "field": "youtubePublishedDay",
+          "value": "2025-10-25",
+          "url": "https://www.youtube.com/watch?v=INQhgp6_fqo"
+        },
+        {
+          "field": "durationCandidatesMs",
+          "value": 249000,
+          "url": "https://nigun.pages.dev/?artist=%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%A8%D7%95%D7%98%D7%A9%D7%99%D7%9C%D7%93"
+        },
+        {
+          "field": "durationCandidatesMs",
+          "value": 242000,
+          "url": "https://24six.app/preview/music/artist/2716/yanki-rothschild"
+        }
+      ],
+      "match": "artist/title; conflicting durations; do not choose by title alone"
+    },
+    {
+      "source": "news",
+      "id": "h:871e45d44fa834e0a69f0f1d",
+      "artist": "גדל #5",
+      "title": "גדל #5 - ושמחתם (אלבום שירי סוכות באנגלית)",
+      "revision": "",
+      "candidateFileType": "zip",
+      "providerPublicationDay": "2024-10-18",
+      "publishedSizeLabel": "56 MB",
+      "durationApplicable": false,
+      "evidence": [
+        {
+          "field": "candidateFileType",
+          "value": "zip",
+          "url": "https://newsmusic.blogspot.com/2024/10/"
+        },
+        {
+          "field": "providerPublicationDay",
+          "value": "2024-10-18",
+          "url": "https://newsmusic.blogspot.com/2024/10/"
+        }
+      ],
+      "match": "source article exact title; 8-track compressed album; verify download link before modifying MIME"
+    }
+  ]
+}
