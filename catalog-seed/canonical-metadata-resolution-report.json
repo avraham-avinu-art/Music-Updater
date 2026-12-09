@@ -1,26 +1,34 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "6d64db3911e1c674a1d3ad5f40058579c39d29a4eecaa564914959c5a858177e",
-  "inventorySha256": "06c56bcb48eb37683001bafd53026073554ce3c1dae246def48bbc18f2e50306",
-  "snapshotSha256": "f3af29168259cd0047a135adce7b4e0f4a361cb987e93bc21fdb7896840949d0",
-  "rows": 25945,
+  "catalogInputSha256": "5aa92cddad63bdce49207ab5bd247c8acb74e81d35b2e699379ebd27cf9bbe44",
+  "inventorySha256": "a0af3fa91c4e0e0ea25701c44df865258664d2571e6c93beaefd73894c3bf852",
+  "snapshotSha256": "a355207efe1fc4964879a96b3aaf9743d0513cc1e348e71a81271509d79abca2",
+  "rows": 25956,
   "counts": {
     "bot": {
       "rows": 10237,
-      "beforeMissingDuration": 2566,
+      "beforeMissingDuration": 2131,
       "beforeMissingExactDate": 8074,
-      "remainingExactDate": 8074,
-      "datePending_no-date-evidence": 8054,
-      "remainingDuration": 2566,
-      "durationPending_no-evidence": 2566,
-      "datePending_date-spread-over-five-days": 20
+      "remainingExactDate": 8068,
+      "datePending_no-date-evidence": 8048,
+      "remainingDuration": 2130,
+      "durationPending_no-evidence": 2130,
+      "datePending_date-spread-over-five-days": 20,
+      "newDate": 6,
+      "date_single-release-day": 3,
+      "date_earliest-within-five-days": 3,
+      "newDuration": 1,
+      "duration_within-five-seconds": 1
     },
     "shmil": {
-      "rows": 935,
+      "rows": 945,
       "beforeMissingDuration": 29,
       "beforeMissingExactDate": 0,
-      "remainingDuration": 29,
-      "durationPending_no-evidence": 29
+      "remainingDuration": 18,
+      "durationPending_no-evidence": 18,
+      "newDuration": 11,
+      "duration_single-audio-source": 9,
+      "duration_within-five-seconds": 2
     },
     "nigun": {
       "rows": 9620,
@@ -32,22 +40,22 @@
       "datePending_no-date-evidence": 4
     },
     "news": {
-      "rows": 5153,
+      "rows": 5154,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
-      "durationNotApplicable": 6
+      "durationNotApplicable": 7
     }
   },
-  "changedRows": 0,
-  "pendingRows": 8155,
-  "source": "cross-catalog plus official audio search; manual web notes not imported pending independent verification",
+  "changedRows": 17,
+  "pendingRows": 8140,
+  "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
-  "sourceFormatCorrections": 1,
+  "sourceFormatCorrections": 0,
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 25945,
+  "auditSqliteRows": 25956,
   "appPackageVerified": false
 }
