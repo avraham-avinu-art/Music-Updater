@@ -3,6 +3,8 @@
 import argparse, collections, datetime as dt, gzip, hashlib, html, json
 import os, pathlib, re, sys, time, unicodedata, unittest
 from html.parser import HTMLParser
+from email.utils import parsedate_to_datetime
+from zoneinfo import ZoneInfo
 from urllib.parse import urlencode, urlparse, unquote
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -16,7 +18,21 @@ ARCHIVE=re.compile(r"\.(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|cab|arj|lzma|lz4|tbz2|t
 ID=re.compile(r"[A-Za-z0-9_-]{11}")
 LIMIT=15*1024*1024
 SCANNER_REVISION=2
-class ProviderStop(Exception): pass
+DAILY_SEARCH_LIMIT=90
+def pacific_day():
+    return dt.datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+def retry_deadline(value, now=None):
+    now=int(time.time()*1000) if now is None else now
+    try:
+        seconds=int(value)
+        if seconds>=0:return now+max(60,seconds)*1000
+    except (ValueError,TypeError):pass
+    try:return max(now+60000,int(parsedate_to_datetime(value).timestamp()*1000))
+    except (ValueError,TypeError,OverflowError):return now+24*60*60*1000
+class ProviderStop(Exception):
+    def __init__(self,reason,retry_at=0):
+        super().__init__(reason)
+        self.retry_at=retry_at
 def key(r): return tuple(r.get(x,"") for x in ("source","id","url","revision"))
 def norm(s):
     s=unicodedata.normalize("NFKD",html.unescape(str(s or ""))).casefold()
@@ -141,7 +157,7 @@ def watch_metadata(page,expected_id):
 class Client:
     def __init__(self):
         self.api=os.environ.get("YOUTUBE_API_KEY","").strip()
-        self.requests=0;self.last=0;self.diagnostics=collections.Counter()
+        self.requests=0;self.last=0;self.diagnostics=collections.Counter();self.search_calls=0
     def get(self,url):
         time.sleep(max(0,1.5-(time.monotonic()-self.last)))
         self.requests+=1;self.last=time.monotonic()
@@ -153,7 +169,7 @@ class Client:
                 if len(raw)>LIMIT:raise ProviderStop("metadata-response-too-large")
                 return raw.decode("utf-8","replace")
         except HTTPError as e:
-            raise ProviderStop("provider-http-"+str(e.code)) from None
+            raise ProviderStop("provider-http-"+str(e.code),retry_deadline(e.headers.get("Retry-After")) if e.code==429 else 0) from None
         except (URLError,TimeoutError,OSError):
             raise ProviderStop("provider-network-error") from None
     def request_api(self,resource,params):
@@ -161,6 +177,7 @@ class Client:
     def search(self,p):
         q=" ".join(p)
         if self.api:
+            self.search_calls+=1
             r=self.request_api("search",{"part":"snippet","type":"video","q":q,"maxResults":25,"safeSearch":"strict","relevanceLanguage":"he"})
             hits=[]
             for x in r.get("items",[]):
@@ -223,12 +240,20 @@ def main():
     ap.add_argument("--seconds",type=int,default=12600)
     ap.add_argument("--limit",type=int,default=0)
     args=ap.parse_args()
+    if not os.environ.get("YOUTUBE_API_KEY","").strip():
+        raise SystemExit("Official YouTube Data API key required; public requests disabled after HTTP 429")
     rows=load(args.snapshot,{})["items"]
     obs={key(r):r for r in load(args.inventory,{})["observations"]}
     prior=load(OUT,{"version":1,"records":[],"queries":{}})
     # Retain positive observations; retry old negatives once with the corrected parser.
-    saved={key(r):r for r in prior["records"] if r.get("youtubeVideoId") or prior.get("scannerRevision")==SCANNER_REVISION}
-    queries={k:v for k,v in prior.get("queries",{}).items() if v.get("hit") or prior.get("scannerRevision")==SCANNER_REVISION}
+    mode="youtube-data-api"
+    same_mode=prior.get("mode")==mode and prior.get("scannerRevision")==SCANNER_REVISION
+    saved={key(r):r for r in prior["records"] if r.get("youtubeVideoId") or same_mode}
+    queries={k:v for k,v in prior.get("queries",{}).items() if v.get("hit") or same_mode}
+    usage=prior.get("searchUsage",{}) if same_mode else {}
+    today=pacific_day()
+    used=int(usage.get("calls",0)) if usage.get("day")==today else 0
+    retry_at=int(prior.get("providerRetryAt",0)) if same_mode else 0
     refs=collections.defaultdict(list); groups=collections.defaultdict(list)
     stats=collections.defaultdict(collections.Counter)
     samples=collections.defaultdict(list)
@@ -255,7 +280,7 @@ def main():
                 groups[p]=[(x,m,d,c or key(x)==key(r)) for x,m,d,c in groups[p]]
     client=Client();start=time.monotonic();processed=0;matched_new=0;status="in-progress"
     def checkpoint():
-        write(OUT,{"version":1,"scannerRevision":SCANNER_REVISION,"records":sorted(saved.values(),key=key),"queries":queries})
+        write(OUT,{"version":1,"scannerRevision":SCANNER_REVISION,"mode":mode,"records":sorted(saved.values(),key=key),"queries":queries,"providerRetryAt":retry_at,"searchUsage":{"day":today,"calls":used+client.search_calls}})
         counts=collections.defaultdict(collections.Counter)
         audit=collections.defaultdict(collections.Counter)
         for r in saved.values():
@@ -272,22 +297,27 @@ def main():
                 "inventorySha256":hashlib.sha256(args.inventory.read_bytes()).hexdigest(),"requests":client.requests,
                 "uniqueQueries":len(groups),"completedQueries":sum(json.dumps(p,ensure_ascii=False) in queries for p in groups),
                 "recordsSaved":len(saved),"sourceBaseline":stats,"results":counts,"sampleAudit":audit,
-                "scannerRevision":SCANNER_REVISION,"diagnostics":dict(client.diagnostics),
+                "scannerRevision":SCANNER_REVISION,"mode":mode,"diagnostics":dict(client.diagnostics),"providerRetryAt":retry_at,"searchUsage":{"day":today,"calls":used+client.search_calls,"localLimit":DAILY_SEARCH_LIMIT},
                 "mediaDownloads":0,"sourceDatesOverwritten":0,"sourceDurationsOverwritten":0,
                 "policy":"Video metadata is separately labelled, not a verified measurement of source file bytes or upload day."}
         REPORT.write_text(json.dumps(report,ensure_ascii=False,indent=2,sort_keys=True)+"\n",encoding="utf-8")
         print(json.dumps(report,ensure_ascii=False,sort_keys=True),flush=True)
-    # Controls first, then smaller sources, then large archive; shared queries cached.
-    for p,items in sorted(groups.items(),key=lambda item:(not any(x[3] for x in item[1]),min(SOURCES.index(x[0]["source"]) for x in item[1]),not any(x[1] for x in item[1]),item[0])):
+    if retry_at>int(time.time()*1000):
+        status="provider-cooldown";checkpoint();return
+    retry_at=0
+    # Sample controls first; then all duration gaps before date-only queries.
+    for p,items in sorted(groups.items(),key=lambda item:(not any(x[3] for x in item[1]),not any(x[1] for x in item[1]),min(SOURCES.index(x[0]["source"]) for x in item[1]),item[0])):
         if time.monotonic()-start>=args.seconds or (args.limit and processed>=args.limit):
             status="budget-reached";break
         q=json.dumps(p,ensure_ascii=False)
         is_new=q not in queries
         if is_new:
+            if used+client.search_calls>=DAILY_SEARCH_LIMIT:
+                status="daily-search-budget-reached";break
             try:
                 hit,reason=choose(p,client.search(p))
             except ProviderStop as e:
-                status=str(e);break
+                status=str(e);retry_at=e.retry_at;break
             queries[q]={"hit":hit,"status":reason,"checkedAt":int(time.time()*1000)};processed+=1
             matched_new+=bool(hit)
         data=queries[q];h=data["hit"]
@@ -338,6 +368,9 @@ class Tests(unittest.TestCase):
     def test_duration_without_date(self):
         h={"id":"abcdefghijk","title":"Artist Song","owner":"","durationMs":2000}
         self.assertEqual(choose(("artist","song"),[h])[1],"matched-video")
+    def test_retry_deadline(self):
+        self.assertEqual(retry_deadline("120",1000),121000)
+        self.assertEqual(retry_deadline(None,1000),86401000)
     def test_parser(self):
         p=Metas();p.feed('<meta itemprop="duration" content="PT2M"><meta itemprop="uploadDate" content="2026-01-01">')
         self.assertEqual(p.one("duration"),"PT2M")

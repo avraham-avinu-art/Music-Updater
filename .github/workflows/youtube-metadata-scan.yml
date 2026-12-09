@@ -14,7 +14,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 220
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +26,21 @@ jobs:
         run: |
           python -m py_compile scripts/scan-youtube-metadata.py
           python scripts/scan-youtube-metadata.py --self-test -v
+      - name: Check official API credentials without exposing them
+        id: access
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          if [ -z "$YOUTUBE_API_KEY" ]; then
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
+            echo "## Scan blocked: missing YOUTUBE_API_KEY" >> "$GITHUB_STEP_SUMMARY"
+            echo "Unit tests only. No requests were sent and no new metadata was collected. Previous public scan stopped on HTTP 429." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Official API key not configured; scan intentionally not run"
+          else
+            echo "eligible=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Load current catalog and verified measurements
+        if: steps.access.outputs.eligible == 'true'
         run: |
           set -euo pipefail
           git fetch --depth=1 origin refs/heads/catalog-data
@@ -46,52 +60,40 @@ jobs:
           assert inventory["version"]==1
           print("Validated input rows:",len(rows),"observations:",len(inventory["observations"]))
           PY
-      - name: Run initial live sample and save report
+      - name: Run quota-bounded official API scan and save evidence
+        if: steps.access.outputs.eligible == 'true'
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           set -euo pipefail
-          python -u scripts/scan-youtube-metadata.py --snapshot "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --limit 8 --seconds 100
+          python -u scripts/scan-youtube-metadata.py --snapshot "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --limit 90 --seconds 1800
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add catalog-seed/youtube-metadata.json.gz youtube-metadata-report.json
           if ! git diff --cached --quiet; then
-            git commit -m "Save initial YouTube metadata sample and audit"
+            git commit -m "Retain official API metadata and quota checkpoint"
             git push origin HEAD:scan/youtube-metadata-20261209
           fi
-      - name: Continue eligible missing-only queries and persist each batch
-        env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-        run: |
-          set -euo pipefail
-          status=$(python -c 'import json; print(json.load(open("youtube-metadata-report.json"))["status"])')
-          for batch in $(seq 1 12); do
-            if [ "$status" != budget-reached ]; then break; fi
-            python -u scripts/scan-youtube-metadata.py --snapshot "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --seconds 900
-            git add catalog-seed/youtube-metadata.json.gz youtube-metadata-report.json
-            if ! git diff --cached --quiet; then
-              git commit -m "Retain YouTube metadata audit batch $batch"
-              git push origin HEAD:scan/youtube-metadata-20261209
-            fi
-            status=$(python -c 'import json; print(json.load(open("youtube-metadata-report.json"))["status"])')
-          done
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           r=json.load(open("youtube-metadata-report.json"))
           print("## YouTube metadata audit")
           print("Status:",r["status"])
           print("Queries reviewed:",r["completedQueries"],"/",r["uniqueQueries"])
+          print("Search quota:",r["searchUsage"])
           print("Records saved:",r["recordsSaved"])
           print("Results:",json.dumps(r["results"]))
           print("Sample comparison:",json.dumps(r["sampleAudit"]))
           print("No source-file dates or durations were overwritten.")
           PY
-          if [ "$status" != complete-search-pass ]; then
-            echo "::warning::Scan remains incomplete: $status"
-            exit 1
-          fi
+          status=$(python -c 'import json; print(json.load(open("youtube-metadata-report.json"))["status"])')
+          case "$status" in
+            complete-search-pass) ;;
+            daily-search-budget-reached|budget-reached|provider-cooldown) echo "::notice::Scan incomplete; progress saved: $status" ;;
+            *) echo "::error::Scan blocked or incomplete: $status"; exit 1 ;;
+          esac
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.access.outputs.eligible == 'true'
         with:
           name: youtube-metadata-audit
           path: |
