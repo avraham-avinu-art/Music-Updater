@@ -37,6 +37,8 @@ import java.util.function.Consumer;
  * handled by MainActivity's existing command controller. */
 final class NativeUi {
     static final int PAGE = 40;
+    static final int SEARCH_PAGE = 24;
+    private int resultPageSize(){return "search".equals(screen)?SEARCH_PAGE:PAGE;}
     private static final String[] TABS={"home","search","library","journal","sources","settings"};
     private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
     private static final String[] SORTS={"relevance","title","artist","album","source","newest","oldest","smallest","largest","shortest","longest"};
@@ -1657,13 +1659,13 @@ final class NativeUi {
         }
         LinearLayout destination=resultPanel==null?controls:resultPanel;pageAnchor=destination;
         if("search".equals(screen)){searchScroll=resultsPaneScroll==null?screenScroll:resultsPaneScroll;searchResultsPanel=destination;}
-        previous=resultLink("הצגת תוצאות קודמות",()->page(-PAGE));
-        next=resultLink("הצגת תוצאות נוספות",()->page(PAGE));
+        previous=resultLink("הצגת תוצאות קודמות",()->page(-resultPageSize()));
+        next=resultLink("הצגת תוצאות נוספות",()->page(resultPageSize()));
         previous.setTag("results-previous");next.setTag("results-more");
         pageLabel=caption("");pageLabel.setTag("results-loading");pageLabel.setGravity(Gravity.CENTER);
         lineGap(destination,previous,6);lineGap(destination,pageLabel,6);
         homeEmpty=emptyResults(emptyLabel());lineGap(destination,homeEmpty,0);
-        // A single scrolling surface, with at most PAGE (40) result rows.
+        // One scrolling surface, with 24 search rows or 40 rows on other screens.
         // No database materialization beyond the existing bounded page.
         list=new ListView(host){
             private int measuredWidthSpec=Integer.MIN_VALUE,measuredRevision=-1,measuredPageHeight=-1;
@@ -1676,7 +1678,7 @@ final class NativeUi {
                     super.onMeasure(width,height);return;
                 }
                 // The surrounding ScrollView owns scrolling. The bounded
-                // 40-item page still has exactly the same height and rows,
+                // bounded page still has exactly the same height and rows,
                 // but avoid re-binding/measuring every offscreen row for
                 // unrelated title, counter, or viewport layout passes.
                 int revision=adapter==null?-1:adapter.measureRevision;
@@ -1768,9 +1770,9 @@ final class NativeUi {
         if(changed){keepY(screenScroll,outer);keepY(resultsPaneScroll,results);}
         if(pageLabel!=null)textIfChanged(pageLabel,pageLoading?"טוען…":"");
         if(previous!=null)previous.setVisibility(offset>0?View.VISIBLE:View.GONE);
-        if(next!=null)next.setVisibility(offset+PAGE<total?View.VISIBLE:View.GONE);
+        if(next!=null)next.setVisibility(offset+resultPageSize()<total?View.VISIBLE:View.GONE);
         if(previous!=null)previous.setEnabled(!pageLoading&&offset>0);
-        if(next!=null)next.setEnabled(!pageLoading&&offset+PAGE<total&&rows.length()>0);
+        if(next!=null)next.setEnabled(!pageLoading&&offset+resultPageSize()<total&&rows.length()>0);
         if(homeEmpty!=null){
             homeEmpty.setText(emptyLabel());
             homeEmpty.setVisibility(rows.length()==0?View.VISIBLE:View.GONE);
@@ -3243,7 +3245,7 @@ final class NativeUi {
                     JSONObject state=store.nativeSearchState();out.info=state;
                     String key=state.optString("query");out.sizes=SearchSizeResolver.info(key);out.sources=store.searchSourceStates();
                     if(!out.searching&&!"running".equals(state.optString("status"))){
-                        Store.SongPage p=store.nativeSearchPage(out.settings,at,order);out.rows=p.rows;out.info=p.info;
+                        Store.SongPage p=store.nativeSearchPage(out.settings,at,order,SEARCH_PAGE);out.rows=p.rows;out.info=p.info;
                     }else{out.info.put("requestKey",key).put("total",store.searchResultCount());}
                     if(!selection.isEmpty()){out.selectionBaseline=selection;out.handled=store.nativeHandledSelections(key,selection); }
                 }else if("library".equals(tab)){
@@ -3299,7 +3301,7 @@ final class NativeUi {
         boolean appearanceChanged=!oldAppearance.equals(settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity);
         if(appearanceChanged){colors();rebuildNav();rebuildPreservingScroll();}
         rows=d.rows;total=d.info.optInt("total",rows.length());
-        if(total>0&&offset>=total){offset=Math.max(0,((total-1)/PAGE)*PAGE);epoch++;refresh();return;}
+        if(total>0&&offset>=total){offset=Math.max(0,((total-1)/resultPageSize())*resultPageSize());epoch++;refresh();return;}
         if("home".equals(screen)){
             long daily=settings.activeDailyLimit(),monthly=settings.activeMonthlyLimit();
             String dayNote=daily>0&&daily<Long.MAX_VALUE&&d.today>daily*.75?"\nמתוך "+bytes(daily):"";

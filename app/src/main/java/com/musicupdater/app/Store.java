@@ -1679,12 +1679,15 @@ public final class Store extends SQLiteOpenHelper {
 
     /** Native screens fetch one bounded page; no growing prefix or whole-list JSON crosses the UI. */
     synchronized SongPage nativeSearchPage(AppSettings settings,int offset,String sort) {
-        return searchPageInternal(settings, 40, sort, Math.max(0, offset), true);
+        return nativeSearchPage(settings,offset,sort,40);
+    }
+    synchronized SongPage nativeSearchPage(AppSettings settings,int offset,String sort,int requestedLimit) {
+        return searchPageInternal(settings, requestedLimit, sort, Math.max(0, offset), true);
     }
 
     private SongPage searchPageInternal(AppSettings settings,int requestedLimit,String requestedSort,int offset,boolean nativePage) {
         String order=searchOrder(requestedSort),sort="r.position".equals(order)?"relevance":requestedSort;
-        int limit=Math.max(40,Math.min(50000,requestedLimit));
+        int limit=nativePage?Math.max(1,Math.min(40,requestedLimit)):Math.max(40,Math.min(50000,requestedLimit));
         JSONObject state = currentSearchState(); String query = state.optString("query", "");
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
@@ -1699,7 +1702,7 @@ public final class Store extends SQLiteOpenHelper {
         int rawTotal=total;
         // The native path uses a disk-backed ID index. Build only when the
         // search membership or duplicate preference changes, not on each page.
-        if(nativePage) return readNativeSearchPage(settings,offset,order,sort,key,state,query,rawTotal,policy.toString());
+        if(nativePage) return readNativeSearchPage(settings,offset,limit,order,sort,key,state,query,rawTotal,policy.toString());
         // Both interfaces use the same global representative index, before
         // sorting or pagination. The compatibility path only expands the
         // alternatives of returned rows.
@@ -1780,19 +1783,19 @@ public final class Store extends SQLiteOpenHelper {
         // page-cache memory even if the user stays on the same search screen.
         SQLiteDatabase.releaseMemory();
     }
-    private SongPage readNativeSearchPage(AppSettings settings,int offset,String order,String sort,String key,JSONObject state,String query,int rawTotal,String sourcePolicy){
+    private SongPage readNativeSearchPage(AppSettings settings,int offset,int limit,String order,String sort,String key,JSONObject state,String query,int rawTotal,String sourcePolicy){
         ensureNativeGrouping(settings,query,sourcePolicy);
         final int total=Math.max(0,rawTotal-nativeGroupingHiddenCount);
         JSONArray rows=new JSONArray();
         // Sort only the representative IDs and sort keys; attach the wide JSON
         // records after LIMIT, avoiding large temporary allocations for retained searches.
         try(Cursor c=getReadableDatabase().rawQuery("WITH page_ids AS (SELECT r.id FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id"
-                +" WHERE r.query=? AND g.id IS NULL ORDER BY "+order+",r.position,r.id LIMIT 40 OFFSET ?)"
+                +" WHERE r.query=? AND g.id IS NULL ORDER BY "+order+",r.position,r.id LIMIT ? OFFSET ?)"
                 +" SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures,"
                 +"(SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" a WHERE a.representative=r.id),r.handled_sequence"
                 +" FROM page_ids p JOIN search_results r ON r.id=p.id JOIN songs s ON s.id=r.id WHERE r.query=?"
                 +" ORDER BY "+order+",r.position,r.id",
-                new String[]{query,Integer.toString(offset),query})){
+                new String[]{query,Integer.toString(limit),Integer.toString(offset),query})){
             while(c.moveToNext())try{
                 JSONObject song=new JSONObject(c.getString(1));String status=c.getString(3);
                 song.put("album",Song.albumLabel(song.optString("album","")));
@@ -1814,7 +1817,7 @@ public final class Store extends SQLiteOpenHelper {
         }
         SongPage page=new SongPage(rows,SongSearch.displayQuery(query),total);
         try {
-            page.info.put("count",total).put("rawTotal",rawTotal).put("limit",40).put("offset",offset)
+            page.info.put("count",total).put("rawTotal",rawTotal).put("limit",limit).put("offset",offset)
                 .put("hasMore",offset+rows.length()<total).put("sort",sort).put("paged",true).put("requestKey",query)
                 .put("mode",SongSearch.isDateRequest(query)?"dates":"name")
                 .put("dateFrom",SongSearch.isDateRequest(query)?SongSearch.dateFrom(query):"")
