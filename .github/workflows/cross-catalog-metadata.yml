@@ -1,0 +1,61 @@
+name: Cross catalog metadata recovery
+on:
+  push:
+    branches: [scan/youtube-metadata-20261209]
+    paths:
+      - 'scripts/cross-catalog-metadata.py'
+      - '.github/workflows/cross-catalog-metadata.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cross-catalog-metadata
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/youtube-metadata-20261209
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test recovery rules
+        run: |
+          python -m py_compile scripts/cross-catalog-metadata.py
+          python scripts/cross-catalog-metadata.py --self-test -v
+      - name: Load current catalog and measurements
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/catalog.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/catalog-report.json"
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/inventory.json.gz"
+          python - <<'PY'
+          import hashlib,json,pathlib,os,gzip
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          raw=(p/'catalog.json.gz').read_bytes()
+          r=json.loads((p/'catalog-report.json').read_text())
+          assert hashlib.sha256(raw).hexdigest()==r['snapshotSha256']
+          assert len(json.loads(gzip.decompress(raw))['items'])==r['rows']
+          PY
+      - name: Cross check all missing fields
+        run: |
+          python scripts/cross-catalog-metadata.py --catalog "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz" --out reports/cross-catalog-metadata
+      - name: Publish evidence without changing application database
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add reports/cross-catalog-metadata
+          if ! git diff --cached --quiet; then
+            git commit -m "Save complete cross-catalog metadata recovery evidence"
+            git pull --rebase origin scan/youtube-metadata-20261209
+            git push origin HEAD:scan/youtube-metadata-20261209
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cross-catalog-metadata
+          path: reports/cross-catalog-metadata
