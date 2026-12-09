@@ -43,11 +43,12 @@ def push():
 def main(seconds,limit,wait,git_checkpoint):
     end=time.time()+seconds
     previous=read(OUT)
-    local_due=int(previous.get("localYieldRetryAt",0)) if previous.get("methodRevision")=="bounded-visible-details-v2" else 0
+    # A method revision never shortens an already recorded pause.
+    local_due=int(previous.get("localYieldRetryAt",0))
     if local_due>int(time.time()*1000):
         print("LOCAL_LOW_YIELD_RETRY",datetime.fromtimestamp(local_due/1000,timezone.utc).isoformat(),flush=True)
         return
-    report={"methodRevision":"bounded-visible-details-v2","zeroYieldBatches":0,"localYieldRetryAt":0,"status":"starting","batches":0,"attempted":0,"newDurations":0,"newSizes":0,"newDates":0,
+    report={"methodRevision":"bounded-visible-details-v3","zeroYieldBatches":0,"localYieldRetryAt":0,"status":"starting","batches":0,"attempted":0,"newDurations":0,"newSizes":0,"newDates":0,
             "downloadActions":0,"savedMediaFiles":0,"startedAt":int(time.time()*1000),"providerPauses":0}
     def save():
         checkpoint(report)

@@ -14,6 +14,63 @@ STATE=ROOT/"public-drive-player-progress.json.gz"
 FIELDS=("source","id","url","revision")
 ORDER=R["SOURCE_ORDER"]
 MAX_PREVIEW_BYTES=2*1024*1024
+# VISIBLE_VIEWER_V3: missing-only, actual visible controls, independent date slots.
+def select_batch(candidates,limit,missing,assigned_bot):
+    """Keep the smaller sources first for audio work; give date-only Bot
+    records a small, independent budget in both groups, without replaying audio."""
+    quota=min(8,limit//5)
+    if not quota:return candidates[:limit]
+    groups=[[],[]]
+    for item in candidates:
+        row,_,known=item[1]
+        if row.get("source")=="bot" and missing(row,known)=={"date"}:
+            groups[0 if assigned_bot(row) else 1].append(item)
+    reserved=[]
+    while len(reserved)<quota and any(groups):
+        for group in groups:
+            if group and len(reserved)<quota:reserved.append(group.pop(0))
+    keys={k for k,_ in reserved}
+    ordinary=[item for item in candidates if item[0] not in keys]
+    # Interleave the independent metadata work so an inaccessible audio file
+    # does not consume the whole time budget before either group is reached.
+    out=[]
+    stride=max(1,(limit-len(reserved))//max(1,len(reserved)))
+    for i,item in enumerate(ordinary[:limit-len(reserved)]):
+        out.append(item)
+        if reserved and (i+1)%stride==0:out.append(reserved.pop(0))
+    out.extend(reserved)
+    return out[:limit]
+
+def viewer_state(frames):
+    labels={str(label).casefold() for f in frames for label in f.get("labels",[])}
+    return {"loading":any(f.get("loading") for f in frames if f.get("host") in ("drive.google.com","docs.google.com")),
+            "unavailable":any(f.get("previewUnavailable") for f in frames),
+            "details":any("detail" in label or "information" in label or label in ("פרטים","פרטי הקובץ","מידע על הקובץ") for label in labels),
+            "more":any(label in ("more","more actions","more options","פעולות נוספות") for label in labels),
+            "player":any(f.get("audioElements",0)>0 for f in frames) or bool(labels&{"play","play audio","pause","נגן","הפעל"})}
+
+def metadata_views(page,needs,preview_size,preview_date,can_continue,stop_at):
+    views=[("preview-visible",D["read_visible_fields"](page))]
+    def still_missing():
+        size,date,_,_=choose_metadata(preview_size,preview_date,views)
+        return ("size" in needs and not size) or ("date" in needs and not date)
+    if not still_missing() or not can_continue():return views,False
+    state=viewer_state(D["ui_evidence"](page))
+    names=[r"^(?:View|Show|File) details$",r"^File information$",r"^Details$",r"^פרטי הקובץ$",r"^פרטים$",r"^מידע על הקובץ$"]
+    opened=False
+    if state["details"] and can_continue():
+        opened=D["frame_click"](page,names)
+    if not opened and state["more"] and can_continue():
+        if D["frame_click"](page,[r"^More actions$",r"^More options$",r"^More$",r"^פעולות נוספות$"]) and can_continue():
+            opened=D["frame_click"](page,names)
+    if opened:
+        until=min(stop_at,time.monotonic()+3)
+        while can_continue() and time.monotonic()<until:
+            page.wait_for_timeout(500)
+            view=("file-details",D["read_visible_fields"](page))
+            if view not in views:views.append(view)
+            if not still_missing():break
+    return views,opened
 def read(path,default):
     return json.loads(path.read_text()) if path.is_file() else default
 def safe_host(h):
@@ -104,8 +161,8 @@ def main(limit,seconds):
         for k,(row,ident,_) in entries.items():
             x=obs.get(k,{});c=counts[row["source"]];c["total"]+=1
             c["missingSize"]+=not F["MISSING"]["known_size"](row,x);c["missingDuration"]+=not F["MISSING"]["known_duration"](row,x)
-            c["missingDriveDate"]+=not bool(x.get("date") and x.get("dateKind")=="drive-created")
-            c["missingUsableDate"]+=not F["MISSING"]["known_date"](row,x)
+            c["missingDriveDate"]+=not F["MISSING"]["known_drive_upload"](row,x)
+            c["missingUsableDate"]+=not F["MISSING"]["known_usable_date"](row,x)
             if row["source"]=="bot":
                 group="assigned" if F["MISSING"]["assigned_bot"](row) else "unassigned"
                 c[group+"Rows"]+=1
@@ -136,15 +193,16 @@ def main(limit,seconds):
     candidates=sorted([(k,v) for k,v in entries.items() if eligible(k) and missing(v[0],v[2])],
                  key=lambda x:(priority(x[1][0],x[1][2]),ORDER.index(x[1][0]["source"]),
                                past.get(x[0],{}).get("checkedAt",0),x[0]))
-    queue=candidates[:limit]
+    queue=select_batch(candidates,limit,missing,F["MISSING"]["assigned_bot"])
     report["metadataFallbackCandidates"]=sum("durationMs" not in missing(v[0],v[2]) for _,v in candidates)
     report["audioCompletionCandidates"]=sum("durationMs" in missing(v[0],v[2]) for _,v in candidates)
     report["assignedBotDatesPending"]=sum(F["MISSING"]["assigned_bot"](v[0]) and "date" in missing(v[0],v[2]) for v in entries.values())
     report["unassignedBotDatesPending"]=sum(v[0]["source"]=="bot" and not F["MISSING"]["assigned_bot"](v[0]) and "date" in missing(v[0],v[2]) for v in entries.values())
     report["eligibleBatchRows"]=len(queue)
-    report["methodRevision"]="bounded-visible-details-v2"
+    report["methodRevision"]="bounded-visible-details-v3"
     report["visibleDetailsAttempts"]=0
     report["readyWaits"]=0
+    report["dateOnlyBatchRows"]=sum(missing(v[0],v[2])=={"date"} for _,v in queue)
     if not queue:
         report["status"]="no-eligible-preview"
         checkpoint();return
@@ -230,27 +288,22 @@ def main(limit,seconds):
                             else:
                                 preview_size=P["ENRICH"]["drive_view_size"](html,ident[0])
                                 preview_date=F["explicit_date"](html,ident)
-                                # Let an ordinary visible viewer finish its initial render.
-                                # Do not replay requests, navigate to hidden endpoints, or
-                                # change routes after a denial. Small bounded pilot only.
-                                if report["readyWaits"]<6 and not state["metadataDenied"] and not state["playerDenied"]:
-                                    initial=D["ui_evidence"](page)
-                                    if any(f.get("loading") for f in initial):
-                                        report["readyWaits"]+=1
-                                        until=time.monotonic()+6
-                                        while time.monotonic()<until and not state["metadataDenied"] and not state["playerDenied"]:
-                                            page.wait_for_timeout(500)
-                                            observed=D["ui_evidence"](page)
-                                            if any(f.get("audioElements") or "Play" in f.get("labels",[]) or "Details" in f.get("labels",[]) for f in observed) or not any(f.get("loading") for f in observed):break
-                                views=[("preview-visible",D["read_visible_fields"](page))]
-                                first_size,first_date,_,_=choose_metadata(preview_size,preview_date,views)
-                                needs=missing(row,known)
-                                if report["visibleDetailsAttempts"]<6 and (("date" in needs and not first_date) or ("size" in needs and not first_size)) and not state["metadataDenied"] and not state["playerDenied"]:
-                                    report["visibleDetailsAttempts"]+=1
-                                    # One actual, uniquely visible Details control; no menu fallback.
-                                    if D["frame_click"](page,[r"^(?:View|Show|File) details$",r"^File information$",r"^Details$",r"^פרטי הקובץ$",r"^פרטים$"]) and not state["metadataDenied"] and not state["playerDenied"]:
-                                        page.wait_for_timeout(750)
-                                        views.append(("file-details",D["read_visible_fields"](page)))
+                                # The old six-waits-per-batch cap left later files
+                                # in "loading" before their controls could appear.
+                                # Read only real viewer controls and give each still
+                                # loading file a bounded, cancellable initial wait.
+                                can_continue=lambda: not state["metadataDenied"] and not state["playerDenied"] and not state["downloadAttempt"] and time.monotonic()<stop_at
+                                observed=viewer_state(D["ui_evidence"](page))
+                                if observed["loading"] and not observed["unavailable"] and can_continue():
+                                    report["readyWaits"]+=1
+                                    until=min(stop_at,time.monotonic()+(8 if want_player else 4))
+                                    while time.monotonic()<until and can_continue():
+                                        page.wait_for_timeout(500)
+                                        observed=viewer_state(D["ui_evidence"](page))
+                                        if observed["unavailable"] or not observed["loading"] or (observed["player"] if want_player else observed["details"] or observed["more"]):break
+                                views,opened=metadata_views(page,needs,preview_size,preview_date,can_continue,stop_at)
+                                report["visibleDetailsAttempts"]+=int(opened)
+                                rec["viewerReadyState"]=observed
                                 size,date,sources,conflicts=choose_metadata(preview_size,preview_date,views)
                                 needs=F["MISSING"]["missing"](row,known)
                                 if "size" not in needs:size=0;sources.pop("size",None)
@@ -259,13 +312,13 @@ def main(limit,seconds):
                                 # Get the two independent metadata fields before
                                 # opening the player. Do not start it for date-only rows.
                                 player={"available":False,"notNeeded":not want_player}
-                                if want_player and not state["metadataDenied"] and not state["playerDenied"]:
+                                if want_player and can_continue() and not observed["unavailable"]:
                                     player=D["player_duration"](page)
-                                    if not player.get("available"):
+                                    if not player.get("available") and viewer_state(D["ui_evidence"](page))["player"] and can_continue():
                                         player=D["player_duration"](page,attempt_open=True)
-                                    until=time.monotonic()+5
-                                    while not player.get("available") and time.monotonic()<until and not state["metadataDenied"] and not state["playerDenied"] and state["previewBytes"]<MAX_PREVIEW_BYTES:
-                                        page.wait_for_timeout(250);player=D["player_duration"](page)
+                                    until=min(stop_at,time.monotonic()+5)
+                                    while not player.get("available") and time.monotonic()<until and can_continue() and state["previewBytes"]<MAX_PREVIEW_BYTES:
+                                        page.wait_for_timeout(500);player=D["player_duration"](page)
                                 for frame in page.frames:
                                     try:frame.evaluate("()=>document.querySelectorAll('audio,video').forEach(e=>e.pause())")
                                     except Exception:pass
@@ -322,6 +375,32 @@ class Tests(unittest.TestCase):
         self.assertEqual(m["missing"]({"source":"bot"},{"size":10,"durationMs":200,"date":20,"dateKind":"drive-created"}),set())
         self.assertEqual(m["missing"]({"source":"shmil","date":1,"dateKind":"source-upload","size":10,"durationMs":20},{}),set())
         self.assertLess(m["priority"]({"source":"bot","archiveMonthId":"m"},{"size":10,"durationMs":20}),m["priority"]({"source":"bot"},{"size":10,"durationMs":20}))
+    def test_bot_publication_does_not_substitute_for_upload(self):
+        m=F["MISSING"];row={"source":"bot","dateKind":"publication","date":123,"size":10,"durationMs":20}
+        self.assertEqual(m["missing"](row,{}),{"date"})
+        self.assertTrue(m["known_usable_date"](row,{}))
+        self.assertFalse(m["known_drive_upload"](row,{}))
+        self.assertEqual(m["missing"](row,{"date":124,"dateKind":"drive-created"}),set())
+        unassigned={"source":"bot","size":10,"durationMs":20}
+        evidence={"date":124,"dateKind":"drive-created"}
+        self.assertFalse(m["known_usable_date"](unassigned,evidence))
+        self.assertEqual(m["missing"](unassigned,evidence),set())
+    def test_independent_date_slots(self):
+        m=F["MISSING"]
+        small=[(str(i),({"source":"shmil","size":10,"date":10,"dateKind":"publication"},("x",""),{})) for i in range(30)]
+        a=("a",({"source":"bot","archiveMonthId":"month","size":10,"durationMs":20},("x",""),{}))
+        b=("b",({"source":"bot","size":10,"durationMs":20},("y",""),{}))
+        selected=select_batch(small+[a,b],10,m["missing"],m["assigned_bot"])
+        self.assertEqual(len(selected),10)
+        self.assertEqual([k for k,_ in selected if k in ("a","b")],["a","b"])
+        self.assertEqual(selected[0][0],"0")
+        self.assertEqual(len({k for k,_ in selected}),10)
+        self.assertEqual(select_batch(small,4,m["missing"],m["assigned_bot"]),small[:4])
+    def test_viewer_readiness_uses_visible_controls(self):
+        self.assertEqual(viewer_state([{"host":"drive.google.com","loading":True,"labels":["Download","Sign in"]}]),
+                         {"loading":True,"unavailable":False,"details":False,"more":False,"player":False})
+        state=viewer_state([{"host":"drive.google.com","labels":["More actions","View details","Play audio"]}])
+        self.assertTrue(state["details"] and state["more"] and state["player"])
     def test_download_vs_preview(self):
         self.assertTrue(permit("https://drive.google.com/file/d/abcdefghij/view","document","GET"))
         self.assertTrue(permit("https://content-workspacevideo-pa.googleapis.com/viewer","xhr","POST"))
