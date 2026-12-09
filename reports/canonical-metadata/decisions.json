@@ -1,11 +1,29 @@
 [
   {
+    "source": "bot",
+    "id": "s:4739",
+    "url": "https://drive.usercontent.google.com/download?id=1Fgsnkizsp0GDxaqdaZtto8kD0hyRNLsc&export=download&confirm=t",
+    "revision": "",
+    "title": "יעקב שוואקי - LIGHT UP THE NIGHT יעקב שוואקי",
+    "date": "2022-12-21",
+    "dateRule": "single-release-day"
+  },
+  {
     "source": "nigun",
     "id": "n:10on1bb",
     "url": "https://nigun.pages.dev/dl/10on1bb/0/%D7%9E%D7%90%D7%95%D7%A8%20%D7%A9%D7%95%D7%A9%D7%9F%20-%20%D7%A0%D7%A8%D7%92%D7%99%D7%A9%20%D7%90%D7%AA%20%D7%94%D7%90%D7%95%D7%A9%D7%A8.mp3",
     "revision": "",
     "title": "מאור שושן - נרגיש את האושר",
     "durationMs": 179000,
+    "durationRule": "within-five-seconds"
+  },
+  {
+    "source": "nigun",
+    "id": "n:i45xjn",
+    "url": "https://nigun.pages.dev/dl/i45xjn/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%20-%20Light%20Up%20the%20Night.mp3",
+    "revision": "",
+    "title": "יעקב שוואקי - Light Up the Night",
+    "durationMs": 182000,
     "durationRule": "within-five-seconds"
   }
 ]
