@@ -1,32 +1,26 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "b37741d3a3ef21fce30214c8b3966863cc6a872f09d5a4c6906cfb47554ecb81",
+  "catalogInputSha256": "6d64db3911e1c674a1d3ad5f40058579c39d29a4eecaa564914959c5a858177e",
   "inventorySha256": "06c56bcb48eb37683001bafd53026073554ce3c1dae246def48bbc18f2e50306",
-  "snapshotSha256": "6d64db3911e1c674a1d3ad5f40058579c39d29a4eecaa564914959c5a858177e",
+  "snapshotSha256": "f3af29168259cd0047a135adce7b4e0f4a361cb987e93bc21fdb7896840949d0",
   "rows": 25945,
   "counts": {
     "bot": {
       "rows": 10237,
-      "beforeMissingDuration": 2567,
-      "beforeMissingExactDate": 8075,
+      "beforeMissingDuration": 2566,
+      "beforeMissingExactDate": 8074,
       "remainingExactDate": 8074,
       "datePending_no-date-evidence": 8054,
       "remainingDuration": 2566,
       "durationPending_no-evidence": 2566,
-      "newDate": 1,
-      "date_earliest-within-five-days": 1,
-      "datePending_date-spread-over-five-days": 20,
-      "newDuration": 1,
-      "duration_single-audio-source": 1
+      "datePending_date-spread-over-five-days": 20
     },
     "shmil": {
       "rows": 935,
-      "beforeMissingDuration": 30,
+      "beforeMissingDuration": 29,
       "beforeMissingExactDate": 0,
       "remainingDuration": 29,
-      "durationPending_no-evidence": 29,
-      "newDuration": 1,
-      "duration_single-audio-source": 1
+      "durationPending_no-evidence": 29
     },
     "nigun": {
       "rows": 9620,
@@ -39,19 +33,18 @@
     },
     "news": {
       "rows": 5153,
-      "beforeMissingDuration": 1,
+      "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
-      "durationNotApplicable": 5,
-      "remainingDuration": 1,
-      "durationPending_no-evidence": 1
+      "durationNotApplicable": 6
     }
   },
-  "changedRows": 3,
-  "pendingRows": 8156,
+  "changedRows": 0,
+  "pendingRows": 8155,
   "source": "cross-catalog plus official audio search; manual web notes not imported pending independent verification",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
-  "priorDurationProvenanceAdded": 896,
+  "sourceFormatCorrections": 1,
+  "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
   "auditSqliteValidated": true,
