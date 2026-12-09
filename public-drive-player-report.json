@@ -2,7 +2,7 @@
   "accountRequired": false,
   "assignedBotDatesPending": 2726,
   "attempted": 1,
-  "audioCompletionCandidates": 2078,
+  "audioCompletionCandidates": 2077,
   "calibrationBasis": "previous verified public-player controls in 47973915234 and 48009861393",
   "calibrationPassed": true,
   "dateOnlyBatchRows": 8,
@@ -10,7 +10,7 @@
   "eligibleBatchRows": 40,
   "loadingWithoutPlayer": 0,
   "metadataFallbackCandidates": 7548,
-  "metadataRetryAt": 1796831784756,
+  "metadataRetryAt": 1796835398022,
   "methodRevision": "bounded-visible-details-v3",
   "newDates": 0,
   "newDurations": 0,
@@ -31,9 +31,14 @@
           "count": 1,
           "host": "www.gstatic.com",
           "kind": "image"
+        },
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
         }
       ],
-      "checkedAt": 1796828184510,
+      "checkedAt": 1796831797736,
       "control": false,
       "denials": [
         {
@@ -44,15 +49,15 @@
         }
       ],
       "downloadCancelled": false,
-      "driveFileId": "15RkgHbp_u9ZCXxeLzISmbj2Bv564-EuS",
+      "driveFileId": "1fTXj1oj6Hc3mWbcDoaHvohza78bPV_oh",
       "httpStatus": 403,
-      "id": "s:3165",
+      "id": "s:3166",
       "previewBytesObserved": 0,
-      "retryAt": 1796914586269,
+      "retryAt": 1796918199673,
       "revision": "",
       "source": "bot",
       "status": "provider-denied",
-      "url": "https://drive.usercontent.google.com/download?id=15RkgHbp_u9ZCXxeLzISmbj2Bv564-EuS&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1fTXj1oj6Hc3mWbcDoaHvohza78bPV_oh&export=download&confirm=t"
     }
   ],
   "remainingBySource": {
@@ -83,12 +88,12 @@
     }
   },
   "savedMediaFiles": 0,
-  "startedAt": 1796828183709,
+  "startedAt": 1796831785667,
   "status": "provider-denied-or-preview-stopped",
   "statusCounts": {
     "provider-denied": 1
   },
   "unassignedBotDatesPending": 7511,
-  "updatedAt": 1796828189875,
+  "updatedAt": 1796831803302,
   "visibleDetailsAttempts": 0
 }
