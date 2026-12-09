@@ -1,19 +1,20 @@
 {
-  "attempted": 600,
-  "batches": 15,
+  "attempted": 33,
+  "batches": 1,
   "downloadActions": 0,
-  "lastBatchStatus": "batch-finished",
-  "lastLoadingWithoutPlayer": 39,
+  "lastBatchStatus": "provider-denied-or-preview-stopped",
+  "lastLoadingWithoutPlayer": 31,
   "lastStatusCounts": {
-    "no-new-fields": 40
+    "no-new-fields": 32,
+    "provider-denied": 1
   },
-  "localYieldRetryAt": 1796757396652,
-  "methodRevision": "bounded-visible-details-v2",
+  "localYieldRetryAt": 0,
+  "methodRevision": "bounded-visible-details-v3",
   "newDates": 0,
-  "newDurations": 142,
+  "newDurations": 0,
   "newSizes": 0,
-  "nextEligibleAt": 0,
-  "providerPauses": 0,
+  "nextEligibleAt": 1796780629534,
+  "providerPauses": 1,
   "remainingBySource": {
     "bot": {
       "assignedRows": 2726,
@@ -28,22 +29,22 @@
     },
     "news": {
       "missingDriveDate": 18,
-      "missingDuration": 6,
-      "missingSize": 4,
+      "missingDuration": 1,
+      "missingSize": 0,
       "missingUsableDate": 0,
       "total": 18
     },
     "shmil": {
       "missingDriveDate": 211,
       "missingDuration": 210,
-      "missingSize": 210,
+      "missingSize": 0,
       "missingUsableDate": 211,
       "total": 211
     }
   },
   "savedMediaFiles": 0,
-  "startedAt": 1796728786877,
-  "status": "low-yield-paused",
-  "updatedAt": 1796735796652,
-  "zeroYieldBatches": 2
+  "startedAt": 1796776480247,
+  "status": "waiting-for-provider",
+  "updatedAt": 1796777036189,
+  "zeroYieldBatches": 1
 }
