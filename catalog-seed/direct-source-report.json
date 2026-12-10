@@ -3,23 +3,19 @@
     "shmil": {
       "rows": 946,
       "publicPages": 1,
-      "missingDuration": 19,
-      "publishedSizeKnown": 19
+      "missingDuration": 1,
+      "publishedSizeKnown": 1
     },
     "nigun": {
       "rows": 9620,
       "liveCooldown": 1,
-      "duplicateCandidates": 14,
-      "missingDuration": 41,
+      "duplicateCandidates": 19,
       "missingAnySize": 47,
-      "exactSizeKnown": 10
+      "missingDuration": 15,
+      "exactSizeKnown": 6
     },
     "news": {
-      "rows": 5159,
-      "publicPages": 8,
-      "durationNotApplicable": 1,
-      "missingAnySize": 6,
-      "missingDuration": 5
+      "rows": 5159
     }
   },
   "duplicateCandidates": [
@@ -65,6 +61,36 @@
     },
     {
       "source": "nigun",
+      "id": "n:ymf6a5",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72066"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1sgwcpk",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71984"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1831vy7",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71964"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
       "id": "n:jw752l",
       "alternatives": [
         {
@@ -80,6 +106,26 @@
         {
           "source": "bot",
           "id": "s:71892"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1hyhi8r",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71862"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:r1tgub",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71822"
         }
       ]
     },
@@ -165,5 +211,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1796916101149
+  "checkedAt": 1796931534262
 }
