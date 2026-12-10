@@ -1,5 +1,7 @@
 """Audit the deliverable and reject loss of a compatible measured field."""
 import collections
+import datetime as dt
+from zoneinfo import ZoneInfo
 import gzip
 import json
 import subprocess
@@ -21,6 +23,25 @@ def file_identity(r):
 
 prior_bytes = subprocess.check_output(["git", "show", "HEAD:" + seed.as_posix()])
 prior = {file_identity(r): r for r in json.loads(gzip.decompress(prior_bytes))["observations"]}
+def exact_day(r):
+    if r.get("dateKind") in (None,"unknown","archive-month") or not r.get("date"):return None
+    zone=ZoneInfo("Asia/Jerusalem")
+    day=dt.datetime.fromtimestamp(r["date"]/1000,zone).date()
+    if r.get("dateEnd") and dt.datetime.fromtimestamp(r["dateEnd"]/1000,zone).date()!=day:return None
+    return day
+def date_rank(r):
+    if not exact_day(r):return 0
+    return {"external-release":1,"drive-created":2,"archive-arrival":2,"user-approved":3}.get(r.get("dateKind"),4)
+def evidence_time(r,field,fallback=0):
+    rec=(r.get("fileEvidence") or r.get("fieldEvidence") or {}).get(field)
+    if isinstance(rec,list) and len(rec)==3 and rec[0]==r.get(field) and rec[1] and type(rec[2]) is int and rec[2]>0:
+        return rec[2]
+    return fallback
+
+with gzip.open("catalog-seed/verified-live.json.gz") as stream:
+    live_rows={file_identity(r):r for r in json.load(stream)["items"]}
+unverified_live=set(live_rows)
+canonical_audit=collections.Counter()
 changes = collections.defaultdict(collections.Counter)
 remaining = set(prior)
 with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
@@ -40,6 +61,20 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
                 if value:
                     row[field] = value
         expected = inventory.get(key, {})
+        live_row=live_rows.get(key)
+        if live_row is not None:
+            unverified_live.discard(key)
+            if any(row.get(f) for f in ("driveUploadDate","driveUploadDatePrecision","driveUploadDateNeedsReview","audioReleaseDay","youtubePublishedDay")):
+                raise ValueError(f"Alternative date persisted in APK: {source}/{identity}")
+            if exact_day(live_row):
+                if date_rank(row)<date_rank(live_row) or (date_rank(row)==date_rank(live_row) and exact_day(row)!=exact_day(live_row)):
+                    raise ValueError(f"Lost canonical catalog date for {source}/{identity}")
+                canonical_audit["exactDaysChecked"]+=1
+                if live_row.get("dateKind")=="user-approved":canonical_audit["userApprovedDaysChecked"]+=1
+            if live_row.get("durationMs") and not expected.get("durationMs"):
+                if row.get("durationMs")!=live_row["durationMs"]:
+                    raise ValueError(f"Lost canonical catalog duration for {source}/{identity}")
+                canonical_audit["durationsChecked"]+=1
         remaining.discard(key)
         previous = prior.get(key, {})
         changed_file = any(previous.get(f) and row.get(f) and previous[f] != row[f]
@@ -55,7 +90,17 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
             if expected.get(field) and not row.get(field):
                 raise ValueError(f"Lost verified {field} for {source}/{identity}")
             if field in ("size", "durationMs", "md5") and expected.get(field) and row.get(field) != expected[field]:
-                raise ValueError(f"Packaged {field} differs from exact verified value for {source}/{identity}")
+                # Require exact newer canonical evidence, not merely any
+                # nonzero value. Preserve all other strict comparisons.
+                prior_time=evidence_time(expected,field,expected.get("checkedAt",0))
+                canonical_time=evidence_time(live_row or {},field)
+                newer=(field=="durationMs" and live_row is not None
+                    and row.get(field)==live_row.get(field)
+                    and canonical_time>prior_time
+                    and evidence_time(row,field)==canonical_time)
+                if not newer:
+                    raise ValueError(f"Packaged {field} differs from exact verified value for {source}/{identity}; inventory={expected.get(field)} packaged={row.get(field)} canonical={(live_row or {}).get(field)}")
+                canonical_audit["newerCanonicalDurationsChecked"]+=1
         row["type"] = row.get("mime", "audio/mpeg")
         counter = counts[source]
         counter["rows"] += 1
@@ -71,6 +116,7 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
         counter["publishedSizeOnly"]+=int(not row.get("size") and bool(row.get("sizeEstimate")))
     with gzip.open("catalog-seed/verified-live.json.gz") as stream:
         live={(r["source"],r["id"]) for r in json.load(stream)["items"]}
+    if unverified_live:raise ValueError(f"Missing {len(unverified_live)} exact current catalog file identities in APK")
     packaged=set(db.execute("SELECT source,id FROM items"))
     if live-packaged:raise ValueError(f"Missing {len(live-packaged)} refreshed catalog identities in APK")
     # Every shipped row, even a singleton, must be classified on the build
@@ -118,5 +164,5 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
     db.close()
 for source, *_ in remaining:
     changes[source]["previous_identity_or_revision_absent"] += 1
-print(json.dumps({"coverage": counts, "changes_from_committed_inventory": changes, "duplicate_index": duplicate_audit},
+print(json.dumps({"coverage": counts, "changes_from_committed_inventory": changes, "duplicate_index": duplicate_audit, "canonical_catalog_audit":canonical_audit},
                  indent=2, sort_keys=True))

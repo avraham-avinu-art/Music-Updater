@@ -81,7 +81,7 @@ final class LocalFolderPicker {
         locations.setOnClickListener(view -> load(null));
         up.setOnClickListener(view -> goUp());
 
-        list = new ListView(activity);
+        list = new ListView(activity);DesktopScrollView.installListWheel(list);
         list.setDividerHeight(dp(1));
         int screenHeight = activity.getResources().getConfiguration().screenHeightDp;
         int listHeight = Math.max(110, Math.min(340, screenHeight - 360));

@@ -27,6 +27,16 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class NativeRuntimeInstrumentedTest {
+    @Test public void boundedPhonePagesPreserveDesktopCapacity() {
+        assertEquals(NativeUi.SEARCH_PAGE,NativeUi.searchPageForViewport(393,780));
+        assertEquals(24,NativeUi.libraryPageForViewport(393,780));
+        assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(800,780));
+        assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(393,1000));
+        assertEquals(12,NativeUi.searchPageForViewport(393,780));
+        assertEquals(40,NativeUi.searchPageForViewport(1280,1440));
+        assertEquals(24,NativeUi.searchPageForViewport(1000,800));
+    }
+
     private final Instrumentation ins=InstrumentationRegistry.getInstrumentation();
     private final Context context=ins.getTargetContext();
 
@@ -52,6 +62,18 @@ public final class NativeRuntimeInstrumentedTest {
                     assertTrue(page.rows.length()<=40);
                     assertEquals(at,page.info.optInt("offset"));
                     assertEquals(513,page.info.optInt("total"));
+                    for(int j=0;j<page.rows.length();j++){
+                        String id=page.rows.getJSONObject(j).getString("id");
+                        assertEquals(full.rows.getJSONObject(at+j).getString("id"),id);
+                        assertTrue(seen.add(id));
+                    }
+                }
+                assertEquals(513,seen.size());
+                seen.clear();
+                for(int at=0;at<513;at+=NativeUi.SEARCH_PAGE){
+                    Store.SongPage page=store.nativeSearchPage(settings,at,sort,NativeUi.SEARCH_PAGE);
+                    assertEquals(NativeUi.SEARCH_PAGE,page.info.optInt("limit"));
+                    assertTrue(page.rows.length()<=NativeUi.SEARCH_PAGE);
                     for(int j=0;j<page.rows.length();j++){
                         String id=page.rows.getJSONObject(j).getString("id");
                         assertEquals(full.rows.getJSONObject(at+j).getString("id"),id);
@@ -111,6 +133,16 @@ public final class NativeRuntimeInstrumentedTest {
             Store.SongPage last=store.nativeSongPage(true,settings,"",11960);
             assertEquals(12000,first.info.getInt("total"));assertEquals(40,first.rows.length());
             assertEquals(40,last.rows.length());assertFalse(last.info.getBoolean("hasMore"));
+            Store.SongPage boundedFirst=store.nativeSongPage(true,settings,"",0,NativeUi.LIBRARY_PAGE);
+            Store.SongPage boundedNext=store.nativeSongPage(true,settings,"",NativeUi.LIBRARY_PAGE,NativeUi.LIBRARY_PAGE);
+            Store.SongPage boundedLast=store.nativeSongPage(true,settings,"",12000-NativeUi.LIBRARY_PAGE,NativeUi.LIBRARY_PAGE);
+            assertEquals(12000,boundedFirst.info.getInt("total"));
+            assertEquals(NativeUi.LIBRARY_PAGE,boundedFirst.rows.length());
+            assertEquals(NativeUi.LIBRARY_PAGE,boundedNext.rows.length());
+            java.util.HashSet<String> boundedIds=new java.util.HashSet<>();
+            for(int i=0;i<boundedFirst.rows.length();i++)assertTrue(boundedIds.add(boundedFirst.rows.getJSONObject(i).getString("id")));
+            for(int i=0;i<boundedNext.rows.length();i++)assertTrue(boundedIds.add(boundedNext.rows.getJSONObject(i).getString("id")));
+            assertEquals(NativeUi.LIBRARY_PAGE,boundedLast.rows.length());assertFalse(boundedLast.info.getBoolean("hasMore"));
             assertEquals("news:history-11999",first.rows.getJSONObject(0).getString("id"));
             assertEquals("news:history-0",last.rows.getJSONObject(39).getString("id"));
         }
@@ -244,7 +276,7 @@ public final class NativeRuntimeInstrumentedTest {
             assertEquals(0,store.searchResultCount());
             JSONObject next=new JSONObject().put("mode","name").put("query","ניגון");
             ins.runOnMainSync(()->a.nativeCommand("searchSongs",next));
-            waitRows(a,40);awaitIdle(15000);
+            waitRows(a,NativeUi.SEARCH_PAGE);awaitIdle(15000);
             assertTrue(store.searchResultCount()>40);
             assertEquals("complete",store.nativeSearchState().optString("status"));
         }finally{
@@ -271,11 +303,12 @@ public final class NativeRuntimeInstrumentedTest {
             View query=view(activity,v->v instanceof EditText);
             assertNotNull(query);
             ins.runOnMainSync(()->((EditText)query).setText("ניגון"));
-            click(activity,AppText.search_start);waitRows(activity,40);
-            Store.SongPage first=store.nativeSearchPage(settings,0,"relevance");
-            assertTrue(first.info.toString(),first.info.getInt("total")>40);
+            click(activity,AppText.search_start);waitRows(activity,NativeUi.SEARCH_PAGE);
+            Store.SongPage first=store.nativeSearchPage(settings,0,"relevance",NativeUi.SEARCH_PAGE);
+            assertEquals(NativeUi.SEARCH_PAGE,first.rows.length());
+            assertTrue(first.info.toString(),first.info.getInt("total")>NativeUi.SEARCH_PAGE);
             assertEquals("complete",first.info.optString("status"));
-            Store.SongPage second=store.nativeSearchPage(settings,40,"relevance");
+            Store.SongPage second=store.nativeSearchPage(settings,NativeUi.SEARCH_PAGE,"relevance",NativeUi.SEARCH_PAGE);
             assertTrue(second.rows.length()>0);
             String expected=second.rows.getJSONObject(0).getString("id");
             click(activity,"הצגת תוצאות נוספות");
@@ -297,7 +330,7 @@ public final class NativeRuntimeInstrumentedTest {
             }
             assertTrue("Actual next page identity did not match the store",matched);
             click(activity,"ראשי");click(activity,"ספרייה");click(activity,"יומן");click(activity,"מקורות");click(activity,"הגדרות");click(activity,"חיפוש");
-            waitRows(activity,40);
+            waitRows(activity,NativeUi.SEARCH_PAGE);
             assertNull(view(activity,v->v instanceof android.webkit.WebView));
             android.util.Log.i("NativeQA","actual offline result count="+first.info.getInt("total"));
         }finally{

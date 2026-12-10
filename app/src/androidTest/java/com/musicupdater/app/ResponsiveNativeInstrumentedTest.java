@@ -199,6 +199,19 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Coordinate-less touchpad did not scroll",scroll.getScrollY()>0);
                 sendWheelAxis(a,0,0,3f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_SCROLL,true);
                 assertEquals("Touch-dispatch wheel did not restore top",0,scroll.getScrollY());
+                // A sub-wheel offset can remain after scrolling to a clamped
+                // edge. Reverse dispatch must still consume it and reach zero.
+                scroll.scrollTo(0,1);
+                assertEquals("One-pixel scroll fixture",1,scroll.getScrollY());
+                sendWheelAxis(a,0,0,3f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_SCROLL,true);
+                assertEquals("Reverse wheel left a residual offset",0,scroll.getScrollY());
+                sendMotionAxis(a,0,0,-3f,android.view.InputDevice.SOURCE_MOUSE,android.view.MotionEvent.AXIS_VSCROLL,android.view.MotionEvent.ACTION_SCROLL,false);
+                assertTrue("Zero-coordinate mouse/trackpad scroll did not reach viewport",scroll.getScrollY()>0);
+                sendMotionAxis(a,0,0,3f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_SCROLL,android.view.MotionEvent.ACTION_MOVE,false);
+                assertEquals("Trackpad MOVE scroll axis did not restore top",0,scroll.getScrollY());
+                sendMotionAxis(a,0,0,120f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_GESTURE_SCROLL_Y_DISTANCE,android.view.MotionEvent.ACTION_MOVE,false);
+                assertTrue("Pixel-distance trackpad scroll did not reach viewport",scroll.getScrollY()>0);
+                scroll.scrollTo(0,0);
             }
             scroll.scrollTo(0,old);
         });
@@ -207,15 +220,19 @@ public final class ResponsiveNativeInstrumentedTest {
         sendWheelAxis(activity,x,y,vertical,source,android.view.MotionEvent.AXIS_VSCROLL,false);
     }
     private static void sendWheelAxis(MainActivity activity,int x,int y,float vertical,int source,int axis,boolean touchDispatch){
+        sendMotionAxis(activity,x,y,vertical,source,axis,android.view.MotionEvent.ACTION_SCROLL,touchDispatch);
+    }
+    private static void sendMotionAxis(MainActivity activity,int x,int y,float vertical,int source,int axis,int action,boolean touchDispatch){
         android.view.MotionEvent.PointerProperties property=new android.view.MotionEvent.PointerProperties();
         property.id=0;property.toolType=android.view.MotionEvent.TOOL_TYPE_MOUSE;
         android.view.MotionEvent.PointerCoords coordinate=new android.view.MotionEvent.PointerCoords();
         coordinate.x=x;coordinate.y=y;coordinate.setAxisValue(axis,vertical);
         long time=SystemClock.uptimeMillis();
-        android.view.MotionEvent event=android.view.MotionEvent.obtain(time,time,android.view.MotionEvent.ACTION_SCROLL,1,
+        android.view.MotionEvent event=android.view.MotionEvent.obtain(time,time,action,1,
                 new android.view.MotionEvent.PointerProperties[]{property},new android.view.MotionEvent.PointerCoords[]{coordinate},
                 0,0,1f,1f,0,0,source,0);
-        try{assertTrue("Wheel event not consumed",touchDispatch?activity.dispatchTouchEvent(event):activity.dispatchGenericMotionEvent(event));}finally{event.recycle();}
+        try{assertTrue("Wheel event not consumed: source="+source+" axis="+axis+" action="+action+" value="+vertical+" touch="+touchDispatch+" x="+x+" y="+y,
+                touchDispatch?activity.dispatchTouchEvent(event):activity.dispatchGenericMotionEvent(event));}finally{event.recycle();}
     }
     private void checkHome(MainActivity a){
         ins.runOnMainSync(()->{
@@ -335,6 +352,24 @@ public final class ResponsiveNativeInstrumentedTest {
         }while(SystemClock.elapsedRealtime()<until);
         fail("Cleared search was not acknowledged by the native UI");
     }
+    private void checkReversibleAlternateSelection(MainActivity activity) throws Exception {
+        NativeUi ui=actualUi(activity);
+        java.lang.reflect.Field chosen=NativeUi.class.getDeclaredField("selected"),choices=NativeUi.class.getDeclaredField("alternateChoices");chosen.setAccessible(true);choices.setAccessible(true);
+        ins.runOnMainSync(()->{
+            try{
+                java.util.Map selected=(java.util.Map)chosen.get(ui),alternates=(java.util.Map)choices.get(ui);
+                org.json.JSONObject original=new org.json.JSONObject().put("id","qa:primary").put("source","nigun").put("handledSequence",1);
+                org.json.JSONObject option=new org.json.JSONObject().put("id","qa:alternative").put("source","bot").put("handledSequence",2);
+                try{
+                    assertTrue(ui.setAlternativeSelection("qa:primary",option,true));assertTrue(selected.containsKey("qa:alternative"));assertFalse(selected.containsKey("qa:primary"));assertEquals("qa:alternative",alternates.get("qa:primary"));
+                    assertTrue(ui.setAlternativeSelection("qa:primary",option,false));assertFalse(selected.containsKey("qa:alternative"));assertFalse(alternates.containsKey("qa:primary"));
+                    assertTrue(ui.setAlternativeSelection("qa:primary",original,true));assertTrue(selected.containsKey("qa:primary"));assertFalse(alternates.containsKey("qa:primary"));
+                    assertTrue(ui.setAlternativeSelection("qa:primary",option,true));assertFalse(selected.containsKey("qa:primary"));assertTrue(selected.containsKey("qa:alternative"));
+                    assertTrue(ui.setAlternativeSelection("qa:primary",original,true));assertTrue(selected.containsKey("qa:primary"));assertFalse(selected.containsKey("qa:alternative"));assertFalse(alternates.containsKey("qa:primary"));
+                }finally{ui.setAlternativeSelection("qa:primary",original,false);ui.setAlternativeSelection("qa:primary",option,false);}
+            }catch(Exception e){throw new AssertionError(e);}
+        });
+    }
     private void checkOriginalSongRows(MainActivity a,File dir) throws Exception {
         Store store=Store.get(context);
         String query="בדיקת תצוגת רשומות";
@@ -353,7 +388,11 @@ public final class ResponsiveNativeInstrumentedTest {
             store.mergeSearchResults(query,samples,new org.json.JSONArray().put(new org.json.JSONObject().put("id","nigun").put("status","ok").put("count",42)));
             store.finishSearch(query,"complete","בדיקת רשומות");
             View titleView=waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 0"));
+            waitView(a,v->"graphic-panel-count".equals(v.getTag())&&v instanceof TextView&&"42 שירים".contentEquals(((TextView)v).getText())&&((TextView)v).getLayout()!=null);
+            waitView(a,v->"search-catalog-size".equals(v.getTag())&&v instanceof TextView&&((TextView)v).getText().toString().contains("84")&&((TextView)v).getText().toString().contains("MB"));
             final AtomicReference<View> rowRef=new AtomicReference<>();
+            final NativeUi ui=actualUi(a);
+            final java.util.concurrent.atomic.AtomicInteger expectedPageSize=new java.util.concurrent.atomic.AtomicInteger();
             ins.runOnMainSync(()->{
                 View row=titleView;
                 while(row.getParent() instanceof View&&!"result-row".equals(row.getTag()))row=(View)row.getParent();
@@ -364,7 +403,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 completeText((TextView)titleView);
                 TextView details=(TextView)tagged(row,"result-details");assertNotNull(details);
                 String text=details.getText().toString();
-                assertTrue(text,text.contains("3:05")&&text.contains("2.0\u00a0MB")&&text.contains("12.10.2026")&&text.contains("מקור: שיר חדש"));
+                assertTrue(text,text.contains("3:05")&&text.contains("2.0MB")&&text.contains("12.10.2026")&&text.replace('\u00a0',' ').contains("מקור: שיר חדש"));
                 assertTrue("Duration, size and date must be in that order",text.indexOf("3:05")<text.indexOf("MB")&&text.indexOf("MB")<text.indexOf("12.10.2026"));
                 completeText(details);
                 android.widget.ListView list=(android.widget.ListView)tagged(a.getWindow().getDecorView(),"bounded-results-list");
@@ -373,6 +412,16 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue(list.getDividerHeight()>0);
                 View play=find(row,v->label(v,"השמע"));
                 assertNotNull("Requested preview action must remain present",play);
+                View compactActions=tagged(row,"compact-result-actions");
+                if(compactActions!=null){
+                    assertTrue("Compact preview must be in the shared footer",play.getParent()==compactActions);
+                    assertTrue("Preview lost its touch target",play.getMeasuredWidth()>=Math.round(44*a.getResources().getDisplayMetrics().density*Float.parseFloat(AppSettings.load(context).displayScale)/100f)-1);
+                }
+                checkAdjacentHeadingCount(a.getWindow().getDecorView());
+                View sortGroup=tagged(a.getWindow().getDecorView(),"search-sort-reset-group");
+                View selectionGroup=tagged(a.getWindow().getDecorView(),"search-selection-toolbar");
+                assertNotNull("Missing unified sort/reset group",sortGroup);
+                assertNotNull("Missing compact selection group",selectionGroup);
                 assertTrue("Preview action rejected offline",play.performClick());
                 View notice=tagged(a.getWindow().getDecorView(),"reference-notice-text");
                 assertTrue("Offline preview must explain the network requirement",
@@ -382,8 +431,9 @@ public final class ResponsiveNativeInstrumentedTest {
                 View all=tagged(a.getWindow().getDecorView(),"search-download-all");
                 assertNotNull("Missing all-results download control",all);
                 assertFalse("Offline bulk download must be disabled",all.isEnabled());
-                assertNull("Unneeded offline download button",find(row,v->label(v,"הורד")));
-                assertEquals("Unexpected page size",40,list.getAdapter().getCount());
+                View single=tagged(row,"result-download-action");assertNotNull("Single-item download must be present at every viewport",single);assertFalse("Offline download must be disabled",single.isEnabled());
+                expectedPageSize.set(ui.searchPageSize());
+                assertEquals("Unexpected page size",expectedPageSize.get(),list.getAdapter().getCount());
                 Button more=(Button)tagged(a.getWindow().getDecorView(),"results-more");
                 assertTrue(more.getBackground() instanceof android.graphics.drawable.ColorDrawable);
                 assertEquals(android.graphics.Color.TRANSPARENT,((android.graphics.drawable.ColorDrawable)more.getBackground()).getColor());
@@ -473,8 +523,11 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Touchpad above results did not reverse scroll",scroll.getScrollY()<after);
             });
             View more=waitView(a,v->"results-more".equals(v.getTag())&&v.isEnabled());
-            ins.runOnMainSync(()->assertTrue(more.performClick()));
-            waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 40"));
+            ins.runOnMainSync(()->{more.requestRectangleOnScreen(new Rect(0,0,more.getWidth(),more.getHeight()),true);assertTrue(more.performClick());});
+            View firstNext=waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ "+expectedPageSize.get()));
+            long pageDeadline=SystemClock.elapsedRealtime()+5000;boolean visible=false;
+            while(SystemClock.elapsedRealtime()<pageDeadline){AtomicReference<Boolean> shown=new AtomicReference<>(false);ins.runOnMainSync(()->shown.set(firstNext.getGlobalVisibleRect(new Rect())));if(shown.get()){visible=true;break;}SystemClock.sleep(100);}
+            assertTrue("The first row of a replacement page must become visible without a manual scroll",visible);
             ins.runOnMainSync(()->{
                 Button previous=(Button)tagged(a.getWindow().getDecorView(),"results-previous");
                 assertTrue(previous.getBackground() instanceof android.graphics.drawable.ColorDrawable);
@@ -538,6 +591,74 @@ public final class ResponsiveNativeInstrumentedTest {
     /** Exercise real row creation and measurement using three synthetic items.
      * No persistent library or journal data is changed. Restore the UI page
      * before the next main-thread event can observe the temporary fixtures. */
+    private static void checkPanelIcon(View root,String title,int resource,java.util.Set<Integer> seen){
+        View heading=find(root,v->{
+            if(!"panel-title-row".equals(v.getTag())||!(v instanceof ViewGroup))return false;
+            ViewGroup row=(ViewGroup)v;
+            return row.getChildCount()==2&&row.getChildAt(1) instanceof TextView&&
+                    title.contentEquals(((TextView)row.getChildAt(1)).getText());
+        });
+        assertNotNull("Missing settings heading: "+title,heading);
+        View icon=((ViewGroup)heading).getChildAt(0);
+        assertTrue("Missing settings icon: "+title,icon instanceof android.widget.ImageView);
+        assertEquals("Wrong settings icon: "+title,Integer.valueOf(resource),icon.getTag());
+        assertNotNull("Settings icon not rendered: "+title,((android.widget.ImageView)icon).getDrawable());
+        assertTrue("Repeated icon among distinct settings groups: "+title,seen.add(resource));
+        assertTrue("Zero-sized icon: "+title,icon.getWidth()>0&&icon.getHeight()>0);
+    }
+    private void checkCompactSettingsRows(View root,MainActivity activity,String tag,int cap){
+        View row=tagged(root,tag);
+        assertNotNull("Missing compact settings group "+tag,row);
+        float density=activity.getResources().getDisplayMetrics().density;
+        float scale=Float.parseFloat(AppSettings.load(context).displayScale)/100f;
+        assertTrue("Unbounded settings row "+tag,row.getWidth()<=Math.round(cap*density*scale)+2);
+        View parent=(View)row.getParent();
+        assertEquals("Settings row not RTL aligned",parent.getWidth()-parent.getPaddingRight(),row.getRight(),2);
+    }
+    private void checkAttachedLibraryFilter(MainActivity a){
+        ins.runOnMainSync(()->{
+            View root=a.getWindow().getDecorView(),card=tagged(root,"library-results-card"),field=tagged(root,"library-filter-field");
+            assertNotNull(card);assertNotNull(field);
+            assertTrue("Library search floats outside its results",field.getParent()==card);
+            assertEquals("Library filter not aligned with its results",card.getWidth()-card.getPaddingLeft()-card.getPaddingRight(),field.getWidth(),2);
+        });
+    }
+    private void checkAdjacentHeadingCount(View root){
+        View group=tagged(root,"heading-title-count");assertNotNull(group);
+        LinearLayout pair=(LinearLayout)group;
+        TextView title=(TextView)tagged(group,"graphic-panel-title"),count=(TextView)tagged(group,"graphic-panel-count");
+        assertNotNull(title);assertNotNull(count);
+        completeText(title);completeText(count);
+        if(pair.getOrientation()==LinearLayout.HORIZONTAL){
+            assertTrue("Count must follow the RTL title",title.getLeft()>=count.getRight());
+            assertTrue("Count separated from title",title.getLeft()-count.getRight()<=Math.max(2,pair.getWidth()/8));
+        }else{
+            assertEquals("Wrapped count not aligned to its title",title.getRight(),count.getRight(),2);
+            assertEquals("Wrapped badge must not keep a horizontal margin",0,((LinearLayout.LayoutParams)count.getLayoutParams()).rightMargin);
+            assertTrue(count.getTop()>=title.getBottom());
+        }
+    }
+    private void checkLocalLibraryRow(MainActivity a) throws Exception {
+        NativeUi ui=actualUi(a);java.lang.reflect.Field rows=NativeUi.class.getDeclaredField("rows");rows.setAccessible(true);
+        ins.runOnMainSync(()->{
+            try{
+                android.widget.ListView list=(android.widget.ListView)tagged(a.getWindow().getDecorView(),"bounded-results-list");
+                org.json.JSONArray old=(org.json.JSONArray)rows.get(ui);
+                try{
+                    rows.set(ui,new org.json.JSONArray().put(new org.json.JSONObject().put("id","local:test").put("source","local").put("title","קובץ בדיקה.mp3").put("dateKind","unknown").put("durationMs",185000).put("size",2097152)));
+                    View wrapper=list.getAdapter().getView(0,null,list);
+                    wrapper.measure(View.MeasureSpec.makeMeasureSpec(Math.max(1,list.getWidth()),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));wrapper.layout(0,0,wrapper.getMeasuredWidth(),wrapper.getMeasuredHeight());
+                    View row=taggedIncludingHidden(wrapper,"result-row"),play=taggedIncludingHidden(wrapper,"library-play-action");assertNotNull(row);assertNotNull(play);
+                    assertEquals("קובץ בדיקה",((TextView)row.findViewById(R.id.native_result_title)).getText().toString());
+                    TextView metadata=(TextView)taggedIncludingHidden(row,"result-details");assertNotNull(metadata);assertFalse(metadata.getText().toString().contains("local"));assertFalse(metadata.getText().toString().contains("לא ידוע"));
+                    int center=play.getHeight()/2;for(View v=play;v!=row&&v.getParent() instanceof View;v=(View)v.getParent())center+=v.getTop();
+                    assertEquals("Library play button not vertically centered",row.getHeight()/2,center,2);
+                    assertTrue(play.getBackground() instanceof android.graphics.drawable.RippleDrawable);
+                    assertTrue(((android.graphics.drawable.RippleDrawable)play.getBackground()).getDrawable(0) instanceof android.graphics.drawable.InsetDrawable);assertEquals(View.VISIBLE,play.getVisibility());
+                }finally{rows.set(ui,old);}
+            }catch(Exception ex){throw new AssertionError(ex);}
+        });
+    }
     private void checkDesktopResultPairs(MainActivity a,int tab) throws Exception {
         NativeUi ui=actualUi(a);
         java.lang.reflect.Method grid=NativeUi.class.getDeclaredMethod(tab==2?"libraryGrid":"journalGrid");grid.setAccessible(true);
@@ -638,12 +759,16 @@ public final class ResponsiveNativeInstrumentedTest {
         item.put("durationMs",185000);
         assertTrue(NativeUi.resultDetails(item).contains("3:05"));
         assertTrue(NativeUi.resultDetails(item).contains(" • "));
+        org.json.JSONObject local=new org.json.JSONObject().put("source","local").put("sourceLabel","local").put("title","קובץ לדוגמה.MP3").put("dateKind","unknown").put("date",123456789L);
+        assertEquals("קובץ לדוגמה",NativeUi.libraryResultTitle(local));assertEquals("",NativeUi.resultSourceLabel(local));assertEquals("",NativeUi.resultDetails(local));
+        local.put("size",2097152).put("durationMs",185000);assertTrue(NativeUi.resultDetails(local).contains("3:05"));assertTrue(NativeUi.resultDetails(local).contains("MB"));
+        local.put("source","news").put("sourceLabel","חדשות המוזיקה");assertEquals("חדשות המוזיקה",NativeUi.resultSourceLabel(local));assertEquals("קובץ לדוגמה.MP3",NativeUi.libraryResultTitle(local));
         assertEquals(63,new AppSettings().updateDays);
     }
     @Test public void compactDialogAndDropdownWidthRules(){
-        assertEquals(420,NativeUi.referencePopupWidth(1240,1336,220,420));
-        assertEquals(220,NativeUi.referencePopupWidth(80,1336,220,420));
-        assertEquals(190,NativeUi.referencePopupWidth(150,190,220,420));
+        assertEquals(1240,NativeUi.referencePopupWidth(1240,1336,220,420));
+        assertEquals(80,NativeUi.referencePopupWidth(80,1336,220,420));
+        assertEquals(150,NativeUi.referencePopupWidth(150,190,220,420));
         assertEquals(560,NativeDialogs.cappedWidth(728,1366,16,560));
         assertEquals(360,NativeDialogs.cappedWidth(360,1366,16,560));
         assertEquals(288,NativeDialogs.cappedWidth(600,320,16,560));
@@ -692,11 +817,31 @@ public final class ResponsiveNativeInstrumentedTest {
         assertTrue("Schedule time not retained correctly: "+key,saved);
         waitView(a,v->("schedule-time:"+key).equals(v.getTag())&&v instanceof Button&&wanted.contentEquals(((Button)v).getText()));
     }
+    private void checkOfflineCancelWaiting(MainActivity a,AppSettings chosen) throws Exception {
+        verifyOffline();
+        chosen.autoEnabled=true;chosen.save(context);
+        Store store=Store.get(context);long generation=App.CANCEL_GENERATION.get();
+        try{
+            for(String phase:new String[]{"waiting","error","quota"}){
+                SyncSession.writeState(context,phase,"בדיקת מצב המתנה ללא רשת",0,false,0,0);
+                View cancel=waitView(a,v->"home-action-cancel".equals(v.getTag())&&v.isEnabled());
+                ins.runOnMainSync(()->assertTrue(cancel.performClick()));
+                long until=SystemClock.elapsedRealtime()+15000;boolean idle=false;
+                do{if("idle".equals(new org.json.JSONObject(store.readState("sync","{}")).optString("phase"))){idle=true;break;}SystemClock.sleep(100);}while(SystemClock.elapsedRealtime()<until);
+                assertTrue("Offline waiting cancellation did not return to idle: "+phase,idle);
+                assertTrue("Automatic preference changed by cancel",AppSettings.load(context).autoEnabled);
+                ins.waitForIdleSync();ins.runOnMainSync(()->assertNull("Cancel emitted an unrelated error notice",tagged(a.getWindow().getDecorView(),"reference-notice")));
+            }
+            assertTrue("Cancellation generation not advanced",App.CANCEL_GENERATION.get()>generation);
+        }finally{chosen.autoEnabled=false;chosen.save(context);Scheduler.configure(context);}
+    }
     private void checkJournalDisclosure(MainActivity activity,File dir) throws Exception {
         // Use the actual three journal filters and test the collapsed and
         // expanded state. No special behavior at the desktop breakpoint.
         for(String filter:new String[]{"כפילויות","נכשלו","נחסמו"}){
+            AtomicReference<View> before=new AtomicReference<>();ins.runOnMainSync(()->before.set(tagged(activity.getWindow().getDecorView(),"screen-scroll")));
             open(activity,filter,false);
+            ins.runOnMainSync(()->assertSame("Journal kind rebuilt the scrolling surface",before.get(),tagged(activity.getWindow().getDecorView(),"screen-scroll")));
             ins.runOnMainSync(()->{
                 View root=activity.getWindow().getDecorView();
                 View raw=tagged(root,"journal-help-trigger");
@@ -758,7 +903,7 @@ public final class ResponsiveNativeInstrumentedTest {
             float density=a.getResources().getDisplayMetrics().density;
             float scale=Float.parseFloat(AppSettings.load(a).displayScale)/100f;
             int minimum=Math.round(220*density*scale),margin=Math.round(12*density*scale);
-            expectedWidth.set(Math.min(Math.max(1,frame.width()-2*margin),Math.min(Math.round(420*density*scale),Math.max(anchor.getWidth(),minimum))));
+            expectedWidth.set(Math.min(Math.max(1,frame.width()-2*margin),anchor.getWidth()));
             assertTrue(anchor.performClick());
         });
         ins.waitForIdleSync();SystemClock.sleep(500);
@@ -804,7 +949,9 @@ public final class ResponsiveNativeInstrumentedTest {
                 View root=a.getWindow().getDecorView();
                 View notice=tagged(root,"reference-notice"),nav=tagged(root,"bottom-navigation");
                 assertNotNull(notice);assertNotNull(nav);
-                assertNotNull(tagged(root,"reference-notice-icon"));
+                View noticeIcon=tagged(root,"reference-notice-icon");assertNotNull(noticeIcon);
+                assertEquals(error?"שגיאה":"הצלחה",noticeIcon.getContentDescription());
+                assertEquals(error?R.drawable.notice_error:R.drawable.notice_check,NativeUi.noticeIconResource(error));
                 TextView text=(TextView)tagged(root,"reference-notice-text");assertNotNull(text);assertEquals(message,text.getText().toString());
                 int[] noteLocation=new int[2],navLocation=new int[2];notice.getLocationOnScreen(noteLocation);nav.getLocationOnScreen(navLocation);
                 assertTrue("Notice overlaps navigation",noteLocation[1]+notice.getHeight()<navLocation[1]);
@@ -874,13 +1021,15 @@ public final class ResponsiveNativeInstrumentedTest {
                 checkScroll(a,i);
                 checkWidePanes(a,i);
                 if(i==2||i==3)checkDesktopResultPairs(a,i);
+                if(i==2){checkAttachedLibraryFilter(a);checkLocalLibraryRow(a);}
                 capture(a,dir,"screen-"+i);
                 if(i==3){
                     final MainActivity current=a;
                     ins.runOnMainSync(()->{
                         View heading=tagged(current.getWindow().getDecorView(),"journal-type-heading");
                         assertNotNull("Missing requested journal type heading",heading);
-                        completeText((TextView)heading);
+                        completeText((TextView)heading);TextView resultTitle=(TextView)tagged(current.getWindow().getDecorView(),"graphic-panel-title");assertTrue(((TextView)heading).getTextSize()>resultTitle.getTextSize());View resultHeading=tagged(current.getWindow().getDecorView(),"graphic-panel-heading");assertEquals("Journal result title has unnecessary art",1,((ViewGroup)resultHeading).getChildCount());
+                        checkAdjacentHeadingCount(current.getWindow().getDecorView());
                     });
                     checkJournalDisclosure(a,dir);
                 }
@@ -909,20 +1058,20 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                     assertTrue("A Home folder change remains after selecting the destination",hidden);
                     capture(a,dir,"home-with-destination");
+                    checkOfflineCancelWaiting(a,chosen);
                 }
                 if(i==1){
                     EditText q=(EditText)waitView(a,v->v instanceof EditText);
                     ins.runOnMainSync(()->{q.requestFocus();q.setText("בדיקת חיפוש");});
                     assertTrue(q.getText().toString().contains("בדיקת"));
                     ins.runOnMainSync(()->q.clearFocus());
-                    checkClear(a);checkOriginalSongRows(a,dir);open(a,AppText.search_mode_dates,false);
+                    checkClear(a);checkReversibleAlternateSelection(a);checkOriginalSongRows(a,dir);open(a,AppText.search_mode_dates,false);
                     checkDates(a,true);
                     final MainActivity dateActivity=a;
                     ins.runOnMainSync(()->{
                         View root=dateActivity.getWindow().getDecorView();
                         View choice=taggedIncludingHidden(root,"bot-date-choice-panel");
-                        assertNotNull(choice);
-                        assertEquals("Disabled Bot source must not display monthly choice",View.GONE,choice.getVisibility());
+                        assertNull("Removed monthly choice must not keep a hidden refresh target",choice);
                         View controls=tagged(root,"search-controls-card");
                         View action=tagged(root,"search-start-action");
                         assertNotNull(controls);assertNotNull(action);
@@ -958,6 +1107,39 @@ public final class ResponsiveNativeInstrumentedTest {
                 ins.runOnMainSync(()->{
                     View root=current.getWindow().getDecorView();
                     checkReferenceBack(root);
+                    java.util.HashSet<Integer> seen=new java.util.HashSet<>();
+                    if(section==0){
+                        checkPanelIcon(root,AppText.schedule_strong,R.drawable.entry_time,seen);
+                        checkPanelIcon(root,AppText.schedule_h2_2,R.drawable.entry_date,seen);
+                        checkPanelIcon(root,AppText.auto_conditions,R.drawable.entry_connection_power,seen);
+                        if(!RuntimePlatform.isGesher())checkPanelIcon(root,AppText.auto_system_settings,R.drawable.entry_background_power,seen);
+                    }
+                    else if(section==1){
+                        checkPanelIcon(root,AppText.quotas_h2,R.drawable.entry_download_quota,seen);
+                        checkPanelIcon(root,AppText.quotas_h2_2,R.drawable.entry_network_quota,seen);
+                        checkPanelIcon(root,AppText.traffic_dashboard_title,R.drawable.entry_usage,seen);
+                        checkPanelIcon(root,AppText.settings_quota_daily,R.drawable.entry_quota_day,seen);
+                        checkPanelIcon(root,AppText.settings_quota_monthly,R.drawable.entry_quota_month,seen);
+                        checkPanelIcon(root,"מצב השימוש הכללי",R.drawable.entry_usage_overview,seen);
+                    }
+                    else if(section==2){
+                        checkPanelIcon(root,AppText.settings_download_preferences,R.drawable.entry_time,seen);
+                        checkPanelIcon(root,"שמירת תוצאות החיפוש",R.drawable.nav_search,seen);
+                        checkPanelIcon(root,"בירור נפח ומשך הקבצים",R.drawable.entry_usage,seen);
+                        checkPanelIcon(root,AppText.schedule_h3,R.drawable.entry_download_preferences,seen);
+                        checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
+                        checkPanelIcon(root,"סדר וסינון לפי נפח קובץ",R.drawable.entry_file_size,seen);
+                        checkPanelIcon(root,AppText.settings_download_title_filter,R.drawable.entry_word_filter,seen);
+                    }
+                    else if(section==3){
+                        checkPanelIcon(root,"תיקיית שמירה וגישה לאחסון",R.drawable.entry_folder,seen);assertEquals("Duplicate storage card",1,countTagged(root,"storage-destination-card"));
+                        checkPanelIcon(root,"סידור הקבצים",R.drawable.entry_folder_tree,seen);
+                        checkPanelIcon(root,AppText.storage_h2_2,R.drawable.entry_album_folders,seen);
+                    }
+                    else if(section==4){
+                        checkPanelIcon(root,AppText.settings_appearance,R.drawable.entry_theme,seen);
+                        checkPanelIcon(root,AppText.settings_display_options,R.drawable.entry_display_scale,seen);
+                    }
                     if(section==0){
                         assertFullWidth(root,"schedule-automatic-card");
                         assertFullWidth(root,"schedule-date-card");
@@ -980,24 +1162,33 @@ public final class ResponsiveNativeInstrumentedTest {
                         if(body.getWidth()/density/Math.max(.9f,scale)/Math.max(1f,textScale*current.getResources().getConfiguration().fontScale)>=1100)
                             assertTrue("Desktop schedule too wide",panel.getWidth()<=Math.round(920*scale*density)+2);
                         horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
+                        View conditions=tagged(root,"schedule-conditions-card");
+                        assertNotNull(conditions);
+                        checkCompactSettingsRows(conditions,current,"compact-toggle-row",360);
+                        assertNull("Time-window explanation under unrelated condition",find(conditions,v->label(v,AppText.schedule_p)));
                     }else if(section==1){
                         assertEquals("General usage summary duplicated or missing",1,countTagged(root,"general-usage-card"));
                         assertTrue("Usage total duplicated",countTagged(root,"general-usage-total")<=1);
                         assertTrue("Usage remaining duplicated",countTagged(root,"general-usage-remaining")<=1);
-                        assertFullWidth(root,"full-width-numeric");assertFullWidth(root,"full-width-choice");
+                        assertFullWidth(root,"full-width-numeric");assertTrue("Quota choices must be inline",countTagged(root,"quota-mode-segments")>=3);
+                        View unitGroup=tagged(root,"numeric-value-unit");assertNotNull(unitGroup);
+                        View unit=tagged(unitGroup,"numeric-unit");assertNotNull(unit);
+                        View number=find(unitGroup,v->v instanceof EditText);assertNotNull(number);
+                        assertTrue("Number and unit must be adjacent",Math.abs(number.getRight()-unit.getLeft())<=2);
                     }else if(section==2){
+                        checkCompactSettingsRows(root,current,"compact-numeric-row",360);
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
                         assertNotNull(tagged(root,"reference-scan-status"));
                         assertNotNull(tagged(root,"reference-scan-actions"));
                         ViewGroup actions=(ViewGroup)tagged(root,"reference-scan-actions");
-                        assertTrue(actions.getChildCount()>=1&&actions.getChildCount()<=2);
+                        assertTrue(actions.getChildCount()>=1&&actions.getChildCount()<=2);assertEquals(LinearLayout.VERTICAL,((LinearLayout)actions).getOrientation());if(actions.getChildCount()==2)assertEquals("reference-scan-button",actions.getChildAt(0).getTag());
                         if(actions.getChildCount()==1)assertNull(tagged(root,"reference-scan-reset"));
                     }else if(section==3){
                         View desktopColumns=tagged(root,"desktop-storage-columns");
                         if(desktopColumns!=null){
                             ViewGroup columns=(ViewGroup)desktopColumns;
                             assertEquals(2,columns.getChildCount());
-                            assertEquals(2,((ViewGroup)columns.getChildAt(0)).getChildCount());
+                            assertEquals(1,((ViewGroup)columns.getChildAt(0)).getChildCount());
                             assertEquals(2,((ViewGroup)columns.getChildAt(1)).getChildCount());
                         }
                         View change=tagged(root,"settings-change-destination");

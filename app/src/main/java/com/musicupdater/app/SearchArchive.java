@@ -27,6 +27,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     private static final long REFRESH_MS = 7L * 24 * 60 * 60 * 1000;
     private static SearchArchive instance;
     private final java.util.concurrent.locks.ReentrantReadWriteLock access = new java.util.concurrent.locks.ReentrantReadWriteLock();
+    private final java.util.concurrent.locks.ReentrantLock deliveryInstall = new java.util.concurrent.locks.ReentrantLock();
 
     /** Close the read-heavy SQLite pool only between operations. Never wait for a reader
      * while holding the Store monitor: archive visitors can also access Store. */
@@ -38,7 +39,8 @@ final class SearchArchive extends SQLiteOpenHelper {
         finally { current.access.writeLock().unlock(); }
     }
     private final Context context;
-    private final String packagedVersion;
+    private volatile String activeVersion;
+    private static final String DELIVERY_STATE="catalog_delivery_state";
     private final ZoneId zone = ZoneId.systemDefault();
 
     static synchronized SearchArchive get(Context context) {
@@ -47,17 +49,26 @@ final class SearchArchive extends SQLiteOpenHelper {
             java.io.File target=app.getDatabasePath("search-archive.db");
             // Fresh installations use a complete SQLite file. No parsers,
             // per-row import, indexing, or network requests run on the device.
-            String version=packagedVersion(app);
+            String version=packagedVersion(app),active=version;
             try {
                 cleanupReplacementFiles(app,target);
                 if(!target.isFile()) installAsset(app,target);
-                else replaceOutdatedArchive(app,target,version);
+                else {
+                    DeliveryState installed=installedDelivery(target);
+                    if(installed!=null)active=installed.generation;
+                    replaceOutdatedArchive(app,target,active);
+                }
             } catch(Exception failure) {
                 // The previous archive stays intact on any failed installation.
                 if(!target.isFile())throw new IllegalStateException("Packaged catalog unavailable",failure);
-                android.util.Log.w("MusicUpdater","Catalog replacement not completed; retained previous archive",failure);
+                // Retaining the prior database is safe only if its own
+                // generation remains authoritative. Do not advertise the new
+                // duplicate index/version after a failed replacement.
+                active=retainedGeneration(target);
+                android.util.Log.w("MusicUpdater","Catalog replacement not completed; retained previous archive generation="+active+" requested="+version,failure);
             }
-            instance = new SearchArchive(app);
+            instance = new SearchArchive(app,active);
+            PreparedDuplicates.setGeneration(active);
         }
         return instance;
     }
@@ -67,10 +78,10 @@ final class SearchArchive extends SQLiteOpenHelper {
         db.execSQL("PRAGMA cache_size=-1024");
     }
 
-    private SearchArchive(Context context) {
+    private SearchArchive(Context context,String version) {
         super(context, "search-archive.db", null, 6);
         this.context = context;
-        this.packagedVersion=packagedVersion(context);
+        this.activeVersion=version;
         // ATTACH is used only for an upgrade from an earlier snapshot.
     }
 
@@ -83,6 +94,149 @@ final class SearchArchive extends SQLiteOpenHelper {
         }catch(java.io.FileNotFoundException legacy){return SEED;}
         catch(java.io.IOException failure){throw new IllegalStateException("Catalog version unavailable",failure);}
     }
+    private static long packagedBuiltAt(Context context) throws java.io.IOException {
+        try(java.io.InputStream in=context.getAssets().open("catalog-built-at.txt");
+            java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8))){
+            long value=Long.parseLong(reader.readLine());
+            if(value<=0)throw new java.io.IOException("Invalid bundled catalog time");
+            return value;
+        }catch(NumberFormatException invalid){throw new java.io.IOException("Invalid bundled catalog time",invalid);}
+    }
+    private static final class DeliveryState {
+        final String generation;final long publishedAt;
+        DeliveryState(String generation,long publishedAt){this.generation=generation;this.publishedAt=publishedAt;}
+    }
+    private static DeliveryState installedDelivery(java.io.File target) {
+        if(!target.isFile())return null;
+        try(SQLiteDatabase db=SQLiteDatabase.openDatabase(target.getPath(),null,SQLiteDatabase.OPEN_READONLY)){
+            if(db.getVersion()!=6||!table(db,"main",DELIVERY_STATE))return null;
+            try(Cursor rows=db.rawQuery("SELECT generation,published_at FROM "+DELIVERY_STATE+" WHERE id=1",null)){
+                if(!rows.moveToFirst())return null;
+                String version=rows.getString(0);long published=rows.getLong(1);
+                if(published<=0||!version.matches(java.util.regex.Pattern.quote(SEED)+"-[0-9a-f]{64}")||!current(db,version))return null;
+                return new DeliveryState(version,published);
+            }
+        }catch(RuntimeException invalid){android.util.Log.w("MusicUpdater","Retained catalog delivery marker unavailable",invalid);return null;}
+    }
+    /** Read only a small local marker if a previously delivered catalog
+     * exists. No first-launch copy, indexing, or network work at startup. */
+    static synchronized void restoreInstalledGeneration(Context context){
+        if(instance!=null){PreparedDuplicates.setGeneration(instance.activeVersion);return;}
+        DeliveryState installed=installedDelivery(context.getApplicationContext().getDatabasePath("search-archive.db"));
+        if(installed!=null)PreparedDuplicates.setGeneration(installed.generation);
+    }
+    private static void checkReplacement(BooleanSupplier cancelled) throws java.io.InterruptedIOException {
+        if(cancelled.getAsBoolean()||Thread.currentThread().isInterrupted())
+            throw new java.io.InterruptedIOException("Catalog replacement cancelled");
+    }
+    private static long scalar(SQLiteDatabase db,String sql,String[] args) throws java.io.IOException {
+        try(Cursor c=db.rawQuery(sql,args)){if(!c.moveToFirst())throw new java.io.IOException("Missing catalog validation row");return c.getLong(0);}
+    }
+    private static void requireColumns(SQLiteDatabase db,String table,String... expected) throws java.io.IOException {
+        java.util.List<String> names=new java.util.ArrayList<>();
+        try(Cursor c=db.rawQuery("PRAGMA table_info("+table+")",null)){
+            while(c.moveToNext())names.add(c.getString(1));
+        }
+        if(!names.equals(java.util.Arrays.asList(expected)))throw new java.io.IOException("Unexpected catalog columns "+table);
+    }
+    private static void verifyStagedDatabase(java.io.File staged,CatalogDeliveryPackage.Manifest m,BooleanSupplier cancelled) throws Exception {
+        checkReplacement(cancelled);
+        try(SQLiteDatabase db=SQLiteDatabase.openDatabase(staged.getPath(),null,SQLiteDatabase.OPEN_READONLY)){
+            if(db.getVersion()!=6)throw new java.io.IOException("Unexpected catalog schema");
+            java.util.Set<String> required=new java.util.HashSet<>(java.util.Arrays.asList("items","coverage","catalog_analysis","catalog_file_info",
+                    PreparedDuplicates.TABLE,PreparedDuplicates.KEY_TABLE,PreparedDuplicates.COUNTER,"seed_imports","full_catalog","query_coverage"));
+            java.util.Set<String> actual=new java.util.HashSet<>();
+            try(Cursor c=db.rawQuery("SELECT type,name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND type IN ('table','trigger','view')",null)){
+                while(c.moveToNext()){
+                    if(!"table".equals(c.getString(0)))throw new java.io.IOException("Unexpected catalog object");
+                    actual.add(c.getString(1));
+                }
+            }
+            if(!required.equals(actual))throw new java.io.IOException("Unexpected catalog tables");
+            requireColumns(db,"items","source","id","start","end","item","words");
+            requireColumns(db,"coverage","source","start","end","checked_at");
+            requireColumns(db,"catalog_analysis","source","id","match_key","analysis");
+            requireColumns(db,"catalog_file_info","source","id","url","revision","size","estimate","checked_at","duration_ms","observed_md5","method");
+            requireColumns(db,PreparedDuplicates.TABLE,"source","id","stamp","smart_group","exact_group","number");
+            requireColumns(db,PreparedDuplicates.KEY_TABLE,"key_hash","numbers");
+            requireColumns(db,PreparedDuplicates.COUNTER,"id","next");
+            requireColumns(db,"seed_imports","source","version");
+            requireColumns(db,"full_catalog","source","checked_at");
+            requireColumns(db,"query_coverage","source","query","checked_at");
+            if(!current(db,m.generation)||scalar(db,"SELECT count(*) FROM seed_imports",null)!=4)
+                throw new java.io.IOException("Catalog generation mismatch");
+            if(scalar(db,"SELECT count(*) FROM items",null)!=m.rows
+                    ||scalar(db,"SELECT count(*) FROM items WHERE source NOT IN ('bot','news','nigun','shmil') OR id=''",null)!=0
+                    ||scalar(db,"SELECT count(*) FROM "+PreparedDuplicates.TABLE,null)!=m.rows
+                    ||scalar(db,"SELECT count(*) FROM items i LEFT JOIN "+PreparedDuplicates.TABLE+" d USING(source,id) WHERE d.id IS NULL",null)!=0
+                    ||scalar(db,"SELECT count(*) FROM "+PreparedDuplicates.TABLE+" WHERE substr(stamp,1,?)<>? OR smart_group<=0 OR exact_group<=0",
+                        new String[]{Integer.toString(m.generation.length()+4),"pd:"+m.generation+":"})!=0
+                    ||scalar(db,"SELECT count(*) FROM items i LEFT JOIN catalog_analysis a USING(source,id) WHERE a.id IS NULL",null)!=0)
+                throw new java.io.IOException("Catalog identity/index coverage mismatch");
+            if(scalar(db,"SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN ('item_dates','coverage_dates','catalog_match_key','catalog_observed_md5','catalog_duplicate_smart','catalog_duplicate_exact')",null)!=6)
+                throw new java.io.IOException("Required catalog indexes missing");
+            checkReplacement(cancelled);
+            try(Cursor c=db.rawQuery("PRAGMA integrity_check",null)){
+                if(!c.moveToFirst()||!"ok".equalsIgnoreCase(c.getString(0))||c.moveToNext())
+                    throw new java.io.IOException("Catalog SQLite integrity failure");
+            }
+        }
+        checkReplacement(cancelled);
+    }
+    /** Production entry point accepts only the pinned signed envelope. The
+     * compressed package and stage are app-private files, not the live DB. */
+    boolean installSignedCatalog(java.io.File compressed,String envelope,BooleanSupplier cancelled) throws Exception {
+        CatalogDeliveryPackage.Manifest m=CatalogDeliveryPackage.verify(envelope,System.currentTimeMillis());
+        return installVerifiedCatalog(compressed,m,cancelled);
+    }
+    private boolean installVerifiedCatalog(java.io.File compressed,CatalogDeliveryPackage.Manifest m,BooleanSupplier cancelled) throws Exception {
+        checkReplacement(cancelled);
+        if(!deliveryInstall.tryLock())return false;
+        try{return installOneVerifiedCatalog(compressed,m,cancelled);}
+        finally{deliveryInstall.unlock();}
+    }
+    private boolean installOneVerifiedCatalog(java.io.File compressed,CatalogDeliveryPackage.Manifest m,BooleanSupplier cancelled) throws Exception {
+        checkReplacement(cancelled);
+        java.io.File target=context.getDatabasePath("search-archive.db");
+        if(compressed.getCanonicalFile().equals(target.getCanonicalFile()))throw new java.io.IOException("Catalog package overlaps live DB");
+        long builtAt=packagedBuiltAt(context);
+        DeliveryState installed=installedDelivery(target);
+        if(!CatalogDeliveryPackage.newer(m,activeVersion,builtAt,installed==null?0:installed.publishedAt))return false;
+        java.io.File staged=java.io.File.createTempFile("catalog-delivery-",".db",target.getParentFile());
+        try{
+            CatalogDeliveryPackage.verifyAndUnpack(compressed,staged,m,cancelled);
+            verifyStagedDatabase(staged,m,cancelled);
+            // Never wait for a reader or another catalog operation. The
+            // caller can retry on a later eligible update session.
+            if(!access.writeLock().tryLock())return false;
+            try{
+                checkReplacement(cancelled);
+                installed=installedDelivery(target);
+                if(!CatalogDeliveryPackage.newer(m,activeVersion,builtAt,installed==null?0:installed.publishedAt))return false;
+                close();
+                try(SQLiteDatabase old=SQLiteDatabase.openDatabase(target.getPath(),null,SQLiteDatabase.OPEN_READWRITE);
+                    Cursor journal=old.rawQuery("PRAGMA journal_mode=DELETE",null)){
+                    if(!journal.moveToFirst()||!"delete".equalsIgnoreCase(journal.getString(0)))
+                        throw new java.io.IOException("Cannot close previous catalog journal");
+                }
+                // Generation override is thread-local while preparing the new
+                // database; concurrent Store readers keep the old generation.
+                String previous=PreparedDuplicates.useThreadGeneration(m.generation);
+                try{mergeAndReplace(context,target,m.generation,staged,cancelled,m);}
+                finally{PreparedDuplicates.restoreThreadGeneration(previous);}
+                activeVersion=m.generation;
+                PreparedDuplicates.setGeneration(m.generation);
+                return true;
+            }finally{access.writeLock().unlock();}
+        }finally{
+            staged.delete();
+            new java.io.File(staged.getPath()+"-journal").delete();
+            new java.io.File(staged.getPath()+"-wal").delete();
+            new java.io.File(staged.getPath()+"-shm").delete();
+            SQLiteDatabase.releaseMemory();
+        }
+    }
+
     private static void installAsset(Context context,java.io.File target) throws java.io.IOException {
         java.io.File dir=target.getParentFile();
         if(!dir.isDirectory() && !dir.mkdirs())throw new java.io.IOException("Cannot create archive directory");
@@ -113,6 +267,15 @@ final class SearchArchive extends SQLiteOpenHelper {
         try(Cursor c=db.rawQuery("SELECT count(*) FROM seed_imports WHERE version=? AND source IN ('bot','news','nigun','shmil')",new String[]{version})){
             return c.moveToFirst()&&c.getInt(0)==4;
         }
+    }
+    private static String retainedGeneration(java.io.File target){
+        try(SQLiteDatabase db=SQLiteDatabase.openDatabase(target.getPath(),null,SQLiteDatabase.OPEN_READONLY)){
+            if(!table(db,"main","seed_imports"))return "";
+            try(Cursor c=db.rawQuery("SELECT version FROM seed_imports WHERE source IN ('bot','news','nigun','shmil') GROUP BY version HAVING count(*)=4",null)){
+                if(c.moveToFirst())return c.getString(0);
+            }
+        }catch(RuntimeException invalid){android.util.Log.w("CatalogQA","Retained archive marker unreadable",invalid);}
+        return "";
     }
     private static long freeBytes(SQLiteDatabase db){
         long pages=0,size=0;
@@ -146,8 +309,25 @@ final class SearchArchive extends SQLiteOpenHelper {
         java.io.File staged=java.io.File.createTempFile("catalog-replacement-",".db",target.getParentFile());
         try {
             installAsset(context,staged);
+            String previous=PreparedDuplicates.useThreadGeneration(version);
+            try{mergeAndReplace(context,target,version,staged,()->false,null);}
+            finally{PreparedDuplicates.restoreThreadGeneration(previous);}
+        } finally {
+            staged.delete();
+            SQLiteDatabase.releaseMemory();
+        }
+    }
+    /** Stage merge and the generation high-water mark are one SQLite
+     * transaction, then one same-directory atomic replacement. */
+    private static void mergeAndReplace(Context context,java.io.File target,String version,java.io.File staged,
+            BooleanSupplier cancelled,CatalogDeliveryPackage.Manifest delivery) throws Exception {
+            checkReplacement(cancelled);
             try(SQLiteDatabase next=SQLiteDatabase.openDatabase(staged.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
                 next.execSQL("PRAGMA cache_size=-768");
+                // Materialize stable read sets on disk. Updating the same
+                // tables under an Android CursorWindow can otherwise skip
+                // rows or invalidate the result as subsequent windows load.
+                next.execSQL("PRAGMA temp_store=FILE");
                 if(!current(next,version))throw new java.io.IOException("Packaged archive marker mismatch");
                 next.execSQL("ATTACH DATABASE ? AS previous",new Object[]{target.getPath()});
                 try {
@@ -159,8 +339,11 @@ final class SearchArchive extends SQLiteOpenHelper {
                         // Build this lookup only if an old-only Bot record exists.
                         // A changed source serial is not a new physical Drive file.
                         Map<String,String> packagedBotIds=packagedBotIds(next,oldOnlyBotDriveIds(next));
-                        try(Cursor rows=next.rawQuery("SELECT o.item FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE n.id IS NULL",null)){
+                        android.util.Log.i("CatalogQA","CATALOG_MERGE merge_old_only");
+                        next.execSQL("CREATE TEMP TABLE merge_old_only AS SELECT o.item FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE n.id IS NULL");
+                        try(Cursor rows=next.rawQuery("SELECT * FROM merge_old_only",null)){
                             while(rows.moveToNext()){
+                                checkReplacement(cancelled);
                                 try {
                                     Song song=Song.fromJson(new JSONObject(rows.getString(0)));
                                     if(!CatalogAnalysis.publicSource(song.source)||song.id.isEmpty())continue;
@@ -177,6 +360,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 }
                             }
                         }
+                        next.execSQL("DROP TABLE temp.merge_old_only");
                         if(table(next,"previous","catalog_bot_serial_aliases")){
                             next.execSQL("CREATE TABLE IF NOT EXISTS catalog_bot_serial_aliases(old_id TEXT NOT NULL,drive_id TEXT NOT NULL,canonical_id TEXT NOT NULL,PRIMARY KEY(old_id,drive_id))");
                             next.execSQL("INSERT OR IGNORE INTO catalog_bot_serial_aliases SELECT old_id,drive_id,canonical_id FROM previous.catalog_bot_serial_aliases");
@@ -191,22 +375,29 @@ final class SearchArchive extends SQLiteOpenHelper {
                         }
                         // Enrich new undated rows with earlier local dates without
                         // retaining a second copy of the original item.
-                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE o.start>0 AND (n.start=0 OR (instr(o.item,'\"dateKind\":\"drive-created\"')>0 AND instr(n.item,'\"dateKind\":\"drive-created\"')=0))",null)){
+                        android.util.Log.i("CatalogQA","CATALOG_MERGE merge_dates");
+                        next.execSQL("CREATE TEMP TABLE merge_dates AS SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE (o.start>0 AND (n.start<>o.start OR n.end<>o.end OR (instr(o.item,'\"dateKind\":\"user-approved\"')>0 AND instr(n.item,'\"dateKind\":\"user-approved\"')=0) OR (instr(o.item,'\"dateKind\":\"publication\"')>0 AND instr(n.item,'\"dateKind\":\"publication\"')=0))) OR instr(o.item,'\"driveUploadDate\":')>0");
+                        try(Cursor rows=next.rawQuery("SELECT * FROM merge_dates",null)){
                             while(rows.moveToNext()){
+                                checkReplacement(cancelled);
                                 Song n=Song.fromJson(new JSONObject(rows.getString(0))),o=Song.fromJson(new JSONObject(rows.getString(1)));
                                 if(!n.url.equals(o.url)||!n.revision.equals(o.revision))continue;
-                                if("drive-created".equals(o.dateKind))n.retainDriveDate(o);
-                                else if(n.date<=0){n.date=o.date;n.dateEnd=o.dateEnd;n.dateKind=o.dateKind;n.archiveMonthId=o.archiveMonthId;n.archiveMonthLabel=o.archiveMonthLabel;}
+                                n.retainDriveDate(o);
+                                if(n.date<=0&&o.date>0){n.date=o.date;n.dateEnd=o.dateEnd;n.dateKind=o.dateKind;n.archiveMonthId=o.archiveMonthId;n.archiveMonthLabel=o.archiveMonthLabel;n.reconcileBotUploadDate();}
                                 put(next,n.source,n,false);
                             }
                         }
+                        next.execSQL("DROP TABLE temp.merge_dates");
                         if(table(next,"previous","catalog_file_info")) {
                             boolean hasDuration=column(next,"previous","catalog_file_info","duration_ms");
                             String changedFields="f.url IS NOT p.url OR f.revision IS NOT p.revision OR f.size IS NOT p.size OR f.estimate IS NOT p.estimate OR f.checked_at IS NOT p.checked_at";
                             if(hasDuration)changedFields+=" OR f.duration_ms IS NOT p.duration_ms OR f.observed_md5 IS NOT p.observed_md5 OR f.method IS NOT p.method";
                             String fields=hasDuration?"p.duration_ms,p.observed_md5,p.method":"0,'',''";
-                            try(Cursor rows=next.rawQuery("SELECT n.item,p.url,p.revision,p.size,p.estimate,p.checked_at,"+fields+" FROM previous.catalog_file_info p JOIN items n ON n.source=p.source AND n.id=p.id LEFT JOIN main.catalog_file_info f ON f.source=p.source AND f.id=p.id WHERE f.id IS NULL OR "+changedFields,null)){
+                            android.util.Log.i("CatalogQA","CATALOG_MERGE merge_file_info");
+                            next.execSQL("CREATE TEMP TABLE merge_file_info AS SELECT n.item,p.url,p.revision,p.size,p.estimate,p.checked_at,"+fields+" FROM previous.catalog_file_info p JOIN items n ON n.source=p.source AND n.id=p.id LEFT JOIN main.catalog_file_info f ON f.source=p.source AND f.id=p.id WHERE f.id IS NULL OR "+changedFields);
+                            try(Cursor rows=next.rawQuery("SELECT * FROM merge_file_info",null)){
                                 while(rows.moveToNext()){
+                                    checkReplacement(cancelled);
                                     Song n=Song.fromJson(new JSONObject(rows.getString(0)));
                                     if(!n.url.equals(rows.getString(1))||!n.revision.equals(rows.getString(2)))continue;
                                     enrichFileInfo(next,n);
@@ -220,11 +411,15 @@ final class SearchArchive extends SQLiteOpenHelper {
                                     ArchiveDuplicateIndex.observe(next,n);
                                 }
                             }
+                            next.execSQL("DROP TABLE temp.merge_file_info");
                         }
                         // Legacy archives may have file information only inside
                         // their item JSON. Keep it only for the identical file.
-                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE n.item<>o.item AND ((instr(o.item,'\"size\":')>0 AND instr(o.item,'\"size\":0')=0) OR (instr(o.item,'\"durationMs\":')>0 AND instr(o.item,'\"durationMs\":0')=0) OR (instr(o.item,'\"sizeEstimate\":')>0 AND instr(o.item,'\"sizeEstimate\":0')=0))",null)){
+                        android.util.Log.i("CatalogQA","CATALOG_MERGE merge_legacy");
+                        next.execSQL("CREATE TEMP TABLE merge_legacy AS SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE n.item<>o.item AND ((instr(o.item,'\"size\":')>0 AND instr(o.item,'\"size\":0')=0) OR (instr(o.item,'\"durationMs\":')>0 AND instr(o.item,'\"durationMs\":0')=0) OR (instr(o.item,'\"sizeEstimate\":')>0 AND instr(o.item,'\"sizeEstimate\":0')=0))");
+                        try(Cursor rows=next.rawQuery("SELECT * FROM merge_legacy",null)){
                             while(rows.moveToNext()){
+                                checkReplacement(cancelled);
                                 Song n=Song.fromJson(new JSONObject(rows.getString(0))),o=Song.fromJson(new JSONObject(rows.getString(1)));
                                 if(!n.url.equals(o.url)||!n.revision.equals(o.revision))continue;
                                 enrichFileInfo(next,n);
@@ -241,20 +436,28 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 ArchiveDuplicateIndex.observe(next,n);
                             }
                         }
+                        next.execSQL("DROP TABLE temp.merge_legacy");
+                        checkReplacement(cancelled);
+                        if(delivery!=null){
+                            next.execSQL("CREATE TABLE "+DELIVERY_STATE+"(id INTEGER PRIMARY KEY CHECK(id=1),generation TEXT NOT NULL,published_at INTEGER NOT NULL,package_sha256 TEXT NOT NULL)");
+                            next.execSQL("INSERT INTO "+DELIVERY_STATE+" VALUES(1,?,?,?)",
+                                    new Object[]{delivery.generation,delivery.publishedAt,delivery.dbSha256});
+                        }
                         next.setTransactionSuccessful();
                     } finally {next.endTransaction();}
                 } finally {next.execSQL("DETACH DATABASE previous");}
+                if(!current(next,version))throw new java.io.IOException("Staged generation lost during migration");
+                android.util.Log.i("CatalogQA","CATALOG_STAGE verifying "+version);
                 try(Cursor c=next.rawQuery("PRAGMA quick_check",null)){
                     if(!c.moveToFirst()||!"ok".equalsIgnoreCase(c.getString(0)))throw new java.io.IOException("Staged catalog integrity check failed");
                 }
             }
+            checkReplacement(cancelled);
+            try(java.io.RandomAccessFile sync=new java.io.RandomAccessFile(staged,"rw")){sync.getFD().sync();}
+            checkReplacement(cancelled);
             java.nio.file.Files.move(staged.toPath(),target.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             android.util.Log.i("CatalogQA","CATALOG_REPLACED bytes="+target.length());
             cleanupReplacementFiles(context,target);
-        } finally {
-            staged.delete();
-            SQLiteDatabase.releaseMemory();
-        }
     }
 
     private static boolean validBotDriveId(String id){
@@ -323,14 +526,15 @@ final class SearchArchive extends SQLiteOpenHelper {
         // Exact creation dates concern the identical Drive file. Do not use
         // an old serial's archive-month membership as a publication date.
         current.retainArchiveArrival(old);
-        if("drive-created".equals(old.dateKind)&&!"drive-created".equals(current.dateKind))current.applyDriveDate(old.date);
+        long upload=old.driveUploadDate>0?old.driveUploadDate:"drive-created".equals(old.dateKind)?old.date:0;
+        if(upload>0&&current.driveUploadDate<=0)current.applyDriveDate(upload,old.driveUploadDatePrecision);
         current.retainEvidence(old.fileEvidence);
         put(db,current.source,current,false);
     }
 
     private static void cleanupReplacementFiles(Context context,java.io.File target) {
         for(java.io.File dir:new java.io.File[]{context.getCacheDir(),target.getParentFile()}){
-            java.io.File[] obsolete=dir.listFiles((folder,name)->name.matches("(catalog-upgrade-|ready-archive-|catalog-replacement-).+\\.db(?:-journal|-wal|-shm)?"));
+            java.io.File[] obsolete=dir.listFiles((folder,name)->name.matches("(catalog-upgrade-|ready-archive-|catalog-replacement-|catalog-delivery-).+\\.db(?:-journal|-wal|-shm)?"));
             if(obsolete!=null)for(java.io.File file:obsolete)file.delete();
         }
     }
@@ -409,7 +613,7 @@ final class SearchArchive extends SQLiteOpenHelper {
 
     private boolean marker(SQLiteDatabase db,String source) {
         try(Cursor c=db.rawQuery("SELECT version FROM seed_imports WHERE source=?",new String[]{source})) {
-            return c.moveToFirst() && packagedVersion.equals(c.getString(0));
+            return c.moveToFirst() && activeVersion.equals(c.getString(0));
         }
     }
 
@@ -426,19 +630,12 @@ final class SearchArchive extends SQLiteOpenHelper {
                     Song old=Song.fromJson(new JSONObject(c.getString(0)));
                     CatalogAnalysis.attach(old,c.getString(1));
                     if(seed) {
-                        // Seed imports must not overwrite newer live metadata, but
-                        // a verified month may enrich a previously undated identity.
-                        boolean exact="drive-created".equals(incoming.dateKind)&&!"drive-created".equals(old.dateKind)
-                                &&old.url.equals(incoming.url)&&old.revision.equals(incoming.revision);
-                        if(Song.ARCHIVE_ARRIVAL.equals(old.dateKind))return;
-                        if(Song.ARCHIVE_ARRIVAL.equals(incoming.dateKind)&&!incoming.driveId.isEmpty()
-                                &&incoming.driveId.equals(old.driveId)) {
-                            old.retainArchiveArrival(incoming);
-                        } else {
-                            if(!exact&&(old.date>0 || incoming.date<=0))return;
-                            old.date=incoming.date;old.dateEnd=incoming.dateEnd;old.dateKind=incoming.dateKind;
-                            old.archiveMonthId=incoming.archiveMonthId;old.archiveMonthLabel=incoming.archiveMonthLabel;
-                        }
+                        if(!old.sameFile(incoming))return;
+                        old.retainDriveDate(incoming);
+                        if(old.durationMs<=0)old.durationMs=incoming.durationMs;
+                        if(old.size<=0){old.size=incoming.size;old.sizeCheckedAt=incoming.sizeCheckedAt;}
+                        if(old.sizeEstimate<=0)old.sizeEstimate=incoming.sizeEstimate;
+                        old.retainEvidence(incoming.fileEvidence);
                         song=old;
                     } else {
                         song.retainDriveDate(old);

@@ -63,7 +63,10 @@ def verify(apk,check_alias=False):
             packaged=z.getinfo(ASSET).file_size
         with sqlite3.connect(path) as db:
             assert db.execute("PRAGMA quick_check").fetchone()[0]=="ok"
-            assert db.execute("SELECT count(*) FROM seed_imports WHERE version=?",(version,)).fetchone()[0]==4
+            markers=db.execute("SELECT source,version FROM seed_imports ORDER BY source").fetchall()
+            expected=[(s,version) for s in ("bot","news","nigun","shmil")]
+            print("UPGRADE_ARCHIVE_MARKERS",json.dumps({"expected":expected,"actual":markers}),flush=True)
+            assert markers==expected, "Actual installed generation does not match packaged catalog"
             assert db.execute("SELECT size,duration_ms FROM catalog_file_info WHERE id=?",(SENTINEL,)).fetchone()==(123456,123000)
             assert db.execute("SELECT count(*) FROM items WHERE id=?",(SENTINEL,)).fetchone()[0]==1
             if check_alias:

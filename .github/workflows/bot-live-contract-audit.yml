@@ -1,0 +1,99 @@
+name: Audit live ShirBot source contract
+on:
+  push:
+    branches: [fix/catalog-atomic-install-133]
+    paths: ['.github/workflows/bot-live-contract-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Inspect public index, latest archive and advertised feeds
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.error, urllib.parse, json, re, pathlib
+          from html.parser import HTMLParser
+          base="https://shir-bot.ze-kal.top/"
+          class SameOrigin(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, url):
+                  if urllib.parse.urlsplit(url).netloc!="shir-bot.ze-kal.top" or not url.startswith("https://"):
+                      return None
+                  return super().redirect_request(req,fp,code,msg,headers,url)
+          opener=urllib.request.build_opener(SameOrigin())
+          stopped=False
+          def get(url):
+              global stopped
+              if stopped:return ""
+              try:
+                  url=urllib.parse.quote(url,safe=":/?=&%+,-._~")
+                  req=urllib.request.Request(url,headers={"User-Agent":"MusicUpdater/1.0","Accept-Encoding":"identity"})
+                  with opener.open(req,timeout=20) as r:
+                      data=r.read(16*1024*1024+1)
+                      if len(data)>16*1024*1024:raise ValueError("Response too large")
+                      print("HTTP",r.status,"path",urllib.parse.urlsplit(url).path,"type",r.headers.get("Content-Type"),"bytes",len(data),flush=True)
+                      return data.decode("utf-8-sig")
+              except urllib.error.HTTPError as e:
+                  print("HTTP",e.code,"path",urllib.parse.urlsplit(url).path,flush=True)
+                  if e.code in (401,403,429) or e.headers.get("Retry-After"):stopped=True
+                  return ""
+              except Exception as e:
+                  print("Request failed",type(e).__name__,flush=True);return ""
+          class Inspector(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.stack=[];self.links=[];self.groups=[];self.scripts=[];self.rows=[];self.headings=[]
+              def handle_starttag(self,t,attrs):
+                  a=dict(attrs);self.stack.append((t,a,[]))
+                  if t=="script" and a.get("src"):self.scripts.append(a["src"])
+                  if t=="tr" and any(k.startswith("data-") for k in a):self.rows.append(a)
+              def handle_data(self,d):
+                  for t,a,parts in self.stack:parts.append(d)
+              def handle_endtag(self,t):
+                  for i in range(len(self.stack)-1,-1,-1):
+                      if self.stack[i][0]!=t:continue
+                      tag,a,parts=self.stack[i];del self.stack[i:]
+                      label=" ".join("".join(parts).split())
+                      if t=="a" and a.get("href"):self.links.append({"href":a["href"],"class":a.get("class",""),"text":label[:200]})
+                      if t in ("h1","h2","h3"):self.headings.append({"tag":t,"class":a.get("class",""),"text":label[:200]})
+                      if "archive" in a.get("class",""):self.groups.append({"tag":t,"class":a.get("class","")})
+                      break
+          def inspect(text):
+              p=Inspector();p.feed(text);return p
+          out=pathlib.Path("bot-contract");out.mkdir(exist_ok=True)
+          index=get(base+"archive/")
+          if index:
+              p=inspect(index)
+              links=[a for a in p.links if "/archive/" in urllib.parse.urljoin(base,a["href"]) and urllib.parse.urlsplit(urllib.parse.urljoin(base,a["href"])).netloc=="shir-bot.ze-kal.top" and urllib.parse.urlsplit(urllib.parse.urljoin(base,a["href"])).path.rstrip("/")!="/archive"]
+              print("INDEX",json.dumps({"headings":p.headings,"groups":p.groups[:40],"links":links[:30],"scripts":p.scripts},ensure_ascii=False),flush=True)
+              (out/"index.html").write_text(index)
+              if links and not stopped:
+                  month=get(urllib.parse.urljoin(base,next((a["href"] for a in links if a["class"]=="link-card"),links[0]["href"])))
+                  if month:
+                      q=inspect(month)
+                      print("MONTH",json.dumps({"headings":q.headings,"rows":q.rows[:3],"links":[x for x in q.links if "drive.google" in x["href"] or "download" in x["href"]][:5],"scripts":q.scripts},ensure_ascii=False),flush=True)
+                      (out/"month.html").write_text(month)
+          for script in ("core.js","song-search.js","search.js","shared-redirect-handler.js"):
+              raw=get(base+"assets/js/"+script)
+              if raw:
+                  (out/script).write_text(raw)
+                  # Output bounded surrounding source; no credentials or media requests.
+                  for match in list(re.finditer(r"drive\\.google|drive\\.usercontent|downloadSong|downloadUrl|download-url|/api/|new_songs\\.json",raw,re.I))[:18]:
+                      print("JS",script,raw[max(0,match.start()-100):match.end()+180].replace("\\n"," "),flush=True)
+          for name in ("new_songs","all_songs"):
+              raw=get(base+"assets/data/"+name+".json")
+              if raw:
+                  try:
+                      d=json.loads(raw); rows=d if isinstance(d,list) else d.get("songs",[])
+                      print("FEED",name,"shape",type(d).__name__,"rows",len(rows),"fields",sorted(set(k for r in rows[:20] if isinstance(r,dict) for k in r)),flush=True)
+                      print("SAMPLE",json.dumps(rows[:2]+rows[-2:],ensure_ascii=False)[:4000],flush=True)
+                      (out/(name+".json")).write_text(raw)
+                  except Exception as e:print("Feed parse",name,type(e).__name__,flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bot-source-contract
+          path: bot-contract/
+          retention-days: 3

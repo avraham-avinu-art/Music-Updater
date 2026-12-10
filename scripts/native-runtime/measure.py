@@ -4,6 +4,9 @@ out=pathlib.Path("metrics")
 out.mkdir(exist_ok=True)
 pkg="com.musicupdater.app"
 large="--upgrade" in sys.argv
+wide="--wide" in sys.argv
+limit_mib=120 if wide else 80
+limit_kib=limit_mib*1024
 rows=[];failures=[]
 def shell(*args):
     return subprocess.check_output(["adb","shell",*args],text=True,stderr=subprocess.STDOUT).replace("\r","")
@@ -70,14 +73,27 @@ def wait_network(connected,require_ui=True):
             time.sleep(1)
         diagnostic(label+"-ui-failed")
         raise AssertionError("NATIVE_UI_CONNECTIVITY_MISMATCH: system route="+str(active_route())+" expected="+str(connected))
-def click(text,timeout=30):
+def click(text,timeout=30,scroll_menu=False):
     until=time.monotonic()+timeout
+    swipes=0
     while time.monotonic()<until:
-        for n in dump().iter("node"):
+        tree=dump()
+        for n in tree.iter("node"):
             if n.get("package")==pkg and n.get("text")==text and n.get("enabled")=="true":
                 x,y,X,Y=map(int,re.findall(r"\d+",n.get("bounds")))
                 if X>x and Y>y:
                     shell("input","tap",str((x+X)//2),str((y+Y)//2));return
+        if scroll_menu and swipes<5:
+            scrolls=[]
+            for n in tree.iter("node"):
+                if n.get("package")==pkg and n.get("scrollable")=="true":
+                    coords=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
+                    if len(coords)==4 and coords[3]-coords[1]>100 and coords[2]>coords[0]:scrolls.append(coords)
+            if scrolls:
+                x,y,X,Y=max(scrolls,key=lambda a:(a[2]-a[0])*(a[3]-a[1]))
+                center=(x+X)//2;span=Y-y
+                shell("input","swipe",str(center),str(y+span*4//5),str(center),str(y+span//5),"420")
+                swipes+=1
         time.sleep(1)
     diagnostic("missing-control")
     raise AssertionError("Missing enabled UI control: "+text)
@@ -125,23 +141,73 @@ def capture(label):
     (out/(label+"-memory.txt")).write_text(text)
     pss=re.search(r"TOTAL PSS:\s+(\d+)",text)
     rss=re.search(r"TOTAL RSS:\s+(\d+)",text)
-    swap=re.search(r"TOTAL SWAP(?: PSS)?\s*\(KB\):\s+(\d+)",text)
+    # API30 Google APIs reports "TOTAL SWAP PSS:" without (KB).
+    # All meminfo values are KiB; never treat missing evidence as zero.
+    swap=re.search(r"TOTAL SWAP(?: PSS)?(?:\s*\(KB\))?:\s+(\d+)",text)
     assert pss,(label,text)
     sandboxes=[l for l in ps.splitlines() if "sandboxed_process" in l and l.strip() not in initial_sandboxes]
     memory=int(pss.group(1));sw=int(swap.group(1)) if swap else None
     cpu_ok=len(samples)>=3 and max(samples[-3:])<=2
-    row=dict(stage=label,pss_mib=round(memory/1024,2),rss_mib=round(int(rss.group(1))/1024,2) if rss else None,swap_mib=round(sw/1024,2) if sw is not None else None,new_sandbox_processes=sandboxes,pass_pss=memory<=51200,cpu_samples=samples[-3:],pass_cpu=cpu_ok)
+    row=dict(stage=label,viewport="wide" if wide else "regular",pss_limit_mib=limit_mib,pss_mib=round(memory/1024,2),rss_mib=round(int(rss.group(1))/1024,2) if rss else None,swap_mib=round(sw/1024,2) if sw is not None else None,new_sandbox_processes=sandboxes,pass_pss=memory<=limit_kib,cpu_samples=samples[-3:],pass_cpu=cpu_ok)
+    # Retain evidence of native heap vs. Java heap vs. SQLite cache, not
+    # only the aggregate PSS, to diagnose any future strict-gate failure.
+    for metric,pattern in (("native_heap_pss_kib",r"(?m)^\s*Native Heap\s+(\d+)"),
+                           ("dalvik_heap_pss_kib",r"(?m)^\s*Dalvik Heap\s+(\d+)"),
+                           ("sqlite_memory_kib",r"MEMORY_USED:\s+(\d+)"),
+                           ("view_count",r"Views:\s+(\d+)")):
+        match=re.search(pattern,text)
+        if match:row[metric]=int(match.group(1))
     rows.append(row);print("MEMORY",json.dumps(row),flush=True)
     (out/"native-memory.json").write_text(json.dumps(rows,indent=2))
-    if memory>51200 or sandboxes or sw is None or sw>2048 or not cpu_ok:
+    if memory>limit_kib or sandboxes or sw is None or sw>2048 or not cpu_ok:
         failures.append(row)
 def launch():
     result=shell("am","start","-W","-n",pkg+"/.MainActivity")
     assert "Error" not in result,result
 try:
+    if wide:
+        # The emulator may normalize or rotate the requested pixel dimensions.
+        # Use the effective framebuffer and configuration, not exact wm strings.
+        import struct
+        shell("settings","put","system","font_scale","1.0")
+        shell("settings","put","system","accelerometer_rotation","0")
+        shell("wm","size","1366x728")
+        shell("settings","put","system","user_rotation","0")
+        time.sleep(2)
+        def framebuffer():
+            png=subprocess.check_output(["adb","exec-out","screencap","-p"])
+            assert png[:8]==b"\x89PNG\r\n\x1a\n","Invalid screenshot"
+            return struct.unpack(">II",png[16:24])
+        w,h=framebuffer()
+        if w<=h:
+            shell("settings","put","system","user_rotation","1")
+            time.sleep(2)
+            w,h=framebuffer()
+        assert w>h, "Wide test requires a real landscape viewport: "+str((w,h))
+        shell("wm","density",str(max(72,round(w*160/1366))))
+        time.sleep(2)
+    for attempt in range(10):
+        config=shell("am","get-config")
+        width=re.search(r"(?:^|[\s-])w(\d+)dp",config)
+        if width and (int(width.group(1))>=760)==wide:break
+        time.sleep(1)
+    (out/"viewport-config.txt").write_text(config+"\n"+shell("wm","size")+"\n"+shell("wm","density"))
+    assert width and (int(width.group(1))>=760)==wide, "Wrong measured viewport class: "+config
+    if wide:
+        assert abs(int(width.group(1))-1366)<=32, "Wrong wide viewport width: "+config
+        print("WIDE VIEWPORT VERIFIED",w,h,config,flush=True)
     wait_network(True,False)
     initial_sandboxes={l.strip() for l in shell("ps","-A","-o","PID,NAME").splitlines() if "sandboxed_process" in l}
     launch()
+    if wide:
+        # Verify the actual foreground application's viewport, not merely a
+        # global configuration that could describe a different display.
+        window=shell("dumpsys","activity","activities")
+        (out/"wide-app-activities.txt").write_text(window)
+        tree=dump()
+        root_bounds=[list(map(int,re.findall(r"\d+",n.get("bounds","")))) for n in tree.iter("node") if n.get("package")==pkg]
+        span=max((b[2]-b[0] for b in root_bounds if len(b)==4),default=0)
+        assert span>=w*.85, "Application does not occupy the wide display: "+str(span)
     # Reconfirm UI before measuring. Keep the same Activity alive through disconnect.
     wait_network(True)
     time.sleep(35);capture("visible-idle-large-history" if large else "visible-idle")
@@ -164,6 +230,11 @@ try:
         result_titles=[n.get("text","").strip() for n in tree.iter("node")
                        if n.get("package")==pkg and n.get("resource-id")==pkg+":id/native_result_title"]
         if any(result_titles):break
+        # The app no longer jumps on completion; navigate its actual viewport to the results.
+        scrollers=[n for n in tree.iter("node") if n.get("package")==pkg and n.get("class")=="android.widget.ScrollView" and n.get("scrollable")=="true"]
+        if scrollers:
+            x,y,X,Y=map(int,re.findall(r"\d+",scrollers[-1].get("bounds")))
+            if Y-y>80 and X>x: shell("input","swipe",str((x+X)//2),str(y+int((Y-y)*.8)),str((x+X)//2),str(y+int((Y-y)*.2)),"350")
         time.sleep(2)
     else:
         (out/"search-failed-window.xml").write_text(ET.tostring(tree,encoding="unicode"))
@@ -187,7 +258,7 @@ try:
         for section,label in [("schedule","עדכונים ותזמון"),("quotas","מכסות ונפח גלישה"),
                               ("filter","העדפות וסינון הורדות"),("storage","אחסון ושמירה"),
                               ("appearance","תצוגה")]:
-            click(label)
+            click(label,scroll_menu=True)
             tree=dump()
             assert any(n.get("content-desc")=="חזרה להגדרות" for n in tree.iter("node")), section
             assert not any(n.get("class")=="android.webkit.WebView" for n in tree.iter("node")), section

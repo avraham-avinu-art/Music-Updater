@@ -15,6 +15,10 @@ public final class Song {
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
     public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
+    /** Verified file upload date, independent of publication date. */
+    public long driveUploadDate;
+    public String driveUploadDatePrecision="";
+    public boolean driveUploadDateNeedsReview;
     // The legacy sizeEstimate column contains the size explicitly published by the source.
     // It is complete catalog information; size retains actual transport bytes when available.
     public long sizeEstimate, sizeCheckedAt, durationCheckedAt;
@@ -28,7 +32,7 @@ public final class Song {
     JSONObject fileEvidence;
 
     void recordEvidence(String field,long value,String method,long time) {
-        if(value<=0 || time<=0 || method.isEmpty())return;
+        if(value<=0 || time<=0 || method.isEmpty() || ("date".equals(field)&&value!=date))return;
         try {
             if(fileEvidence==null)fileEvidence=new JSONObject();
             org.json.JSONArray previous=fileEvidence.optJSONArray(field);
@@ -46,26 +50,90 @@ public final class Song {
                 recordEvidence(field,expected,record.optString(1),record.optLong(2));
         }
     }
-    /** The provider's verified creation date is the canonical date, not a month range. */
-    void applyDriveDate(long created){
-        if(ARCHIVE_ARRIVAL.equals(dateKind)||created<=0||created>System.currentTimeMillis()+300000L)return;
-        date=created;dateEnd=0;dateKind="drive-created";
+    private static java.time.LocalDate day(long millis){
+        return java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.of("Asia/Jerusalem")).toLocalDate();
     }
-    void retainArchiveArrival(Song previous) {
-        if(previous==null||!ARCHIVE_ARRIVAL.equals(previous.dateKind)||
-                !"bot".equals(source)||!source.equals(previous.source)||
-                driveId.isEmpty()||!driveId.equals(previous.driveId))return;
+    // Exact source day > explicit adjudication > public file upload > external fallback.
+    int canonicalDateRank(){
+        if(date<=0||"archive-month".equals(dateKind)||"unknown".equals(dateKind))return 0;
+        if(dateEnd>0&&!day(date).equals(day(dateEnd)))return 0;
+        if("external-release".equals(dateKind))return 1;
+        if("drive-created".equals(dateKind)||ARCHIVE_ARRIVAL.equals(dateKind))return 2;
+        if("user-approved".equals(dateKind))return 3;
+        return 4;
+    }
+    boolean sameFile(Song other){
+        return other!=null&&source.equals(other.source)&&id.equals(other.id)&&url.equals(other.url)&&revision.equals(other.revision);
+    }
+    private boolean dateFitsMonth(long value){
+        return !"archive-month".equals(dateKind)||date<=0||dateEnd<date
+                ||(!day(value).isBefore(day(date))&&!day(value).isAfter(day(dateEnd)));
+    }
+    private void clearAlternativeDate(){
+        if(fileEvidence!=null){
+            org.json.JSONArray ev=fileEvidence.optJSONArray("date");
+            if(ev!=null&&ev.optLong(0)!=date)fileEvidence.remove("date");
+        }
+        driveUploadDate="drive-created".equals(dateKind)?date:0;
+        if(driveUploadDate==0)driveUploadDatePrecision="";
+        driveUploadDateNeedsReview=false;
+    }
+    void applyDriveDate(long created){applyDriveDate(created,"timestamp");}
+    void applyDriveDate(long created,String precision){
+        if(created<=0||created>System.currentTimeMillis()+300000L)return;
+        if(canonicalDateRank()>=3||ARCHIVE_ARRIVAL.equals(dateKind)){clearAlternativeDate();return;}
+        if(!dateFitsMonth(created)){
+            java.time.LocalDate candidate=day(created),first=day(date),last=day(dateEnd);
+            if(candidate.isBefore(first.minusDays(30))||candidate.isAfter(last.plusDays(30))){
+                clearAlternativeDate();return;
+            }
+            date=candidate.isBefore(first)?date:dateEnd;
+            dateEnd=0;dateKind="external-release";
+            clearAlternativeDate();return;
+        }
+        if(canonicalDateRank()==2&&"timestamp".equals(driveUploadDatePrecision)&&"day".equals(precision))return;
+        date=created;dateEnd=0;dateKind="drive-created";
+        driveUploadDatePrecision="day".equals(precision)?"day":"timestamp";
+        clearAlternativeDate();
+    }
+    void reconcileBotUploadDate(){
+        long candidate=driveUploadDate;String precision=driveUploadDatePrecision;
+        if(candidate>0)applyDriveDate(candidate,precision);
+        clearAlternativeDate();
+    }
+    /** Archive arrival is a dated catalog observation, not a release/upload
+     * claim. Preserve it across serial changes, without replacing an already
+     * verified exact date. */
+    void retainArchiveArrival(Song previous){
+        if(previous==null||!ARCHIVE_ARRIVAL.equals(previous.dateKind)||previous.date<=0
+                ||!"bot".equals(source)||!source.equals(previous.source)||driveId.isEmpty()
+                ||!driveId.equals(previous.driveId))return;
+        if(canonicalDateRank()>0&&!ARCHIVE_ARRIVAL.equals(dateKind))return;
         date=previous.date;dateEnd=0;dateKind=ARCHIVE_ARRIVAL;
         firstSeenAt=previous.firstSeenAt;observedNew=previous.observedNew;
-        if(archiveMonthId.isEmpty()) {
-            archiveMonthId=previous.archiveMonthId;archiveMonthLabel=previous.archiveMonthLabel;
-        }
+        if(archiveMonthId.isEmpty()){archiveMonthId=previous.archiveMonthId;archiveMonthLabel=previous.archiveMonthLabel;}
+        clearAlternativeDate();
     }
     void retainDriveDate(Song previous){
         retainArchiveArrival(previous);
-        if(previous!=null&&!"drive-created".equals(dateKind)&&"drive-created".equals(previous.dateKind)
-                &&source.equals(previous.source)&&id.equals(previous.id)&&url.equals(previous.url)&&revision.equals(previous.revision))
-            applyDriveDate(previous.date);
+        if(!sameFile(previous))return;
+        boolean preserveExactBeforeArrival=ARCHIVE_ARRIVAL.equals(dateKind)&&!ARCHIVE_ARRIVAL.equals(previous.dateKind)&&previous.canonicalDateRank()>0;
+        boolean preserveRank=!ARCHIVE_ARRIVAL.equals(previous.dateKind)&&previous.canonicalDateRank()>canonicalDateRank();
+        if(preserveExactBeforeArrival||preserveRank){
+            date=previous.date;dateEnd=previous.dateEnd;dateKind=previous.dateKind;
+            if(archiveMonthId.isEmpty())archiveMonthId=previous.archiveMonthId;
+            if(archiveMonthLabel.isEmpty())archiveMonthLabel=previous.archiveMonthLabel;
+            driveUploadDatePrecision=previous.driveUploadDatePrecision;
+        }else if(date<=0&&previous.date>0){
+            date=previous.date;dateEnd=previous.dateEnd;dateKind=previous.dateKind;
+            archiveMonthId=previous.archiveMonthId;archiveMonthLabel=previous.archiveMonthLabel;
+        }
+        clearAlternativeDate();
+        if(previous.fileEvidence!=null){
+            org.json.JSONArray record=previous.fileEvidence.optJSONArray("date");
+            if(record!=null&&record.optLong(0)==date)
+                recordEvidence("date",date,record.optString(1),record.optLong(2));
+        }
     }
     /** True only for a new stable identity observed after its month's initial baseline. */
     public boolean observedNew;
@@ -105,7 +173,12 @@ public final class Song {
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
-            if(fileEvidence!=null)value.put("fileEvidence",fileEvidence);
+            if(fileEvidence!=null){
+                JSONObject evidence=new JSONObject(fileEvidence.toString());
+                org.json.JSONArray d=evidence.optJSONArray("date");
+                if(d!=null&&d.optLong(0)!=date)evidence.remove("date");
+                if(evidence.length()>0)value.put("fileEvidence",evidence);
+            }
             if(catalogAnalysis!=null)value.put("catalogAnalysis",catalogAnalysis);
             if(!duplicateStamp.isEmpty())value.put("duplicateStamp",duplicateStamp);
         } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
@@ -126,6 +199,10 @@ public final class Song {
         song.dateEnd = song.date > 0 ? Math.max(0, value.optLong("dateEnd", 0)) : 0;
         if (song.dateEnd < song.date) song.dateEnd = 0;
         song.archiveMonthId = text(value, "archiveMonthId"); song.archiveMonthLabel = text(value, "archiveMonthLabel");
+        song.driveUploadDate=Math.max(0,value.optLong("driveUploadDate",0));
+        if(song.driveUploadDate==0&&"drive-created".equals(song.dateKind))song.driveUploadDate=song.date;
+        song.driveUploadDatePrecision=text(value,"driveUploadDatePrecision");
+        song.driveUploadDateNeedsReview=value.optBoolean("driveUploadDateNeedsReview",false);
         if("bot".equals(song.source) && song.album.equals(song.archiveMonthLabel)) song.album="";
         song.firstSeenAt = Math.max(0, value.optLong("firstSeenAt", 0));
         song.observedNew = song.firstSeenAt > 0 && value.optBoolean("observedNew", false);
@@ -148,6 +225,7 @@ public final class Song {
         song.parentFolderId = text(value, "parentFolderId"); song.parentFolderName = text(value, "parentFolderName");
         song.parentFolderDepth = Math.max(0, Math.min(100, value.optInt("parentFolderDepth")));
         song.albumArtist = text(value, "albumArtist");
+        song.reconcileBotUploadDate(); // migrate any legacy alternative upload day into the single chosen date
         song.recoverNewsTitle();
         return song;
     }

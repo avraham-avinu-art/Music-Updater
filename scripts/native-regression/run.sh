@@ -4,7 +4,7 @@ mkdir -p regression
 pkg=com.musicupdater.app
 case "$1" in
   store) classes=(StoreInstrumentedTest StoreSelectionInstrumentedTest StoreJournalInstrumentedTest StoreMigrationInstrumentedTest DownloadHistoryInstrumentedTest CatalogPolicyInstrumentedTest ReleaseAuditInstrumentedTest BotSnapshotInstrumentedTest);;
-  archive) classes=(HistoricalSearchInstrumentedTest CalendarInstrumentedTest CalendarStorageInstrumentedTest OfflineHomeInstrumentedTest);;
+  archive) classes=(HistoricalSearchInstrumentedTest CalendarInstrumentedTest CalendarStorageInstrumentedTest OfflineHomeInstrumentedTest CatalogDeliveryInstallInstrumentedTest);;
   storage) classes=(FolderPickerInstrumentedTest ManagedStorageInstrumentedTest StorageUiInstrumentedTest#realPermissionFolderAndSafFlow SharedStorageInstrumentedTest StorageIntegrationTest AlbumStorageInstrumentedTest AudioContentInstrumentedTest AcousticFingerprintInstrumentedTest DuplicateDetectorInstrumentedTest);;
   *) exit 2;;
 esac

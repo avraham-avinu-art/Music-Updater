@@ -27,6 +27,18 @@ public final class WeeklyCatalogRefreshTest {
         fresh.date=2000;fresh.dateKind="archive-month";
         assertEquals(1000,RefreshHistoricalCatalog.mergeObservation(old,fresh).date);
     }
+    @Test public void userAdjudicationOutsideMonthSurvivesRefreshButSourceDayWins(){
+        Song old=new Song();old.source="bot";old.id="stable";old.url="https://example.invalid/a";old.revision="1";
+        old.date=1750000000000L;old.dateKind="user-approved";
+        Song fresh=new Song();fresh.source=old.source;fresh.id=old.id;fresh.url=old.url;fresh.revision=old.revision;
+        fresh.date=1735682400000L;fresh.dateEnd=fresh.date+29L*86400000L;fresh.dateKind="archive-month";
+        Song merged=RefreshHistoricalCatalog.mergeObservation(old,fresh);
+        assertEquals(old.date,merged.date);assertEquals("user-approved",merged.dateKind);assertEquals(0,merged.dateEnd);
+        assertFalse(merged.toJson().has("driveUploadDate"));
+        Song source=new Song();source.source=old.source;source.id=old.id;source.url=old.url;source.revision=old.revision;
+        source.date=1735682400000L;source.dateKind="publication";
+        assertEquals(source.date,RefreshHistoricalCatalog.mergeObservation(old,source).date);
+    }
     @Test public void preciseExternalPublicationSurvivesMonthOnlyRefresh() {
         Song old=new Song();old.source="bot";old.id="stable";old.date=2500;old.dateKind="external-release";
         Song fresh=new Song();fresh.source=old.source;fresh.id=old.id;
@@ -50,6 +62,14 @@ public final class WeeklyCatalogRefreshTest {
         merged.applyDriveDate(500);
         assertEquals(1000,merged.date);assertEquals(Song.ARCHIVE_ARRIVAL,merged.dateKind);
         assertEquals(1100,merged.firstSeenAt);assertTrue(merged.observedNew);
+    }
+    @Test public void archiveArrivalNeverDisplacesVerifiedPublication(){
+        Song old=new Song();old.source="bot";old.id="stable";old.driveId="file";old.url="https://example.invalid/a";
+        old.date=1000;old.dateKind="publication";
+        Song fresh=new Song();fresh.source=old.source;fresh.id=old.id;fresh.driveId=old.driveId;fresh.url=old.url;
+        fresh.date=2000;fresh.dateKind=Song.ARCHIVE_ARRIVAL;
+        assertEquals(1000,RefreshHistoricalCatalog.mergeObservation(old,fresh).date);
+        assertEquals("publication",fresh.dateKind);
     }
     @Test public void incompleteRecentScanNeverRenewsSourceCoverage() throws Exception {
         assertTrue(RefreshHistoricalCatalog.recentComplete(new JSONObject()));

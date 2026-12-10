@@ -70,7 +70,7 @@ public final class DownloadEngine {
         long pauseSerial = UpdatePause.serial();
         try {
             if(direct)store.pending(pendingUri,song.id,settings.treeUri,Math.max(0,song.size));
-            HttpURLConnection connection = NetClient.open(song.url, Collections.emptyMap(), cancelled); active = connection;
+            HttpURLConnection connection = NetClient.open(SourceRepository.transferAddress(song), Collections.emptyMap(), cancelled); active = connection;
             int code = NetClient.responseCode(connection);
             if (code < 200 || code >= 300) {
                 if (code == 401 || code == 403) throw new NetClient.HttpFailure(code, AppText.download_engine_check_3);

@@ -70,6 +70,8 @@ public final class LocalUpdateFixture implements AutoCloseable {
     public final AtomicInteger catalogRequests = new AtomicInteger();
     public final AtomicInteger audioRequests = new AtomicInteger();
     public final AtomicInteger audioMetadataRequests = new AtomicInteger();
+    public final AtomicInteger activeMetadataRequests = new AtomicInteger();
+    public final AtomicInteger audioStartedDuringMetadata = new AtomicInteger();
     public final AtomicInteger alternateAudioRequests = new AtomicInteger();
     public final AtomicInteger dateAudioRequests = new AtomicInteger();
     public final AtomicLong audioBytesWritten = new AtomicLong();
@@ -188,7 +190,9 @@ public final class LocalUpdateFixture implements AutoCloseable {
             connection.getOutputStream().flush();
             try (SSLSocket tls = (SSLSocket) serverTls.getSocketFactory().createSocket(connection, host, 443, true)) {
                 tls.setUseClientMode(false); tls.setSoTimeout(20_000); tls.startHandshake();
-                String request = headers(tls.getInputStream()).split("\\r\\n", 2)[0];
+                String rawHeaders = headers(tls.getInputStream());
+                String request = rawHeaders.split("\\r\\n", 2)[0];
+                boolean metadataRange = request.startsWith("GET ") && java.util.regex.Pattern.compile("(?im)^Range:\\s*bytes=0-65535\\s*$").matcher(rawHeaders).find();
                 OutputStream output = tls.getOutputStream();
                 if (CATALOG_HOST.equals(host) && (request.startsWith("GET /api/songs?") || "GET / HTTP/1.1".equals(request))) {
                     boolean api=request.startsWith("GET /api/songs?");
@@ -201,18 +205,31 @@ public final class LocalUpdateFixture implements AutoCloseable {
                         } else respond(output, 200, "text/html; charset=utf-8", catalog, false);
                     }
                     else respond(output, catalogStatus, "text/plain", "Synthetic source failure".getBytes(StandardCharsets.US_ASCII), false);
-                } else if (AUDIO_HOST.equals(host) && request.startsWith("HEAD ")) {
-                    byte[] audio = "HEAD /tone.wav HTTP/1.1".equals(request) ? wave
-                            : "HEAD /alternate.wav HTTP/1.1".equals(request) ? alternateWave
-                            : "HEAD /date-only.wav HTTP/1.1".equals(request) ? dateWave : null;
+                } else if (AUDIO_HOST.equals(host) && (request.startsWith("HEAD ") || metadataRange)) {
+                    String path = request.split(" ",3)[1];
+                    byte[] audio = "/tone.wav".equals(path) ? wave
+                            : "/alternate.wav".equals(path) ? alternateWave
+                            : "/date-only.wav".equals(path) ? dateWave : null;
                     if (audio == null) throw new IOException("Unknown fixture metadata path");
+                    activeMetadataRequests.incrementAndGet();
                     audioMetadataRequests.incrementAndGet();
-                    if (holdMetadata) await(metadataGate);
-                    output.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nContent-Length: " + audio.length
-                            + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
-                    output.flush();
+                    try {
+                        if (holdMetadata) await(metadataGate);
+                        if (metadataRange) {
+                            // The resolver reads only a bounded prefix, not a
+                            // complete audio transfer. Count it separately.
+                            int length=Math.min(65536,audio.length-1);
+                            if(length<=0)throw new IOException("Fixture audio too short for prefix");
+                            output.write(("HTTP/1.1 206 Partial Content\r\nContent-Type: audio/wav\r\nContent-Length: "+length
+                                    +"\r\nContent-Range: bytes 0-"+(length-1)+"/"+audio.length+"\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                            output.write(audio,0,length);
+                        } else output.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nContent-Length: " + audio.length
+                                + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                        output.flush();
+                    } finally {activeMetadataRequests.decrementAndGet();}
                 } else if (AUDIO_HOST.equals(host) && "GET /tone.wav HTTP/1.1".equals(request)) {
                     audioRequestPaths.add("/tone.wav");
+                    if(activeMetadataRequests.get()>0)audioStartedDuringMetadata.incrementAndGet();
                     audioRequests.incrementAndGet();
                     if (toneStatus != 200) respond(output, toneStatus, "text/plain", "Synthetic audio failure".getBytes(StandardCharsets.US_ASCII), false);
                     else if (truncateTone) {

@@ -1,7 +1,7 @@
 name: Build and verify native runtime
 on:
   push:
-    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage, fix/desktop-window-wheel, fix/date-search-desktop, fix/compact-native-dialogs, fix/feedback-41-items, fix/full-search-selection-reference-scan, fix/search-grouping-performance, fix/native-feedback-qa, fix/archive-identity-migration, fix/offline-search-memory, fix/notice-qa-reliability, fix/gesher-screenshot-audit, fix/unified-responsive-controls, fix/journal-inline-disclosure]
+    branches: [main, feature/native-idle-runtime, fix/native-parity-inventory-1.0.51, fix/release-exact-apk-coverage, fix/desktop-window-wheel, fix/date-search-desktop, fix/compact-native-dialogs, fix/feedback-41-items, fix/full-search-selection-reference-scan, fix/search-grouping-performance, fix/native-feedback-qa, fix/archive-identity-migration, fix/offline-search-memory, fix/notice-qa-reliability, fix/gesher-screenshot-audit, fix/unified-responsive-controls, fix/journal-inline-disclosure, fix/compact-aligned-ui-fields, fix/semantic-settings-icons, fix/rtl-wrap-and-list-memory, fix/retained-search-render-cost, fix/bot-exact-upload-date-policy, fix/compact-screen-480x640, fix/library-scroll-cancel-touchpad, fix/full-small-screen-review, fix/targeted-source-metadata, fix/combined-completion-131, fix/catalog-atomic-install-133, fix/feedback-20261210-145-checkpoint]
     paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
 permissions:
@@ -9,7 +9,7 @@ permissions:
   actions: read
 concurrency:
   group: native-runtime-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -155,6 +155,36 @@ jobs:
         with:
           name: native-verification-api-${{ matrix.api }}
           path: metrics
+  verify-wide:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+      - run: |
+          test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+          sha256sum -c deliver/sha256.txt
+          sudo chmod 666 /dev/kvm
+      - name: Validate the same SDK image as the passing desktop responsive test
+        run: bash scripts/qa/install-emulator-sdk.sh 30 google_apis
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/native-runtime/verify-wide.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-verification-wide
+          path: metrics
   pair:
     needs: build
     runs-on: ubuntu-24.04
@@ -209,6 +239,8 @@ jobs:
           name: native-upgrade-pair
           path: deliver
       - run: sudo chmod 666 /dev/kvm
+      - name: Validate exact system image before QA
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} default
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -274,6 +306,8 @@ jobs:
           path: deliver
       - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
       - run: sudo chmod 666 /dev/kvm
+      - name: Validate SDK platform and image before responsive tests
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           PIXELS: ${{ matrix.pixels }}
@@ -308,6 +342,7 @@ jobs:
       matrix:
         include:
           - {api: 26, image: 'default', case: small-low-density, pixels: '320x640', density: '160', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 30, image: 'google_apis', case: compact-480x640, pixels: '480x640', density: '240', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
           - {api: 27, image: 'default', case: compact-portrait, pixels: '720x1440', density: '320', width: '360', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
           - {api: 28, image: 'google_apis', case: narrow-high-density, pixels: '720x1440', density: '360', width: '320', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
           - {api: 31, image: 'google_apis', case: standard-landscape, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'light', font: '1.0', text: '100', scale: '100'}
@@ -320,6 +355,8 @@ jobs:
           path: deliver
       - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
       - run: sudo chmod 666 /dev/kvm
+      - name: Validate SDK platform and image before responsive tests
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           PIXELS: ${{ matrix.pixels }}
@@ -360,6 +397,8 @@ jobs:
           path: deliver
       - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
       - run: sudo chmod 666 /dev/kvm
+      - name: Validate exact system image before QA
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} google_apis
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -442,8 +481,8 @@ jobs:
           path: parity-evidence/
           if-no-files-found: error
   publish-preview:
-    needs: [build, verify, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, visual-reference, visual-parity]
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs' || github.ref == 'refs/heads/fix/feedback-41-items' || github.ref == 'refs/heads/fix/full-search-selection-reference-scan' || github.ref == 'refs/heads/fix/search-grouping-performance' || github.ref == 'refs/heads/fix/native-feedback-qa' || github.ref == 'refs/heads/fix/archive-identity-migration' || github.ref == 'refs/heads/fix/offline-search-memory' || github.ref == 'refs/heads/fix/notice-qa-reliability' || github.ref == 'refs/heads/fix/gesher-screenshot-audit' || github.ref == 'refs/heads/fix/unified-responsive-controls' || github.ref == 'refs/heads/fix/journal-inline-disclosure'
+    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, visual-reference, visual-parity]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs' || github.ref == 'refs/heads/fix/feedback-41-items' || github.ref == 'refs/heads/fix/full-search-selection-reference-scan' || github.ref == 'refs/heads/fix/search-grouping-performance' || github.ref == 'refs/heads/fix/native-feedback-qa' || github.ref == 'refs/heads/fix/archive-identity-migration' || github.ref == 'refs/heads/fix/offline-search-memory' || github.ref == 'refs/heads/fix/notice-qa-reliability' || github.ref == 'refs/heads/fix/gesher-screenshot-audit' || github.ref == 'refs/heads/fix/unified-responsive-controls' || github.ref == 'refs/heads/fix/journal-inline-disclosure' || github.ref == 'refs/heads/fix/compact-aligned-ui-fields' || github.ref == 'refs/heads/fix/semantic-settings-icons' || github.ref == 'refs/heads/fix/rtl-wrap-and-list-memory' || github.ref == 'refs/heads/fix/retained-search-render-cost' || github.ref == 'refs/heads/fix/bot-exact-upload-date-policy' || github.ref == 'refs/heads/fix/compact-screen-480x640' || github.ref == 'refs/heads/fix/library-scroll-cancel-touchpad' || github.ref == 'refs/heads/fix/full-small-screen-review' || github.ref == 'refs/heads/fix/targeted-source-metadata' || github.ref == 'refs/heads/fix/combined-completion-131' || github.ref == 'refs/heads/fix/catalog-atomic-install-133'
     permissions:
       contents: write
       actions: read

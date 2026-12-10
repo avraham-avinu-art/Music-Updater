@@ -112,11 +112,18 @@ public final class RefreshHistoricalCatalog {
         JSONObject botDays=prior.optJSONObject("botDailyArchive");
         if(botDays==null)botDays=new JSONObject();
         JSONObject previousAudit=prior.optJSONObject("weeklyAudit");
+        String only=System.getenv().getOrDefault("CATALOG_REFRESH_ONLY","");
+        if(!only.isEmpty()&&!"bot".equals(only))throw new IllegalArgumentException("Unsupported targeted refresh");
         JSONObject externalPauses=new JSONObject(System.getenv().getOrDefault("CATALOG_PROVIDER_PAUSES","{}"));
         // Daily incremental scans, with a global audit each Wednesday or
         // whenever a source's last complete scan is older than seven days.
         long sevenDays=7L*24*60*60*1000;
         for(String source:new String[]{"bot","shmil","nigun","news"}) {
+            if(!only.isEmpty()&&!only.equals(source)){
+                JSONObject oldAudit=previousAudit==null?null:previousAudit.optJSONObject(source);
+                if(oldAudit==null)oldAudit=new JSONObject().put("status","retained");
+                report.put(source,oldAudit);continue;
+            }
             RefreshHistoricalCatalog staged=new RefreshHistoricalCatalog();
             staged.outputPath=Files.createTempFile(output.toAbsolutePath().getParent(),"weekly-stage-",".json");
             staged.checked=now;
@@ -143,7 +150,7 @@ public final class RefreshHistoricalCatalog {
                 if(staged.songs.isEmpty())throw new java.io.IOException("Empty weekly observation");
                 for(Song song:staged.songs.values())
                     if(!source.equals(song.source))throw new java.io.IOException("Unexpected source identity");
-                if("bot".equals(source)&&recentComplete(result)) {
+                if("bot".equals(source)&&recentComplete(result)&&!staged.activeBotMonth.isEmpty()){
                     int arrivals=applyBotDailyArrival(botDays,staged,retained.values(),now);
                     result.put("dailyArchiveArrivals",arrivals);
                 }
@@ -196,11 +203,11 @@ public final class RefreshHistoricalCatalog {
             JSONArray after=scan.recentBotMonths.getJSONArray(scan.activeBotMonth);
             Set<String> known=new HashSet<>();
             for(Song old:retained) {
-                if("bot".equals(old.source)&&!old.archiveMonthId.isEmpty())known.add(old.driveId);
+                if("bot".equals(old.source)&&(!old.archiveMonthId.isEmpty()||old.canonicalDateRank()>0))known.add(old.driveId);
             }
             Set<String> arrivals=newBotDriveIds(before,after,known,scan.activeBotMonthStartsToday);
             for(Song song:scan.songs.values()) {
-                if(scan.activeBotMonth.equals(song.archiveMonthId)&&arrivals.contains(song.driveId)) {
+                if(scan.activeBotMonth.equals(song.archiveMonthId)&&arrivals.contains(song.driveId)&&song.canonicalDateRank()==0) {
                     song.date=today.atStartOfDay(ZONE).toInstant().toEpochMilli();
                     song.dateEnd=0;
                     song.dateKind=Song.ARCHIVE_ARRIVAL;
@@ -234,13 +241,10 @@ public final class RefreshHistoricalCatalog {
     static Song mergeObservation(Song old,Song fresh) {
         if(old==null)return fresh;
         boolean same=old.source.equals(fresh.source)&&old.id.equals(fresh.id)&&old.url.equals(fresh.url)&&old.revision.equals(fresh.revision);
-        if(same && !Song.ARCHIVE_ARRIVAL.equals(fresh.dateKind) && (fresh.date<=0 ||
-                ("archive-month".equals(fresh.dateKind)&&old.date>0&&
-                        ("publication".equals(old.dateKind)||"drive-created".equals(old.dateKind)||"external-release".equals(old.dateKind))))) {
+        if(same&&fresh.date<=0&&old.date>0) {
             fresh.date=old.date;fresh.dateEnd=old.dateEnd;fresh.dateKind=old.dateKind;
             fresh.archiveMonthId=old.archiveMonthId;fresh.archiveMonthLabel=old.archiveMonthLabel;
         }
-        fresh.retainArchiveArrival(old);
         if(fresh.title.isEmpty())fresh.title=old.title;
         if(fresh.artist.isEmpty())fresh.artist=old.artist;
         if(fresh.album.isEmpty())fresh.album=old.album;
@@ -250,9 +254,7 @@ public final class RefreshHistoricalCatalog {
            (fresh.observedMd5.isEmpty()||old.observedMd5.isEmpty()||fresh.observedMd5.equals(old.observedMd5))) {
             if(fresh.size<=0){fresh.size=old.size;fresh.sizeCheckedAt=old.sizeCheckedAt;}
             if(fresh.sizeEstimate<=0)fresh.sizeEstimate=old.sizeEstimate;
-            if(fresh.durationMs<=0) {
-                fresh.durationMs=old.durationMs;fresh.durationCheckedAt=old.durationCheckedAt;
-            }
+            if(fresh.durationMs<=0){fresh.durationMs=old.durationMs;fresh.durationCheckedAt=old.durationCheckedAt;}
             if(fresh.md5.isEmpty())fresh.md5=old.md5;
             if(fresh.observedMd5.isEmpty())fresh.observedMd5=old.observedMd5;
             if(fresh.fileInfoMethod.isEmpty())fresh.fileInfoMethod=old.fileInfoMethod;
@@ -262,6 +264,8 @@ public final class RefreshHistoricalCatalog {
             if(fresh.codec.isEmpty())fresh.codec=old.codec;
             fresh.retainEvidence(old.fileEvidence);
         }
+        fresh.retainArchiveArrival(old);
+        if(same)fresh.retainDriveDate(old);
         fresh.catalogAnalysis=null;return fresh;
     }
     static boolean recentComplete(JSONObject result){return result.optBoolean("recentComplete",true);}
@@ -411,10 +415,10 @@ public final class RefreshHistoricalCatalog {
     private void bot(JSONObject result,boolean recentOnly) throws Exception {
         List<BotArchive.Month> months=new ArrayList<>(BotArchive.parseIndex(get(BOT+"archive/"),RefreshHistoricalCatalog::bounds));
         result.put("advertisedMonths",months.size());
+        months.sort((a,b)->Long.compare(b.start,a.start));
         Set<String> recentMonths=new HashSet<>();
         for(int i=0;i<Math.min(2,months.size());i++)recentMonths.add(months.get(i).id);
         if(recentOnly) {
-            months.sort((a,b)->Long.compare(b.start,a.start));
             if(months.size()>2)months=new ArrayList<>(months.subList(0,2));
         }
         result.put("requestedMonths",months.size());
@@ -459,8 +463,11 @@ public final class RefreshHistoricalCatalog {
                 Song date=dated.get(song.driveId);
                 if(date!=null) {
                     // Stable file identity, not fuzzy title matching, establishes a month.
-                    song.date=date.date;song.dateEnd=date.dateEnd;song.dateKind=date.dateKind;
-                    song.archiveMonthId=date.archiveMonthId;song.archiveMonthLabel=date.archiveMonthLabel;
+                    if(song.date<=0){song.date=date.date;song.dateEnd=date.dateEnd;song.dateKind=date.dateKind;}
+                    song.archiveMonthId=date.archiveMonthId;song.archiveMonthLabel=date.archiveMonthLabel;song.album="";
+                }else if(feed==recent){
+                    if(!BotArchive.attachFeedMonth(song,item,RefreshHistoricalCatalog::bounds))
+                        throw new java.io.IOException("Invalid month in recent ShirBot feed");
                 }
                 if(song.date==0)undated.add(song.driveId);
                 add(song);
@@ -470,8 +477,12 @@ public final class RefreshHistoricalCatalog {
         result.put("feedAudioDriveIds",ids.size()).put("feedWithoutKnownMonth",undated.size()).put("feedFields",new java.util.TreeSet<>(fields));
         // The global feed has names even when the older archive months were
         // not rechecked. Retain the older full-coverage timestamp on daily runs.
-        if(!recentOnly)markFull("bot");
-        if(!failures.isEmpty()||completed.length()!=months.size())throw new java.io.IOException("At least one requested archive month was not verified");
+        if(!recentOnly&&failures.isEmpty()&&completed.length()==months.size())markFull("bot");
+        if(!failures.isEmpty()||completed.length()!=months.size()){
+            // Valid source-feed records survive a failed monthly page, but
+            // the incomplete archive must not renew complete coverage.
+            result.put("recentComplete",false);
+        }
     }
 
     private List<Song> scanNigun(String filter) throws Exception {

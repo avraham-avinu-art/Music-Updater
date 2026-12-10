@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p metrics
+# Archive failures previously retained the old DB but omitted the actual
+# replacement exception. Always preserve tagged logcat, even on failure.
+collect_upgrade(){
+  adb logcat -d -v threadtime > metrics/upgrade-logcat.txt 2>&1 || true
+  adb logcat -d -v brief -s MusicUpdater CatalogQA SQLiteLog SQLiteDatabase AndroidRuntime > metrics/catalog-migration-log.txt 2>&1 || true
+  echo '--- catalog replacement diagnostics ---'
+  grep -E 'Catalog replacement|CATALOG_(REPLACED|MERGE|STAGE)|SQLiteException|SQLiteConstraintException|IllegalArgumentException' metrics/catalog-migration-log.txt | tail -n 60 || true
+}
+trap collect_upgrade EXIT
 # A newly booted AVD may disconnect adbd during its first root request.
 # Retry only the transport setup, and still require actual root privileges.
 root_ready=0
@@ -38,6 +47,6 @@ if ! grep -F 'com.musicupdater.app' metrics/jobscheduler.txt; then failures=$((f
 adb shell dumpsys activity services com.musicupdater.app > metrics/services.txt
 # Data integrity checks must run even if network-transition or performance verification fails.
 if ! python3 scripts/test-upgrade-data.py verify | tee metrics/verify-data.txt; then failures=$((failures+1)); fi
-if ! python3 scripts/seed-catalog-upgrade.py verify deliver/current.apk --bot-alias | tee metrics/verify-archive.txt; then failures=$((failures+1)); fi
+if ! python3 scripts/seed-catalog-upgrade.py verify deliver/current.apk --bot-alias 2>&1 | tee metrics/verify-archive.txt; then failures=$((failures+1)); fi
 if ! python3 scripts/native-upgrade/seed-history.py verify | tee metrics/verify-history.txt; then failures=$((failures+1)); fi
 test "$failures" -eq 0

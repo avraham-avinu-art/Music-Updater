@@ -101,6 +101,7 @@ public final class BuildHistoricalArchive {
             }
             Files.move(tmp,output,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
             Files.write(output.resolveSibling("catalog-version.txt"),(snapshotVersion(seed)+"\n").getBytes(StandardCharsets.UTF_8));
+            Files.write(output.resolveSibling("catalog-built-at.txt"),(System.currentTimeMillis()+"\n").getBytes(StandardCharsets.UTF_8));
         } finally {
             Files.deleteIfExists(tmp);
             Files.deleteIfExists(raw);
@@ -224,6 +225,38 @@ public final class BuildHistoricalArchive {
         full("bot");
     }
 
+    // The current catalog can supply missing metadata to a dated historical
+    // row. The legacy put() only replaced undated rows and lost these fields.
+    static Song mergeVerifiedLive(Song old,Song fresh){
+        if(old==null||!fresh.sameFile(old))return fresh;
+        fresh.retainDriveDate(old);
+        if(fresh.size<=0){fresh.size=old.size;fresh.sizeCheckedAt=old.sizeCheckedAt;}
+        if(fresh.sizeEstimate<=0)fresh.sizeEstimate=old.sizeEstimate;
+        if(fresh.durationMs<=0)fresh.durationMs=old.durationMs;
+        if(fresh.artist.isEmpty())fresh.artist=old.artist;
+        if(fresh.title.isEmpty())fresh.title=old.title;
+        if(fresh.album.isEmpty())fresh.album=old.album;
+        if(fresh.fileName.isEmpty())fresh.fileName=old.fileName;
+        if(fresh.md5.isEmpty())fresh.md5=old.md5;
+        if(fresh.observedMd5.isEmpty())fresh.observedMd5=old.observedMd5;
+        fresh.retainEvidence(old.fileEvidence);
+        return fresh;
+    }
+    private void putVerifiedLive(Song fresh) throws Exception {
+        if(fresh.id.isEmpty())return;
+        Song old=null;
+        try(PreparedStatement q=db.prepareStatement("SELECT item FROM items WHERE source=? AND id=?")){
+            q.setString(1,fresh.source);q.setString(2,fresh.id);
+            try(ResultSet r=q.executeQuery()){if(r.next())old=Song.fromJson(new JSONObject(r.getString(1)));}
+        }
+        Song song=mergeVerifiedLive(old,fresh);
+        try(PreparedStatement q=db.prepareStatement("INSERT OR REPLACE INTO items VALUES(?,?,?,?,?,?)")){
+            q.setString(1,song.source);q.setString(2,song.id);q.setLong(3,song.date);
+            q.setLong(4,Math.max(song.date,song.dateEnd));q.setString(5,CatalogAnalysis.archiveItem(song).toString());
+            q.setString(6,SongSearch.normalize(song.title+" "+song.artist));q.executeUpdate();
+        }
+    }
+
     private void readVerifiedLive(Path path) throws Exception {
         if(!Files.isRegularFile(path))return;
         JSONObject data;
@@ -233,7 +266,7 @@ public final class BuildHistoricalArchive {
         }
         long checked=data.getLong("checkedAt");
         JSONArray rows=data.getJSONArray("items");
-        for(int i=0;i<rows.length();i++)put(Song.fromJson(rows.getJSONObject(i)));
+        for(int i=0;i<rows.length();i++)putVerifiedLive(Song.fromJson(rows.getJSONObject(i)));
         JSONArray periods=data.getJSONArray("coverage");
         for(int i=0;i<periods.length();i++) {
             JSONObject period=periods.getJSONObject(i);
@@ -266,7 +299,8 @@ public final class BuildHistoricalArchive {
         if("drive-created".equals(detail.optString("dateKind"))&&dateEvidence!=null&&dateEvidence.optLong(0)==date
                 &&"provider-catalog-metadata".equals(dateEvidence.optString(1))&&dateEvidence.optLong(2)>0
                 &&dateEvidence.optLong(2)<=detail.optLong("checkedAt")&&date<=detail.optLong("checkedAt")+300000L){
-            song.applyDriveDate(date);
+            song.applyDriveDate(date,detail.optString("datePrecision","timestamp"));
+            song.recordEvidence("date",date,"provider-catalog-metadata",dateEvidence.optLong(2));
         }
         if(bytes>0&&bytes<=64L*1024*1024*1024){
             if(song.size!=bytes&&song.fileEvidence!=null)song.fileEvidence.remove("size");
@@ -276,8 +310,11 @@ public final class BuildHistoricalArchive {
                     ?sizeEvidence.optLong(2):detail.optLong("checkedAt");
         }
         JSONArray retainedDuration=song.fileEvidence==null?null:song.fileEvidence.optJSONArray("durationMs");
-        boolean newerDuration=retainedDuration!=null&&retainedDuration.optLong(0)==song.durationMs
-                &&retainedDuration.optLong(2)>detail.optLong("checkedAt");
+        JSONArray incomingDuration=evidence==null?null:evidence.optJSONArray("durationMs");
+        long measuredAt=incomingDuration!=null&&incomingDuration.optLong(0)==duration&&incomingDuration.optLong(2)>0
+                &&incomingDuration.optLong(2)<=detail.optLong("checkedAt")?incomingDuration.optLong(2):detail.optLong("checkedAt");
+        boolean newerDuration=retainedDuration!=null&&song.durationMs>0&&retainedDuration.optLong(0)==song.durationMs
+                &&!retainedDuration.optString(1).isEmpty()&&retainedDuration.optLong(2)>measuredAt;
         if(duration>0&&duration<=86400000L&&!newerDuration){
             if(song.durationMs!=duration&&song.fileEvidence!=null)song.fileEvidence.remove("durationMs");
             song.durationMs=duration;
@@ -326,9 +363,12 @@ public final class BuildHistoricalArchive {
                     song.bitrateKbps=Math.max(song.bitrateKbps,detail.optInt("bitrateKbps"));
                     stored=CatalogAnalysis.archiveItem(song);
                     applyMeasuredFields(song,detail);
-                    if("drive-created".equals(song.dateKind)){
-                        stored.put("date",song.date).put("dateKind",song.dateKind);stored.remove("dateEnd");
+                    if(song.date>0){
+                        stored.put("date",song.date).put("dateKind",song.dateKind);
+                        if(song.dateEnd>0)stored.put("dateEnd",song.dateEnd);else stored.remove("dateEnd");
                     }
+                    // Legacy upload alternatives are migration inputs only.
+                    stored.remove("driveUploadDate");stored.remove("driveUploadDatePrecision");stored.remove("driveUploadDateNeedsReview");
                     if(song.fileEvidence!=null)stored.put("fileEvidence",song.fileEvidence);
                 }
                 JSONObject analysis=CatalogAnalysis.prepare(song);

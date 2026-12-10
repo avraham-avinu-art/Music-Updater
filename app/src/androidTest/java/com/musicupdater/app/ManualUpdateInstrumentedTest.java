@@ -673,12 +673,12 @@ public final class ManualUpdateInstrumentedTest {
                         isolatedStore.catalogSummary(settings).getInt("totalAvailable"));
                 assertEquals("new", isolatedStore.statusForSong(ordinary.id));
 
-                String beforeInvalid = isolatedStore.readState("lastAttempt", "0");
+                String beforeInvalid = isolatedStore.readState("lastSearchDownloadAttempt", "0");
                 bridgeCommand("downloadSearchSelected", new JSONObject().put("query", query)
                         .put("ids", new JSONArray().put(ordinary.id)));
                 awaitActivityCommandCompletion();
                 assertTrue("Only current search members can start a search download", ManualUpdateProbe.idle());
-                assertEquals(beforeInvalid, isolatedStore.readState("lastAttempt", "0"));
+                assertEquals(beforeInvalid, isolatedStore.readState("lastSearchDownloadAttempt", "0"));
                 assertEquals(0, probe.server.audioRequests.get());
 
                 // The requested song is eligible, so this rejection specifically
@@ -687,16 +687,18 @@ public final class ManualUpdateInstrumentedTest {
                         .put("ids", new JSONArray().put(historical.id)));
                 awaitActivityCommandCompletion();
                 assertTrue("A stale result key cannot admit an otherwise eligible song", ManualUpdateProbe.idle());
-                assertEquals(beforeInvalid, isolatedStore.readState("lastAttempt", "0"));
+                assertEquals(beforeInvalid, isolatedStore.readState("lastSearchDownloadAttempt", "0"));
                 assertEquals("new", isolatedStore.statusForSong(historical.id));
                 assertEquals(0, probe.server.audioRequests.get());
 
                 bridgeCommand("downloadSearchSelected", new JSONObject().put("query", query)
                         .put("ids", new JSONArray().put(historical.id)));
                 await("The selected search result must start downloading", () ->
-                        Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > Long.parseLong(beforeInvalid));
+                        Long.parseLong(isolatedStore.readState("lastSearchDownloadAttempt", "0")) > Long.parseLong(beforeInvalid));
                 await("The search download must complete", ManualUpdateProbe::idle);
-                JSONObject searchTerminal = new JSONObject(isolatedStore.readState("sync", "{}"));
+                JSONObject searchTerminal = new JSONObject(isolatedStore.readState("searchDownloadSync", "{}"));
+                assertEquals("Search download must not overwrite Home",homeBeforeSearch,isolatedStore.readState("sync","{}"));
+                assertEquals(homeAttempt,isolatedStore.readState("lastAttempt","0"));
                 assertEquals(searchTerminal.toString(), "done", searchTerminal.getString("phase"));
                 assertFalse(searchTerminal.getBoolean("running"));
                 assertEquals("downloaded", isolatedStore.statusForSong(historical.id));
@@ -750,13 +752,13 @@ public final class ManualUpdateInstrumentedTest {
                 assertEquals("new", isolatedStore.statusForSong(probe.server.dateSongId));
                 assertEquals(1, isolatedStore.selectedSearchCandidates(settings, Collections.singletonList(probe.server.dateSongId)).size());
 
-                String beforeDateDownload = isolatedStore.readState("lastAttempt", "0");
+                String beforeDateDownload = isolatedStore.readState("lastSearchDownloadAttempt", "0");
                 bridgeCommand("downloadSearchSelected", new JSONObject().put("requestKey", dateResults.info.getString("requestKey"))
                         .put("ids", new JSONArray().put(probe.server.dateSongId)));
                 await("The selected date-search result must start downloading", () ->
-                        Long.parseLong(isolatedStore.readState("lastAttempt", "0")) > Long.parseLong(beforeDateDownload));
+                        Long.parseLong(isolatedStore.readState("lastSearchDownloadAttempt", "0")) > Long.parseLong(beforeDateDownload));
                 await("The selected date-search result must finish", ManualUpdateProbe::idle);
-                JSONObject dateTerminal = new JSONObject(isolatedStore.readState("sync", "{}"));
+                JSONObject dateTerminal = new JSONObject(isolatedStore.readState("searchDownloadSync", "{}"));
                 assertEquals(dateTerminal.toString(), "done", dateTerminal.getString("phase"));
                 assertFalse(dateTerminal.getBoolean("running"));
                 assertEquals("downloaded", isolatedStore.statusForSong(probe.server.dateSongId));

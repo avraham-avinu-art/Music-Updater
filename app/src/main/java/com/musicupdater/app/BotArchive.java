@@ -219,6 +219,20 @@ public final class BotArchive {
         return new ArrayList<>(songs.values());
     }
 
+    /** The recent public JSON feed explicitly labels Hebrew archive months.
+     * It is not a precise upload day or a real album name. */
+    static boolean attachFeedMonth(Song song,JSONObject item,MonthBounds bounds) {
+        if(song==null||item==null)return false;
+        try {
+            Month month=parseMonth(item.optString("album",""),"",bounds);
+            song.archiveMonthId=month.id;song.archiveMonthLabel=month.label;song.album="";
+            if(song.date<=0||"archive-month".equals(song.dateKind)){
+                song.date=month.start;song.dateEnd=month.end;song.dateKind="archive-month";
+            }
+            return true;
+        }catch(IllegalArgumentException invalid){return false;}
+    }
+
     private static String monthUrl(String href) throws Exception {
         URL url = new URL(new URL(INDEX_URL), href);
         if (!"https".equals(url.getProtocol()) || !HOST.equalsIgnoreCase(url.getHost())

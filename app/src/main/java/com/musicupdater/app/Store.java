@@ -24,7 +24,7 @@ import java.util.Set;
 
 /** Durable catalog, successful-file identities and conservative byte reservations. */
 public final class Store extends SQLiteOpenHelper {
-    static final int SCHEMA_VERSION = 7;
+    static final int SCHEMA_VERSION = 8;
     private static Store instance;
     private final Context context;
     private static final java.util.concurrent.atomic.AtomicLong UI_REVISION = new java.util.concurrent.atomic.AtomicLong();
@@ -126,8 +126,13 @@ public final class Store extends SQLiteOpenHelper {
         super.onConfigure(db);
         // Bound SQLite page caches without changing WAL durability or data.
         // Apply to future pooled connections as well on supported Android versions.
-        if(android.os.Build.VERSION.SDK_INT>=30) db.execPerConnectionSQL("PRAGMA cache_size=-768",null);
-        else db.execSQL("PRAGMA cache_size=-768");
+        if(android.os.Build.VERSION.SDK_INT>=30) {
+            db.execPerConnectionSQL("PRAGMA cache_size=-768",null);
+            db.execPerConnectionSQL("PRAGMA temp_store=FILE",null);
+        } else {
+            db.execSQL("PRAGMA cache_size=-768");
+            db.execSQL("PRAGMA temp_store=FILE");
+        }
     }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE songs(id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, published_end INTEGER NOT NULL DEFAULT 0, archive_month TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', local_uri TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, downloaded_at INTEGER NOT NULL DEFAULT 0, duplicate_of TEXT NOT NULL DEFAULT '', duplicate_kind TEXT NOT NULL DEFAULT '', duplicate_reason TEXT NOT NULL DEFAULT '', catalog_active INTEGER NOT NULL DEFAULT 1, library_visible INTEGER NOT NULL DEFAULT 1, technical_failures INTEGER NOT NULL DEFAULT 0)");
@@ -146,6 +151,12 @@ public final class Store extends SQLiteOpenHelper {
         createFilteredTable(db);
         createDownloadHistoryTable(db);
         createSourceSnapshotTables(db);
+        createLibraryOrderIndex(db);
+    }
+    private static void createLibraryOrderIndex(SQLiteDatabase db) {
+        // Match the actual library predicate and order. This avoids sorting
+        // thousands of wide JSON records just to display a small page.
+        db.execSQL("CREATE INDEX IF NOT EXISTS songs_library_order ON songs(downloaded_at DESC,updated DESC,id ASC) WHERE library_visible=1 AND status IN ('downloaded','existing')");
     }
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
@@ -191,6 +202,7 @@ public final class Store extends SQLiteOpenHelper {
             }
         }
         if(oldVersion<7) pruneUnusedSearchRows(db);
+        if(oldVersion<8) createLibraryOrderIndex(db);
     }
 
     private static void createUsageBreakdown(SQLiteDatabase db) {
@@ -870,6 +882,7 @@ public final class Store extends SQLiteOpenHelper {
             song.date = month.start; song.dateEnd = month.end; song.dateKind = "archive-month";
         }
         song.archiveMonthId = month.id; song.archiveMonthLabel = month.label;
+        song.reconcileBotUploadDate();
     }
 
     private static Song withSourceObservation(SQLiteDatabase db, Song incoming) {
@@ -884,6 +897,7 @@ public final class Store extends SQLiteOpenHelper {
                     if (!song.driveId.isEmpty() && song.driveId.equals(known.driveId) && !known.archiveMonthId.isEmpty()) {
                         song.date = known.date; song.dateEnd = known.dateEnd; song.dateKind = known.dateKind;
                         song.archiveMonthId = known.archiveMonthId; song.archiveMonthLabel = known.archiveMonthLabel;
+                        song.retainDriveDate(known);
                     }
                 } catch (org.json.JSONException malformed) { /* Keep an invalid legacy row isolated. */ }
             }
@@ -1479,6 +1493,7 @@ public final class Store extends SQLiteOpenHelper {
             pruneUnusedSearchRows(db);
             state("search", searchState(validated, "running", AppText.sync_search_active).toString());
             state("searchSources", "[]");
+            state("searchDownloadSync","{}");
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         // Only inactive, never-downloaded placeholders were pruned.
@@ -1495,6 +1510,7 @@ public final class Store extends SQLiteOpenHelper {
             state("search",searchState("","idle","").toString());
             state("searchSources","[]");
             state("searchSelectedDownloads","[]");
+            state("searchDownloadSync","{}");
             state("clearSearchAfterWork","0");
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
@@ -1678,12 +1694,15 @@ public final class Store extends SQLiteOpenHelper {
 
     /** Native screens fetch one bounded page; no growing prefix or whole-list JSON crosses the UI. */
     synchronized SongPage nativeSearchPage(AppSettings settings,int offset,String sort) {
-        return searchPageInternal(settings, 40, sort, Math.max(0, offset), true);
+        return nativeSearchPage(settings,offset,sort,40);
+    }
+    synchronized SongPage nativeSearchPage(AppSettings settings,int offset,String sort,int requestedLimit) {
+        return searchPageInternal(settings, requestedLimit, sort, Math.max(0, offset), true);
     }
 
     private SongPage searchPageInternal(AppSettings settings,int requestedLimit,String requestedSort,int offset,boolean nativePage) {
         String order=searchOrder(requestedSort),sort="r.position".equals(order)?"relevance":requestedSort;
-        int limit=Math.max(40,Math.min(50000,requestedLimit));
+        int limit=nativePage?Math.max(1,Math.min(40,requestedLimit)):Math.max(40,Math.min(50000,requestedLimit));
         JSONObject state = currentSearchState(); String query = state.optString("query", "");
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
@@ -1698,7 +1717,7 @@ public final class Store extends SQLiteOpenHelper {
         int rawTotal=total;
         // The native path uses a disk-backed ID index. Build only when the
         // search membership or duplicate preference changes, not on each page.
-        if(nativePage) return readNativeSearchPage(settings,offset,order,sort,key,state,query,rawTotal,policy.toString());
+        if(nativePage) return readNativeSearchPage(settings,offset,limit,order,sort,key,state,query,rawTotal,policy.toString());
         // Both interfaces use the same global representative index, before
         // sorting or pagination. The compatibility path only expands the
         // alternatives of returned rows.
@@ -1779,19 +1798,19 @@ public final class Store extends SQLiteOpenHelper {
         // page-cache memory even if the user stays on the same search screen.
         SQLiteDatabase.releaseMemory();
     }
-    private SongPage readNativeSearchPage(AppSettings settings,int offset,String order,String sort,String key,JSONObject state,String query,int rawTotal,String sourcePolicy){
+    private SongPage readNativeSearchPage(AppSettings settings,int offset,int limit,String order,String sort,String key,JSONObject state,String query,int rawTotal,String sourcePolicy){
         ensureNativeGrouping(settings,query,sourcePolicy);
         final int total=Math.max(0,rawTotal-nativeGroupingHiddenCount);
         JSONArray rows=new JSONArray();
         // Sort only the representative IDs and sort keys; attach the wide JSON
         // records after LIMIT, avoiding large temporary allocations for retained searches.
         try(Cursor c=getReadableDatabase().rawQuery("WITH page_ids AS (SELECT r.id FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id"
-                +" WHERE r.query=? AND g.id IS NULL ORDER BY "+order+",r.position,r.id LIMIT 40 OFFSET ?)"
+                +" WHERE r.query=? AND g.id IS NULL ORDER BY "+order+",r.position,r.id LIMIT ? OFFSET ?)"
                 +" SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures,"
                 +"(SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" a WHERE a.representative=r.id),r.handled_sequence"
                 +" FROM page_ids p JOIN search_results r ON r.id=p.id JOIN songs s ON s.id=r.id WHERE r.query=?"
                 +" ORDER BY "+order+",r.position,r.id",
-                new String[]{query,Integer.toString(offset),query})){
+                new String[]{query,Integer.toString(limit),Integer.toString(offset),query})){
             while(c.moveToNext())try{
                 JSONObject song=new JSONObject(c.getString(1));String status=c.getString(3);
                 song.put("album",Song.albumLabel(song.optString("album","")));
@@ -1811,9 +1830,12 @@ public final class Store extends SQLiteOpenHelper {
                 rows.put(song);
             }catch(org.json.JSONException malformed){}
         }
+        long eligibleBytes=0,unknownSizeCount=0;
+        try(Cursor totals=getReadableDatabase().rawQuery("SELECT COALESCE(SUM(CASE WHEN r.sort_size>0 THEN r.sort_size ELSE 0 END),0),COALESCE(SUM(CASE WHEN r.sort_size<=0 THEN 1 ELSE 0 END),0) FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id WHERE r.query=? AND g.id IS NULL",new String[]{query})){if(totals.moveToFirst()){eligibleBytes=totals.getLong(0);unknownSizeCount=totals.getLong(1);}}
         SongPage page=new SongPage(rows,SongSearch.displayQuery(query),total);
         try {
-            page.info.put("count",total).put("rawTotal",rawTotal).put("limit",40).put("offset",offset)
+            page.info.put("eligibleBytes",eligibleBytes).put("unknownSizeCount",unknownSizeCount);
+            page.info.put("count",total).put("rawTotal",rawTotal).put("limit",limit).put("offset",offset)
                 .put("hasMore",offset+rows.length()<total).put("sort",sort).put("paged",true).put("requestKey",query)
                 .put("mode",SongSearch.isDateRequest(query)?"dates":"name")
                 .put("dateFrom",SongSearch.isDateRequest(query)?SongSearch.dateFrom(query):"")
@@ -2127,7 +2149,10 @@ public final class Store extends SQLiteOpenHelper {
         return songPageInternal(history,settings,query,requestedFilter,0,SONG_PAGE_LIMIT,false);
     }
     synchronized SongPage nativeSongPage(boolean history,AppSettings settings,String query,int offset) {
-        return songPageInternal(history,settings,query,history?"all":"new",Math.max(0,offset),40,true);
+        return nativeSongPage(history,settings,query,offset,40);
+    }
+    synchronized SongPage nativeSongPage(boolean history,AppSettings settings,String query,int offset,int requestedLimit) {
+        return songPageInternal(history,settings,query,history?"all":"new",Math.max(0,offset),Math.max(1,Math.min(40,requestedLimit)),true);
     }
     private SongPage songPageInternal(boolean history,AppSettings settings,String query,String requestedFilter,int offset,int limit,boolean nativePage) {
         String originalQuery = query == null ? "" : query;
@@ -2209,6 +2234,7 @@ public final class Store extends SQLiteOpenHelper {
         } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
         PageCache entry = new PageCache(key, songRevision, page);
         if (history) historyPage = entry; else catalogPage = entry;
+        if(nativePage) SQLiteDatabase.releaseMemory();
         return page;
     }
 

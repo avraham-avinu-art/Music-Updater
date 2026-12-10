@@ -63,7 +63,7 @@ public final class BotArchiveTest {
 
     @Test public void currentArchiveCardCountsAndExplicitMonthlyCellsAreSupported() throws Exception {
         String index="<section class='archive-year-group'><h2>תשפז</h2><ul class='card-grid'><li>"
-                +"<a class='link-card' href='/archive/כסלו-תשפז/'>כסלו תשפז <span>2 שירים</span></a></li></ul></section>";
+                +"<a class='link-card' href='/archive/כסלו-תשפז/'><span class='link-card-title'>כסלו תשפז</span><span class='link-card-meta'>2 שירים</span><i></i></a></li></ul></section>";
         BotArchive.Month month=BotArchive.parseIndex(index,BOUNDS).get(0);
         assertEquals(KISLEV,month.label);assertEquals(2,month.advertisedRows);
         String first="<tr data-song-serial='1' data-drive-id='fixtureDriveId001'><td class='song-name'><a href='/song/1/'>Track</a></td>"
@@ -75,7 +75,7 @@ public final class BotArchiveTest {
         assertEquals("archive-month",songs.get(0).dateKind);
         assertThrows(IOException.class,()->BotArchive.parseSongs(page(KISLEV,first),month));
         assertThrows(IOException.class,()->BotArchive.parseSongs(page(KISLEV,first+second.replace("href='/archive/כסלו-תשפז/'","href='/archive/חשון-תשפז/'")),month));
-        assertThrows(IOException.class,()->BotArchive.parseIndex(index.replace("כסלו תשפז <span>","חשון תשפז <span>"),BOUNDS));
+        assertThrows(IOException.class,()->BotArchive.parseIndex(index.replace("link-card-title'>כסלו תשפז","link-card-title'>חשון תשפז"),BOUNDS));
     }
 
     @Test public void brokenOrUntrustedIndexNeverGuessesAnotherArchiveUrl() {
@@ -178,14 +178,32 @@ public final class BotArchiveTest {
         assertTrue(status(result).getString("message").contains("אין חודשים"));
     }
 
-    @Test public void nameSearchStillUsesTheFullCatalogWithoutChangingArchiveObservationState() throws Exception {
-        String body = new JSONArray().put(new JSONObject().put("serial", "5").put("driveId", "fixtureDriveId005").put("name", "Historical target")).toString();
-        SourceRepository.Result result = repository(settings("2026-11-30", "2026-11-30"), (url, headers, limit, cancel) -> {
-            assertTrue(url.endsWith("all_songs.json"));
-            return body;
+    @Test public void nameSearchReadsBothComplementaryFeedsAndKeepsMonthPrecision() throws Exception {
+        String oldBody=new JSONArray().put(new JSONObject().put("serial","5").put("driveId","fixtureDriveId005").put("name","Historical target")).toString();
+        String newBody=new JSONArray().put(new JSONObject().put("serial","72785").put("driveId","fixtureDriveId785").put("name","Recent target").put("album",KISLEV)).toString();
+        List<String> requested=new ArrayList<>();
+        SourceRepository.Result result=repository(settings("2026-11-30","2026-11-30"),(url,headers,limit,cancel)->{
+            requested.add(url);
+            if(url.endsWith("new_songs.json"))return newBody;
+            assertTrue(url.endsWith("all_songs.json"));return oldBody;
         }).search("target");
-        assertEquals(1, result.songs.size()); assertEquals(0, result.songs.get(0).date); assertEquals("", result.songs.get(0).archiveMonthId);
+        assertEquals(2,requested.size());assertEquals(2,result.songs.size());
+        Song recent=result.songs.get(0),old=result.songs.get(1);
+        assertEquals("s:72785",recent.id);assertEquals("archive-month",recent.dateKind);
+        assertEquals("5787-03",recent.archiveMonthId);assertEquals("",recent.album);
+        assertEquals("s:5",old.id);assertEquals(0,old.date);
         assertTrue(result.botArchiveSnapshots.isEmpty());
+    }
+
+    @Test public void downloadUsesTheSitePublicEntryPointWithoutChangingStoredIdentity() {
+        Song song=new Song();song.source="bot";song.driveId="fixtureDriveId005";song.resourceKey="0-fixture";
+        song.url=SourceRepository.driveDownloadUrl(song.driveId,song.resourceKey);
+        String original=song.url;
+        assertEquals("https://drive.google.com/uc?export=download&id=fixtureDriveId005&resourcekey=0-fixture",SourceRepository.transferAddress(song));
+        assertEquals(original,song.url);
+        song.source="shmil";assertEquals(original,SourceRepository.transferAddress(song));
+        song.source="bot";song.driveId="fixtureDriveId999";
+        assertThrows(IllegalArgumentException.class,()->SourceRepository.transferAddress(song));
     }
 
     @Test public void cancellationAfterFetchingAMonthCannotPublishItsSnapshot() {

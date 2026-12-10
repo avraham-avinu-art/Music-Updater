@@ -12,6 +12,9 @@ public final class App extends Application {
     /** Serializes a settings change with the next session's configuration snapshot. */
     public static final Object SETTINGS_LOCK = new Object();
     public static final AtomicLong CANCEL_GENERATION = new AtomicLong();
+    // A dismissed wait is not a failed or stopped download. Older callbacks
+    // must never restore the waiting/error state after this generation.
+    static final AtomicLong DISMISSED_WAIT_GENERATION = new AtomicLong();
     public static volatile boolean running;
     private static boolean dataPrepared;
     private static final java.util.concurrent.atomic.AtomicBoolean trimming=new java.util.concurrent.atomic.AtomicBoolean();
@@ -37,6 +40,7 @@ public final class App extends Application {
      * SQLite, scan the library or recover old transfers until data is needed. */
     static synchronized void prepareData(android.content.Context context) {
         if (dataPrepared) return;
+        SearchArchive.restoreInstalledGeneration(context);
         Store store = Store.get(context); store.recoverInterrupted();
         store.finishNetworkTransfer("", NetworkUsage.INTERRUPTED);
         // Old refresh summaries counted the entire fetched catalog. Recalculate the screen on upgrade.

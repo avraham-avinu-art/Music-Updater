@@ -3,13 +3,13 @@
 Matrix display names may be truncated by the GitHub API; profile IDs are not.
 """
 import collections,json,re,sys,unittest
-FIXED={"build","pair","visual-reference"}
+FIXED={"build","pair","visual-reference","verify-wide"}
 API={f"{kind} ({api})" for kind in ("verify","upgrade","pipeline") for api in (30,35)}
 REGRESSION={f"regression ({api}, {kind})" for api in (30,35) for kind in ("archive","store","storage")}
 VISUAL={f"visual-parity ({case})" for case in ("phone-dark","phone-dim","phone-light","wide-dark","tablet-light","narrow-stress","desktop-1366")}
 RESPONSIVE={
     "responsive-established":{(29,"standard-dim"),(30,"small-large-text"),(32,"large-phone"),(33,"tablet-portrait"),(34,"wide-short"),(35,"standard-large-text"),(35,"large-tablet"),(30,"desktop-1366")},
-    "responsive-extended":{(26,"small-low-density"),(27,"compact-portrait"),(28,"narrow-high-density"),(31,"standard-landscape"),(36,"modern-narrow")},
+    "responsive-extended":{(26,"small-low-density"),(30,"compact-480x640"),(27,"compact-portrait"),(28,"narrow-high-density"),(31,"standard-landscape"),(36,"modern-narrow")},
 }
 REQUIRED=FIXED|API|REGRESSION|VISUAL|{f"{kind} ({api}, {case})" for kind,profiles in RESPONSIVE.items() for api,case in profiles}
 PATTERN=re.compile(r"^(responsive-established|responsive-extended) \((\d+), [^,]+, ([a-z0-9-]+), ")
@@ -46,8 +46,8 @@ class Tests(unittest.TestCase):
         return jobs
     def test_exact_matrix(self):
         jobs=self.sample()
-        self.assertEqual(verify(jobs),35)
-        self.assertEqual(verify(jobs+[{"name":"publish-preview / publish","conclusion":None}]),35)
+        self.assertEqual(verify(jobs),37)
+        self.assertEqual(verify(jobs+[{"name":"publish-preview / publish","conclusion":None}]),37)
         with self.assertRaisesRegex(ValueError,"missing="):verify(jobs[:-1])
         with self.assertRaisesRegex(ValueError,"duplicate="):verify(jobs+[jobs[0]])
         with self.assertRaisesRegex(ValueError,"extra="):verify(jobs+[{"name":"unrecognized","conclusion":"success"}])

@@ -46,11 +46,13 @@ public final class SourceSearchTest {
         for (int i = 0; i < 5500; i++) all.put(bot("other" + i, "Unrelated track", "Other artist", ""));
         AtomicInteger calls = new AtomicInteger(); String body = all.toString();
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> {
-            assertTrue(url.endsWith("all_songs.json")); calls.incrementAndGet(); return body;
+            calls.incrementAndGet();
+            if(url.endsWith("new_songs.json"))return new JSONArray().put(bot("recent","Recent unrelated track","Other artist","")).toString();
+            assertTrue(url.endsWith("all_songs.json"));return body;
         }).search("north quiet");
-        assertEquals(1, calls.get()); assertEquals(1, result.songs.size()); assertEquals(0, result.songs.get(0).date);
+        assertEquals(2, calls.get()); assertEquals(1, result.songs.size()); assertEquals(0, result.songs.get(0).date);
         assertEquals("s:target", result.songs.get(0).id);
-        assertEquals(5501, status(result, "bot").getInt("scanned"));
+        assertEquals(5502, status(result, "bot").getInt("scanned"));
     }
 
     @Test public void botAliasesAreMatchedBeforeDriveFileDeduplication() throws Exception {

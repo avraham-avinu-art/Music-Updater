@@ -377,6 +377,11 @@ public final class SourceRepository {
                 boolean covered = archive != null && (search || localHistory) && !local.partial
                         && (name ? archive.coversName(id, searchKey, !offline)
                         : archive.covers(id, from, to, false));
+                // ShirBot changes throughout the current month. The old
+                // seven-day full-catalog/name marker must not suppress a
+                // live check for new releases. Use the normal scan interval
+                // only after both feeds have actually been checked.
+                if(name&&"bot".equals(id)&&!offline)covered=false;
                 // A name-only/undated feed cannot establish a complete update range.
                 // Retain the existing online policy for new-only and undated updates.
                 if(!search && (settings.newOnly() || settings.includeUndated && !settings.continuousUpdates))
@@ -774,19 +779,33 @@ public final class SourceRepository {
         if (nameSearch()) {
             // Filter every available record before the result cap. Old or undated matches must not
             // disappear behind thousands of unrelated recent records.
-            JSONArray catalog = new JSONArray(fetch(BOT + "all_songs.json", JSON_LIMIT));
-            Set<String> matchedFiles = new HashSet<>(); int valid = 0;
-            List<Song> page = new ArrayList<>();
-            for (int index = catalog.length() - 1; index >= 0; index--) {
-                if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
-                Song song = botSong(catalog.optJSONObject(index)); if (song == null) continue;
-                valid++;
-                page.add(song);
-                if(page.size()>=256){publishBotPage(batch,matchedFiles,page);page.clear();}
+            batch.recordSuccess=false;
+            Set<String> matchedFiles = new HashSet<>();
+            // The two site feeds are complementary, not duplicate snapshots:
+            // new_songs.json is the dated recent archive; all_songs.json
+            // contains older tracks. Read the recent feed first.
+            for(String feed:new String[]{"new_songs.json","all_songs.json"}){
+                JSONArray catalog=new JSONArray(fetch(BOT+feed,JSON_LIMIT));
+                if(catalog.length()==0)throw new UserMessage.Io(AppText.source_repository_load_bot);
+                int valid=0;List<Song> page=new ArrayList<>();
+                for(int index=catalog.length()-1;index>=0;index--){
+                    if((index&63)==0)NetClient.checkCancelled(cancelled);
+                    JSONObject item=catalog.optJSONObject(index);
+                    Song song=botSong(item);if(song==null)continue;
+                    if("new_songs.json".equals(feed))
+                        BotArchive.attachFeedMonth(song,item,botMonthBounds);
+                    valid++;page.add(song);
+                    if(page.size()>=256){publishBotPage(batch,matchedFiles,page);page.clear();}
+                }
+                if(valid==0)throw new UserMessage.Io(AppText.source_repository_load_bot);
+                publishBotPage(batch,matchedFiles,page);
+                batch.successfulPages++;
             }
-            if (catalog.length() > 0 && valid == 0) throw new UserMessage.Io(AppText.source_repository_load_bot);
-            publishBotPage(batch,matchedFiles,page);
-            if(archive("bot")!=null) archive("bot").markFull("bot",false);
+            if(archive("bot")!=null){
+                archive("bot").markFull("bot",false);
+                archive("bot").markNameObservation("bot","",System.currentTimeMillis());
+            }
+            batch.recordSuccess=true;
             batch.note = AppText.source_repository_note_2;
             return;
         }
@@ -1223,6 +1242,19 @@ public final class SourceRepository {
                 + (key == null || key.isEmpty() ? "" : "&resourcekey=" + encode(key));
     }
 
+    /** Use ShirBot's currently advertised public download entry point.
+     * Keep the stored identity URL unchanged for inventory/metadata joins. */
+    static String transferAddress(Song song) {
+        if(!"bot".equals(song.source))return song.url;
+        String id=driveFileId(song.url);
+        if(id.isEmpty())return song.url;
+        if(!song.driveId.isEmpty()&&!id.equals(song.driveId))
+            throw new IllegalArgumentException("ShirBot Drive identity mismatch");
+        String key=song.resourceKey.isEmpty()?queryValue(song.url,"resourcekey"):song.resourceKey;
+        return "https://drive.google.com/uc?export=download&id="+encode(id)
+                +(key.isEmpty()?"":"&resourcekey="+encode(key));
+    }
+
     public static String driveFileId(String address) {
         try {
             URL url = new URL(address);
@@ -1317,7 +1349,7 @@ public final class SourceRepository {
             }
             if(song.durationMs<=0)song.durationMs=trackDuration(detail(container, track, audio, "duration", "[itemprop=duration], .track-duration"));
             if(song.durationMs<=0 && "nigun".equals(song.source)) {
-                Matcher visible=Pattern.compile("(?:⏱(?:️)?|משך(?: השמע)?\\s*[:：])\\s*(\\d{1,2}:\\d{2}(?::\\d{2})?)").matcher(container.text());
+                Matcher visible=Pattern.compile("(?:⏱(?:️)?|משך(?: השמע)?\\s*[:：])\\s*(\\d{1,4}:\\d{2}(?:[:.]\\d{3}|:\\d{2})?)(?![:.\\d])").matcher(container.text());
                 if(visible.find())song.durationMs=trackDuration(visible.group(1));
             }
         }
@@ -1355,14 +1387,20 @@ public final class SourceRepository {
 
     private static long trackDuration(String value) {
         try {
+            value=value.trim();
             double seconds;
-            if (value.startsWith("PT")) seconds = java.time.Duration.parse(value).toMillis() / 1000.0;
+            if(value.startsWith("PT"))seconds=java.time.Duration.parse(value).toMillis()/1000.0;
             else {
-                seconds = 0;
-                for (String part : value.split(":")) seconds = seconds * 60 + Double.parseDouble(part.trim());
+                Matcher fractional=Pattern.compile("^(\\d{1,4}):([0-5]\\d)[:.](\\d{3})$").matcher(value);
+                Matcher clock=Pattern.compile("^(?:(\\d{1,2}):)?(\\d{1,4}):([0-5]\\d)$").matcher(value);
+                if(fractional.matches())seconds=Long.parseLong(fractional.group(1))*60+Long.parseLong(fractional.group(2))+Long.parseLong(fractional.group(3))/1000.0;
+                else if(clock.matches()&&(clock.group(1)==null||Long.parseLong(clock.group(2))<60))
+                    seconds=(clock.group(1)==null?0:Long.parseLong(clock.group(1))*3600)+Long.parseLong(clock.group(2))*60+Long.parseLong(clock.group(3));
+                else if(value.matches("[0-9]+(?:\\.[0-9]+)?"))seconds=Double.parseDouble(value);
+                else return 0;
             }
-            return seconds > 0 && seconds <= 86400 ? Math.round(seconds * 1000) : 0;
-        } catch (RuntimeException invalid) { return 0; }
+            return seconds>0&&seconds<=86400?Math.round(seconds*1000):0;
+        }catch(RuntimeException invalid){return 0;}
     }
 
     static boolean isAudio(String name, String mime) {

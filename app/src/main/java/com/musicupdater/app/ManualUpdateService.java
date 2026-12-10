@@ -129,6 +129,9 @@ public final class ManualUpdateService extends Service {
                     App.prepareData(app);
                     SearchSizeResolver.cancelCurrent();
                     Store.get(app).beginSearch(request.songId);
+                } else if("searchSelected".equals(request.mode)){
+                    // Search metadata uses its own scoped connections and quota reservations.
+                    SyncSession.writeSearchDownloadState(app,request.songId,"starting",SyncSession.initialMessage(request.mode),0,true,0,request.selectedIds.size());
                 } else SyncSession.writeState(app, "starting", AppText.sync_start, 0, true, 0, 0);
             }
             Intent intent = new Intent(context, ManualUpdateService.class)
@@ -150,6 +153,11 @@ public final class ManualUpdateService extends Service {
         synchronized (REQUESTS) { return requested != null && "search".equals(requested.mode); }
     }
 
+    static boolean isSearchDownloadRequested(){synchronized(REQUESTS){return requested!=null&&"searchSelected".equals(requested.mode);}}
+    static boolean isPreparedMetadata(){synchronized(REQUESTS){return requested!=null&&requested.session!=null&&requested.session.isPreparedMetadata();}}
+    static boolean preparedDownloadQueued(){synchronized(REQUESTS){return requested!=null&&requested.session!=null&&requested.session.preparedDownloadQueued();}}
+    static boolean requestPreparedDownload(){synchronized(REQUESTS){if(requested==null||requested.session==null)return false;return requested.session.requestPreparedDownload();}}
+    static boolean cancelSearchDownload(Context context){return cancelRequest(context,"searchSelected");}
     static boolean isReferenceIndexRequested(){
         synchronized(REQUESTS){return requested!=null&&"referenceIndex".equals(requested.mode);}
     }
@@ -158,6 +166,7 @@ public final class ManualUpdateService extends Service {
 
     private static void startupError(Context context, Request request, String message) {
         if ("search".equals(request.mode)) Store.get(context).finishSearch(request.songId, "error", message);
+        else if("searchSelected".equals(request.mode))SyncSession.writeSearchDownloadState(context,request.songId,"error",message,0,false,0,request.selectedIds.size());
         else SyncSession.startupError(context, message);
     }
 
@@ -181,7 +190,7 @@ public final class ManualUpdateService extends Service {
             if("search".equals(request.mode)){
                 SearchSizeResolver.cancelCurrent();
                 Store.get(context).finishSearch(request.songId,"cancelled",AppText.search_cancelled);
-            }
+            }else if("searchSelected".equals(request.mode))SyncSession.writeSearchDownloadState(context,request.songId,"stopped",AppText.sync_stopped,0,false,0,request.selectedIds.size());
         }
         ManualUpdateService service = request.service;
         if (service != null) service.finish(request);

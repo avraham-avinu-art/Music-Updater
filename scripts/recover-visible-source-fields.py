@@ -11,7 +11,7 @@ ROOT=pathlib.Path("catalog-seed")
 EXT=(".zip",".rar",".7z",".tar",".gz",".tgz",".bz2",".tbz",".tbz2",".xz",".txz",".zst",".tzst",".cab",".arj",".lzma",".lz4",".z")
 MIME={".zip":"application/zip",".rar":"application/vnd.rar",".7z":"application/x-7z-compressed",".gz":"application/gzip",".tar":"application/x-tar"}
 SIZE=re.compile(r"(?i)(?<![\w.,])([0-9]+(?:[.,][0-9]+)?)\s*(GiB|MiB|KiB|GB|MB|KB|ג\s*[\"״']?\s*[בג]|מ\s*[\"״']?\s*ב|ק\s*[\"״']?\s*ב)(?![\w])")
-DURATION=re.compile(r"(?:⏱(?:️)?|(?:משך(?: השמע)?|אורך)\s*[:：])\s*(\d{1,2}:\d{2}(?::\d{2})?)")
+DURATION=re.compile(r"(?:⏱(?:️)?|(?:משך(?: השמע)?|אורך)\s*[:：])\s*(\d{1,4}:\d{2}(?:[:.]\d{3}|:\d{2})?)(?![:.\d])")
 NIGUN="https://nigun.pages.dev/"
 NEWS="https://newsmusic.blogspot.com/"
 NEWS_PAGES=[NEWS+"search/label/GADEIL",NEWS+"search?"+urlencode({"q":"שמואל הוניג - הנה זה בא (אלבום מלא)"})]
@@ -48,11 +48,15 @@ def news_targets(rows,known,limit=12):
     return urls
 def duration(s):
     try:
-        parts=[int(v) for v in s.split(":")]
-        if len(parts) not in (2,3) or any(v<0 for v in parts) or any(v>=60 for v in parts[1:]):return 0
-        n=0
-        for v in parts:n=n*60+v
-        return n*1000 if 0<n<=86400 else 0
+        s=s.strip()
+        m=re.fullmatch(r"(\d{1,4}):([0-5]\d)[:.](\d{3})",s)
+        if m:
+            n=(int(m[1])*60+int(m[2]))*1000+int(m[3])
+            return n if 0<n<=86400000 else 0
+        m=re.fullmatch(r"(?:(\d{1,2}):)?(\d{1,4}):([0-5]\d)",s)
+        if not m or (m[1] and int(m[2])>=60):return 0
+        n=(int(m[1] or 0)*3600+int(m[2])*60+int(m[3]))*1000
+        return n if 0<n<=86400000 else 0
     except (ValueError,AttributeError):return 0
 def archive(url):
     p=urlsplit(url)
@@ -88,7 +92,7 @@ def nigun_fields(card,row):
     # Prefer an explicit unique result. A visible seconds-rounded value and
     # a machine duration may differ by less than a second.
     out={}
-    if found and max(found)-min(found)<1000:out["durationMs"]=max(found)
+    if found and (max(found)+500)//1000-(min(found)+500)//1000<=5:out["durationMs"]=max(found)
     text=card.get_text(" ",strip=True)
     n=unique_size(text)
     if n:out["sizeEstimate"]=n
@@ -274,6 +278,11 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
     report.write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"sources":counts,"mediaDownloads":0},ensure_ascii=False))
 class Tests(unittest.TestCase):
+    def test_duration_fraction_not_hours(self):
+        self.assertEqual(duration("03:48:220"),228220)
+        self.assertEqual(duration("03:48.220"),228220)
+        self.assertEqual(duration("1:02:03"),3723000)
+        self.assertEqual(duration("03:48:9999"),0)
     def test_nigun_visible_duration(self):
         row={"id":"n:123","url":NIGUN+"d/song.mp3"}
         card=cards('<article class="song" data-pid="123"><a href="/d/song.mp3">Download</a><span>⏱ 4:34 · 10.5MB</span></article>',"nigun")[0]
