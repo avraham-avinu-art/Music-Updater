@@ -25,7 +25,7 @@ import re
 from pathlib import Path
 s=Path("online/instrumentation.txt").read_text()
 passed=len(re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$",s))
-assert passed==6 and "OK (6 tests)" in s, f"Expected six real online native tests; passed {passed}"
+assert passed==8 and "OK (8 tests)" in s, f"Expected eight real online native tests; passed {passed}"
 assert not re.search(r"(?m)^INSTRUMENTATION_STATUS_CODE: -[1234]\s*$",s), "Failed or skipped native online test"
 assert "FAILURES!!!" not in s and "INSTRUMENTATION_FAILED" not in s
 PY

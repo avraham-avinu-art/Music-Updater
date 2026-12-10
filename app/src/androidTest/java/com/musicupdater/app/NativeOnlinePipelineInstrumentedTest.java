@@ -204,6 +204,57 @@ public final class NativeOnlinePipelineInstrumentedTest {
             assertTrue(ManualUpdateProbe.idle());assertEquals(0,p.server.catalogRequests.get());assertEquals(0,p.server.audioRequests.get());
         }
     }
+    @Test public void searchDownloadStartsWhileIndependentMetadataIsStillPending() throws Exception {
+        try(ManualUpdateProbe p=probe(false)){
+            p.server.releaseCatalog();p.server.releaseAudio();p.server.holdMetadata=true;
+            AppSettings settings=AppSettings.load(context);
+            settings.lookupSearchSizes=true;settings.preferSmaller=false;settings.maxFileMb=0;settings.deferFileMb=0;
+            settings.duplicateMode="content";settings.save(context);
+            String query=p.server.title,homeBefore=store.readState("sync","{}");
+            long lastUpdate=attempt(),lastSearch=Long.parseLong(store.readState("lastSearchAttempt","0"));
+            try{
+                command("searchSongs",new JSONObject().put("query",query));
+                await("Search session starts",()->Long.parseLong(store.readState("lastSearchAttempt","0"))>lastSearch);
+                await("Search results available independently",ManualUpdateProbe::idle);
+                await("Metadata request is held",()->p.server.audioMetadataRequests.get()>0);
+                assertTrue(SearchSizeResolver.info(query).optBoolean("active"));
+                assertEquals(query,store.searchQuery());
+                command("downloadSearchSelected",new JSONObject().put("requestKey",query).put("ids",new JSONArray().put(p.server.songId)));
+                await("Audio GET must start before the held metadata response is released",()->p.server.audioRequests.get()>0);
+            }finally{p.server.releaseMetadata();}
+            await("Search download completes",ManualUpdateProbe::idle);
+            JSONObject result=new JSONObject(store.readState("searchDownloadSync","{}"));
+            assertEquals(result.toString(),"done",result.getString("phase"));
+            assertEquals(query,result.getString("requestKey"));
+            assertEquals(homeBefore,store.readState("sync","{}"));assertEquals(lastUpdate,attempt());
+            assertEquals("downloaded",store.statusForSong(p.server.songId));
+            File saved=ManagedMusicDirectory.requireFile(context,Uri.parse(store.uriForSong(p.server.songId)),false);
+            assertEquals(p.server.sha256,AudioHasher.hash(saved,()->false).fullSha256);
+            assertEquals("No second provider scan",1,p.server.catalogRequests.get());
+            await("Metadata resolver finishes before fixture cleanup",()->!SearchSizeResolver.info(query).optBoolean("active"));
+        }
+    }
+    @Test public void updateIntentDuringMandatorySizeCheckReusesPreparedList() throws Exception {
+        try(ManualUpdateProbe p=probe(false)){
+            p.server.releaseCatalog();p.server.releaseAudio();p.server.holdMetadata=true;
+            AppSettings settings=AppSettings.load(context);
+            settings.preferSmaller=true;settings.lookupUpdateDetails=false;settings.save(context);
+            long before=attempt();
+            try{
+                dispatch("refresh");
+                await("Refresh reaches held size check",()->ManualUpdateService.isPreparedMetadata()&&p.server.audioMetadataRequests.get()>0);
+                dispatch("sync");
+                assertTrue("Download intent accepted during size calculation",ManualUpdateService.preparedDownloadQueued());
+                assertEquals(1,p.server.catalogRequests.get());
+                assertEquals("Mandatory size rule still applies",0,p.server.audioRequests.get());
+            }finally{p.server.releaseMetadata();}
+            await("Accepted update finishes from prepared list",ManualUpdateProbe::idle);
+            assertEquals(terminal().toString(),"done",terminal().getString("phase"));
+            assertEquals("No repeat provider scan",1,p.server.catalogRequests.get());
+            assertEquals(1,p.server.audioRequests.get());assertEquals("downloaded",store.statusForSong(p.server.songId));
+            assertTrue(attempt()>before);
+        }
+    }
     @After public void cleanup() throws Exception {
         try{
             for(UUID id:workIds)WorkManager.getInstance(context).cancelWorkById(id).getResult().get(10,TimeUnit.SECONDS);
