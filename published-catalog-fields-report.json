@@ -1,11 +1,12 @@
 {
-  "checkedAt": 1796828267279,
+  "checkedAt": 1796876264652,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
-  "recoveredObservations": 0,
+  "recoveredObservations": 35,
   "sources": {
     "bot": {
-      "rows": 10237
+      "recovered_durationMs": 22,
+      "rows": 10295
     },
     "news": {
       "archiveRows": 7,
@@ -13,10 +14,12 @@
       "rows": 5154
     },
     "nigun": {
+      "recovered_durationMs": 2,
       "rows": 9620
     },
     "shmil": {
       "displaySizeOnly": 210,
+      "recovered_durationMs": 11,
       "rows": 945
     }
   }
