@@ -1,0 +1,108 @@
+name: Publish verified 1.0.147 personal test APK
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-verified-personal-147.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: personal-preview-147
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SOURCE_SHA: b3a312e94109e6f825a492413ece0116b66b3d27
+      SOURCE_RUN: '48634466240'
+      EXPECTED_VERSION: '1.0.147-native-preview'
+      TAG: v1.0.147-personal-test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b3a312e94109e6f825a492413ece0116b66b3d27
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Require all 37 exact-source native QA groups
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > run.json
+          jq -e --arg sha "$SOURCE_SHA" '.head_sha==$sha and .head_branch=="fix/feedback-20261210-145-checkpoint" and .status=="completed" and .conclusion=="success"' run.json >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" > jobs.json
+          python3 scripts/verify-native-qa-gate.py --self-test
+          python3 scripts/verify-native-qa-gate.py jobs.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          github-token: ${{ github.token }}
+          run-id: '48634466240'
+          path: deliver
+      - name: Validate immutable source and APK checksums
+        run: |
+          set -euo pipefail
+          test "$(cat deliver/commit.txt)" = "$SOURCE_SHA"
+          sha256sum -c deliver/sha256.txt
+          (cd deliver/catalog-inputs && sha256sum -c SHA256SUMS)
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+      - name: Sign exact APK using original permanent certificate
+        env:
+          MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+        run: python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk publication
+      - name: Verify signed APK and actual embedded catalog
+        run: |
+          set -euo pipefail
+          python3 scripts/release-catalog-coverage.py --self-test
+          test "$(cat publication/version.txt)" = "$EXPECTED_VERSION"
+          python3 scripts/release-catalog-coverage.py --apk "publication/Music-Updater-$EXPECTED_VERSION.apk" --build-report deliver/catalog-coverage.json --output publication/catalog-coverage.json
+          (cd publication && sha256sum -c SHA256SUMS.txt)
+      - name: Publish immutable verified personal-test prerelease
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          apk="publication/Music-Updater-$EXPECTED_VERSION.apk"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" > jobs.json
+          {
+            echo 'PERSONAL TEST PREVIEW — all 37 required native QA groups passed for the exact source commit; the same Git tree is merged into main. Not a stable release.'
+            echo 'Android 11/15 upgrade and online pipelines, wide memory, responsive and automated 1.0.38 comparison checks passed. Physical Gesher and full manual visual acceptance remain outstanding. Keep a backup before installing.'
+            echo "Source commit: $SOURCE_SHA"
+            echo "Catalog input commit: $(cat deliver/catalog-inputs/catalog-commit.txt)"
+            echo "Catalog snapshot SHA-256: $(sha256sum deliver/catalog-inputs/verified-live.json.gz | cut -d ' ' -f 1)"
+            echo "APK coverage: $(jq -c '.bySource' publication/catalog-coverage.json)"
+            echo "Build and tests: https://github.com/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
+            echo 'Original permanent certificate, v1/v2/v3 and unchanged APK payload verified.'
+            echo 'This user-requested personal preview preserves the exact QA-tested APK and its pinned catalog input. It is not the current-catalog production release; later catalog changes are not included.'
+            echo 'QA status at publication:'
+            jq -r '.jobs[] | "- " + .name + ": " + (.conclusion // .status)' jobs.json
+          } > release-notes.md
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >"$response" 2>&1; then
+            test "$(jq -r .object.sha "$response")" = "$SOURCE_SHA"
+          elif grep -q 'HTTP 404' "$response"; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SOURCE_SHA" >/dev/null
+          else
+            echo "::error::Unable to inspect release tag"; exit 1
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --draft --prerelease --title "1.0.147 - personal test (37/37 native QA passed)" --notes-file release-notes.md
+          fi
+          release_id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
+          for file in "$apk" publication/SHA256SUMS.txt publication/signing-verification.txt publication/catalog-coverage.json; do
+            filename=$(basename "$file")
+            expected="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
+            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")
+            if [ -z "$actual" ]; then gh release upload "$TAG" "$file"; fi
+            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")
+            test "$actual" = "$expected" || { echo "::error::Asset checksum mismatch; no overwrite"; exit 1; }
+          done
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --json tagName,isDraft,isPrerelease,assets,url
