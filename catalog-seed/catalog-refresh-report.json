@@ -34,7 +34,7 @@
   "checkedAt": 1796916069384,
   "previousRows": 26037,
   "rows": 26037,
-  "snapshotSha256": "185351dc1fecb570c5cf4ada1cc174a6e7e981843694e7e68994af2bf7b82542",
+  "snapshotSha256": "b08c62863a0a84f9776c24c5d9b672311894ab343263c801cecc0219496e5fda",
   "sqliteRows": 26054,
   "metadataResolution": {
     "policy": "single-date-seconds-reviewed-evidence",
@@ -51940,6 +51940,273 @@
             "durationMs": 248000
           }
         ]
+      }
+    ],
+    "sqliteValidated": true
+  },
+  "remainingReviewFollowup": {
+    "previousSnapshotSha256": "185351dc1fecb570c5cf4ada1cc174a6e7e981843694e7e68994af2bf7b82542",
+    "checkedAt": 1796929998177,
+    "counts": {
+      "durationsFilled": 3,
+      "correctedTags": 6,
+      "datesFilled": 5
+    },
+    "changes": [
+      {
+        "id": "s:72795",
+        "durationMs": {
+          "previousValue": 0,
+          "value": 281000,
+          "rule": "audio-recording-confirmed",
+          "references": [
+            {
+              "url": "https://24six.app/preview/music/collection/23044/tenu-kavod-latorah",
+              "durationMs": 281000,
+              "kind": "audio"
+            },
+            {
+              "url": "https://nigun.pages.dev/song/lybuw5",
+              "durationMs": 281000,
+              "kind": "video"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s:72793",
+        "durationMs": {
+          "previousValue": 0,
+          "value": 87000,
+          "rule": "audio-recording-confirmed",
+          "references": [
+            {
+              "url": "https://24six.app/preview/music/collection/23062/mvz",
+              "durationMs": 87000,
+              "kind": "audio"
+            },
+            {
+              "url": "https://nigun.pages.dev/",
+              "durationMs": 87000,
+              "kind": "video"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s:72792",
+        "durationMs": {
+          "previousValue": 0,
+          "value": 80000,
+          "rule": "audio-recording-confirmed",
+          "references": [
+            {
+              "url": "https://24six.app/preview/music/collection/23083/khshvp",
+              "durationMs": 80000,
+              "kind": "audio"
+            },
+            {
+              "url": "https://nigun.pages.dev/song/xi98e5",
+              "durationMs": 80000,
+              "kind": "video"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s:2053",
+        "durationMs": {
+          "previousValue": 234,
+          "value": 234000,
+          "rule": "verified-audio-tag-unit",
+          "references": [
+            {
+              "url": "https://24six.app/preview/music/collection/481/shira-shebalev",
+              "durationMs": 234000,
+              "kind": "audio"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s:4631",
+        "durationMs": {
+          "previousValue": 173,
+          "value": 173000,
+          "rule": "verified-audio-tag-unit",
+          "references": [
+            {
+              "url": "https://www.jmusicwiki.com/albums/shyr-hshmchh-album?album=1",
+              "durationMs": 173000,
+              "kind": "audio"
+            },
+            {
+              "url": "https://songdata.io/track/ja/3yVlXFkHkoLaZlMyskIO2B/-by-",
+              "durationMs": 173000,
+              "kind": "audio"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s:4977",
+        "durationMs": {
+          "previousValue": 153,
+          "value": 153000,
+          "rule": "verified-audio-tag-unit",
+          "references": [
+            {
+              "url": "https://24six.app/preview/music/artist/236/yoni-z/content",
+              "durationMs": 153000,
+              "kind": "audio"
+            }
+          ]
+        }
+      },
+      {
+        "id": "n:wkthlo",
+        "durationMs": {
+          "previousValue": 198,
+          "value": 198000,
+          "rule": "verified-audio-tag-unit",
+          "references": [
+            {
+              "url": "https://24six.app/preview/music/artist/294/bentzi-marcus",
+              "durationMs": 198000,
+              "kind": "audio"
+            }
+          ]
+        }
+      },
+      {
+        "id": "n:zj74ju",
+        "durationMs": {
+          "previousValue": 169,
+          "value": 170000,
+          "rule": "verified-audio-tag-unit",
+          "references": [
+            {
+              "url": "https://music.amazon.in/albums/B0D3SCMJHD",
+              "durationMs": 170000,
+              "kind": "audio"
+            }
+          ]
+        }
+      },
+      {
+        "id": "n:1ybrruc",
+        "durationMs": {
+          "previousValue": 220,
+          "value": 220000,
+          "rule": "verified-audio-tag-unit",
+          "references": [
+            {
+              "url": "https://music.amazon.com/albums/B0BXRKTZRY",
+              "durationMs": 220000,
+              "kind": "audio"
+            },
+            {
+              "url": "https://www.jmusicwiki.com/albums/nkvdvt-album?album=1",
+              "durationMs": 220000,
+              "kind": "audio"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s:6888",
+        "date": {
+          "value": "2015-08-23",
+          "rule": "single-release-day",
+          "references": [
+            {
+              "url": "https://www.bhol.co.il/news/183806",
+              "date": "2015-08-23",
+              "kind": "publication"
+            },
+            {
+              "url": "https://www.emess.co.il/radio/226899",
+              "date": "2015-08-23",
+              "kind": "publication"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s:5259",
+        "date": {
+          "value": "2012-09-12",
+          "rule": "single-release-day",
+          "references": [
+            {
+              "url": "https://www.cmusic.co.il/Songs/00484-%D7%9B%D7%95%D7%9C%D7%9D-quot%D7%91%D7%90%D7%99%D7%9D-%D7%9C%D7%90%D7%95%D7%9E%D7%9Fquot-%D7%A2%D7%9D-%D7%97%D7%99%D7%99%D7%9D-%D7%99%D7%A9%D7%A8%D7%90%D7%9C.html",
+              "date": "2012-09-12",
+              "kind": "original-publication"
+            },
+            {
+              "url": "https://hngn.co.il/songs/1465/song",
+              "date": "2012-09-12",
+              "kind": "video"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s:2965",
+        "date": {
+          "value": "2020-02-04",
+          "rule": "single-release-day",
+          "references": [
+            {
+              "url": "https://newsmusic.blogspot.com/2020/02/blog-post_4.html",
+              "date": "2020-02-04",
+              "kind": "original-publication"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s:1927",
+        "date": {
+          "value": "2019-12-30",
+          "rule": "single-release-day",
+          "references": [
+            {
+              "url": "https://archive.org/details/hadshotmusic_20191230_1220",
+              "date": "2019-12-30",
+              "kind": "publication"
+            },
+            {
+              "url": "https://col.org.il/news/122350",
+              "date": "2019-12-31",
+              "kind": "publication"
+            },
+            {
+              "url": "https://www.hidabroot.org/article/1133040",
+              "date": "2019-12-31",
+              "kind": "publication"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s:747",
+        "date": {
+          "value": "2017-05-17",
+          "rule": "single-release-day",
+          "references": [
+            {
+              "url": "https://www.hakolhayehudi.co.il/item/music/%D7%90%D7%9C%D7%A2%D7%93_%D7%9B%D7%94%D7%9F_%D7%91%D7%A1%D7%99%D7%A0%D7%92%D7%9C_%D7%97%D7%93%D7%A9_-__%D7%9B%D7%97_%D7%94%D7%A9%D7%9E%D7%97%D7%94_",
+              "date": "2017-05-17",
+              "kind": "publication"
+            },
+            {
+              "url": "https://samech1.blogspot.com/2017/05/",
+              "date": "2017-05-17",
+              "kind": "publication"
+            }
+          ]
+        }
       }
     ],
     "sqliteValidated": true
