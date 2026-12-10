@@ -3,17 +3,17 @@
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
-      "lastVerifiedAt": 1796932167027,
+      "lastVerifiedAt": 1796942621360,
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 10312
     },
     "news": {
-      "lastVerifiedAt": 1796931505549,
+      "lastVerifiedAt": 1796942621360,
       "newRows": 0,
-      "refresh": "retained",
-      "retryAt": 1796935778500,
+      "refresh": "verified",
+      "retryAt": 0,
       "rows": 5159
     },
     "nigun": {
@@ -26,28 +26,14 @@
     "shmil": {
       "lastVerifiedAt": 1796932167027,
       "newRows": 0,
-      "refresh": "verified",
-      "retryAt": 0,
+      "refresh": "retained",
+      "retryAt": 1796946230542,
       "rows": 946
     }
   },
-  "checkedAt": 1796932167027,
+  "checkedAt": 1796942621360,
   "previousRows": 26037,
   "rows": 26037,
-  "snapshotSha256": "7cec2aff7751bef73f6937c5b4d9b58adf02be7c823a7d222e17c1f9850a1add",
-  "sqliteRows": 26054,
-  "metadataResolution": {
-    "policy": "single-date-seconds-reviewed-evidence",
-    "previousSnapshotSha256": "c2f92a866479f89b02f6c0f417c801a44f308c15d5a66c7c937d8338001e66d2",
-    "newExactSizes": 11,
-    "newDuration": 0,
-    "newDate": 1,
-    "sourceFormatCorrections": 0,
-    "priorDurationProvenanceAdded": 0,
-    "cumulativeNewDuration": 0,
-    "cumulativeNewDate": 1,
-    "auditSqliteValidated": true,
-    "appPackageVerified": false,
-    "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/48633270883"
-  }
+  "snapshotSha256": "a403972b367e858bf5c6a5edbf0dcb344188201adf7dd4def5c95e3b17c89e5c",
+  "sqliteRows": 26054
 }
