@@ -9,6 +9,8 @@ on:
       - '.github/workflows/daily-catalog-refresh.yml'
   schedule:
     - cron: '10 1 * * *'
+    # Independent recovery of recent Nigun metadata after provider cooldown.
+    - cron: '20 */2 * * *'
 permissions:
   contents: write
 concurrency:
@@ -19,6 +21,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      CATALOG_REFRESH_ONLY: ${{ github.event_name == 'schedule' && github.event.schedule == '20 */2 * * *' && 'nigun' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -52,11 +56,29 @@ jobs:
           r=json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"fresh-scan-report.json")))
           print("CATALOG_PROVIDER_PAUSES="+json.dumps({s:v for s,v in r.get("retry_at_ms",{}).items() if s in ("news","nigun","shmil","bot")},separators=(",",":")))
           PY
+      - name: Check targeted freshness and recorded provider deadlines
+        id: due
+        run: |
+          python3 - <<'PY'
+          import json,os,time,pathlib
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])
+          report=json.loads((t/"prior-catalog-report.json").read_text())
+          source=report["bySource"].get("nigun",{})
+          pauses=json.loads(os.environ["CATALOG_PROVIDER_PAUSES"])
+          now=int(time.time()*1000)
+          deadline=max(int(source.get("retryAt",0)),int(pauses.get("nigun",0)))
+          due=os.environ.get("CATALOG_REFRESH_ONLY")!="nigun" or (now>=deadline and (source.get("refresh")!="verified" or now-int(source.get("lastVerifiedAt",0))>=6*3600000))
+          print(json.dumps({"target":os.environ.get("CATALOG_REFRESH_ONLY"),"eligible":due,"retryAt":deadline,"lastVerifiedAt":source.get("lastVerifiedAt",0)}))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("run="+str(due).lower()+"\n")
+          PY
       - name: Test incremental catalog merge
+        if: steps.due.outputs.run == 'true'
         run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*WeeklyCatalogRefreshTest' --tests '*BotArchiveTest' --tests '*BuildHistoricalArchiveFileDetailsTest'
       - name: Discover current public metadata and preserve prior rows
+        if: steps.due.outputs.run == 'true'
         run: ./gradlew --no-daemon :app:refreshDailyCatalog
       - name: Fill directly published missing values from source cards
+        if: steps.due.outputs.run == 'true'
         run: |
           set -euo pipefail
           python3 -m pip install beautifulsoup4
@@ -64,6 +86,7 @@ jobs:
           mkdir -p daily-catalog
           python3 scripts/recover-visible-source-fields.py --snapshot catalog-seed/verified-live.json --inventory "$RUNNER_TEMP/current-inventory.json.gz" --pauses "$CATALOG_PROVIDER_PAUSES" --report daily-catalog/direct-source-report.json
       - name: Build and verify indexed database
+        if: steps.due.outputs.run == 'true'
         run: |
           set -euo pipefail
           ./gradlew --no-daemon :app:generateHistoricalCatalog
@@ -74,11 +97,13 @@ jobs:
           cp app/build/generated/catalog/assets/catalog-ready-20261203.db daily-catalog/
           cp app/build/generated/catalog/assets/catalog-version.txt daily-catalog/
       - uses: actions/upload-artifact@v4
+        if: steps.due.outputs.run == 'true'
         with:
           name: daily-verified-catalog
           path: daily-catalog/
           if-no-files-found: error
       - name: Publish only validated public catalog inputs to the data branch
+        if: steps.due.outputs.run == 'true'
         run: |
           set -euo pipefail
           git fetch --depth=1 origin refs/heads/catalog-data

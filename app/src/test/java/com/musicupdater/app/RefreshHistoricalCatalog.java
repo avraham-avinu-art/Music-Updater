@@ -113,7 +113,7 @@ public final class RefreshHistoricalCatalog {
         if(botDays==null)botDays=new JSONObject();
         JSONObject previousAudit=prior.optJSONObject("weeklyAudit");
         String only=System.getenv().getOrDefault("CATALOG_REFRESH_ONLY","");
-        if(!only.isEmpty()&&!"bot".equals(only))throw new IllegalArgumentException("Unsupported targeted refresh");
+        if(!only.isEmpty()&&!Set.of("bot","nigun").contains(only))throw new IllegalArgumentException("Unsupported targeted refresh");
         JSONObject externalPauses=new JSONObject(System.getenv().getOrDefault("CATALOG_PROVIDER_PAUSES","{}"));
         // Daily incremental scans, with a global audit each Wednesday or
         // whenever a source's last complete scan is older than seven days.
@@ -143,7 +143,16 @@ public final class RefreshHistoricalCatalog {
                 switch(source) {
                     case "bot":staged.bot(result,!fullAudit);break;
                     case "shmil":staged.shmil(result);break;
-                    case "nigun":if(fullAudit)staged.nigun(result,true);else staged.nigunRecent(result);break;
+                    case "nigun":
+                        // Never let a long historical audit starve the newest releases.
+                        staged.nigunRecent(result);
+                        if(fullAudit&&only.isEmpty()&&recentComplete(result)&&staged.blockedUntil<=System.currentTimeMillis()){
+                            JSONObject historical=new JSONObject();
+                            try{staged.nigun(historical,true);}
+                            catch(Exception failed){historical.put("error",String.valueOf(failed.getMessage()));}
+                            result.put("historicalAudit",historical);
+                        }
+                        break;
                     case "news":staged.newsWeekly(result);break;
                     default:throw new IllegalStateException(source);
                 }
@@ -485,7 +494,8 @@ public final class RefreshHistoricalCatalog {
         }
     }
 
-    private List<Song> scanNigun(String filter) throws Exception {
+    private List<Song> scanNigun(String filter) throws Exception {return scanNigun(filter,null);}
+    private List<Song> scanNigun(String filter,YearMonth expectedMonth) throws Exception {
         List<Song> output=new ArrayList<>();
         Set<String> ids=new HashSet<>();
         int offset=0;
@@ -500,6 +510,10 @@ public final class RefreshHistoricalCatalog {
                 if(id.isEmpty()||!ids.add(id))throw new java.io.IOException("Missing or repeated card at offset "+offset);
             }
             List<Song> parsed=SourceRepository.parseNigun(response.getString("html"),NIGUN);
+            // Validate the entire page before retaining any of its rows. A later
+            // page failing must not discard earlier independently validated pages.
+            if(expectedMonth!=null)for(Song song:parsed)
+                if(!nigunDateInMonth(song,expectedMonth))throw new java.io.IOException("Invalid dated daily observation at offset "+offset);
             for(Song song:parsed) {
                 // An undated record is still a valid audio identity. Retain it
                 // for name search and continue pagination to the true terminal page.
@@ -520,21 +534,20 @@ public final class RefreshHistoricalCatalog {
         }
         throw new java.io.IOException("Pagination safety limit");
     }
+    static boolean nigunDateInMonth(Song song,YearMonth month){
+        return song.date>0&&YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)).equals(month);
+    }
     private void nigunRecent(JSONObject result) throws Exception {
         YearMonth latest=YearMonth.now(ZONE);
         JSONArray months=new JSONArray(),failures=new JSONArray();
         for(YearMonth month=latest;!month.isBefore(latest.minusMonths(1));month=month.minusMonths(1)) {
-            Map<String,Song> before=new LinkedHashMap<>(songs);
             try{
-                List<Song> rows=scanNigun("&from="+month.atDay(1)+"&to="+month.atEndOfMonth());
-                for(Song song:rows) {
-                    if(song.date<=0 || !YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)).equals(month))
-                        throw new java.io.IOException("Invalid dated daily observation");
-                }
+                List<Song> rows=scanNigun("&from="+month.atDay(1)+"&to="+month.atEndOfMonth(),month);
                 closedMonth("nigun",month);
                 months.put(new JSONObject().put("month",month.toString()).put("items",rows.size()));
             }catch(Exception failure){
-                songs.clear();songs.putAll(before);
+                // Previously validated pages are safe partial observations.
+                // No month coverage or fresh timestamp is granted for this failure.
                 failures.put(new JSONObject().put("month",month.toString()).put("error",String.valueOf(failure.getMessage())));
                 break;
             }

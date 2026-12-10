@@ -71,6 +71,13 @@ public final class WeeklyCatalogRefreshTest {
         assertEquals(1000,RefreshHistoricalCatalog.mergeObservation(old,fresh).date);
         assertEquals("publication",fresh.dateKind);
     }
+    @Test public void nigunValidatesEachPageBeforeRetainingRecentRows(){
+        Song s=new Song();s.date=SourceRepository.parseDate("2026-12-10");
+        assertTrue(RefreshHistoricalCatalog.nigunDateInMonth(s,java.time.YearMonth.of(2026,12)));
+        assertFalse(RefreshHistoricalCatalog.nigunDateInMonth(s,java.time.YearMonth.of(2026,11)));
+        s.date=0;
+        assertFalse(RefreshHistoricalCatalog.nigunDateInMonth(s,java.time.YearMonth.of(2026,12)));
+    }
     @Test public void incompleteRecentScanNeverRenewsSourceCoverage() throws Exception {
         assertTrue(RefreshHistoricalCatalog.recentComplete(new JSONObject()));
         assertFalse(RefreshHistoricalCatalog.recentComplete(new JSONObject().put("recentComplete",false)));

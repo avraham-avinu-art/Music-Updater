@@ -347,6 +347,10 @@ public final class SourceRepository {
         return result;
     }
 
+    static boolean requiresRecentNameObservation(String source){
+        // A complete historical name index is not an observation of today's releases.
+        return "bot".equals(source)||"nigun".equals(source);
+    }
     private void loadOne(Result result, String id, String label, boolean enabled, Loader loader, SearchProgress progress, Batch localRows) throws Exception {
         NetClient.checkCancelled(cancelled);
         Batch batch = newBatch(id);
@@ -381,7 +385,7 @@ public final class SourceRepository {
                 // seven-day full-catalog/name marker must not suppress a
                 // live check for new releases. Use the normal scan interval
                 // only after both feeds have actually been checked.
-                if(name&&"bot".equals(id)&&!offline)covered=false;
+                if(name&&requiresRecentNameObservation(id)&&!offline)covered=false;
                 // A name-only/undated feed cannot establish a complete update range.
                 // Retain the existing online policy for new-only and undated updates.
                 if(!search && (settings.newOnly() || settings.includeUndated && !settings.continuousUpdates))
@@ -1348,10 +1352,7 @@ public final class SourceRepository {
                 if(declared>0){song.durationMs=declared;break;}
             }
             if(song.durationMs<=0)song.durationMs=trackDuration(detail(container, track, audio, "duration", "[itemprop=duration], .track-duration"));
-            if(song.durationMs<=0 && "nigun".equals(song.source)) {
-                Matcher visible=Pattern.compile("(?:⏱(?:️)?|משך(?: השמע)?\\s*[:：])\\s*(\\d{1,4}:\\d{2}(?:[:.]\\d{3}|:\\d{2})?)(?![:.\\d])").matcher(container.text());
-                if(visible.find())song.durationMs=trackDuration(visible.group(1));
-            }
+            if(song.durationMs<=0 && "nigun".equals(song.source))song.durationMs=nigunPublishedDuration(container);
         }
         // Only explicitly byte-valued fields can supply an exact file length.
         for(Element element:new Element[]{track,audio,container}) {
@@ -1363,6 +1364,35 @@ public final class SourceRepository {
         }
         if(song.sizeEstimate==0)song.sizeEstimate=CatalogAnalysis.publishedSize(detail(container,track,audio,"file-size","[itemprop=contentSize], .file-size"));
         if(song.catalogSize()==0&&"nigun".equals(song.source))song.sizeEstimate=CatalogAnalysis.publishedSize(container.text());
+    }
+
+    private static String durationLabel(String value){
+        return value.replaceAll("[\\u200e\\u200f\\u061c\\u202a-\\u202e\\u2066-\\u2069\\ufe0f\\u200b]", "")
+                .replace('\u00a0',' ').trim().replaceAll("\\s*([:.])\\s*","$1");
+    }
+    // Scope to the exact audio card. Only explicit duration attributes,
+    // duration-labelled elements and labelled visible clock values qualify.
+    static long nigunPublishedDuration(Element card){
+        Set<Long> machine=new HashSet<>(),visible=new HashSet<>();
+        for(Element e:card.select("[data-duration-ms],[data-duration-seconds],[data-duration],[itemprop=duration],.track-duration,.song-duration,.duration")){
+            try{
+                long ms=Long.parseLong(e.attr("data-duration-ms").trim());
+                if(ms>0&&ms<=86400000L)machine.add(ms);
+            }catch(NumberFormatException ignored){}
+            for(String field:new String[]{"data-duration-seconds","data-duration"}){
+                long n=trackDuration(durationLabel(e.attr(field)));if(n>0)machine.add(n);
+            }
+            if(e.is("[itemprop=duration],.track-duration,.song-duration,.duration")){
+                String value=e.hasAttr("content")?e.attr("content"):e.hasAttr("datetime")?e.attr("datetime"):e.text();
+                long n=trackDuration(durationLabel(value));if(n>0)visible.add(n);
+            }
+        }
+        Matcher m=Pattern.compile("(?:⏱|משך(?: השמע)?\\s*[:：]?|אורך(?: השמע)?\\s*[:：]?)\\s*(\\d{1,4}:\\d{2}(?:[:.]\\d{3}|:\\d{2})?)(?![:.\\d])").matcher(durationLabel(card.text()));
+        while(m.find()){long n=trackDuration(m.group(1));if(n>0)visible.add(n);}
+        Set<Long> selected=machine.isEmpty()?visible:machine;
+        if(selected.isEmpty())return 0;
+        long lo=java.util.Collections.min(selected),hi=java.util.Collections.max(selected);
+        return hi-lo<=1000?hi:0;
     }
 
     private static String detail(Element container, Element track, Element audio, String name, String selector) {

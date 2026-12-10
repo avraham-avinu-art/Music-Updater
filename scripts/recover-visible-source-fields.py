@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Use source cards, not media downloads, to fill known missing public fields."""
-import argparse, collections, gzip, json, pathlib, re, sqlite3, tempfile, time, unittest
+import argparse, collections, datetime, email.utils, gzip, hashlib, json, os, pathlib, re, sqlite3, tempfile, time, unittest
+from zoneinfo import ZoneInfo
 import unicodedata
 from urllib.parse import urljoin, urlsplit, parse_qs, unquote, urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
@@ -11,7 +12,7 @@ ROOT=pathlib.Path("catalog-seed")
 EXT=(".zip",".rar",".7z",".tar",".gz",".tgz",".bz2",".tbz",".tbz2",".xz",".txz",".zst",".tzst",".cab",".arj",".lzma",".lz4",".z")
 MIME={".zip":"application/zip",".rar":"application/vnd.rar",".7z":"application/x-7z-compressed",".gz":"application/gzip",".tar":"application/x-tar"}
 SIZE=re.compile(r"(?i)(?<![\w.,])([0-9]+(?:[.,][0-9]+)?)\s*(GiB|MiB|KiB|GB|MB|KB|ג\s*[\"״']?\s*[בג]|מ\s*[\"״']?\s*ב|ק\s*[\"״']?\s*ב)(?![\w])")
-DURATION=re.compile(r"(?:⏱(?:️)?|(?:משך(?: השמע)?|אורך)\s*[:：])\s*(\d{1,4}:\d{2}(?:[:.]\d{3}|:\d{2})?)(?![:.\d])")
+DURATION=re.compile(r"(?:⏱|(?:משך(?: השמע)?|אורך(?: השמע)?)\s*[:：]?)\s*(\d{1,4}:\d{2}(?:[:.]\d{3}|:\d{2})?)(?![:.\d])")
 NIGUN="https://nigun.pages.dev/"
 NEWS="https://newsmusic.blogspot.com/"
 NEWS_PAGES=[NEWS+"search/label/GADEIL",NEWS+"search?"+urlencode({"q":"שמואל הוניג - הנה זה בא (אלבום מלא)"})]
@@ -46,9 +47,21 @@ def news_targets(rows,known,limit=12):
             if url not in urls:urls.append(url)
         if len(urls)>=limit:break
     return urls
+def duration_label(s):
+    return re.sub(r"\s*([:.])\s*",r"\1",re.sub(r"[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069\ufe0f\u200b]","",str(s or "")).replace("\xa0"," ").strip())
+def declared_duration(value):
+    v=duration_label(value)
+    if re.fullmatch(r"\d+(?:\.\d+)?",v):
+        n=round(float(v)*1000)
+        return n if 0<n<=86400000 else 0
+    m=re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?",v)
+    if m:
+        n=round((int(m[1] or 0)*3600+int(m[2] or 0)*60+float(m[3] or 0))*1000)
+        return n if 0<n<=86400000 else 0
+    return duration(v)
 def duration(s):
     try:
-        s=s.strip()
+        s=duration_label(s)
         m=re.fullmatch(r"(\d{1,4}):([0-5]\d)[:.](\d{3})",s)
         if m:
             n=(int(m[1])*60+int(m[2]))*1000+int(m[3])
@@ -68,33 +81,27 @@ def driveid(url):
     return m[1] if m else parse_qs(p.query).get("id",[""])[0]
 def nigun_fields(card,row):
     ids={card.get("data-pid","")}
-    ids.update(b.get("data-pid","") for b in card.select("[data-pid]"))
-    if row["id"]!="n:"+next(iter(ids-{""}),"") or len(ids-{""})!=1:return {}
-    # Same card and same advertised media URL; do not borrow clip length.
-    links={urljoin(NIGUN,a.get("href","")) for a in card.select("a[href]")}
-    if row["url"] not in links:return {}
-    found=set()
-    for el in [card]+card.select("[data-duration-ms],[data-duration-seconds],[data-duration],.track-duration,[itemprop=duration]"):
+    ids.update(b.get("data-pid","") for b in card.select("button.pp[data-pid]"))
+    if len(ids-{""})!=1 or row["id"]!="n:"+next(iter(ids-{""}),""):return {}
+    # Require both stable song ID and the same published file URL.
+    links=[urljoin(NIGUN,a.get("href","")) for a in card.select("a[href]")]
+    if not any(urlsplit(u).scheme=="https" and link_identity(u)==link_identity(row["url"]) for u in links):return {}
+    machine=set();visible=set()
+    for el in [card]+card.select("[data-duration-ms],[data-duration-seconds],[data-duration],[itemprop=duration],.track-duration,.song-duration,.duration"):
         ms=el.get("data-duration-ms","")
-        if ms.isdigit() and 0<int(ms)<=86400000:found.add(int(ms))
-        sec=el.get("data-duration-seconds","")
-        try:
-            if 0<float(sec)<=86400:found.add(round(float(sec)*1000))
-        except ValueError:pass
-        v=duration(el.get("data-duration",""))
-        if v:found.add(v)
-        if el.get("itemprop")=="duration" or "track-duration" in el.get("class",[]):
-            v=duration(el.get("content",el.get_text(" ",strip=True)))
-            if v:found.add(v)
-    for m in DURATION.finditer(card.get_text(" ",strip=True)):
+        if str(ms).isdigit() and 0<int(ms)<=86400000:machine.add(int(ms))
+        for attr in ("data-duration-seconds","data-duration"):
+            v=declared_duration(el.get(attr,""))
+            if v:machine.add(v)
+        if el.get("itemprop")=="duration" or {"track-duration","song-duration","duration"}.intersection(el.get("class",[])):
+            v=declared_duration(el.get("content",el.get("datetime",el.get_text(" ",strip=True))))
+            if v:visible.add(v)
+    for m in DURATION.finditer(duration_label(card.get_text(" ",strip=True))):
         v=duration(m[1])
-        if v:found.add(v)
-    # Prefer an explicit unique result. A visible seconds-rounded value and
-    # a machine duration may differ by less than a second.
-    out={}
-    if found and (max(found)+500)//1000-(min(found)+500)//1000<=5:out["durationMs"]=max(found)
-    text=card.get_text(" ",strip=True)
-    n=unique_size(text)
+        if v:visible.add(v)
+    out={};found=machine or visible
+    if found and max(found)-min(found)<=1000:out["durationMs"]=max(found)
+    n=unique_size(card.get_text(" ",strip=True))
     if n:out["sizeEstimate"]=n
     return out
 def link_identity(url):
@@ -166,16 +173,26 @@ def apply(row,fields,counts):
             row[f]=0
         elif v and not row.get(f):
             row[f]=v;counts["recovered_"+f]+=1
+            if f=="durationMs":
+                checked=int(time.time()*1000)
+                row["durationCheckedAt"]=checked
+                row.setdefault("fileEvidence",{})[f]=[v,"provider-catalog-metadata",checked]
 def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
     doc=json.loads(snapshot.read_text())
     old=json.loads(gzip.decompress(inventory.read_bytes()))
     known={key(r):r for r in old["observations"]}
     rows=doc["items"]
+    only=os.environ.get("CATALOG_REFRESH_ONLY","")
+    pauses=dict(pauses or {})
+    # Honor the latest catalog-request cooldown as well as the independent
+    # media scanner's recorded deadline, including a failure in this run.
+    for source,audit in doc.get("weeklyAudit",{}).items():
+        pauses[source]=max(int(pauses.get(source,0)),int(audit.get("retryAt",0)))
     counts=collections.defaultdict(collections.Counter)
     missing=collections.defaultdict(list)
     for r in rows:
         source=r["source"];o=known.get(key(r),{})
-        if source not in ("news","nigun","shmil"):continue
+        if source not in ("news","nigun","shmil") or only and source!=only:continue
         c=counts[source];c["rows"]+=1
         if missing_fields(r,o):missing[source].append(r)
     nindex={r["id"]:r for r in missing["nigun"]}
@@ -199,7 +216,10 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
                 ids={card.get("data-pid","")}|{b.get("data-pid","") for b in card.select("[data-pid]")}
                 for ident in ids-{""}:
                     r=nindex.get("n:"+ident)
-                    if r:apply(r,nigun_fields(card,r),counts[source])
+                    if r:
+                        pending=missing_fields(r,known.get(key(r),{}))
+                        fields=nigun_fields(card,r)
+                        apply(r,{f:v for f,v in fields.items() if ("size" if f=="sizeEstimate" else f) in pending},counts[source])
             else:
                 for a in card.select("a[href],audio[src],source[src]"):
                     ident=link_identity(urljoin(NEWS,a.get("href",a.get("src",""))))
@@ -216,7 +236,8 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
                         if any(ident[2:] in payload for ident in nindex):process(payload,source)
                     elif dindex:process(payload,source)
     if allow_live:
-        if int((pauses or {}).get("news",0))<=int(time.time()*1000):
+        if only not in ("","news"):pass
+        elif int(pauses.get("news",0))<=int(time.time()*1000):
             # Retained source cards were tried first; only still missing rows need a request.
             targets=news_targets(missing["news"],known)
             if targets:targets=list(dict.fromkeys(targets+NEWS_PAGES))
@@ -228,27 +249,53 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
                     if isinstance(e,HTTPError) and (e.code in (401,403,429) or e.headers.get("Retry-After")):break
                 time.sleep(.5)
         else:counts["news"]["liveCooldown"]=1
-        # Public HTML only, and no retry while the same provider is on cooldown.
-        if int((pauses or {}).get("nigun",0))<=int(time.time()*1000):
-            for r in missing["nigun"]:
-                if not missing_fields(r,known.get(key(r),{})):continue
+        # Prioritize the 15 unresolved durations over size-only gaps. A
+        # successful page may complete several identities. Search by exact
+        # title, then date window if needed, never the audio URL itself.
+        if only in ("","nigun") and int(pauses.get("nigun",0))<=int(time.time()*1000):
+            attempts=doc.setdefault("nigunPublishedMetadataAttempts",{})
+            now=int(time.time()*1000)
+            pending=sorted(missing["nigun"],key=lambda r:("durationMs" not in missing_fields(r,known.get(key(r),{})),r.get("date",0),r["id"]))
+            budget=24
+            for r in pending:
+                if not missing_fields(r,known.get(key(r),{})) or budget<=0:continue
+                ident=hashlib.sha256(json.dumps(key(r),ensure_ascii=False).encode()).hexdigest()
+                prior=attempts.get(ident,{})
+                if int(prior.get("retryAt",0))>now:continue
+                mode=prior.get("next","name")
+                params={"sort":"new","f":"mp3","offset":0,"limit":40}
+                if mode=="date" and r.get("date",0)>0:
+                    day=datetime.datetime.fromtimestamp(r["date"]/1000,ZoneInfo("Asia/Jerusalem")).date().isoformat()
+                    params.update({"from":day,"to":day})
+                else:params["q"]=r.get("title","")
                 try:
-                    q=urlencode({"sort":"new","f":"mp3","offset":0,"limit":40,"q":r.get("title","")})
-                    payload=json.loads(get(NIGUN+"api/songs?"+q))
+                    budget-=1
+                    payload=json.loads(get(NIGUN+"api/songs?"+urlencode(params)))
                     process(payload["html"],"nigun");counts["nigun"]["publicPages"]+=1
-                    time.sleep(.5)
+                    attempts[ident]={"id":r["id"],"next":"date" if mode=="name" else "name","retryAt":now+(6 if mode=="name" else 24)*3600000,"checkedAt":now}
+                    time.sleep(1)
                 except (OSError,ValueError,KeyError) as e:
                     counts["nigun"]["pageUnavailable"]+=1
-                    if isinstance(e,HTTPError) and (e.code in (401,403,429) or e.headers.get("Retry-After")):break
-        else:counts["nigun"]["liveCooldown"]=1
-        try:
-            page=get(SHMIL)
-            m=re.search(r"(?m)^[\t ]*(?:let|const|var)\s+songsData\s*=\s*(?=\[)",page)
-            if m:
-                raw,_=json.JSONDecoder().raw_decode(page[m.end():])
-                for r in raw:shmil(r)
-                counts["shmil"]["publicPages"]+=1
-        except (OSError,ValueError):counts["shmil"]["pageUnavailable"]+=1
+                    attempts[ident]={"id":r["id"],"next":mode,"retryAt":now+3600000,"checkedAt":now}
+                    if isinstance(e,HTTPError) and (e.code in (401,403,429,503) or e.headers.get("Retry-After")):
+                        retry=e.headers.get("Retry-After","")
+                        deadline=now+3600000
+                        try:deadline=max(deadline,now+int(retry)*1000 if retry.isdigit() else int(email.utils.parsedate_to_datetime(retry).timestamp()*1000))
+                        except (TypeError,ValueError,OverflowError):pass
+                        doc.setdefault("weeklyAudit",{}).setdefault("nigun",{})["retryAt"]=deadline
+                        counts["nigun"]["metadataRetryAt"]=deadline
+                        break
+                    if not isinstance(e,HTTPError):break
+        elif only in ("","nigun"):counts["nigun"]["liveCooldown"]=1
+        if only in ("","shmil") and int(pauses.get("shmil",0))<=int(time.time()*1000) and missing["shmil"]:
+            try:
+                page=get(SHMIL)
+                m=re.search(r"(?m)^[\t ]*(?:let|const|var)\s+songsData\s*=\s*(?=\[)",page)
+                if m:
+                    raw,_=json.JSONDecoder().raw_decode(page[m.end():])
+                    for r in raw:shmil(r)
+                    counts["shmil"]["publicPages"]+=1
+            except (OSError,ValueError):counts["shmil"]["pageUnavailable"]+=1
     # Candidate alternates only: no claim that a title match proves same bytes.
     index=collections.defaultdict(list)
     for r in rows:
@@ -274,7 +321,8 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
             elif r.get("sizeEstimate"):c["publishedSizeKnown"]+=1
             else:c["missingAnySize"]+=1
     snapshot.write_text(json.dumps(doc,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
-    out={"sources":counts,"duplicateCandidates":candidates,"mediaDownloads":0,"checkedAt":int(time.time()*1000)}
+    unresolved=[{"id":r["id"],"title":r.get("title",""),"url":r["url"],"date":r.get("date",0),"missing":sorted(missing_fields(r,known.get(key(r),{})))} for r in missing["nigun"] if missing_fields(r,known.get(key(r),{}))]
+    out={"sources":counts,"nigunUnresolved":unresolved,"duplicateCandidates":candidates,"mediaDownloads":0,"checkedAt":int(time.time()*1000)}
     report.write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"sources":counts,"mediaDownloads":0},ensure_ascii=False))
 class Tests(unittest.TestCase):
@@ -288,6 +336,15 @@ class Tests(unittest.TestCase):
         card=cards('<article class="song" data-pid="123"><a href="/d/song.mp3">Download</a><span>⏱ 4:34 · 10.5MB</span></article>',"nigun")[0]
         self.assertEqual(nigun_fields(card,row),{"durationMs":274000,"sizeEstimate":11010048})
         self.assertFalse(nigun_fields(card,dict(row,id="n:456")))
+    def test_nigun_nested_visible_and_conflicting_metadata(self):
+        row={"id":"n:123","url":NIGUN+"d/song.mp3"}
+        prefix='<article class="song" data-pid="123"><a href="/d/song.mp3">Download</a>'
+        def parse(fragment):return nigun_fields(cards(prefix+fragment+'</article>',"nigun")[0],row)
+        self.assertEqual(parse('<span>⏱\ufe0f\u200f 4 : 34</span>')["durationMs"],274000)
+        self.assertEqual(parse('<span data-duration-ms="228220"></span>')["durationMs"],228220)
+        self.assertEqual(parse('<time itemprop="duration" datetime="PT4M34S"></time>')["durationMs"],274000)
+        self.assertNotIn("durationMs",parse('<span>⏱ 4:34 · ⏱ 6:20</span>'))
+        self.assertFalse(nigun_fields(cards(prefix+'</article>',"nigun")[0],dict(row,url=NIGUN+"d/other.mp3")))
     def test_news_album(self):
         row={"url":"https://drive.google.com/file/d/abcdefghij/view"}
         post=cards('<div class="post-outer">גודל קובץ זיפ: 72 מ"ב <a href="https://drive.google.com/file/d/abcdefghij/view">ZIP</a><a href="https://archive.org/download/test/album.zip">Download</a></div>',"news")[0]

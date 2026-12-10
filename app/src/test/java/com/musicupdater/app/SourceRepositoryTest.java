@@ -43,6 +43,22 @@ public class SourceRepositoryTest {
         assertEquals("publication", song.dateKind);
     }
 
+    @Test public void nigunReadsPublishedVisibleAndNestedDurationWithoutMediaRequests() {
+        String card="<article class='song' data-pid='a'><button class='pp' data-pid='a' data-title='Fixture'></button>"
+                +"<a href='/dl/a.mp3'>Download</a><span>⏱\uFE0F\u200F 4 : 34 · 10.5MB</span></article>";
+        List<Song> songs=SourceRepository.parseNigun(card,"https://nigun.pages.dev/");
+        assertEquals(1,songs.size());assertEquals(274000,songs.get(0).durationMs);
+        assertTrue(songs.get(0).catalogSize()>0);
+        String nested=card.replace("<span>⏱\uFE0F\u200F 4 : 34 · 10.5MB</span>","<span data-duration-ms='228220'></span>");
+        assertEquals(228220,SourceRepository.parseNigun(nested,"https://nigun.pages.dev/").get(0).durationMs);
+        String conflicting=card.replace("4 : 34 · 10.5MB","4 : 34 · ⏱ 6:20");
+        assertEquals(0,SourceRepository.parseNigun(conflicting,"https://nigun.pages.dev/").get(0).durationMs);
+    }
+    @Test public void nigunHistoricalNameIndexRequiresFreshObservation(){
+        assertTrue(SourceRepository.requiresRecentNameObservation("nigun"));
+        assertTrue(SourceRepository.requiresRecentNameObservation("bot"));
+        assertFalse(SourceRepository.requiresRecentNameObservation("drive"));
+    }
     @Test public void newsKeepsEveryAlbumTrackWithDistinctNames() {
         String html = "<div class='post-outer'><h3 class='post-title'>Album overview</h3>"
                 + "<abbr itemprop='datePublished' title='2026-11-27T08:30:00+02:00'></abbr>"
