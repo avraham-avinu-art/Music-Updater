@@ -90,6 +90,11 @@ def status_due(attempt,now,fresh):
     # Even an explicit fresh pass must honor actual provider and file cooldown.
     return not attempt or now>=retry_at(attempt)
 
+def published_metadata_only(row):
+    # Nigun's own song cards publish the fields. Do not consume its media
+    # endpoint budget or cause an origin-wide pause ahead of catalog refresh.
+    return row.get("source")=="nigun"
+
 def priority_sources(missing):
     """Do not spend any requests on Bot while a smaller catalog is incomplete."""
     remaining={row["source"] for row in missing}
@@ -427,13 +432,15 @@ def run(args):
     origin_counts=collections.defaultdict(collections.Counter)
     missing=sorted((r for r in rows.values() if needs_media_fields(r,old.get(KEY(r),{}))),
                    key=lambda r:(known_size(r,old.get(KEY(r),{})),past.get(KEY(r),{}).get("checkedAt",0),-int(r.get("date") or 0),r["id"]))
-    active=priority_sources(missing)
+    active=priority_sources([r for r in missing if not published_metadata_only(r)])
     for row in missing:
         source=row["source"]
         counts[source]["missing_at_start"]+=1
         try:f=storage_provider(row,past.get(KEY(row)))
         except ValueError:counts[source]["unsupported_origin"]+=1;continue
         origin_counts[source][f]+=1
+        if published_metadata_only(row):
+            counts[source]["published_metadata_pending"]+=1;continue
         if source not in active:
             counts[source]["priority_deferred"]+=1;continue
         if f==DRIVE and not PUBLIC_DRIVE_DOWNLOADS:
@@ -470,7 +477,7 @@ def run(args):
                 c["new_size"]+=int(not known_size(r,prev) and known_size(r,new))
                 c["new_durationMs"]+=int(not POLICY["actual_duration"](r,prev) and POLICY["actual_duration"](r,new))
                 c["rows"]+=1
-            next_active=priority_sources([r for k,r in rows.items() if needs_media_fields(r,after.get(k,{}))])
+            next_active=priority_sources([r for k,r in rows.items() if not published_metadata_only(r) and needs_media_fields(r,after.get(k,{}))])
             merged_attempts={KEY(r):r for r in merged["attempts"]}
             origin_counts.clear()
             for k,r in rows.items():
@@ -480,10 +487,11 @@ def run(args):
                 except ValueError:continue
                 origin_counts[r["source"]][f]+=1
                 at=max(retry_at(merged_attempts.get(k)),limiter.retry_at.get(f,0),int(time.time()*1000))
-                if f!=DRIVE and r["source"] in next_active and (f not in next_eligible or at<next_eligible[f]):next_eligible[f]=at
+                if f!=DRIVE and not published_metadata_only(r) and r["source"] in next_active and (f not in next_eligible or at<next_eligible[f]):next_eligible[f]=at
             write(target,merged)
         report={"fresh_pass":args.fresh,"started_at_ms":now,"by_source":counts,
-                "priority_policy":"complete-news-nigun-shmil-before-bot",
+                "priority_policy":"small-sources-first-among-eligible-media; nigun-published-metadata-only",
+                "published_metadata_only_sources":["nigun"],
                 "drive_policy":"public-temporary-download" if PUBLIC_DRIVE_DOWNLOADS else "metadata-only-no-media-transfer",
                 "active_sources":[s for s in SOURCE_ORDER if s in active],
                 "next_active_sources":[s for s in SOURCE_ORDER if s in next_active],
@@ -634,6 +642,11 @@ class Tests(unittest.TestCase):
         l.result(DRIVE,"verified")
         for _ in range(8):l.result(DRIVE,"drive-download-quota")
         self.assertIn(DRIVE,l.paused)
+    def test_nigun_uses_published_metadata_not_media_worker(self):
+        self.assertTrue(published_metadata_only({"source":"nigun"}))
+        self.assertFalse(published_metadata_only({"source":"news"}))
+        remaining=[{"source":"nigun"},{"source":"bot"}]
+        self.assertEqual(priority_sources([r for r in remaining if not published_metadata_only(r)]),{"bot"})
     def test_strict_source_priority(self):
         missing=[{"source":"bot"},{"source":"news"},{"source":"shmil"},{"source":"nigun"}]
         self.assertEqual(priority_sources(missing),{"news","nigun","shmil"})
