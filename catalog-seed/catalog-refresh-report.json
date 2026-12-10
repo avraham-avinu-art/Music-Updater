@@ -3,7 +3,7 @@
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
-      "lastVerifiedAt": 1796931505549,
+      "lastVerifiedAt": 1796932167027,
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
@@ -12,8 +12,8 @@
     "news": {
       "lastVerifiedAt": 1796931505549,
       "newRows": 0,
-      "refresh": "verified",
-      "retryAt": 0,
+      "refresh": "retained",
+      "retryAt": 1796935778500,
       "rows": 5159
     },
     "nigun": {
@@ -24,19 +24,16 @@
       "rows": 9620
     },
     "shmil": {
-      "lastVerifiedAt": 1796931505549,
+      "lastVerifiedAt": 1796932167027,
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 946
     }
   },
-  "checkedAt": 1796931505549,
+  "checkedAt": 1796932167027,
   "previousRows": 26037,
   "rows": 26037,
-  "snapshotSha256": "b48e532ca08b4f085598df383661b64e635d31a9169090a7b59413cb0c3d45b3",
-  "sqliteRows": 26054,
-  "metadataRetentionRepair": {
-    "restoredDate": 160
-  }
+  "snapshotSha256": "c2f92a866479f89b02f6c0f417c801a44f308c15d5a66c7c937d8338001e66d2",
+  "sqliteRows": 26054
 }
