@@ -1,0 +1,79 @@
+{
+  "publishedDurations": [
+    {
+      "id": "n:vl4yjc",
+      "title": "יונתן סובר - על הניסים",
+      "url": "https://nigun.pages.dev/song/vl4yjc",
+      "publishedDurationSeconds": 203,
+      "fieldEvidence": {
+        "label": "אורך",
+        "value": "3:23",
+        "precision": "second"
+      }
+    },
+    {
+      "id": "n:16tejcf",
+      "title": "מקהלת ילדי רננו - כדי להודות",
+      "url": "https://nigun.pages.dev/song/16tejcf",
+      "publishedDurationSeconds": 249,
+      "fieldEvidence": {
+        "label": "אורך",
+        "value": "4:09",
+        "precision": "second"
+      }
+    },
+    {
+      "id": "n:19ew12s",
+      "title": "מנחם שוקרון - הנה הוא בא",
+      "url": "https://nigun.pages.dev/song/19ew12s",
+      "publishedDurationSeconds": 168,
+      "fieldEvidence": {
+        "label": "אורך",
+        "value": "2:48",
+        "precision": "second"
+      }
+    },
+    {
+      "id": "n:jfhbob",
+      "title": "RogersParkBand - Macabi - מכבי",
+      "url": "https://nigun.pages.dev/song/jfhbob",
+      "publishedDurationSeconds": 197,
+      "fieldEvidence": {
+        "label": "אורך",
+        "value": "3:17",
+        "precision": "second"
+      }
+    },
+    {
+      "id": "n:6wiomm",
+      "title": "ידידים העולמית, לייבי דייטש - צור ישראל",
+      "url": "https://nigun.pages.dev/song/6wiomm",
+      "publishedDurationSeconds": 254,
+      "fieldEvidence": {
+        "label": "אורך",
+        "value": "4:14",
+        "precision": "second"
+      }
+    },
+    {
+      "id": "n:1t73ajg",
+      "title": "אברימי סול, שמחה פרידמן - סביבון",
+      "url": "https://nigun.pages.dev/song/1t73ajg",
+      "publishedDurationSeconds": 201,
+      "fieldEvidence": {
+        "label": "אורך",
+        "value": "3:21",
+        "precision": "second"
+      }
+    }
+  ],
+  "youtubeReferences": [
+    {
+      "id": "shmil:1114",
+      "title": "נר עתיק",
+      "url": "https://www.youtube.com/watch?v=gPVSWtM27ZY",
+      "publishedDate": "2026-12-01",
+      "durationVerified": false
+    }
+  ]
+}
