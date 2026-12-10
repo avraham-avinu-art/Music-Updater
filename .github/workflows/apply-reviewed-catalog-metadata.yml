@@ -85,18 +85,40 @@ jobs:
           s=json.loads((out/"summary.json").read_text())
           exact=runpy.run_path("scripts/resolve-canonical-metadata.py")["exact"]
           def key(r):return tuple(str(r.get(f) or "") for f in ("source","id","url","revision"))
+          observations=json.loads(gzip.decompress((p/"inventory.json.gz").read_bytes()))["observations"]
+          inventory={key(row):row for row in observations}
+          assert len(inventory)==len(observations)
+          sizes=0
+          methods={"whole-audio-packets","verified-audio-header","full-file-bytes","archive-file-metadata","public-drive-viewer","content-range","audio-header"}
+          for row in after:
+              observation=inventory.get(key(row),{})
+              proof=observation.get("fieldEvidence",{}).get("size")
+              if row.get("size") or not isinstance(proof,list) or len(proof)!=3:continue
+              value,method,checked=proof
+              if type(value)!=int or value<=0 or value!=observation.get("size") or method not in methods or not checked:continue
+              row["size"]=value
+              row.setdefault("fileEvidence",{})["size"]=proof
+              sizes+=1
+          if sizes:
+              document=json.loads(gzip.decompress(raw))
+              document["items"]=after
+              raw=gzip.compress(json.dumps(document,ensure_ascii=False,separators=(",",":")).encode(),mtime=0)
+              (out/"verified-live.json.gz").write_bytes(raw)
+              s["snapshotSha256"]=hashlib.sha256(raw).hexdigest()
+          s["newExactSizes"]=sizes
           a={key(r):r for r in before}; b={key(r):r for r in after}
           assert len(a)==len(before)==len(b)==len(after)==prior["rows"]==s["rows"]
           assert a.keys()==b.keys()
           assert s["catalogInputSha256"]==prior["snapshotSha256"]
           assert s["snapshotSha256"]==hashlib.sha256(raw).hexdigest()
           assert s["existingExactDatesOverwritten"]==s["existingDurationsOverwritten"]==0
-          allowed={"date","dateEnd","dateKind","durationMs","fileEvidence","mime",
+          allowed={"size","date","dateEnd","dateKind","durationMs","fileEvidence","mime",
                    "driveUploadDate","driveUploadDatePrecision","driveUploadDateNeedsReview",
                    "audioReleaseDay","youtubeUploadDay","youtubePublishedDay","publicationDay"}
           for k,old in a.items():
               new=b[k]
               assert all(old.get(f)==new.get(f) for f in (old.keys()|new.keys())-allowed), ("Unexpected field change",k)
+              if old.get("size"):assert old["size"]==new.get("size")
               if old.get("durationMs"):assert old["durationMs"]==new["durationMs"], ("Duration overwritten",k)
               if exact(old):assert exact(old)==exact(new), ("Existing date overwritten",k)
               assert not any(new.get(f) for f in ("driveUploadDate","audioReleaseDay","youtubeUploadDay","youtubePublishedDay","publicationDay"))
@@ -115,14 +137,14 @@ jobs:
           report["metadataResolution"]={
               "policy":"single-date-seconds-reviewed-evidence",
               "previousSnapshotSha256":prior["snapshotSha256"],
-              "newDuration":duration,"newDate":date,"sourceFormatCorrections":formats,
+              "newExactSizes":sizes,"newDuration":duration,"newDate":date,"sourceFormatCorrections":formats,
               "priorDurationProvenanceAdded":provenance,
               "cumulativeNewDuration":old.get("cumulativeNewDuration",old.get("newDuration",0))+duration,
               "cumulativeNewDate":old.get("cumulativeNewDate",old.get("newDate",0))+date,
               "auditSqliteValidated":True,"appPackageVerified":False,
               "report":os.environ["GITHUB_SERVER_URL"]+"/"+os.environ["GITHUB_REPOSITORY"]+"/actions/runs/"+os.environ["GITHUB_RUN_ID"]}
           (out/"catalog-refresh-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
-          (out/"has-changes.txt").write_text("yes" if duration+date+formats+provenance>0 else "no")
+          (out/"has-changes.txt").write_text("yes" if sizes+duration+date+formats+provenance>0 else "no")
           print(json.dumps({"newDuration":duration,"newDate":date,"formats":formats,"remainingDuration":count("remainingDuration"),"remainingDate":count("remainingExactDate")},ensure_ascii=False))
           PY
           if [[ "$(cat "$RUNNER_TEMP/resolved/has-changes.txt")" != yes ]]; then
