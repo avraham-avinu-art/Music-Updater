@@ -1,4 +1,6 @@
 package com.musicupdater.app;
+import java.util.Set;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -24,6 +26,23 @@ public final class WeeklyCatalogRefreshTest {
         Song fresh=new Song();fresh.source=old.source;fresh.id=old.id;fresh.url=old.url;fresh.revision=old.revision;
         fresh.date=2000;fresh.dateKind="archive-month";
         assertEquals(1000,RefreshHistoricalCatalog.mergeObservation(old,fresh).date);
+    }
+    @Test public void onlyNewStableDriveIdsReceiveAnArrivalDate() throws Exception {
+        JSONArray before=new JSONArray().put("old").put("still-here");
+        JSONArray after=new JSONArray().put("still-here").put("new").put("returned").put("new");
+        assertEquals(Set.of("new"),RefreshHistoricalCatalog.newBotDriveIds(before,after,Set.of("returned"),false));
+        assertTrue(RefreshHistoricalCatalog.newBotDriveIds(null,after,Set.of(),false).isEmpty());
+        assertEquals(Set.of("new"),RefreshHistoricalCatalog.newBotDriveIds(null,after,Set.of("still-here","returned"),true));
+    }
+    @Test public void archiveArrivalSurvivesSourceRefreshAndDriveCreation() {
+        Song old=new Song();old.source="bot";old.id="stable";old.driveId="file";old.url="https://example.invalid/a";
+        old.date=1000;old.dateKind=Song.ARCHIVE_ARRIVAL;old.firstSeenAt=1100;old.observedNew=true;
+        Song fresh=new Song();fresh.source=old.source;fresh.id=old.id;fresh.driveId=old.driveId;fresh.url=old.url;
+        fresh.date=2000;fresh.dateKind="archive-month";
+        Song merged=RefreshHistoricalCatalog.mergeObservation(old,fresh);
+        merged.applyDriveDate(500);
+        assertEquals(1000,merged.date);assertEquals(Song.ARCHIVE_ARRIVAL,merged.dateKind);
+        assertEquals(1100,merged.firstSeenAt);assertTrue(merged.observedNew);
     }
     @Test public void incompleteRecentScanNeverRenewsSourceCoverage() throws Exception {
         assertTrue(RefreshHistoricalCatalog.recentComplete(new JSONObject()));

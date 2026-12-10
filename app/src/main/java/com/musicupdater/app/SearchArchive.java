@@ -322,6 +322,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         applyFileInfo(current,old.url,old.revision,old.size,old.sizeEstimate,old.sizeCheckedAt,old.durationMs,old.observedMd5,old.fileInfoMethod,false);
         // Exact creation dates concern the identical Drive file. Do not use
         // an old serial's archive-month membership as a publication date.
+        current.retainArchiveArrival(old);
         if("drive-created".equals(old.dateKind)&&!"drive-created".equals(current.dateKind))current.applyDriveDate(old.date);
         current.retainEvidence(old.fileEvidence);
         put(db,current.source,current,false);
@@ -429,9 +430,15 @@ final class SearchArchive extends SQLiteOpenHelper {
                         // a verified month may enrich a previously undated identity.
                         boolean exact="drive-created".equals(incoming.dateKind)&&!"drive-created".equals(old.dateKind)
                                 &&old.url.equals(incoming.url)&&old.revision.equals(incoming.revision);
-                        if(!exact&&(old.date>0 || incoming.date<=0)) return;
-                        old.date=incoming.date; old.dateEnd=incoming.dateEnd; old.dateKind=incoming.dateKind;
-                        old.archiveMonthId=incoming.archiveMonthId; old.archiveMonthLabel=incoming.archiveMonthLabel;
+                        if(Song.ARCHIVE_ARRIVAL.equals(old.dateKind))return;
+                        if(Song.ARCHIVE_ARRIVAL.equals(incoming.dateKind)&&!incoming.driveId.isEmpty()
+                                &&incoming.driveId.equals(old.driveId)) {
+                            old.retainArchiveArrival(incoming);
+                        } else {
+                            if(!exact&&(old.date>0 || incoming.date<=0))return;
+                            old.date=incoming.date;old.dateEnd=incoming.dateEnd;old.dateKind=incoming.dateKind;
+                            old.archiveMonthId=incoming.archiveMonthId;old.archiveMonthLabel=incoming.archiveMonthLabel;
+                        }
                         song=old;
                     } else {
                         song.retainDriveDate(old);

@@ -275,7 +275,10 @@ public final class BuildHistoricalArchive {
             song.sizeCheckedAt=sizeEvidence!=null&&sizeEvidence.optLong(0)==bytes&&sizeEvidence.optLong(2)>0
                     ?sizeEvidence.optLong(2):detail.optLong("checkedAt");
         }
-        if(duration>0&&duration<=86400000L){
+        JSONArray retainedDuration=song.fileEvidence==null?null:song.fileEvidence.optJSONArray("durationMs");
+        boolean newerDuration=retainedDuration!=null&&retainedDuration.optLong(0)==song.durationMs
+                &&retainedDuration.optLong(2)>detail.optLong("checkedAt");
+        if(duration>0&&duration<=86400000L&&!newerDuration){
             if(song.durationMs!=duration&&song.fileEvidence!=null)song.fileEvidence.remove("durationMs");
             song.durationMs=duration;
         }
