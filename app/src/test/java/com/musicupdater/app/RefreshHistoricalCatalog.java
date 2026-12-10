@@ -236,7 +236,7 @@ public final class RefreshHistoricalCatalog {
         boolean same=old.source.equals(fresh.source)&&old.id.equals(fresh.id)&&old.url.equals(fresh.url)&&old.revision.equals(fresh.revision);
         if(same && !Song.ARCHIVE_ARRIVAL.equals(fresh.dateKind) && (fresh.date<=0 ||
                 ("archive-month".equals(fresh.dateKind)&&old.date>0&&
-                        ("publication".equals(old.dateKind)||"drive-created".equals(old.dateKind))))) {
+                        ("publication".equals(old.dateKind)||"drive-created".equals(old.dateKind)||"external-release".equals(old.dateKind))))) {
             fresh.date=old.date;fresh.dateEnd=old.dateEnd;fresh.dateKind=old.dateKind;
             fresh.archiveMonthId=old.archiveMonthId;fresh.archiveMonthLabel=old.archiveMonthLabel;
         }
