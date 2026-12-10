@@ -1,31 +1,11 @@
 [
   {
     "source": "bot",
-    "id": "s:72780",
-    "url": "https://drive.usercontent.google.com/download?id=1S4yhzIPSSWDMaftTCFmyLc_aE1_-ExJq&export=download&confirm=t",
-    "revision": "",
-    "title": "שימי וייס - חדש בקרבי",
-    "date": "2026-12-09",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
     "id": "s:72786",
     "url": "https://drive.usercontent.google.com/download?id=15J9yfKVLcl70laoHKM0wojDnx6G13RI4&export=download&confirm=t",
     "revision": "",
     "title": "משפחת רזאל - מעוז צור",
-    "durationMs": 193000,
-    "durationRule": "within-five-seconds",
-    "datePending": "outside-archive-over-30-days",
-    "archiveMonth": "כסלו תשפז",
-    "archiveStart": "2026-11-11",
-    "archiveEnd": "2026-12-10",
-    "dateCandidates": [
-      {
-        "date": "2025-12-18",
-        "outsideDays": 328,
-        "direction": "before"
-      }
-    ]
+    "date": "2025-12-18",
+    "dateRule": "single-release-day"
   }
 ]
