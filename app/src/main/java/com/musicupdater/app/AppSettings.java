@@ -61,7 +61,7 @@ public final class AppSettings {
             return CoreRules.inDateRange(song, earliestDate(), latestDate(), false);
         }
         if (!newOnly()) return CoreRules.inDateRange(song, earliestDate(), latestDate(), includeUndated);
-        if ("bot".equals(song.source) && "archive-month".equals(song.dateKind))
+        if ("bot".equals(song.source) && ("archive-month".equals(song.dateKind) || Song.ARCHIVE_ARRIVAL.equals(song.dateKind)))
             return song.observedNew && song.firstSeenAt >= newSince && song.firstSeenAt > 0;
         return CoreRules.inDateRange(song, earliestDate(), latestDate(), false);
     }

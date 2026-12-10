@@ -97,6 +97,7 @@ public final class SourceRepository {
     private static final class Batch {
         final LinkedHashMap<String, Song> songs = new LinkedHashMap<>();
         final Set<String> fileIdentities = new HashSet<>();
+        Map<String, Song> knownBotDates = Collections.emptyMap();
         Set<String> streamedIds;
         int count(){return streamedIds==null?songs.size():streamedIds.size();}
         java.util.function.Consumer<Song> onDiscovered;
@@ -355,6 +356,11 @@ public final class SourceRepository {
         NetClient.checkCancelled(cancelled);
         Batch batch = newBatch(id);
         Batch local = localRows == null ? newBatch(id) : localRows;
+        if ("bot".equals(id) && !local.songs.isEmpty()) {
+            batch.knownBotDates = new HashMap<>();
+            for (Song saved : local.songs.values())
+                if (saved.date > 0 && saved.dateEnd <= saved.date) batch.knownBotDates.put(saved.driveId, saved);
+        }
         if (progress != null) batch.onDiscovered = song -> progress.update(java.util.Collections.singletonList(song), null, label);
         String status = enabled ? "ok" : "disabled";
         String message = enabled ? AppText.sources_available : AppText.sources_disabled;
@@ -386,6 +392,10 @@ public final class SourceRepository {
                 // live check for new releases. Use the normal scan interval
                 // only after both feeds have actually been checked.
                 if(name&&requiresRecentNameObservation(id)&&!offline)covered=false;
+                long recentStart = LocalDate.now(PUBLIC_CALENDAR_ZONE).minusDays(3)
+                        .atStartOfDay(PUBLIC_CALENDAR_ZONE).toInstant().toEpochMilli();
+                boolean checkRecent = !name && archive != null && !offline && to >= recentStart;
+                if (checkRecent) covered = false;
                 // A name-only/undated feed cannot establish a complete update range.
                 // Retain the existing online policy for new-only and undated updates.
                 if(!search && (settings.newOnly() || settings.includeUndated && !settings.continuousUpdates))
@@ -421,6 +431,7 @@ public final class SourceRepository {
                         // Only request the uncovered suffix. The previously read local
                         // rows still represent the user's entire selected date range.
                         activeSearchFrom=archive.firstMissing(id,from,to);
+                        if (checkRecent) activeSearchFrom=Math.min(activeSearchFrom,Math.max(from,recentStart));
                         from=queryStart(id,true);
                     }
                     result.networkAttempted=true;attemptedLive=true;
@@ -838,8 +849,9 @@ public final class SourceRepository {
             int precision = settings.newOnly() || settings.continuousUpdates || observationStore == null ? BotRangePolicy.FULL
                     : manualDate ? BotRangePolicy.classificationForDateSearch(observationStore,month.start,month.end,queryStart("bot",false),to,PUBLIC_CALENDAR_ZONE)
                     : BotRangePolicy.classification(observationStore,month.start,month.end,queryStart("bot",false),to,ZoneId.systemDefault());
-            if (precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(manualDate
-                    ? BotRangePolicy.manualChoice(observationStore,settings) : BotRangePolicy.choice(observationStore,settings))) { uncertainExcluded++; continue; }
+            boolean excludeMonthDates = precision == BotRangePolicy.UNCERTAIN && !BotRangePolicy.INCLUDE.equals(manualDate
+                    ? BotRangePolicy.manualChoice(observationStore,settings) : BotRangePolicy.choice(observationStore,settings));
+            if (excludeMonthDates) uncertainExcluded++;
             if (attempted >= MAX_BOT_MONTHS || batch.songs.size() >= batch.limit) { capped = true; break; }
             NetClient.checkCancelled(cancelled); attempted++;
             try {
@@ -854,7 +866,12 @@ public final class SourceRepository {
                 for (Song raw : songs) {
                     Song song = observationStore == null ? raw : observationStore.observedBotSong(raw);
                     members.add(song.driveId);
-                    if (precision == BotRangePolicy.OBSERVED && !BotRangePolicy.observedWithin(song, queryStart("bot",false), to)) continue;
+                    song.retainDriveDate(batch.knownBotDates.get(song.driveId));
+                    // Updates need the raw memberships even when the month's
+                    // imprecise rows are excluded from the visible results.
+                    if (manualDate && "archive-month".equals(song.dateKind)
+                            && (excludeMonthDates || precision == BotRangePolicy.OBSERVED
+                            && !BotRangePolicy.observedWithin(song, queryStart("bot",false), to))) continue;
                     if (files.contains(song.driveId)) continue;
                     if (batch.songs.size() >= batch.limit) { complete = false; capped = true; continue; }
                     if (batch.add(song)) files.add(song.driveId);
