@@ -3,29 +3,29 @@
     "musicbrainz": "http-503",
     "itunes": "batch-limit"
   },
-  "uniqueEligibleQueries": 7570,
-  "queryProviderAttempts": 363,
+  "uniqueEligibleQueries": 7603,
+  "queryProviderAttempts": 485,
   "callsThisRun": {
-    "musicbrainz": 2,
+    "musicbrainz": 3,
     "itunes": 120
   },
   "counts": {
     "bot": {
-      "attempted": 269,
+      "attempted": 399,
       "bothProvidersAttempted": 0
     },
     "nigun": {
-      "attempted": 43,
-      "bothProvidersAttempted": 2
+      "attempted": 41,
+      "bothProvidersAttempted": 4
     },
     "shmil": {
-      "attempted": 29,
+      "attempted": 18,
       "bothProvidersAttempted": 0
     }
   },
   "providerCooldown": {
     "musicbrainz": {
-      "until": 1796817597,
+      "until": 1796871607,
       "reason": "http-503"
     }
   },
