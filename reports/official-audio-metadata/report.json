@@ -4,14 +4,14 @@
     "itunes": "batch-limit"
   },
   "uniqueEligibleQueries": 7603,
-  "queryProviderAttempts": 485,
+  "queryProviderAttempts": 605,
   "callsThisRun": {
-    "musicbrainz": 3,
+    "musicbrainz": 1,
     "itunes": 120
   },
   "counts": {
     "bot": {
-      "attempted": 399,
+      "attempted": 546,
       "bothProvidersAttempted": 0
     },
     "nigun": {
@@ -25,7 +25,7 @@
   },
   "providerCooldown": {
     "musicbrainz": {
-      "until": 1796871607,
+      "until": 1796910971,
       "reason": "http-503"
     }
   },
