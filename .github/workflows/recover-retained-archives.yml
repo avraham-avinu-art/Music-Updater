@@ -1,0 +1,124 @@
+name: Recover retained archive metadata
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recover-retained-archives.yml', '.github/scripts/recover-retained-archives.py']
+  workflow_run:
+    workflows: ['Build and verify native runtime']
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: '8 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: retained-historical-archive-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CHECKPOINT_BRANCH: scan/retained-archive-coverage-20261211
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover exact historical ZIP identities from verified APK
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/recover-retained-archives.py --self-test
+          git fetch --depth=1 origin "refs/heads/$CHECKPOINT_BRANCH"
+          git worktree add --detach "$RUNNER_TEMP/checkpoint" FETCH_HEAD
+          cp="$RUNNER_TEMP/checkpoint/retained-archive-report.json"
+          if [ ! -s "$cp" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/48634466240" | jq -e '.head_sha=="b3a312e94109e6f825a492413ece0116b66b3d27" and .conclusion=="success"' >/dev/null
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/48634466240/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+            python3 scripts/verify-native-qa-gate.py "$RUNNER_TEMP/jobs.json"
+            gh run download 48634466240 -n native-preview-apks -D deliver -R "$GITHUB_REPOSITORY"
+            sha256sum -c deliver/sha256.txt
+            (cd deliver/catalog-inputs && sha256sum -c SHA256SUMS)
+          fi
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/prior.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/prior-report.json"
+          test "$(sha256sum "$RUNNER_TEMP/prior.json.gz" | cut -d ' ' -f 1)" = "$(jq -r .snapshotSha256 "$RUNNER_TEMP/prior-report.json")"
+          python3 .github/scripts/recover-retained-archives.py --artifact deliver --checkpoint "$cp" --catalog "$RUNNER_TEMP/prior.json.gz"
+          git -C "$RUNNER_TEMP/checkpoint" add retained-archive-report.json
+          if ! git -C "$RUNNER_TEMP/checkpoint" diff --cached --quiet; then
+            git -C "$RUNNER_TEMP/checkpoint" -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain exact historical archive identities and size evidence"
+            git -C "$RUNNER_TEMP/checkpoint" push origin "HEAD:refs/heads/$CHECKPOINT_BRANCH"
+          fi
+          echo "## Historical archive checkpoint" >> "$GITHUB_STEP_SUMMARY"
+          jq '{requests,lastRunRequests,missingSize,providerRetryAt}' "$cp" >> "$GITHUB_STEP_SUMMARY"
+      - name: Stage merge only when native catalog inputs are idle
+        id: stage
+        run: |
+          set -euo pipefail
+          for wf in native-runtime.yml daily-catalog-refresh.yml; do
+            for status in queued in_progress requested waiting pending; do
+              count=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs" -f status="$status" -f per_page=1 --jq .total_count)
+              [[ "$count" =~ ^[0-9]+$ ]]
+              if (( count > 0 )); then echo 'Checkpoint saved; publication deferred until active build/refresh ends.'; echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+            done
+          done
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/base.txt"
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/prior.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/prior-report.json"
+          test "$(sha256sum "$RUNNER_TEMP/prior.json.gz" | cut -d ' ' -f 1)" = "$(jq -r .snapshotSha256 "$RUNNER_TEMP/prior-report.json")"
+          python3 .github/scripts/recover-retained-archives.py --checkpoint "$RUNNER_TEMP/checkpoint/retained-archive-report.json" --catalog "$RUNNER_TEMP/prior.json.gz" --merge-output "$RUNNER_TEMP/merged.json.gz"
+          if [ -s "$RUNNER_TEMP/merged.json.gz" ]; then
+            cp "$RUNNER_TEMP/merged.json.gz" catalog-seed/verified-live.json.gz
+            gzip -dc "$RUNNER_TEMP/merged.json.gz" > catalog-seed/verified-live.json
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.stage.outputs.publish == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.stage.outputs.publish == 'true'
+      - name: Verify complete indexed catalog and publish without overwriting concurrent refresh
+        if: steps.stage.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:generateHistoricalCatalog
+          python3 scripts/verify-daily-catalog.py --prior "$RUNNER_TEMP/prior.json.gz" --snapshot "$RUNNER_TEMP/merged.json.gz" --db app/build/generated/catalog/assets/catalog-ready-20261203.db --report "$RUNNER_TEMP/new-report.json"
+          python3 - <<'PY'
+          import gzip,json,os,pathlib,sqlite3
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])
+          snap=json.loads(gzip.decompress((t/"merged.json.gz").read_bytes()))
+          cp=json.loads((t/"checkpoint/retained-archive-report.json").read_text())
+          report=json.loads((t/"new-report.json").read_text())
+          # Added rows are retained historical identities, not fresh observations.
+          report["retainedArchiveAudit"]=snap["retainedArchiveAudit"]
+          report["allSourcesVerified"]=json.loads((t/"prior-report.json").read_text())["allSourcesVerified"]
+          with sqlite3.connect("app/build/generated/catalog/assets/catalog-ready-20261203.db") as db:
+              for x in cp["records"]:
+                  r=x["row"]
+                  row=db.execute("SELECT i.item,f.url,f.revision,f.size,f.estimate FROM items i LEFT JOIN catalog_file_info f USING(source,id) WHERE i.source=? AND i.id=?",(r["source"],r["id"])).fetchone()
+                  if not row:raise ValueError("Lost retained archive "+r["id"])
+                  actual=json.loads(row[0])
+                  if actual.get("url")==r["url"] and r.get("size") and not (row[3]==r["size"] or actual.get("size")==r["size"]):
+                      raise ValueError("Lost exact recovered archive size "+r["id"])
+          (t/"new-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
+          PY
+          base=$(cat "$RUNNER_TEMP/base.txt")
+          git fetch --depth=1 origin refs/heads/catalog-data
+          if [ "$(git rev-parse FETCH_HEAD)" != "$base" ]; then echo 'Catalog advanced; checkpoint retained for next eligible integration.'; exit 0; fi
+          git worktree add --detach "$RUNNER_TEMP/catalog-data" "$base"
+          cp "$RUNNER_TEMP/merged.json.gz" "$RUNNER_TEMP/catalog-data/catalog-seed/verified-live.json.gz"
+          cp "$RUNNER_TEMP/new-report.json" "$RUNNER_TEMP/catalog-data/catalog-seed/catalog-refresh-report.json"
+          cp "$RUNNER_TEMP/checkpoint/retained-archive-report.json" "$RUNNER_TEMP/catalog-data/catalog-seed/retained-archive-report.json"
+          git -C "$RUNNER_TEMP/catalog-data" add catalog-seed
+          git -C "$RUNNER_TEMP/catalog-data" -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain historical compressed archives with independently verified sizes"
+          git -C "$RUNNER_TEMP/catalog-data" push origin HEAD:refs/heads/catalog-data
