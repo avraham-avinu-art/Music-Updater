@@ -2,7 +2,6 @@
   "sources": {
     "shmil": {
       "rows": 946,
-      "pageUnavailable": 1,
       "missingDuration": 1,
       "publishedSizeKnown": 1
     },
@@ -15,9 +14,498 @@
       "exactSizeKnown": 6
     },
     "news": {
-      "rows": 5159
+      "rows": 5159,
+      "liveCooldown": 1
     }
   },
+  "nigunUnresolved": [
+    {
+      "id": "n:8mj553",
+      "title": "בר צברי & בניה ברבי - אברהם יצחק יעקב",
+      "url": "https://nigun.pages.dev/dl/8mj553/0/%D7%91%D7%A8%20%D7%A6%D7%91%D7%A8%D7%99%20%26%20%D7%91%D7%A0%D7%99%D7%94%20%D7%91%D7%A8%D7%91%D7%99%20-%20%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%99%D7%A6%D7%97%D7%A7%20%D7%99%D7%A2%D7%A7%D7%91.mp3",
+      "date": 1793270057000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:l6kkw8",
+      "title": "מאיר אדלר - התעוררות עלאה",
+      "url": "https://nigun.pages.dev/d/1LqN5gPwLzfQto4p-KhtgT4EqFUu9DuDC/%D7%9E%D7%90%D7%99%D7%A8%20%D7%90%D7%93%D7%9C%D7%A8%20-%20%D7%94%D7%AA%D7%A2%D7%95%D7%A8%D7%A8%D7%95%D7%AA%20%D7%A2%D7%9C%D7%90%D7%94.mp3",
+      "date": 1787835141000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:st0qz9",
+      "title": "משה דוד שוואקי - אתה תקום תרחם ציון",
+      "url": "https://nigun.pages.dev/d/1yJj7yjlTnMV3FLSPsdL1YmqZ1B4G0aHe/%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%93%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%20-%20%D7%90%D7%AA%D7%94%20%D7%AA%D7%A7%D7%95%D7%9D%20%D7%AA%D7%A8%D7%97%D7%9D%20%D7%A6%D7%99%D7%95%D7%9F.mp3",
+      "date": 1787093068000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:nuh5fx",
+      "title": "יונתן שטרן - סט שירי ירושלים - ווקאלי",
+      "url": "https://nigun.pages.dev/d/1ax55ljCE0GtbBNLRdmzxsgvNkkVUtl7a/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%98%D7%A8%D7%9F%20-%20%D7%A1%D7%98%20%D7%A9%D7%99%D7%A8%D7%99%20%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D%20-%20%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99.mp3",
+      "date": 1783406190000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1uoh049",
+      "title": "נחמן פילמר - סט וזכנו לראות בנים",
+      "url": "https://nigun.pages.dev/d/1MDmj0ik5eTQ1Fv3y_4QgQ6oJMja-Ly4u/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A1%D7%98%20%D7%95%D7%96%D7%9B%D7%A0%D7%95%20%D7%9C%D7%A8%D7%90%D7%95%D7%AA%20%D7%91%D7%A0%D7%99%D7%9D.mp3",
+      "date": 1782420779000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:ymf6a5",
+      "title": "נחמן פילמר - סט חזנות - קבלת שבת",
+      "url": "https://nigun.pages.dev/d/1cCR79rR92NQGzyo-D9uvdsUqgnh_loe7/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A1%D7%98%20%D7%97%D7%96%D7%A0%D7%95%D7%AA%20-%20%D7%A7%D7%91%D7%9C%D7%AA%20%D7%A9%D7%91%D7%AA.mp3",
+      "date": 1781205740000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1sgwcpk",
+      "title": "נחמן פילמר - סט הבעל שם טוב הקדוש",
+      "url": "https://nigun.pages.dev/d/1LAWYAEQiBRV-FQsVzHAZWS9k9GcHF885/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A1%D7%98%20%D7%94%D7%91%D7%A2%D7%9C%20%D7%A9%D7%9D%20%D7%98%D7%95%D7%91%20%D7%94%D7%A7%D7%93%D7%95%D7%A9.mp3",
+      "date": 1779603999000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1831vy7",
+      "title": "נחמן פילמר - סט התורה הקדושה",
+      "url": "https://nigun.pages.dev/d/1wm7Ibu_XTbOEHzu6nS-0fOevGYwz8hlt/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A1%D7%98%20%D7%94%D7%AA%D7%95%D7%A8%D7%94%20%D7%94%D7%A7%D7%93%D7%95%D7%A9%D7%94.mp3",
+      "date": 1779260519000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:jw752l",
+      "title": "נחמן פילמר - מחרוזת קבלת התורה",
+      "url": "https://nigun.pages.dev/d/1IumjTGTQa0sItcUJx_CrqWcEpLZVJiOl/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A7%D7%91%D7%9C%D7%AA%20%D7%94%D7%AA%D7%95%D7%A8%D7%94.mp3",
+      "date": 1779051886000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:fr0zu5",
+      "title": "נחמן פילמר - סט ל''ג בעומר תשפ''ו",
+      "url": "https://nigun.pages.dev/d/1HUlJmyU6-hkpbeA4dtx-7GwOszQYLtrv/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A1%D7%98%20%D7%9C''%D7%92%20%D7%91%D7%A2%D7%95%D7%9E%D7%A8%20%D7%AA%D7%A9%D7%A4''%D7%95.mp3",
+      "date": 1777912360000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1hyhi8r",
+      "title": "נחמן פילמר - סט ווקאלי 2026 - הלהיטים הגדולים",
+      "url": "https://nigun.pages.dev/d/18BDSkDklIDDNJP-HAIfPa9qjyrVB-TYR/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A1%D7%98%20%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99%202026%20-%20%D7%94%D7%9C%D7%94%D7%99%D7%98%D7%99%D7%9D%20%D7%94%D7%92%D7%93%D7%95%D7%9C%D7%99%D7%9D.mp3",
+      "date": 1776944908000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:r1tgub",
+      "title": "יונתן שטרן - סט ווקאלי 2026",
+      "url": "https://nigun.pages.dev/d/1L6bH9BgZVW-pQKeLhbKPXtS6R3YRyg1d/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%98%D7%A8%D7%9F%20-%20%D7%A1%D7%98%20%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99%202026.mp3",
+      "date": 1776007309000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:e231on",
+      "title": "נחמן פילמר - שמחה פורצת גבולות 15",
+      "url": "https://nigun.pages.dev/d/1f1fkRgrOYCXXMpK0fDgeIuk5KlvIs8LS/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A9%D7%9E%D7%97%D7%94%20%D7%A4%D7%95%D7%A8%D7%A6%D7%AA%20%D7%92%D7%91%D7%95%D7%9C%D7%95%D7%AA%2015.mp3",
+      "date": 1775371359000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:3c7k25",
+      "title": "נחמן פילמר - סט פסח מגלות לגאולה",
+      "url": "https://nigun.pages.dev/d/1q_ApDKZOHXOby13JiiDQq_T3Ne9x67HV/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A1%D7%98%20%D7%A4%D7%A1%D7%97%20%D7%9E%D7%92%D7%9C%D7%95%D7%AA%20%D7%9C%D7%92%D7%90%D7%95%D7%9C%D7%94.mp3",
+      "date": 1775368615000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:26zmk9",
+      "title": "שלמה גוטספלד - סולעבצאך1",
+      "url": "https://nigun.pages.dev/d/17C1wATuHbN267dYtkERV-L7y6Fjy7cWh/%D7%A9%D7%9C%D7%9E%D7%94%20%D7%92%D7%95%D7%98%D7%A1%D7%A4%D7%9C%D7%93%20-%20%D7%A1%D7%95%D7%9C%D7%A2%D7%91%D7%A6%D7%90%D7%9A1.mp3",
+      "date": 1774163780000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:1k3ag2a",
+      "title": "בן ציון כהן - שבת של קודש",
+      "url": "https://nigun.pages.dev/d/1Inmtd-y-UhnpUO2_ItrMhlz_0C-4z4H2/%D7%91%D7%9F%20%D7%A6%D7%99%D7%95%D7%9F%20%D7%9B%D7%94%D7%9F%20-%20%D7%A9%D7%91%D7%AA%20%D7%A9%D7%9C%20%D7%A7%D7%95%D7%93%D7%A9.mp3",
+      "date": 1733937502000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:1snz3e",
+      "title": "נחמן פילמר - סט שירי פיני איינהורן",
+      "url": "https://nigun.pages.dev/d/1AfGMkR7dss5pOfLvg2uvM9rEDzw4HtCJ/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A1%D7%98%20%D7%A9%D7%99%D7%A8%D7%99%20%D7%A4%D7%99%D7%A0%D7%99%20%D7%90%D7%99%D7%99%D7%A0%D7%94%D7%95%D7%A8%D7%9F.mp3",
+      "date": 1713348044000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:10on1bb",
+      "title": "מאור שושן - נרגיש את האושר",
+      "url": "https://nigun.pages.dev/dl/10on1bb/0/%D7%9E%D7%90%D7%95%D7%A8%20%D7%A9%D7%95%D7%A9%D7%9F%20-%20%D7%A0%D7%A8%D7%92%D7%99%D7%A9%20%D7%90%D7%AA%20%D7%94%D7%90%D7%95%D7%A9%D7%A8.mp3",
+      "date": 1675677218000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:a7pqie",
+      "title": "ארי אטינגר - ברכת הבנים",
+      "url": "https://nigun.pages.dev/dl/a7pqie/0/%D7%90%D7%A8%D7%99%20%D7%90%D7%98%D7%99%D7%A0%D7%92%D7%A8%20-%20%D7%91%D7%A8%D7%9B%D7%AA%20%D7%94%D7%91%D7%A0%D7%99%D7%9D.mp3",
+      "date": 1675589484000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:72wkws",
+      "title": "עלאי & נתאי צרפתי - החיים סבבה",
+      "url": "https://nigun.pages.dev/dl/72wkws/0/%D7%A2%D7%9C%D7%90%D7%99%20%26%20%D7%A0%D7%AA%D7%90%D7%99%20%D7%A6%D7%A8%D7%A4%D7%AA%D7%99%20-%20%D7%94%D7%97%D7%99%D7%99%D7%9D%20%D7%A1%D7%91%D7%91%D7%94.mp3",
+      "date": 1673254802000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:4jrn5r",
+      "title": "משה קליין - להיות שלם",
+      "url": "https://nigun.pages.dev/dl/4jrn5r/0/%D7%9E%D7%A9%D7%94%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%20-%20%D7%9C%D7%94%D7%99%D7%95%D7%AA%20%D7%A9%D7%9C%D7%9D.mp3",
+      "date": 1673114105000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:i45xjn",
+      "title": "יעקב שוואקי - Light Up the Night",
+      "url": "https://nigun.pages.dev/dl/i45xjn/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%20-%20Light%20Up%20the%20Night.mp3",
+      "date": 1671652144000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1qq4wtk",
+      "title": "אודי & אורי דמארי - מזמור לתודה",
+      "url": "https://nigun.pages.dev/dl/1qq4wtk/0/%D7%90%D7%95%D7%93%D7%99%20%26%20%D7%90%D7%95%D7%A8%D7%99%20%D7%93%D7%9E%D7%90%D7%A8%D7%99%20-%20%D7%9E%D7%96%D7%9E%D7%95%D7%A8%20%D7%9C%D7%AA%D7%95%D7%93%D7%94.mp3",
+      "date": 1671306122000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:11juq6l",
+      "title": "איינהורן, אבישי אשל, אלי הרצליך, משה דוויק, נמואל הרוש, מקהלת שפתותינו נרננה - חנוכה מירושלים..",
+      "url": "https://nigun.pages.dev/dl/11juq6l/0/%D7%90%D7%99%D7%99%D7%A0%D7%94%D7%95%D7%A8%D7%9F%2C%20%D7%90%D7%91%D7%99%D7%A9%D7%99%20%D7%90%D7%A9%D7%9C%2C%20%D7%90%D7%9C%D7%99%20%D7%94%D7%A8%D7%A6%D7%9C%D7%99%D7%9A%2C%20%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%95%D7%99%D7%A7%2C%20%D7%A0%D7%9E%D7%95%D7%90%D7%9C%20%D7%94%D7%A8%D7%95%D7%A9%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%A4%D7%AA%D7%95%D7%AA%D7%99%D7%A0%D7%95%20%D7%A0%D7%A8%D7%A0%D7%A0%D7%94%20-%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%9E%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D...mp3",
+      "date": 1671303885000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1j0a1i1",
+      "title": "מוטי ויזל & בנצי קלצקין - מעוז צור",
+      "url": "https://nigun.pages.dev/dl/1j0a1i1/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%96%D7%9C%20%26%20%D7%91%D7%A0%D7%A6%D7%99%20%D7%A7%D7%9C%D7%A6%D7%A7%D7%99%D7%9F%20-%20%D7%9E%D7%A2%D7%95%D7%96%20%D7%A6%D7%95%D7%A8.mp3",
+      "date": 1671138822000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:9ntrq2",
+      "title": "ישי לפידות & החברים של ישי - הילדים הללו",
+      "url": "https://nigun.pages.dev/dl/9ntrq2/0/%D7%99%D7%A9%D7%99%20%D7%9C%D7%A4%D7%99%D7%93%D7%95%D7%AA%20%26%20%D7%94%D7%97%D7%91%D7%A8%D7%99%D7%9D%20%D7%A9%D7%9C%20%D7%99%D7%A9%D7%99%20-%20%D7%94%D7%99%D7%9C%D7%93%D7%99%D7%9D%20%D7%94%D7%9C%D7%9C%D7%95.mp3",
+      "date": 1671137616000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:192mqxm",
+      "title": "ישי ריבו & האחים סולומון - MY WAY BACK HOME - לשוב הביתה",
+      "url": "https://nigun.pages.dev/dl/192mqxm/0/%D7%99%D7%A9%D7%99%20%D7%A8%D7%99%D7%91%D7%95%20%26%20%D7%94%D7%90%D7%97%D7%99%D7%9D%20%D7%A1%D7%95%D7%9C%D7%95%D7%9E%D7%95%D7%9F%20-%20MY%20WAY%20BACK%20HOME%20-%20%D7%9C%D7%A9%D7%95%D7%91%20%D7%94%D7%91%D7%99%D7%AA%D7%94.mp3",
+      "date": 1670931735000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:ai6n3c",
+      "title": "דוד פרלמן - המתנה הגדולה",
+      "url": "https://nigun.pages.dev/dl/ai6n3c/0/%D7%93%D7%95%D7%93%20%D7%A4%D7%A8%D7%9C%D7%9E%D7%9F%20-%20%D7%94%D7%9E%D7%AA%D7%A0%D7%94%20%D7%94%D7%92%D7%93%D7%95%D7%9C%D7%94.mp3",
+      "date": 1670706647000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1rbv70v",
+      "title": "ניגוני הינוקא - ניגון קווה אל השם",
+      "url": "https://nigun.pages.dev/dl/1rbv70v/0/%D7%A0%D7%99%D7%92%D7%95%D7%A0%D7%99%20%D7%94%D7%99%D7%A0%D7%95%D7%A7%D7%90%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%A7%D7%95%D7%95%D7%94%20%D7%90%D7%9C%20%D7%94%D7%A9%D7%9D.mp3",
+      "date": 1670706482000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:66fuu2",
+      "title": "שמחה ליינר - HOME",
+      "url": "https://nigun.pages.dev/dl/66fuu2/0/%D7%A9%D7%9E%D7%97%D7%94%20%D7%9C%D7%99%D7%99%D7%A0%D7%A8%20-%20HOME.mp3",
+      "date": 1670194038000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:ajryqv",
+      "title": "Jtalent - Just A Prayer",
+      "url": "https://nigun.pages.dev/dl/ajryqv/0/Jtalent%20-%20Just%20A%20Prayer.mp3",
+      "date": 1670193483000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:147lw3n",
+      "title": "ישראל גברא - תדבר איתו",
+      "url": "https://nigun.pages.dev/dl/147lw3n/0/%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%92%D7%91%D7%A8%D7%90%20-%20%D7%AA%D7%93%D7%91%D7%A8%20%D7%90%D7%99%D7%AA%D7%95.mp3",
+      "date": 1670091931000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:lofb8l",
+      "title": "מקהלת משאלות - מחרוזת חנוכה",
+      "url": "https://nigun.pages.dev/dl/lofb8l/0/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%A9%D7%90%D7%9C%D7%95%D7%AA%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%97%D7%A0%D7%95%D7%9B%D7%94.mp3",
+      "date": 1670091837000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1uqk9kh",
+      "title": "משה פלד - רגע לפני לילה",
+      "url": "https://nigun.pages.dev/dl/1uqk9kh/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%9C%D7%93%20-%20%D7%A8%D7%92%D7%A2%20%D7%9C%D7%A4%D7%A0%D7%99%20%D7%9C%D7%99%D7%9C%D7%94.mp3",
+      "date": 1670091632000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1x6hc36",
+      "title": "ישראל סוסנה & ת''ת חפץ חיים חדרה - טוב להודות - קולולם",
+      "url": "https://nigun.pages.dev/dl/1x6hc36/0/%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%A1%D7%95%D7%A1%D7%A0%D7%94%20%26%20%D7%AA''%D7%AA%20%D7%97%D7%A4%D7%A5%20%D7%97%D7%99%D7%99%D7%9D%20%D7%97%D7%93%D7%A8%D7%94%20-%20%D7%98%D7%95%D7%91%20%D7%9C%D7%94%D7%95%D7%93%D7%95%D7%AA%20-%20%D7%A7%D7%95%D7%9C%D7%95%D7%9C%D7%9D.mp3",
+      "date": 1670091449000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:1oamj1c",
+      "title": "יוסף קרדונר - פדה בשלום",
+      "url": "https://nigun.pages.dev/dl/1oamj1c/0/%D7%99%D7%95%D7%A1%D7%A3%20%D7%A7%D7%A8%D7%93%D7%95%D7%A0%D7%A8%20-%20%D7%A4%D7%93%D7%94%20%D7%91%D7%A9%D7%9C%D7%95%D7%9D.mp3",
+      "date": 1670091216000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:bz9ywe",
+      "title": "יהודה שקד - ויהיו זרעי",
+      "url": "https://nigun.pages.dev/dl/bz9ywe/0/%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%A9%D7%A7%D7%93%20-%20%D7%95%D7%99%D7%94%D7%99%D7%95%20%D7%96%D7%A8%D7%A2%D7%99.mp3",
+      "date": 1670090713000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:47jzbt",
+      "title": "איתן כץ - ונחה",
+      "url": "https://nigun.pages.dev/dl/47jzbt/0/%D7%90%D7%99%D7%AA%D7%9F%20%D7%9B%D7%A5%20-%20%D7%95%D7%A0%D7%97%D7%94.mp3",
+      "date": 1669929613000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1qgsdso",
+      "title": "אריה קונסטלר & עקב - בואי",
+      "url": "https://nigun.pages.dev/dl/1qgsdso/0/%D7%90%D7%A8%D7%99%D7%94%20%D7%A7%D7%95%D7%A0%D7%A1%D7%98%D7%9C%D7%A8%20%26%20%D7%A2%D7%A7%D7%91%20-%20%D7%91%D7%95%D7%90%D7%99.mp3",
+      "date": 1669928633000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:13wc3la",
+      "title": "בנימין שטיינברג - מה ידידות",
+      "url": "https://nigun.pages.dev/dl/13wc3la/0/%D7%91%D7%A0%D7%99%D7%9E%D7%99%D7%9F%20%D7%A9%D7%98%D7%99%D7%99%D7%A0%D7%91%D7%A8%D7%92%20-%20%D7%9E%D7%94%20%D7%99%D7%93%D7%99%D7%93%D7%95%D7%AA.mp3",
+      "date": 1669928225000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:h5w51f",
+      "title": "יהודה ביר - בגלל אבות",
+      "url": "https://nigun.pages.dev/dl/h5w51f/0/%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%91%D7%99%D7%A8%20-%20%D7%91%D7%92%D7%9C%D7%9C%20%D7%90%D7%91%D7%95%D7%AA.mp3",
+      "date": 1668959306000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:7elwiz",
+      "title": "אבי מן - שיר למעלות",
+      "url": "https://nigun.pages.dev/dl/7elwiz/0/%D7%90%D7%91%D7%99%20%D7%9E%D7%9F%20-%20%D7%A9%D7%99%D7%A8%20%D7%9C%D7%9E%D7%A2%D7%9C%D7%95%D7%AA.mp3",
+      "date": 1667469800000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:r0s1xw",
+      "title": "ליפא שמעלצר - אביי ורבא",
+      "url": "https://nigun.pages.dev/dl/r0s1xw/0/%D7%9C%D7%99%D7%A4%D7%90%20%D7%A9%D7%9E%D7%A2%D7%9C%D7%A6%D7%A8%20-%20%D7%90%D7%91%D7%99%D7%99%20%D7%95%D7%A8%D7%91%D7%90.mp3",
+      "date": 1654572335000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:18cy072",
+      "title": "אבי מן & מקהלת שיר ושבח - כד יתבין",
+      "url": "https://nigun.pages.dev/dl/18cy072/0/%D7%90%D7%91%D7%99%20%D7%9E%D7%9F%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%20%D7%95%D7%A9%D7%91%D7%97%20-%20%D7%9B%D7%93%20%D7%99%D7%AA%D7%91%D7%99%D7%9F.mp3",
+      "date": 1653554891000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:161u7sv",
+      "title": "מריו חקשור - ברכת הבת",
+      "url": "https://nigun.pages.dev/dl/161u7sv/0/%D7%9E%D7%A8%D7%99%D7%95%20%D7%97%D7%A7%D7%A9%D7%95%D7%A8%20-%20%D7%91%D7%A8%D7%9B%D7%AA%20%D7%94%D7%91%D7%AA.mp3",
+      "date": 1590478196000,
+      "missing": [
+        "durationMs"
+      ]
+    },
+    {
+      "id": "n:1gouajc",
+      "title": "דני פלגון - הלב שלי - קאבר",
+      "url": "https://nigun.pages.dev/dl/1gouajc/0/%D7%93%D7%A0%D7%99%20%D7%A4%D7%9C%D7%92%D7%95%D7%9F%20-%20%D7%94%D7%9C%D7%91%20%D7%A9%D7%9C%D7%99%20-%20%D7%A7%D7%90%D7%91%D7%A8.mp3",
+      "date": 1589841433000,
+      "missing": [
+        "durationMs"
+      ]
+    },
+    {
+      "id": "n:ot9ui0",
+      "title": "די ג'יי בנצי - נחכה לך - רמיקס",
+      "url": "https://nigun.pages.dev/dl/ot9ui0/0/%D7%93%D7%99%20%D7%92'%D7%99%D7%99%20%D7%91%D7%A0%D7%A6%D7%99%20-%20%D7%A0%D7%97%D7%9B%D7%94%20%D7%9C%D7%9A%20-%20%D7%A8%D7%9E%D7%99%D7%A7%D7%A1.mp3",
+      "date": 1589841195000,
+      "missing": [
+        "durationMs"
+      ]
+    },
+    {
+      "id": "n:nazw31",
+      "title": "הלל זלצמן - רפאנו",
+      "url": "https://nigun.pages.dev/dl/nazw31/0/%D7%94%D7%9C%D7%9C%20%D7%96%D7%9C%D7%A6%D7%9E%D7%9F%20-%20%D7%A8%D7%A4%D7%90%D7%A0%D7%95.mp3",
+      "date": 1589840803000,
+      "missing": [
+        "durationMs"
+      ]
+    },
+    {
+      "id": "n:1ez67y5",
+      "title": "אמיר דדון & שולי רנד - בין קודש לחול - ווקאלי",
+      "url": "https://nigun.pages.dev/dl/1ez67y5/0/%D7%90%D7%9E%D7%99%D7%A8%20%D7%93%D7%93%D7%95%D7%9F%20%26%20%D7%A9%D7%95%D7%9C%D7%99%20%D7%A8%D7%A0%D7%93%20-%20%D7%91%D7%99%D7%9F%20%D7%A7%D7%95%D7%93%D7%A9%20%D7%9C%D7%97%D7%95%D7%9C%20-%20%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99.mp3",
+      "date": 1588248256000,
+      "missing": [
+        "durationMs"
+      ]
+    },
+    {
+      "id": "n:14n0mqm",
+      "title": "עובדיה חממה - דבר אל הסלע המדרשיר",
+      "url": "https://nigun.pages.dev/dl/14n0mqm/0/%D7%A2%D7%95%D7%91%D7%93%D7%99%D7%94%20%D7%97%D7%9E%D7%9E%D7%94%20-%20%D7%93%D7%91%D7%A8%20%D7%90%D7%9C%20%D7%94%D7%A1%D7%9C%D7%A2%20%D7%94%D7%9E%D7%93%D7%A8%D7%A9%D7%99%D7%A8.mp3",
+      "date": 1562071021000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:1v47yyy",
+      "title": "שמילי מרמלשטיין & ילדי מקהלת שובו - קראו שמע ישראל",
+      "url": "https://nigun.pages.dev/dl/1v47yyy/0/%D7%A9%D7%9E%D7%99%D7%9C%D7%99%20%D7%9E%D7%A8%D7%9E%D7%9C%D7%A9%D7%98%D7%99%D7%99%D7%9F%20%26%20%D7%99%D7%9C%D7%93%D7%99%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%95%D7%91%D7%95%20-%20%D7%A7%D7%A8%D7%90%D7%95%20%D7%A9%D7%9E%D7%A2%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C.mp3",
+      "date": 1558861354000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:9znbob",
+      "title": "מ.ב.ד - ואמרת בלבבך",
+      "url": "https://nigun.pages.dev/dl/9znbob/0/%D7%9E.%D7%91.%D7%93%20-%20%D7%95%D7%90%D7%9E%D7%A8%D7%AA%20%D7%91%D7%9C%D7%91%D7%91%D7%9A.mp3",
+      "date": 1543683143000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:941rys",
+      "title": "פרץ שיין - ברוך השם",
+      "url": "https://nigun.pages.dev/dl/941rys/0/%D7%A4%D7%A8%D7%A5%20%D7%A9%D7%99%D7%99%D7%9F%20-%20%D7%91%D7%A8%D7%95%D7%9A%20%D7%94%D7%A9%D7%9D.mp3",
+      "date": 1540548170000,
+      "missing": [
+        "durationMs"
+      ]
+    }
+  ],
   "duplicateCandidates": [
     {
       "source": "nigun",
@@ -211,5 +699,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1796942646279
+  "checkedAt": 1796943895404
 }
