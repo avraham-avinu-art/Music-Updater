@@ -757,6 +757,8 @@ public final class Store extends SQLiteOpenHelper {
         Map<String, Set<String>> memberships = new LinkedHashMap<>();
         Map<String, Long> firstObservations = new LinkedHashMap<>();
         Set<String> observedAfterBaseline = new HashSet<>();
+        Map<String, Long> confirmedArrivalDays = new HashMap<>();
+        java.time.ZoneId israel = java.time.ZoneId.of("Asia/Jerusalem");
         for (BotArchive.Snapshot snapshot : snapshots) {
             if (snapshot == null || snapshot.month == null || snapshot.month.id.isEmpty()
                     || snapshot.month.start <= 0 || snapshot.month.end < snapshot.month.start
@@ -764,10 +766,21 @@ public final class Store extends SQLiteOpenHelper {
                     || memberships.containsKey(snapshot.month.id))
                 throw new IllegalArgumentException("Invalid complete archive snapshot");
             boolean baselineExists;
-            try (Cursor prior = db.rawQuery("SELECT 1 FROM source_snapshots WHERE source='bot' AND scope=?",
+            long previousScan = 0;
+            try (Cursor prior = db.rawQuery("SELECT refreshed_at FROM source_snapshots WHERE source='bot' AND scope=?",
                     new String[]{snapshot.month.id})) {
                 baselineExists = prior.moveToFirst();
+                if (baselineExists) previousScan = prior.getLong(0);
             }
+            LocalDate today = java.time.Instant.ofEpochMilli(snapshot.observedAt).atZone(israel).toLocalDate();
+            String yesterdayKey = "bot-observation-il:" + snapshot.month.id + ":" + today.minusDays(1);
+            boolean checkedYesterday = previousScan > 0 && java.time.Instant.ofEpochMilli(previousScan)
+                    .atZone(israel).toLocalDate().equals(today.minusDays(1));
+            if (!checkedYesterday) try (Cursor priorDay = db.rawQuery("SELECT 1 FROM state WHERE key=?", new String[]{yesterdayKey})) {
+                checkedYesterday = priorDay.moveToFirst();
+            }
+            long arrivalDay = today.atStartOfDay(israel).toInstant().toEpochMilli();
+            checkedYesterday = checkedYesterday && snapshot.month.end >= arrivalDay && snapshot.month.start <= snapshot.observedAt;
             if (newSince > 0) baselineExists = newBaseline;
             Set<String> members = new LinkedHashSet<>();
             for (String identity : snapshot.driveIds) {
@@ -776,6 +789,7 @@ public final class Store extends SQLiteOpenHelper {
                 Long prior = firstObservations.get(identity);
                 firstObservations.put(identity, prior == null ? snapshot.observedAt : Math.min(prior, snapshot.observedAt));
                 if (baselineExists) observedAfterBaseline.add(identity);
+                if (checkedYesterday) confirmedArrivalDays.put(identity, arrivalDay);
             }
             memberships.put(snapshot.month.id, members);
         }
@@ -783,7 +797,11 @@ public final class Store extends SQLiteOpenHelper {
             ContentValues value = new ContentValues(); value.put("source", "bot"); value.put("identity", observation.getKey());
             value.put("first_seen", observation.getValue()); value.put("observed_new", observedAfterBaseline.contains(observation.getKey()) ? 1 : 0);
             // Stable Drive identity survives renamed aliases, removals and reappearances.
-            db.insertWithOnConflict("source_seen", null, value, SQLiteDatabase.CONFLICT_IGNORE);
+            long inserted = db.insertWithOnConflict("source_seen", null, value, SQLiteDatabase.CONFLICT_IGNORE);
+            Long arrival = confirmedArrivalDays.get(observation.getKey());
+            if (inserted != -1 && arrival != null)
+                db.execSQL("INSERT OR IGNORE INTO state(key,value) VALUES(?,?)",
+                        new Object[]{"bot-arrival:" + observation.getKey(), Long.toString(arrival)});
         }
         for (BotArchive.Snapshot snapshot : snapshots) {
             Set<String> members = memberships.get(snapshot.month.id);
@@ -797,6 +815,9 @@ public final class Store extends SQLiteOpenHelper {
             db.insertWithOnConflict("source_snapshots", null, state, SQLiteDatabase.CONFLICT_REPLACE);
             java.time.LocalDate day = java.time.Instant.ofEpochMilli(snapshot.observedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate();
             db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES(?,?)", new Object[]{"bot-observation:" + snapshot.month.start + ":" + day, Long.toString(snapshot.observedAt)});
+            LocalDate israelDay = java.time.Instant.ofEpochMilli(snapshot.observedAt).atZone(israel).toLocalDate();
+            db.execSQL("INSERT OR IGNORE INTO state(key,value) VALUES(?,?)",
+                    new Object[]{"bot-observation-il:" + snapshot.month.id + ":" + israelDay, Long.toString(snapshot.observedAt)});
         }
         if (newSince > 0 && !newBaseline)
             db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('newBotBaseline',?)", new Object[]{Long.toString(newSince)});
@@ -911,6 +932,16 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor observation = db.rawQuery("SELECT first_seen,observed_new FROM source_seen WHERE source='bot' AND identity=?",
                 new String[]{song.driveId})) {
             if (observation.moveToFirst()) { song.firstSeenAt = observation.getLong(0); song.observedNew = observation.getInt(1) != 0; }
+        }
+        if ("archive-month".equals(song.dateKind) && song.firstSeenAt > 0) {
+            try (Cursor arrival = db.rawQuery("SELECT value FROM state WHERE key=?", new String[]{"bot-arrival:" + song.driveId})) {
+                if (arrival.moveToFirst()) {
+                    song.date = arrival.getLong(0);
+                    song.dateEnd = 0;
+                    song.dateKind = Song.ARCHIVE_ARRIVAL;
+                    song.observedNew = true;
+                }
+            }
         }
         return song;
     }

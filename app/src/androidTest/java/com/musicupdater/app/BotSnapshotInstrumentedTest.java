@@ -34,6 +34,25 @@ public final class BotSnapshotInstrumentedTest {
     }
     @After public void cleanup() { if (fixture != null) fixture.close(); }
 
+    @Test public void completeConsecutiveDaysDateOnlyNewArchiveArrivals() throws Exception {
+        ZoneId israel = ZoneId.of("Asia/Jerusalem");
+        long first = CoreRules.startOfDay("2026-12-07", israel);
+        long second = CoreRules.startOfDay("2026-12-08", israel);
+        long afterGap = CoreRules.startOfDay("2026-12-10", israel);
+        Song baseline = song("baseline", "baseline", month);
+        Song novel = song("novel", "novel", month);
+        Song uncertain = song("uncertain", "uncertain", month);
+        store.mergeCatalog(Collections.singletonList(baseline), state("ok"), snapshots(month, first + 3600000, baseline));
+        store.mergeCatalog(Arrays.asList(baseline, novel), state("ok"), snapshots(month, second + 3600000, baseline, novel));
+        assertEquals("archive-month", store.song(baseline.id).dateKind);
+        assertEquals(Song.ARCHIVE_ARRIVAL, store.song(novel.id).dateKind);
+        assertEquals(second, store.song(novel.id).date);
+        store.mergeCatalog(Arrays.asList(baseline, novel, uncertain), state("ok"),
+                snapshots(month, afterGap + 3600000, baseline, novel, uncertain));
+        assertEquals(second, store.song(novel.id).date);
+        assertEquals("archive-month", store.song(uncertain.id).dateKind);
+    }
+
     @Test public void baselineNewIdentityAliasesAndReappearanceSurviveReopenWithoutFakePublicationDates() throws Exception {
         Song initial = song("initial", "first", month);
         store.mergeCatalog(Collections.singletonList(initial), state("ok"), snapshots(month, observed, initial));
