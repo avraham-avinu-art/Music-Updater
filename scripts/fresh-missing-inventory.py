@@ -78,7 +78,7 @@ def retry_hours(status,failures=1):
 
 def failure_series(status):
     if "quota" in status or "429" in status or "rate-limit" in status:return "quota"
-    if status.startswith("http-5") or status in ("size-only","decode-timeout","ReadTimeout","ConnectionError"):return "transient"
+    if status.startswith("http-5") or status in ("size-only","size-unverified","decode-timeout","ReadTimeout","ConnectionError"):return "transient"
     return status
 
 def retry_at(attempt):
@@ -251,6 +251,40 @@ def download(row,path,limiter):
             if length<=0 or (declared and length!=int(declared)):raise Unavailable("incomplete-file")
             return length,digest.hexdigest()
     raise Unavailable("redirect-limit")
+
+def archive_listing_size(row, limiter):
+    parsed = PROBE["safe_url"](row["url"])
+    parts = parsed.path.split("/", 3)
+    if (parsed.hostname != "archive.org" or parsed.query or len(parts) != 4
+            or parts[1] != "download" or not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9._-]*", parts[2])):
+        return None
+    filename = urllib.parse.unquote(parts[3])
+    url = "https://archive.org/metadata/" + parts[2] + "/files"
+    LOCAL.provider = "archive"
+    limiter.reserve("archive")
+    with session().get(url, stream=True, allow_redirects=False, timeout=(10,15)) as response:
+        status = response.status_code
+        wait = response.headers.get("Retry-After")
+        if wait or status == 429:
+            limiter.pause("archive", "provider-retry-after", wait, "http-" + str(status))
+            raise Unavailable("http-" + str(status), "archive")
+        if status != 200:
+            raise Unavailable("http-" + str(status), "archive")
+        if response.headers.get("Content-Type","").split(";")[0].strip().lower() != "application/json":
+            return None
+        data = bytearray()
+        for chunk in response.iter_content(65536):
+            data.extend(chunk)
+            if len(data) > MAX_HTML:
+                return None
+        listing = json.loads(data)
+        entries = listing.get("result") if isinstance(listing, dict) else None
+        if not isinstance(entries, list) or sum(isinstance(e,dict) and e.get("name")==filename for e in entries) != 1:
+            return None
+        found = PROBE["archive_file"](listing, filename)
+        if found and found["size"] <= 64*1024**3:
+            return {"size":found["size"], "md5":found["md5"], "method":"archive-file-metadata"}
+        return None
 
 def probe_exact_size(row,limiter):
     """Independent exact byte count via an identity-encoded audio HEAD response.
@@ -471,14 +505,18 @@ def run(args):
             try:
                 previous_observation=old.get(KEY(row),{})
                 if not known_size(row,previous_observation):
-                    result=probe_exact_size(row,limiter)
+                    result=(archive_listing_size(row,limiter) if archive(row) and family(row["url"])=="archive"
+                            else probe_exact_size(row,limiter))
                 if not archive(row) and (not known_duration(row,previous_observation) or not (known_size(row,previous_observation) or result)):
                     # Keep a verified HEAD size even if the full download or
                     # decoding subsequently raises an exception.
                     result=measure(row,limiter)
                 actual_provider=LOCAL.provider
                 combined={**previous_observation,**(result or {})}
-                status="verified" if not needs_media_fields(row,combined) else "size-only"
+                if not needs_media_fields(row,combined):
+                    status="verified"
+                else:
+                    status="size-only" if result else "size-unverified"
             except Deferred as e:
                 if e.provider==f or str(e)=="time-budget":
                     if result is None:
@@ -612,6 +650,27 @@ class Tests(unittest.TestCase):
                 self.assertEqual(str(error.exception),"drive-metadata-only")
                 self.assertEqual(error.exception.metadata_url,row["url"])
             client.assert_not_called()
+
+    def test_archive_size_from_exact_listing_entry(self):
+        from unittest.mock import MagicMock, patch
+        row = {"url":"https://archive.org/download/fixture/a%20b.zip"}
+        entry = {"name":"a b.zip","size":"1234","length":"30"}
+        with patch(__name__+".session") as client:
+            response = client.return_value.get.return_value.__enter__.return_value
+            response.status_code = 200
+            response.headers = {"Content-Type":"application/json"}
+            limiter = MagicMock()
+            for entries, expected in (([entry],1234), ([entry,entry],0), ([dict(entry,name="other.zip")],0)):
+                response.iter_content.return_value = [json.dumps({"result":entries}).encode()]
+                result = archive_listing_size(row,limiter) or {}
+                self.assertEqual(result.get("size",0),expected)
+                self.assertNotIn("durationMs",result)
+            self.assertEqual(client.return_value.get.call_args.args[0],"https://archive.org/metadata/fixture/files")
+            response.status_code = 503
+            response.headers = {"Retry-After":"86400"}
+            with self.assertRaises(Unavailable):
+                archive_listing_size(row,limiter)
+            limiter.pause.assert_called_once_with("archive","provider-retry-after","86400","http-503")
 
     def test_independent_size_probe(self):
         from unittest.mock import MagicMock, patch
