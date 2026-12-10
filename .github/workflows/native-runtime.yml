@@ -165,13 +165,20 @@ jobs:
         with:
           name: native-preview-apks
           path: deliver
-      - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
-      - run: sudo chmod 666 /dev/kvm
+      - run: |
+          test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+          sha256sum -c deliver/sha256.txt
+          sudo chmod 666 /dev/kvm
+      - name: Validate the same SDK image as the passing desktop responsive test
+        run: bash scripts/qa/install-emulator-sdk.sh 30 google_apis
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
+          target: google_apis
           arch: x86_64
+          profile: pixel_4
           disable-animations: true
+          emulator-boot-timeout: 600
           script: bash scripts/native-runtime/verify-wide.sh
       - uses: actions/upload-artifact@v4
         if: always()

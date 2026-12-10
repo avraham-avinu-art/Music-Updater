@@ -609,6 +609,73 @@ public final class ManualUpdateInstrumentedTest {
         }
     }
 
+    @Test public void searchDownloadStartsWhileIndependentMetadataIsStillPending() throws Exception {
+        manual("2010-01-15",false,probe -> {
+            probe.server.releaseCatalog();
+            probe.server.releaseAudio();
+            probe.server.holdMetadata=true;
+            AppSettings settings=AppSettings.load(context);
+            settings.lookupSearchSizes=true;
+            settings.preferSmaller=false;
+            settings.maxFileMb=0;
+            settings.deferFileMb=0;
+            settings.duplicateMode="content";
+            settings.save(context);
+            String query=probe.server.title;
+            String homeBefore=isolatedStore.readState("sync","{}");
+            String lastUpdate=isolatedStore.readState("lastAttempt","0");
+            try{
+                runCommand("searchSongs",new JSONObject().put("query",query));
+                await("Independent metadata request is blocked at the fixture",()->probe.server.audioMetadataRequests.get()>0);
+                assertTrue(SearchSizeResolver.info(query).optBoolean("active"));
+                assertTrue(ManualUpdateProbe.idle());
+                bridgeCommand("downloadSearchSelected",new JSONObject().put("requestKey",query)
+                        .put("ids",new JSONArray().put(probe.server.songId)));
+                await("Audio GET must begin while the metadata response is still held",()->probe.server.audioRequests.get()>0);
+                // Release the independent metadata response only after the download was admitted.
+            }finally{probe.server.releaseMetadata();}
+            await("Search download must finish",ManualUpdateProbe::idle);
+            JSONObject result=new JSONObject(isolatedStore.readState("searchDownloadSync","{}"));
+            assertEquals(result.toString(),"done",result.getString("phase"));
+            assertEquals(query,result.getString("requestKey"));
+            assertEquals(homeBefore,isolatedStore.readState("sync","{}"));
+            assertEquals(lastUpdate,isolatedStore.readState("lastAttempt","0"));
+            assertEquals("downloaded",isolatedStore.statusForSong(probe.server.songId));
+            assertEquals(probe.server.sha256,AudioHasher.hash(output(probe.server.songId),()->false).fullSha256);
+            assertEquals("No repeat catalog request",1,probe.server.catalogRequests.get());
+            return new JSONObject().put("status","PASS").put("audioStartedWhileMetadataHeld",true).put("homeStatePreserved",true);
+        });
+    }
+
+    @Test public void updateIntentDuringMandatorySizeCheckReusesPreparedList() throws Exception {
+        manual(LocalDate.now().toString(),false,probe -> {
+            probe.server.releaseCatalog();
+            probe.server.releaseAudio();
+            probe.server.holdMetadata=true;
+            AppSettings settings=AppSettings.load(context);
+            settings.preferSmaller=true;
+            settings.lookupUpdateDetails=false;
+            settings.save(context);
+            String before=isolatedStore.readState("lastAttempt","0");
+            try{
+                bridgeCommand("refresh",new JSONObject());
+                await("Refresh reaches the held size request",()->ManualUpdateService.isPreparedMetadata()&&probe.server.audioMetadataRequests.get()>0);
+                bridgeCommand("sync",new JSONObject());
+                awaitActivityCommandCompletion();
+                assertTrue("Download request must be accepted during size calculation",ManualUpdateService.preparedDownloadQueued());
+                assertEquals(1,probe.server.catalogRequests.get());
+                assertEquals("Required size rule is not bypassed",0,probe.server.audioRequests.get());
+            }finally{probe.server.releaseMetadata();}
+            await("Accepted update completes from the prepared list",ManualUpdateProbe::idle,45000);
+            assertEquals("done",terminal().getString("phase"));
+            assertEquals("Prepared update does not rescan providers",1,probe.server.catalogRequests.get());
+            assertEquals(1,probe.server.audioRequests.get());
+            assertEquals("downloaded",isolatedStore.statusForSong(probe.server.songId));
+            assertTrue(Long.parseLong(isolatedStore.readState("lastAttempt","0"))>Long.parseLong(before));
+            return new JSONObject().put("status","PASS").put("downloadAcceptedDuringSizeCheck",true).put("catalogRequests",1);
+        });
+    }
+
     @Test public void independentNameAndDateSearchKeepTheirOwnMembershipAndSaveToTheCorrectFolders() throws Exception {
         String token = "searchqa" + UUID.randomUUID().toString().replace("-", "");
         Song ordinary = selectionSong("ordinary-after-search:" + token, "Ordinary monthly " + token, "alternate.wav");
