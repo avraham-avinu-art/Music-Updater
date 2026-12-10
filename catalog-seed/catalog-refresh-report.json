@@ -34,7 +34,7 @@
   "checkedAt": 1796916069384,
   "previousRows": 26037,
   "rows": 26037,
-  "snapshotSha256": "3f4126524e50c8da7c17ee814a6a160bd260fd7d0844eccf165acbeef10f49cd",
+  "snapshotSha256": "6afbd242e22c11e5bead20af1d6c800c0bfcd7ecca88cc60035cb6b7c5f828d9",
   "sqliteRows": 26054,
   "metadataResolution": {
     "policy": "single-date-seconds-reviewed-evidence",
@@ -49,5 +49,253 @@
     "auditSqliteValidated": true,
     "appPackageVerified": false,
     "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/48596949630"
-  }
+  },
+  "metadataBackfill": {
+    "previousSnapshotSha256": "3f4126524e50c8da7c17ee814a6a160bd260fd7d0844eccf165acbeef10f49cd",
+    "inventorySha256": "6ebb1c1481edf48323eba52dff39af9bed1ebc727959c2410c4af16db3d6176a",
+    "checkedAt": 1796923427653,
+    "counts": {
+      "bot": {
+        "rows": 10312,
+        "beforeMissingSize": 167,
+        "beforeMissingDuration": 9587,
+        "beforeMissingExactDate": 8123,
+        "inventoryDurations": 7443,
+        "inventoryExactSizes": 128,
+        "missingSize": 39,
+        "missingDuration": 2143,
+        "missingExactDate": 8121
+      },
+      "shmil": {
+        "rows": 946,
+        "beforeMissingSize": 0,
+        "beforeMissingDuration": 754,
+        "beforeMissingExactDate": 0,
+        "inventoryDurations": 735,
+        "inventoryExactSizes": 119,
+        "missingSize": 0,
+        "missingDuration": 11,
+        "missingExactDate": 0
+      },
+      "nigun": {
+        "rows": 9620,
+        "beforeMissingSize": 319,
+        "beforeMissingDuration": 9603,
+        "beforeMissingExactDate": 4,
+        "inventoryDurations": 9562,
+        "inventoryExactSizes": 272,
+        "missingSize": 47,
+        "missingDuration": 40,
+        "missingExactDate": 0
+      },
+      "news": {
+        "rows": 5159,
+        "beforeMissingSize": 1311,
+        "beforeMissingDuration": 5152,
+        "beforeMissingExactDate": 0,
+        "inventoryExactSizes": 1310,
+        "inventoryDurations": 5152,
+        "missingSize": 0,
+        "missingDuration": 0,
+        "missingExactDate": 0
+      }
+    },
+    "sourceEvidence": [
+      {
+        "source": "nigun",
+        "id": "n:40vpln",
+        "title": "משה רדנר, צביקי נוילנדר - מחרוזת חנוכה רגאיי",
+        "field": "durationMs",
+        "value": 306000,
+        "method": "provider-catalog-metadata",
+        "references": [
+          "https://nigun.pages.dev/song/40vpln"
+        ]
+      },
+      {
+        "source": "nigun",
+        "id": "n:1tzuw34",
+        "title": "פיני איינהורן - ניגון פתיחת הלב",
+        "field": "date",
+        "value": "2026-08-23",
+        "method": "external-release",
+        "references": [
+          "https://newsmusic.blogspot.com/2026/08/blog-post_503.html?m=0",
+          "https://musicbrainz.org/release/da86c5fd-e939-49ae-8470-5ea7c52aa496/disc/1"
+        ]
+      },
+      {
+        "source": "nigun",
+        "id": "n:l389pd",
+        "title": "פיני איינהורן - רחמנא דעני",
+        "field": "date",
+        "value": "2026-08-23",
+        "method": "external-release",
+        "references": [
+          "https://newsmusic.blogspot.com/2026/08/blog-post_503.html?m=0",
+          "https://musicbrainz.org/release/da86c5fd-e939-49ae-8470-5ea7c52aa496/disc/1"
+        ]
+      },
+      {
+        "source": "nigun",
+        "id": "n:9inc7q",
+        "title": "פיני איינהורן - במוצאי יום מנוחה",
+        "field": "date",
+        "value": "2026-08-23",
+        "method": "external-release",
+        "references": [
+          "https://newsmusic.blogspot.com/2026/08/blog-post_503.html?m=0",
+          "https://musicbrainz.org/release/da86c5fd-e939-49ae-8470-5ea7c52aa496/disc/1"
+        ]
+      },
+      {
+        "source": "nigun",
+        "id": "n:1xc8b48",
+        "title": "אליהו לייפער, מאיר בריקמן - דאנס סוכות",
+        "field": "date",
+        "value": "2026-09-23",
+        "method": "external-release",
+        "references": [
+          "https://newsmusic.blogspot.com/2026/09/blog-post_23.html",
+          "https://www.jdn.co.il/music/2732422/"
+        ]
+      },
+      {
+        "source": "shmil",
+        "id": "shmil:278",
+        "title": "פול ווליום - סט להיטים חורף 2026.mp3",
+        "field": "durationMs",
+        "value": 6128000,
+        "method": "external-audio-single-audio-source",
+        "references": [
+          "https://hngn.co.il/songs/8998/סט-להיטים-חורף-2026"
+        ]
+      },
+      {
+        "source": "shmil",
+        "id": "shmil:276",
+        "title": "פול ווליום - סט להיטים חורף 2026.mp3",
+        "field": "durationMs",
+        "value": 6128000,
+        "method": "external-audio-single-audio-source",
+        "references": [
+          "https://hngn.co.il/songs/8998/סט-להיטים-חורף-2026"
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:71129",
+        "title": "פול ווליום - סט להיטים חורף 2026",
+        "field": "durationMs",
+        "value": 6128000,
+        "method": "external-audio-single-audio-source",
+        "references": [
+          "https://hngn.co.il/songs/8998/סט-להיטים-חורף-2026"
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:71129",
+        "title": "פול ווליום - סט להיטים חורף 2026",
+        "field": "date",
+        "value": "2025-10-22",
+        "method": "external-release",
+        "references": [
+          "https://hngn.co.il/songs/8998/סט-להיטים-חורף-2026"
+        ]
+      },
+      {
+        "source": "shmil",
+        "id": "shmil:267",
+        "title": "שלומי דסקל, יהודה לנגר, מקהלת ידידים - ALIVE - מחרוזת ריקודים.mp3",
+        "field": "durationMs",
+        "value": 546000,
+        "method": "external-audio-single-audio-source",
+        "references": [
+          "https://new.hngn.co.il/artists/684/שלומי-דסקל"
+        ]
+      },
+      {
+        "source": "shmil",
+        "id": "shmil:269",
+        "title": "שלומי דסקל, יהודה לנגר, מקהלת ידידים - ALIVE - מחרוזת ריקודים.mp3",
+        "field": "durationMs",
+        "value": 546000,
+        "method": "external-audio-single-audio-source",
+        "references": [
+          "https://new.hngn.co.il/artists/684/שלומי-דסקל"
+        ]
+      },
+      {
+        "source": "shmil",
+        "id": "shmil:220",
+        "title": "דניאל אלישע & אהר'לע סאמעט - יקים לנו.mp3",
+        "field": "durationMs",
+        "value": 255000,
+        "method": "external-audio-within-five-seconds",
+        "references": [
+          "https://www.jmusicwiki.com/albums/yky-lnv-album?album=1",
+          "https://www.jdn.co.il/music/2490949/"
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:71069",
+        "title": "דניאל אלישע & אהר'לע סאמעט - יקים לנו",
+        "field": "date",
+        "value": "2025-10-03",
+        "method": "external-release",
+        "references": [
+          "https://www.jdn.co.il/music/2490949/",
+          "https://music.apple.com/us/album/יקים-לנו-single/1844798882"
+        ]
+      },
+      {
+        "source": "shmil",
+        "id": "shmil:173",
+        "title": "בניה ברבי - שאו שערים.mp3",
+        "field": "durationMs",
+        "value": 228000,
+        "method": "external-audio-single-audio-source",
+        "references": [
+          "https://www.jmusicwiki.com/albums/shav-shery-album?album=1"
+        ]
+      },
+      {
+        "source": "shmil",
+        "id": "shmil:168",
+        "title": "אהר'לע סאמעט & חיים פולק - הייליגע מינוטן 4 - סלח נא.mp3",
+        "field": "durationMs",
+        "value": 429000,
+        "method": "external-audio-single-audio-source",
+        "references": [
+          "https://nigun.pages.dev/?artist=חיים+פולק"
+        ]
+      },
+      {
+        "source": "shmil",
+        "id": "shmil:179",
+        "title": "מקהלת מלכות - מלכויות.mp3",
+        "field": "durationMs",
+        "value": 14076000,
+        "method": "external-audio-single-audio-source",
+        "references": [
+          "https://new.hngn.co.il/artists/43/יואלי-קליין"
+        ]
+      },
+      {
+        "source": "news",
+        "id": "h:1ffe3b7d2c4aa93048398d7f",
+        "title": "שמילי לאנדא - Shuffle.zip",
+        "field": "size",
+        "value": 47934856,
+        "method": "archive-file-metadata",
+        "references": [
+          "https://archive.org/metadata/hadshotmusic_20261124_0408"
+        ]
+      }
+    ],
+    "sqliteValidated": true
+  },
+  "auditSqliteRows": 26037
 }
