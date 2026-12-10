@@ -32,6 +32,7 @@ public final class NativeRuntimeInstrumentedTest {
         assertEquals(24,NativeUi.libraryPageForViewport(393,780));
         assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(800,780));
         assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(393,1000));
+        assertEquals(12,NativeUi.searchPageForViewport(393,780));
         assertEquals(40,NativeUi.searchPageForViewport(1280,1440));
         assertEquals(24,NativeUi.searchPageForViewport(1000,800));
     }

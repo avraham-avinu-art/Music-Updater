@@ -164,8 +164,13 @@ def launch():
     assert "Error" not in result,result
 try:
     if wide:
+        shell("settings","put","system","accelerometer_rotation","0");shell("settings","put","system","user_rotation","0")
         shell("wm","size","1366x728");shell("wm","density","160")
         assert "1366x728" in shell("wm","size") and "160" in shell("wm","density"),"Wide viewport not applied"
+    config=shell("am","get-config")
+    (out/"viewport-config.txt").write_text(config)
+    width=re.search(r"\bw(\d+)dp\b",config)
+    assert width and (int(width.group(1))>=760)==wide, "Wrong measured viewport class: "+config
     wait_network(True,False)
     initial_sandboxes={l.strip() for l in shell("ps","-A","-o","PID,NAME").splitlines() if "sandboxed_process" in l}
     launch()

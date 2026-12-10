@@ -389,6 +389,7 @@ public final class ResponsiveNativeInstrumentedTest {
             store.finishSearch(query,"complete","בדיקת רשומות");
             View titleView=waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 0"));
             waitView(a,v->"graphic-panel-count".equals(v.getTag())&&v instanceof TextView&&"42 שירים".contentEquals(((TextView)v).getText())&&((TextView)v).getLayout()!=null);
+            waitView(a,v->"search-catalog-size".equals(v.getTag())&&v instanceof TextView&&((TextView)v).getText().toString().contains("84")&&((TextView)v).getText().toString().contains("MB"));
             final AtomicReference<View> rowRef=new AtomicReference<>();
             final NativeUi ui=actualUi(a);
             final java.util.concurrent.atomic.AtomicInteger expectedPageSize=new java.util.concurrent.atomic.AtomicInteger();
@@ -430,7 +431,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 View all=tagged(a.getWindow().getDecorView(),"search-download-all");
                 assertNotNull("Missing all-results download control",all);
                 assertFalse("Offline bulk download must be disabled",all.isEnabled());
-                assertNull("Unneeded offline download button",find(row,v->label(v,"הורד")));
+                View single=tagged(row,"result-download-action");assertNotNull("Single-item download must be present at every viewport",single);assertFalse("Offline download must be disabled",single.isEnabled());
                 expectedPageSize.set(ui.searchPageSize());
                 assertEquals("Unexpected page size",expectedPageSize.get(),list.getAdapter().getCount());
                 Button more=(Button)tagged(a.getWindow().getDecorView(),"results-more");
@@ -522,8 +523,11 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Touchpad above results did not reverse scroll",scroll.getScrollY()<after);
             });
             View more=waitView(a,v->"results-more".equals(v.getTag())&&v.isEnabled());
-            ins.runOnMainSync(()->assertTrue(more.performClick()));
-            waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ "+expectedPageSize.get()));
+            ins.runOnMainSync(()->{more.requestRectangleOnScreen(new Rect(0,0,more.getWidth(),more.getHeight()),true);assertTrue(more.performClick());});
+            View firstNext=waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ "+expectedPageSize.get()));
+            long pageDeadline=SystemClock.elapsedRealtime()+5000;boolean visible=false;
+            while(SystemClock.elapsedRealtime()<pageDeadline){AtomicReference<Boolean> shown=new AtomicReference<>(false);ins.runOnMainSync(()->shown.set(firstNext.getGlobalVisibleRect(new Rect())));if(shown.get()){visible=true;break;}SystemClock.sleep(100);}
+            assertTrue("The first row of a replacement page must become visible without a manual scroll",visible);
             ins.runOnMainSync(()->{
                 Button previous=(Button)tagged(a.getWindow().getDecorView(),"results-previous");
                 assertTrue(previous.getBackground() instanceof android.graphics.drawable.ColorDrawable);

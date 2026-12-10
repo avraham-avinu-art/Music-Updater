@@ -721,7 +721,7 @@ public final class SyncSession {
             probes++;
             try{
                 if(durationDue){
-                    NetClient.HeaderDetails details=NetClient.probeAudioDetails(song.url,this::cancelled);
+                    NetClient.HeaderDetails details=NetClient.probeAudioDetails(song.url,()->cancelled()||preparedDownload);
                     store.recordProbedDetails(song,details.size,details.duration,now);
                     if(details.duration<=0)store.recordMissingProbe(song,true,now);
                     if(details.size<=0&&song.size<=0)store.recordMissingProbe(song,false,now);
@@ -734,13 +734,13 @@ public final class SyncSession {
                         store.cacheProbe(song,now);
                     }
                 }else{
-                    song.size=NetClient.probeAudioSize(song.url,this::cancelled);
+                    song.size=NetClient.probeAudioSize(song.url,()->cancelled()||preparedDownload);
                     store.cacheProbe(song,now);
                     if(song.size<=0)store.recordMissingProbe(song,false,now);
                     if(song.size>0){store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,song.size);}
                 }
             }catch(java.io.IOException unavailable){
-                check();
+                check();if(preparedDownload)break;
                 if(UpdateConditions.blockedReason(ctx,settings,false).isEmpty()){
                     if(durationDue){store.recordProbedDetails(song,0,0,now);store.recordMissingProbe(song,true,now);}
                     if(song.size<=0)store.recordMissingProbe(song,false,now);

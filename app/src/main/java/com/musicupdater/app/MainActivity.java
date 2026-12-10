@@ -213,6 +213,7 @@ public final class MainActivity extends Activity {
     private long nativeUpdateStopApplied;
     void nativeCommand(String action,JSONObject payload) {
         if (destroyed) return;
+        if("stopSearchDownload".equals(action)){urgent.execute(()->{try{ManualUpdateService.cancelSearchDownload(this);}finally{publish();}});return;}
         final boolean search="searchSongs".equals(action);
         final boolean stop="stopSearch".equals(action);
         final boolean dismissWaiting="cancelWaiting".equals(action);

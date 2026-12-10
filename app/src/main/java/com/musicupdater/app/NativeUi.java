@@ -87,7 +87,10 @@ final class NativeUi {
     private LinearLayout searchTransferPanel;
     private ProgressBar searchTransferProgress;
     private Button searchTransferStop;
-    private boolean homeMetadata,homeDownloadQueued,searchDownloading,scanCounting,awaitingPage;
+    private boolean homeMetadata,homeDownloadQueued,searchDownloading,scanCounting,awaitingPage=true;
+    // Retain bounded idle snapshots only, not view trees. A Store revision
+    // change invalidates them before navigation can redisplay old records.
+    private final Map<String,Data> idlePages=new LinkedHashMap<>();
     private LinearLayout searchSourcePanel;
     private boolean searchSourcesExpanded;
     private String shownSearchSources="";
@@ -717,7 +720,13 @@ final class NativeUi {
         }
         scrollPageAfterLoad=false;loadingReplacementPage=false;touchpadMotion.reset();
         screen=dest;offset=0;filter="";epoch++;rows=new JSONArray();sourceDetails=new JSONArray();total=0;displayedResultCount=0;renderedSettings="";settingsPage="";pageLoading=false;awaitingPage=true;scanCounting=false;
-        rebuildNav();buildScreen();refresh();
+        rebuildNav();buildScreen();
+        Data cached=idlePages.get(idlePageKey(screen,journal,sort,filter,offset,resultPageSize()));
+        if(cached!=null&&cached.revision==Store.uiRevision()&&!clearingSearch&&selected.isEmpty()
+                &&cached.settings.toJson().toString().equals(settings.toJson().toString())){
+            receive(cached);
+        }
+        refresh();
     }
     boolean back(){if(referenceChoice!=null&&referenceChoice.isShowing()){closeReferenceChoice();return true;}if("settings".equals(screen)&&!settingsPage.isEmpty()){openSettingsPage("");return true;}if(!"home".equals(screen)){navigate("home");return true;}return false;}
     void saveState(Bundle b){
@@ -768,9 +777,9 @@ final class NativeUi {
         if(alternativesDialog!=null){alternativesDialog.dismiss();alternativesDialog=null;}
         pageLoading=false;
         rows=new JSONArray();if(adapter!=null)adapter.refreshIfChanged();
-        if(!"keep".equals(settings.searchRetention)){selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();requestKey="";}
+        if(!"keep".equals(settings.searchRetention)){idlePages.remove(idlePageKey("search",journal,sort,"",0,searchPageSize()));selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();requestKey="";}
     }
-    void destroy(){pause();destroyed=true;reader.shutdownNow();body.removeAllViews();rowIcons.clear();}
+    void destroy(){pause();destroyed=true;reader.shutdownNow();body.removeAllViews();rowIcons.clear();idlePages.clear();}
     private void connectivity(){
         cm=host.getSystemService(ConnectivityManager.class);
         if(cm!=null&&networkCallback==null){
@@ -810,7 +819,7 @@ final class NativeUi {
         boolean changed=connected!=online;
         connected=online;
         updateConnectionDescription();
-        if(updateStart!=null)updateStart.setEnabled(!searchDownloading&&!homeDownloadQueued&&(!busy||homeMetadata));
+        if(updateStart!=null)updateStart.setEnabled(!searchDownloading&&!homeDownloadQueued&&!ManualUpdateService.isSearchRequested());
         if(searchDownload!=null)searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
         if(downloadAllResults!=null)downloadAllResults.setEnabled(connected&&!busy&&total>0&&!requestKey.isEmpty());
         if(changed&&adapter!=null)adapter.refreshIfChanged();
@@ -1153,7 +1162,7 @@ final class NativeUi {
         LinearLayout selectionToolbar=adaptivePair(selectedLabel,selectVisible,false,0,440,"search-selection-toolbar");
         clearSelection=button(AppText.search_clear_selection,()->{clearSearchSelection();});styleButton(clearSelection,Color.TRANSPARENT,accent,false);
         lineAtStart(searchSelection,selectionToolbar,2);lineAtStart(searchSelection,clearSelection,2);
-        searchDownloadArea=column();searchDownload=button(AppText.search_download_name_folder,this::downloadSelected);
+        searchDownloadArea=column();searchDownload=button("הורדת הפריטים שנבחרו",this::downloadSelected);
         styleButton(searchDownload,accent,primaryInk,false);searchDownload.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_download,primaryInk,18),null,null,null);searchDownload.setCompoundDrawablePadding(dp(8));centerCompoundButton(searchDownload,18,8);
         lineGap(searchDownloadArea,searchDownload,2);searchSelection.addView(searchDownloadArea);
         downloadAllResults=button("הורדת כל תוצאות החיפוש",this::downloadAllSearch);
@@ -1609,16 +1618,19 @@ final class NativeUi {
         return moveWheelTarget(view,delta);
     }
     private void scrollTo(View target){
-        if(screenScroll==null||target==null)return;
-        if(resultsPaneScroll!=null&&(target==pageAnchor||target==searchResultsPanel||target==list)){
-            ScrollView pane=resultsPaneScroll;
-            pane.post(()->{if(resultsPaneScroll==pane&&pane.isAttachedToWindow()){android.graphics.Rect rect=new android.graphics.Rect();pane.offsetDescendantRectToMyCoords(target,rect);if(pane instanceof DesktopScrollView)((DesktopScrollView)pane).clearRetainedScroll();pane.scrollTo(0,rect.top);}});
-            return;
+        if(target==null)return;
+        ScrollView scroller=null;
+        for(View v=target;v.getParent() instanceof View;){
+            v=(View)v.getParent();if(v instanceof ScrollView){scroller=(ScrollView)v;break;}
         }
-        ScrollView scroller=screenScroll;
-        scroller.post(()->{if(screenScroll!=scroller||!target.isAttachedToWindow())return;
+        if(scroller==null)return;
+        final ScrollView pane=scroller;
+        pane.post(()->{
+            if(!pane.isAttachedToWindow()||!target.isAttachedToWindow())return;
             android.graphics.Rect rect=new android.graphics.Rect(0,0,target.getWidth(),target.getHeight());
-            scroller.offsetDescendantRectToMyCoords(target,rect);if(scroller instanceof DesktopScrollView)((DesktopScrollView)scroller).clearRetainedScroll();scroller.scrollTo(0,rect.top);
+            pane.offsetDescendantRectToMyCoords(target,rect);
+            if(pane instanceof DesktopScrollView)((DesktopScrollView)pane).clearRetainedScroll();
+            pane.scrollTo(0,rect.top);
         });
     }
     /** Native counterpart of the 1.0.38 desktop layout. The Home catalog
@@ -1708,7 +1720,6 @@ final class NativeUi {
         // One scrolling surface with viewport-aware bounded search and library pages; other screens 40.
         // No database materialization beyond the existing bounded page.
         list=new ListView(host){
-            private int measuredWidthSpec=Integer.MIN_VALUE,measuredRevision=-1,measuredPageHeight=-1;
             @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){
                 if(DesktopScrollView.wheelPixels(host,event)!=0)return false;
                 return super.dispatchGenericMotionEvent(event);
@@ -1717,17 +1728,11 @@ final class NativeUi {
                 if(MeasureSpec.getMode(height)!=MeasureSpec.UNSPECIFIED){
                     super.onMeasure(width,height);return;
                 }
-                // The surrounding ScrollView owns scrolling. The bounded
-                // page still has exactly the same height and rows,
-                // but avoid re-binding/measuring every offscreen row for
-                // unrelated title, counter, or viewport layout passes.
-                int revision=adapter==null?-1:adapter.measureRevision;
-                if(revision>=0&&measuredWidthSpec==width&&measuredRevision==revision&&measuredPageHeight>=0){
-                    super.onMeasure(width,MeasureSpec.makeMeasureSpec(measuredPageHeight,MeasureSpec.EXACTLY));
-                    return;
-                }
+                // Row content can wrap differently after a selection, network
+                // change or text-scale change without replacing the adapter.
+                // Measure the complete bounded page, never reuse a stale
+                // exact height that clips the last card.
                 super.onMeasure(width,MeasureSpec.makeMeasureSpec(1000000,MeasureSpec.AT_MOST));
-                measuredWidthSpec=width;measuredRevision=revision;measuredPageHeight=getMeasuredHeight();
             }
         };
         list.setTag("bounded-results-list");list.setBackgroundColor(Color.TRANSPARENT);
@@ -1790,7 +1795,7 @@ final class NativeUi {
         textIfChanged(selectedLabel,selected.isEmpty()?AppText.search_selection:selected.size()==1?AppText.search_selection_controls_count_text:"נבחרו "+selected.size()+" שירים");
         selectVisible.setEnabled(rows.length()>0);clearSelection.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);
         searchDownloadArea.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);
-        textIfChanged(searchDownload,(!requestKey.isEmpty()&&SongSearch.isDateRequest(requestKey))?AppText.search_download_selected:AppText.search_download_name_folder);
+        textIfChanged(searchDownload,"הורדת הפריטים שנבחרו");
         searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
         if(downloadAllResults!=null)downloadAllResults.setEnabled(connected&&!busy&&total>0&&!requestKey.isEmpty());
     }
@@ -1978,9 +1983,9 @@ final class NativeUi {
             if(visible&&play==null)play=actionIcon(R.drawable.action_play,"השמע");
             if(play!=null){play.setVisibility(visible?View.VISIBLE:View.GONE);play.setOnClickListener(visible?v->action.run():null);}
         }
-        void showDownload(boolean visible,Runnable action){
+        void showDownload(boolean visible,boolean enabled,Runnable action){
             if(visible&&download==null){download=actionIcon(R.drawable.entry_download,"הורד");download.setTag("result-download-action");}
-            if(download!=null){download.setVisibility(visible?View.VISIBLE:View.GONE);download.setOnClickListener(visible?v->action.run():null);}
+            if(download!=null){download.setVisibility(visible?View.VISIBLE:View.GONE);download.setEnabled(enabled);download.setAlpha(enabled?1f:.45f);download.setOnClickListener(visible&&enabled?v->action.run():null);}
         }
         void moreActions(int count,Runnable open,boolean showRetry,boolean canRetry,String retryLabel,Runnable tryAgain){
             if(count>0&&alternatives==null){
@@ -2163,8 +2168,8 @@ final class NativeUi {
             boolean fromLocal=library||((alternate||!alternateChoices.containsKey(id))&&!item.optString("localUri").isEmpty());if(!fromLocal&&!connected){message("להשמעה מהמקור נדרש חיבור לרשת.",true);return;}
             host.nativeCommand(fromLocal?"openFile":"previewSong",fromLocal?obj("id",id):obj("id",alternate?id:alternateChoices.getOrDefault(id,id),"requestKey",key));
         });
-        boolean available=connected&&!busy&&(selectable||"home".equals(screen)&&item.optBoolean("selectionEligible"));
-        row.showDownload(available,()->{
+        boolean available=selectable||"home".equals(screen)&&item.optBoolean("selectionEligible");
+        row.showDownload(available,available&&connected&&!busy,()->{
             if(search){String target=alternate?id:alternateChoices.getOrDefault(id,id);host.nativeCommand("downloadSearchSelected",obj("ids",new JSONArray(Collections.singletonList(target)),"requestKey",key));}
             else host.nativeCommand("download",obj("id",id));
         });
@@ -3264,8 +3269,9 @@ final class NativeUi {
     private static final class Data{
         AppSettings settings;JSONArray rows=new JSONArray(),sources=new JSONArray();JSONObject info=new JSONObject(),sync=new JSONObject(),review=new JSONObject(),sizes=new JSONObject(),traffic=new JSONObject(),reference=new JSONObject();
         Set<String> handled=new HashSet<>();Map<String,Long> selectionBaseline=Collections.emptyMap();
-        long today,month,library,monthCount;boolean busy,searching,searchDownloading,metadata,downloadQueued,prepared,referenceScanning;String schedulerError="";
+        long today,month,library,monthCount,revision=-1;boolean busy,searching,searchDownloading,metadata,downloadQueued,prepared,referenceScanning;String schedulerError="";
     }
+    private static String idlePageKey(String tab,String journal,String sort,String filter,int offset,int limit){return tab+"|"+("journal".equals(tab)?journal:"")+"|"+("search".equals(tab)?sort:"")+"|"+filter+"|"+offset+"|"+limit;}
     void refresh(){
         if(!active||destroyed)return;
         if(reading){pending=true;return;}reading=true;pending=false;
@@ -3275,7 +3281,7 @@ final class NativeUi {
             Data data=null;Exception failure=null;
             try{
                 App.prepareData(host.getApplicationContext());
-                Data out=new Data();out.settings=AppSettings.load(host);Store store=Store.get(host);
+                Data out=new Data();out.settings=AppSettings.load(host);Store store=Store.get(host);long revision=Store.uiRevision();
                 out.busy=App.running||ManualUpdateService.isRequested();out.searching=ManualUpdateService.isSearchRequested();out.referenceScanning=ManualUpdateService.isReferenceIndexRequested();out.searchDownloading=ManualUpdateService.isSearchDownloadRequested();out.metadata=ManualUpdateService.isPreparedMetadata();out.downloadQueued=ManualUpdateService.preparedDownloadQueued();
                 out.schedulerError=Scheduler.error(host);out.review=DuplicateReview.snapshot();
                 store.releaseInactiveUiPages(tab,kind);
@@ -3317,12 +3323,13 @@ final class NativeUi {
                     android.database.sqlite.SQLiteDatabase.releaseMemory();
                 }
                 lastReadScreen=tab;
+                if(revision==Store.uiRevision())out.revision=revision;
                 data=out;
             }catch(Exception e){failure=e;}
             final Data value=data;final Exception error=failure;
             host.runOnUiThread(()->{
                 reading=false;if(destroyed||!active)return;
-                if(generation==epoch){pageLoading=false;if(value!=null)receive(value);else if(error!=null){busy=false;if(loadingReplacementPage){rows=new JSONArray();total=0;}applyRows();message(SyncWorker.friendly(error),true);}}
+                if(generation==epoch){pageLoading=false;if(value!=null){if(at==0&&q.isEmpty()&&selection.isEmpty()&&!clearingSearch&&!value.busy&&!value.sizes.optBoolean("active")&&value.revision>=0&&Arrays.asList("home","search","library","journal").contains(tab)){if(idlePages.size()>=4)idlePages.remove(idlePages.keySet().iterator().next());idlePages.put(idlePageKey(tab,kind,order,q,at,requestedPageSize),value);}receive(value);}else if(error!=null){busy=false;awaitingPage=false;if(loadingReplacementPage){rows=new JSONArray();total=0;}applyRows();message(SyncWorker.friendly(error),true);}}
                 if(pending||generation!=epoch)refresh();
             });
         });
@@ -3342,6 +3349,7 @@ final class NativeUi {
             }
         }
         String oldAppearance=settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity;
+        boolean firstPage=awaitingPage,startedTransfer=!searchDownloading&&d.searchDownloading;
         settings=d.settings;busy=d.busy;referenceScanning=d.referenceScanning;searchDownloading=d.searchDownloading;homeMetadata=d.metadata;homeDownloadQueued=d.downloadQueued;awaitingPage=false;scanCounting=d.searching&&"search".equals(screen)||"home".equals(screen)&&d.busy&&!d.searchDownloading&&"catalog".equals(d.sync.optString("phase"));traffic=d.traffic;reference=d.reference;updateRepairNotice();
         boolean appearanceChanged=!oldAppearance.equals(settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity);
         if(appearanceChanged){colors();rebuildNav();rebuildPreservingScroll();}
@@ -3350,7 +3358,8 @@ final class NativeUi {
             // loading. Re-page from the beginning rather than skip results.
             offset=0;epoch++;beginReplacementPage();refresh();return;
         }
-        rows=d.rows;total=d.info.optInt("total",rows.length());
+        if(rows!=d.rows&&(rows.length()!=d.rows.length()||!rows.toString().equals(d.rows.toString())))rows=d.rows;total=d.info.optInt("total",rows.length());
+        if(firstPage)displayedResultCount=total;
         if(total>0&&offset>=total){offset=Math.max(0,((total-1)/resultPageSize())*resultPageSize());epoch++;refresh();return;}
         if("home".equals(screen)){
             long daily=settings.activeDailyLimit(),monthly=settings.activeMonthlyLimit();
@@ -3401,8 +3410,8 @@ final class NativeUi {
             for(String id:d.handled)if(Objects.equals(selected.get(id),d.selectionBaseline.get(id))){selected.remove(id);String representative=null;for(Map.Entry<String,String> choice:alternateChoices.entrySet())if(id.equals(choice.getValue())){representative=choice.getKey();break;}if(representative!=null){alternateChoices.remove(representative);alternateLabels.remove(representative);alternateSequences.remove(representative);}}
             String status=d.info.optString("message","");if(status.isEmpty()&&!requestKey.isEmpty())status="חיפוש במאגר המקומי";
             if(d.sizes.optBoolean("active"))status+="\nבדיקת נפח ומשך מתבצעת: "+d.sizes.optInt("checked")+" / "+d.sizes.optInt("total");
-            if(searchCatalogSize!=null){long known=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");boolean checking=d.searching||d.sizes.optBoolean("active");String sizeText=AppText.format(AppText.home_catalog_size,homeBytes(known));if(unknown>0)sizeText+="\n"+AppText.format(AppText.home_catalog_size_unknown,unknown);if(checking)sizeText+="\nבדיקה מתבצעת — הסכום טרם סופי";textIfChanged(searchCatalogSize,sizeText);searchCatalogSize.setVisibility(!requestKey.isEmpty()&&(total>0||checking)?View.VISIBLE:View.GONE);}
-            if(searchTransferPanel!=null){boolean matches=!requestKey.isEmpty()&&requestKey.equals(d.sync.optString("requestKey"));searchTransferPanel.setVisibility(matches?View.VISIBLE:View.GONE);if(matches){boolean transferring=d.searchDownloading;String transfer=d.sync.optString("message");if(d.sync.optBoolean("running")&&!transferring)transfer="ההורדה הופסקה";if(d.sync.optInt("total")>0)transfer+="\n"+d.sync.optInt("done")+" / "+d.sync.optInt("total");textIfChanged(searchTransferStatus,transfer);searchTransferProgress.setProgress(Math.max(0,Math.min(100,d.sync.optInt("progress")))*10);searchTransferProgress.setVisibility(transferring?View.VISIBLE:View.GONE);searchTransferStop.setVisibility(transferring?View.VISIBLE:View.GONE);}}
+            if(searchCatalogSize!=null){long known=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");boolean checking=d.searching||d.sizes.optBoolean("active");String sizeText=d.info.has("eligibleBytes")?"נפח תוצאות החיפוש: "+homeBytes(known):"נפח תוצאות החיפוש: בבדיקה";if(unknown>0)sizeText+="\n"+AppText.format(AppText.home_catalog_size_unknown,unknown);if(checking)sizeText+="\nבדיקה מתבצעת — הסכום טרם סופי";textIfChanged(searchCatalogSize,sizeText);searchCatalogSize.setVisibility(!requestKey.isEmpty()&&(total>0||checking)?View.VISIBLE:View.GONE);}
+            if(searchTransferPanel!=null){boolean matches=d.searchDownloading||!requestKey.isEmpty()&&requestKey.equals(d.sync.optString("requestKey"));searchTransferPanel.setVisibility(matches?View.VISIBLE:View.GONE);if(matches){boolean transferring=d.searchDownloading;String transfer=d.sync.optString("message");if(d.sync.optBoolean("running")&&!transferring)transfer="ההורדה הופסקה";if(d.sync.optInt("total")>0)transfer+="\n"+d.sync.optInt("done")+" / "+d.sync.optInt("total");textIfChanged(searchTransferStatus,transfer);searchTransferProgress.setProgress(Math.max(0,Math.min(100,d.sync.optInt("progress")))*10);searchTransferProgress.setVisibility(transferring?View.VISIBLE:View.GONE);searchTransferStop.setVisibility(transferring?View.VISIBLE:View.GONE);if(startedTransfer){if(alternativesDialog!=null&&alternativesDialog.isShowing())alternativesDialog.dismiss();scrollTo(searchTransferPanel);}}}
             sourceDetails=d.sources;renderSearchSourceDetails();
             if(searchResultSummary!=null){
                 String result="";

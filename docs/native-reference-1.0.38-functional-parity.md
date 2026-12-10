@@ -39,6 +39,6 @@ Remaining evidence: run full build/upgrade/storage/archive/store/runtime and
 all 12 responsive profiles for the exact current SHA; compare actual rendered
 screens and scrolled settings against the reference in every theme and size.
 The previous visual run used an older candidate and is not proof of this
-candidate. RAM target remains 50 MiB PSS; not relaxed. Real Gesher 0.3.5,
+candidate. User-approved runtime ceilings as of 2026-12-10: 80 MiB PSS for regular windows and 120 MiB for wide windows (>=760dp), with actual wide-viewport runtime verification. Keep optimizing ordinary memory use without stripping functionality. Real Gesher 0.3.5,
 physical Android and SAF direct-write evidence remain outstanding. Catalog
 scanner coverage is independent; no guessed metadata or duplicate scan.

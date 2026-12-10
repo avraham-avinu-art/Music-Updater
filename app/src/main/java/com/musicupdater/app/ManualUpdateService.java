@@ -130,9 +130,9 @@ public final class ManualUpdateService extends Service {
                     SearchSizeResolver.cancelCurrent();
                     Store.get(app).beginSearch(request.songId);
                 } else if("searchSelected".equals(request.mode)){
-                    SearchSizeResolver.cancelCurrent();
+                    // Search metadata uses its own scoped connections and quota reservations.
                     SyncSession.writeSearchDownloadState(app,request.songId,"starting",SyncSession.initialMessage(request.mode),0,true,0,request.selectedIds.size());
-                } else {if(!"referenceIndex".equals(request.mode)&&!"index".equals(request.mode))SearchSizeResolver.cancelCurrent();SyncSession.writeState(app, "starting", AppText.sync_start, 0, true, 0, 0);}
+                } else SyncSession.writeState(app, "starting", AppText.sync_start, 0, true, 0, 0);
             }
             Intent intent = new Intent(context, ManualUpdateService.class)
                     .setAction(ACTION_RUN).putExtra(EXTRA_TOKEN, request.token);

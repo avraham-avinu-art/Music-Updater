@@ -18,6 +18,7 @@ final class QuotaPreviewSource extends MediaDataSource {
     String failureReason(){return failureReason;}
     static String describeFailure(Exception e){
         if(e instanceof UserMessage)return e.getMessage();
+        if(e instanceof NetClient.HttpFailure)return "שרת המקור החזיר שגיאת HTTP "+((NetClient.HttpFailure)e).status+".";
         if(e instanceof java.net.UnknownHostException)return "לא ניתן לאתר את שרת המקור (DNS).";
         if(e instanceof java.net.SocketTimeoutException)return "שרת המקור לא השיב בזמן.";
         if(e instanceof javax.net.ssl.SSLException)return "נכשלה יצירת חיבור מאובטח לשרת.";
