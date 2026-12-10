@@ -1,5 +1,5 @@
 name: Fresh missing audio file measurements
-# Serial, resumable completion, using ordinary public Drive preview controls.
+# Resume the eligible archive row after 1796890678045; keep other provider deadlines.
 on:
   push:
     branches: [scan/fresh-missing-20261206]
