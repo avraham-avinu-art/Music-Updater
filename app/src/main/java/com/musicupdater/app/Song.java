@@ -5,6 +5,7 @@ import org.json.JSONObject;
 
 /** A source item. A zero date means that the source did not provide a usable date. */
 public final class Song {
+    static final String ARCHIVE_ARRIVAL = "archive-arrival";
     public String id = "", source = "", title = "", artist = "", album = "";
     public String fileName = "";
     public String url = "", mime = "audio/mpeg", driveId = "", resourceKey = "", md5 = "";
@@ -47,10 +48,21 @@ public final class Song {
     }
     /** The provider's verified creation date is the canonical date, not a month range. */
     void applyDriveDate(long created){
-        if(created<=0||created>System.currentTimeMillis()+300000L)return;
+        if(ARCHIVE_ARRIVAL.equals(dateKind)||created<=0||created>System.currentTimeMillis()+300000L)return;
         date=created;dateEnd=0;dateKind="drive-created";
     }
+    void retainArchiveArrival(Song previous) {
+        if(previous==null||!ARCHIVE_ARRIVAL.equals(previous.dateKind)||
+                !"bot".equals(source)||!source.equals(previous.source)||
+                driveId.isEmpty()||!driveId.equals(previous.driveId))return;
+        date=previous.date;dateEnd=0;dateKind=ARCHIVE_ARRIVAL;
+        firstSeenAt=previous.firstSeenAt;observedNew=previous.observedNew;
+        if(archiveMonthId.isEmpty()) {
+            archiveMonthId=previous.archiveMonthId;archiveMonthLabel=previous.archiveMonthLabel;
+        }
+    }
     void retainDriveDate(Song previous){
+        retainArchiveArrival(previous);
         if(previous!=null&&!"drive-created".equals(dateKind)&&"drive-created".equals(previous.dateKind)
                 &&source.equals(previous.source)&&id.equals(previous.id)&&url.equals(previous.url)&&revision.equals(previous.revision))
             applyDriveDate(previous.date);

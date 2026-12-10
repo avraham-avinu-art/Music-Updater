@@ -892,6 +892,7 @@ public final class Store extends SQLiteOpenHelper {
                 if (known != null) applyArchiveMembership(song, known);
             }
         }
+        if(Song.ARCHIVE_ARRIVAL.equals(song.dateKind))return song;
         song.firstSeenAt = 0; song.observedNew = false;
         try (Cursor observation = db.rawQuery("SELECT first_seen,observed_new FROM source_seen WHERE source='bot' AND identity=?",
                 new String[]{song.driveId})) {

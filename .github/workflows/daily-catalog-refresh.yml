@@ -3,7 +3,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/recover-visible-source-fields.py']
+    paths:
+      - 'scripts/recover-visible-source-fields.py'
+      - 'app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java'
+      - '.github/workflows/daily-catalog-refresh.yml'
   schedule:
     - cron: '10 1 * * *'
 permissions:
@@ -17,18 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      # The verified refresh code is now integrated into main.
       - uses: actions/checkout@v4
-      - name: Use verified ShirBot scanner until its application branch is integrated
-        if: github.ref == 'refs/heads/main'
-        run: |
-          set -euo pipefail
-          # Once the repaired parser has been merged, use the ordinary main
-          # checkout. Until then, use the exact scanner tested by the repair.
-          if ! grep -q 'link-card-title' app/src/main/java/com/musicupdater/app/BotArchive.java || ! grep -q 'attachFeedMonth' app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java; then
-            git fetch --depth=1 origin 3d3ad425162371f93e6cda7b51d3d9a4008becbf
-            git checkout --detach FETCH_HEAD
-          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -61,9 +53,8 @@ jobs:
           print("CATALOG_PROVIDER_PAUSES="+json.dumps({s:v for s,v in r.get("retry_at_ms",{}).items() if s in ("news","nigun","shmil","bot")},separators=(",",":")))
           PY
       - name: Test incremental catalog merge
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*WeeklyCatalogRefreshTest'
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*WeeklyCatalogRefreshTest' --tests '*BotArchiveTest' --tests '*BuildHistoricalArchiveFileDetailsTest'
       - name: Discover current public metadata and preserve prior rows
-        if: github.event_name != 'push'
         run: ./gradlew --no-daemon :app:refreshDailyCatalog
       - name: Fill directly published missing values from source cards
         run: |
