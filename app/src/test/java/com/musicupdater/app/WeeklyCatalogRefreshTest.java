@@ -27,6 +27,13 @@ public final class WeeklyCatalogRefreshTest {
         fresh.date=2000;fresh.dateKind="archive-month";
         assertEquals(1000,RefreshHistoricalCatalog.mergeObservation(old,fresh).date);
     }
+    @Test public void preciseExternalPublicationSurvivesMonthOnlyRefresh() {
+        Song old=new Song();old.source="bot";old.id="stable";old.date=2500;old.dateKind="external-release";
+        Song fresh=new Song();fresh.source=old.source;fresh.id=old.id;
+        fresh.date=2000;fresh.dateEnd=3000;fresh.dateKind="archive-month";
+        Song result=RefreshHistoricalCatalog.mergeObservation(old,fresh);
+        assertEquals(2500,result.date);assertEquals("external-release",result.dateKind);
+    }
     @Test public void onlyNewStableDriveIdsReceiveAnArrivalDate() throws Exception {
         JSONArray before=new JSONArray().put("old").put("still-here");
         JSONArray after=new JSONArray().put("still-here").put("new").put("returned").put("new");
