@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: '41 * * * *'
   workflow_run:
-    workflows: ['Continue official audio metadata search', 'Official audio catalog metadata scan', 'Build and verify native runtime']
+    workflows: ['Continue official audio metadata search', 'Official audio catalog metadata scan', 'Fresh missing audio file measurements', 'Build and verify native runtime']
     types: [completed]
 permissions:
   contents: write
