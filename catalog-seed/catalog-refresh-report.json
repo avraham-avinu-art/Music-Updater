@@ -34,6 +34,9 @@
   "checkedAt": 1796931505549,
   "previousRows": 26037,
   "rows": 26037,
-  "snapshotSha256": "fb07b41ba2ede4939e7b3cd9c4a232664d0a6b968994e5a2cb034015f19704a1",
-  "sqliteRows": 26054
+  "snapshotSha256": "b48e532ca08b4f085598df383661b64e635d31a9169090a7b59413cb0c3d45b3",
+  "sqliteRows": 26054,
+  "metadataRetentionRepair": {
+    "restoredDate": 160
+  }
 }
