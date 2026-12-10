@@ -34,7 +34,7 @@
   "checkedAt": 1796916069384,
   "previousRows": 26037,
   "rows": 26037,
-  "snapshotSha256": "b08c62863a0a84f9776c24c5d9b672311894ab343263c801cecc0219496e5fda",
+  "snapshotSha256": "73c8f746c192a3a4e20448345d041288672872b059215139cfaf340ff4b7ef2e",
   "sqliteRows": 26054,
   "metadataResolution": {
     "policy": "single-date-seconds-reviewed-evidence",
@@ -52210,5 +52210,199 @@
       }
     ],
     "sqliteValidated": true
+  },
+  "shirBotScreenshotAndArchiveReview": {
+    "screenshotFields": [
+      {
+        "catalogId": "s:72800",
+        "screenshot": 1,
+        "title": "אברהם מרדכי שווארץ - חשוף",
+        "durationMs": 352000,
+        "priorDurationMs": 0,
+        "publishedSizeMB": "13.5",
+        "exactBytes": null,
+        "driveCreated": "2026-12-10",
+        "driveModified": "2026-12-10",
+        "catalogDate": "2026-12-10",
+        "catalogDateKind": "archive-arrival"
+      },
+      {
+        "catalogId": "s:72799",
+        "screenshot": 2,
+        "title": "תזמורת פריילאך - מחרוזת זושא",
+        "durationMs": 642000,
+        "priorDurationMs": 0,
+        "publishedSizeMB": "24.6",
+        "exactBytes": null,
+        "driveCreated": "2026-12-10",
+        "driveModified": "2026-12-10",
+        "catalogDate": "2026-12-10",
+        "catalogDateKind": "archive-arrival"
+      },
+      {
+        "catalogId": "s:72798",
+        "screenshot": 3,
+        "title": "מוטי ויזל & מקהלת מלכות - מחרוזת חנוכה Live",
+        "durationMs": 823000,
+        "priorDurationMs": 0,
+        "publishedSizeMB": "32",
+        "exactBytes": null,
+        "driveCreated": "2026-12-10",
+        "driveModified": "2026-12-10",
+        "catalogDate": "2026-12-10",
+        "catalogDateKind": "archive-arrival"
+      },
+      {
+        "catalogId": "s:72795",
+        "screenshot": 4,
+        "title": "ברוך לוין & איצי וולדנר - תנו כבוד לתורה",
+        "durationMs": 281000,
+        "priorDurationMs": 281000,
+        "publishedSizeMB": "10.9",
+        "exactBytes": null,
+        "driveCreated": "2026-12-10",
+        "driveModified": "2026-12-10",
+        "catalogDate": "2026-12-10",
+        "catalogDateKind": "archive-arrival"
+      },
+      {
+        "catalogId": "s:72793",
+        "screenshot": 5,
+        "title": "אברומי דנציגר - מעוז",
+        "durationMs": 87000,
+        "priorDurationMs": 87000,
+        "publishedSizeMB": "3.7",
+        "exactBytes": null,
+        "driveCreated": null,
+        "driveModified": "2026-12-10",
+        "catalogDate": "2026-12-10",
+        "catalogDateKind": "archive-arrival"
+      },
+      {
+        "catalogId": "s:72791",
+        "screenshot": 7,
+        "title": "עקיבא ברדה & אברומי רוזנבלום - חשוף",
+        "durationMs": 250000,
+        "priorDurationMs": 0,
+        "publishedSizeMB": "9.7",
+        "exactBytes": null,
+        "driveCreated": "2026-12-10",
+        "driveModified": "2026-12-10",
+        "catalogDate": "2026-12-10",
+        "catalogDateKind": "archive-arrival"
+      },
+      {
+        "catalogId": "s:72728",
+        "screenshot": 10,
+        "title": "יוני שלמה - והכל טוב",
+        "durationMs": 453000,
+        "priorDurationMs": 234000,
+        "publishedSizeMB": "17.5",
+        "exactBytes": 18380978,
+        "driveCreated": "2026-12-08",
+        "driveModified": "2026-12-08",
+        "catalogDate": "2026-12-08",
+        "catalogDateKind": "drive-created"
+      },
+      {
+        "catalogId": "s:72783",
+        "screenshot": 11,
+        "title": "ישעי' לברון - רננו",
+        "durationMs": 588000,
+        "priorDurationMs": 587000,
+        "publishedSizeMB": "22.6",
+        "exactBytes": 23684462,
+        "driveCreated": "2026-12-09",
+        "driveModified": "2026-12-09",
+        "catalogDate": "2026-12-09",
+        "catalogDateKind": "drive-created"
+      }
+    ],
+    "archiveMonth": "5787-03",
+    "arrivalDate": "2026-12-10",
+    "archiveComparison": [
+      {
+        "day": "2026-12-09",
+        "commit": "ae3ae0e",
+        "checkedAt": 1796835945478,
+        "items": 126
+      },
+      {
+        "day": "2026-12-10",
+        "commit": "2253593",
+        "checkedAt": 1796916069384,
+        "items": 143
+      }
+    ],
+    "newArchiveArrivals": [
+      {
+        "catalogId": "s:72802",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72801",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72800",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72799",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72798",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72797",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72796",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72795",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72794",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72793",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72792",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72791",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72790",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72789",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72788",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72787",
+        "previousDateKind": "external-release"
+      },
+      {
+        "catalogId": "s:72786",
+        "previousDateKind": "archive-month"
+      }
+    ]
   }
 }
