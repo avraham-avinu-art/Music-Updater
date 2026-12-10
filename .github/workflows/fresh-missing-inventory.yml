@@ -75,7 +75,7 @@ jobs:
           python -u scripts/public-drive-catalog-scan.py --list-only --git-checkpoint
       - name: Resume missing non-Drive data and retain checkpoint
         run: |
-          python -u scripts/fresh-missing-inventory.py --seconds 300
+          python -u scripts/fresh-missing-inventory.py --public-drive-downloads --seconds 300
           git add catalog-seed/verified-live.json.gz catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible completion measurements"
@@ -94,7 +94,7 @@ jobs:
       - name: Import saved list measurements and report remaining fields
         run: |
           python -u scripts/public-drive-catalog-scan.py --list-only --git-checkpoint
-          python -u scripts/fresh-missing-inventory.py --seconds 0
+          python -u scripts/fresh-missing-inventory.py --public-drive-downloads --seconds 0
           git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Refresh actual completion coverage after public preview pass"
