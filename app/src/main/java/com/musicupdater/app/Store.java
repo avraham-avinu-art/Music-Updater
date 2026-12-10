@@ -1492,6 +1492,7 @@ public final class Store extends SQLiteOpenHelper {
             pruneUnusedSearchRows(db);
             state("search", searchState(validated, "running", AppText.sync_search_active).toString());
             state("searchSources", "[]");
+            state("searchDownloadSync","{}");
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         // Only inactive, never-downloaded placeholders were pruned.
@@ -1508,6 +1509,7 @@ public final class Store extends SQLiteOpenHelper {
             state("search",searchState("","idle","").toString());
             state("searchSources","[]");
             state("searchSelectedDownloads","[]");
+            state("searchDownloadSync","{}");
             state("clearSearchAfterWork","0");
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
@@ -1827,8 +1829,11 @@ public final class Store extends SQLiteOpenHelper {
                 rows.put(song);
             }catch(org.json.JSONException malformed){}
         }
+        long eligibleBytes=0,unknownSizeCount=0;
+        try(Cursor totals=getReadableDatabase().rawQuery("SELECT COALESCE(SUM(CASE WHEN r.sort_size>0 THEN r.sort_size ELSE 0 END),0),COALESCE(SUM(CASE WHEN r.sort_size<=0 THEN 1 ELSE 0 END),0) FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id WHERE r.query=? AND g.id IS NULL",new String[]{query})){if(totals.moveToFirst()){eligibleBytes=totals.getLong(0);unknownSizeCount=totals.getLong(1);}}
         SongPage page=new SongPage(rows,SongSearch.displayQuery(query),total);
         try {
+            page.info.put("eligibleBytes",eligibleBytes).put("unknownSizeCount",unknownSizeCount);
             page.info.put("count",total).put("rawTotal",rawTotal).put("limit",limit).put("offset",offset)
                 .put("hasMore",offset+rows.length()<total).put("sort",sort).put("paged",true).put("requestKey",query)
                 .put("mode",SongSearch.isDateRequest(query)?"dates":"name")

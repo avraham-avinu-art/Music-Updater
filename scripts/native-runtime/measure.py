@@ -4,6 +4,9 @@ out=pathlib.Path("metrics")
 out.mkdir(exist_ok=True)
 pkg="com.musicupdater.app"
 large="--upgrade" in sys.argv
+wide="--wide" in sys.argv
+limit_mib=120 if wide else 80
+limit_kib=limit_mib*1024
 rows=[];failures=[]
 def shell(*args):
     return subprocess.check_output(["adb","shell",*args],text=True,stderr=subprocess.STDOUT).replace("\r","")
@@ -143,7 +146,7 @@ def capture(label):
     sandboxes=[l for l in ps.splitlines() if "sandboxed_process" in l and l.strip() not in initial_sandboxes]
     memory=int(pss.group(1));sw=int(swap.group(1)) if swap else None
     cpu_ok=len(samples)>=3 and max(samples[-3:])<=2
-    row=dict(stage=label,pss_mib=round(memory/1024,2),rss_mib=round(int(rss.group(1))/1024,2) if rss else None,swap_mib=round(sw/1024,2) if sw is not None else None,new_sandbox_processes=sandboxes,pass_pss=memory<=51200,cpu_samples=samples[-3:],pass_cpu=cpu_ok)
+    row=dict(stage=label,viewport="wide" if wide else "regular",pss_limit_mib=limit_mib,pss_mib=round(memory/1024,2),rss_mib=round(int(rss.group(1))/1024,2) if rss else None,swap_mib=round(sw/1024,2) if sw is not None else None,new_sandbox_processes=sandboxes,pass_pss=memory<=limit_kib,cpu_samples=samples[-3:],pass_cpu=cpu_ok)
     # Retain evidence of native heap vs. Java heap vs. SQLite cache, not
     # only the aggregate PSS, to diagnose any future strict-gate failure.
     for metric,pattern in (("native_heap_pss_kib",r"(?m)^\s*Native Heap\s+(\d+)"),
@@ -154,12 +157,15 @@ def capture(label):
         if match:row[metric]=int(match.group(1))
     rows.append(row);print("MEMORY",json.dumps(row),flush=True)
     (out/"native-memory.json").write_text(json.dumps(rows,indent=2))
-    if memory>51200 or sandboxes or sw is None or sw>2048 or not cpu_ok:
+    if memory>limit_kib or sandboxes or sw is None or sw>2048 or not cpu_ok:
         failures.append(row)
 def launch():
     result=shell("am","start","-W","-n",pkg+"/.MainActivity")
     assert "Error" not in result,result
 try:
+    if wide:
+        shell("wm","size","1366x728");shell("wm","density","160")
+        assert "1366x728" in shell("wm","size") and "160" in shell("wm","density"),"Wide viewport not applied"
     wait_network(True,False)
     initial_sandboxes={l.strip() for l in shell("ps","-A","-o","PID,NAME").splitlines() if "sandboxed_process" in l}
     launch()

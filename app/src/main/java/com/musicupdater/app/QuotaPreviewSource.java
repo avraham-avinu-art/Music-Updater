@@ -14,6 +14,20 @@ final class QuotaPreviewSource extends MediaDataSource {
     private final File temp; private final RandomAccessFile cache;
     private volatile HttpURLConnection connection;
     private volatile boolean closed;
+    private volatile String failureReason="";
+    String failureReason(){return failureReason;}
+    static String describeFailure(Exception e){
+        if(e instanceof UserMessage)return e.getMessage();
+        if(e instanceof java.net.UnknownHostException)return "לא ניתן לאתר את שרת המקור (DNS).";
+        if(e instanceof java.net.SocketTimeoutException)return "שרת המקור לא השיב בזמן.";
+        if(e instanceof javax.net.ssl.SSLException)return "נכשלה יצירת חיבור מאובטח לשרת.";
+        if(e instanceof java.net.ConnectException)return "החיבור לשרת המקור נכשל.";
+        if(e instanceof SecurityException)return "אין הרשאת גישה לקובץ.";
+        if(e instanceof TransferReader.QuotaExceededException)return e.getMessage();
+        if(e instanceof java.io.FileNotFoundException)return "הקובץ לא נמצא או אינו נגיש.";
+        return "לא ניתן היה לקרוא את הקובץ ("+e.getClass().getSimpleName()+").";
+    }
+    private IOException remember(IOException e){if(!closed)failureReason=describeFailure(e);return e;}
     private TransferReader reader; private InputStream input;
     private long expected = -1, buffered;
     private boolean ended, opened;
@@ -28,11 +42,11 @@ final class QuotaPreviewSource extends MediaDataSource {
         if (opened) return;
         AppSettings settings = AppSettings.load(context);
         String blocked = UpdateConditions.blockedReason(context, settings, false);
-        if (!blocked.isEmpty()) throw new IOException(blocked);
+        if (!blocked.isEmpty()) throw new UserMessage.Io(blocked);
         connection = NetClient.openDetached(url, Collections.emptyMap(), () -> closed);
         if (closed) { connection.disconnect(); throw new IOException("Preview closed"); }
         int code = NetClient.responseCode(connection);
-        if (code < 200 || code >= 300) throw new UserMessage.Io(AppText.quota_preview_source_open);
+        if (code < 200 || code >= 300) throw new UserMessage.Io(code==403?"השרת סירב לגישה לקובץ (HTTP 403).":code==404||code==410?"הקובץ לא נמצא בשרת (HTTP "+code+").":code==429?"שרת המקור מגביל כרגע את מספר הבקשות (HTTP 429).":"שרת המקור החזיר שגיאת HTTP "+code+".");
         String type = connection.getContentType();
         if (type != null && (type.toLowerCase(Locale.ROOT).contains("text/html") || type.toLowerCase(Locale.ROOT).contains("json") || type.toLowerCase(Locale.ROOT).startsWith("video/")))
             throw new UserMessage.Io(AppText.quota_preview_source_ioexception);
@@ -50,8 +64,11 @@ final class QuotaPreviewSource extends MediaDataSource {
         }, expected, AppText.quota_preview_source_refund);
         opened = true;
     }
-    @Override public synchronized long getSize() throws IOException { open(); return expected; }
+    @Override public synchronized long getSize() throws IOException { try{open();return expected;}catch(IOException e){throw remember(e);} }
     @Override public synchronized int readAt(long position, byte[] buffer, int offset, int size) throws IOException {
+        try{return readAtInternal(position,buffer,offset,size);}catch(IOException e){throw remember(e);}
+    }
+    private int readAtInternal(long position, byte[] buffer, int offset, int size) throws IOException {
         if (position < 0 || size < 0 || offset < 0 || offset > buffer.length - size) throw new IOException("Invalid audio read");
         if (size == 0) return 0;
         open();

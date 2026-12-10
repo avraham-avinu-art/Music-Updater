@@ -67,7 +67,7 @@ final class InlinePlayer implements AutoCloseable {
         toggle.setOnClickListener(v -> player.post(() -> {
             if (closed || !ready) return;
             try { if (media.isPlaying()) media.pause(); else media.start(); publish(); }
-            catch (RuntimeException failure) { error(AppText.inline_player_show_3); }
+            catch (RuntimeException failure) { error(QuotaPreviewSource.describeFailure(failure)); }
         }));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onStartTrackingTouch(SeekBar bar) { dragging = true; }
@@ -86,9 +86,9 @@ final class InlinePlayer implements AutoCloseable {
                 else { remote = new QuotaPreviewSource(activity, url); if (closed) { remote.close(); return; } media.setDataSource(remote); }
                 media.setOnPreparedListener(mp -> { if (!closed) { ready = true; mp.start(); publish(); } });
                 media.setOnCompletionListener(mp -> publish());
-                media.setOnErrorListener((mp, what, extra) -> { error(AppText.inline_player_on_stop_tracking_touch); return true; });
+                media.setOnErrorListener((mp, what, extra) -> { error(playbackFailure(what,extra)); return true; });
                 media.prepareAsync();
-            } catch (Exception e) { error(AppText.inline_player_on_stop_tracking_touch_2); }
+            } catch (Exception e) { error(QuotaPreviewSource.describeFailure(e)); }
         });
         main.post(tick);
     }
@@ -116,6 +116,15 @@ final class InlinePlayer implements AutoCloseable {
         return shape;
     }
     private static String time(int millis) { int seconds = millis / 1000; return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60); }
+    private String playbackFailure(int what,int extra){
+        QuotaPreviewSource source=remote;if(source!=null&&!source.failureReason().isEmpty())return source.failureReason();
+        if(extra==MediaPlayer.MEDIA_ERROR_IO)return "קריאת נתוני השמע נכשלה.";
+        if(extra==MediaPlayer.MEDIA_ERROR_MALFORMED)return "נתוני השמע אינם תקינים.";
+        if(extra==MediaPlayer.MEDIA_ERROR_UNSUPPORTED)return "פורמט השמע אינו נתמך בנגן.";
+        if(extra==MediaPlayer.MEDIA_ERROR_TIMED_OUT)return "תם הזמן המוקצב לטעינת השמע.";
+        if(what==MediaPlayer.MEDIA_ERROR_SERVER_DIED)return "שירות ההשמעה של Android הופסק.";
+        return "ההשמעה נכשלה; הנגן לא סיפק סיבה מדויקת (קוד "+what+"/"+extra+").";
+    }
     private void error(String message) { ready = false; main.post(() -> { if (!closed) { status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);status.setText(message); seek.setEnabled(false); toggle.setEnabled(false); } }); }
     @Override public void close() {
         if (closed) return; closed = true; ready = false;

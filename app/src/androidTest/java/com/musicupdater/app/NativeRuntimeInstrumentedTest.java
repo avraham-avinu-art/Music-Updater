@@ -29,7 +29,7 @@ import static org.junit.Assert.*;
 public final class NativeRuntimeInstrumentedTest {
     @Test public void boundedPhonePagesPreserveDesktopCapacity() {
         assertEquals(NativeUi.SEARCH_PAGE,NativeUi.searchPageForViewport(393,780));
-        assertEquals(NativeUi.COMPACT_LIBRARY_PAGE,NativeUi.libraryPageForViewport(393,780));
+        assertEquals(24,NativeUi.libraryPageForViewport(393,780));
         assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(800,780));
         assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(393,1000));
         assertEquals(40,NativeUi.searchPageForViewport(1280,1440));

@@ -16,7 +16,12 @@ public final class SyncSession {
     public interface Progress { void update(String message, int progress); }
     private final Context ctx;
     private final Store store;
-    private final String mode, songId;
+    private volatile String mode;
+    private final String songId;
+    private volatile boolean preparedMetadata,preparedDownload;
+    synchronized boolean requestPreparedDownload(){if(!preparedMetadata||!"refresh".equals(mode)||aborted)return false;preparedDownload=true;return true;}
+    boolean isPreparedMetadata(){return preparedMetadata;}
+    boolean preparedDownloadQueued(){return preparedMetadata&&preparedDownload;}
     private final List<String> selectedIds;
     private final BooleanSupplier externalCancelled;
     private final Progress observer;
@@ -149,7 +154,7 @@ public final class SyncSession {
                 store.state("lastSearchAttempt", Long.toString(System.currentTimeMillis()));
                 SearchSizeResolver.cancelCurrent();
                 if (settings.lookupSearchSizes) searchSizes = SearchSizeResolver.begin(ctx, store, settings, songId);
-            } else store.state("lastAttempt", Long.toString(System.currentTimeMillis()));
+            } else store.state("searchSelected".equals(mode)?"lastSearchDownloadAttempt":"lastAttempt", Long.toString(System.currentTimeMillis()));
             state("starting", initialMessage(mode), 0, true);
             check();
             if(localCatalogPhase){
@@ -367,6 +372,7 @@ public final class SyncSession {
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
                 // Enrich newly observed live candidates, not the whole historical archive.
                 // Bounds protect scan latency and the user\u2019s data quota.
+                if("refresh".equals(mode)){preparedMetadata=true;state("sizes","בדיקת נפח ומשך של הרשימה מתבצעת",0,true);}
                 if(settings.lookupUpdateDetails)resolveLiveMetadata(catalog.liveIds);
                 if ("refresh".equals(mode)) {
                     if(needsFileLengths(settings)&&store.remainingGeneralBytes(settings)>0&&UpdateConditions.blockedReason(ctx,settings,false).isEmpty())
@@ -376,10 +382,13 @@ public final class SyncSession {
                     int matching = store.catalogSummary(settings).optInt("eligibleCount");
                     if(matching>0)markPreparedCatalog(catalog.networkAttempted&&sourceErrors==0);
                     String result = AppText.format(AppText.sync_refresh_complete, matching);
-                    state(sourceErrors > 0 ? "partial" : "done", result
-                            + (sourceErrors > 0 ? AppText.sync_sources_partial : ""), 100, false,
-                            result + (sourceErrors > 0 ? AppText.sync_home_sources_partial : ""));
-                    completed = true; return Outcome.SUCCESS;
+                    synchronized(this){preparedMetadata=false;if(preparedDownload&&matching>0){mode="sync";reusePrepared=true;}}
+                    if(!"sync".equals(mode)){
+                        state(sourceErrors > 0 ? "partial" : "done", result
+                                + (sourceErrors > 0 ? AppText.sync_sources_partial : ""), 100, false,
+                                result + (sourceErrors > 0 ? AppText.sync_home_sources_partial : ""));
+                        completed = true; return Outcome.SUCCESS;
+                    }
                 }
             }
             if("sync".equals(mode)) {
@@ -517,7 +526,7 @@ public final class SyncSession {
                     }
                 }
             }
-            store.state("lastSync", Long.toString(System.currentTimeMillis()));
+            if(!"searchSelected".equals(mode))store.state("lastSync", Long.toString(System.currentTimeMillis()));
             String saved = AppText.format(AppText.sync_downloads_saved, added);
             String summary = saved + (duplicates > 0 ? AppText.format(AppText.sync_duplicates_skipped, duplicates) : "")
                     + (errors > 0 ? AppText.format(AppText.sync_download_failures, errors) : "")
@@ -555,6 +564,7 @@ public final class SyncSession {
             state("error", friendly(e), 0, false);
             return Outcome.FAILURE;
         } finally {
+            preparedMetadata=false;
             try {
                 NetClient.setBudget(null);
                 SearchSizeResolver sizes = searchSizes;
@@ -584,7 +594,8 @@ public final class SyncSession {
             }
         } else synchronized(store){
             if(generation<App.DISMISSED_WAIT_GENERATION.get())return;
-            writeState(ctx, phase, message, progress, running, done, total, homeMessage);
+            if("searchSelected".equals(mode))writeSearchDownloadState(ctx,songId,phase,message,progress,running,done,total);
+            else writeState(ctx, phase, message, progress, running, done, total, homeMessage);
         }
         long now = android.os.SystemClock.elapsedRealtime();
         if (running && observer != null && (lastNotificationAt < 0 || now - lastNotificationAt >= NOTIFICATION_INTERVAL_MS)
@@ -601,6 +612,9 @@ public final class SyncSession {
             throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception);
         return "searchSelected".equals(mode) ? store.searchReviewCandidates(settings, ids)
                 : store.selectedCandidates(settings, ids);
+    }
+    static void writeSearchDownloadState(Context context,String requestKey,String phase,String message,int progress,boolean running,int done,int total){
+        try{Store.get(context).state("searchDownloadSync",new JSONObject().put("requestKey",requestKey).put("phase",phase).put("message",message).put("progress",progress).put("running",running).put("done",done).put("total",total).toString());}catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
     }
     static void writeState(Context context, String phase, String message, int progress,
                            boolean running, int done, int total) {
@@ -696,7 +710,7 @@ public final class SyncSession {
         int probes=0;
         for(Song song:candidates){
             if(!liveIds.contains(song.id)||song.url.isEmpty()||(song.catalogSize()>0&&(song.durationMs>0||CompressedFile.is(song))))continue;
-            if(probes>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
+            if(preparedDownload||probes>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
             check();
             if(store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
             long now=System.currentTimeMillis();
@@ -762,7 +776,7 @@ public final class SyncSession {
                 if(store.recentMissingProbe(song,false,now))continue;
                 if (store.remainingGeneralBytes(settings) <= 0) break;
                 if (checked == 0 || checked % 10 == 0)
-                    state(phase, AppText.format(AppText.sync_size_check_progress, checked, total), checked * 100 / total, true);
+                    state("catalog".equals(phase)?"sizes":phase, AppText.format(AppText.sync_size_check_progress, checked, total), checked * 100 / total, true);
                 requests++;
                 try { song.size = NetClient.probeAudioSize(song.url, this::cancelled); }
                 catch (java.io.IOException unavailable) { check();store.cacheProbe(song,now);

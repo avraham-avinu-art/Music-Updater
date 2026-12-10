@@ -218,7 +218,7 @@ public final class MainActivity extends Activity {
         final boolean dismissWaiting="cancelWaiting".equals(action);
         final boolean updateStop="stop".equals(action)||dismissWaiting;
         final boolean updateStart=java.util.Arrays.asList("sync","refresh","download","downloadSelected",
-                "downloadSearchSelected","retryFailure","retryFiltered","scanReferenceFolder","indexFolder").contains(action);
+                "downloadSearchSelected","downloadAllSearch","retryFailure","retryFiltered","scanReferenceFolder","indexFolder").contains(action);
         final long updateGeneration=updateStop?nativeUpdateGeneration.incrementAndGet():nativeUpdateGeneration.get();
         final long generation=search||stop||"clearSearch".equals(action)
                 ?nativeSearchGeneration.incrementAndGet():nativeSearchGeneration.get();
@@ -459,6 +459,7 @@ public final class MainActivity extends Activity {
             case "resetLibrary": runOnUiThread(this::showLibraryResetChoice); break;
             case "cancelWaiting": Scheduler.cancelWaiting(this); publish(); break;
             case "clearSearch": requestClearSearch(); publish(); break;
+            case "stopSearchDownload": ManualUpdateService.cancelSearchDownload(this);break;
             case "stopSearch":
                 if (!ManualUpdateService.cancelSearch(this)) SearchSizeResolver.cancelCurrent();
                 publish(); break;
@@ -533,6 +534,7 @@ public final class MainActivity extends Activity {
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
         if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
+        if("sync".equals(mode)&&ManualUpdateService.requestPreparedDownload()){Store.uiChanged();publish();return;}
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
         if("sync".equals(mode)||"refresh".equals(mode))BotRangePolicy.enforceVerifiedDates(Store.get(this),settings);
         if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);

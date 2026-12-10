@@ -3,7 +3,7 @@
 Matrix display names may be truncated by the GitHub API; profile IDs are not.
 """
 import collections,json,re,sys,unittest
-FIXED={"build","pair","visual-reference"}
+FIXED={"build","pair","visual-reference","verify-wide"}
 API={f"{kind} ({api})" for kind in ("verify","upgrade","pipeline") for api in (30,35)}
 REGRESSION={f"regression ({api}, {kind})" for api in (30,35) for kind in ("archive","store","storage")}
 VISUAL={f"visual-parity ({case})" for case in ("phone-dark","phone-dim","phone-light","wide-dark","tablet-light","narrow-stress","desktop-1366")}
@@ -46,8 +46,8 @@ class Tests(unittest.TestCase):
         return jobs
     def test_exact_matrix(self):
         jobs=self.sample()
-        self.assertEqual(verify(jobs),36)
-        self.assertEqual(verify(jobs+[{"name":"publish-preview / publish","conclusion":None}]),36)
+        self.assertEqual(verify(jobs),37)
+        self.assertEqual(verify(jobs+[{"name":"publish-preview / publish","conclusion":None}]),37)
         with self.assertRaisesRegex(ValueError,"missing="):verify(jobs[:-1])
         with self.assertRaisesRegex(ValueError,"duplicate="):verify(jobs+[jobs[0]])
         with self.assertRaisesRegex(ValueError,"extra="):verify(jobs+[{"name":"unrecognized","conclusion":"success"}])
