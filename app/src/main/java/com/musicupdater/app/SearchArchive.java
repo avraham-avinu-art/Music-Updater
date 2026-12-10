@@ -61,7 +61,11 @@ final class SearchArchive extends SQLiteOpenHelper {
             } catch(Exception failure) {
                 // The previous archive stays intact on any failed installation.
                 if(!target.isFile())throw new IllegalStateException("Packaged catalog unavailable",failure);
-                android.util.Log.w("MusicUpdater","Catalog replacement not completed; retained previous archive",failure);
+                // Retaining the prior database is safe only if its own
+                // generation remains authoritative. Do not advertise the new
+                // duplicate index/version after a failed replacement.
+                active=retainedGeneration(target);
+                android.util.Log.w("MusicUpdater","Catalog replacement not completed; retained previous archive generation="+active+" requested="+version,failure);
             }
             instance = new SearchArchive(app,active);
             PreparedDuplicates.setGeneration(active);
@@ -264,6 +268,15 @@ final class SearchArchive extends SQLiteOpenHelper {
             return c.moveToFirst()&&c.getInt(0)==4;
         }
     }
+    private static String retainedGeneration(java.io.File target){
+        try(SQLiteDatabase db=SQLiteDatabase.openDatabase(target.getPath(),null,SQLiteDatabase.OPEN_READONLY)){
+            if(!table(db,"main","seed_imports"))return "";
+            try(Cursor c=db.rawQuery("SELECT version FROM seed_imports WHERE source IN ('bot','news','nigun','shmil') GROUP BY version HAVING count(*)=4",null)){
+                if(c.moveToFirst())return c.getString(0);
+            }
+        }catch(RuntimeException invalid){android.util.Log.w("CatalogQA","Retained archive marker unreadable",invalid);}
+        return "";
+    }
     private static long freeBytes(SQLiteDatabase db){
         long pages=0,size=0;
         try(Cursor c=db.rawQuery("PRAGMA freelist_count",null)){if(c.moveToFirst())pages=c.getLong(0);}
@@ -311,6 +324,10 @@ final class SearchArchive extends SQLiteOpenHelper {
             checkReplacement(cancelled);
             try(SQLiteDatabase next=SQLiteDatabase.openDatabase(staged.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
                 next.execSQL("PRAGMA cache_size=-768");
+                // Materialize stable read sets on disk. Updating the same
+                // tables under an Android CursorWindow can otherwise skip
+                // rows or invalidate the result as subsequent windows load.
+                next.execSQL("PRAGMA temp_store=FILE");
                 if(!current(next,version))throw new java.io.IOException("Packaged archive marker mismatch");
                 next.execSQL("ATTACH DATABASE ? AS previous",new Object[]{target.getPath()});
                 try {
@@ -322,7 +339,9 @@ final class SearchArchive extends SQLiteOpenHelper {
                         // Build this lookup only if an old-only Bot record exists.
                         // A changed source serial is not a new physical Drive file.
                         Map<String,String> packagedBotIds=packagedBotIds(next,oldOnlyBotDriveIds(next));
-                        try(Cursor rows=next.rawQuery("SELECT o.item FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE n.id IS NULL",null)){
+                        android.util.Log.i("CatalogQA","CATALOG_MERGE merge_old_only");
+                        next.execSQL("CREATE TEMP TABLE merge_old_only AS SELECT o.item FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE n.id IS NULL");
+                        try(Cursor rows=next.rawQuery("SELECT * FROM merge_old_only",null)){
                             while(rows.moveToNext()){
                                 checkReplacement(cancelled);
                                 try {
@@ -341,6 +360,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 }
                             }
                         }
+                        next.execSQL("DROP TABLE temp.merge_old_only");
                         if(table(next,"previous","catalog_bot_serial_aliases")){
                             next.execSQL("CREATE TABLE IF NOT EXISTS catalog_bot_serial_aliases(old_id TEXT NOT NULL,drive_id TEXT NOT NULL,canonical_id TEXT NOT NULL,PRIMARY KEY(old_id,drive_id))");
                             next.execSQL("INSERT OR IGNORE INTO catalog_bot_serial_aliases SELECT old_id,drive_id,canonical_id FROM previous.catalog_bot_serial_aliases");
@@ -355,7 +375,9 @@ final class SearchArchive extends SQLiteOpenHelper {
                         }
                         // Enrich new undated rows with earlier local dates without
                         // retaining a second copy of the original item.
-                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE (o.start>0 AND (n.start<>o.start OR n.end<>o.end OR (instr(o.item,'\"dateKind\":\"user-approved\"')>0 AND instr(n.item,'\"dateKind\":\"user-approved\"')=0) OR (instr(o.item,'\"dateKind\":\"publication\"')>0 AND instr(n.item,'\"dateKind\":\"publication\"')=0))) OR instr(o.item,'\"driveUploadDate\":')>0",null)){
+                        android.util.Log.i("CatalogQA","CATALOG_MERGE merge_dates");
+                        next.execSQL("CREATE TEMP TABLE merge_dates AS SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE (o.start>0 AND (n.start<>o.start OR n.end<>o.end OR (instr(o.item,'\"dateKind\":\"user-approved\"')>0 AND instr(n.item,'\"dateKind\":\"user-approved\"')=0) OR (instr(o.item,'\"dateKind\":\"publication\"')>0 AND instr(n.item,'\"dateKind\":\"publication\"')=0))) OR instr(o.item,'\"driveUploadDate\":')>0");
+                        try(Cursor rows=next.rawQuery("SELECT * FROM merge_dates",null)){
                             while(rows.moveToNext()){
                                 checkReplacement(cancelled);
                                 Song n=Song.fromJson(new JSONObject(rows.getString(0))),o=Song.fromJson(new JSONObject(rows.getString(1)));
@@ -365,12 +387,15 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 put(next,n.source,n,false);
                             }
                         }
+                        next.execSQL("DROP TABLE temp.merge_dates");
                         if(table(next,"previous","catalog_file_info")) {
                             boolean hasDuration=column(next,"previous","catalog_file_info","duration_ms");
                             String changedFields="f.url IS NOT p.url OR f.revision IS NOT p.revision OR f.size IS NOT p.size OR f.estimate IS NOT p.estimate OR f.checked_at IS NOT p.checked_at";
                             if(hasDuration)changedFields+=" OR f.duration_ms IS NOT p.duration_ms OR f.observed_md5 IS NOT p.observed_md5 OR f.method IS NOT p.method";
                             String fields=hasDuration?"p.duration_ms,p.observed_md5,p.method":"0,'',''";
-                            try(Cursor rows=next.rawQuery("SELECT n.item,p.url,p.revision,p.size,p.estimate,p.checked_at,"+fields+" FROM previous.catalog_file_info p JOIN items n ON n.source=p.source AND n.id=p.id LEFT JOIN main.catalog_file_info f ON f.source=p.source AND f.id=p.id WHERE f.id IS NULL OR "+changedFields,null)){
+                            android.util.Log.i("CatalogQA","CATALOG_MERGE merge_file_info");
+                            next.execSQL("CREATE TEMP TABLE merge_file_info AS SELECT n.item,p.url,p.revision,p.size,p.estimate,p.checked_at,"+fields+" FROM previous.catalog_file_info p JOIN items n ON n.source=p.source AND n.id=p.id LEFT JOIN main.catalog_file_info f ON f.source=p.source AND f.id=p.id WHERE f.id IS NULL OR "+changedFields);
+                            try(Cursor rows=next.rawQuery("SELECT * FROM merge_file_info",null)){
                                 while(rows.moveToNext()){
                                     checkReplacement(cancelled);
                                     Song n=Song.fromJson(new JSONObject(rows.getString(0)));
@@ -386,10 +411,13 @@ final class SearchArchive extends SQLiteOpenHelper {
                                     ArchiveDuplicateIndex.observe(next,n);
                                 }
                             }
+                            next.execSQL("DROP TABLE temp.merge_file_info");
                         }
                         // Legacy archives may have file information only inside
                         // their item JSON. Keep it only for the identical file.
-                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE n.item<>o.item AND ((instr(o.item,'\"size\":')>0 AND instr(o.item,'\"size\":0')=0) OR (instr(o.item,'\"durationMs\":')>0 AND instr(o.item,'\"durationMs\":0')=0) OR (instr(o.item,'\"sizeEstimate\":')>0 AND instr(o.item,'\"sizeEstimate\":0')=0))",null)){
+                        android.util.Log.i("CatalogQA","CATALOG_MERGE merge_legacy");
+                        next.execSQL("CREATE TEMP TABLE merge_legacy AS SELECT n.item,o.item FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE n.item<>o.item AND ((instr(o.item,'\"size\":')>0 AND instr(o.item,'\"size\":0')=0) OR (instr(o.item,'\"durationMs\":')>0 AND instr(o.item,'\"durationMs\":0')=0) OR (instr(o.item,'\"sizeEstimate\":')>0 AND instr(o.item,'\"sizeEstimate\":0')=0))");
+                        try(Cursor rows=next.rawQuery("SELECT * FROM merge_legacy",null)){
                             while(rows.moveToNext()){
                                 checkReplacement(cancelled);
                                 Song n=Song.fromJson(new JSONObject(rows.getString(0))),o=Song.fromJson(new JSONObject(rows.getString(1)));
@@ -408,6 +436,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 ArchiveDuplicateIndex.observe(next,n);
                             }
                         }
+                        next.execSQL("DROP TABLE temp.merge_legacy");
                         checkReplacement(cancelled);
                         if(delivery!=null){
                             next.execSQL("CREATE TABLE "+DELIVERY_STATE+"(id INTEGER PRIMARY KEY CHECK(id=1),generation TEXT NOT NULL,published_at INTEGER NOT NULL,package_sha256 TEXT NOT NULL)");
@@ -417,6 +446,8 @@ final class SearchArchive extends SQLiteOpenHelper {
                         next.setTransactionSuccessful();
                     } finally {next.endTransaction();}
                 } finally {next.execSQL("DETACH DATABASE previous");}
+                if(!current(next,version))throw new java.io.IOException("Staged generation lost during migration");
+                android.util.Log.i("CatalogQA","CATALOG_STAGE verifying "+version);
                 try(Cursor c=next.rawQuery("PRAGMA quick_check",null)){
                     if(!c.moveToFirst()||!"ok".equalsIgnoreCase(c.getString(0)))throw new java.io.IOException("Staged catalog integrity check failed");
                 }

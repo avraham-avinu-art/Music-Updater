@@ -216,11 +216,12 @@ public final class NativeOnlinePipelineInstrumentedTest {
                 command("searchSongs",new JSONObject().put("query",query));
                 await("Search session starts",()->Long.parseLong(store.readState("lastSearchAttempt","0"))>lastSearch);
                 await("Search results available independently",ManualUpdateProbe::idle);
-                await("Metadata request is held",()->p.server.audioMetadataRequests.get()>0);
-                assertTrue(SearchSizeResolver.info(query).optBoolean("active"));
+                await("Metadata request is held; search="+store.nativeSearchState()+" fixture="+p.server.failures,()->p.server.activeMetadataRequests.get()>0);
+                assertTrue(SearchSizeResolver.info(query).toString(),SearchSizeResolver.info(query).optBoolean("active"));
                 assertEquals(query,store.searchQuery());
                 command("downloadSearchSelected",new JSONObject().put("requestKey",query).put("ids",new JSONArray().put(p.server.songId)));
                 await("Audio GET must start before the held metadata response is released",()->p.server.audioRequests.get()>0);
+                assertTrue("Independent metadata connection must still be held at admission",p.server.audioStartedDuringMetadata.get()>0);
             }finally{p.server.releaseMetadata();}
             await("Search download completes",ManualUpdateProbe::idle);
             JSONObject result=new JSONObject(store.readState("searchDownloadSync","{}"));

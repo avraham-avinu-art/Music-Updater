@@ -141,7 +141,9 @@ def capture(label):
     (out/(label+"-memory.txt")).write_text(text)
     pss=re.search(r"TOTAL PSS:\s+(\d+)",text)
     rss=re.search(r"TOTAL RSS:\s+(\d+)",text)
-    swap=re.search(r"TOTAL SWAP(?: PSS)?\s*\(KB\):\s+(\d+)",text)
+    # API30 Google APIs reports "TOTAL SWAP PSS:" without (KB).
+    # All meminfo values are KiB; never treat missing evidence as zero.
+    swap=re.search(r"TOTAL SWAP(?: PSS)?(?:\s*\(KB\))?:\s+(\d+)",text)
     assert pss,(label,text)
     sandboxes=[l for l in ps.splitlines() if "sandboxed_process" in l and l.strip() not in initial_sandboxes]
     memory=int(pss.group(1));sw=int(swap.group(1)) if swap else None
