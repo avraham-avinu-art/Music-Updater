@@ -164,13 +164,36 @@ def launch():
     assert "Error" not in result,result
 try:
     if wide:
-        shell("settings","put","system","accelerometer_rotation","0");shell("settings","put","system","user_rotation","0")
-        shell("wm","size","1366x728");shell("wm","density","160")
-        assert "1366x728" in shell("wm","size") and "160" in shell("wm","density"),"Wide viewport not applied"
-    config=shell("am","get-config")
-    (out/"viewport-config.txt").write_text(config)
-    width=re.search(r"\bw(\d+)dp\b",config)
+        # The emulator may normalize or rotate the requested pixel dimensions.
+        # Use the effective framebuffer and configuration, not exact wm strings.
+        import struct
+        shell("settings","put","system","font_scale","1.0")
+        shell("settings","put","system","accelerometer_rotation","0")
+        shell("wm","size","1366x728")
+        shell("settings","put","system","user_rotation","0")
+        time.sleep(2)
+        def framebuffer():
+            png=subprocess.check_output(["adb","exec-out","screencap","-p"])
+            assert png[:8]==b"\x89PNG\r\n\x1a\n","Invalid screenshot"
+            return struct.unpack(">II",png[16:24])
+        w,h=framebuffer()
+        if w<=h:
+            shell("settings","put","system","user_rotation","1")
+            time.sleep(2)
+            w,h=framebuffer()
+        assert w>h, "Wide test requires a real landscape viewport: "+str((w,h))
+        shell("wm","density",str(max(72,round(w*160/1366))))
+        time.sleep(2)
+    for attempt in range(10):
+        config=shell("am","get-config")
+        width=re.search(r"(?:^|[\s-])w(\d+)dp",config)
+        if width and (int(width.group(1))>=760)==wide:break
+        time.sleep(1)
+    (out/"viewport-config.txt").write_text(config+"\n"+shell("wm","size")+"\n"+shell("wm","density"))
     assert width and (int(width.group(1))>=760)==wide, "Wrong measured viewport class: "+config
+    if wide:
+        assert abs(int(width.group(1))-1366)<=32, "Wrong wide viewport width: "+config
+        print("WIDE VIEWPORT VERIFIED",w,h,config,flush=True)
     wait_network(True,False)
     initial_sandboxes={l.strip() for l in shell("ps","-A","-o","PID,NAME").splitlines() if "sandboxed_process" in l}
     launch()
