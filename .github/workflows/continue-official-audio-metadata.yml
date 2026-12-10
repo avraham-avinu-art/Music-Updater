@@ -1,0 +1,65 @@
+name: Continue official audio metadata search
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/continue-official-audio-metadata.yml']
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: official-audio-metadata
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/youtube-metadata-20261209
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test strict audio matching and date validation
+        run: |
+          python -m py_compile scripts/official-audio-metadata.py
+          python scripts/official-audio-metadata.py --self-test -v
+      - name: Load current catalog and measurements
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/catalog.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/catalog-report.json"
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/inventory.json.gz"
+          python - <<'PY'
+          import hashlib,json,pathlib,os
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])
+          assert hashlib.sha256((p/"catalog.json.gz").read_bytes()).hexdigest()==json.loads((p/"catalog-report.json").read_text())["snapshotSha256"]
+          PY
+      - name: Search MusicBrainz and iTunes audio metadata
+        run: python -u scripts/official-audio-metadata.py --limit 120 --seconds 900 --catalog "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz"
+      - name: Retain checkpoint and public metadata evidence
+        if: always()
+        run: |
+          if [ -d reports/official-audio-metadata ]; then
+            git config user.name github-actions
+            git config user.email github-actions@users.noreply.github.com
+            git add reports/official-audio-metadata
+            if ! git diff --cached --quiet; then
+              git commit -m "Retain audio metadata matches and provider checkpoints"
+              git pull --rebase origin scan/youtube-metadata-20261209
+              git push origin HEAD:scan/youtube-metadata-20261209
+            fi
+            if [ -f reports/official-audio-metadata/report.json ]; then
+              cat reports/official-audio-metadata/report.json
+            fi
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-audio-metadata
+          path: reports/official-audio-metadata
+          if-no-files-found: warn

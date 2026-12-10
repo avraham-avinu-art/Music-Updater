@@ -31,7 +31,13 @@ def exact_day(r):
     return day
 def date_rank(r):
     if not exact_day(r):return 0
-    return {"external-release":1,"drive-created":2,"user-approved":3}.get(r.get("dateKind"),4)
+    return {"external-release":1,"drive-created":2,"archive-arrival":2,"user-approved":3}.get(r.get("dateKind"),4)
+def evidence_time(r,field,fallback=0):
+    rec=(r.get("fileEvidence") or r.get("fieldEvidence") or {}).get(field)
+    if isinstance(rec,list) and len(rec)==3 and rec[0]==r.get(field) and rec[1] and type(rec[2]) is int and rec[2]>0:
+        return rec[2]
+    return fallback
+
 with gzip.open("catalog-seed/verified-live.json.gz") as stream:
     live_rows={file_identity(r):r for r in json.load(stream)["items"]}
 unverified_live=set(live_rows)
@@ -84,7 +90,17 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
             if expected.get(field) and not row.get(field):
                 raise ValueError(f"Lost verified {field} for {source}/{identity}")
             if field in ("size", "durationMs", "md5") and expected.get(field) and row.get(field) != expected[field]:
-                raise ValueError(f"Packaged {field} differs from exact verified value for {source}/{identity}")
+                # Require exact newer canonical evidence, not merely any
+                # nonzero value. Preserve all other strict comparisons.
+                prior_time=evidence_time(expected,field,expected.get("checkedAt",0))
+                canonical_time=evidence_time(live_row or {},field)
+                newer=(field=="durationMs" and live_row is not None
+                    and row.get(field)==live_row.get(field)
+                    and canonical_time>prior_time
+                    and evidence_time(row,field)==canonical_time)
+                if not newer:
+                    raise ValueError(f"Packaged {field} differs from exact verified value for {source}/{identity}; inventory={expected.get(field)} packaged={row.get(field)} canonical={(live_row or {}).get(field)}")
+                canonical_audit["newerCanonicalDurationsChecked"]+=1
         row["type"] = row.get("mime", "audio/mpeg")
         counter = counts[source]
         counter["rows"] += 1

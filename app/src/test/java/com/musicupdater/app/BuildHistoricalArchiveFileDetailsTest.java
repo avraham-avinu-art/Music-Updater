@@ -26,6 +26,12 @@ public class BuildHistoricalArchiveFileDetailsTest {
         assertEquals(12345,s.fileEvidence.getJSONArray("size").getLong(0));
         assertEquals(30,s.fileEvidence.getJSONArray("durationMs").getLong(2));
     }
+    @Test public void newerCanonicalDurationSurvivesOlderInventory() throws Exception {
+        Song s=song();s.durationMs=4321;s.recordEvidence("durationMs",4321,"reviewed-exact-duration",40);
+        BuildHistoricalArchive.applyMeasuredFields(s,detail(s));
+        assertEquals(4321,s.durationMs);
+        assertEquals(40,s.fileEvidence.getJSONArray("durationMs").getLong(2));
+    }
     @Test public void verifiedDriveDateReplacesMonthAndSurvivesRefresh() throws Exception {
         Song s=song();s.date=1;s.dateEnd=29;s.dateKind="archive-month";
         JSONObject d=detail(s).put("date",20).put("dateKind","drive-created");

@@ -2,22 +2,24 @@ name: Refresh recent public catalog
 on:
   workflow_dispatch:
   push:
-    branches: [main, fix/targeted-source-metadata]
-    paths: ['.github/workflows/daily-catalog-refresh.yml', 'scripts/recover-visible-source-fields.py']
+    branches: [main]
+    paths:
+      - 'scripts/recover-visible-source-fields.py'
+      - 'app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java'
+      - '.github/workflows/daily-catalog-refresh.yml'
   schedule:
     - cron: '10 1 * * *'
 permissions:
   contents: write
 concurrency:
-  group: public-catalog-refresh-${{ github.ref }}
+  group: public-catalog-refresh
   cancel-in-progress: false
 jobs:
   refresh:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/targeted-source-metadata'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      # The verified refresh code is now integrated into main.
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
@@ -51,9 +53,8 @@ jobs:
           print("CATALOG_PROVIDER_PAUSES="+json.dumps({s:v for s,v in r.get("retry_at_ms",{}).items() if s in ("news","nigun","shmil","bot")},separators=(",",":")))
           PY
       - name: Test incremental catalog merge
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*WeeklyCatalogRefreshTest'
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*WeeklyCatalogRefreshTest' --tests '*BotArchiveTest' --tests '*BuildHistoricalArchiveFileDetailsTest'
       - name: Discover current public metadata and preserve prior rows
-        if: github.event_name != 'push'
         run: ./gradlew --no-daemon :app:refreshDailyCatalog
       - name: Fill directly published missing values from source cards
         run: |
@@ -78,7 +79,6 @@ jobs:
           path: daily-catalog/
           if-no-files-found: error
       - name: Publish only validated public catalog inputs to the data branch
-        if: github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
           git fetch --depth=1 origin refs/heads/catalog-data

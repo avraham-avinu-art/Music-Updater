@@ -525,6 +525,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         applyFileInfo(current,old.url,old.revision,old.size,old.sizeEstimate,old.sizeCheckedAt,old.durationMs,old.observedMd5,old.fileInfoMethod,false);
         // Exact creation dates concern the identical Drive file. Do not use
         // an old serial's archive-month membership as a publication date.
+        current.retainArchiveArrival(old);
         long upload=old.driveUploadDate>0?old.driveUploadDate:"drive-created".equals(old.dateKind)?old.date:0;
         if(upload>0&&current.driveUploadDate<=0)current.applyDriveDate(upload,old.driveUploadDatePrecision);
         current.retainEvidence(old.fileEvidence);

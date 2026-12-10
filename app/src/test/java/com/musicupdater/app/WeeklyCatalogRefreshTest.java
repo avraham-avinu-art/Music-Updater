@@ -1,4 +1,6 @@
 package com.musicupdater.app;
+import java.util.Set;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -36,6 +38,38 @@ public final class WeeklyCatalogRefreshTest {
         Song source=new Song();source.source=old.source;source.id=old.id;source.url=old.url;source.revision=old.revision;
         source.date=1735682400000L;source.dateKind="publication";
         assertEquals(source.date,RefreshHistoricalCatalog.mergeObservation(old,source).date);
+    }
+    @Test public void preciseExternalPublicationSurvivesMonthOnlyRefresh() {
+        Song old=new Song();old.source="bot";old.id="stable";old.date=2500;old.dateKind="external-release";
+        Song fresh=new Song();fresh.source=old.source;fresh.id=old.id;
+        fresh.date=2000;fresh.dateEnd=3000;fresh.dateKind="archive-month";
+        Song result=RefreshHistoricalCatalog.mergeObservation(old,fresh);
+        assertEquals(2500,result.date);assertEquals("external-release",result.dateKind);
+    }
+    @Test public void onlyNewStableDriveIdsReceiveAnArrivalDate() throws Exception {
+        JSONArray before=new JSONArray().put("old").put("still-here");
+        JSONArray after=new JSONArray().put("still-here").put("new").put("returned").put("new");
+        assertEquals(Set.of("new"),RefreshHistoricalCatalog.newBotDriveIds(before,after,Set.of("returned"),false));
+        assertTrue(RefreshHistoricalCatalog.newBotDriveIds(null,after,Set.of(),false).isEmpty());
+        assertEquals(Set.of("new"),RefreshHistoricalCatalog.newBotDriveIds(null,after,Set.of("still-here","returned"),true));
+    }
+    @Test public void archiveArrivalSurvivesSourceRefreshAndDriveCreation() {
+        Song old=new Song();old.source="bot";old.id="stable";old.driveId="file";old.url="https://example.invalid/a";
+        old.date=1000;old.dateKind=Song.ARCHIVE_ARRIVAL;old.firstSeenAt=1100;old.observedNew=true;
+        Song fresh=new Song();fresh.source=old.source;fresh.id=old.id;fresh.driveId=old.driveId;fresh.url=old.url;
+        fresh.date=2000;fresh.dateKind="archive-month";
+        Song merged=RefreshHistoricalCatalog.mergeObservation(old,fresh);
+        merged.applyDriveDate(500);
+        assertEquals(1000,merged.date);assertEquals(Song.ARCHIVE_ARRIVAL,merged.dateKind);
+        assertEquals(1100,merged.firstSeenAt);assertTrue(merged.observedNew);
+    }
+    @Test public void archiveArrivalNeverDisplacesVerifiedPublication(){
+        Song old=new Song();old.source="bot";old.id="stable";old.driveId="file";old.url="https://example.invalid/a";
+        old.date=1000;old.dateKind="publication";
+        Song fresh=new Song();fresh.source=old.source;fresh.id=old.id;fresh.driveId=old.driveId;fresh.url=old.url;
+        fresh.date=2000;fresh.dateKind=Song.ARCHIVE_ARRIVAL;
+        assertEquals(1000,RefreshHistoricalCatalog.mergeObservation(old,fresh).date);
+        assertEquals("publication",fresh.dateKind);
     }
     @Test public void incompleteRecentScanNeverRenewsSourceCoverage() throws Exception {
         assertTrue(RefreshHistoricalCatalog.recentComplete(new JSONObject()));

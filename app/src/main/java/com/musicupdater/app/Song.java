@@ -5,6 +5,7 @@ import org.json.JSONObject;
 
 /** A source item. A zero date means that the source did not provide a usable date. */
 public final class Song {
+    static final String ARCHIVE_ARRIVAL = "archive-arrival";
     public String id = "", source = "", title = "", artist = "", album = "";
     public String fileName = "";
     public String url = "", mime = "audio/mpeg", driveId = "", resourceKey = "", md5 = "";
@@ -57,7 +58,7 @@ public final class Song {
         if(date<=0||"archive-month".equals(dateKind)||"unknown".equals(dateKind))return 0;
         if(dateEnd>0&&!day(date).equals(day(dateEnd)))return 0;
         if("external-release".equals(dateKind))return 1;
-        if("drive-created".equals(dateKind))return 2;
+        if("drive-created".equals(dateKind)||ARCHIVE_ARRIVAL.equals(dateKind))return 2;
         if("user-approved".equals(dateKind))return 3;
         return 4;
     }
@@ -80,7 +81,7 @@ public final class Song {
     void applyDriveDate(long created){applyDriveDate(created,"timestamp");}
     void applyDriveDate(long created,String precision){
         if(created<=0||created>System.currentTimeMillis()+300000L)return;
-        if(canonicalDateRank()>=3){clearAlternativeDate();return;}
+        if(canonicalDateRank()>=3||ARCHIVE_ARRIVAL.equals(dateKind)){clearAlternativeDate();return;}
         if(!dateFitsMonth(created)){
             java.time.LocalDate candidate=day(created),first=day(date),last=day(dateEnd);
             if(candidate.isBefore(first.minusDays(30))||candidate.isAfter(last.plusDays(30))){
@@ -100,9 +101,25 @@ public final class Song {
         if(candidate>0)applyDriveDate(candidate,precision);
         clearAlternativeDate();
     }
+    /** Archive arrival is a dated catalog observation, not a release/upload
+     * claim. Preserve it across serial changes, without replacing an already
+     * verified exact date. */
+    void retainArchiveArrival(Song previous){
+        if(previous==null||!ARCHIVE_ARRIVAL.equals(previous.dateKind)||previous.date<=0
+                ||!"bot".equals(source)||!source.equals(previous.source)||driveId.isEmpty()
+                ||!driveId.equals(previous.driveId))return;
+        if(canonicalDateRank()>0&&!ARCHIVE_ARRIVAL.equals(dateKind))return;
+        date=previous.date;dateEnd=0;dateKind=ARCHIVE_ARRIVAL;
+        firstSeenAt=previous.firstSeenAt;observedNew=previous.observedNew;
+        if(archiveMonthId.isEmpty()){archiveMonthId=previous.archiveMonthId;archiveMonthLabel=previous.archiveMonthLabel;}
+        clearAlternativeDate();
+    }
     void retainDriveDate(Song previous){
+        retainArchiveArrival(previous);
         if(!sameFile(previous))return;
-        if(previous.canonicalDateRank()>canonicalDateRank()&&(previous.canonicalDateRank()>=3||dateFitsMonth(previous.date))){
+        boolean preserveExactBeforeArrival=ARCHIVE_ARRIVAL.equals(dateKind)&&!ARCHIVE_ARRIVAL.equals(previous.dateKind)&&previous.canonicalDateRank()>0;
+        boolean preserveRank=!ARCHIVE_ARRIVAL.equals(previous.dateKind)&&previous.canonicalDateRank()>canonicalDateRank();
+        if(preserveExactBeforeArrival||preserveRank){
             date=previous.date;dateEnd=previous.dateEnd;dateKind=previous.dateKind;
             if(archiveMonthId.isEmpty())archiveMonthId=previous.archiveMonthId;
             if(archiveMonthLabel.isEmpty())archiveMonthLabel=previous.archiveMonthLabel;

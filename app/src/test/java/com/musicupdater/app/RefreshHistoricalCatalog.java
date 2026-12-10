@@ -45,6 +45,9 @@ public final class RefreshHistoricalCatalog {
     private long blockedUntil;
     private Path outputPath;
     private final JSONArray nigunDateExamples=new JSONArray();
+    private final JSONObject recentBotMonths=new JSONObject();
+    private String activeBotMonth="";
+    private boolean activeBotMonthStartsToday;
 
     public static void main(String[] args) throws Exception {
         if(args.length!=1 && !(args.length==2 && "--weekly".equals(args[1])))throw new IllegalArgumentException("Output JSON path [--weekly] required");
@@ -106,6 +109,8 @@ public final class RefreshHistoricalCatalog {
         JSONObject fresh=prior.optJSONObject("weeklySourceCheckedAt");
         if(fresh==null)fresh=new JSONObject();
         JSONObject report=new JSONObject();int successes=0,totalRequests=0;
+        JSONObject botDays=prior.optJSONObject("botDailyArchive");
+        if(botDays==null)botDays=new JSONObject();
         JSONObject previousAudit=prior.optJSONObject("weeklyAudit");
         String only=System.getenv().getOrDefault("CATALOG_REFRESH_ONLY","");
         if(!only.isEmpty()&&!"bot".equals(only))throw new IllegalArgumentException("Unsupported targeted refresh");
@@ -145,6 +150,10 @@ public final class RefreshHistoricalCatalog {
                 if(staged.songs.isEmpty())throw new java.io.IOException("Empty weekly observation");
                 for(Song song:staged.songs.values())
                     if(!source.equals(song.source))throw new java.io.IOException("Unexpected source identity");
+                if("bot".equals(source)&&recentComplete(result)&&!staged.activeBotMonth.isEmpty()){
+                    int arrivals=applyBotDailyArrival(botDays,staged,retained.values(),now);
+                    result.put("dailyArchiveArrivals",arrivals);
+                }
                 for(Song song:staged.songs.values()) {
                     String key=source+"\u0000"+song.id;
                     if(!retained.containsKey(key))added++;
@@ -174,7 +183,7 @@ public final class RefreshHistoricalCatalog {
         for(Song s:retained.values())items.put(s.toJson());
         prior.put("items",items).put("coverage",new JSONArray(periods.values()))
             .put("fullCatalog",new JSONArray(complete)).put("fullCatalogCheckedAt",completeAt)
-            .put("weeklyCheckedAt",now).put("weeklySourceCheckedAt",fresh).put("weeklyAudit",report).put("weeklyRequests",totalRequests);
+            .put("botDailyArchive",botDays).put("weeklyCheckedAt",now).put("weeklySourceCheckedAt",fresh).put("weeklyAudit",report).put("weeklyRequests",totalRequests);
         Path temp=Files.createTempFile(output.toAbsolutePath().getParent(),"weekly-",".json");
         try {
             Files.write(temp,prior.toString().getBytes(StandardCharsets.UTF_8));
@@ -182,6 +191,50 @@ public final class RefreshHistoricalCatalog {
         } finally {Files.deleteIfExists(temp);}
         System.out.println("WEEKLY_CATALOG successfulSources="+successes+" rows="+items.length()+" requests="+totalRequests);
     }
+    private static int applyBotDailyArrival(JSONObject days,RefreshHistoricalCatalog scan,
+                                             java.util.Collection<Song> retained,long checkedAt) throws Exception {
+        LocalDate today=Instant.ofEpochMilli(checkedAt).atZone(ZONE).toLocalDate();
+        String yesterday=today.minusDays(1).toString();
+        JSONObject previousDay=days.optJSONObject(yesterday);
+        int count=0;
+        if(previousDay!=null&&!scan.activeBotMonth.isEmpty()) {
+            JSONObject previousMonths=previousDay.getJSONObject("months");
+            JSONArray before=previousMonths.optJSONArray(scan.activeBotMonth);
+            JSONArray after=scan.recentBotMonths.getJSONArray(scan.activeBotMonth);
+            Set<String> known=new HashSet<>();
+            for(Song old:retained) {
+                if("bot".equals(old.source)&&(!old.archiveMonthId.isEmpty()||old.canonicalDateRank()>0))known.add(old.driveId);
+            }
+            Set<String> arrivals=newBotDriveIds(before,after,known,scan.activeBotMonthStartsToday);
+            for(Song song:scan.songs.values()) {
+                if(scan.activeBotMonth.equals(song.archiveMonthId)&&arrivals.contains(song.driveId)&&song.canonicalDateRank()==0) {
+                    song.date=today.atStartOfDay(ZONE).toInstant().toEpochMilli();
+                    song.dateEnd=0;
+                    song.dateKind=Song.ARCHIVE_ARRIVAL;
+                    song.firstSeenAt=checkedAt;
+                    song.observedNew=true;
+                }
+            }
+            count=arrivals.size();
+        }
+        days.put(today.toString(),new JSONObject().put("checkedAt",checkedAt).put("months",scan.recentBotMonths));
+        for(java.util.Iterator<String> dates=days.keys();dates.hasNext();) {
+            String day=dates.next();
+            if(!day.equals(yesterday)&&!day.equals(today.toString()))dates.remove();
+        }
+        return count;
+    }
+
+    static Set<String> newBotDriveIds(JSONArray before,JSONArray after,Set<String> known,boolean monthStartsToday) {
+        Set<String> arrivals=new HashSet<>();
+        if(before==null&&!monthStartsToday)return arrivals;
+        for(int i=0;i<after.length();i++)arrivals.add(after.optString(i));
+        if(before!=null)for(int i=0;i<before.length();i++)arrivals.remove(before.optString(i));
+        arrivals.removeAll(known);
+        arrivals.remove("");
+        return arrivals;
+    }
+
     static String periodKey(JSONObject c) {
         return c.optString("source")+":"+c.optLong("from")+":"+c.optLong("to");
     }
@@ -201,7 +254,7 @@ public final class RefreshHistoricalCatalog {
            (fresh.observedMd5.isEmpty()||old.observedMd5.isEmpty()||fresh.observedMd5.equals(old.observedMd5))) {
             if(fresh.size<=0){fresh.size=old.size;fresh.sizeCheckedAt=old.sizeCheckedAt;}
             if(fresh.sizeEstimate<=0)fresh.sizeEstimate=old.sizeEstimate;
-            if(fresh.durationMs<=0)fresh.durationMs=old.durationMs;
+            if(fresh.durationMs<=0){fresh.durationMs=old.durationMs;fresh.durationCheckedAt=old.durationCheckedAt;}
             if(fresh.md5.isEmpty())fresh.md5=old.md5;
             if(fresh.observedMd5.isEmpty())fresh.observedMd5=old.observedMd5;
             if(fresh.fileInfoMethod.isEmpty())fresh.fileInfoMethod=old.fileInfoMethod;
@@ -211,6 +264,7 @@ public final class RefreshHistoricalCatalog {
             if(fresh.codec.isEmpty())fresh.codec=old.codec;
             fresh.retainEvidence(old.fileEvidence);
         }
+        fresh.retainArchiveArrival(old);
         if(same)fresh.retainDriveDate(old);
         fresh.catalogAnalysis=null;return fresh;
     }
@@ -361,8 +415,10 @@ public final class RefreshHistoricalCatalog {
     private void bot(JSONObject result,boolean recentOnly) throws Exception {
         List<BotArchive.Month> months=new ArrayList<>(BotArchive.parseIndex(get(BOT+"archive/"),RefreshHistoricalCatalog::bounds));
         result.put("advertisedMonths",months.size());
+        months.sort((a,b)->Long.compare(b.start,a.start));
+        Set<String> recentMonths=new HashSet<>();
+        for(int i=0;i<Math.min(2,months.size());i++)recentMonths.add(months.get(i).id);
         if(recentOnly) {
-            months.sort((a,b)->Long.compare(b.start,a.start));
             if(months.size()>2)months=new ArrayList<>(months.subList(0,2));
         }
         result.put("requestedMonths",months.size());
@@ -373,6 +429,16 @@ public final class RefreshHistoricalCatalog {
             try {
                 List<Song> entries=BotArchive.parseSongs(get(month.url),month);
                 for(Song song:entries){add(song);dated.putIfAbsent(song.driveId,song);}
+                if(recentMonths.contains(month.id)) {
+                    Set<String> members=new java.util.TreeSet<>();
+                    for(Song song:entries)members.add(song.driveId);
+                    recentBotMonths.put(month.id,new JSONArray(members));
+                    if(month.start<=checked&&checked<=month.end) {
+                        activeBotMonth=month.id;
+                        activeBotMonthStartsToday=Instant.ofEpochMilli(month.start).atZone(ZONE).toLocalDate()
+                                .equals(Instant.ofEpochMilli(checked).atZone(ZONE).toLocalDate());
+                    }
+                }
                 if(month.end<checked)cover("bot",month.start,month.end);
                 completed.put(new JSONObject().put("month",month.id).put("items",entries.size()));
             } catch(Exception failure) {

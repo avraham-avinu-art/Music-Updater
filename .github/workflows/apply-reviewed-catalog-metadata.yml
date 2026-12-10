@@ -1,0 +1,176 @@
+name: Apply reviewed catalog metadata
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apply-reviewed-catalog-metadata.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_run:
+    workflows: ['Continue official audio metadata search', 'Official audio catalog metadata scan', 'Fresh missing audio file measurements', 'Build and verify native runtime']
+    types: [completed]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: canonical-metadata-resolution
+  cancel-in-progress: false
+jobs:
+  integrate:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+       (github.event.workflow_run.head_branch == 'main' ||
+        github.event.workflow_run.head_branch == 'scan/fresh-missing-20261206' ||
+        github.event.workflow_run.head_branch == 'scan/youtube-metadata-20261209' ||
+        github.event.workflow_run.head_branch == 'fix/catalog-atomic-install-133'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/youtube-metadata-20261209
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate and integrate reviewed evidence when build is idle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          busy() {
+            for workflow in native-runtime.yml daily-catalog-refresh.yml; do
+              for state in queued in_progress requested waiting pending; do
+                count=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" -f status="$state" -f per_page=1 --jq '.total_count') || exit 1
+                [[ "$count" =~ ^[0-9]+$ ]] || exit 1
+                if (( count > 0 )); then
+                  echo "Catalog publication deferred: $workflow has $state runs."
+                  return 0
+                fi
+              done
+            done
+            return 1
+          }
+          if busy; then exit 0; fi
+          python scripts/resolve-canonical-metadata.py --self-test -v
+          python scripts/cross-catalog-metadata.py --self-test -v
+          git fetch --depth=1 origin refs/heads/catalog-data
+          base=$(git rev-parse FETCH_HEAD)
+          git show "$base":catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/prior.json.gz"
+          git show "$base":catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/prior-report.json"
+          git fetch --depth=1 origin deecfb8c10c3ab5b0d4527edea7d3b850d8f01a8
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/source-baseline.json.gz"
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/inventory.json.gz"
+          mkdir -p "$RUNNER_TEMP/resolved"
+          python - <<'PY'
+          import hashlib, json, os, pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])
+          assert hashlib.sha256((p/"prior.json.gz").read_bytes()).hexdigest()==json.loads((p/"prior-report.json").read_text())["snapshotSha256"], "Catalog checksum mismatch"
+          PY
+          python scripts/resolve-canonical-metadata.py \
+            --catalog "$RUNNER_TEMP/prior.json.gz" \
+            --inventory "$RUNNER_TEMP/inventory.json.gz" \
+            --output "$RUNNER_TEMP/resolved/verified-live.json.gz" \
+            --audit "$RUNNER_TEMP/resolved" \
+            --original-source-baseline "$RUNNER_TEMP/source-baseline.json.gz"
+          python - <<'PY'
+          import gzip, hashlib, json, os, pathlib, sqlite3, runpy
+          p=pathlib.Path(os.environ["RUNNER_TEMP"]); out=p/"resolved"
+          before=json.loads(gzip.decompress((p/"prior.json.gz").read_bytes()))["items"]
+          raw=(out/"verified-live.json.gz").read_bytes()
+          after=json.loads(gzip.decompress(raw))["items"]
+          prior=json.loads((p/"prior-report.json").read_text())
+          s=json.loads((out/"summary.json").read_text())
+          exact=runpy.run_path("scripts/resolve-canonical-metadata.py")["exact"]
+          def key(r):return tuple(str(r.get(f) or "") for f in ("source","id","url","revision"))
+          observations=json.loads(gzip.decompress((p/"inventory.json.gz").read_bytes()))["observations"]
+          inventory={key(row):row for row in observations}
+          assert len(inventory)==len(observations)
+          sizes=0
+          methods={"whole-audio-packets","verified-audio-header","full-file-bytes","archive-file-metadata","public-drive-viewer","content-range","audio-header"}
+          for row in after:
+              observation=inventory.get(key(row),{})
+              proof=observation.get("fieldEvidence",{}).get("size")
+              if row.get("size") or not isinstance(proof,list) or len(proof)!=3:continue
+              value,method,checked=proof
+              if type(value)!=int or value<=0 or value!=observation.get("size") or method not in methods or not checked:continue
+              row["size"]=value
+              row.setdefault("fileEvidence",{})["size"]=proof
+              sizes+=1
+          if sizes:
+              document=json.loads(gzip.decompress(raw))
+              document["items"]=after
+              raw=gzip.compress(json.dumps(document,ensure_ascii=False,separators=(",",":")).encode(),mtime=0)
+              (out/"verified-live.json.gz").write_bytes(raw)
+              s["snapshotSha256"]=hashlib.sha256(raw).hexdigest()
+          s["newExactSizes"]=sizes
+          a={key(r):r for r in before}; b={key(r):r for r in after}
+          assert len(a)==len(before)==len(b)==len(after)==prior["rows"]==s["rows"]
+          assert a.keys()==b.keys()
+          assert s["catalogInputSha256"]==prior["snapshotSha256"]
+          assert s["snapshotSha256"]==hashlib.sha256(raw).hexdigest()
+          assert s["existingExactDatesOverwritten"]==s["existingDurationsOverwritten"]==0
+          allowed={"size","date","dateEnd","dateKind","durationMs","fileEvidence","mime",
+                   "driveUploadDate","driveUploadDatePrecision","driveUploadDateNeedsReview",
+                   "audioReleaseDay","youtubeUploadDay","youtubePublishedDay","publicationDay"}
+          for k,old in a.items():
+              new=b[k]
+              assert all(old.get(f)==new.get(f) for f in (old.keys()|new.keys())-allowed), ("Unexpected field change",k)
+              if old.get("size"):assert old["size"]==new.get("size")
+              if old.get("durationMs"):assert old["durationMs"]==new["durationMs"], ("Duration overwritten",k)
+              if exact(old):assert exact(old)==exact(new), ("Existing date overwritten",k)
+              assert not any(new.get(f) for f in ("driveUploadDate","audioReleaseDay","youtubeUploadDay","youtubePublishedDay","publicationDay"))
+          with sqlite3.connect(":memory:") as db:
+              db.execute("CREATE TABLE items(source TEXT,id TEXT,url TEXT,revision TEXT,date INTEGER,duration INTEGER,PRIMARY KEY(source,id))")
+              db.executemany("INSERT INTO items VALUES(?,?,?,?,?,?)",[(r["source"],r["id"],r["url"],r.get("revision",""),r.get("date",0),r.get("durationMs",0)) for r in after])
+              assert db.execute("PRAGMA quick_check").fetchone()==("ok",)
+              assert db.execute("SELECT count(*) FROM items").fetchone()[0]==len(after)
+          def count(k):return sum(c.get(k,0) for c in s["counts"].values())
+          duration=count("newDuration"); date=count("newDate")+count("directUploadPromoted")
+          formats=s.get("sourceFormatCorrections",0); provenance=s.get("priorDurationProvenanceAdded",0)
+          s.update(auditSqliteValidated=True,auditSqliteRows=len(after),appPackageVerified=False)
+          (out/"summary.json").write_text(json.dumps(s,ensure_ascii=False,indent=2)+"\n")
+          old=prior.get("metadataResolution",{})
+          report=dict(prior,snapshotSha256=s["snapshotSha256"],previousRows=len(before),rows=len(after),added=0)
+          report["metadataResolution"]={
+              "policy":"single-date-seconds-reviewed-evidence",
+              "previousSnapshotSha256":prior["snapshotSha256"],
+              "newExactSizes":sizes,"newDuration":duration,"newDate":date,"sourceFormatCorrections":formats,
+              "priorDurationProvenanceAdded":provenance,
+              "cumulativeNewDuration":old.get("cumulativeNewDuration",old.get("newDuration",0))+duration,
+              "cumulativeNewDate":old.get("cumulativeNewDate",old.get("newDate",0))+date,
+              "auditSqliteValidated":True,"appPackageVerified":False,
+              "report":os.environ["GITHUB_SERVER_URL"]+"/"+os.environ["GITHUB_REPOSITORY"]+"/actions/runs/"+os.environ["GITHUB_RUN_ID"]}
+          (out/"catalog-refresh-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
+          (out/"has-changes.txt").write_text("yes" if sizes+duration+date+formats+provenance>0 else "no")
+          print(json.dumps({"newDuration":duration,"newDate":date,"formats":formats,"remainingDuration":count("remainingDuration"),"remainingDate":count("remainingExactDate")},ensure_ascii=False))
+          PY
+          if [[ "$(cat "$RUNNER_TEMP/resolved/has-changes.txt")" != yes ]]; then
+            echo "No new reviewed values."
+            exit 0
+          fi
+          if busy; then exit 0; fi
+          git worktree add --detach "$RUNNER_TEMP/publish" "$base"
+          cd "$RUNNER_TEMP/publish"
+          cp "$RUNNER_TEMP/resolved/verified-live.json.gz" catalog-seed/
+          cp "$RUNNER_TEMP/resolved/catalog-refresh-report.json" catalog-seed/
+          cp "$RUNNER_TEMP/resolved/summary.json" catalog-seed/canonical-metadata-resolution-report.json
+          cp "$RUNNER_TEMP/resolved/decisions.json" catalog-seed/canonical-metadata-decisions.json
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add catalog-seed/verified-live.json.gz catalog-seed/catalog-refresh-report.json catalog-seed/canonical-metadata-resolution-report.json catalog-seed/canonical-metadata-decisions.json
+          git commit -m "Integrate reviewed missing audio metadata without overwriting source fields"
+          git push origin HEAD:refs/heads/catalog-data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reviewed-catalog-integration
+          path: |
+            ${{ runner.temp }}/resolved/summary.json
+            ${{ runner.temp }}/resolved/decisions.json
+            ${{ runner.temp }}/resolved/pending.json
+            ${{ runner.temp }}/resolved/archive-boundary-review.json
+            ${{ runner.temp }}/resolved/external-date-conflicts.json
+          if-no-files-found: ignore
