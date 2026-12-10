@@ -182,9 +182,11 @@ def session():
         LOCAL.session.headers.update({"User-Agent":"MusicUpdater-CatalogMetadata/1.0","Accept-Encoding":"identity"})
     return LOCAL.session
 
+PUBLIC_DRIVE_DOWNLOADS = False
+
 def deny_drive_media(row,url):
     """Drive metadata collection never requests the audio payload, even on redirects."""
-    if family(url)!=DRIVE:return
+    if family(url)!=DRIVE or PUBLIC_DRIVE_DOWNLOADS:return
     error=Unavailable("drive-metadata-only",DRIVE)
     ident=DRIVE_META["identity"]({**row,"url":url})
     if ident:
@@ -434,7 +436,7 @@ def run(args):
         origin_counts[source][f]+=1
         if source not in active:
             counts[source]["priority_deferred"]+=1;continue
-        if f==DRIVE:
+        if f==DRIVE and not PUBLIC_DRIVE_DOWNLOADS:
             counts[source]["metadata_only_pending"]+=1;continue
         if not status_due(past.get(KEY(row)),now,args.fresh):
             counts[source]["cooldown"]+=1;continue
@@ -482,7 +484,7 @@ def run(args):
             write(target,merged)
         report={"fresh_pass":args.fresh,"started_at_ms":now,"by_source":counts,
                 "priority_policy":"complete-news-nigun-shmil-before-bot",
-                "drive_policy":"metadata-only-no-media-transfer",
+                "drive_policy":"public-temporary-download" if PUBLIC_DRIVE_DOWNLOADS else "metadata-only-no-media-transfer",
                 "active_sources":[s for s in SOURCE_ORDER if s in active],
                 "next_active_sources":[s for s in SOURCE_ORDER if s in next_active],
                 "requests":dict(limiter.requests),"paused_families":dict(limiter.paused),"retry_at_ms":dict(limiter.retry_at),"provider_failure_counts":dict(limiter.failures),
@@ -714,6 +716,8 @@ if __name__=="__main__":
     p.add_argument("--fresh",action="store_true")
     p.add_argument("--seconds",type=int,default=12600)
     p.add_argument("--self-test",action="store_true")
+    p.add_argument("--public-drive-downloads", action="store_true")
     a=p.parse_args()
+    PUBLIC_DRIVE_DOWNLOADS = a.public_drive_downloads
     if a.self_test:unittest.main(argv=["fresh-inventory"])
     else:run(a)
