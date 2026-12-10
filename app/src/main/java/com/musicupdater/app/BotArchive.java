@@ -124,12 +124,20 @@ public final class BotArchive {
                     String url = monthUrl(link.attr("href"));
                     String label=spaces(link.text());
                     int advertised=0;
-                    // Current archive cards append an explicit count, not part
-                    // of the Hebrew month name. Accept only the observed card form.
-                    java.util.regex.Matcher count=Pattern.compile("^(.+?)\\s+([0-9]{1,6})\\s+שיר(?:ים)?$").matcher(label);
-                    if(link.hasClass("link-card")&&count.matches()){
-                        label=count.group(1);advertised=Integer.parseInt(count.group(2));
+                    // Current cards have adjacent inline title/count spans,
+                    // which can concatenate without whitespace in plain text.
+                    Element title=link.selectFirst(".link-card-title"),meta=link.selectFirst(".link-card-meta");
+                    if(link.hasClass("link-card")&&(title!=null||meta!=null)){
+                        if(title==null||meta==null||link.select(".link-card-title").size()!=1||link.select(".link-card-meta").size()!=1)
+                            throw new UserMessage.Input(AppText.bot_archive_parse_index);
+                        label=spaces(title.text());
+                        java.util.regex.Matcher count=Pattern.compile("^([0-9]{1,6})\\s+שיר(?:ים)?$").matcher(spaces(meta.text()));
+                        if(!count.matches())throw new UserMessage.Input(AppText.bot_archive_parse_index);
+                        advertised=Integer.parseInt(count.group(1));
                         if(advertised<=0)throw new UserMessage.Input(AppText.bot_archive_parse_index);
+                    }else if(link.hasClass("link-card")){
+                        java.util.regex.Matcher count=Pattern.compile("^(.+?)\\s*([0-9]{1,6})\\s+שיר(?:ים)?$").matcher(label);
+                        if(count.matches()){label=count.group(1);advertised=Integer.parseInt(count.group(2));if(advertised<=0)throw new UserMessage.Input(AppText.bot_archive_parse_index);}
                     }
                     Month parsed=parseMonth(label,url,resolver);
                     Month month=new Month(parsed.id,parsed.label,parsed.url,parsed.hebrewYear,parsed.month,parsed.start,parsed.end,advertised);
