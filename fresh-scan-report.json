@@ -64,11 +64,12 @@
       "after_both": 927,
       "after_durationMs": 927,
       "after_size": 945,
+      "attempted": 18,
       "before_durationMs": 927,
       "before_size": 945,
       "duration_not_applicable": 0,
+      "eligible": 18,
       "exact_size": 735,
-      "metadata_only_pending": 18,
       "missing_at_start": 18,
       "missing_durationMs": 18,
       "missing_either": 18,
@@ -76,10 +77,11 @@
       "new_durationMs": 0,
       "new_size": 0,
       "published_size_only": 210,
-      "rows": 945
+      "rows": 945,
+      "status_http-404": 18
     }
   },
-  "drive_policy": "metadata-only-no-media-transfer",
+  "drive_policy": "public-temporary-download",
   "fresh_pass": false,
   "missing_by_source_and_provider": {
     "bot": {
@@ -114,11 +116,13 @@
     "nigun": 6,
     "shmil": 0
   },
-  "requests": {},
+  "requests": {
+    "drive": 18
+  },
   "retry_at_ms": {
     "nigun": 1796962675699
   },
-  "started_at_ms": 1796903358401,
+  "started_at_ms": 1796913648914,
   "unattempted": {
     "archive": 0,
     "drive": 0,
