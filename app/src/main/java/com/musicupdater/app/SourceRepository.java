@@ -898,6 +898,7 @@ public final class SourceRepository {
         for(Song song:page) {
             NetClient.checkCancelled(cancelled);
             if(matchedFiles.contains(song.driveId)){batch.scanned++;continue;}
+            song.retainDriveDate(batch.knownBotDates.get(song.driveId));
             if(batch.add(song))matchedFiles.add(song.driveId);
         }
     }
