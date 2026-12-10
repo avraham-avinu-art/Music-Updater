@@ -34,7 +34,7 @@
   "checkedAt": 1796916069384,
   "previousRows": 26037,
   "rows": 26037,
-  "snapshotSha256": "60edd92134e63033370fb7fdfe8803ff9bb2ac0964ee980195a8f11dd6544131",
+  "snapshotSha256": "e73120105d5cc8a8b73d700228c5d6753922dab1405badc0d54d361e40e99b86",
   "sqliteRows": 26054,
   "metadataResolution": {
     "policy": "single-date-seconds-reviewed-evidence",
@@ -6159,6 +6159,4720 @@
             "url": "https://music.apple.com/us/album/%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%97%D7%A0%D7%95%D7%9B%D7%94/1661557222?i=1661557223&uo=4",
             "artist": "Mishalot",
             "title": "מחרוזת חנוכה"
+          }
+        ]
+      }
+    ],
+    "sqliteValidated": true
+  },
+  "durationTextReview": {
+    "checkedAt": 1796926466220,
+    "previousSnapshotSha256": "60edd92134e63033370fb7fdfe8803ff9bb2ac0964ee980195a8f11dd6544131",
+    "recordingMatchRule": "Artist credits, title, and recording version. Size and bitrate do not determine recording matches.",
+    "counts": {
+      "bot": {
+        "rows": 10312,
+        "before": 1751,
+        "remaining": 1535,
+        "filled": 216,
+        "withDifferentKnownSizes": 211
+      },
+      "shmil": {
+        "rows": 946,
+        "before": 1,
+        "remaining": 1
+      },
+      "nigun": {
+        "rows": 9620,
+        "before": 26,
+        "remaining": 24,
+        "filled": 2,
+        "withDifferentKnownSizes": 0
+      },
+      "news": {
+        "rows": 5159,
+        "before": 0,
+        "remaining": 0
+      }
+    },
+    "ambiguousDurationsMs": {
+      "s:524": [
+        178126,
+        178130,
+        210887
+      ],
+      "s:687": [
+        221567,
+        247536
+      ],
+      "s:690": [
+        221567,
+        247536
+      ],
+      "s:2982": [
+        273528,
+        426527
+      ],
+      "s:2983": [
+        177764
+      ],
+      "s:2987": [
+        273528,
+        426527
+      ],
+      "s:3002": [
+        273528,
+        426527
+      ],
+      "s:3636": [
+        308631
+      ],
+      "s:3637": [
+        308631
+      ],
+      "s:4017": [
+        343668
+      ],
+      "s:6397": [
+        296333
+      ]
+    },
+    "evidence": [
+      {
+        "source": "bot",
+        "id": "s:208",
+        "durationMs": 494000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:200",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=15E2kRPVR8dLAjxdb6wNR-Iv3eXlM9DyV&export=download&confirm=t",
+            "title": "אבי בן ישראל - אבי אבי",
+            "artist": "אבי בן ישראל",
+            "durationMs": 493610,
+            "method": "measured-inventory",
+            "targetBytes": 9897903,
+            "donorBytes": 9874372
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:512",
+        "durationMs": 214000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:515",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1gcW401-cb2_Bi0_fSoDhR8sc9Q2qf5Fy&export=download&confirm=t",
+            "title": "שמואל יונה - שמואל יונה זה רק הלב שלי",
+            "artist": "שמואל יונה",
+            "durationMs": 213760,
+            "method": "measured-inventory",
+            "targetBytes": 5404049,
+            "donorBytes": 5257932
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:581",
+        "durationMs": 505000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:584",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1ybUCjFjPfH5Z-YIlcqgKrRVvcUrLzQew&export=download&confirm=t",
+            "title": "יצחק מאיר - י-ה אכסוף",
+            "artist": "יצחק מאיר",
+            "durationMs": 505408,
+            "method": "measured-inventory",
+            "targetBytes": 11072996,
+            "donorBytes": 4043628
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:604",
+        "durationMs": 198000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:614",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1-6KF-jsgJ5uHMMZXerQqU8pxNXLHzmcX&export=download&confirm=t",
+            "title": "מאיר גרין - לשון הרע",
+            "artist": "מאיר גרין",
+            "durationMs": 197811,
+            "method": "measured-inventory",
+            "targetBytes": 7844330,
+            "donorBytes": 4749198
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:680",
+        "durationMs": 249000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:694",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1ARCBsFpGv342zXjHupolwsj9bWzjgBOG&export=download&confirm=t",
+            "title": "איציק אורלב - בוא תרקוד",
+            "artist": "איציק אורלב",
+            "durationMs": 249234,
+            "method": "measured-inventory",
+            "targetBytes": 9949408,
+            "donorBytes": 5982386
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:684",
+        "durationMs": 251000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:699",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1gw56awOkm_aNPG2nnSPZcYzeoN9aZhsn&export=download&confirm=t",
+            "title": "איציק אורלב - ברכת המלאכים",
+            "artist": "איציק אורלב",
+            "durationMs": 250968,
+            "method": "measured-inventory",
+            "targetBytes": 3859939,
+            "donorBytes": 8144869
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:714",
+        "durationMs": 218000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:681",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1KmJKfiE-SMQQX0OhpwKYLc0wgOV9OlH9&export=download&confirm=t",
+            "title": "איציק אורלב - איציק אורלב עם ישראל חי",
+            "artist": "איציק אורלב",
+            "durationMs": 218096,
+            "method": "measured-inventory",
+            "targetBytes": 8780020,
+            "donorBytes": 3505905
+          },
+          {
+            "id": "s:713",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1tONMw4JO71SE8dcsCslwJTIJe4UY2NmK&export=download&confirm=t",
+            "title": "עם ישראל חי - איציק אורלב",
+            "artist": "איציק אורלב",
+            "durationMs": 217649,
+            "method": "measured-inventory",
+            "targetBytes": 8780020,
+            "donorBytes": 5224417
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:804",
+        "durationMs": 122000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:4gr5m5",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/4gr5m5/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A4%D7%99%D7%A8%D7%95%D7%91%20-%20%D7%94%D7%AA%D7%97%D7%9C%D7%94.mp3",
+            "title": "משה פפירוב - התחלה",
+            "artist": "משה פפירוב",
+            "durationMs": 122068,
+            "method": "measured-inventory",
+            "targetBytes": 5556946,
+            "donorBytes": 5246184
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:805",
+        "durationMs": 97000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1rbhr0z",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1rbhr0z/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A4%D7%99%D7%A8%D7%95%D7%91%20-%20%D7%A7%D7%A4%D7%99%D7%A6%D7%94.mp3",
+            "title": "משה פפירוב - קפיצה",
+            "artist": "משה פפירוב",
+            "durationMs": 96991,
+            "method": "measured-inventory",
+            "targetBytes": 4414810,
+            "donorBytes": 4297929
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:806",
+        "durationMs": 115000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:wjtpy6",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/wjtpy6/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A4%D7%99%D7%A8%D7%95%D7%91%20-%20%D7%A6%D7%99%D7%A4%D7%99%D7%99%D7%94.mp3",
+            "title": "משה פפירוב - ציפייה",
+            "artist": "משה פפירוב",
+            "durationMs": 115015,
+            "method": "measured-inventory",
+            "targetBytes": 5135172,
+            "donorBytes": 4829032
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:807",
+        "durationMs": 120000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1flwblk",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1flwblk/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A4%D7%99%D7%A8%D7%95%D7%91%20-%20%D7%99%D7%A6%D7%99%D7%A8%D7%94.mp3",
+            "title": "משה פפירוב - יצירה",
+            "artist": "משה פפירוב",
+            "durationMs": 120057,
+            "method": "measured-inventory",
+            "targetBytes": 5336662,
+            "donorBytes": 5303422
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:808",
+        "durationMs": 97000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1c0u5r6",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1c0u5r6/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A4%D7%99%D7%A8%D7%95%D7%91%20-%20%D7%92%D7%A2%D7%92%D7%95%D7%A2.mp3",
+            "title": "משה פפירוב - געגוע",
+            "artist": "משה פפירוב",
+            "durationMs": 96939,
+            "method": "measured-inventory",
+            "targetBytes": 4412722,
+            "donorBytes": 4291516
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:809",
+        "durationMs": 166000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:nna4ow",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/nna4ow/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A4%D7%99%D7%A8%D7%95%D7%91%20-%20%D7%AA%D7%A7%D7%95%D7%95%D7%94.mp3",
+            "title": "משה פפירוב - תקווה",
+            "artist": "משה פפירוב",
+            "durationMs": 166214,
+            "method": "measured-inventory",
+            "targetBytes": 7181410,
+            "donorBytes": 7031974
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:810",
+        "durationMs": 120000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1hdemb2",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1hdemb2/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A4%D7%99%D7%A8%D7%95%D7%91%20-%20%D7%97%D7%9C%D7%95%D7%9D.mp3",
+            "title": "משה פפירוב - חלום",
+            "artist": "משה פפירוב",
+            "durationMs": 119560,
+            "method": "measured-inventory",
+            "targetBytes": 5316824,
+            "donorBytes": 5097692
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:811",
+        "durationMs": 248000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:119n20h",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/119n20h/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A4%D7%99%D7%A8%D7%95%D7%91%20-%20%D7%A9%D7%9C%D7%95%D7%95%D7%94.mp3",
+            "title": "משה פפירוב - שלווה",
+            "artist": "משה פפירוב",
+            "durationMs": 248159,
+            "method": "measured-inventory",
+            "targetBytes": 10456438,
+            "donorBytes": 10459081
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:936",
+        "durationMs": 217000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:939",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1vCXNm9DG97oLIbY7fdclellNaXPJgtGQ&export=download&confirm=t",
+            "title": "אלי לאופר - שיר ושבחה",
+            "artist": "אלי לאופר",
+            "durationMs": 217000,
+            "method": "measured-inventory",
+            "targetBytes": 3800961,
+            "donorBytes": 3800961
+          },
+          {
+            "id": "h:44dd378abd03199031be928d",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20160822/%D7%90%D7%9C%D7%99%20%D7%9C%D7%90%D7%95%D7%A4%D7%A8%20-%20%D7%A9%D7%99%D7%A8%20%D7%95%D7%A9%D7%91%D7%97%D7%94.mp3",
+            "title": "אלי לאופר - שיר ושבחה",
+            "artist": "אלי לאופר",
+            "durationMs": 217200,
+            "method": "measured-inventory",
+            "targetBytes": 3800961,
+            "donorBytes": 3479510
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:1047",
+        "durationMs": 235000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1m8zh4s",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1m8zh4s/0/%D7%A0%D7%9E%D7%95%D7%90%D7%9C%20%D7%94%D7%A8%D7%95%D7%A9%20-%20%D7%99%D7%A9%D7%AA%D7%91%D7%97.mp3",
+            "title": "נמואל הרוש - ישתבח",
+            "artist": "נמואל הרוש",
+            "durationMs": 234941,
+            "method": "measured-inventory",
+            "targetBytes": 7543494,
+            "donorBytes": 9746395
+          },
+          {
+            "id": "h:44b124b1bd729edc0f542fe2",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20190615/%D7%A0%D7%9E%D7%95%D7%90%D7%9C%20%D7%94%D7%A8%D7%95%D7%A9%20-%20%D7%99%D7%A9%D7%AA%D7%91%D7%97.mp3",
+            "title": "נמואל הרוש - ישתבח",
+            "artist": "נמואל הרוש",
+            "durationMs": 234750,
+            "method": "measured-inventory",
+            "targetBytes": 7543494,
+            "donorBytes": 9746395
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:1225",
+        "durationMs": 306000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:1229",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1gDCVu8LFvLluGEkGRAJ9zmJ8S6dJVVfa&export=download&confirm=t",
+            "title": "יוני שלמה - יוני שלמה על משמרתי",
+            "artist": "יוני שלמה",
+            "durationMs": 306150,
+            "method": "measured-inventory",
+            "targetBytes": 2454758,
+            "donorBytes": 5083535
+          },
+          {
+            "id": "s:1240",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1aGLhhTw6tcwui0HheeIQNdU69KKtRQ1B&export=download&confirm=t",
+            "title": "יוני שלמה - על משמרתי",
+            "artist": "יוני שלמה",
+            "durationMs": 306150,
+            "method": "measured-inventory",
+            "targetBytes": 2454758,
+            "donorBytes": 5083535
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:2661",
+        "durationMs": 236000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:2656",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1AL_IyeJmAiWktDYN9-QyZ4B9oRCMJXqL&export=download&confirm=t",
+            "title": "שלמה כהן - שלמה כהן עמי כהן אהיים",
+            "artist": "שלמה כהן",
+            "durationMs": 235677,
+            "method": "measured-inventory",
+            "targetBytes": 10407689,
+            "donorBytes": 9858194
+          },
+          {
+            "id": "s:2680",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1i8nSKz8Hoq80jYpeJrO4mk6mFxdGTPev&export=download&confirm=t",
+            "title": "שלמה כהן & עמי כהן - אהיים",
+            "artist": "שלמה כהן",
+            "durationMs": 235673,
+            "method": "measured-inventory",
+            "targetBytes": 10407689,
+            "donorBytes": 9423373
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:2725",
+        "durationMs": 238000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:h0l7a8",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/h0l7a8/0/%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9B%D7%94%D7%9F%20%26%20%D7%9E%D7%A9%D7%94%20%D7%95%D7%99%D7%A0%D7%98%D7%A8%D7%95%D7%91%20-%20%D7%93%D7%99%20%D7%92%D7%90%D7%95%D7%9C%D7%94%20%D7%98%D7%90%D7%A0%D7%A5.mp3",
+            "title": "שלמה כהן & משה וינטרוב - די גאולה טאנץ",
+            "artist": "שלמה כהן & משה וינטרוב",
+            "durationMs": 237871,
+            "method": "measured-inventory",
+            "targetBytes": 10140274,
+            "donorBytes": 3806501
+          },
+          {
+            "id": "h:05d4b9b38c47df9c9051bbc0",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_201912/%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9B%D7%94%D7%9F%20%26%20%D7%9E%D7%A9%D7%94%20%D7%95%D7%99%D7%A0%D7%98%D7%A8%D7%95%D7%91%20-%20%D7%93%D7%99%20%D7%92%D7%90%D7%95%D7%9C%D7%94%20%D7%98%D7%90%D7%A0%D7%A5.mp3",
+            "title": "שלמה כהן & משה וינטרוב - די גאולה טאנץ",
+            "artist": "שלמה כהן & משה וינטרוב",
+            "durationMs": 233910,
+            "method": "measured-inventory",
+            "targetBytes": 10140274,
+            "donorBytes": 9478682
+          },
+          {
+            "id": "s:2674",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1CoF5puaBKkM99AYb4ueuChAbnpabbk77&export=download&confirm=t",
+            "title": "שלמה כהן - שלמה_כהן_&_משה_וינטרוב_-_די_גאולה_טאנץ",
+            "artist": "שלמה כהן",
+            "durationMs": 237792,
+            "method": "measured-inventory",
+            "targetBytes": 10140274,
+            "donorBytes": 9558556
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3000",
+        "durationMs": 241000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:2991",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1bHVn5LE-XaabvKf0yQpJ2d0YcLJjxDFU&export=download&confirm=t",
+            "title": "צמאה - 04 צמאה לך נפשי",
+            "artist": "צמאה",
+            "durationMs": 240824,
+            "method": "measured-inventory",
+            "targetBytes": 1386022,
+            "donorBytes": 3854045
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3001",
+        "durationMs": 88000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:2999",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1_GAtOKHhkxMYZvgiQnY0zhWwBBtbUWgB&export=download&confirm=t",
+            "title": "צמאה - 15 צמאה נפשי",
+            "artist": "צמאה",
+            "durationMs": 88164,
+            "method": "measured-inventory",
+            "targetBytes": 8715329,
+            "donorBytes": 3240856
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3153",
+        "durationMs": 272000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3147",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1yBDuOAENf8G0pyQho_y7CnlWjRNqq3j5&export=download&confirm=t",
+            "title": "פיני איינהורן - פיני איינהורן- ותיק",
+            "artist": "פיני איינהורן",
+            "durationMs": 271856,
+            "method": "measured-inventory",
+            "targetBytes": 4349283,
+            "donorBytes": 4350256
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3181",
+        "durationMs": 504000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3142",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1g99rPa8BGnJvg7jHbB9ScZAQ6Zlbfdtg&export=download&confirm=t",
+            "title": "פיני איינהורן - -פורים 2023 פיני איינהורן ושמחה אברמציק",
+            "artist": "פיני איינהורן",
+            "durationMs": 503580,
+            "method": "measured-inventory",
+            "targetBytes": 20126232,
+            "donorBytes": 20147392
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3281",
+        "durationMs": 239000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3312",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1pvEwHkaU2U8k3QMw_i0KPAaWfI5p4bzg&export=download&confirm=t",
+            "title": "שדרני קול חי וקול חי מיוזיק - כשהלב נפתח",
+            "artist": "סינגלים מצויינים",
+            "durationMs": 238576,
+            "method": "measured-inventory",
+            "targetBytes": 5726595,
+            "donorBytes": 5730801
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3301",
+        "durationMs": 253000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:1963",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1qRh_fRcWJM_5Bi6rjF63-PGsEncVyavg&export=download&confirm=t",
+            "title": "פרץ חן - ברוך השם",
+            "artist": "פרץ חן",
+            "durationMs": 252735,
+            "method": "measured-inventory",
+            "targetBytes": 10135118,
+            "donorBytes": 10105087
+          },
+          {
+            "id": "h:800afb46d38dfabb461e129e",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20181017/%D7%A4%D7%A8%D7%A5%20%D7%97%D7%9F%20-%20%D7%91%D7%A8%D7%95%D7%9A%20%D7%94%D7%A9%D7%9D.mp3",
+            "title": "פרץ חן - ברוך השם",
+            "artist": "פרץ חן",
+            "durationMs": 252520,
+            "method": "measured-inventory",
+            "targetBytes": 10135118,
+            "donorBytes": 10105087
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3355",
+        "durationMs": 524000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:wsk9om",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/wsk9om/0/%D7%A7%D7%A2%D7%9E%D7%A4%20%D7%9E%D7%95%D7%A0%D7%A7%D7%90%D7%98%D7%A9%20-%20%D7%93%D7%90%D7%A1%20%D7%9C%D7%A2%D7%A6%D7%98%D7%A2%20%D7%93%D7%95%D7%9B%D7%A0'%D7%A2%D7%9F.mp3",
+            "title": "קעמפ מונקאטש - דאס לעצטע דוכנ'ען",
+            "artist": "קעמפ מונקאטש",
+            "durationMs": 524330,
+            "method": "measured-inventory",
+            "targetBytes": 20974383,
+            "donorBytes": 20974373
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3615",
+        "durationMs": 376000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:0cb5225f7900d3c7594c367d",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20160921_1738/%D7%A8'%20%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%92%D7%95%D7%98%D7%9C%D7%99%D7%91%20%D7%95%D7%97%D7%91%D7%A8%D7%99%D7%9D%20-%20%D7%96%D7%9B%D7%A8%D7%A0%D7%95%20%D7%9C%D7%97%D7%99%D7%99%D7%9D.mp3",
+            "title": "ר' מרדכי גוטליב וחברים - זכרנו לחיים",
+            "artist": "ר' מרדכי גוטליב וחברים",
+            "durationMs": 375630,
+            "method": "measured-inventory",
+            "targetBytes": 15080109,
+            "donorBytes": 15029512
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3625",
+        "durationMs": 187000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3670",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1yrLl09zoYdPgsEm7BYtYD4XsiWIbKi0B&export=download&confirm=t",
+            "title": "מרדכי בן דוד - משיח",
+            "artist": "מרדכי בן דוד",
+            "durationMs": 186589,
+            "method": "measured-inventory",
+            "targetBytes": 4364926,
+            "donorBytes": 2989706
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3642",
+        "durationMs": 467000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3781",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1UbO_U53_z96bLQD0fcur_VOV6zDm89iH&export=download&confirm=t",
+            "title": "מרדכי בן דוד - - תורה הקדושה",
+            "artist": "מרדכי בן דוד",
+            "durationMs": 467087,
+            "method": "measured-inventory",
+            "targetBytes": 7475631,
+            "donorBytes": 7477648
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3643",
+        "durationMs": 287000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3782",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1I7BhdyIj7pggvCgdwNAyMYuwu6yQwF5V&export=download&confirm=t",
+            "title": "מרדכי בן דוד - - שמע ישראל",
+            "artist": "מרדכי בן דוד",
+            "durationMs": 287002,
+            "method": "measured-inventory",
+            "targetBytes": 4604633,
+            "donorBytes": 4602501
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3671",
+        "durationMs": 187000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3670",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1yrLl09zoYdPgsEm7BYtYD4XsiWIbKi0B&export=download&confirm=t",
+            "title": "מרדכי בן דוד - משיח",
+            "artist": "מרדכי בן דוד",
+            "durationMs": 186589,
+            "method": "measured-inventory",
+            "targetBytes": 4355179,
+            "donorBytes": 2989706
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3673",
+        "durationMs": 187000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3670",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1yrLl09zoYdPgsEm7BYtYD4XsiWIbKi0B&export=download&confirm=t",
+            "title": "מרדכי בן דוד - משיח",
+            "artist": "מרדכי בן דוד",
+            "durationMs": 186589,
+            "method": "measured-inventory",
+            "targetBytes": 4364926,
+            "donorBytes": 2989706
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3700",
+        "durationMs": 267000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3797",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1dia-3NnBpjsvXJF8wONf1pD-5HnUvj6v&export=download&confirm=t",
+            "title": "מרדכי בן דוד - ירושלים- אנגלית",
+            "artist": "מרדכי בן דוד",
+            "durationMs": 267285,
+            "method": "measured-inventory",
+            "targetBytes": 4281618,
+            "donorBytes": 4280782
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3701",
+        "durationMs": 267000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3797",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1dia-3NnBpjsvXJF8wONf1pD-5HnUvj6v&export=download&confirm=t",
+            "title": "מרדכי בן דוד - ירושלים- אנגלית",
+            "artist": "מרדכי בן דוד",
+            "durationMs": 267285,
+            "method": "measured-inventory",
+            "targetBytes": 4090097,
+            "donorBytes": 4280782
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3734",
+        "durationMs": 332000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3733",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1wh0O4yzxiY8fsMw6zIMpsj9gweob51Zq&export=download&confirm=t",
+            "title": "מרדכי בן דוד - -היל",
+            "artist": "מרדכי בן דוד",
+            "durationMs": 332042,
+            "method": "measured-inventory",
+            "targetBytes": 3095363,
+            "donorBytes": 5835217
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3735",
+        "durationMs": 332000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3733",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1wh0O4yzxiY8fsMw6zIMpsj9gweob51Zq&export=download&confirm=t",
+            "title": "מרדכי בן דוד - -היל",
+            "artist": "מרדכי בן דוד",
+            "durationMs": 332042,
+            "method": "measured-inventory",
+            "targetBytes": 5187257,
+            "donorBytes": 5835217
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3789",
+        "durationMs": 5722000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3623",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1pGu8GdlH7W51yR_I-qjbDw6232z2SdPH&export=download&confirm=t",
+            "title": "מוצש חי - מנחם טוקר מארח את - פרשת ויחי תשפב",
+            "artist": "מרדכי בן דוד",
+            "durationMs": 5721606,
+            "method": "measured-inventory",
+            "targetBytes": 507814,
+            "donorBytes": 228869210
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3808",
+        "durationMs": 251000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3816",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1X6uENhE4ee883hypjYJi1kAkjWqq_9Am&export=download&confirm=t",
+            "title": "מקהלת משאלות - -משאלות-לא-נזוז-מפה",
+            "artist": "מקהלת משאלות",
+            "durationMs": 251449,
+            "method": "measured-inventory",
+            "targetBytes": 10296511,
+            "donorBytes": 10296383
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3846",
+        "durationMs": 841000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4349",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1WmBJQ84QLMGDwIGv3AIdR7UEEMbEZBGT&export=download&confirm=t",
+            "title": "עקיבא גרומן ומקהלת מלכות ומאיר אדלר ואהרלה סאמט - קידוש",
+            "artist": "מאיר אדלר",
+            "durationMs": 840542,
+            "method": "measured-inventory",
+            "targetBytes": 6727035,
+            "donorBytes": 10086956
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3853",
+        "durationMs": 327000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:7a3ac4a2b8d59f8cb6fe2790",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20181129/%D7%91%D7%A8%D7%95%D7%9A%20%D7%95%D7%99%D7%96%D7%9C%2C%20%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A8%D7%99%D7%99%D7%9C%D7%99%D7%9A%20%D7%95%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%20-%20%D7%AA%D7%A4%D7%99%D7%9C%D7%AA%20%D7%91%D7%A2%D7%9C%20%D7%94%D7%9E%D7%A0%D7%92%D7%9F.mp3",
+            "title": "ברוך ויזל, משה פרייליך ומקהלת מלכות - תפילת בעל המנגן",
+            "artist": "ברוך ויזל, משה פרייליך ומקהלת מלכות",
+            "durationMs": 327030,
+            "method": "measured-inventory",
+            "targetBytes": 13085528,
+            "donorBytes": 13085400
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3919",
+        "durationMs": 231000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3943",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1i0bUXF4cvJk5pFyPNnGvqk9kyNM3PCmQ&export=download&confirm=t",
+            "title": "מנדי וייס - שמחה",
+            "artist": "מנדי וייס",
+            "durationMs": 231363,
+            "method": "measured-inventory",
+            "targetBytes": 5546928,
+            "donorBytes": 3704040
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4048",
+        "durationMs": 219000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:d84660bd85ca51816e216a93",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20160714/%D7%9E%D7%99%D7%93%D7%93%20%D7%98%D7%A1%D7%94%20-%20%D7%99%D7%A9%D7%9E%D7%97%20%D7%97%D7%AA%D7%A0%D7%99.mp3",
+            "title": "מידד טסה - ישמח חתני",
+            "artist": "מידד טסה",
+            "durationMs": 218780,
+            "method": "measured-inventory",
+            "targetBytes": 9210800,
+            "donorBytes": 8756223
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4081",
+        "durationMs": 219000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:d84660bd85ca51816e216a93",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20160714/%D7%9E%D7%99%D7%93%D7%93%20%D7%98%D7%A1%D7%94%20-%20%D7%99%D7%A9%D7%9E%D7%97%20%D7%97%D7%AA%D7%A0%D7%99.mp3",
+            "title": "מידד טסה - ישמח חתני",
+            "artist": "מידד טסה",
+            "durationMs": 218780,
+            "method": "measured-inventory",
+            "targetBytes": 9210800,
+            "donorBytes": 8756223
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4086",
+        "durationMs": 322000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4080",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1HRxEAo-uKRbQNl6Su3v4pIZ6fCIsxxDJ&export=download&confirm=t",
+            "title": "מידד טסה - מידד טסה-ברצלונה",
+            "artist": "מידד טסה",
+            "durationMs": 322456,
+            "method": "measured-inventory",
+            "targetBytes": 5212428,
+            "donorBytes": 5163856
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4103",
+        "durationMs": 368000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4059",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1snRcRo552-CWYvHNqgs0SZUr6yRVUnc1&export=download&confirm=t",
+            "title": "מידד טסה - ואפילו בהסתרה",
+            "artist": "מידד טסה",
+            "durationMs": 368039,
+            "method": "measured-inventory",
+            "targetBytes": 14719478,
+            "donorBytes": 5889202
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4154",
+        "durationMs": 726000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:jevpw",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/jevpw/0/%D7%9E%D7%95%D7%A0%D7%94%20%D7%A8%D7%95%D7%96%D7%A0%D7%91%D7%9C%D7%95%D7%9D%20-%20%D7%A9%D7%95%D7%A9%D7%A0%D7%AA%20%D7%99%D7%A2%D7%A7%D7%91.mp3",
+            "title": "מונה רוזנבלום - שושנת יעקב",
+            "artist": "מונה רוזנבלום",
+            "durationMs": 725577,
+            "method": "measured-inventory",
+            "targetBytes": 29304527,
+            "donorBytes": 29024277
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4198",
+        "durationMs": 379000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1g6bffy",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1g6bffy/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%A9%D7%98%D7%99%D7%99%D7%A0%D7%9E%D7%A5%20-%20%D7%99%D7%94%D7%99%D7%95%20%D7%9C%D7%A8%D7%A6%D7%95%D7%9F.mp3",
+            "title": "מוטי שטיינמץ - יהיו לרצון",
+            "artist": "מוטי שטיינמץ",
+            "durationMs": 379298,
+            "method": "measured-inventory",
+            "targetBytes": 9104542,
+            "donorBytes": 15249961
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4212",
+        "durationMs": 396000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4161",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1AFfFldekN9WK7YGJudilGkTfS1ylUAse&export=download&confirm=t",
+            "title": "מוטי שטיינמץ - מוטי שטיינמץ אל תשליכנו",
+            "artist": "מוטי שטיינמץ",
+            "durationMs": 396179,
+            "method": "measured-inventory",
+            "targetBytes": 15931717,
+            "donorBytes": 9510171
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4214",
+        "durationMs": 446000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4173",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1hez9cXKZB7NO81z3CI84TBdrcaq2pJDU&export=download&confirm=t",
+            "title": "מוטי שטיינמץ - 01 אנעים זמירות",
+            "artist": "מוטי שטיינמץ",
+            "durationMs": 445880,
+            "method": "measured-inventory",
+            "targetBytes": 17823472,
+            "donorBytes": 17823744
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4259",
+        "durationMs": 242000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:e27m9x",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/e27m9x/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%99%D7%A1%20-%20%D7%9E%D7%97%D7%A9%D7%91%D7%95%D7%AA%20%D7%98%D7%95%D7%91%D7%95%D7%AA.mp3",
+            "title": "מוטי וייס - מחשבות טובות",
+            "artist": "מוטי וייס",
+            "durationMs": 241998,
+            "method": "measured-inventory",
+            "targetBytes": 3537157,
+            "donorBytes": 9681126
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4260",
+        "durationMs": 198000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4264",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=18g_GgccJUkLpJ6X_boKv9-EhSJIT78wk&export=download&confirm=t",
+            "title": "מוטי וייס - שירו לו",
+            "artist": "מוטי וייס",
+            "durationMs": 198000,
+            "method": "measured-inventory",
+            "targetBytes": 6326003,
+            "donorBytes": 8292729
+          },
+          {
+            "id": "n:149wkk4",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/149wkk4/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%99%D7%A1%20-%20%D7%A9%D7%99%D7%A8%D7%95%20%D7%9C%D7%95.mp3",
+            "title": "מוטי וייס - שירו לו",
+            "artist": "מוטי וייס",
+            "durationMs": 197669,
+            "method": "measured-inventory",
+            "targetBytes": 6326003,
+            "donorBytes": 7985045
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4386",
+        "durationMs": 40000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4354",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=13tDY9qxY8DxCmZ3eh7rHWB5epNI4RglO&export=download&confirm=t",
+            "title": "ליפא שמעלצר - ליפא ערבית",
+            "artist": "ליפא שמעלצר",
+            "durationMs": 40228,
+            "method": "measured-inventory",
+            "targetBytes": 241881,
+            "donorBytes": 243175
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4428",
+        "durationMs": 332000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4358",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1HP0hfp3eS_2b_03tSR_hPhCZ71baJ9FT&export=download&confirm=t",
+            "title": "ליפא שמעלצר - ר' אלימלך ועינינו תראינה",
+            "artist": "ליפא שמעלצר",
+            "durationMs": 332376,
+            "method": "measured-inventory",
+            "targetBytes": 5339137,
+            "donorBytes": 5322992
+          },
+          {
+            "id": "s:4395",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1dLAVDRzJIc4TFLFfm9EBCKQP2HssrXPM&export=download&confirm=t",
+            "title": "ליפא שמעלצר - ר' אלימלך-ועינינו תראינה",
+            "artist": "ליפא שמעלצר",
+            "durationMs": 332382,
+            "method": "measured-inventory",
+            "targetBytes": 5339137,
+            "donorBytes": 5322992
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4429",
+        "durationMs": 677000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4357",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1pRV1DSKaqOnww6irqZPFmEf3hkS5gd87&export=download&confirm=t",
+            "title": "ליפא שמעלצר - פארוואס וויינסטו זכרון שלמה",
+            "artist": "ליפא שמעלצר",
+            "durationMs": 677266,
+            "method": "measured-inventory",
+            "targetBytes": 4761161,
+            "donorBytes": 4745073
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4493",
+        "durationMs": 276000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4490",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1KE66_L8ATnUP--Ru-AzG1DXUyQeYYTNm&export=download&confirm=t",
+            "title": "ישראל אדלר - אורות",
+            "artist": "ישראל אדלר",
+            "durationMs": 276323,
+            "method": "measured-inventory",
+            "targetBytes": 1111748,
+            "donorBytes": 4428820
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4497",
+        "durationMs": 304000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1cn07e0",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1cn07e0/0/%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%90%D7%93%D7%9C%D7%A8%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%20-%20%D7%A7%D7%9C%20%D7%9E%D7%9C%D7%90%20%D7%A8%D7%97%D7%9E%D7%99%D7%9D.mp3",
+            "title": "ישראל אדלר & מקהלת שירה - קל מלא רחמים",
+            "artist": "ישראל אדלר & מקהלת שירה",
+            "durationMs": 304347,
+            "method": "measured-inventory",
+            "targetBytes": 12763449,
+            "donorBytes": 12384061
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4536",
+        "durationMs": 185000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4599",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1E3ugssyRsSapUogV3FNKyXzMH31GzQTG&export=download&confirm=t",
+            "title": "09 דרכך - ישי ריבו",
+            "artist": "ישי ריבו",
+            "durationMs": 184555,
+            "method": "measured-inventory",
+            "targetBytes": 7370527,
+            "donorBytes": 7979817
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4621",
+        "durationMs": 246000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4525",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=12-UdqRvkc2xu5Rw-mpJDEBgnKZM2V1RC&export=download&confirm=t",
+            "title": "ישי ריבו - ישי ריבו ומרדכי בן דוד אתה זוכר",
+            "artist": "ישי ריבו",
+            "durationMs": 246152,
+            "method": "measured-inventory",
+            "targetBytes": 9847117,
+            "donorBytes": 9857998
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4623",
+        "durationMs": 199000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:ff8b782edf66c2a97c318609",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20240311_1938/%D7%99%D7%A9%D7%99%20%D7%A8%D7%99%D7%91%D7%95%20-%20%D7%A4%D7%95%D7%A8%D7%97%D7%99%D7%9D%20%D7%9C%D7%A9%D7%95%D7%91%D7%9D.mp3",
+            "title": "ישי ריבו - פורחים לשובם",
+            "artist": "ישי ריבו",
+            "durationMs": 199030,
+            "method": "measured-inventory",
+            "targetBytes": 8224277,
+            "donorBytes": 8345211
+          },
+          {
+            "url": "https://www.kikar.co.il/singles-clips/sa6bbp",
+            "durationMs": 199000
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4626",
+        "durationMs": 219000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4629",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1eTCybU2ycaJ1GPYmfpaFz5W9yi-QHlpQ&export=download&confirm=t",
+            "title": "ישי לפידות - ישראל_1",
+            "artist": "ישי לפידות",
+            "durationMs": 219059,
+            "method": "measured-inventory",
+            "targetBytes": 3510335,
+            "donorBytes": 3697363
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4655",
+        "durationMs": 210000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4747",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1iOdKUxOJrPOf5ZZpR7BD2BYTGZ-rqwrn&export=download&confirm=t",
+            "title": "יעקב שוואקי - יעקב-שוואקי-Dance-My-Fears-Away",
+            "artist": "יעקב שוואקי",
+            "durationMs": 210051,
+            "method": "measured-inventory",
+            "targetBytes": 8412505,
+            "donorBytes": 8403068
+          },
+          {
+            "id": "n:1l21us6",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1l21us6/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%20-%20Dance%20My%20Fears%20Away.mp3",
+            "title": "יעקב שוואקי - Dance My Fears Away",
+            "artist": "יעקב שוואקי",
+            "durationMs": 210047,
+            "method": "measured-inventory",
+            "targetBytes": 8412505,
+            "donorBytes": 8652133
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4662",
+        "durationMs": 319000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4660",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1XuMo35E1XE59JKp6X_7e2L2pAJ2Iz-8G&export=download&confirm=t",
+            "title": "יעקב שוואקי - 11-אשר ברא",
+            "artist": "יעקב שוואקי",
+            "durationMs": 318824,
+            "method": "measured-inventory",
+            "targetBytes": 12819723,
+            "donorBytes": 5132031
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4664",
+        "durationMs": 518000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4661",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=14YHJz4IX6yQ-fzEOndeRXbh1Mm4vegQo&export=download&confirm=t",
+            "title": "יעקב שוואקי - 01 מי שברך",
+            "artist": "יעקב שוואקי",
+            "durationMs": 518452,
+            "method": "measured-inventory",
+            "targetBytes": 8571635,
+            "donorBytes": 8280679
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4669",
+        "durationMs": 306000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4694",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1LMPqX0nWYxv2-4ylZKBcEbfspcNAM7og&export=download&confirm=t",
+            "title": "יעקב שוואקי - 15 מה מה מה (יעקב שוואקי)",
+            "artist": "יעקב שוואקי",
+            "durationMs": 306411,
+            "method": "measured-inventory",
+            "targetBytes": 7467379,
+            "donorBytes": 7465741
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4670",
+        "durationMs": 364000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4692",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1oBd_cuEGI2pbqSep_EtMNQ-jHM9uHzau&export=download&confirm=t",
+            "title": "יעקב שוואקי - 08 אמת (יעקב שוואקי)",
+            "artist": "יעקב שוואקי",
+            "durationMs": 364480,
+            "method": "measured-inventory",
+            "targetBytes": 8861124,
+            "donorBytes": 8857374
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4672",
+        "durationMs": 311000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4693",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1uV4N1KD-lyc_ITLO1bXMQzzGvJFWtPOv&export=download&confirm=t",
+            "title": "יעקב שוואקי - 10 לשם שמים (יעקב שוואקי)",
+            "artist": "יעקב שוואקי",
+            "durationMs": 311113,
+            "method": "measured-inventory",
+            "targetBytes": 7580297,
+            "donorBytes": 7578463
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4719",
+        "durationMs": 379000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4703",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1n-56usDcRqtYUiY0QDLqv3x6TldEkz2W&export=download&confirm=t",
+            "title": "יעקב שוואקי - ותשובה ותפילה וצדקה",
+            "artist": "יעקב שוואקי",
+            "durationMs": 378534,
+            "method": "measured-inventory",
+            "targetBytes": 15192849,
+            "donorBytes": 15146975
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4825",
+        "durationMs": 233000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4830",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1H2AShH27Gj6tS0wGUkg4a71vTGrHmOmI&export=download&confirm=t",
+            "title": "יוסי גרין - אברימי-רוט-ונזכה",
+            "artist": "יוסי גרין",
+            "durationMs": 233378,
+            "method": "measured-inventory",
+            "targetBytes": 9337457,
+            "donorBytes": 9327096
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4838",
+        "durationMs": 250000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:4e53b82614b5775f2111097c",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20180828_1221/%D7%90%D7%91%D7%A8%D7%99%D7%9E%D7%99%20%D7%A8%D7%95%D7%98%20%26%20%D7%99%D7%95%D7%A1%D7%99%20%D7%92%D7%A8%D7%99%D7%9F%20-%20%D7%95%D7%96%D7%9B%D7%A8%D7%A0%D7%95%20%D7%9C%D7%97%D7%99%D7%99%D7%9D.mp3",
+            "title": "אברימי רוט & יוסי גרין - וזכרנו לחיים",
+            "artist": "אברימי רוט & יוסי גרין",
+            "durationMs": 250250,
+            "method": "measured-inventory",
+            "targetBytes": 10011086,
+            "donorBytes": 10010958
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4848",
+        "durationMs": 332000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:00bc361013e6eaeeefce92ec",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170813_2156/%D7%99%D7%95%D7%A1%D7%99%20%D7%92%D7%A8%D7%99%D7%9F%20%D7%95%D7%A9%D7%9C%D7%9E%D7%94%20%D7%A9%D7%9E%D7%97%D7%94%20-%20%D7%AA%D7%9F%20%D7%9C%D7%99%20%D7%91%D7%A8%D7%9B%D7%94.mp3",
+            "title": "יוסי גרין ושלמה שמחה - תן לי ברכה",
+            "artist": "יוסי גרין ושלמה שמחה",
+            "durationMs": 331990,
+            "method": "measured-inventory",
+            "targetBytes": 7972276,
+            "donorBytes": 7972148
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4883",
+        "durationMs": 180000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4910",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1XYH3MvLW0y1HYceql9uINnheznC27xPw&export=download&confirm=t",
+            "title": "יונתן שיינפלד - יונתן-שינפלד-מחכה-בבית-MP3",
+            "artist": "יונתן שיינפלד",
+            "durationMs": 179646,
+            "method": "measured-inventory",
+            "targetBytes": 7197119,
+            "donorBytes": 7188897
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4967",
+        "durationMs": 179000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:da7b45fb2b42905690ac793b",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20180121_0935/%D7%99%D7%95%D7%A0%D7%99%20%D7%96%D7%99%D7%92%D7%9C%D7%91%D7%95%D7%99%D7%9D%20-%20%D7%93%D7%A2%20%D7%9E%D7%94.mp3",
+            "title": "יוני זיגלבוים - דע מה",
+            "artist": "יוני זיגלבוים",
+            "durationMs": 179440,
+            "method": "measured-inventory",
+            "targetBytes": 7335884,
+            "donorBytes": 7320381
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5175",
+        "durationMs": 298000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:982ba1612973cf79b5d23397",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170125/%D7%97%D7%99%D7%99%D7%9D%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9E%D7%90%D7%99%D7%A2%D7%A1%20-%20%D7%9E%D7%9E%D7%A2%D7%9E%D7%A7%D7%99%D7%9D.mp3",
+            "title": "חיים שלמה מאיעס - ממעמקים",
+            "artist": "חיים שלמה מאיעס",
+            "durationMs": 298060,
+            "method": "measured-inventory",
+            "targetBytes": 4842101,
+            "donorBytes": 11926709
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5179",
+        "durationMs": 235000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:b8b4bcfcdeac901eb59bfd98",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20171112/%D7%97%D7%99%D7%99%D7%9D%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9E%D7%90%D7%99%D7%A2%D7%A1%20-%20%D7%91%D7%95%D7%A8%D7%90%20%D7%A0%D7%A4%D7%A9%D7%95%D7%AA.mp3",
+            "title": "חיים שלמה מאיעס - בורא נפשות",
+            "artist": "חיים שלמה מאיעס",
+            "durationMs": 235000,
+            "method": "measured-inventory",
+            "targetBytes": 9715110,
+            "donorBytes": 11607331
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5191",
+        "durationMs": 235000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:b8b4bcfcdeac901eb59bfd98",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20171112/%D7%97%D7%99%D7%99%D7%9D%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9E%D7%90%D7%99%D7%A2%D7%A1%20-%20%D7%91%D7%95%D7%A8%D7%90%20%D7%A0%D7%A4%D7%A9%D7%95%D7%AA.mp3",
+            "title": "חיים שלמה מאיעס - בורא נפשות",
+            "artist": "חיים שלמה מאיעס",
+            "durationMs": 235000,
+            "method": "measured-inventory",
+            "targetBytes": 4340639,
+            "donorBytes": 11607331
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5194",
+        "durationMs": 255000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1cdrcyq",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1cdrcyq/0/%D7%97%D7%99%D7%99%D7%9D%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9E%D7%90%D7%99%D7%A2%D7%A1%20-%20%D7%94%D7%A8%D7%99%20%D7%90%D7%AA.mp3",
+            "title": "חיים שלמה מאיעס - הרי את",
+            "artist": "חיים שלמה מאיעס",
+            "durationMs": 255086,
+            "method": "measured-inventory",
+            "targetBytes": 7632188,
+            "donorBytes": 4087934
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5201",
+        "durationMs": 230000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5186",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1v_XVjIL4eUxqeXPDGiBhJjwVA_5R0hpz&export=download&confirm=t",
+            "title": "חיים שלמה מאיעס - מצוה בו יותר מבשלוחו",
+            "artist": "חיים שלמה מאייעס",
+            "durationMs": 229564,
+            "method": "measured-inventory",
+            "targetBytes": 9616780,
+            "donorBytes": 5514368
+          },
+          {
+            "id": "h:5bb2c2d0444751a1e2999c64",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20160816_1737/%D7%97%D7%99%D7%99%D7%9D%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9E%D7%90%D7%99%D7%A2%D7%A1%20-%20%D7%9E%D7%A6%D7%95%D7%94%20%D7%91%D7%95%20%D7%99%D7%95%D7%AA%D7%A8%20%D7%9E%D7%91%D7%A9%D7%9C%D7%95%D7%97%D7%95.mp3",
+            "title": "חיים שלמה מאיעס - מצוה בו יותר מבשלוחו",
+            "artist": "חיים שלמה מאיעס",
+            "durationMs": 229420,
+            "method": "measured-inventory",
+            "targetBytes": 9616780,
+            "donorBytes": 9219659
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5226",
+        "durationMs": 256000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5263",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=12nkSYUA5soz6JpxeY8oeygoIXA8hXsxH&export=download&confirm=t",
+            "title": "חיים ישראל - שיר הגיטרה",
+            "artist": "חיים ישראל",
+            "durationMs": 256052,
+            "method": "measured-inventory",
+            "targetBytes": 10440832,
+            "donorBytes": 4097411
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5254",
+        "durationMs": 307000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5211",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=17aFjrLlRVHS7ZASMRPnCcAb1imTETJBn&export=download&confirm=t",
+            "title": "חיים ישראל - יתגדל ויתקדש חיים ישראל",
+            "artist": "חיים ישראל",
+            "durationMs": 307043,
+            "method": "measured-inventory",
+            "targetBytes": 4009454,
+            "donorBytes": 7374048
+          },
+          {
+            "id": "s:5277",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1MVjPboc5S2fxArcBdWYBmz9zfFyNqpIG&export=download&confirm=t",
+            "title": "חיים ישראל - יתגדל ויתקדש-חיים ישראל",
+            "artist": "חיים ישראל",
+            "durationMs": 307043,
+            "method": "measured-inventory",
+            "targetBytes": 4009454,
+            "donorBytes": 7374048
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5278",
+        "durationMs": 222000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5242",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1qDKsdNOBKKbQQRImQfFgMh8tgQI2_RIE&export=download&confirm=t",
+            "title": "חיים ישראל - הלב צמא",
+            "artist": "חיים ישראל",
+            "durationMs": 222302,
+            "method": "measured-inventory",
+            "targetBytes": 9679373,
+            "donorBytes": 3561498
+          },
+          {
+            "id": "s:5308",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1uJlwn-wStaVAR3AZDOeoz02iCvxLDLJ-&export=download&confirm=t",
+            "title": "חיים ישראל - הלב צמא",
+            "artist": "חיים ישראל",
+            "durationMs": 221806,
+            "method": "measured-inventory",
+            "targetBytes": 9679373,
+            "donorBytes": 8879259
+          },
+          {
+            "id": "h:cf9ecaac8d73fdeb7eb7a16c",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20190816/15%20%D7%97%D7%99%D7%99%D7%9D%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20-%20%D7%94%D7%9C%D7%91%20%D7%A6%D7%9E%D7%90.mp3",
+            "title": "חיים ישראל - הלב צמא",
+            "artist": "חיים ישראל",
+            "durationMs": 223660,
+            "method": "measured-inventory",
+            "targetBytes": 9679373,
+            "donorBytes": 9679525
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5297",
+        "durationMs": 264000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5245",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=15Mw7lHiUbMplmKsHe5-G9gegpsktaHFL&export=download&confirm=t",
+            "title": "חיים ישראל - ואחרי הכל",
+            "artist": "חיים ישראל",
+            "durationMs": 264073,
+            "method": "measured-inventory",
+            "targetBytes": 4226216,
+            "donorBytes": 10565041
+          },
+          {
+            "id": "h:9fc8529667ca258cd5446d03",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20180508/%D7%97%D7%99%D7%99%D7%9D%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20-%20%D7%95%D7%90%D7%97%D7%A8%D7%99%20%D7%94%D7%9B%D7%9C.mp3",
+            "title": "חיים ישראל - ואחרי הכל",
+            "artist": "חיים ישראל",
+            "durationMs": 264050,
+            "method": "measured-inventory",
+            "targetBytes": 4226216,
+            "donorBytes": 10567211
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5376",
+        "durationMs": 207000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5337",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1RScVh3_Fz8zEGvhbdqPpGU2J7fHwV_80&export=download&confirm=t",
+            "title": "זאנוויל וינברגר - 11 אמונה",
+            "artist": "זאנוויל וינברגר",
+            "durationMs": 207069,
+            "method": "measured-inventory",
+            "targetBytes": 17696681,
+            "donorBytes": 7432848
+          },
+          {
+            "id": "s:5352",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=11oXugUKLJ4yLFPR_jpGRKkunLSbjy7_I&export=download&confirm=t",
+            "title": "זאנוויל וינברגר - 11 אמונה",
+            "artist": "זאנוויל וינברגר",
+            "durationMs": 207047,
+            "method": "measured-inventory",
+            "targetBytes": 17696681,
+            "donorBytes": 7432848
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5573",
+        "durationMs": 266000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5557",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1TtW152czjb2MlV_NidrqCDWTKwdHSPMQ&export=download&confirm=t",
+            "title": "היום השמיני - יאלילי רמיקס",
+            "artist": "היום השמיני",
+            "durationMs": 265556,
+            "method": "measured-inventory",
+            "targetBytes": 6122846,
+            "donorBytes": 7448887
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5584",
+        "durationMs": 336000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5585",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1h_lF3Wyj84xqW1YUa4ZHYK1Qg-9Zo2pK&export=download&confirm=t",
+            "title": "01 - פתיחה האסק 22",
+            "artist": "האסק",
+            "durationMs": 336144,
+            "method": "measured-inventory",
+            "targetBytes": 8175654,
+            "donorBytes": 8178382
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5599",
+        "durationMs": 291000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5596",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1en6oReanGzwoYh-nsSFmZ_3wo-zYE7Ri&export=download&confirm=t",
+            "title": "דודי קנופלר - כי בשמחה",
+            "artist": "דודי קנופלר",
+            "durationMs": 291000,
+            "method": "measured-inventory",
+            "targetBytes": 7395331,
+            "donorBytes": 11660591
+          },
+          {
+            "id": "h:79b149db8321615f2a9ec31f",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170226/%D7%93%D7%95%D7%93%D7%99%20%D7%A7%D7%A0%D7%95%D7%A4%D7%9C%D7%A8%20-%20%D7%9B%D7%99%20%D7%91%D7%A9%D7%9E%D7%97%D7%94.mp3",
+            "title": "דודי קנופלר - כי בשמחה",
+            "artist": "דודי קנופלר",
+            "durationMs": 291160,
+            "method": "measured-inventory",
+            "targetBytes": 7395331,
+            "donorBytes": 12191353
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5601",
+        "durationMs": 309000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5592",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1Yb1UbC3WhQed4hHIuZUTy9YhsI3UywF5&export=download&confirm=t",
+            "title": "דודי קנופלר - סוכות קומזיץ",
+            "artist": "דודי קנופלר",
+            "durationMs": 308612,
+            "method": "measured-inventory",
+            "targetBytes": 12451667,
+            "donorBytes": 12349003
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5605",
+        "durationMs": 73000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5607",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1SrzvXefDfNrokz7fa8PoFAMD1Xxm2DIC&export=download&confirm=t",
+            "title": "דודי קנופלר - 17 אין עוד מלבדו (דודי קנופלר)",
+            "artist": "דודי קנופלר",
+            "durationMs": 73000,
+            "method": "measured-inventory",
+            "targetBytes": 5552311,
+            "donorBytes": 3693544
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5714",
+        "durationMs": 327000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5708",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1xStsMcgpaOa-GaTcgMq4IRzXprqEQ-kw&export=download&confirm=t",
+            "title": "דדי גראוכר - 02 אחינו",
+            "artist": "דדי גראוכר",
+            "durationMs": 327340,
+            "method": "measured-inventory",
+            "targetBytes": 3907691,
+            "donorBytes": 5286503
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5832",
+        "durationMs": 225000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1gx6fe5",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1gx6fe5/0/%D7%92%D7%93%20%D7%90%D7%9C%D7%91%D7%96%20%26%20%D7%90%D7%99%D7%AA%D7%99%20%D7%A2%D7%9E%D7%A8%D7%9F%20-%20%D7%AA%D7%97%D7%96%D7%99%D7%A7%20%D7%90%D7%95%D7%AA%D7%99.mp3",
+            "title": "גד אלבז & איתי עמרן - תחזיק אותי",
+            "artist": "גד אלבז & איתי עמרן",
+            "durationMs": 225045,
+            "method": "measured-inventory",
+            "targetBytes": 9120430,
+            "donorBytes": 9110942
+          },
+          {
+            "id": "h:5ceefc158e8c59f0febb8d25",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20220201/%D7%92%D7%93%20%D7%90%D7%9C%D7%91%D7%96%20%26%20%D7%90%D7%99%D7%AA%D7%99%20%D7%A2%D7%9E%D7%A8%D7%9F%20-%20%D7%AA%D7%97%D7%96%D7%99%D7%A7%20%D7%90%D7%95%D7%AA%D7%99.mp3",
+            "title": "גד אלבז & איתי עמרן - תחזיק אותי",
+            "artist": "גד אלבז & איתי עמרן",
+            "durationMs": 223060,
+            "method": "measured-inventory",
+            "targetBytes": 9120430,
+            "donorBytes": 9170633
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5930",
+        "durationMs": 308000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1dlxxmd",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1dlxxmd/0/%D7%91%D7%A2%D7%A8%D7%99%20%D7%95%D7%95%D7%91%D7%A8%20-%20%D7%9C%D7%91%20%D7%A0%D7%A9%D7%91%D7%A8.mp3",
+            "title": "בערי וובר - לב נשבר",
+            "artist": "בערי וובר",
+            "durationMs": 308402,
+            "method": "measured-inventory",
+            "targetBytes": 7401786,
+            "donorBytes": 4934981
+          },
+          {
+            "id": "n:xwuuys",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/xwuuys/0/%D7%91%D7%A2%D7%A8%D7%99%20%D7%95%D7%95%D7%A2%D7%91%D7%A2%D7%A8%20-%20%D7%9C%D7%91%20%D7%A0%D7%A9%D7%91%D7%A8.mp3",
+            "title": "בערי וועבער - לב נשבר",
+            "artist": "בערי וועבער",
+            "durationMs": 308402,
+            "method": "measured-inventory",
+            "targetBytes": 7401786,
+            "donorBytes": 7402413
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5954",
+        "durationMs": 264000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5938",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1uR3CtBWFrXSNM0BqnLzTGZ0arSa2RSbz&export=download&confirm=t",
+            "title": "בערי וועבר - רבינו",
+            "artist": "בערי וועבר",
+            "durationMs": 264386,
+            "method": "measured-inventory",
+            "targetBytes": 4235237,
+            "donorBytes": 10577639
+          },
+          {
+            "id": "h:8cfb29a3c36ae831255a6090",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20160719/%D7%91%D7%A2%D7%A8%D7%99%20%D7%95%D7%95%D7%91%D7%A8%20-%20%D7%A8%D7%91%D7%99%D7%A0%D7%95.mp3",
+            "title": "בערי וובר - רבינו",
+            "artist": "בערי וובר",
+            "durationMs": 264410,
+            "method": "measured-inventory",
+            "targetBytes": 4235237,
+            "donorBytes": 4235229
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6034",
+        "durationMs": 319000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6022",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1nxQ1wcT_mJquLxkNcUfEmGe8tBkU8njV&export=download&confirm=t",
+            "title": "בני פרידמן - אבינו מלכנו",
+            "artist": "בני פרידמן",
+            "durationMs": 319105,
+            "method": "measured-inventory",
+            "targetBytes": 12878569,
+            "donorBytes": 5174961
+          },
+          {
+            "id": "n:glq8r8",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/glq8r8/0/%D7%91%D7%A0%D7%99%20%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F%20-%20%D7%90%D7%91%D7%99%D7%A0%D7%95%20%D7%9E%D7%9C%D7%9B%D7%A0%D7%95.mp3",
+            "title": "בני פרידמן - אבינו מלכנו",
+            "artist": "בני פרידמן",
+            "durationMs": 319138,
+            "method": "measured-inventory",
+            "targetBytes": 12878569,
+            "donorBytes": 12876288
+          },
+          {
+            "id": "h:62c9e7bea6eb6d44e6852c08",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20210830/%D7%91%D7%A0%D7%99%20%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F%20-%20%D7%90%D7%91%D7%99%D7%A0%D7%95%20%D7%9E%D7%9C%D7%9B%D7%A0%D7%95%20%28The%20Chizuk%20Project%29.mp3",
+            "title": "בני פרידמן - אבינו מלכנו",
+            "artist": "בני פרידמן",
+            "durationMs": 319060,
+            "method": "measured-inventory",
+            "targetBytes": 12878569,
+            "donorBytes": 12901007
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6042",
+        "durationMs": 267000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5993",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1wYDvuEKnlFYOdMqzsdck_k1rtu2_L3Qe&export=download&confirm=t",
+            "title": "05 ותחזינה - בני פרידמן",
+            "artist": "בני פרידמן",
+            "durationMs": 267051,
+            "method": "measured-inventory",
+            "targetBytes": 10823279,
+            "donorBytes": 4360374
+          },
+          {
+            "id": "s:6028",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=11ZuTMEafmbMVfgCwUiKu_8L3sk-A9VH6&export=download&confirm=t",
+            "title": "בני פרידמן - ותחזינה",
+            "artist": "בני פרידמן",
+            "durationMs": 267050,
+            "method": "measured-inventory",
+            "targetBytes": 10823279,
+            "donorBytes": 11315928
+          },
+          {
+            "id": "s:6056",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1lxSN2fFMUo1QfBBXtNJ5sA56WyWGu1UI&export=download&confirm=t",
+            "title": "בני פרידמן - ותחזינה",
+            "artist": "בני פרידמן",
+            "durationMs": 267000,
+            "method": "measured-inventory",
+            "targetBytes": 10823279,
+            "donorBytes": 11315928
+          },
+          {
+            "id": "h:66cc2da759ea0a591444f832",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20181027/%D7%91%D7%A0%D7%99%20%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F%20-%20%D7%95%D7%AA%D7%97%D7%96%D7%99%D7%A0%D7%94.mp3",
+            "title": "בני פרידמן - ותחזינה",
+            "artist": "בני פרידמן",
+            "durationMs": 266820,
+            "method": "measured-inventory",
+            "targetBytes": 10823279,
+            "donorBytes": 11315928
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6170",
+        "durationMs": 236000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:4u2zl3",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/4u2zl3/0/%D7%90%D7%A8%D7%99%20%D7%94%D7%99%D7%9C%2C%20%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%2C%20%D7%A9%D7%A2%D7%99%D7%94%20%D7%92%D7%A8%D7%95%D7%A1%20-%20%D7%9C%D7%91%D7%95%D7%90%20%D7%90%D7%9C%20%D7%94%D7%9E%D7%9C%D7%9A%20-%20%D7%A8%D7%9E%D7%99%D7%A7%D7%A1.mp3",
+            "title": "ארי היל, יואלי קליין, שעיה גרוס - לבוא אל המלך - רמיקס",
+            "artist": "ארי היל, יואלי קליין, שעיה גרוס",
+            "durationMs": 236300,
+            "method": "measured-inventory",
+            "targetBytes": 5832307,
+            "donorBytes": 5832179
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6173",
+        "durationMs": 604000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6126",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1K79U7qvHGZ8PrLGKcm9wpI6Dv5kyNqb6&export=download&confirm=t",
+            "title": "ארי היל - מחרוזת שירי ארי היל",
+            "artist": "ארי היל",
+            "durationMs": 604264,
+            "method": "measured-inventory",
+            "targetBytes": 24149808,
+            "donorBytes": 24174991
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6176",
+        "durationMs": 213000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6187",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1CYGY7lLpxQGMqJ4VJI-IRqTm3gyM7hZp&export=download&confirm=t",
+            "title": "ארי גולדוואג - אליהו",
+            "artist": "ארי גולדוואג",
+            "durationMs": 213103,
+            "method": "measured-inventory",
+            "targetBytes": 5206004,
+            "donorBytes": 5146781
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6224",
+        "durationMs": 251000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:elynhn",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/elynhn/0/%D7%90%D7%9E%D7%A0%D7%99%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20-%20%D7%A9%D7%9E%D7%95%D7%A8%20%D7%A2%D7%9C%D7%99.mp3",
+            "title": "אמני ישראל - שמור עלי",
+            "artist": "אמני ישראל",
+            "durationMs": 251429,
+            "method": "measured-inventory",
+            "targetBytes": 10412515,
+            "donorBytes": 10147266
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6226",
+        "durationMs": 239000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3312",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1pvEwHkaU2U8k3QMw_i0KPAaWfI5p4bzg&export=download&confirm=t",
+            "title": "שדרני קול חי וקול חי מיוזיק - כשהלב נפתח",
+            "artist": "סינגלים מצויינים",
+            "durationMs": 238576,
+            "method": "measured-inventory",
+            "targetBytes": 8252792,
+            "donorBytes": 5730801
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6227",
+        "durationMs": 316000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:l3x92t",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/l3x92t/0/%D7%90%D7%9C%D7%99%D7%A9%D7%A2%20%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F%20-%20%D7%A0%D7%97%D7%A4%D7%A9%D7%94.mp3",
+            "title": "אלישע פרידמן - נחפשה",
+            "artist": "אלישע פרידמן",
+            "durationMs": 315528,
+            "method": "measured-inventory",
+            "targetBytes": 12702565,
+            "donorBytes": 12885556
+          },
+          {
+            "id": "h:cdae7611ae0c2b9add42d397",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20210822_2300/%D7%90%D7%9C%D7%99%D7%A9%D7%A2%20%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F%20-%20%D7%A0%D7%97%D7%A4%D7%A9%D7%94.mp3",
+            "title": "אלישע פרידמן - נחפשה",
+            "artist": "אלישע פרידמן",
+            "durationMs": 315210,
+            "method": "measured-inventory",
+            "targetBytes": 12702565,
+            "donorBytes": 12900932
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6313",
+        "durationMs": 554000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6460",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1RLhXOUXLdIkvzXb-ZDq8nmuKDYMnpsdY&export=download&confirm=t",
+            "title": "איתן כץ - All Star-Simchas Hachayim 1 Purim Medley",
+            "artist": "איתן כץ",
+            "durationMs": 554057,
+            "method": "measured-inventory",
+            "targetBytes": 8874872,
+            "donorBytes": 8864983
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6525",
+        "durationMs": 254000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1ou0y9h",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1ou0y9h/0/%D7%90%D7%A8%D7%99%D7%90%D7%9C%20%D7%9C%D7%95%D7%99%20-%20%D7%A9%D7%A0%D7%99%20%D7%A7%D7%95%D7%9C%D7%95%D7%AA.mp3",
+            "title": "אריאל לוי - שני קולות",
+            "artist": "אריאל לוי",
+            "durationMs": 253801,
+            "method": "measured-inventory",
+            "targetBytes": 10152420,
+            "donorBytes": 10415782
+          },
+          {
+            "id": "h:f11cc1d77c9de35b88aa2904",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20191110/%D7%90%D7%A8%D7%99%D7%90%D7%9C%20%D7%9C%D7%95%D7%99%20-%20%D7%A9%D7%A0%D7%99%20%D7%A7%D7%95%D7%9C%D7%95%D7%AA.mp3",
+            "title": "אריאל לוי - שני קולות",
+            "artist": "אריאל לוי",
+            "durationMs": 253810,
+            "method": "measured-inventory",
+            "targetBytes": 10152420,
+            "donorBytes": 10415782
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6575",
+        "durationMs": 248000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:531",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1B9gw9PV4fln4rYIsCSsJ4H61Pd1uQGk_&export=download&confirm=t",
+            "title": "ידידיה חייט - לאורך כל חיי",
+            "artist": "ידידיה חייט",
+            "durationMs": 247590,
+            "method": "measured-inventory",
+            "targetBytes": 9907807,
+            "donorBytes": 9916356
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6647",
+        "durationMs": 217000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6651",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1AfG7PcVqwcgt7lZC8uh2JKmfm5TGPZUP&export=download&confirm=t",
+            "title": "איציק דדיה - בדרך לאומן",
+            "artist": "איציק דדיה",
+            "durationMs": 216630,
+            "method": "measured-inventory",
+            "targetBytes": 9015412,
+            "donorBytes": 8672365
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6667",
+        "durationMs": 232000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6694",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=18jklF69GrFC7AAFmllGWo8C1OAvcpLtS&export=download&confirm=t",
+            "title": "איציק דדיה - והעיקר שנהנה",
+            "artist": "איציק דדיה",
+            "durationMs": 231602,
+            "method": "measured-inventory",
+            "targetBytes": 5592347,
+            "donorBytes": 5567576
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6670",
+        "durationMs": 199000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6654",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1zvvXVrUXsrCLqngdB22Ielv8MN8H9Rxg&export=download&confirm=t",
+            "title": "איציק דדיה - לשיר מהנשמה",
+            "artist": "איציק דדיה",
+            "durationMs": 199494,
+            "method": "measured-inventory",
+            "targetBytes": 4790218,
+            "donorBytes": 4813375
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6682",
+        "durationMs": 217000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6651",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1AfG7PcVqwcgt7lZC8uh2JKmfm5TGPZUP&export=download&confirm=t",
+            "title": "איציק דדיה - בדרך לאומן",
+            "artist": "איציק דדיה",
+            "durationMs": 216630,
+            "method": "measured-inventory",
+            "targetBytes": 8706789,
+            "donorBytes": 8672365
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6683",
+        "durationMs": 217000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6651",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1AfG7PcVqwcgt7lZC8uh2JKmfm5TGPZUP&export=download&confirm=t",
+            "title": "איציק דדיה - בדרך לאומן",
+            "artist": "איציק דדיה",
+            "durationMs": 216630,
+            "method": "measured-inventory",
+            "targetBytes": 8973484,
+            "donorBytes": 8672365
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6690",
+        "durationMs": 204000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6674",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1ynt_u4UYCGg1DUQ-dVLwRYirUmHFEvNe&export=download&confirm=t",
+            "title": "איציק דדיה - הללויה",
+            "artist": "איציק דדיה",
+            "durationMs": 203912,
+            "method": "measured-inventory",
+            "targetBytes": 3225728,
+            "donorBytes": 8245562
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6740",
+        "durationMs": 233000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6773",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1kHU1gj6DM-atut8DXy4B7zPjFWG4SNLC&export=download&confirm=t",
+            "title": "איציק אשל - רבי נחמן",
+            "artist": "איציק אשל",
+            "durationMs": 232747,
+            "method": "measured-inventory",
+            "targetBytes": 3814953,
+            "donorBytes": 3764622
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6744",
+        "durationMs": 136000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6769",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1jdEvidcHRzO-JOIgrywQ5AfolLNzw74x&export=download&confirm=t",
+            "title": "איציק אשל - קירות ליבי",
+            "artist": "איציק אשל",
+            "durationMs": 135625,
+            "method": "measured-inventory",
+            "targetBytes": 3005283,
+            "donorBytes": 5517735
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6746",
+        "durationMs": 273000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6808",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1tfHEWYtPMJsGEV_bNV76j-n5UhRnTmSq&export=download&confirm=t",
+            "title": "איציק אשל - רק אתה",
+            "artist": "איציק אשל",
+            "durationMs": 272954,
+            "method": "measured-inventory",
+            "targetBytes": 2226889,
+            "donorBytes": 4369432
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6868",
+        "durationMs": 261000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6949",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1ru-mZzPqw4MxSiIusStE40h1xClLBE_0&export=download&confirm=t",
+            "title": "אוהד מושקוביץ - אוהד-מושקוביץ-מקהלת-קאפלה-אלוקי-נשמה-MP3",
+            "artist": "אוהד מושקוביץ",
+            "durationMs": 260676,
+            "method": "measured-inventory",
+            "targetBytes": 10429528,
+            "donorBytes": 10418076
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6892",
+        "durationMs": 227000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6936",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1k9pKlKPBSJg8qkUh1VrVTDwlD6py8k_X&export=download&confirm=t",
+            "title": "אוהד מושקוביץ - ניגון נשמה",
+            "artist": "אוהד מושקוביץ",
+            "durationMs": 226533,
+            "method": "measured-inventory",
+            "targetBytes": 3762892,
+            "donorBytes": 3626718
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6977",
+        "durationMs": 218000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6987",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1Z9lIk0pO0sks9V2XUSmXiD_xWlYLnPkg&export=download&confirm=t",
+            "title": "אודי דמארי - אודי דמארי שישי בצהריים",
+            "artist": "אודי דמארי",
+            "durationMs": 218035,
+            "method": "measured-inventory",
+            "targetBytes": 9021585,
+            "donorBytes": 5234448
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7004",
+        "durationMs": 204000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7015",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1J_CSnAqRoKilQL2EvvOTX-tiBB7Kl7Dl&export=download&confirm=t",
+            "title": "אודי דוידי - ישמח חתני",
+            "artist": "אודי דוידי",
+            "durationMs": 203624,
+            "method": "measured-inventory",
+            "targetBytes": 8126580,
+            "donorBytes": 8167846
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7009",
+        "durationMs": 204000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7015",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1J_CSnAqRoKilQL2EvvOTX-tiBB7Kl7Dl&export=download&confirm=t",
+            "title": "אודי דוידי - ישמח חתני",
+            "artist": "אודי דוידי",
+            "durationMs": 203624,
+            "method": "measured-inventory",
+            "targetBytes": 8269152,
+            "donorBytes": 8167846
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7049",
+        "durationMs": 331000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7080",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=14YQUcqo-GCRJ8GIzUilgarYw0K0eBDgG&export=download&confirm=t",
+            "title": "אהרן רזאל - הגיע זמן הגאולה",
+            "artist": "אהרן רזאל",
+            "durationMs": 331096,
+            "method": "measured-inventory",
+            "targetBytes": 4510965,
+            "donorBytes": 5290945
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7100",
+        "durationMs": 171000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:73272d53f3d3627d60be45d0",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_201603/%D7%90%D7%94%D7%A8%D7%95%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%20-%20%D7%9E%D7%96%D7%9E%D7%95%D7%A8%20%D7%9C%D7%AA%D7%95%D7%93%D7%94%20(%D7%9E%D7%A9%D7%9C%D7%95%D7%97%20%D7%9E%D7%A0%D7%95%D7%AA%20%D7%AA%D7%A9%D7%A2''%D7%95).mp3",
+            "title": "אהרון רזאל - מזמור לתודה",
+            "artist": "אהרון רזאל",
+            "durationMs": 170960,
+            "method": "measured-inventory",
+            "targetBytes": 6842513,
+            "donorBytes": 6842407
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7107",
+        "durationMs": 201000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:6bad5e32e540ce0ef4cffd3b",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20160619/%D7%90%D7%94%D7%A8%D7%95%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%20-%20%D7%A1%D7%9E%D7%91%D7%94%20%D7%91%D7%94%D7%A8%D7%99%20%D7%99%D7%94%D7%95%D7%93%D7%94.mp3",
+            "title": "אהרון רזאל - סמבה בהרי יהודה",
+            "artist": "אהרון רזאל",
+            "durationMs": 201130,
+            "method": "measured-inventory",
+            "targetBytes": 8257671,
+            "donorBytes": 8049239
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7133",
+        "durationMs": 355000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1i46vn3",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1i46vn3/0/%D7%90%D7%94%D7%A8%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%2C%20%D7%99%D7%A6%D7%97%D7%A7%20%D7%9E%D7%90%D7%99%D7%A8%2C%20%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%99%D7%A6%D7%94%D7%A8%20%D7%91%D7%95%D7%99%D7%9E%D7%9C%2C%20%D7%A1%D7%99%D7%A0%D7%99%20%D7%AA%D7%95%D7%A8%2C%20%D7%90%D7%95%D7%A8%D7%99%D7%94%20%D7%A9%D7%99%D7%A3%2C%20%D7%93%D7%95%D7%93%20%D7%91%D7%9F%20%D7%90%D7%A8%D7%96%D7%94%2C%20%D7%90%D7%91%D7%99%D7%A2%D7%93%20%D7%93%D7%A8%D7%A3%2C%20%D7%91%D7%A8%D7%95%D7%9A%20%D7%A6%D7%95%D7%A8%D7%99%20%D7%A0%D7%95%D7%A7%D7%93%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A9%D7%99%D7%A8%D7%99%20%D7%A4%D7%95%D7%A8%D7%99%D7%9D.mp3",
+            "title": "אהרן רזאל, יצחק מאיר, מרדכי יצהר בוימל, סיני תור, אוריה שיף, דוד בן ארזה, אביעד דרף, ברוך צורי נוקד - מחרוזת שירי פורים",
+            "artist": "אהרן רזאל, יצחק מאיר, מרדכי יצהר בוימל, סיני תור, אוריה שיף, דוד בן ארזה, אביעד דרף, ברוך צורי נוקד",
+            "durationMs": 354847,
+            "method": "measured-inventory",
+            "targetBytes": 14197386,
+            "donorBytes": 14195085
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7206",
+        "durationMs": 353000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7160",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1UvYUfJosns6tBhyW1oWYiAXA_xagl6rS&export=download&confirm=t",
+            "title": "אהרל'ה סמט - ה' הוא מלכנו",
+            "artist": "אהרל'ה סמט",
+            "durationMs": 353083,
+            "method": "measured-inventory",
+            "targetBytes": 2801299,
+            "donorBytes": 5694121
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7223",
+        "durationMs": 183000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7238",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1SQtnCQAJkr1Ss_cOsziPvTtIp_IZho_G&export=download&confirm=t",
+            "title": "אברומי ויינברג - אברומי-וינברג-עבד-נרצה",
+            "artist": "אברומי ויינברג",
+            "durationMs": 183485,
+            "method": "measured-inventory",
+            "targetBytes": 2941006,
+            "donorBytes": 2940878
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7237",
+        "durationMs": 217000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7227",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1wV0cR3katiALkrH4777UkkheE5yxtCfM&export=download&confirm=t",
+            "title": "אברומי ויינברג - ונצעק",
+            "artist": "אברומי ויינברג",
+            "durationMs": 216730,
+            "method": "measured-inventory",
+            "targetBytes": 3473368,
+            "donorBytes": 8823360
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7250",
+        "durationMs": 305000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7254",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1O9vNKE8lhiT8zAcHQ3oByCT6jbToyLp0&export=download&confirm=t",
+            "title": "אברהם מרדכי שוורץ - בראשית   Avrum Mordche Schwartz - Bereishis",
+            "artist": "אברהם מרדכי שוורץ",
+            "durationMs": 305073,
+            "method": "measured-inventory",
+            "targetBytes": 4910134,
+            "donorBytes": 4907901
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7255",
+        "durationMs": 233000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:01c14cb9757af9e04c3280ee",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20200524_2316/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%A9%D7%95%D7%95%D7%A8%D7%A5%20-%20%D7%9E%D7%A0%D7%9F%20%D7%95%D7%9E%D7%90%D7%9F.mp3",
+            "title": "אברהם מרדכי שוורץ - מנן ומאן",
+            "artist": "אברהם מרדכי שוורץ",
+            "durationMs": 233170,
+            "method": "measured-inventory",
+            "targetBytes": 5537897,
+            "donorBytes": 4670474
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7283",
+        "durationMs": 283000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7290",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1G1__nrWP3T3whsO3AbGdJDntzgFvjXAe&export=download&confirm=t",
+            "title": "אבי מילר - בואי בשלום",
+            "artist": "אבי מילר",
+            "durationMs": 282958,
+            "method": "measured-inventory",
+            "targetBytes": 4528522,
+            "donorBytes": 11352299
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7299",
+        "durationMs": 204000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:653e2467a7109be97b8fca08",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20211006/%D7%90%D7%91%D7%99%20%D7%94%D7%A1%20-%20%D7%9C%D7%9B%D7%94%20%D7%93%D7%95%D7%93%D7%99%20%28%D7%A7%D7%A8%D7%9C%D7%99%D7%91%D7%9A%29.mp3",
+            "title": "אבי הס - לכה דודי",
+            "artist": "אבי הס",
+            "durationMs": 203890,
+            "method": "measured-inventory",
+            "targetBytes": 8157990,
+            "donorBytes": 8413833
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7496",
+        "durationMs": 247000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7485",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1V8MIalJFn6xSRl6VejYl51X2kwXb_rJR&export=download&confirm=t",
+            "title": "מאט דאב - הייליג",
+            "artist": "מאט דאב",
+            "durationMs": 247297,
+            "method": "measured-inventory",
+            "targetBytes": 9709568,
+            "donorBytes": 5935367
+          }
+        ]
+      },
+      {
+        "source": "nigun",
+        "id": "n:8mj553",
+        "durationMs": 200000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:72612",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1ZauuB8wij2ER8IibAGH6BMzDwin1Clc5&export=download&confirm=t",
+            "title": "בר צברי & בניה ברבי - אברהם יצחק יעקב",
+            "artist": "בניה ברבי",
+            "durationMs": 199877,
+            "method": "measured-inventory"
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:72787",
+        "durationMs": 245000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "shmil:1139",
+            "source": "shmil",
+            "url": "https://music.newsupdates.click/audio/D791D7A6D790D7AA_D799D7A9D7A8D790D79C.mp3",
+            "title": "בצאת ישראל",
+            "artist": "פיני איינהורן & מוטי פלס",
+            "durationMs": 245272,
+            "method": "measured-inventory"
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:72578",
+        "durationMs": 2339000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:13mvz2f",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/d/1OD2JAxfmG3HJi7tvJPFAGHSX2STTdjDv/%D7%A9%D7%9E%D7%95%D7%9C%D7%99%D7%A7%20%D7%9E%D7%9B%D7%9C%D7%95%D7%91%D7%99%D7%A5%2C%20%D7%9E%D7%A9%D7%94%20%D7%A9%D7%98%D7%A2%D7%A7%D7%9C%2C%20%D7%A9%D7%99%D7%A2%D7%9C'%D7%94%20%D7%A8%D7%95%D7%98%2C%20%D7%90%D7%A8%D7%99%20%D7%95%D7%99%D7%99%D7%A1%2C%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%92%D7%90%D7%98%D7%A2%D7%A1%D7%A4%D7%A2%D7%9C%D7%93%20-%20%D7%A1%D7%95%D7%9C%D7%A2%D7%91%D7%A6%D7%90%D7%9A%202.mp3",
+            "title": "שמוליק מכלוביץ, משה שטעקל, שיעל'ה רוט, ארי וייס, שלמה גאטעספעלד - סולעבצאך 2",
+            "artist": "שמוליק מכלוביץ, משה שטעקל, שיעל'ה רוט, ארי וייס, שלמה גאטעספעלד",
+            "durationMs": 2338912,
+            "method": "measured-inventory",
+            "targetBytes": 93780178,
+            "donorBytes": 93477672
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:71313",
+        "durationMs": 1635000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:8b7b723696dd84af85daa7f5",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20251219_1334/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%AA%D7%B4%D7%AA%20%D7%95%D7%99%D7%96%27%D7%A0%D7%99%D7%A5%20%28%D7%9E%D7%95%D7%A0%D7%98%D7%A8%D7%99%D7%90%D7%95%D7%9C%29%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%95%D7%99%D7%96%27%D7%A0%D7%99%D7%A5%20-%20%D7%94%D7%99%D7%99%D7%9C%D7%99%D7%92%D7%A2%20%D7%9C%D7%A2%D7%9B%D7%98%D7%A2%D7%9C%D7%A2%D7%9A.mp3",
+            "title": "מקהלת ת״ת ויז'ניץ (מונטריאול) & מקהלת ויז'ניץ - הייליגע לעכטעלעך",
+            "artist": "מקהלת ת״ת ויז'ניץ (מונטריאול) & מקהלת ויז'ניץ",
+            "durationMs": 1634950,
+            "method": "measured-inventory",
+            "targetBytes": 65408495,
+            "donorBytes": 66361811
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:65",
+        "durationMs": 274000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:e04125f1604aaf6f8d5a9a55",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20160927_2213/%D7%90%D7%9C%D7%99%D7%A7%D7%9D%20%D7%91%D7%95%D7%98%D7%94%20-%20%D7%9B%D7%9F%20%D7%96%D7%94%20%D7%A8%D7%91%D7%A0%D7%95.mp3",
+            "title": "אליקם בוטה - כן זה רבנו",
+            "artist": "אליקם בוטה",
+            "durationMs": 274050,
+            "method": "measured-inventory",
+            "targetBytes": 8865879,
+            "donorBytes": 4385452
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:465",
+        "durationMs": 196000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:490128870c6c2e2a469116b7",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20180603_1944/%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%A8%D7%95%D7%98%20%D7%95%D7%99%D7%95%D7%91%D7%9C%20%D7%A1%D7%9C%D7%A2%20-%20%D7%90%D7%9C%20%D7%AA%D7%95%D7%95%D7%AA%D7%A8.mp3",
+            "title": "מרדכי רוט ויובל סלע - אל תוותר",
+            "artist": "מרדכי רוט ויובל סלע",
+            "durationMs": 196230,
+            "method": "measured-inventory",
+            "targetBytes": 3141232,
+            "donorBytes": 7854594
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:503",
+        "durationMs": 197000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:4b23ea36a1b735106e8a3aca",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20161115_1352/%D7%A8%D7%95%D7%A2%D7%99%20%D7%99%D7%93%D7%99%D7%93%20%D7%95%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%A1%D7%A2%D7%93%D7%95%20-%20%D7%9E%D7%99%D7%A9%D7%94%D7%95%20%D7%93%D7%95%D7%A4%D7%A7%20%D7%91%D7%93%D7%9C%D7%AA.mp3",
+            "title": "רועי ידיד ויהודה סעדו - מישהו דופק בדלת",
+            "artist": "רועי ידיד ויהודה סעדו",
+            "durationMs": 196540,
+            "method": "measured-inventory",
+            "targetBytes": 6419441,
+            "donorBytes": 7862092
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:546",
+        "durationMs": 183000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4582",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=10G2uqtUyeuZHk-64YJsFj2fe4r4GsbKU&export=download&confirm=t",
+            "title": "יוסף נטיב, - בשלב הבא",
+            "artist": "ישי ריבו",
+            "durationMs": 182727,
+            "method": "measured-inventory",
+            "targetBytes": 7370462,
+            "donorBytes": 2976393
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:560",
+        "durationMs": 237000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:574",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1KB9U1k4qJMMyciYew9N4XFL9sHwisbft&export=download&confirm=t",
+            "title": "יצחק מאיר - יצחק-מאיר-אלהא-דיליה",
+            "artist": "יצחק מאיר",
+            "durationMs": 236544,
+            "method": "measured-inventory",
+            "targetBytes": 9721370,
+            "donorBytes": 9457408
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:578",
+        "durationMs": 354000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:ed13842003f6e20bb74f9693",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170917_1748/%D7%90%D7%9C%D7%99%D7%A2%D7%96%D7%A8%20%D7%A9%D7%95%D7%95%D7%91%D7%A8%20%D7%95%D7%99%D7%A6%D7%97%D7%A7%20%D7%9E%D7%90%D7%99%D7%A8%20-%20%D7%9E%D7%A1%D7%95%D7%93%20%D7%97%D7%9B%D7%9E%D7%99%D7%9D.mp3",
+            "title": "אליעזר שוובר ויצחק מאיר - מסוד חכמים",
+            "artist": "אליעזר שוובר ויצחק מאיר",
+            "durationMs": 354380,
+            "method": "measured-inventory",
+            "targetBytes": 14210230,
+            "donorBytes": 11332178
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:623",
+        "durationMs": 295000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:554250fe741a4d2a33ece159",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20200405/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%A9%D7%98%D7%A8%D7%90%D7%95%D7%A1%20%26%20%D7%97%D7%99%D7%99%D7%9D%20%D7%92%D7%95%D7%9C%D7%93%20-%20%D7%90%D7%A0%D7%99%20%D7%9E%D7%90%D7%9E%D7%99%D7%9F%20%D7%91%D7%A2%D7%A6%D7%9E%D7%99.mp3",
+            "title": "אברומי שטראוס & חיים גולד - אני מאמין בעצמי",
+            "artist": "אברומי שטראוס & חיים גולד",
+            "durationMs": 295420,
+            "method": "measured-inventory",
+            "targetBytes": 12500583,
+            "donorBytes": 11886002
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:639",
+        "durationMs": 260000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:e350e13a487914acee90e464",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170824/%D7%97%D7%99%D7%99%D7%9D%20%D7%92%D7%95%D7%9C%D7%93%20%D7%95%D7%A9%D7%99%D7%9E%D7%99%20%D7%A7%D7%95%D7%A8%D7%9F%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%94%D7%AA%D7%A7%D7%A9%D7%A8%D7%95%D7%AA.mp3",
+            "title": "חיים גולד ושימי קורן - ניגון התקשרות",
+            "artist": "חיים גולד ושימי קורן",
+            "durationMs": 259550,
+            "method": "measured-inventory",
+            "targetBytes": 3313150,
+            "donorBytes": 10387528
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:692",
+        "durationMs": 249000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:694",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1ARCBsFpGv342zXjHupolwsj9bWzjgBOG&export=download&confirm=t",
+            "title": "איציק אורלב - בוא תרקוד",
+            "artist": "איציק אורלב",
+            "durationMs": 249234,
+            "method": "measured-inventory",
+            "targetBytes": 4019589,
+            "donorBytes": 5982386
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:702",
+        "durationMs": 251000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:699",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1gw56awOkm_aNPG2nnSPZcYzeoN9aZhsn&export=download&confirm=t",
+            "title": "איציק אורלב - ברכת המלאכים",
+            "artist": "איציק אורלב",
+            "durationMs": 250968,
+            "method": "measured-inventory",
+            "targetBytes": 4720065,
+            "donorBytes": 8144869
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:827",
+        "durationMs": 264000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1rcfxkv",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1rcfxkv/0/%D7%A0%D7%A4%D7%AA%D7%9C%D7%99%20%D7%A7%D7%9E%D7%A4%D7%94%20%26%20%D7%A2%D7%9E%D7%99%D7%97%D7%99%20%D7%A4%D7%9C%D7%A1%D7%A8%20-%20%D7%94%D7%93%D7%95%D7%A8%20%D7%A0%D7%90%D7%94.mp3",
+            "title": "נפתלי קמפה & עמיחי פלסר - הדור נאה",
+            "artist": "נפתלי קמפה & עמיחי פלסר",
+            "durationMs": 264302,
+            "method": "measured-inventory",
+            "targetBytes": 4324551,
+            "donorBytes": 10741683
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:886",
+        "durationMs": 305000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:f62b63a9d0291dfd48a6c2d4",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170528_1225/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%9E%D7%A9%D7%94%20%D7%91%D7%A8%D7%93%D7%95%D7%92%D7%95%20%D7%95%D7%94%D7%97%D7%91%D7%A8'%D7%94%20-%20%D7%9C%D7%97%D7%93%D7%A9%20%D7%A0%D7%A2%D7%95%D7%A8%D7%99.mp3",
+            "title": "אברהם משה ברדוגו והחבר'ה - לחדש נעורי",
+            "artist": "אברהם משה ברדוגו והחבר'ה",
+            "durationMs": 305450,
+            "method": "measured-inventory",
+            "targetBytes": 6925950,
+            "donorBytes": 13754225
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:1688",
+        "durationMs": 397000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:f3edbef028f49a5fe8aaaeb7",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170526_1034/%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%A9%D7%98%D7%99%D7%99%D7%A0%D7%91%D7%A8%D7%92%20%D7%95%D7%90%D7%A8%D7%99%20%D7%A8%D7%99%D7%99%D7%9A%20-%20%D7%95%D7%99%D7%97%D7%9F%20%D7%A9%D7%9D%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C.mp3",
+            "title": "יואלי שטיינברג וארי רייך - ויחן שם ישראל",
+            "artist": "יואלי שטיינברג וארי רייך",
+            "durationMs": 396930,
+            "method": "measured-inventory",
+            "targetBytes": 6777501,
+            "donorBytes": 15881384
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:1734",
+        "durationMs": 213000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:16xjbfj",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/16xjbfj/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A8%D7%95%D7%98%D7%91%D7%9C%D7%98%20%26%20%D7%99%D7%90%D7%99%D7%A8%20%D7%9B%D7%94%D7%9F%20-%20%D7%96%D7%94%20%D7%9C%D7%96%D7%94.mp3",
+            "title": "יעקב רוטבלט & יאיר כהן - זה לזה",
+            "artist": "יעקב רוטבלט & יאיר כהן",
+            "durationMs": 212999,
+            "method": "measured-inventory",
+            "targetBytes": 6669741,
+            "donorBytes": 8990620
+          },
+          {
+            "id": "s:71402",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=10awGdU4Fh_mgRrhVlDtZd-gSE2BeKH0d&export=download&confirm=t",
+            "title": "יעקב רוטבלט & יאיר כהן - זה לזה",
+            "artist": "יעקב רוטבלט",
+            "durationMs": 213000,
+            "method": "measured-inventory",
+            "targetBytes": 6669741,
+            "donorBytes": 8990620
+          },
+          {
+            "id": "h:b3597d0b1d8658bf82824a6b",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20260108_0233/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A8%D7%95%D7%98%D7%91%D7%9C%D7%98%2C%20%D7%99%D7%9C%D7%93%20%D7%94%D7%A4%D7%9C%D7%90%20%D7%99%D7%90%D7%99%D7%A8%20%D7%9B%D7%94%D7%9F%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%99%D7%93%D7%99%D7%93%D7%99%D7%9D%20-%20%D7%96%D7%94%20%D7%9C%D7%96%D7%94%20%28%D7%A2%D7%99%D7%91%D7%95%D7%93%20%D7%9E%D7%97%D7%95%D7%93%D7%A9%29.mp3",
+            "title": "יעקב רוטבלט, ילד הפלא יאיר כהן, מקהלת ידידים - זה לזה",
+            "artist": "יעקב רוטבלט, ילד הפלא יאיר כהן, מקהלת ידידים",
+            "durationMs": 212770,
+            "method": "measured-inventory",
+            "targetBytes": 6669741,
+            "donorBytes": 8996254
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:2316",
+        "durationMs": 139000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:befi6e",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/befi6e/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%A4%D7%A8%D7%99%D7%93%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%A9%D7%9E%D7%97%D7%94.mp3",
+            "title": "אברהם פריד - ניגון שמחה",
+            "artist": "אברהם פריד",
+            "durationMs": 138553,
+            "method": "measured-inventory",
+            "targetBytes": 1718389,
+            "donorBytes": 5626787
+          },
+          {
+            "id": "s:71204",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=13lxJtWSBaIfocaYbJ6aDDDF3e0JF69-D&export=download&confirm=t",
+            "title": "אברהם פריד - ניגון שמחה",
+            "artist": "אברהם פריד",
+            "durationMs": 138553,
+            "method": "measured-inventory",
+            "targetBytes": 1718389,
+            "donorBytes": 5626787
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:2607",
+        "durationMs": 336000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:lrobvr",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/lrobvr/0/%D7%A9%D7%9E%D7%97%D7%94%20%D7%9C%D7%99%D7%99%D7%A0%D7%A8%20%26%20%D7%A4%D7%A8%D7%97%D7%99%20%D7%A9%D7%99%D7%A8%20%D7%95%D7%A9%D7%91%D7%97%20%26%20%D7%96%D7%9E%D7%99%D7%A8%D7%95%D7%AA%20-%20%D7%92%D7%9D%20%D7%9B%D7%99%20%D7%90%D7%9C%D7%9A.mp3",
+            "title": "שמחה ליינר & פרחי שיר ושבח & זמירות - גם כי אלך",
+            "artist": "שמחה ליינר & פרחי שיר ושבח & זמירות",
+            "durationMs": 336039,
+            "method": "measured-inventory",
+            "targetBytes": 9658259,
+            "donorBytes": 13442759
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:2636",
+        "durationMs": 417000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:e635uo",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/e635uo/0/%D7%A9%D7%9C%D7%9E%D7%94%20%D7%A9%D7%9E%D7%97%D7%94%20%26%20%D7%9E%D7%9B%D7%91%D7%99%D7%98%D7%A1%20-%20%D7%9E%D7%A9%D7%94%20%D7%95%D7%90%D7%94%D7%A8%D7%9F.mp3",
+            "title": "שלמה שמחה & מכביטס - משה ואהרן",
+            "artist": "שלמה שמחה & מכביטס",
+            "durationMs": 417194,
+            "method": "measured-inventory",
+            "targetBytes": 8071162,
+            "donorBytes": 6946833
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:2640",
+        "durationMs": 332000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:00bc361013e6eaeeefce92ec",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170813_2156/%D7%99%D7%95%D7%A1%D7%99%20%D7%92%D7%A8%D7%99%D7%9F%20%D7%95%D7%A9%D7%9C%D7%9E%D7%94%20%D7%A9%D7%9E%D7%97%D7%94%20-%20%D7%AA%D7%9F%20%D7%9C%D7%99%20%D7%91%D7%A8%D7%9B%D7%94.mp3",
+            "title": "יוסי גרין ושלמה שמחה - תן לי ברכה",
+            "artist": "יוסי גרין ושלמה שמחה",
+            "durationMs": 331990,
+            "method": "measured-inventory",
+            "targetBytes": 5356943,
+            "donorBytes": 7972148
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:2876",
+        "durationMs": 218000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:e31a7d837593e6b66e9cf7c4",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20200229_2243/%D7%A8%D7%95%D7%9C%D7%99%20%D7%93%D7%99%D7%A7%D7%9E%D7%9F%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%9E%D7%9C%D7%A2%D7%9A%20-%20%D7%A7%D7%99%D7%99%D7%9E%D7%95%20%D7%95%D7%A7%D7%99%D7%91%D7%9C%D7%95.mp3",
+            "title": "רולי דיקמן - קיימו וקיבלו",
+            "artist": "רולי דיקמן",
+            "durationMs": 217810,
+            "method": "measured-inventory",
+            "targetBytes": 8936805,
+            "donorBytes": 8906247
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:2898",
+        "durationMs": 171000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:2882",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1NJXPSNB6Z3EkOGoxrROBRMA0v6JDpwNI&export=download&confirm=t",
+            "title": "קינדרלעך - המן הרשע",
+            "artist": "קינדרלעך",
+            "durationMs": 170710,
+            "method": "measured-inventory",
+            "targetBytes": 6926336,
+            "donorBytes": 2817843
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:2985",
+        "durationMs": 206000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:ca784ff34d8fcc1e7a528ef2",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20180606/%D7%90%D7%99%D7%A6%D7%99%D7%A7%20%D7%90%D7%95%D7%A8%D7%9C%D7%91%20-%20%D7%A6%D7%9E%D7%90%D7%94%20%D7%9C%D7%9A%20%D7%A0%D7%A4%D7%A9%D7%99%20%28%D7%93%D7%99%20%D7%92%27%D7%99%D7%99%20%D7%A8%D7%95%D7%A2%D7%99%20%D7%94%D7%A8%D7%95%D7%A9%29.mp3",
+            "title": "רועי הרוש ואיציק אורלב - צמאה לך נפשי",
+            "artist": "רועי הרוש ואיציק אורלב",
+            "durationMs": 205800,
+            "method": "measured-inventory",
+            "targetBytes": 3281779,
+            "donorBytes": 8236167
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3175",
+        "durationMs": 163000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:f0e68a1e2c29af50ed244623",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20211017_1921/%D7%A4%D7%99%D7%A0%D7%99%20%D7%90%D7%99%D7%99%D7%A0%D7%94%D7%95%D7%A8%D7%9F%20-%20%D7%98%D7%95%D7%91%20%D7%94%D7%91%D7%A2%D7%9C%20%D7%A9%D7%9D%20%D7%98%D7%95%D7%91.mp3",
+            "title": "פיני איינהורן - טוב הבעל שם טוב",
+            "artist": "פיני איינהורן",
+            "durationMs": 162770,
+            "method": "measured-inventory",
+            "targetBytes": 8724566,
+            "donorBytes": 6756195
+          },
+          {
+            "id": "s:3167",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1q70UtVYiX5kdWVfBEc-RtYz1EXH5wn-_&export=download&confirm=t",
+            "title": "פיני איינהורן - טוב הבעל שם טוב",
+            "artist": "פיני איינהורן",
+            "durationMs": 163000,
+            "method": "measured-inventory",
+            "targetBytes": 8724566,
+            "donorBytes": 3512635
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3214",
+        "durationMs": 240000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:173643a54afcb400617ad8b0",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170518/%D7%A2%D7%9E%D7%99%D7%A8%D7%9F%20%D7%93%D7%91%D7%99%D7%A8%20%D7%95%D7%A7%D7%95%D7%91%D7%99%20%D7%91%D7%A8%D7%95%D7%9E%D7%A8%20-%20%D7%A9%D7%95%D7%A9%D7%91%D7%99%D7%A0%D7%99%D7%95.mp3",
+            "title": "עמירן דביר וקובי ברומר - שושביניו",
+            "artist": "עמירן דביר וקובי ברומר",
+            "durationMs": 240250,
+            "method": "measured-inventory",
+            "targetBytes": 2949151,
+            "donorBytes": 9614205
+          },
+          {
+            "id": "s:2963",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1WufdVfXhCuUzfQhs9QGfs9hD0V3BWV82&export=download&confirm=t",
+            "title": "עמירן דביר וקובי ברומר - שושביניו",
+            "artist": "קובי ברומר",
+            "durationMs": 240453,
+            "method": "measured-inventory",
+            "targetBytes": 2949151,
+            "donorBytes": 9614333
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3225",
+        "durationMs": 315000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:112g4e",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/112g4e/0/%D7%A2%D7%9E%D7%99%D7%A8%D7%9F%20%D7%93%D7%91%D7%99%D7%A8%20-%20%D7%90%D7%A0%D7%90%20%D7%91%D7%9B%D7%97.mp3",
+            "title": "עמירן דביר - אנא בכח",
+            "artist": "עמירן דביר",
+            "durationMs": 314749,
+            "method": "measured-inventory",
+            "targetBytes": 12679610,
+            "donorBytes": 12591167
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3455",
+        "durationMs": 197000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1s1tsiv",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1s1tsiv/0/%D7%A0%D7%97%20%D7%A4%D7%9C%D7%90%D7%99%20-%20%D7%94%D7%AA%D7%97%D7%96%D7%A7%D7%95%D7%AA.mp3",
+            "title": "נח פלאי - התחזקות",
+            "artist": "נח פלאי",
+            "durationMs": 197117,
+            "method": "measured-inventory",
+            "targetBytes": 8086584,
+            "donorBytes": 8075931
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3474",
+        "durationMs": 313000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:19z3hyi",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/19z3hyi/0/%D7%A9%D7%9C%D7%9E%D7%94%20%D7%98%D7%95%D7%99%D7%A1%D7%99%D7%92%20%26%20%D7%9E%D7%A9%D7%95%D7%9C%D7%9D%20%D7%92%D7%A8%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8%20-%20%D7%9C%D7%A2%D7%AA%D7%99%D7%93%20%D7%9C%D7%91%D7%95%D7%90.mp3",
+            "title": "שלמה טויסיג & משולם גרינברגר - לעתיד לבוא",
+            "artist": "שלמה טויסיג & משולם גרינברגר",
+            "durationMs": 313177,
+            "method": "measured-inventory",
+            "targetBytes": 12821037,
+            "donorBytes": 13406027
+          },
+          {
+            "id": "h:99fb8be54458cb5e803e0cfd",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20201115/%D7%A8%27%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%98%D7%95%D7%99%D7%A1%D7%99%D7%92%20%26%20%D7%9E%D7%A9%D7%95%D7%9C%D7%9D%20%D7%92%D7%A8%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8%20-%20%D7%9C%D7%A2%D7%AA%D7%99%D7%93%20%D7%9C%D7%91%D7%95%D7%90.mp3",
+            "title": "ר' שלמה טויסיג & משולם גרינברגר - לעתיד לבוא",
+            "artist": "ר' שלמה טויסיג & משולם גרינברגר",
+            "durationMs": 313180,
+            "method": "measured-inventory",
+            "targetBytes": 12821037,
+            "donorBytes": 13406027
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3570",
+        "durationMs": 306000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:3578",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1jXKlI2pCQSPN81IQhE80ytfladfKNYV_&export=download&confirm=t",
+            "title": "מרדכי שפירו - ונקיתי",
+            "artist": "מרדכי שפירא",
+            "durationMs": 306312,
+            "method": "measured-inventory",
+            "targetBytes": 12274043,
+            "donorBytes": 12246224
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3590",
+        "durationMs": 240000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:lstrg5",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/lstrg5/0/%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%A9%D7%A4%D7%99%D7%A8%D7%90%20-%20%D7%90%D7%97%D7%93%20%D7%9C%D7%9E%D7%99%D7%9C%D7%99%D7%95%D7%9F.mp3",
+            "title": "מרדכי שפירא - אחד למיליון",
+            "artist": "מרדכי שפירא",
+            "durationMs": 240248,
+            "method": "measured-inventory",
+            "targetBytes": 3846853,
+            "donorBytes": 5766729
+          },
+          {
+            "id": "s:3585",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1psMMta9Yq44IuT4CgOu0w_MI6JvLZ9Na&export=download&confirm=t",
+            "title": "מרדכי שפירא - אחד למיליון",
+            "artist": "מרדכי שפירא",
+            "durationMs": 240210,
+            "method": "measured-inventory",
+            "targetBytes": 3846853,
+            "donorBytes": 5766719
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3870",
+        "durationMs": 426000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:e03c1a7c4756553d70712b60",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_201608/%d7%9e%d7%a7%d7%94%d7%9c%d7%aa%20%d7%9e%d7%9c%d7%9b%d7%95%d7%aa%20-%20%d7%97%d7%96%d7%a7%20%d7%a7%d7%a8%d7%99%d7%aa%d7%99%20-%20%d7%95%d7%95%d7%a7%d7%90%d7%9c%d7%99.mp3",
+            "title": "מקהלת מלכות - חזק קריתי - ווקאלי",
+            "artist": "מקהלת מלכות",
+            "durationMs": 425710,
+            "method": "measured-inventory",
+            "targetBytes": 6942736,
+            "donorBytes": 10221105
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3909",
+        "durationMs": 448000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:460578019b2d21ccb37257b8",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20160410/%D7%A8'%20%D7%9E%D7%A2%D7%A0%D7%93%D7%9C%20%D7%A8%D7%90%D7%98%D7%94%20%D7%95%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%96%D7%9C%20-%20%D7%AA%D7%94%D7%95%D7%9D%20%D7%90%D7%9C%20%D7%AA%D7%94%D7%95%D7%9D.mp3",
+            "title": "ר' מענדל ראטה ומוטי ויזל - תהום אל תהום",
+            "artist": "ר' מענדל ראטה ומוטי ויזל",
+            "durationMs": 447820,
+            "method": "measured-inventory",
+            "targetBytes": 17232267,
+            "donorBytes": 10752122
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3931",
+        "durationMs": 236000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:5bb1130f0048295afc0a63da",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_201806/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%27%D7%A7%D7%95%D7%9C%D7%95%D7%AA%27%2C%20%D7%9E%D7%A0%D7%93%D7%99%20%D7%95%D7%99%D7%99%D7%A1%20%D7%95%D7%90%D7%94%D7%A8%27%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%98%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%92%D7%A8%D7%90%D7%A1%D7%95%D7%95%D7%90%D7%A8%D7%93%D7%99%D7%99%D7%9F.mp3",
+            "title": "מקהלת קולות, מנדי וייס ואהר'לע סאמט - ניגון גראסווארדיין",
+            "artist": "מקהלת קולות, מנדי וייס ואהר'לע סאמט",
+            "durationMs": 236000,
+            "method": "measured-inventory",
+            "targetBytes": 4143071,
+            "donorBytes": 9444136
+          },
+          {
+            "id": "s:7190",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1x0iyRDLHH1R4tGaIfUgeBqCx5vaTmX5K&export=download&confirm=t",
+            "title": "מנדי וייס, אהר'לע סאמעט & מקהלת קולות - ניגון גראסווארדיין",
+            "artist": "אהרל'ה סמט",
+            "durationMs": 236278,
+            "method": "measured-inventory",
+            "targetBytes": 4143071,
+            "donorBytes": 3785314
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4219",
+        "durationMs": 295000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4233",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1ODD_aE0lPWndZHx9tBhCnYh0Fq8-9Bdl&export=download&confirm=t",
+            "title": "מוטי שטיינמץ - נשמה בקרבי",
+            "artist": "מוטי שטיינמץ",
+            "durationMs": 294996,
+            "method": "measured-inventory",
+            "targetBytes": 10855246,
+            "donorBytes": 11804206
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4256",
+        "durationMs": 203000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:q1p41z",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/q1p41z/0/%D7%A9%D7%9E%D7%95%D7%9C%D7%99%D7%A7%20%D7%A9%D7%99%D7%A0%D7%93%D7%9C%D7%A8%20%26%20%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%99%D7%A1%20-%20%D7%91%D7%A9%D7%9E%D7%97%D7%94%20%D7%AA%D7%9E%D7%99%D7%93.mp3",
+            "title": "שמוליק שינדלר & מוטי וייס - בשמחה תמיד",
+            "artist": "שמוליק שינדלר & מוטי וייס",
+            "durationMs": 203151,
+            "method": "measured-inventory",
+            "targetBytes": 8281578,
+            "donorBytes": 8268488
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4604",
+        "durationMs": 246000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4578",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1iPWvJOq7ADptTk1hLuU7r7AeOFD_aj1a&export=download&confirm=t",
+            "title": "ישי ריבו - ועקיבא אל תעזבי ידיים",
+            "artist": "ישי ריבו",
+            "durationMs": 245577,
+            "method": "measured-inventory",
+            "targetBytes": 10092050,
+            "donorBytes": 3968825
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4775",
+        "durationMs": 291000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:0cd4ae79d4eb8428bf86bacb",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20250817_1147/%D7%99%D7%95%D7%A1%D7%A3%20%D7%A7%D7%A8%D7%93%D7%95%D7%A0%D7%A8%20%D7%95%D7%90%D7%A8%D7%99%20%D7%92%D7%95%D7%9C%D7%93%D7%95%D7%95%D7%90%D7%92%20-%20%D7%9B%D7%99%20%D7%AA%D7%A2%D7%91%D7%95%D7%A8%20%D7%91%D7%9E%D7%99%D7%9D.mp3",
+            "title": "יוסף קרדונר וארי גולדוואג - כי תעבור במים",
+            "artist": "יוסף קרדונר וארי גולדוואג",
+            "durationMs": 291120,
+            "method": "measured-inventory",
+            "targetBytes": 11768008,
+            "donorBytes": 11767880
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4791",
+        "durationMs": 294000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:df958391bf1bd89984d354c5",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20160921/%D7%94%D7%A8%D7%91%20%D7%99%D7%95%D7%A1%D7%A3%20%D7%9E%D7%A9%D7%94%20%D7%9B%D7%94%D7%A0%D7%90%20%D7%95%D7%99%D7%9C%D7%93%20%D7%94%D7%A4%D7%9C%D7%90%20%20%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%92%D7%9C%D7%99%D7%A7%20-%20%D7%9C%D7%A9%D7%A4%D7%95%D7%9A%20%D7%9C%D7%99%D7%91%D7%99%20%D7%9B%D7%9E%D7%99%D7%9D.mp3",
+            "title": "הרב יוסף משה כהנא וילד הפלא יואלי גליק - לשפוך ליבי כמים",
+            "artist": "הרב יוסף משה כהנא וילד הפלא יואלי גליק",
+            "durationMs": 293830,
+            "method": "measured-inventory",
+            "targetBytes": 11757775,
+            "donorBytes": 11757647
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4890",
+        "durationMs": 258000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:1889",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1Acc0Xevao5HuWpM0weW4OUGb2hqJdN-Z&export=download&confirm=t",
+            "title": "יהונתן שיינפלד - יהונתן שיינפלד- באתי לגני",
+            "artist": "יהונתן שיינפלד",
+            "durationMs": 257750,
+            "method": "measured-inventory",
+            "targetBytes": 10444432,
+            "donorBytes": 10310144
+          },
+          {
+            "id": "n:1oakyf2",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1oakyf2/0/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20-%20%D7%91%D7%90%D7%AA%D7%99%20%D7%9C%D7%92%D7%A0%D7%99.mp3",
+            "title": "יונתן שינפלד - באתי לגני",
+            "artist": "יונתן שינפלד",
+            "durationMs": 257646,
+            "method": "measured-inventory",
+            "targetBytes": 10444432,
+            "donorBytes": 6184168
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4897",
+        "durationMs": 181000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:a3aea63a5a4ff24776869a3f",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20210720_1323/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20-%20%D7%93%D7%A8%D7%9A%20%D7%97%D7%93%D7%A9%D7%94.mp3",
+            "title": "יונתן שינפלד - דרך חדשה",
+            "artist": "יונתן שינפלד",
+            "durationMs": 176430,
+            "method": "measured-inventory",
+            "targetBytes": 7060552,
+            "donorBytes": 7386082
+          },
+          {
+            "id": "n:xd3hmt",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/xd3hmt/0/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20-%20%D7%93%D7%A8%D7%9A%20%D7%97%D7%93%D7%A9%D7%94.mp3",
+            "title": "יונתן שינפלד - דרך חדשה",
+            "artist": "יונתן שינפלד",
+            "durationMs": 180738,
+            "method": "measured-inventory",
+            "targetBytes": 7060552,
+            "donorBytes": 7369364
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4902",
+        "durationMs": 213000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:74f897a64c7bc70d38615f40",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20200207/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20-%20%D7%9E%D7%9B%D7%95%D7%95%D7%9F%20%D7%92%D7%91%D7%95%D7%94.mp3",
+            "title": "יונתן שינפלד - מכוון גבוה",
+            "artist": "יונתן שינפלד",
+            "durationMs": 213240,
+            "method": "measured-inventory",
+            "targetBytes": 8519871,
+            "donorBytes": 8645563
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4905",
+        "durationMs": 216000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:1d9400f1dcc69e989d1a2c07",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20200329_1235/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20-%20%D7%A8%D7%A4%D7%90%20%D7%A0%D7%90.mp3",
+            "title": "יונתן שינפלד - רפא נא",
+            "artist": "יונתן שינפלד",
+            "durationMs": 215560,
+            "method": "measured-inventory",
+            "targetBytes": 3449800,
+            "donorBytes": 8954402
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4912",
+        "durationMs": 166000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1nxjgk5",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1nxjgk5/0/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20-%20%D7%9E%D7%A6%D7%99%D7%90%D7%95%D7%AA%20%D7%90%D7%97%D7%A8%D7%AA.mp3",
+            "title": "יונתן שינפלד - מציאות אחרת",
+            "artist": "יונתן שינפלד",
+            "durationMs": 165564,
+            "method": "measured-inventory",
+            "targetBytes": 6812829,
+            "donorBytes": 6697728
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5139",
+        "durationMs": 226000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:cffda4d16993592791566471",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170521/%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%93%D7%99%D7%9D%20&%20%D7%A7%D7%95%D7%91%D7%99%20%D7%9C%D7%95%D7%99%20-%20%D7%9E%D7%94%20%D7%A9%D7%90%D7%AA%D7%94%20%D7%9C%D7%90%20%D7%97%D7%99%D7%99%D7%91.mp3",
+            "title": "יהודה דים & קובי לוי - מה שאתה לא חייב",
+            "artist": "יהודה דים & קובי לוי",
+            "durationMs": 225810,
+            "method": "measured-inventory",
+            "targetBytes": 9272579,
+            "donorBytes": 5423762
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5234",
+        "durationMs": 224000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:0ea0e42863ee29e451e159e5",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20190629/%D7%97%D7%99%D7%99%D7%9D%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%95%D7%90%D7%95%D7%93%D7%99%20%D7%93%D7%9E%D7%90%D7%A8%D7%99%20-%20%D7%9E%D7%9C%D7%9A%20%D7%94%D7%A2%D7%95%D7%9C%D7%9D.mp3",
+            "title": "חיים ישראל ואודי דמארי - מלך העולם",
+            "artist": "חיים ישראל ואודי דמארי",
+            "durationMs": 224130,
+            "method": "measured-inventory",
+            "targetBytes": 3587499,
+            "donorBytes": 8965994
+          },
+          {
+            "id": "s:5269",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1AoEYT5yRdNHjEAT71STIFJjnUFa5tsEv&export=download&confirm=t",
+            "title": "חיים ישראל ואודי דמארי - מלך העולם",
+            "artist": "חיים ישראל",
+            "durationMs": 224127,
+            "method": "measured-inventory",
+            "targetBytes": 3587499,
+            "donorBytes": 8965994
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5241",
+        "durationMs": 251000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:c7faf179e458e3d1c48f5f42",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20161221/%D7%97%D7%99%D7%99%D7%9D%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%95%D7%A9%D7%9C%D7%95%D7%9E%D7%99%20%D7%A9%D7%91%D7%AA%20-%20%D7%90%D7%A0%D7%A2%D7%99%D7%9D%20%D7%96%D7%9E%D7%99%D7%A8%D7%95%D7%AA.mp3",
+            "title": "חיים ישראל ושלומי שבת - אנעים זמירות",
+            "artist": "חיים ישראל ושלומי שבת",
+            "durationMs": 250610,
+            "method": "measured-inventory",
+            "targetBytes": 10904964,
+            "donorBytes": 10029803
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5301",
+        "durationMs": 201000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5276",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1daZUMT2IiLXeNdkLmjk67xtkgarqRcv8&export=download&confirm=t",
+            "title": "חיים ישראל - יום שישי הגיע",
+            "artist": "חיים ישראל",
+            "durationMs": 201387,
+            "method": "measured-inventory",
+            "targetBytes": 3558984,
+            "donorBytes": 19333164
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5633",
+        "durationMs": 525000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:hq9ve1",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/hq9ve1/0/%D7%93%D7%95%D7%93%D7%99%20%D7%A7%D7%90%D7%9C%D7%99%D7%A9%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%91%D7%A2%D7%9C%D7%96%D7%90%20-%20%D7%9C%D7%90%20%D7%AA%D7%97%D7%9E%D7%95%D7%93.mp3",
+            "title": "דודי קאליש & מקהלת בעלזא - לא תחמוד",
+            "artist": "דודי קאליש & מקהלת בעלזא",
+            "durationMs": 525427,
+            "method": "measured-inventory",
+            "targetBytes": 12612727,
+            "donorBytes": 12611020
+          },
+          {
+            "id": "s:5649",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1l66BctErHPB45z1F-Opdq29Nqq4Ct2o3&export=download&confirm=t",
+            "title": "דודי קאליש ומקהלת בעלזא 'ברכת אהרון' - לא תחמוד",
+            "artist": "דודי קאליש",
+            "durationMs": 525398,
+            "method": "measured-inventory",
+            "targetBytes": 12612727,
+            "donorBytes": 21574350
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5658",
+        "durationMs": 261000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:ccae49c564837005b25140a5",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20180529_1736/%D7%93%D7%95%D7%93%D7%99%20%D7%A7%D7%90%D7%9C%D7%99%D7%A9%20%D7%95%D7%90%D7%94%D7%A8%D7%95%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%20-%20%D7%90%D7%97%D7%95%D7%AA%D7%A0%D7%95.mp3",
+            "title": "דודי קאליש ואהרון רזאל - אחותנו",
+            "artist": "דודי קאליש ואהרון רזאל",
+            "durationMs": 260920,
+            "method": "measured-inventory",
+            "targetBytes": 10399064,
+            "donorBytes": 6268580
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5814",
+        "durationMs": 253000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:ac04091474f6316e238d1c74",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20181122/%D7%92%D7%93%20%D7%90%D7%9C%D7%91%D7%96%20%26%20%D7%93%D7%95%D7%93%D7%95%20%D7%A4%D7%99%D7%A9%D7%A8%20-%20%D7%A9%D7%A0%D7%95%20%D7%90%D7%AA%20%D7%94%D7%A2%D7%95%D7%9C%D7%9D%20-%20Gad%20Elbaz%2C%20Dudu%20Fisher%20Feat%20Saul%20Drier%20-%20Change%20the%20world.mp3",
+            "title": "גד אלבז & דודו פישר - שנו את העולם",
+            "artist": "גד אלבז & דודו פישר",
+            "durationMs": 252880,
+            "method": "measured-inventory",
+            "targetBytes": 10175667,
+            "donorBytes": 10608529
+          },
+          {
+            "id": "n:5vop21",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/5vop21/0/%D7%92%D7%93%20%D7%90%D7%9C%D7%91%D7%96%20%26%20%D7%93%D7%95%D7%93%D7%95%20%D7%A4%D7%99%D7%A9%D7%A8%20-%20%D7%A9%D7%A0%D7%95%20%D7%90%D7%AA%20%D7%94%D7%A2%D7%95%D7%9C%D7%9D.mp3",
+            "title": "גד אלבז & דודו פישר - שנו את העולם",
+            "artist": "גד אלבז & דודו פישר",
+            "durationMs": 253096,
+            "method": "measured-inventory",
+            "targetBytes": 10175667,
+            "donorBytes": 10608529
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5815",
+        "durationMs": 251000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:537fdf7b54d1f900890535d4",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20200316/%D7%92%D7%93%20%D7%90%D7%9C%D7%91%D7%96%20%26%20%D7%97%D7%99%D7%99%D7%9D%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9E%D7%99%D7%99%D7%A2%D7%A1%20-%20%D7%9E%D7%A7%D7%95%D7%93%D7%A9%D7%AA.mp3",
+            "title": "גד אלבז & חיים שלמה מאייעס - מקודשת",
+            "artist": "גד אלבז & חיים שלמה מאייעס",
+            "durationMs": 251380,
+            "method": "measured-inventory",
+            "targetBytes": 10443139,
+            "donorBytes": 10458922
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5891",
+        "durationMs": 329000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:5879",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1B14D5fhOtuNvWLVK4zV03jGhIzCO4gPg&export=download&confirm=t",
+            "title": "ברוך לוין - אחותינו",
+            "artist": "ברוך לוין",
+            "durationMs": 329265,
+            "method": "measured-inventory",
+            "targetBytes": 13385216,
+            "donorBytes": 13385088
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:5966",
+        "durationMs": 349000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1bexbk5",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1bexbk5/0/%D7%91%D7%A0%D7%A6%D7%99%20%D7%A9%D7%98%D7%99%D7%99%D7%9F%20%26%20%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%20-%20%D7%90%D7%99%D7%9A%20%D7%91%D7%99%D7%9F%20%D7%93%D7%99%D7%99%D7%A0%D7%A1.mp3",
+            "title": "בנצי שטיין & אהר'לע סאמעט - איך בין דיינס",
+            "artist": "בנצי שטיין & אהר'לע סאמעט",
+            "durationMs": 348735,
+            "method": "measured-inventory",
+            "targetBytes": 12074518,
+            "donorBytes": 14069050
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6040",
+        "durationMs": 185000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6053",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=12f5oBlf3oAn7hElgTq5Ni83JTt0Gp9lC&export=download&confirm=t",
+            "title": "בני פרידמן - ואפילו בהסתרה",
+            "artist": "בני פרידמן",
+            "durationMs": 184556,
+            "method": "measured-inventory",
+            "targetBytes": 2947007,
+            "donorBytes": 3039811
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6155",
+        "durationMs": 344000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:19fb55c4d823941f11810ea1",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20210722_1035/%D7%90%D7%A8%D7%99%20%D7%94%D7%99%D7%9C%20%26%20%D7%92%27%D7%95%D7%90%D7%99%20%D7%A0%D7%99%D7%95%D7%A7%D7%95%D7%9E%D7%91%20-%20%D7%97%D7%9C%D7%A7%20%D7%90%D7%9C%D7%95%D7%A7%D7%94%20%D7%9E%D7%9E%D7%A2%D7%9C.mp3",
+            "title": "ארי היל & ג'ואי ניוקומב - חלק אלוקה ממעל",
+            "artist": "ארי היל & ג'ואי ניוקומב",
+            "durationMs": 341400,
+            "method": "measured-inventory",
+            "targetBytes": 8256293,
+            "donorBytes": 14044385
+          },
+          {
+            "id": "n:12q04w4",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/12q04w4/0/%D7%90%D7%A8%D7%99%20%D7%94%D7%99%D7%9C%20%26%20%D7%99%D7%95%D7%A1%D7%A3%20%D7%A0%D7%95%D7%99%D7%A7%D7%95%D7%9E%D7%91%20-%20%D7%97%D7%9C%D7%A7%20%D7%90%D7%9C%D7%95%D7%A7%D7%94%20%D7%9E%D7%9E%D7%A2%D7%9C.mp3",
+            "title": "ארי היל & יוסף נויקומב - חלק אלוקה ממעל",
+            "artist": "ארי היל & יוסף נויקומב",
+            "durationMs": 343974,
+            "method": "measured-inventory",
+            "targetBytes": 8256293,
+            "donorBytes": 13936039
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6159",
+        "durationMs": 256000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:26531e5bc399babd6dbfc480",
+            "source": "news",
+            "url": "https://drive.usercontent.google.com/download?id=1Qruncbj4whVR1lY0Vkogwo_mdz6AUOqm&export=download&confirm=t",
+            "title": "ארי היל, יואלי קליין & שייע גרוס - א חידוש",
+            "artist": "ארי היל, יואלי קליין & שייע גרוס",
+            "durationMs": 255000,
+            "method": "measured-inventory",
+            "targetBytes": 11109667,
+            "donorBytes": 11107557
+          },
+          {
+            "id": "n:1o4hlkb",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1o4hlkb/0/%D7%90%D7%A8%D7%99%20%D7%94%D7%99%D7%9C%2C%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%20%26%20%D7%A9%D7%99%D7%99%D7%A2%20%D7%92%D7%A8%D7%95%D7%A1%20-%20%D7%90%20%D7%97%D7%99%D7%93%D7%95%D7%A9.mp3",
+            "title": "ארי היל,יואלי קליין & שייע גרוס - א חידוש",
+            "artist": "ארי היל,יואלי קליין & שייע גרוס",
+            "durationMs": 255634,
+            "method": "measured-inventory",
+            "targetBytes": 11109667,
+            "donorBytes": 10226553
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6174",
+        "durationMs": 214000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:bpv70q",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/bpv70q/0/%D7%A9%D7%A8%D7%95%D7%9C%D7%99%20%D7%92%D7%A8%D7%99%D7%9F%20%26%20%D7%90%D7%A8%D7%99%20%D7%94%D7%99%D7%9C%20-%20%D7%90%D7%99%D7%96%20%D7%92%D7%A2%D7%95%D7%95%D7%A2%D7%9F%20%D7%90%D7%99%D7%96%20%D7%92%D7%A2%D7%A9%D7%A2%D7%9F.mp3",
+            "title": "שרולי גרין & ארי היל - איז געווען איז געשען",
+            "artist": "שרולי גרין & ארי היל",
+            "durationMs": 213682,
+            "method": "measured-inventory",
+            "targetBytes": 8657078,
+            "donorBytes": 8677991
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6262",
+        "durationMs": 249000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:u08gj0",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/u08gj0/0/%D7%90%D7%9C%D7%99%20%D7%9E%D7%A8%D7%A7%D7%95%D7%A1%20-%20%D7%99%D7%92%D7%A2%D7%AA%D7%99.mp3",
+            "title": "אלי מרקוס - יגעתי",
+            "artist": "אלי מרקוס",
+            "durationMs": 249260,
+            "method": "measured-inventory",
+            "targetBytes": 8255557,
+            "donorBytes": 3988721
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6279",
+        "durationMs": 328000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:pgh29t",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/pgh29t/0/%D7%9E%D7%A8%D7%98%D7%99%D7%9F%20%D7%95%D7%99%D7%93%D7%A8%D7%A7%D7%A8%20%26%20%D7%90%D7%9C%D7%99%20%D7%94%D7%A8%D7%A6%D7%9C%D7%99%D7%9A%20-%20%D7%90%D7%91%20%D7%94%D7%A8%D7%97%D7%9E%D7%99%D7%9D.mp3",
+            "title": "מרטין וידרקר & אלי הרצליך - אב הרחמים",
+            "artist": "מרטין וידרקר & אלי הרצליך",
+            "durationMs": 328150,
+            "method": "measured-inventory",
+            "targetBytes": 13078021,
+            "donorBytes": 5255311
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6287",
+        "durationMs": 328000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:pgh29t",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/pgh29t/0/%D7%9E%D7%A8%D7%98%D7%99%D7%9F%20%D7%95%D7%99%D7%93%D7%A8%D7%A7%D7%A8%20%26%20%D7%90%D7%9C%D7%99%20%D7%94%D7%A8%D7%A6%D7%9C%D7%99%D7%9A%20-%20%D7%90%D7%91%20%D7%94%D7%A8%D7%97%D7%9E%D7%99%D7%9D.mp3",
+            "title": "מרטין וידרקר & אלי הרצליך - אב הרחמים",
+            "artist": "מרטין וידרקר & אלי הרצליך",
+            "durationMs": 328150,
+            "method": "measured-inventory",
+            "targetBytes": 13078021,
+            "donorBytes": 5255311
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6630",
+        "durationMs": 217000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:6651",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1AfG7PcVqwcgt7lZC8uh2JKmfm5TGPZUP&export=download&confirm=t",
+            "title": "איציק דדיה - בדרך לאומן",
+            "artist": "איציק דדיה",
+            "durationMs": 216630,
+            "method": "measured-inventory",
+            "targetBytes": 9015412,
+            "donorBytes": 8672365
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6867",
+        "durationMs": 211000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:2525",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1m9TUnTujsboTwbg7tgxpwRHKLIBIDBye&export=download&confirm=t",
+            "title": "שמילי אונגר - בר אלעאי",
+            "artist": "שמילי אונגר",
+            "durationMs": 210966,
+            "method": "measured-inventory",
+            "targetBytes": 8853762,
+            "donorBytes": 8603211
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6874",
+        "durationMs": 426000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:xa4pje",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/xa4pje/0/%D7%90%D7%95%D7%94%D7%93%20%D7%9E%D7%95%D7%A9%D7%A7%D7%95%D7%91%D7%99%D7%A5%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%99%D7%93%D7%99%D7%93%D7%99%D7%9D%20-%20%D7%9E%D7%9E%D7%A7%D7%95%D7%9E%D7%9A%20%26%20%D7%A0%D7%A4%D7%A9%D7%99.mp3",
+            "title": "אוהד מושקוביץ & מקהלת ידידים - ממקומך & נפשי",
+            "artist": "אוהד מושקוביץ & מקהלת ידידים",
+            "durationMs": 426109,
+            "method": "measured-inventory",
+            "targetBytes": 17045557,
+            "donorBytes": 6818305
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6877",
+        "durationMs": 211000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:2525",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1m9TUnTujsboTwbg7tgxpwRHKLIBIDBye&export=download&confirm=t",
+            "title": "שמילי אונגר - בר אלעאי",
+            "artist": "שמילי אונגר",
+            "durationMs": 210966,
+            "method": "measured-inventory",
+            "targetBytes": 8853762,
+            "donorBytes": 8603211
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6958",
+        "durationMs": 214000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:1vimsw4",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/1vimsw4/0/%D7%90%D7%95%D7%93%D7%99%20%D7%93%D7%9E%D7%90%D7%A8%D7%99%20-%20%D7%90%D7%AA%D7%94%20%D7%9C%D7%99%20%D7%90%D7%95%D7%A8.mp3",
+            "title": "אודי דמארי - אתה לי אור",
+            "artist": "אודי דמארי",
+            "durationMs": 214230,
+            "method": "measured-inventory",
+            "targetBytes": 8774931,
+            "donorBytes": 3428238
+          },
+          {
+            "id": "s:6989",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=12Cr2V9zeamceWHWY7_-ZbBBY6KZN0kq3&export=download&confirm=t",
+            "title": "אודי דמארי - אתה לי אור",
+            "artist": "אודי דמארי",
+            "durationMs": 214256,
+            "method": "measured-inventory",
+            "targetBytes": 8774931,
+            "donorBytes": 8631117
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:6960",
+        "durationMs": 240000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:viqnb6",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/viqnb6/0/%D7%90%D7%95%D7%93%D7%99%20%D7%93%D7%9E%D7%90%D7%A8%D7%99%20%26%20%D7%A2%D7%9E%D7%99%20%D7%9E%D7%99%D7%9E%D7%95%D7%9F%20-%20%D7%99%D7%95%D7%9D%20%D7%92%D7%93%D7%95%D7%9C.mp3",
+            "title": "אודי דמארי & עמי מימון - יום גדול",
+            "artist": "אודי דמארי & עמי מימון",
+            "durationMs": 239647,
+            "method": "measured-inventory",
+            "targetBytes": 9706624,
+            "donorBytes": 9647505
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7041",
+        "durationMs": 261000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:ccae49c564837005b25140a5",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20180529_1736/%D7%93%D7%95%D7%93%D7%99%20%D7%A7%D7%90%D7%9C%D7%99%D7%A9%20%D7%95%D7%90%D7%94%D7%A8%D7%95%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%20-%20%D7%90%D7%97%D7%95%D7%AA%D7%A0%D7%95.mp3",
+            "title": "דודי קאליש ואהרון רזאל - אחותנו",
+            "artist": "דודי קאליש ואהרון רזאל",
+            "durationMs": 260920,
+            "method": "measured-inventory",
+            "targetBytes": 10399232,
+            "donorBytes": 6268580
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7067",
+        "durationMs": 265000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:761c92da5aa05def126ef0ba",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20170516_1121/%D7%90%D7%94%D7%A8%D7%95%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%20%D7%95%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%91%D7%9F%20%D7%93%D7%95%D7%93%20-%20%D7%90%D7%A0%D7%90%20%D7%A2%D7%91%D7%93%D7%90.mp3",
+            "title": "אהרון רזאל ומרדכי בן דוד - אנא עבדא",
+            "artist": "אהרון רזאל ומרדכי בן דוד",
+            "durationMs": 265200,
+            "method": "measured-inventory",
+            "targetBytes": 10797143,
+            "donorBytes": 10612015
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7076",
+        "durationMs": 261000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:ccae49c564837005b25140a5",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20180529_1736/%D7%93%D7%95%D7%93%D7%99%20%D7%A7%D7%90%D7%9C%D7%99%D7%A9%20%D7%95%D7%90%D7%94%D7%A8%D7%95%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%20-%20%D7%90%D7%97%D7%95%D7%AA%D7%A0%D7%95.mp3",
+            "title": "דודי קאליש ואהרון רזאל - אחותנו",
+            "artist": "דודי קאליש ואהרון רזאל",
+            "durationMs": 260920,
+            "method": "measured-inventory",
+            "targetBytes": 4104446,
+            "donorBytes": 6268580
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7137",
+        "durationMs": 233000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:818018129176e44bc42b8ca8",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20220629_1228/%D7%90%D7%94%D7%A8%D7%95%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%20%26%20%D7%93%D7%95%D7%93%20%D7%93%D7%90%D7%95%D7%A8%20-%20%D7%A9%D7%9E%D7%A2%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C.mp3",
+            "title": "אהרון רזאל & דוד דאור - שמע ישראל",
+            "artist": "אהרון רזאל & דוד דאור",
+            "durationMs": 233120,
+            "method": "measured-inventory",
+            "targetBytes": 9540739,
+            "donorBytes": 9743090
+          },
+          {
+            "id": "n:qdy7en",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/qdy7en/0/%D7%90%D7%94%D7%A8%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%20%26%20%D7%93%D7%95%D7%93%20%D7%93%D7%90%D7%95%D7%A8%20-%20%D7%A9%D7%9E%D7%A2%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C.mp3",
+            "title": "אהרן רזאל & דוד דאור - שמע ישראל",
+            "artist": "אהרן רזאל & דוד דאור",
+            "durationMs": 233034,
+            "method": "measured-inventory",
+            "targetBytes": 9540739,
+            "donorBytes": 9474370
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7148",
+        "durationMs": 235000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7155",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=18Pon1BtgyQ82AxJOS7AK8N6i2VYqi1ZE&export=download&confirm=t",
+            "title": "אהרל'ה סמט - אביכם שבשמים",
+            "artist": "אהרל'ה סמט",
+            "durationMs": 234941,
+            "method": "measured-inventory",
+            "targetBytes": 9377256,
+            "donorBytes": 3841304
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7164",
+        "durationMs": 212000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4342",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1az2-LDGtmfsLDiOZXVWKkC2lH_8W7nRK&export=download&confirm=t",
+            "title": "מאיר אדלר - ידידים",
+            "artist": "מאיר אדלר",
+            "durationMs": 211954,
+            "method": "measured-inventory",
+            "targetBytes": 5073703,
+            "donorBytes": 3477168
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7169",
+        "durationMs": 289000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:0babe82135a31121f56d6b96",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20200827_2229/%D7%A4%D7%99%D7%A0%D7%99%20%D7%90%D7%99%D7%A0%D7%94%D7%95%D7%A8%D7%9F%20%26%20%D7%90%D7%94%D7%A8%D7%9C%D7%94%20%D7%A1%D7%9E%D7%98%20-%20%D7%95%D7%94%D7%A8%D7%95%D7%97%20%D7%9C%D7%A0%D7%95.mp3",
+            "title": "פיני אינהורן & אהרלה סמט - והרוח לנו",
+            "artist": "פיני אינהורן & אהרלה סמט",
+            "durationMs": 288630,
+            "method": "measured-inventory",
+            "targetBytes": 12357701,
+            "donorBytes": 11832180
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7180",
+        "durationMs": 258000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:ec5318e856dedaf78b9d55ee",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20210816_1826/%D7%90%D7%94%D7%A8%D7%9C%27%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%20-%20%D7%90%D7%9E%D7%AA%20%D7%95%D7%A7%D7%99%D7%99%D7%9D%20%D7%9C%D7%A2%D7%93.mp3",
+            "title": "אהרל'ע סאמעט - אמת וקיים לעד",
+            "artist": "אהרל'ע סאמעט",
+            "durationMs": 257930,
+            "method": "measured-inventory",
+            "targetBytes": 4302735,
+            "donorBytes": 10601930
+          },
+          {
+            "id": "n:vksj64",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/vksj64/0/%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%20-%20%D7%90%D7%9E%D7%AA%20%D7%95%D7%A7%D7%99%D7%99%D7%9D%20%D7%9C%D7%A2%D7%93.mp3",
+            "title": "אהר'לע סאמעט - אמת וקיים לעד",
+            "artist": "אהר'לע סאמעט",
+            "durationMs": 257088,
+            "method": "measured-inventory",
+            "targetBytes": 4302735,
+            "donorBytes": 10480812
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7199",
+        "durationMs": 222000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:3og6xv",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/3og6xv/0/%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%20%26%20%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%96%D7%9C%20-%20%D7%90%D7%99%D7%9F%20%D7%A1%D7%92%D7%95%D7%9C%D7%94%20%D7%9B%D7%AA%D7%95%D7%A8%D7%94.mp3",
+            "title": "אהר'לע סאמעט & מוטי ויזל - אין סגולה כתורה",
+            "artist": "אהר'לע סאמעט & מוטי ויזל",
+            "durationMs": 221515,
+            "method": "measured-inventory",
+            "targetBytes": 8998490,
+            "donorBytes": 3688170
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7214",
+        "durationMs": 628000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:085e40d40d416b64ddf99037",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_20211127_2106/%D7%90%D7%94%D7%A8%D7%9C%D7%94%20%D7%95%D7%99%D7%A0%D7%98%D7%A8%D7%95%D7%99%D7%91%20-%20%D7%99%D7%A6%D7%97%D7%A7%20%D7%90%D7%9C%D7%97%D7%A0%D7%9F%20%D7%A9%D7%9E%D7%90%D7%9C%D7%94.mp3",
+            "title": "אהרלה וינטרויב - יצחק אלחנן שמאלה",
+            "artist": "אהרלה וינטרויב",
+            "durationMs": 627890,
+            "method": "measured-inventory",
+            "targetBytes": 2272,
+            "donorBytes": 25119667
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7239",
+        "durationMs": 198000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7240",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1yqKqtf72D1x4Jm-sa6VxDwIM8VgptwSC&export=download&confirm=t",
+            "title": "שרולי ברונכר & אברומי ויינברג - שובו אלי",
+            "artist": "אברומי ויינברג",
+            "durationMs": 198000,
+            "method": "measured-inventory",
+            "targetBytes": 7976098,
+            "donorBytes": 8007553
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7257",
+        "durationMs": 272000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:l9vmif",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/l9vmif/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%A9%D7%95%D7%95%D7%90%D7%A8%D7%A5%20-%20%D7%9E%D7%A2%D7%96'%D7%99%D7%91%D7%95%D7%96.mp3",
+            "title": "אברהם מרדכי שווארץ - מעז'יבוז",
+            "artist": "אברהם מרדכי שווארץ",
+            "durationMs": 272243,
+            "method": "measured-inventory",
+            "targetBytes": 8712920,
+            "donorBytes": 11077654
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7448",
+        "durationMs": 206000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "h:cbd19793aaa01d04a94940c7",
+            "source": "news",
+            "url": "https://archive.org/download/hadshotmusic_gmail_20171206_2210/%D7%93%D7%95%D7%93%20%D7%90%D7%A9%D7%A8%20-%20%D7%91%D7%96%D7%9E%D7%9F%20%D7%94%D7%96%D7%94.mp3",
+            "title": "שרולי ברונכר & דוד אשר - בזמן הזה",
+            "artist": "שרולי ברונכר & דוד אשר",
+            "durationMs": 205640,
+            "method": "measured-inventory",
+            "targetBytes": 8229888,
+            "donorBytes": 8229873
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7469",
+        "durationMs": 287000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:2738",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1yST9z2n-phHuA6k0Fir8DrmADYHRbhQx&export=download&confirm=t",
+            "title": "שלוימי טויסיג ויצחק פוקס - מי יעלה",
+            "artist": "שלוימי טויסיג",
+            "durationMs": 286820,
+            "method": "measured-inventory",
+            "targetBytes": 7027125,
+            "donorBytes": 7157389
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7493",
+        "durationMs": 260000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:7487",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1LUgbseukwcBW_AS6dGIKj4X2R3Vju35Z&export=download&confirm=t",
+            "title": "מאט דאב - מאט דאב אדמה ושמים",
+            "artist": "מאט דאב",
+            "durationMs": 260336,
+            "method": "measured-inventory",
+            "targetBytes": 10583040,
+            "donorBytes": 4165936
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:7497",
+        "durationMs": 247000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "n:tzbp02",
+            "source": "nigun",
+            "url": "https://nigun.pages.dev/dl/tzbp02/0/%D7%9E%D7%90%D7%98%20%D7%93%D7%90%D7%91%20%26%20%D7%9E%D7%A0%D7%97%D7%9D%20%D7%95%D7%99%D7%99%D7%A0%D7%A9%D7%98%D7%99%D7%99%D7%9F%20-%20%D7%90%D7%9C%D7%99%D7%94%D7%95%20%D7%94%D7%A0%D7%91%D7%99%D7%90.mp3",
+            "title": "מאט דאב & מנחם ויינשטיין - אליהו הנביא",
+            "artist": "מאט דאב & מנחם ויינשטיין",
+            "durationMs": 247197,
+            "method": "measured-inventory",
+            "targetBytes": 9954919,
+            "donorBytes": 5933485
+          }
+        ]
+      },
+      {
+        "source": "nigun",
+        "id": "n:9ntrq2",
+        "durationMs": 223000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "s:4641",
+            "source": "bot",
+            "url": "https://drive.usercontent.google.com/download?id=1gwYrg8GI-RCgtasXJ-V873DbBIeWaOxD&export=download&confirm=t",
+            "title": "ישי לפידות - הילדים הללו",
+            "artist": "ישי לפידות",
+            "durationMs": 222720,
+            "method": "measured-inventory"
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:72802",
+        "durationMs": 605000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "shmil:1146",
+            "source": "shmil",
+            "url": "https://music.newsupdates.click/audio/D79ED797D7A8D795D796D7AA_D792D795D79CD793D79ED790D79F_D795D795D7A2D791D7A2D7A8.mp3",
+            "title": "מחרוזת גולדמאן וועבער",
+            "artist": "נפתלי וייסמנדל",
+            "durationMs": 604918,
+            "method": "measured-inventory"
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:72801",
+        "durationMs": 109000,
+        "method": "external-audio-reviewed-recording-text",
+        "references": [
+          {
+            "id": "shmil:1131",
+            "source": "shmil",
+            "url": "https://music.newsupdates.click/audio/D799D7A9_D791D795D7A8D790_D79CD7A2D795D79CD79D.mp3",
+            "title": "יש בורא לעולם",
+            "artist": "איצ'ה גרובייס",
+            "durationMs": 109286,
+            "method": "measured-inventory"
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:3212",
+        "durationMs": 241000,
+        "method": "external-audio-published-recording",
+        "references": [
+          {
+            "url": "https://music.apple.com/us/album/%D7%9B%D7%99-%D7%90%D7%9C-%D7%90%D7%A9%D7%A8-%D7%AA%D7%9C%D7%9B%D7%99-%D7%90%D7%9C%D7%9A/1174990457?i=1174990813&uo=4",
+            "title": "כי אל אשר תלכי אלך",
+            "artist": "Amiran Dvir",
+            "durationMs": 240930
+          }
+        ]
+      },
+      {
+        "source": "bot",
+        "id": "s:4616",
+        "durationMs": 195000,
+        "method": "external-audio-published-recording",
+        "references": [
+          {
+            "url": "https://music.apple.com/us/album/%D7%99%D7%9E%D7%99%D7%9F-%D7%94-%D7%A8%D7%95%D7%9E%D7%9E%D7%94/1186685515?i=1186685974&uo=4",
+            "title": "ימין ה רוממה",
+            "artist": "Ishay Ribo & צמאה",
+            "durationMs": 195430
+          },
+          {
+            "url": "https://music.apple.com/us/album/%D7%99%D7%9E%D7%99%D7%9F-%D7%94-%D7%A8%D7%95%D7%9E%D7%9E%D7%94/1171077366?i=1171077512&uo=4",
+            "title": "ימין ה רוממה",
+            "artist": "Ishay Ribo",
+            "durationMs": 195430
           }
         ]
       }
