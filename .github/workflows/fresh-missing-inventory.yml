@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  actions: read
+  actions: write
 concurrency:
   group: fresh-missing-file-measurements
   # A deliberate code replacement cancels the superseded scan after its
@@ -57,6 +57,9 @@ jobs:
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Recover missing verified observations from existing CI data"
             python3 scripts/push-scan-checkpoint.py
+            if ! git diff --quiet HEAD^ HEAD -- catalog-seed/file-details-20261203.json.gz; then
+              GH_TOKEN="${{ github.token }}" gh workflow run apply-reviewed-catalog-metadata.yml --ref main
+            fi
           fi
       - name: Recover exact same-file measurements and reconcile published source metadata
         run: |
@@ -67,6 +70,9 @@ jobs:
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Reconcile exact file aliases and public source evidence"
             python3 scripts/push-scan-checkpoint.py
+            if ! git diff --quiet HEAD^ HEAD -- catalog-seed/file-details-20261203.json.gz; then
+              GH_TOKEN="${{ github.token }}" gh workflow run apply-reviewed-catalog-metadata.yml --ref main
+            fi
           fi
       - name: Read missing size and date from ordinary anonymous folder list before individual previews
         run: |
@@ -80,6 +86,9 @@ jobs:
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain eligible completion measurements"
             python3 scripts/push-scan-checkpoint.py
+            if ! git diff --quiet HEAD^ HEAD -- catalog-seed/file-details-20261203.json.gz; then
+              GH_TOKEN="${{ github.token }}" gh workflow run apply-reviewed-catalog-metadata.yml --ref main
+            fi
           fi
       - name: Continue ordinary public preview batches from durable progress
         run: python -u scripts/resume-public-drive-player.py --limit 40 --seconds 10800 --wait --git-checkpoint
@@ -90,6 +99,9 @@ jobs:
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Checkpoint verified public player observations"
             python3 scripts/push-scan-checkpoint.py
+            if ! git diff --quiet HEAD^ HEAD -- catalog-seed/file-details-20261203.json.gz; then
+              GH_TOKEN="${{ github.token }}" gh workflow run apply-reviewed-catalog-metadata.yml --ref main
+            fi
           fi
       - name: Import saved list measurements and report remaining fields
         run: |
@@ -99,6 +111,9 @@ jobs:
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Refresh actual completion coverage after public preview pass"
             python3 scripts/push-scan-checkpoint.py
+            if ! git diff --quiet HEAD^ HEAD -- catalog-seed/file-details-20261203.json.gz; then
+              GH_TOKEN="${{ github.token }}" gh workflow run apply-reviewed-catalog-metadata.yml --ref main
+            fi
           fi
       - uses: actions/upload-artifact@v4
         if: always()
