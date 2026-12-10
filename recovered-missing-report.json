@@ -1,20 +1,22 @@
 {
   "bySource": {},
   "recoveredFields": [],
-  "artifactsRead": 30,
-  "artifactsRequested": 30,
+  "artifactsRead": 34,
+  "artifactsRequested": 34,
   "failures": [],
   "driveRequests": 0,
-  "checkedAt": 1796728732290,
+  "checkedAt": 1796900636107,
   "dateKinds": {
-    "archive-month": 2726,
-    "unknown": 7515,
-    "source-upload": 933,
-    "publication": 14747
+    "archive-month": 1383,
+    "external-release": 2182,
+    "user-approved": 6,
+    "unknown": 6728,
+    "source-upload": 945,
+    "publication": 14770
   },
   "missingAfter": {
-    "date": 11174,
-    "durationMs": 3685,
-    "size": 283
+    "date": 11244,
+    "durationMs": 2188,
+    "size": 70
   }
 }
