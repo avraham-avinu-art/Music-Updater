@@ -1,44 +1,44 @@
 {
   "audioRequests": 0,
-  "checkedAt": 1796728740697,
+  "checkedAt": 1796900644325,
   "driveRequests": 0,
   "mode": "public-catalog-only",
   "paused_hosts": [],
   "requests": {},
   "sources": {
     "bot": {
-      "after_durationMs": 6827,
-      "after_size": 10215,
-      "before_durationMs": 6827,
-      "before_size": 10215,
+      "after_durationMs": 8166,
+      "after_size": 10273,
+      "before_durationMs": 8166,
+      "before_size": 10273,
       "documents_ok": 2,
-      "exact_published_identity": 3410,
-      "published_rows": 10287,
-      "rows": 10237
+      "exact_published_identity": 2132,
+      "published_rows": 10313,
+      "rows": 10295
     },
     "news": {
-      "after_durationMs": 5125,
-      "after_size": 5127,
-      "before_durationMs": 5125,
-      "before_size": 5127,
-      "rows": 5131
+      "after_durationMs": 5147,
+      "after_size": 5149,
+      "before_durationMs": 5147,
+      "before_size": 5149,
+      "rows": 5154
     },
     "nigun": {
-      "after_durationMs": 9562,
+      "after_durationMs": 9579,
       "after_size": 9573,
-      "before_durationMs": 9562,
+      "before_durationMs": 9579,
       "before_size": 9573,
       "rows": 9620
     },
     "shmil": {
-      "after_durationMs": 723,
-      "after_size": 723,
-      "before_durationMs": 723,
-      "before_size": 723,
+      "after_durationMs": 927,
+      "after_size": 735,
+      "before_durationMs": 927,
+      "before_size": 735,
       "documents_ok": 1,
       "exact_published_identity": 210,
-      "published_rows": 1024,
-      "rows": 933
+      "published_rows": 1034,
+      "rows": 945
     }
   }
 }
