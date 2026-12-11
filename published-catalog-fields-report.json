@@ -1,5 +1,5 @@
 {
-  "checkedAt": 1796944026986,
+  "checkedAt": 1796948248990,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
   "recoveredObservations": 0,
@@ -19,8 +19,8 @@
       "rows": 9620
     },
     "shmil": {
-      "displaySizeOnly": 211,
-      "rows": 946
+      "displaySizeOnly": 223,
+      "rows": 958
     }
   }
 }
