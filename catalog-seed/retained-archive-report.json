@@ -1,0 +1,416 @@
+{
+  "sourceCommit": "b3a312e94109e6f825a492413ece0116b66b3d27",
+  "sourceRun": "48634466240",
+  "records": [
+    {
+      "row": {
+        "date": 1447958040000,
+        "fileName": "ישראל גרוב - מחרוזת שירי רגש ושמחה.zip",
+        "artist": "ישראל גרוב",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "ישראל גרוב - מחרוזת שירי רגש ושמחה > אלבום",
+        "id": "h:bdbb410fb5d9f2e00e911c04",
+        "url": "https://archive.org/download/hadshotmusic_20201105_2059/%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%92%D7%A8%D7%95%D7%91%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A9%D7%99%D7%A8%D7%99%20%D7%A8%D7%92%D7%A9%20%D7%95%D7%A9%D7%9E%D7%97%D7%94.zip",
+        "dateKind": "publication",
+        "size": 53595379,
+        "sizeCheckedAt": 1796943041881,
+        "fileEvidence": {
+          "size": [
+            53595379,
+            "archive-file-metadata",
+            1796943041881
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943041881
+    },
+    {
+      "row": {
+        "date": 1463531100000,
+        "fileName": "אוסף שירים ווקאלים - ימי ספירת העומר - י' אייר תשעו .zip",
+        "artist": "אוסף שירים ווקאלים",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "אוסף שירים ווקאלים - ימי ספירת העומר - י' אייר תשע\"ו",
+        "id": "h:9eed80a555745865098652e6",
+        "url": "https://archive.org/download/hadshotmusic_gmail_20180409/%D7%90%D7%95%D7%A1%D7%A3%20%D7%A9%D7%99%D7%A8%D7%99%D7%9D%20%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99%D7%9D%20-%20%D7%99%D7%9E%D7%99%20%D7%A1%D7%A4%D7%99%D7%A8%D7%AA%20%D7%94%D7%A2%D7%95%D7%9E%D7%A8%20-%20%D7%99%27%20%D7%90%D7%99%D7%99%D7%A8%20%D7%AA%D7%A9%D7%A2%D7%95%20.zip",
+        "dateKind": "publication",
+        "size": 128147787,
+        "sizeCheckedAt": 1796943042808,
+        "fileEvidence": {
+          "size": [
+            128147787,
+            "archive-file-metadata",
+            1796943042808
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943042808
+    },
+    {
+      "row": {
+        "date": 1525215600000,
+        "fileName": "בערי וועבער - הרשי סגל - לג בעומר - תשעז.zip",
+        "artist": "בערי וועבער",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "בערי וועבער - הרשי סגל - ל\"ג בעומר - תשע\"ז",
+        "id": "h:4ca025a58d9b428f3b1fb502",
+        "url": "https://archive.org/download/hadshotmusic_gmail_201805/%D7%91%D7%A2%D7%A8%D7%99%20%D7%95%D7%95%D7%A2%D7%91%D7%A2%D7%A8%20-%20%D7%94%D7%A8%D7%A9%D7%99%20%D7%A1%D7%92%D7%9C%20-%20%D7%9C%D7%92%20%D7%91%D7%A2%D7%95%D7%9E%D7%A8%20-%20%D7%AA%D7%A9%D7%A2%D7%96.zip",
+        "dateKind": "publication",
+        "size": 54829901,
+        "sizeCheckedAt": 1796943043797,
+        "fileEvidence": {
+          "size": [
+            54829901,
+            "archive-file-metadata",
+            1796943043797
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943043797
+    },
+    {
+      "row": {
+        "date": 1532079720000,
+        "fileName": "אוסף שירים ווקאלים ישנים - חדשות המוזיקה להורדה.zip",
+        "artist": "אוסף ווקאלי",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "אוסף ווקאלי - 234 שירים (ישנים בלבד)",
+        "id": "h:66514179d51aa1970df94eb7",
+        "url": "https://archive.org/download/hadshotmusic_20180719/%D7%90%D7%95%D7%A1%D7%A3%20%D7%A9%D7%99%D7%A8%D7%99%D7%9D%20%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99%D7%9D%20%D7%99%D7%A9%D7%A0%D7%99%D7%9D%20-%20%D7%97%D7%93%D7%A9%D7%95%D7%AA%20%D7%94%D7%9E%D7%95%D7%96%D7%99%D7%A7%D7%94%20%D7%9C%D7%94%D7%95%D7%A8%D7%93%D7%94.zip",
+        "dateKind": "publication",
+        "size": 1012956288,
+        "sizeCheckedAt": 1796943048987,
+        "fileEvidence": {
+          "size": [
+            1012956288,
+            "archive-file-metadata",
+            1796943048987
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943048987
+    },
+    {
+      "row": {
+        "date": 1531315500000,
+        "fileName": "hadshotmusic_20180710.zip",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "hadshotmusic_20180710.zip",
+        "id": "h:a01f2f7f49deb56d607282be",
+        "url": "https://archive.org/compress/hadshotmusic_20180710/formats=VBR%20MP3&file=/hadshotmusic_20180710.zip",
+        "dateKind": "publication"
+      },
+      "status": "generated-archive-size-unverified",
+      "retryAt": 0
+    },
+    {
+      "row": {
+        "date": 1584376680000,
+        "fileName": "שיר למען השבת - צעקה לאליהו (אלבום).zip",
+        "artist": "שיר למען השבת",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "שיר למען השבת - צעקה לאליהו (אלבום).zip",
+        "id": "h:24b8e7e4aae19c6ea382c645",
+        "url": "https://archive.org/download/hadshotmusic_20200316_1135/%D7%A9%D7%99%D7%A8%20%D7%9C%D7%9E%D7%A2%D7%9F%20%D7%94%D7%A9%D7%91%D7%AA%20-%20%D7%A6%D7%A2%D7%A7%D7%94%20%D7%9C%D7%90%D7%9C%D7%99%D7%94%D7%95%20%28%D7%90%D7%9C%D7%91%D7%95%D7%9D%29.zip",
+        "dateKind": "publication",
+        "size": 100315281,
+        "sizeCheckedAt": 1796943050168,
+        "fileEvidence": {
+          "size": [
+            100315281,
+            "archive-file-metadata",
+            1796943050168
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943050168
+    },
+    {
+      "row": {
+        "date": 1628842500000,
+        "fileName": "נחמן תורג'מן - לשיר רק לכבודך.zip",
+        "artist": "נחמן תורג'מן",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "נחמן תורג'מן - לשיר רק לכבודך.zip",
+        "id": "h:d4e8e8b86da40c795fac445d",
+        "sizeEstimate": 94371840,
+        "url": "https://archive.org/download/hadshotmusic_20210812_2148/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%AA%D7%95%D7%A8%D7%92%27%D7%9E%D7%9F%20-%20%D7%9C%D7%A9%D7%99%D7%A8%20%D7%A8%D7%A7%20%D7%9C%D7%9B%D7%91%D7%95%D7%93%D7%9A.zip",
+        "dateKind": "publication"
+      },
+      "status": "known-size",
+      "retryAt": 0
+    },
+    {
+      "row": {
+        "date": 1653502740000,
+        "fileName": "נחמן תורג'מן - להסתופף בצילך.zip",
+        "artist": "נחמן תורג'מן",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "נחמן תורג'מן - להסתופף בצילך (אלבום)",
+        "id": "h:4d83c8050ac794f936f904a9",
+        "url": "https://archive.org/download/hadshotmusic_20220525_1735/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%AA%D7%95%D7%A8%D7%92%27%D7%9E%D7%9F%20-%20%D7%9C%D7%94%D7%A1%D7%AA%D7%95%D7%A4%D7%A3%20%D7%91%D7%A6%D7%99%D7%9C%D7%9A.zip",
+        "dateKind": "publication",
+        "size": 93661163,
+        "sizeCheckedAt": 1796943052416,
+        "fileEvidence": {
+          "size": [
+            93661163,
+            "archive-file-metadata",
+            1796943052416
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943052416
+    },
+    {
+      "row": {
+        "date": 1695717000000,
+        "fileName": "שיעלה רוט - סוכות טאנץ.zip",
+        "artist": "שיעלה רוט",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "שיעלה רוט - סוכות טאנץ.zip",
+        "id": "h:0c0c4e055759d791ced9d018",
+        "url": "https://archive.org/download/hadshotmusic_20230926_0754/%D7%A9%D7%99%D7%A2%D7%9C%D7%94%20%D7%A8%D7%95%D7%98%20-%20%D7%A1%D7%95%D7%9B%D7%95%D7%AA%20%D7%98%D7%90%D7%A0%D7%A5.zip",
+        "dateKind": "publication",
+        "size": 137448088,
+        "sizeCheckedAt": 1796943054347,
+        "fileEvidence": {
+          "size": [
+            137448088,
+            "archive-file-metadata",
+            1796943054347
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943054347
+    },
+    {
+      "row": {
+        "date": 1695124500000,
+        "fileName": "שמואל הוניג - הנה זה בא.zip",
+        "artist": "שמואל הוניג",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "שמואל הוניג - הנה זה בא (אלבום מלא)",
+        "id": "h:6d401d005a9161b21d62d4a4",
+        "url": "https://archive.org/download/hadshotmusic_20230919_1106/%D7%A9%D7%9E%D7%95%D7%90%D7%9C%20%D7%94%D7%95%D7%A0%D7%99%D7%92%20-%20%D7%94%D7%A0%D7%94%20%D7%96%D7%94%20%D7%91%D7%90.zip",
+        "dateKind": "publication",
+        "size": 53516912,
+        "sizeCheckedAt": 1796943055637,
+        "fileEvidence": {
+          "size": [
+            53516912,
+            "archive-file-metadata",
+            1796943055637
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943055637
+    },
+    {
+      "row": {
+        "date": 1717715460000,
+        "fileName": "שיעלה רוט - תורה טאנץ.zip",
+        "artist": "שיעלה רוט",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "שיעלה רוט - תורה טאנץ.zip",
+        "id": "h:80a65e63152d75d474e93832",
+        "url": "https://archive.org/download/hadshotmusic_20240606_2258/%D7%A9%D7%99%D7%A2%D7%9C%D7%94%20%D7%A8%D7%95%D7%98%20-%20%D7%AA%D7%95%D7%A8%D7%94%20%D7%98%D7%90%D7%A0%D7%A5.zip",
+        "dateKind": "publication",
+        "size": 141865393,
+        "sizeCheckedAt": 1796943056725,
+        "fileEvidence": {
+          "size": [
+            141865393,
+            "archive-file-metadata",
+            1796943056725
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943056725
+    },
+    {
+      "row": {
+        "date": 1738015200000,
+        "fileName": "ברי וועבער ודוד ברגר - שובבים (ניגוני הרב יעקב לנדא).zip",
+        "artist": "ברי וועבער ודוד ברגר",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "ברי וועבער ודוד ברגר - שובבים (ניגוני הרב יעקב לנדא).zip",
+        "id": "h:b30655ca0696071141d7d40d",
+        "url": "https://archive.org/download/hadshotmusic_20250127_2135/%D7%91%D7%A8%D7%99%20%D7%95%D7%95%D7%A2%D7%91%D7%A2%D7%A8%20%D7%95%D7%93%D7%95%D7%93%20%D7%91%D7%A8%D7%92%D7%A8%20-%20%D7%A9%D7%95%D7%91%D7%91%D7%99%D7%9D%20%28%D7%A0%D7%99%D7%92%D7%95%D7%A0%D7%99%20%D7%94%D7%A8%D7%91%20%D7%99%D7%A2%D7%A7%D7%91%20%D7%9C%D7%A0%D7%93%D7%90%29.zip",
+        "dateKind": "publication",
+        "size": 28022293,
+        "sizeCheckedAt": 1796943057762,
+        "fileEvidence": {
+          "size": [
+            28022293,
+            "archive-file-metadata",
+            1796943057762
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943057762
+    },
+    {
+      "row": {
+        "date": 1739652120000,
+        "fileName": "שמואל הררי - אחדות.zip",
+        "artist": "שמואל הררי",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "שמואל הררי - אחדות.zip",
+        "id": "h:440f1a120b20afd2efc2b489",
+        "url": "https://archive.org/download/hadshotmusic_20250215_2030/%D7%A9%D7%9E%D7%95%D7%90%D7%9C%20%D7%94%D7%A8%D7%A8%D7%99%20-%20%D7%90%D7%97%D7%93%D7%95%D7%AA.zip",
+        "dateKind": "publication",
+        "size": 90954478,
+        "sizeCheckedAt": 1796943059780,
+        "fileEvidence": {
+          "size": [
+            90954478,
+            "archive-file-metadata",
+            1796943059780
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943059780
+    },
+    {
+      "row": {
+        "date": 1743622680000,
+        "fileName": "מרדכי גוטליב - לילה בירושלים 2 (קומזיץ לייב).zip",
+        "artist": "מרדכי גוטליב",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "מרדכי גוטליב - לילה בירושלים 2 (קומזיץ לייב).zip",
+        "id": "h:69a009fdbbb931ee0f4f7bca",
+        "url": "https://archive.org/download/hadshotmusic_20250402_1927/%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%92%D7%95%D7%98%D7%9C%D7%99%D7%91%20-%20%D7%9C%D7%99%D7%9C%D7%94%20%D7%91%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D%202%20%28%D7%A7%D7%95%D7%9E%D7%96%D7%99%D7%A5%20%D7%9C%D7%99%D7%99%D7%91%29.zip",
+        "dateKind": "publication",
+        "size": 80090535,
+        "sizeCheckedAt": 1796943060743,
+        "fileEvidence": {
+          "size": [
+            80090535,
+            "archive-file-metadata",
+            1796943060743
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943060743
+    },
+    {
+      "row": {
+        "date": 1787529660000,
+        "fileName": "פיני איינהורן - סליחות (אלבום לייב - אלול תשפה).zip",
+        "artist": "פיני איינהורן",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "פיני איינהורן - סליחות (אלבום לייב - אלול תשפה).zip",
+        "id": "h:319d0506f8de234b6b3aae81",
+        "url": "https://archive.org/download/hadshotmusic_20260823_2348/%D7%A4%D7%99%D7%A0%D7%99%20%D7%90%D7%99%D7%99%D7%A0%D7%94%D7%95%D7%A8%D7%9F%20-%20%D7%A1%D7%9C%D7%99%D7%97%D7%95%D7%AA%20%28%D7%90%D7%9C%D7%91%D7%95%D7%9D%20%D7%9C%D7%99%D7%99%D7%91%20-%20%D7%90%D7%9C%D7%95%D7%9C%20%D7%AA%D7%A9%D7%A4%D7%94%29.zip",
+        "dateKind": "publication",
+        "size": 143584438,
+        "sizeCheckedAt": 1796943061858,
+        "fileEvidence": {
+          "size": [
+            143584438,
+            "archive-file-metadata",
+            1796943061858
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943061858
+    },
+    {
+      "row": {
+        "date": 1790111100000,
+        "fileName": "יואלי דוידוביץ - עננים.zip",
+        "artist": "יואלי דוידוביץ",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "יואלי דוידוביץ - עננים.zip",
+        "id": "h:b454846b2369d5c2aaeccc96",
+        "url": "https://archive.org/download/hadshotmusic_20260922_2043/%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%93%D7%95%D7%99%D7%93%D7%95%D7%91%D7%99%D7%A5%20-%20%D7%A2%D7%A0%D7%A0%D7%99%D7%9D.zip",
+        "dateKind": "publication",
+        "size": 26095589,
+        "sizeCheckedAt": 1796943062997,
+        "fileEvidence": {
+          "size": [
+            26095589,
+            "archive-file-metadata",
+            1796943062997
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943062997
+    },
+    {
+      "row": {
+        "date": 1789722480000,
+        "fileName": "לייבי דייטש - א נייע יאר.zip",
+        "artist": "לייבי דייטש",
+        "mime": "application/zip",
+        "source": "news",
+        "title": "לייבי דייטש - א נייע יאר.zip",
+        "id": "h:c1da5c81cc09879148e83848",
+        "url": "https://archive.org/download/hadshotmusic_20260918/%D7%9C%D7%99%D7%99%D7%91%D7%99%20%D7%93%D7%99%D7%99%D7%98%D7%A9%20-%20%D7%90%20%D7%A0%D7%99%D7%99%D7%A2%20%D7%99%D7%90%D7%A8.zip",
+        "dateKind": "publication",
+        "size": 81176536,
+        "sizeCheckedAt": 1796943063971,
+        "fileEvidence": {
+          "size": [
+            81176536,
+            "archive-file-metadata",
+            1796943063971
+          ]
+        }
+      },
+      "status": "exact-public-file-size",
+      "retryAt": 0,
+      "verifiedAt": 1796943063971
+    }
+  ],
+  "providerRetryAt": 0,
+  "requests": 15,
+  "lastRunRequests": 0,
+  "checkedAt": 1796954776048,
+  "missingSize": 1
+}

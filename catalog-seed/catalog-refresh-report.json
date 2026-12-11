@@ -1,5 +1,5 @@
 {
-  "added": 12,
+  "added": 17,
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
@@ -11,10 +11,10 @@
     },
     "news": {
       "lastVerifiedAt": 1796948056589,
-      "newRows": 0,
+      "newRows": 17,
       "refresh": "verified",
       "retryAt": 0,
-      "rows": 5159
+      "rows": 5176
     },
     "nigun": {
       "lastVerifiedAt": 1796659392956,
@@ -25,15 +25,24 @@
     },
     "shmil": {
       "lastVerifiedAt": 1796948056589,
-      "newRows": 12,
+      "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 958
     }
   },
   "checkedAt": 1796948056589,
-  "previousRows": 26037,
-  "rows": 26049,
-  "snapshotSha256": "94beee918d876e6ee17452ea260ec3e52d73a8c3131aa56a8e72686c45511268",
+  "previousRows": 26049,
+  "retainedArchiveAudit": {
+    "counts": {
+      "newKnownSizes": 16,
+      "retainedHistoricalRows": 17
+    },
+    "freshSourceVerification": false,
+    "sourceCommit": "b3a312e94109e6f825a492413ece0116b66b3d27",
+    "sourceRun": "48634466240"
+  },
+  "rows": 26066,
+  "snapshotSha256": "3c1d520996b989e2fb8883353668bb69d3cf7c8024da3954e4848a82d2f1bfff",
   "sqliteRows": 26066
 }
