@@ -1,5 +1,5 @@
 {
-  "added": 17,
+  "added": 0,
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
@@ -32,7 +32,7 @@
     }
   },
   "checkedAt": 1796948056589,
-  "previousRows": 26049,
+  "previousRows": 26066,
   "retainedArchiveAudit": {
     "counts": {
       "newKnownSizes": 16,
@@ -43,6 +43,20 @@
     "sourceRun": "48634466240"
   },
   "rows": 26066,
-  "snapshotSha256": "3c1d520996b989e2fb8883353668bb69d3cf7c8024da3954e4848a82d2f1bfff",
-  "sqliteRows": 26066
+  "snapshotSha256": "68f8f5bbd6c1f71ad1b9d67c98275839efce7303423a8722b6bb93a0ddcd2d1f",
+  "sqliteRows": 26066,
+  "metadataResolution": {
+    "policy": "single-date-seconds-reviewed-evidence",
+    "previousSnapshotSha256": "3c1d520996b989e2fb8883353668bb69d3cf7c8024da3954e4848a82d2f1bfff",
+    "newExactSizes": 12,
+    "newDuration": 0,
+    "newDate": 0,
+    "sourceFormatCorrections": 0,
+    "priorDurationProvenanceAdded": 0,
+    "cumulativeNewDuration": 0,
+    "cumulativeNewDate": 0,
+    "auditSqliteValidated": true,
+    "appPackageVerified": false,
+    "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/48758240858"
+  }
 }

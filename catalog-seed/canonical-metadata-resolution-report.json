@@ -1,24 +1,22 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "c2f92a866479f89b02f6c0f417c801a44f308c15d5a66c7c937d8338001e66d2",
-  "inventorySha256": "7ad0e17513d3555fedc5d75c17c46c91a3ddf2f3ae41aa82537930567e492ff2",
-  "snapshotSha256": "7cec2aff7751bef73f6937c5b4d9b58adf02be7c823a7d222e17c1f9850a1add",
-  "rows": 26037,
+  "catalogInputSha256": "3c1d520996b989e2fb8883353668bb69d3cf7c8024da3954e4848a82d2f1bfff",
+  "inventorySha256": "02e20d846f9aca4b0cf396da8692c5d0c0131a5fd3e825446ac8f618a4ca03c5",
+  "snapshotSha256": "68f8f5bbd6c1f71ad1b9d67c98275839efce7303423a8722b6bb93a0ddcd2d1f",
+  "rows": 26066,
   "counts": {
     "bot": {
       "rows": 10312,
-      "beforeMissingDuration": 1420,
-      "beforeMissingExactDate": 6460,
+      "beforeMissingDuration": 1419,
+      "beforeMissingExactDate": 6459,
       "remainingExactDate": 6459,
       "datePending_no-date-evidence": 6458,
-      "remainingDuration": 1420,
-      "durationPending_no-evidence": 1420,
-      "datePending_date-spread-over-five-days": 1,
-      "newDate": 1,
-      "date_single-release-day": 1
+      "remainingDuration": 1419,
+      "durationPending_no-evidence": 1419,
+      "datePending_date-spread-over-five-days": 1
     },
     "shmil": {
-      "rows": 946,
+      "rows": 958,
       "beforeMissingDuration": 1,
       "beforeMissingExactDate": 0,
       "remainingDuration": 1,
@@ -32,13 +30,13 @@
       "durationPending_no-evidence": 15
     },
     "news": {
-      "rows": 5159,
+      "rows": 5176,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
-      "durationNotApplicable": 7
+      "durationNotApplicable": 24
     }
   },
-  "changedRows": 1,
+  "changedRows": 0,
   "pendingRows": 6478,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
@@ -47,8 +45,8 @@
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 11,
+  "newExactSizes": 12,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26037,
+  "auditSqliteRows": 26066,
   "appPackageVerified": false
 }
