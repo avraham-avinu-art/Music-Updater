@@ -1,19 +1,21 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "3c1d520996b989e2fb8883353668bb69d3cf7c8024da3954e4848a82d2f1bfff",
-  "inventorySha256": "02e20d846f9aca4b0cf396da8692c5d0c0131a5fd3e825446ac8f618a4ca03c5",
-  "snapshotSha256": "68f8f5bbd6c1f71ad1b9d67c98275839efce7303423a8722b6bb93a0ddcd2d1f",
-  "rows": 26066,
+  "catalogInputSha256": "907fb00e746f15ac43ebb4bb0a89d7d167b32d0fd51653f3621b50d90a9b1e44",
+  "inventorySha256": "e674a1e0719607dae6e28d72ed70beb2cc2432fec85420199827ad9fb3199f97",
+  "snapshotSha256": "1b5b6538e2821f8f21442a0761a81f53384a5d5c448ef87a6dc551e41c2a4c24",
+  "rows": 26110,
   "counts": {
     "bot": {
       "rows": 10312,
-      "beforeMissingDuration": 1419,
+      "beforeMissingDuration": 1409,
       "beforeMissingExactDate": 6459,
-      "remainingExactDate": 6459,
-      "datePending_no-date-evidence": 6458,
-      "remainingDuration": 1419,
-      "durationPending_no-evidence": 1419,
-      "datePending_date-spread-over-five-days": 1
+      "remainingExactDate": 6451,
+      "datePending_no-date-evidence": 6450,
+      "remainingDuration": 1409,
+      "durationPending_no-evidence": 1409,
+      "datePending_date-spread-over-five-days": 1,
+      "newDate": 8,
+      "date_single-release-day": 8
     },
     "shmil": {
       "rows": 958,
@@ -23,11 +25,14 @@
       "durationPending_no-evidence": 1
     },
     "nigun": {
-      "rows": 9620,
-      "beforeMissingDuration": 15,
+      "rows": 9664,
+      "beforeMissingDuration": 69,
       "beforeMissingExactDate": 0,
-      "remainingDuration": 15,
-      "durationPending_no-evidence": 15
+      "remainingDuration": 54,
+      "durationPending_no-evidence": 54,
+      "newDuration": 15,
+      "duration_single-audio-source": 14,
+      "duration_within-five-seconds": 1
     },
     "news": {
       "rows": 5176,
@@ -36,8 +41,8 @@
       "durationNotApplicable": 24
     }
   },
-  "changedRows": 0,
-  "pendingRows": 6478,
+  "changedRows": 23,
+  "pendingRows": 6509,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -45,8 +50,8 @@
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 12,
+  "newExactSizes": 0,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26066,
+  "auditSqliteRows": 26110,
   "appPackageVerified": false
 }
