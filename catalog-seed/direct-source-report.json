@@ -1,9 +1,10 @@
 {
   "sources": {
     "shmil": {
-      "rows": 946,
-      "missingDuration": 1,
-      "publishedSizeKnown": 1
+      "rows": 958,
+      "publicPages": 1,
+      "missingDuration": 13,
+      "publishedSizeKnown": 13
     },
     "nigun": {
       "rows": 9620,
@@ -14,8 +15,7 @@
       "exactSizeKnown": 6
     },
     "news": {
-      "rows": 5159,
-      "liveCooldown": 1
+      "rows": 5159
     }
   },
   "nigunUnresolved": [
@@ -699,5 +699,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1796943895404
+  "checkedAt": 1796948083540
 }
