@@ -199,17 +199,18 @@ try:
     wait_network(True,False)
     initial_sandboxes={l.strip() for l in shell("ps","-A","-o","PID,NAME").splitlines() if "sandboxed_process" in l}
     launch()
+    # A successful am start can precede the first accessible activity frame.
+    # Confirm the real foreground UI before measuring its rendered width.
+    wait_network(True)
     if wide:
-        # Verify the actual foreground application's viewport, not merely a
-        # global configuration that could describe a different display.
         window=shell("dumpsys","activity","activities")
         (out/"wide-app-activities.txt").write_text(window)
         tree=dump()
+        (out/"wide-app-ui.xml").write_text(ET.tostring(tree,encoding="unicode"))
         root_bounds=[list(map(int,re.findall(r"\d+",n.get("bounds","")))) for n in tree.iter("node") if n.get("package")==pkg]
         span=max((b[2]-b[0] for b in root_bounds if len(b)==4),default=0)
+        if span<w*.85:diagnostic("wide-viewport-failed")
         assert span>=w*.85, "Application does not occupy the wide display: "+str(span)
-    # Reconfirm UI before measuring. Keep the same Activity alive through disconnect.
-    wait_network(True)
     time.sleep(35);capture("visible-idle-large-history" if large else "visible-idle")
     if large:
         click("ספרייה")
