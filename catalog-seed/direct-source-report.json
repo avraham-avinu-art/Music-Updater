@@ -1,14 +1,25 @@
 {
   "sources": {
+    "shmil": {
+      "rows": 959,
+      "publicPages": 1,
+      "missingDuration": 2,
+      "publishedSizeKnown": 2
+    },
     "nigun": {
-      "rows": 9664,
+      "rows": 9665,
       "publicPages": 24,
-      "recovered_sizeEstimate": 2,
-      "duplicateCandidates": 32,
+      "duplicateCandidates": 31,
       "missingAnySize": 97,
-      "missingDuration": 69,
+      "missingDuration": 55,
       "exactSizeKnown": 6,
-      "publishedSizeKnown": 4
+      "publishedSizeKnown": 3
+    },
+    "news": {
+      "rows": 5176,
+      "publicPages": 3,
+      "durationNotApplicable": 1,
+      "missingAnySize": 1
     }
   },
   "nigunUnresolved": [
@@ -479,15 +490,6 @@
       ]
     },
     {
-      "id": "n:9znbob",
-      "title": "מ.ב.ד - ואמרת בלבבך",
-      "url": "https://nigun.pages.dev/dl/9znbob/0/%D7%9E.%D7%91.%D7%93%20-%20%D7%95%D7%90%D7%9E%D7%A8%D7%AA%20%D7%91%D7%9C%D7%91%D7%91%D7%9A.mp3",
-      "date": 1543683143000,
-      "missing": [
-        "size"
-      ]
-    },
-    {
       "id": "n:941rys",
       "title": "פרץ שיין - ברוך השם",
       "url": "https://nigun.pages.dev/dl/941rys/0/%D7%A4%D7%A8%D7%A5%20%D7%A9%D7%99%D7%99%D7%9F%20-%20%D7%91%D7%A8%D7%95%D7%9A%20%D7%94%D7%A9%D7%9D.mp3",
@@ -512,7 +514,6 @@
       "url": "https://nigun.pages.dev/dl/ucly0g/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%92%D7%95%D7%9C%D7%93%D7%91%D7%A8%D7%92%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%94%D7%AA%D7%A2%D7%95%D7%A8%D7%A8%D7%95%D7%AA.mp3",
       "date": 1796574949000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -581,7 +582,6 @@
       "url": "https://nigun.pages.dev/dl/1bpwh2g/0/%D7%99%D7%95%D7%A0%D7%99%20Z%20-%20%D7%90%D7%91%D7%A0%D7%94.mp3",
       "date": 1796495204000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -681,7 +681,6 @@
       "url": "https://nigun.pages.dev/dl/df8fx8/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%A9%D7%95%D7%95%D7%90%D7%A8%D7%A5%20-%20%D7%97%D7%A9%D7%95%D7%A3.mp3",
       "date": 1796858497000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -701,7 +700,6 @@
       "url": "https://nigun.pages.dev/dl/10i2q57/0/%D7%92'%D7%95%D7%90%D7%99%20%D7%A0%D7%99%D7%95%D7%A7%D7%9D%20-%20%D7%94%D7%A0%D7%A8%D7%95%D7%AA%20%D7%94%D7%9C%D7%9C%D7%95.mp3",
       "date": 1796857279000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -711,7 +709,6 @@
       "url": "https://nigun.pages.dev/dl/1a67lpq/0/%D7%90%D7%91%D7%99%20%D7%A7%D7%A1%D7%98%D7%A0%D7%91%D7%90%D7%95%D7%9D%20-%20A%20Prayer%20in%20My%20Heart.mp3",
       "date": 1796857214000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -721,7 +718,6 @@
       "url": "https://nigun.pages.dev/dl/xi98e5/0/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%93%D7%A0%D7%A6%D7%99%D7%92%D7%A8%20-%20%D7%97%D7%A9%D7%95%D7%A3.mp3",
       "date": 1796857070000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -731,7 +727,6 @@
       "url": "https://nigun.pages.dev/dl/5h6mps/0/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%93%D7%A0%D7%A6%D7%99%D7%92%D7%A8%20-%20%D7%9E%D7%A2%D7%95%D7%96.mp3",
       "date": 1796856970000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -801,7 +796,6 @@
       "url": "https://nigun.pages.dev/dl/uqs58w/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%92%D7%95%D7%9C%D7%93%D7%91%D7%A8%D7%92%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%A4%D7%95%D7%9C%D7%98%D7%95%D7%91%D7%94.mp3",
       "date": 1796824518000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -811,7 +805,6 @@
       "url": "https://nigun.pages.dev/dl/gjh47/0/%D7%A0%D7%99%D7%A1%D7%99%D7%9D%20%D7%91%D7%9C%D7%90%D7%A7%20-%20THE%20MACCABEAN%20BEAT.mp3",
       "date": 1796824069000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -901,7 +894,6 @@
       "url": "https://nigun.pages.dev/dl/1x57f7k/0/%D7%90%D7%9C%D7%99%D7%99%D7%A6%D7%95%D7%A8%20-%20%D7%9B%D7%9C%20%D7%A2%D7%95%D7%93%20%D7%94%D7%A0%D7%A8%20%D7%93%D7%95%D7%9C%D7%A7.mp3",
       "date": 1796725027000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -911,7 +903,6 @@
       "url": "https://nigun.pages.dev/dl/1rgqh1s/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%A4%D7%A8%D7%99%D7%93%20-%20%D7%AA%D7%A9%D7%A4''%D7%96%20-%20%D7%AA%D7%A7%D7%A6%D7%99%D7%A8%20%D7%94%D7%90%D7%9C%D7%91%D7%95%D7%9D.mp3",
       "date": 1796724499000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -966,15 +957,6 @@
       ]
     },
     {
-      "id": "n:1c7yy2s",
-      "title": "שימי וייס - חדש בקרבי",
-      "url": "https://nigun.pages.dev/dl/1c7yy2s/0/%D7%A9%D7%99%D7%9E%D7%99%20%D7%95%D7%99%D7%99%D7%A1%20-%20%D7%97%D7%93%D7%A9%20%D7%91%D7%A7%D7%A8%D7%91%D7%99.mp3",
-      "date": 1796687000000,
-      "missing": [
-        "durationMs"
-      ]
-    },
-    {
       "id": "n:n2gibi",
       "title": "לייבל לזרוף & אייבי רוטנברג - הבט",
       "url": "https://nigun.pages.dev/dl/n2gibi/0/%D7%9C%D7%99%D7%99%D7%91%D7%9C%20%D7%9C%D7%96%D7%A8%D7%95%D7%A3%20%26%20%D7%90%D7%99%D7%99%D7%91%D7%99%20%D7%A8%D7%95%D7%98%D7%A0%D7%91%D7%A8%D7%92%20-%20%D7%94%D7%91%D7%98.mp3",
@@ -990,7 +972,6 @@
       "url": "https://nigun.pages.dev/dl/1u8sxxd/0/%D7%90%D7%94%D7%A8%D7%9C'%D7%94%20%D7%95%D7%99%D7%A0%D7%98%D7%A8%D7%95%D7%91%20-%20%D7%9E%D7%92%D7%99%D7%9C%D7%AA%20%D7%90%D7%A0%D7%98%D7%99%D7%95%D7%9B%D7%95%D7%A1.mp3",
       "date": 1796685968000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -1000,7 +981,6 @@
       "url": "https://nigun.pages.dev/dl/1bw878k/0/%D7%91%D7%A2%D7%A8%D7%9C%20%D7%A4%D7%99%D7%99%D7%93%D7%9F%20-%20Spread%20The%20Light.mp3",
       "date": 1796685602000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -1029,6 +1009,15 @@
       "title": "עמירן דביר - אבאל׳ה תודה",
       "url": "https://nigun.pages.dev/dl/5rexkm/0/%D7%A2%D7%9E%D7%99%D7%A8%D7%9F%20%D7%93%D7%91%D7%99%D7%A8%20-%20%D7%90%D7%91%D7%90%D7%9C%D7%B3%D7%94%20%D7%AA%D7%95%D7%93%D7%94.mp3",
       "date": 1796653448000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:7isqrr",
+      "title": "DJ יצחק כהן - סט חנוכה שמח 2027",
+      "url": "https://nigun.pages.dev/d/1ulxF0xbToNWWs1jAhGQN2Gy-7FBYq04W/DJ%20%D7%99%D7%A6%D7%97%D7%A7%20%D7%9B%D7%94%D7%9F%20-%20%D7%A1%D7%98%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%A9%D7%9E%D7%97%202027.mp3",
+      "date": 0,
       "missing": [
         "durationMs",
         "size"
@@ -1318,20 +1307,6 @@
     },
     {
       "source": "nigun",
-      "id": "n:1c7yy2s",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:72780"
-        },
-        {
-          "source": "news",
-          "id": "h:76dea7b64307a85a1d887223"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
       "id": "n:1u8sxxd",
       "alternatives": [
         {
@@ -1362,5 +1337,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797002222909
+  "checkedAt": 1797006612862
 }
