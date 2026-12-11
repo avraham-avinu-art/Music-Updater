@@ -1,5 +1,6 @@
 {
   "active_sources": [
+    "news",
     "shmil"
   ],
   "by_source": {
@@ -22,20 +23,24 @@
       "rows": 10312
     },
     "news": {
-      "after_both": 5159,
+      "after_both": 5175,
       "after_durationMs": 5152,
-      "after_size": 5159,
+      "after_size": 5175,
+      "attempted": 1,
       "before_durationMs": 5152,
-      "before_size": 5159,
-      "duration_not_applicable": 7,
-      "exact_size": 5155,
+      "before_size": 5175,
+      "duration_not_applicable": 24,
+      "eligible": 1,
+      "exact_size": 5170,
+      "missing_at_start": 1,
       "missing_durationMs": 0,
-      "missing_either": 0,
-      "missing_size": 0,
+      "missing_either": 1,
+      "missing_size": 1,
       "new_durationMs": 0,
       "new_size": 0,
-      "published_size_only": 4,
-      "rows": 5159
+      "published_size_only": 5,
+      "rows": 5176,
+      "status_size-unverified": 1
     },
     "nigun": {
       "after_both": 9567,
@@ -80,6 +85,9 @@
     "bot": {
       "drive": 1433
     },
+    "news": {
+      "archive": 1
+    },
     "nigun": {
       "nigun": 53
     },
@@ -88,14 +96,14 @@
     }
   },
   "next_active_sources": [
+    "news",
     "shmil"
   ],
   "next_eligible_at_ms": {
+    "archive": 1796986442484,
     "shmil": 1797002636727
   },
-  "paused_families": {
-    "nigun": "provider-retry-after"
-  },
+  "paused_families": {},
   "priority_policy": "small-sources-first-among-eligible-media; nigun-published-metadata-only",
   "provider_failure_counts": {
     "archive": 0,
@@ -107,10 +115,8 @@
     "nigun"
   ],
   "requests": {},
-  "retry_at_ms": {
-    "nigun": 1796962675699
-  },
-  "started_at_ms": 1796948312179,
+  "retry_at_ms": {},
+  "started_at_ms": 1796982842015,
   "unattempted": {
     "archive": 0,
     "drive": 0,
