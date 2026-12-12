@@ -1,39 +1,39 @@
 {
-  "added": 0,
+  "added": 3,
   "allSourcesVerified": true,
   "bySource": {
     "bot": {
-      "lastVerifiedAt": 1797006076493,
-      "newRows": 0,
+      "lastVerifiedAt": 1797089649526,
+      "newRows": 3,
       "refresh": "verified",
       "retryAt": 0,
-      "rows": 10312
+      "rows": 10315
     },
     "news": {
-      "lastVerifiedAt": 1797006076493,
+      "lastVerifiedAt": 1797089649526,
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 5176
     },
     "nigun": {
-      "lastVerifiedAt": 1797063357493,
+      "lastVerifiedAt": 1797089649526,
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 9665
     },
     "shmil": {
-      "lastVerifiedAt": 1797006076493,
+      "lastVerifiedAt": 1797089649526,
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 959
     }
   },
-  "checkedAt": 1797063357493,
+  "checkedAt": 1797089649526,
   "previousRows": 26112,
-  "rows": 26112,
-  "snapshotSha256": "cf9462160425aac917d47e890eca473b9374033e7d1cbb19e7324af000f34ecc",
-  "sqliteRows": 26112
+  "rows": 26115,
+  "snapshotSha256": "42ea01eb202c44cc9c1f92336d0757cd8c9f45740a9d5c95ba084cc105725afa",
+  "sqliteRows": 26115
 }
