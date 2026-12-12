@@ -408,6 +408,13 @@ public class SourceRepositoryTest {
         assertEquals(2,result.songs.size());
         assertTrue(result.songs.stream().anyMatch(song->"dec12File0001".equals(song.driveId)));
         assertFalse(result.songs.stream().anyMatch(song->"olderFile0001".equals(song.driveId)));
+        JSONObject diagnostic=driveStatus(result).getJSONArray("folders").getJSONObject(0);
+        assertEquals(2,diagnostic.getInt("pages"));
+        assertEquals(3,diagnostic.getInt("returnedRows"));
+        assertEquals(1,diagnostic.getInt("outsideDateRange"));
+        assertEquals(2,diagnostic.getInt("count"));
+        assertEquals(SourceRepository.parseDate(late.getString("modifiedTime")),diagnostic.getLong("newestObserved"));
+        assertEquals(diagnostic.getLong("newestObserved"),diagnostic.getLong("newestMatched"));
     }
 
     @Test public void recentPublicDriveDateSearchUsesModificationWhenCreationMissing() throws Exception {
