@@ -6918,15 +6918,6 @@
   },
   {
     "source": "bot",
-    "id": "s:583",
-    "url": "https://drive.usercontent.google.com/download?id=1mIFgEc3MjFOZ7HWr9v-26fjJ5aXYiC3p&export=download&confirm=t",
-    "revision": "",
-    "title": "יצחק מאיר - הרחמן",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:584",
     "url": "https://drive.usercontent.google.com/download?id=1ybUCjFjPfH5Z-YIlcqgKrRVvcUrLzQew&export=download&confirm=t",
     "revision": "",
@@ -6935,28 +6926,10 @@
   },
   {
     "source": "bot",
-    "id": "s:585",
-    "url": "https://drive.usercontent.google.com/download?id=1cl7277R8jg72gYRIT-AQC5stsw-xWsZL&export=download&confirm=t",
-    "revision": "",
-    "title": "יצחק מאיר - ממקומך",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:587",
     "url": "https://drive.usercontent.google.com/download?id=1Bc5FGeghfK7l3VmEMYkY2hERBROLm7Eh&export=download&confirm=t",
     "revision": "",
     "title": "יצחק מאיר - ניגון ברדיטשוב",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:589",
-    "url": "https://drive.usercontent.google.com/download?id=1vJa8R28TYfLDbXF8c1PerTHdOJQf172r&export=download&confirm=t",
-    "revision": "",
-    "title": "יצחק מאיר - תהי ידך",
     "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
   },
@@ -7611,7 +7584,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1bwuspGc9zLhXmhPcmeiaTDCpAcB5dRdE&export=download&confirm=t",
     "revision": "",
     "title": "איציק אורלב - בואי בשלום",
-    "durationPending": "no-evidence",
+    "durationMs": 233000,
+    "durationRule": "exact-majority",
     "datePending": "no-date-evidence"
   },
   {
@@ -7680,15 +7654,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1tfn-Lh2bKRknk5jISsvq4gJq8XuV9JtG&export=download&confirm=t",
     "revision": "",
     "title": "איציק אורלב - מלאכים ישירו לך",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:712",
-    "url": "https://drive.usercontent.google.com/download?id=1EQsShEIWwyy82YzMQsyH5V2mi82EW3y3&export=download&confirm=t",
-    "revision": "",
-    "title": "איציק אורלב - מקודשת",
-    "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
   },
   {
@@ -17266,7 +17231,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1YPPvSysbo_7kfF1oJOlrPIvpe4aH-8Vy&export=download&confirm=t",
     "revision": "",
     "title": "עוזיה צדוק - אתה לא לבד",
-    "durationPending": "no-evidence",
+    "durationMs": 204000,
+    "durationRule": "exact-majority",
     "datePending": "no-date-evidence"
   },
   {
@@ -34939,15 +34905,6 @@
   },
   {
     "source": "bot",
-    "id": "s:4944",
-    "url": "https://drive.usercontent.google.com/download?id=1xc7G2YAwc5PKBROxItIPCsQhbNye7cho&export=download&confirm=t",
-    "revision": "",
-    "title": "יונתן רזאל - נחפשה",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:4945",
     "url": "https://drive.usercontent.google.com/download?id=1oe6nrvzMJDCBO9aYg_YeAOs818btE39b&export=download&confirm=t",
     "revision": "",
@@ -38379,16 +38336,6 @@
     "title": "הראל טל - אין קדוש כהשם",
     "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:5462",
-    "url": "https://drive.usercontent.google.com/download?id=1CpqsYDwC7IDYhrh7b5x1woLU9F56zCJl&export=download&confirm=t",
-    "revision": "",
-    "title": "הראל טל - אני העבד",
-    "durationPending": "needs-independent-audio-source",
-    "date": "2020-04-02",
-    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -48718,15 +48665,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1CBRinrYMD5xpYyt7VqDvHX4t7aIlQLnz&export=download&confirm=t",
     "revision": "",
     "title": "אודי דמארי - אל תדאג",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:6961",
-    "url": "https://drive.usercontent.google.com/download?id=1eSY26u9cNOKa9k4caVBaaMJhAesX-D2K&export=download&confirm=t",
-    "revision": "",
-    "title": "אודי דמארי - כינורו של ילד",
     "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
   },

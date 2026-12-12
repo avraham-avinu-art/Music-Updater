@@ -39,6 +39,28 @@
   },
   {
     "source": "bot",
+    "id": "s:583",
+    "url": "https://drive.usercontent.google.com/download?id=1mIFgEc3MjFOZ7HWr9v-26fjJ5aXYiC3p&export=download&confirm=t",
+    "revision": "",
+    "title": "יצחק מאיר - הרחמן",
+    "durationMs": 266000,
+    "durationRule": "exact-majority",
+    "date": "2019-02-17",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:585",
+    "url": "https://drive.usercontent.google.com/download?id=1cl7277R8jg72gYRIT-AQC5stsw-xWsZL&export=download&confirm=t",
+    "revision": "",
+    "title": "יצחק מאיר - ממקומך",
+    "durationMs": 249000,
+    "durationRule": "exact-majority",
+    "date": "2011-02-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:586",
     "url": "https://drive.usercontent.google.com/download?id=1yRTUWMVzAHCrde1_IamCsZJWO71FEgfp&export=download&confirm=t",
     "revision": "",
@@ -53,6 +75,17 @@
     "revision": "",
     "title": "יצחק מאיר - יומם",
     "date": "2017-02-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:589",
+    "url": "https://drive.usercontent.google.com/download?id=1vJa8R28TYfLDbXF8c1PerTHdOJQf172r&export=download&confirm=t",
+    "revision": "",
+    "title": "יצחק מאיר - תהי ידך",
+    "durationMs": 342000,
+    "durationRule": "exact-majority",
+    "date": "2013-02-01",
     "dateRule": "single-release-day"
   },
   {
@@ -72,6 +105,16 @@
     "title": "איציק אורלב - אור בליבי",
     "date": "2011-11-20",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:696",
+    "url": "https://drive.usercontent.google.com/download?id=1bwuspGc9zLhXmhPcmeiaTDCpAcB5dRdE&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - בואי בשלום",
+    "durationMs": 233000,
+    "durationRule": "exact-majority",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
@@ -111,6 +154,17 @@
   },
   {
     "source": "bot",
+    "id": "s:712",
+    "url": "https://drive.usercontent.google.com/download?id=1EQsShEIWwyy82YzMQsyH5V2mi82EW3y3&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - מקודשת",
+    "durationMs": 250000,
+    "durationRule": "exact-majority",
+    "date": "2017-12-06",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:716",
     "url": "https://drive.usercontent.google.com/download?id=1StKbNnSBP5jaI17aEwO85PyW-LglOdCG&export=download&confirm=t",
     "revision": "",
@@ -144,6 +198,16 @@
     "title": "03 הקאפעליע - יוני שלמה",
     "date": "2017-11-21",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2249",
+    "url": "https://drive.usercontent.google.com/download?id=1YPPvSysbo_7kfF1oJOlrPIvpe4aH-8Vy&export=download&confirm=t",
+    "revision": "",
+    "title": "עוזיה צדוק - אתה לא לבד",
+    "durationMs": 204000,
+    "durationRule": "exact-majority",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
@@ -494,6 +558,17 @@
   },
   {
     "source": "bot",
+    "id": "s:4944",
+    "url": "https://drive.usercontent.google.com/download?id=1xc7G2YAwc5PKBROxItIPCsQhbNye7cho&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן רזאל - נחפשה",
+    "durationMs": 154000,
+    "durationRule": "exact-majority",
+    "date": "2012-12-04",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:4951",
     "url": "https://drive.usercontent.google.com/download?id=1w_OG3m-E-gvDLmtXmpEyxfszEYA2E9m1&export=download&confirm=t",
     "revision": "",
@@ -546,7 +621,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1CpqsYDwC7IDYhrh7b5x1woLU9F56zCJl&export=download&confirm=t",
     "revision": "",
     "title": "הראל טל - אני העבד",
-    "durationPending": "needs-independent-audio-source",
+    "durationMs": 306000,
+    "durationRule": "exact-majority",
     "date": "2020-04-02",
     "dateRule": "single-release-day"
   },
@@ -835,6 +911,17 @@
     "revision": "",
     "title": "אודי דמארי - יום גדול",
     "date": "2020-10-07",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6961",
+    "url": "https://drive.usercontent.google.com/download?id=1eSY26u9cNOKa9k4caVBaaMJhAesX-D2K&export=download&confirm=t",
+    "revision": "",
+    "title": "אודי דמארי - כינורו של ילד",
+    "durationMs": 231000,
+    "durationRule": "exact-majority",
+    "date": "2018-05-07",
     "dateRule": "single-release-day"
   },
   {
