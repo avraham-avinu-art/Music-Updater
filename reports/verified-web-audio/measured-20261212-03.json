@@ -1,0 +1,1781 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "size": 12888084,
+      "md5": "ed7a2d4a74d29e6cf1583dc08961e8ce",
+      "method": "full-decoded-audio",
+      "durationMs": 313221,
+      "checkedAt": 1797106747446,
+      "source": "bot",
+      "id": "s:7279",
+      "revision": "",
+      "title": "אבישי אשל - מחרוזת פורים 2024",
+      "fieldEvidence": {
+        "size": [
+          12888084,
+          "full-file-bytes",
+          1797106747446
+        ],
+        "durationMs": [
+          313221,
+          "full-decoded-audio",
+          1797106747446
+        ]
+      },
+      "catalogUrlSha256": "46848d09d111a31e1c3c5177a0da7f3c6dfdfd35c0c170f5f5c8c4906154d7cc"
+    },
+    {
+      "size": 10086161,
+      "md5": "4ffea695bcd1dcd40969ef1247a34c07",
+      "method": "full-decoded-audio",
+      "durationMs": 393221,
+      "checkedAt": 1797106744386,
+      "source": "bot",
+      "id": "s:7280",
+      "revision": "",
+      "title": "אביש בראדט - והערב נא",
+      "fieldEvidence": {
+        "size": [
+          10086161,
+          "full-file-bytes",
+          1797106744386
+        ],
+        "durationMs": [
+          393221,
+          "full-decoded-audio",
+          1797106744386
+        ]
+      },
+      "catalogUrlSha256": "5bc8f5457a668b7ba64fd5aff2293fa5b84c286597ab6596a32e4378817f0843"
+    },
+    {
+      "size": 3418733,
+      "md5": "aad6b8811aea15f580a143fe05a6739f",
+      "method": "full-decoded-audio",
+      "durationMs": 208945,
+      "checkedAt": 1797106741280,
+      "source": "bot",
+      "id": "s:7282",
+      "revision": "",
+      "title": "- אבי מן ואבי מילר ומושמוש - קדושי מירון - חסידי",
+      "fieldEvidence": {
+        "size": [
+          3418733,
+          "full-file-bytes",
+          1797106741280
+        ],
+        "durationMs": [
+          208945,
+          "full-decoded-audio",
+          1797106741280
+        ]
+      },
+      "catalogUrlSha256": "8830e230d6fb881facf30471c89d771d7da49f60cbf9761d3456cb8aa3ed9a73"
+    },
+    {
+      "size": 3983211,
+      "md5": "29e165192d99a12c161eb527572397d4",
+      "method": "full-decoded-audio",
+      "durationMs": 495780,
+      "checkedAt": 1797106737983,
+      "source": "bot",
+      "id": "s:7284",
+      "revision": "",
+      "title": "אבי מילר - ערבוביה",
+      "fieldEvidence": {
+        "size": [
+          3983211,
+          "full-file-bytes",
+          1797106737983
+        ],
+        "durationMs": [
+          495780,
+          "full-decoded-audio",
+          1797106737983
+        ]
+      },
+      "catalogUrlSha256": "9e3369646066385d0aa94b240dd15284cb428a9e97306163dcc5ff9e22f891ab"
+    },
+    {
+      "size": 3774778,
+      "md5": "a014853f44c0dc1d0df996d8a752de7c",
+      "method": "full-decoded-audio",
+      "durationMs": 235521,
+      "checkedAt": 1797106735101,
+      "source": "bot",
+      "id": "s:7286",
+      "revision": "",
+      "title": "אבי מילר - אבי מילר בלהיט אלולי מקפיץ רוצים לחזור",
+      "fieldEvidence": {
+        "size": [
+          3774778,
+          "full-file-bytes",
+          1797106735101
+        ],
+        "durationMs": [
+          235521,
+          "full-decoded-audio",
+          1797106735101
+        ]
+      },
+      "catalogUrlSha256": "26f1c79e65e8d1691af82d3032fd5b2c1f1e3f27cbd2b18f479c160c4ee9fe03"
+    },
+    {
+      "size": 9494038,
+      "md5": "d186803e5f97588efad61dda56e6f8d2",
+      "method": "full-decoded-audio",
+      "durationMs": 234731,
+      "checkedAt": 1797106729085,
+      "source": "bot",
+      "id": "s:7300",
+      "revision": "",
+      "title": "אבי הס & ישיבת תהילת שלמה - מקיים העולם",
+      "fieldEvidence": {
+        "size": [
+          9494038,
+          "full-file-bytes",
+          1797106729085
+        ],
+        "durationMs": [
+          234731,
+          "full-decoded-audio",
+          1797106729085
+        ]
+      },
+      "catalogUrlSha256": "a9c1f5ad9de4861d3511fc9bc72c73b618f9d436623c3c01f530cf772cf73134"
+    },
+    {
+      "size": 11538436,
+      "md5": "0d73b3bb6c2b97d4ac91b7802390fd34",
+      "method": "full-decoded-audio",
+      "durationMs": 288601,
+      "checkedAt": 1797106726149,
+      "source": "bot",
+      "id": "s:7301",
+      "revision": "",
+      "title": "אבי הס - אהללה",
+      "fieldEvidence": {
+        "size": [
+          11538436,
+          "full-file-bytes",
+          1797106726149
+        ],
+        "durationMs": [
+          288601,
+          "full-decoded-audio",
+          1797106726149
+        ]
+      },
+      "catalogUrlSha256": "5f1b28dadb9204f98b6f9a52678bfe212b19aaa8018784853077d8fc5f45690c"
+    },
+    {
+      "size": 6615903,
+      "md5": "830dfbc763c6342cf854267558e961b8",
+      "method": "full-decoded-audio",
+      "durationMs": 165434,
+      "checkedAt": 1797106723058,
+      "source": "bot",
+      "id": "s:7302",
+      "revision": "",
+      "title": "אבי הס - אם תעירו",
+      "fieldEvidence": {
+        "size": [
+          6615903,
+          "full-file-bytes",
+          1797106723058
+        ],
+        "durationMs": [
+          165434,
+          "full-decoded-audio",
+          1797106723058
+        ]
+      },
+      "catalogUrlSha256": "4c4936b39a84faa910074fa2132edd4d4ceec53f869ea5295a592d4f5bd261bd"
+    },
+    {
+      "size": 3587866,
+      "md5": "d6dff70473dfa24929a10b1aa1033edc",
+      "method": "full-decoded-audio",
+      "durationMs": 223974,
+      "checkedAt": 1797106720440,
+      "source": "bot",
+      "id": "s:7315",
+      "revision": "",
+      "title": "אבי הס - למקדשך",
+      "fieldEvidence": {
+        "size": [
+          3587866,
+          "full-file-bytes",
+          1797106720440
+        ],
+        "durationMs": [
+          223974,
+          "full-decoded-audio",
+          1797106720440
+        ]
+      },
+      "catalogUrlSha256": "437beeb7cd8930a797d2e8f6e9f8c6d8359b5f853f1955f6ae522ba35e606970"
+    },
+    {
+      "size": 5152418,
+      "md5": "a6e89fb1bbc95004601ab112b9fce98c",
+      "method": "full-decoded-audio",
+      "durationMs": 321829,
+      "checkedAt": 1797106717724,
+      "source": "bot",
+      "id": "s:7317",
+      "revision": "",
+      "title": "אבי הס - נפשי להשם",
+      "fieldEvidence": {
+        "size": [
+          5152418,
+          "full-file-bytes",
+          1797106717724
+        ],
+        "durationMs": [
+          321829,
+          "full-decoded-audio",
+          1797106717724
+        ]
+      },
+      "catalogUrlSha256": "399e987244a4fafe0c1ee7f98265cb0d184b8b37bdbba683d5a53ffe961eaca1"
+    },
+    {
+      "size": 3128668,
+      "md5": "a2c97ddba5f6dc577c18ce8c5ce0fffc",
+      "method": "full-decoded-audio",
+      "durationMs": 195396,
+      "checkedAt": 1797106714825,
+      "source": "bot",
+      "id": "s:7318",
+      "revision": "",
+      "title": "אבי הס - קה רבון",
+      "fieldEvidence": {
+        "size": [
+          3128668,
+          "full-file-bytes",
+          1797106714825
+        ],
+        "durationMs": [
+          195396,
+          "full-decoded-audio",
+          1797106714825
+        ]
+      },
+      "catalogUrlSha256": "cc5a7c160e69dbf5bddb368c05382596083c783546acceb89efa1686ffc43a4e"
+    },
+    {
+      "size": 8168404,
+      "md5": "fe498a2e6e88158de623566621ef5525",
+      "method": "full-decoded-audio",
+      "durationMs": 204278,
+      "checkedAt": 1797106712350,
+      "source": "bot",
+      "id": "s:7319",
+      "revision": "",
+      "title": "אבי הס - שירת הבריאה",
+      "fieldEvidence": {
+        "size": [
+          8168404,
+          "full-file-bytes",
+          1797106712350
+        ],
+        "durationMs": [
+          204278,
+          "full-decoded-audio",
+          1797106712350
+        ]
+      },
+      "catalogUrlSha256": "43ee91facb614c726b9e3d38a824c1e9c4a09f9eed57bc95fb8c3f53bdf0b133"
+    },
+    {
+      "size": 2422469,
+      "md5": "f90feab1b97b36f0344365caa7898bd0",
+      "method": "full-decoded-audio",
+      "durationMs": 151198,
+      "checkedAt": 1797106708888,
+      "source": "bot",
+      "id": "s:7330",
+      "revision": "",
+      "title": "אבי אילסון - אבי אילסון & דביר כהן והלהקה בביצוע רפואה של ברוך לוין",
+      "fieldEvidence": {
+        "size": [
+          2422469,
+          "full-file-bytes",
+          1797106708888
+        ],
+        "durationMs": [
+          151198,
+          "full-decoded-audio",
+          1797106708888
+        ]
+      },
+      "catalogUrlSha256": "14e8718533c833648d7379e387583986616f607bed697fa8e4ad6cbb5fa26725"
+    },
+    {
+      "size": 3932158,
+      "md5": "75cdd28b87622611a43f920fe811dcb5",
+      "method": "full-decoded-audio",
+      "durationMs": 245551,
+      "checkedAt": 1797106706559,
+      "source": "bot",
+      "id": "s:7331",
+      "revision": "",
+      "title": "אבי אילסון - אבי אילסון תן לי אור הרמיקס הרשמי Prod. By Dj Niso Slob.134",
+      "fieldEvidence": {
+        "size": [
+          3932158,
+          "full-file-bytes",
+          1797106706559
+        ],
+        "durationMs": [
+          245551,
+          "full-decoded-audio",
+          1797106706559
+        ]
+      },
+      "catalogUrlSha256": "4dd8bcd49a18bf7cffe7a4ba787980319e39d146fbbba13fc254d1f9b37256e7"
+    },
+    {
+      "size": 6846213,
+      "md5": "9b6675de61b11aef2452fe47f4a38068",
+      "method": "full-decoded-audio",
+      "durationMs": 420207,
+      "checkedAt": 1797106703655,
+      "source": "bot",
+      "id": "s:7332",
+      "revision": "",
+      "title": "אבי אילסון - והנה ה",
+      "fieldEvidence": {
+        "size": [
+          6846213,
+          "full-file-bytes",
+          1797106703655
+        ],
+        "durationMs": [
+          420207,
+          "full-decoded-audio",
+          1797106703655
+        ]
+      },
+      "catalogUrlSha256": "7634f634175af8101df6cc6560479511b5bab98bd134ca012ac3878485bba79d"
+    },
+    {
+      "size": 5099803,
+      "md5": "9a8e29749a855094277bffb20eac6573",
+      "method": "full-decoded-audio",
+      "durationMs": 318408,
+      "checkedAt": 1797106700826,
+      "source": "bot",
+      "id": "s:7334",
+      "revision": "",
+      "title": "אבי אילסון - חמישה קולות",
+      "fieldEvidence": {
+        "size": [
+          5099803,
+          "full-file-bytes",
+          1797106700826
+        ],
+        "durationMs": [
+          318408,
+          "full-decoded-audio",
+          1797106700826
+        ]
+      },
+      "catalogUrlSha256": "7027c7cc8bdb5b6d6f7a7d7f6945d315a4c836ef755bbff527e2a3cf9ed69cd3"
+    },
+    {
+      "size": 6736485,
+      "md5": "546ad50fda71508683c7aa78ba2dbf98",
+      "method": "full-decoded-audio",
+      "durationMs": 151185,
+      "checkedAt": 1797106697854,
+      "source": "bot",
+      "id": "s:7337",
+      "revision": "",
+      "title": "אבי אילסון - רפואה",
+      "fieldEvidence": {
+        "size": [
+          6736485,
+          "full-file-bytes",
+          1797106697854
+        ],
+        "durationMs": [
+          151185,
+          "full-decoded-audio",
+          1797106697854
+        ]
+      },
+      "catalogUrlSha256": "0ce9822a7121232269dd93bccdcce9cf1b6ae9f8c8526f5d183a81d5d9ec989d"
+    },
+    {
+      "size": 9943965,
+      "md5": "82c4e143a177eff851077f6d8ff2d7d7",
+      "method": "full-decoded-audio",
+      "durationMs": 237041,
+      "checkedAt": 1797106694849,
+      "source": "bot",
+      "id": "s:7339",
+      "revision": "",
+      "title": "תן לי אור - הגרסה בערבית",
+      "fieldEvidence": {
+        "size": [
+          9943965,
+          "full-file-bytes",
+          1797106694849
+        ],
+        "durationMs": [
+          237041,
+          "full-decoded-audio",
+          1797106694849
+        ]
+      },
+      "catalogUrlSha256": "1834cf7ca654738df8ae83f276b8cd7b7c13aebac58bd239eb70ffe8a4763a93"
+    },
+    {
+      "size": 9383121,
+      "md5": "df0a3d679d30932fe87e27010f317db6",
+      "method": "full-decoded-audio",
+      "durationMs": 222459,
+      "checkedAt": 1797106691775,
+      "source": "bot",
+      "id": "s:7340",
+      "revision": "",
+      "title": "אבי אילסון - אבי אילסון משחרר סינגל חדש ''יש לי הכל''",
+      "fieldEvidence": {
+        "size": [
+          9383121,
+          "full-file-bytes",
+          1797106691775
+        ],
+        "durationMs": [
+          222459,
+          "full-decoded-audio",
+          1797106691775
+        ]
+      },
+      "catalogUrlSha256": "3d174abc216d123badebe497f50859d72a29ff6280fbe968e2ddfe52c699f0e8"
+    },
+    {
+      "size": 134929114,
+      "md5": "962841e3e87840e69960bccbf07edc10",
+      "method": "full-decoded-audio",
+      "durationMs": 3364572,
+      "checkedAt": 1797106688625,
+      "source": "bot",
+      "id": "s:7352",
+      "revision": "",
+      "title": "טופ רמיקס - תשע''ט",
+      "fieldEvidence": {
+        "size": [
+          134929114,
+          "full-file-bytes",
+          1797106688625
+        ],
+        "durationMs": [
+          3364572,
+          "full-decoded-audio",
+          1797106688625
+        ]
+      },
+      "catalogUrlSha256": "113c3b2259e229a6a509b2e88e85177977d1987a5508fc694238ebfb6d09862b"
+    },
+    {
+      "size": 234025865,
+      "md5": "d79cfca65dbd7d23d5d0588e04a4c18a",
+      "method": "full-decoded-audio",
+      "durationMs": 5844755,
+      "checkedAt": 1797106671927,
+      "source": "bot",
+      "id": "s:7354",
+      "revision": "",
+      "title": "נחמן פילמר - סט להיטים קיץ 2021",
+      "fieldEvidence": {
+        "size": [
+          234025865,
+          "full-file-bytes",
+          1797106671927
+        ],
+        "durationMs": [
+          5844755,
+          "full-decoded-audio",
+          1797106671927
+        ]
+      },
+      "catalogUrlSha256": "326dcd408c3671f18fba9afed2d88185e4559ae9d1f44a947b95ff775ec6a79d"
+    },
+    {
+      "size": 104857600,
+      "md5": "196ddaca1572a017560abf19d0434284",
+      "method": "full-decoded-audio",
+      "durationMs": 3747737,
+      "checkedAt": 1797106657953,
+      "source": "bot",
+      "id": "s:7355",
+      "revision": "",
+      "title": "נחמן פילמר - סט אלטרנטיבי #1",
+      "fieldEvidence": {
+        "size": [
+          104857600,
+          "full-file-bytes",
+          1797106657953
+        ],
+        "durationMs": [
+          3747737,
+          "full-decoded-audio",
+          1797106657953
+        ]
+      },
+      "catalogUrlSha256": "0aacf78648ceba7218516f9083bf8f70f43eaf16ed5ffffe9e772e67c36309f4"
+    },
+    {
+      "size": 106665655,
+      "md5": "4869aeaaa0570dd8a97f8d1c035b0ed6",
+      "method": "full-decoded-audio",
+      "durationMs": 3671799,
+      "checkedAt": 1797106645859,
+      "source": "bot",
+      "id": "s:7356",
+      "revision": "",
+      "title": "נחמן פילמר - סט אלטרנטיבי #2",
+      "fieldEvidence": {
+        "size": [
+          106665655,
+          "full-file-bytes",
+          1797106645859
+        ],
+        "durationMs": [
+          3671799,
+          "full-decoded-audio",
+          1797106645859
+        ]
+      },
+      "catalogUrlSha256": "b6509708abb5929af47ad7518da1c927fe50c96c40ae8aa953aa5921c6e61f1e"
+    },
+    {
+      "size": 12118365,
+      "md5": "c82a2b8cd963473fafe7dbe92c983c74",
+      "method": "full-decoded-audio",
+      "durationMs": 741252,
+      "checkedAt": 1797106636736,
+      "source": "bot",
+      "id": "s:7357",
+      "revision": "",
+      "title": "רדיו קול חי - גמר המנגן והופעת גדולי הזמר",
+      "fieldEvidence": {
+        "size": [
+          12118365,
+          "full-file-bytes",
+          1797106636736
+        ],
+        "durationMs": [
+          741252,
+          "full-decoded-audio",
+          1797106636736
+        ]
+      },
+      "catalogUrlSha256": "a901d34ebed7db4bd6ea25487e8caaaee2b3fd354b19de0926eb77ab57723fcd"
+    },
+    {
+      "size": 242783650,
+      "md5": "81871250e6c9e441d35a40d4340fe50d",
+      "method": "full-decoded-audio",
+      "durationMs": 10112366,
+      "checkedAt": 1797106632941,
+      "source": "bot",
+      "id": "s:7358",
+      "revision": "",
+      "title": "רדיו קול חי - האירוע הענק של קול חי במוצש",
+      "fieldEvidence": {
+        "size": [
+          242783650,
+          "full-file-bytes",
+          1797106632941
+        ],
+        "durationMs": [
+          10112366,
+          "full-decoded-audio",
+          1797106632941
+        ]
+      },
+      "catalogUrlSha256": "2d6738ddeea51ff136a1e660eed36544ed7ce67b222ea90d143ab5d982d51367"
+    },
+    {
+      "size": 3817776,
+      "md5": "c72fe214fb65bd20f9ecc4538879b9b6",
+      "method": "full-decoded-audio",
+      "durationMs": 238551,
+      "checkedAt": 1797106613611,
+      "source": "bot",
+      "id": "s:7359",
+      "revision": "",
+      "title": "רדיו קול חי - כשהלב נפתח",
+      "fieldEvidence": {
+        "size": [
+          3817776,
+          "full-file-bytes",
+          1797106613611
+        ],
+        "durationMs": [
+          238551,
+          "full-decoded-audio",
+          1797106613611
+        ]
+      },
+      "catalogUrlSha256": "3189f69070e7ab3e3e9b06ecd4674c8b56f3b59a2ad93b351a247a8faa043219"
+    },
+    {
+      "size": 5112195,
+      "md5": "6859afa3d5cf6decfa6510925d4b996e",
+      "method": "full-decoded-audio",
+      "durationMs": 212927,
+      "checkedAt": 1797106611123,
+      "source": "bot",
+      "id": "s:7360",
+      "revision": "",
+      "title": "רדיו קול חי - שנה טובה",
+      "fieldEvidence": {
+        "size": [
+          5112195,
+          "full-file-bytes",
+          1797106611123
+        ],
+        "durationMs": [
+          212927,
+          "full-decoded-audio",
+          1797106611123
+        ]
+      },
+      "catalogUrlSha256": "ba705b661b5eb795120ba6b5ac2b4a2d4e497ce769eec45ab60c097e55bd80a0"
+    },
+    {
+      "size": 1043708,
+      "md5": "ff5fe14857bd0f42581d9dbc2bac0a0f",
+      "method": "full-decoded-audio",
+      "durationMs": 264126,
+      "checkedAt": 1797106608103,
+      "source": "bot",
+      "id": "s:7361",
+      "revision": "",
+      "title": "שיר על ז' בעטלירס - הרה''ח ר' ישראל גריזולט ז''ל",
+      "fieldEvidence": {
+        "size": [
+          1043708,
+          "full-file-bytes",
+          1797106608103
+        ],
+        "durationMs": [
+          264126,
+          "full-decoded-audio",
+          1797106608103
+        ]
+      },
+      "catalogUrlSha256": "ff3324116439f206536ada7b089534a1f37b09f7c9335e41637f0b8a859ca3a9"
+    },
+    {
+      "size": 12307804,
+      "md5": "93e18464ca81c84e2ad9341782d9198f",
+      "method": "full-decoded-audio",
+      "durationMs": 307905,
+      "checkedAt": 1797106605519,
+      "source": "bot",
+      "id": "s:7373",
+      "revision": "",
+      "title": "אהרן דנין - קריה נאמנה",
+      "fieldEvidence": {
+        "size": [
+          12307804,
+          "full-file-bytes",
+          1797106605519
+        ],
+        "durationMs": [
+          307905,
+          "full-decoded-audio",
+          1797106605519
+        ]
+      },
+      "catalogUrlSha256": "ce698ff9094878e4e3af4a718195b2108f9a805284c3921af39f86211aeb4766"
+    },
+    {
+      "size": 1902226,
+      "md5": "4ad568aa239627e61ded31bd1b69dd69",
+      "method": "full-decoded-audio",
+      "durationMs": 147679,
+      "checkedAt": 1797106601838,
+      "source": "bot",
+      "id": "s:7386",
+      "revision": "",
+      "title": "אריאל זילבר - אריאל זילבר מגיש סינגל חדש ''מזמור לתודה''",
+      "fieldEvidence": {
+        "size": [
+          1902226,
+          "full-file-bytes",
+          1797106601838
+        ],
+        "durationMs": [
+          147679,
+          "full-decoded-audio",
+          1797106601838
+        ]
+      },
+      "catalogUrlSha256": "de8328293f451dcc7b34ef126570d1ed82d13d101b7d3bb2df76d556aeab15da"
+    },
+    {
+      "size": 8432398,
+      "md5": "a97ac4bee917a4e81533fc9b594ebfd3",
+      "method": "full-decoded-audio",
+      "durationMs": 207424,
+      "checkedAt": 1797106599448,
+      "source": "bot",
+      "id": "s:7387",
+      "revision": "",
+      "title": "בין השמשות - יוני גנוט בביצוע מחודש לסינגל הראשון ''בין השמשות''",
+      "fieldEvidence": {
+        "size": [
+          8432398,
+          "full-file-bytes",
+          1797106599448
+        ],
+        "durationMs": [
+          207424,
+          "full-decoded-audio",
+          1797106599448
+        ]
+      },
+      "catalogUrlSha256": "313467a0dd2895722beea6d6887a23d0cc044d3b2b4fc0538878610f7a731642"
+    },
+    {
+      "size": 9964191,
+      "md5": "dd826e405828b2d48bdecf1238e4492c",
+      "method": "full-decoded-audio",
+      "durationMs": 248999,
+      "checkedAt": 1797106596669,
+      "source": "bot",
+      "id": "s:7388",
+      "revision": "",
+      "title": "בן סנוף - בן סנוף-אם אשכחך ירושלים1",
+      "fieldEvidence": {
+        "size": [
+          9964191,
+          "full-file-bytes",
+          1797106596669
+        ],
+        "durationMs": [
+          248999,
+          "full-decoded-audio",
+          1797106596669
+        ]
+      },
+      "catalogUrlSha256": "44a8aa51240c291f9f5bae9111369bf84526f1b295cbbd4e3f50cf5ae88af7fe"
+    },
+    {
+      "size": 5868191,
+      "md5": "94bb5f23a60a16d3042cee1b914e0f32",
+      "method": "full-decoded-audio",
+      "durationMs": 366498,
+      "checkedAt": 1797106590272,
+      "source": "bot",
+      "id": "s:7390",
+      "revision": "",
+      "title": "בן סנוף - בגן הכוכבים",
+      "fieldEvidence": {
+        "size": [
+          5868191,
+          "full-file-bytes",
+          1797106590272
+        ],
+        "durationMs": [
+          366498,
+          "full-decoded-audio",
+          1797106590272
+        ]
+      },
+      "catalogUrlSha256": "f5cbf3ddfa5f21a4001d82fcf7ed61139f2aef7c772540d9b06994b6d0a650fe"
+    },
+    {
+      "size": 3502020,
+      "md5": "3ffbedf9929e1ff95a1e82c56d69c23d",
+      "method": "full-decoded-audio",
+      "durationMs": 219115,
+      "checkedAt": 1797106587237,
+      "source": "bot",
+      "id": "s:7391",
+      "revision": "",
+      "title": "בן סנוף - הרוח בקרבנו",
+      "fieldEvidence": {
+        "size": [
+          3502020,
+          "full-file-bytes",
+          1797106587237
+        ],
+        "durationMs": [
+          219115,
+          "full-decoded-audio",
+          1797106587237
+        ]
+      },
+      "catalogUrlSha256": "69ac16f4d5ad1352496158a3e9d2036e4cc2738e513952c305afdb6bc0cdf3dc"
+    },
+    {
+      "size": 7486738,
+      "md5": "9f5c67d9f54ccd26a780ba8ad0db3188",
+      "method": "full-decoded-audio",
+      "durationMs": 187063,
+      "checkedAt": 1797106584823,
+      "source": "bot",
+      "id": "s:7392",
+      "revision": "",
+      "title": "בן סנוף - המסע",
+      "fieldEvidence": {
+        "size": [
+          7486738,
+          "full-file-bytes",
+          1797106584823
+        ],
+        "durationMs": [
+          187063,
+          "full-decoded-audio",
+          1797106584823
+        ]
+      },
+      "catalogUrlSha256": "68022461bc95da6a23b94ccd5ac739beb5b01840f8483aacf2a64e13281bfb24"
+    },
+    {
+      "size": 8337240,
+      "md5": "a44701083cfd98185c251fed4f80c1da",
+      "method": "full-decoded-audio",
+      "durationMs": 208431,
+      "checkedAt": 1797106582153,
+      "source": "bot",
+      "id": "s:7393",
+      "revision": "",
+      "title": "בן סנוף - הרגע שלנו",
+      "fieldEvidence": {
+        "size": [
+          8337240,
+          "full-file-bytes",
+          1797106582153
+        ],
+        "durationMs": [
+          208431,
+          "full-decoded-audio",
+          1797106582153
+        ]
+      },
+      "catalogUrlSha256": "38031bdff6f47e93703c54abdfe2ecbd995d772a27ca8bd3422b81ce423e597f"
+    },
+    {
+      "size": 8011776,
+      "md5": "533be0eff2f855887f961077c04e442a",
+      "method": "full-decoded-audio",
+      "durationMs": 197381,
+      "checkedAt": 1797106575495,
+      "source": "bot",
+      "id": "s:7395",
+      "revision": "",
+      "title": "בן סנוף - חמסה",
+      "fieldEvidence": {
+        "size": [
+          8011776,
+          "full-file-bytes",
+          1797106575495
+        ],
+        "durationMs": [
+          197381,
+          "full-decoded-audio",
+          1797106575495
+        ]
+      },
+      "catalogUrlSha256": "035d6fb28b75ad4f859e18b4cef66b4112dee7696d0c36087efc72e8a2185ac7"
+    },
+    {
+      "size": 9040599,
+      "md5": "c28613debfc2ee061a73457c7fb0057f",
+      "method": "full-decoded-audio",
+      "durationMs": 225907,
+      "checkedAt": 1797106572901,
+      "source": "bot",
+      "id": "s:7406",
+      "revision": "",
+      "title": "מנחם אסף - בורא נפשות",
+      "fieldEvidence": {
+        "size": [
+          9040599,
+          "full-file-bytes",
+          1797106572901
+        ],
+        "durationMs": [
+          225907,
+          "full-decoded-audio",
+          1797106572901
+        ]
+      },
+      "catalogUrlSha256": "5f3e2fc6f8adb3ccfe718ab92fef97a88815619a7a6fdd0c337cae93ae16d2ab"
+    },
+    {
+      "size": 7447511,
+      "md5": "bf98f93f33f3538b17a0a6dfe19e32e4",
+      "method": "full-decoded-audio",
+      "durationMs": 184398,
+      "checkedAt": 1797106570257,
+      "source": "bot",
+      "id": "s:7407",
+      "revision": "",
+      "title": "מנחם אסף - וניגש חורש בקצר",
+      "fieldEvidence": {
+        "size": [
+          7447511,
+          "full-file-bytes",
+          1797106570257
+        ],
+        "durationMs": [
+          184398,
+          "full-decoded-audio",
+          1797106570257
+        ]
+      },
+      "catalogUrlSha256": "ff35da58ec71bcffeb1bcea3b355228189851d5c0144d59c21e30f2331bb32cb"
+    },
+    {
+      "size": 7625423,
+      "md5": "934573ae1c820efe0b43beb0aba225d7",
+      "method": "full-decoded-audio",
+      "durationMs": 188919,
+      "checkedAt": 1797106567324,
+      "source": "bot",
+      "id": "s:7408",
+      "revision": "",
+      "title": "מנחם אסף - קץ הימים",
+      "fieldEvidence": {
+        "size": [
+          7625423,
+          "full-file-bytes",
+          1797106567324
+        ],
+        "durationMs": [
+          188919,
+          "full-decoded-audio",
+          1797106567324
+        ]
+      },
+      "catalogUrlSha256": "3ac4072e295acaec9df8029f20b44be0877667c9cb35712545ac132fee9aff65"
+    },
+    {
+      "size": 9495780,
+      "md5": "c34004f24eb2982ceea1984ca1cf2e0f",
+      "method": "full-decoded-audio",
+      "durationMs": 395077,
+      "checkedAt": 1797106564876,
+      "source": "bot",
+      "id": "s:7409",
+      "revision": "",
+      "title": "מרדכי יצהר - להתענג בתענוגים",
+      "fieldEvidence": {
+        "size": [
+          9495780,
+          "full-file-bytes",
+          1797106564876
+        ],
+        "durationMs": [
+          395077,
+          "full-decoded-audio",
+          1797106564876
+        ]
+      },
+      "catalogUrlSha256": "32e2c8b5ac2bc649c25fc90bc3d121bc0ea0d4120b374a62d8a8f411a554f296"
+    },
+    {
+      "size": 5463001,
+      "md5": "3e8790642c0b69ac856f98f47f3632a4",
+      "method": "full-decoded-audio",
+      "durationMs": 227422,
+      "checkedAt": 1797106561353,
+      "source": "bot",
+      "id": "s:7410",
+      "revision": "",
+      "title": "מרדכי יצהר - הרחמן",
+      "fieldEvidence": {
+        "size": [
+          5463001,
+          "full-file-bytes",
+          1797106561353
+        ],
+        "durationMs": [
+          227422,
+          "full-decoded-audio",
+          1797106561353
+        ]
+      },
+      "catalogUrlSha256": "735b1298e8479aca256f4772b88ac45a0dbf7ce8f9c7acf1cf8043b2b14a45f1"
+    },
+    {
+      "size": 8124490,
+      "md5": "c89f2dede7beb5c6207a7477516b39a0",
+      "method": "full-decoded-audio",
+      "durationMs": 507704,
+      "checkedAt": 1797106558330,
+      "source": "bot",
+      "id": "s:7411",
+      "revision": "",
+      "title": "מרדכי יצהר - -סוכות-איחוד-הלהקות-מארחים-את-מרדכי-יצהר-אהללה-מזמור-שיר-שיר-חדש-נשמחה-הניגון-שבלב.",
+      "fieldEvidence": {
+        "size": [
+          8124490,
+          "full-file-bytes",
+          1797106558330
+        ],
+        "durationMs": [
+          507704,
+          "full-decoded-audio",
+          1797106558330
+        ]
+      },
+      "catalogUrlSha256": "529a1b6cadb11a553ca8dbeca3da7b5274b7153456b19175dd78e8851fdc1457"
+    },
+    {
+      "size": 9548429,
+      "md5": "4a877f5098ffe4be1bb97ad2343a2cc4",
+      "method": "full-decoded-audio",
+      "durationMs": 237872,
+      "checkedAt": 1797106555216,
+      "source": "bot",
+      "id": "s:7413",
+      "revision": "",
+      "title": "נריה אנג'ל - והאר עינינו",
+      "fieldEvidence": {
+        "size": [
+          9548429,
+          "full-file-bytes",
+          1797106555216
+        ],
+        "durationMs": [
+          237872,
+          "full-decoded-audio",
+          1797106555216
+        ]
+      },
+      "catalogUrlSha256": "84baa59e4321f749999fee4b609a2360fabf62910e807de1467438b19261e750"
+    },
+    {
+      "size": 10366681,
+      "md5": "2114051a3a74b8d5a531cbf153bae2de",
+      "method": "full-decoded-audio",
+      "durationMs": 256169,
+      "checkedAt": 1797106552136,
+      "source": "bot",
+      "id": "s:7414",
+      "revision": "",
+      "title": "נריה אנג'ל - הטוב הטוב (רמיקס)",
+      "fieldEvidence": {
+        "size": [
+          10366681,
+          "full-file-bytes",
+          1797106552136
+        ],
+        "durationMs": [
+          256169,
+          "full-decoded-audio",
+          1797106552136
+        ]
+      },
+      "catalogUrlSha256": "890435e9ab253d0f086c09eda0b08c2652f9e21f34d33fa7c649333e7ca3d847"
+    },
+    {
+      "size": 5862966,
+      "md5": "3e83d20902f036d7e4896dca8f0b8f4c",
+      "method": "full-decoded-audio",
+      "durationMs": 244114,
+      "checkedAt": 1797106548834,
+      "source": "bot",
+      "id": "s:7416",
+      "revision": "",
+      "title": "צבי זלבסקי - מאת השם היתה זאת",
+      "fieldEvidence": {
+        "size": [
+          5862966,
+          "full-file-bytes",
+          1797106548834
+        ],
+        "durationMs": [
+          244114,
+          "full-decoded-audio",
+          1797106548834
+        ]
+      },
+      "catalogUrlSha256": "d3990dd590af49e37c75791522e13a5df28ddc0e2169f75301942ef84b079e03"
+    },
+    {
+      "size": 7022445,
+      "md5": "16574100c84a5a5fe697cfd40c2a1cb0",
+      "method": "full-decoded-audio",
+      "durationMs": 175491,
+      "checkedAt": 1797106546293,
+      "source": "bot",
+      "id": "s:7439",
+      "revision": "",
+      "title": "שלמה רג'ה - דור חדש",
+      "fieldEvidence": {
+        "size": [
+          7022445,
+          "full-file-bytes",
+          1797106546293
+        ],
+        "durationMs": [
+          175491,
+          "full-decoded-audio",
+          1797106546293
+        ]
+      },
+      "catalogUrlSha256": "310e348a3b8af19f6157cc1779c60fdaf7585ed3c02a8404a2b9f4d6d6d6d31e"
+    },
+    {
+      "size": 9674684,
+      "md5": "e59f88c54af2c98eedc58c64cb843ab0",
+      "method": "full-decoded-audio",
+      "durationMs": 240353,
+      "checkedAt": 1797106543437,
+      "source": "bot",
+      "id": "s:7440",
+      "revision": "",
+      "title": "שלמה רג'ה - ילדים אבודים",
+      "fieldEvidence": {
+        "size": [
+          9674684,
+          "full-file-bytes",
+          1797106543437
+        ],
+        "durationMs": [
+          240353,
+          "full-decoded-audio",
+          1797106543437
+        ]
+      },
+      "catalogUrlSha256": "ed3220c9602e1048d753271f335f2022036bbe09234f683a45e5552abca80f03"
+    },
+    {
+      "size": 9790560,
+      "md5": "57879460fece7668c32de0144ed7344e",
+      "method": "full-decoded-audio",
+      "durationMs": 243781,
+      "checkedAt": 1797106540529,
+      "source": "bot",
+      "id": "s:7441",
+      "revision": "",
+      "title": "גיל עקביוב - אבא",
+      "fieldEvidence": {
+        "size": [
+          9790560,
+          "full-file-bytes",
+          1797106540529
+        ],
+        "durationMs": [
+          243781,
+          "full-decoded-audio",
+          1797106540529
+        ]
+      },
+      "catalogUrlSha256": "660622a9f8761e9a0b8afc4e4ea3e16a27d7d634723b21cab50ff1827ef7c002"
+    },
+    {
+      "size": 10262525,
+      "md5": "20ce5690f3ba6738bdd2b5b61e94be53",
+      "method": "full-decoded-audio",
+      "durationMs": 213630,
+      "checkedAt": 1797106537235,
+      "source": "bot",
+      "id": "s:7442",
+      "revision": "",
+      "title": "גיל עקביוב - ילד",
+      "fieldEvidence": {
+        "size": [
+          10262525,
+          "full-file-bytes",
+          1797106537235
+        ],
+        "durationMs": [
+          213630,
+          "full-decoded-audio",
+          1797106537235
+        ]
+      },
+      "catalogUrlSha256": "4aaaa2414995d991ffdf0c3320c2c526d06887c1ea09ad3339f18fcfd5a2e878"
+    },
+    {
+      "size": 9885176,
+      "md5": "560e91d0317f012cd8d0180abb6af741",
+      "method": "full-decoded-audio",
+      "durationMs": 245163,
+      "checkedAt": 1797106533941,
+      "source": "bot",
+      "id": "s:7443",
+      "revision": "",
+      "title": "גרוב סגול - נשמה",
+      "fieldEvidence": {
+        "size": [
+          9885176,
+          "full-file-bytes",
+          1797106533941
+        ],
+        "durationMs": [
+          245163,
+          "full-decoded-audio",
+          1797106533941
+        ]
+      },
+      "catalogUrlSha256": "1526d3741ad00ef4382ef7c951619c6b22ec3025db919a4b4adce093f1b1ee9c"
+    },
+    {
+      "size": 4472531,
+      "md5": "9b0eb166e62a1246b7bb6f2436a19754",
+      "method": "full-decoded-audio",
+      "durationMs": 186178,
+      "checkedAt": 1797106531098,
+      "source": "bot",
+      "id": "s:7444",
+      "revision": "",
+      "title": "דובי ברסטון - כי אתה עימדי",
+      "fieldEvidence": {
+        "size": [
+          4472531,
+          "full-file-bytes",
+          1797106531098
+        ],
+        "durationMs": [
+          186178,
+          "full-decoded-audio",
+          1797106531098
+        ]
+      },
+      "catalogUrlSha256": "87dea75b1718f3b4c276c241a3fb11a33b15bcbbe77bc48b9463503e102053db"
+    },
+    {
+      "size": 10292316,
+      "md5": "ea4e7e23535514c8ac097b5aa10c5caa",
+      "method": "full-decoded-audio",
+      "durationMs": 255693,
+      "checkedAt": 1797106528401,
+      "source": "bot",
+      "id": "s:7445",
+      "revision": "",
+      "title": "דוד אבבו - בואי בשלום",
+      "fieldEvidence": {
+        "size": [
+          10292316,
+          "full-file-bytes",
+          1797106528401
+        ],
+        "durationMs": [
+          255693,
+          "full-decoded-audio",
+          1797106528401
+        ]
+      },
+      "catalogUrlSha256": "94fa1831e67472f31599e8e8516c5e720e12237c785e32b4429186cb6b2f832a"
+    },
+    {
+      "size": 5606787,
+      "md5": "6440ab1916bf68f549c365a5ac821087",
+      "method": "full-decoded-audio",
+      "durationMs": 137706,
+      "checkedAt": 1797106525716,
+      "source": "bot",
+      "id": "s:7446",
+      "revision": "",
+      "title": "דוד ולדר - אשרי יושבי ביתך",
+      "fieldEvidence": {
+        "size": [
+          5606787,
+          "full-file-bytes",
+          1797106525716
+        ],
+        "durationMs": [
+          137706,
+          "full-decoded-audio",
+          1797106525716
+        ]
+      },
+      "catalogUrlSha256": "b634d6cdcb140626d55581c4305e9aa39d6cf4398e64781281f7e09d32f5cdd3"
+    },
+    {
+      "size": 5036383,
+      "md5": "dba17768c25fe035a881051e88f26042",
+      "method": "full-decoded-audio",
+      "durationMs": 193072,
+      "checkedAt": 1797106523155,
+      "source": "bot",
+      "id": "s:7447",
+      "revision": "",
+      "title": "דוד אשר - מי לה' אלי",
+      "fieldEvidence": {
+        "size": [
+          5036383,
+          "full-file-bytes",
+          1797106523155
+        ],
+        "durationMs": [
+          193072,
+          "full-decoded-audio",
+          1797106523155
+        ]
+      },
+      "catalogUrlSha256": "4b8ed9bb44b4d897a50ee08c68d3e17832572b987d041c061e26424ba80ab0c1"
+    },
+    {
+      "size": 8930557,
+      "md5": "9892217982ca17edd2f6f559698005b5",
+      "method": "full-decoded-audio",
+      "durationMs": 223347,
+      "checkedAt": 1797106520059,
+      "source": "bot",
+      "id": "s:7449",
+      "revision": "",
+      "title": "דוד אשר - ועל הניסים",
+      "fieldEvidence": {
+        "size": [
+          8930557,
+          "full-file-bytes",
+          1797106520059
+        ],
+        "durationMs": [
+          223347,
+          "full-decoded-audio",
+          1797106520059
+        ]
+      },
+      "catalogUrlSha256": "2c7c0b1c67579767b144f680d70919dc805493f76f940d94c9457d5e8bee7747"
+    },
+    {
+      "size": 6106977,
+      "md5": "c1daeb5bcfa53b424b47b070ec2c9ed0",
+      "method": "full-decoded-audio",
+      "durationMs": 253989,
+      "checkedAt": 1797106514528,
+      "source": "bot",
+      "id": "s:7460",
+      "revision": "",
+      "title": "יהודה ברוך - ניגון החוזר בתשובה",
+      "fieldEvidence": {
+        "size": [
+          6106977,
+          "full-file-bytes",
+          1797106514528
+        ],
+        "durationMs": [
+          253989,
+          "full-decoded-audio",
+          1797106514528
+        ]
+      },
+      "catalogUrlSha256": "844873219177b139462539e1ab9236ad5bd00fc5ce085a7fa61cfb5342795b79"
+    },
+    {
+      "size": 5980087,
+      "md5": "0a321994b9c6b9bb447d50dc18f82ae9",
+      "method": "full-decoded-audio",
+      "durationMs": 248503,
+      "checkedAt": 1797106511754,
+      "source": "bot",
+      "id": "s:7461",
+      "revision": "",
+      "title": "יהודה ברוך - יוצר הכל",
+      "fieldEvidence": {
+        "size": [
+          5980087,
+          "full-file-bytes",
+          1797106511754
+        ],
+        "durationMs": [
+          248503,
+          "full-decoded-audio",
+          1797106511754
+        ]
+      },
+      "catalogUrlSha256": "c9aeade5e6b9dec0ef7a0a95843461fc578ce66bc11145cf3688f6c389908252"
+    },
+    {
+      "size": 5058611,
+      "md5": "244f3b22499eaeec4de9021a6cb597da",
+      "method": "full-decoded-audio",
+      "durationMs": 210207,
+      "checkedAt": 1797106508774,
+      "source": "bot",
+      "id": "s:7462",
+      "revision": "",
+      "title": "יהודה ברוך - מצווה גדולה להיות רק בשמחה",
+      "fieldEvidence": {
+        "size": [
+          5058611,
+          "full-file-bytes",
+          1797106508774
+        ],
+        "durationMs": [
+          210207,
+          "full-decoded-audio",
+          1797106508774
+        ]
+      },
+      "catalogUrlSha256": "56cda78cd98a1d0902d13bf825cb3b6a6307d78d522322c7290db51f2358af3d"
+    },
+    {
+      "size": 6049252,
+      "md5": "c6fc4cce0f2df3c2eb40034a717eb468",
+      "method": "full-decoded-audio",
+      "durationMs": 195814,
+      "checkedAt": 1797106506183,
+      "source": "bot",
+      "id": "s:7463",
+      "revision": "",
+      "title": "תהלים קיט - אות פ'",
+      "fieldEvidence": {
+        "size": [
+          6049252,
+          "full-file-bytes",
+          1797106506183
+        ],
+        "durationMs": [
+          195814,
+          "full-decoded-audio",
+          1797106506183
+        ]
+      },
+      "catalogUrlSha256": "69f94b05aa06e5e823aea5bc1b0790b8f535d9a0950662c0b46c6d7ae9cdc863"
+    },
+    {
+      "size": 4226155,
+      "md5": "cb723a0f90104aa77a509d23f49d77a5",
+      "method": "full-decoded-audio",
+      "durationMs": 161802,
+      "checkedAt": 1797106503497,
+      "source": "bot",
+      "id": "s:7464",
+      "revision": "",
+      "title": "יהודה ברוך - שיר למעלות",
+      "fieldEvidence": {
+        "size": [
+          4226155,
+          "full-file-bytes",
+          1797106503497
+        ],
+        "durationMs": [
+          161802,
+          "full-decoded-audio",
+          1797106503497
+        ]
+      },
+      "catalogUrlSha256": "e2c008d17135eb8a1f06c04c3e130abd4ca0289a990e98066debcf6dd963ff99"
+    },
+    {
+      "size": 3210901,
+      "md5": "b8411f730bc2948c08ced1485cfcb040",
+      "method": "full-decoded-audio",
+      "durationMs": 189572,
+      "checkedAt": 1797106500452,
+      "source": "bot",
+      "id": "s:7465",
+      "revision": "",
+      "title": "יוסף בן הטוב - להאמין",
+      "fieldEvidence": {
+        "size": [
+          3210901,
+          "full-file-bytes",
+          1797106500452
+        ],
+        "durationMs": [
+          189572,
+          "full-decoded-audio",
+          1797106500452
+        ]
+      },
+      "catalogUrlSha256": "27dd34700aa9b4776c064996f17d56d702808343c19f82aa5c77299d0c28ad7f"
+    },
+    {
+      "size": 9718003,
+      "md5": "c7c518d52e2b4d5f2c603258ebbe3579",
+      "method": "full-decoded-audio",
+      "durationMs": 242442,
+      "checkedAt": 1797106497649,
+      "source": "bot",
+      "id": "s:7466",
+      "revision": "",
+      "title": "יוסף בן הטוב - ויהי אור",
+      "fieldEvidence": {
+        "size": [
+          9718003,
+          "full-file-bytes",
+          1797106497649
+        ],
+        "durationMs": [
+          242442,
+          "full-decoded-audio",
+          1797106497649
+        ]
+      },
+      "catalogUrlSha256": "4cc4382d892be868bdf617c5d748fc76b11b96af79925650d7666a08b5e25798"
+    },
+    {
+      "size": 7801293,
+      "md5": "b08b6428cb345611c4d2d72578b2a3a3",
+      "method": "full-decoded-audio",
+      "durationMs": 194952,
+      "checkedAt": 1797106494731,
+      "source": "bot",
+      "id": "s:7467",
+      "revision": "",
+      "title": "יוסף בן הטוב - שיר המבשר",
+      "fieldEvidence": {
+        "size": [
+          7801293,
+          "full-file-bytes",
+          1797106494731
+        ],
+        "durationMs": [
+          194952,
+          "full-decoded-audio",
+          1797106494731
+        ]
+      },
+      "catalogUrlSha256": "16a3be48c879dc985648c279f1b62a9b35d445c3f399f5697253634dd3fd66b1"
+    },
+    {
+      "size": 11556500,
+      "md5": "ce08d5d30b67c7b6c199916410fbeeb0",
+      "method": "full-decoded-audio",
+      "durationMs": 481515,
+      "checkedAt": 1797106492054,
+      "source": "bot",
+      "id": "s:7468",
+      "revision": "",
+      "title": "יצחק פוקס - אם פגע בך",
+      "fieldEvidence": {
+        "size": [
+          11556500,
+          "full-file-bytes",
+          1797106492054
+        ],
+        "durationMs": [
+          481515,
+          "full-decoded-audio",
+          1797106492054
+        ]
+      },
+      "catalogUrlSha256": "92586123dfbe82930d704b498a40d0b03f98714ba72f27be823bf4e34bac1ce0"
+    },
+    {
+      "size": 4654190,
+      "md5": "aa119934f561eed12162e51d60ae919a",
+      "method": "full-decoded-audio",
+      "durationMs": 290612,
+      "checkedAt": 1797106488917,
+      "source": "bot",
+      "id": "s:7470",
+      "revision": "",
+      "title": "יצחק פוקס - בורו פארק",
+      "fieldEvidence": {
+        "size": [
+          4654190,
+          "full-file-bytes",
+          1797106488917
+        ],
+        "durationMs": [
+          290612,
+          "full-decoded-audio",
+          1797106488917
+        ]
+      },
+      "catalogUrlSha256": "5333a00df11ae239ac56096307a6f2f930394f5fa50b1c74add7a99294b4e9d8"
+    },
+    {
+      "size": 5128896,
+      "md5": "29a13b3a5ab6063f4ce582918f27fbc2",
+      "method": "full-decoded-audio",
+      "durationMs": 184459,
+      "checkedAt": 1797106486204,
+      "source": "bot",
+      "id": "s:7494",
+      "revision": "",
+      "title": "מאט דאב - אדמה ושמיים רמיקס",
+      "fieldEvidence": {
+        "size": [
+          5128896,
+          "full-file-bytes",
+          1797106486204
+        ],
+        "durationMs": [
+          184459,
+          "full-decoded-audio",
+          1797106486204
+        ]
+      },
+      "catalogUrlSha256": "44523766bd36e72eb993392e232413478efec45b21ec81d1f5114fa2da9ec03a"
+    },
+    {
+      "size": 7890765,
+      "md5": "074a8cfff5715c7c86418fb41003547e",
+      "method": "full-decoded-audio",
+      "durationMs": 256315,
+      "checkedAt": 1797106483677,
+      "source": "bot",
+      "id": "s:7495",
+      "revision": "",
+      "title": "מאט דאב - הלום רעם",
+      "fieldEvidence": {
+        "size": [
+          7890765,
+          "full-file-bytes",
+          1797106483677
+        ],
+        "durationMs": [
+          256315,
+          "full-decoded-audio",
+          1797106483677
+        ]
+      },
+      "catalogUrlSha256": "c50a03cb08c3322ab22cf91b12b362006d3a9853cd5aa79e3382e78f0df8d4ea"
+    },
+    {
+      "size": 3979944,
+      "md5": "4ee1625366a8a9f420ddf5b4c3968845",
+      "method": "full-decoded-audio",
+      "durationMs": 248662,
+      "checkedAt": 1797106480948,
+      "source": "bot",
+      "id": "s:7498",
+      "revision": "",
+      "title": "מאט דאב - עולם חסד יבנה",
+      "fieldEvidence": {
+        "size": [
+          3979944,
+          "full-file-bytes",
+          1797106480948
+        ],
+        "durationMs": [
+          248662,
+          "full-decoded-audio",
+          1797106480948
+        ]
+      },
+      "catalogUrlSha256": "06aaacfb2e7cc6ffd38aea307be05ac6f4b532337c597223f0e2c21aa3e4c23a"
+    },
+    {
+      "size": 8463991,
+      "md5": "523edc74bfc778157e1e26ad6f5d8c01",
+      "method": "full-decoded-audio",
+      "durationMs": 204147,
+      "checkedAt": 1797106478335,
+      "source": "bot",
+      "id": "s:7499",
+      "revision": "",
+      "title": "מאט דאב - שמחה",
+      "fieldEvidence": {
+        "size": [
+          8463991,
+          "full-file-bytes",
+          1797106478335
+        ],
+        "durationMs": [
+          204147,
+          "full-decoded-audio",
+          1797106478335
+        ]
+      },
+      "catalogUrlSha256": "170ac9b820bee5b5f6bdd97bee20137154443d7a860f7d19b07d2ee2c4f08406"
+    },
+    {
+      "size": 9479962,
+      "md5": "cc6a83066b7ac1431ecec9b5d10116c2",
+      "method": "full-decoded-audio",
+      "durationMs": 235000,
+      "checkedAt": 1797106475217,
+      "source": "bot",
+      "id": "s:7501",
+      "revision": "",
+      "title": "מאט דאב - איפה",
+      "fieldEvidence": {
+        "size": [
+          9479962,
+          "full-file-bytes",
+          1797106475217
+        ],
+        "durationMs": [
+          235000,
+          "full-decoded-audio",
+          1797106475217
+        ]
+      },
+      "catalogUrlSha256": "78409d91e91ea2334d5abf7d881946271f167abf717493fb8f489ed1533c7058"
+    },
+    {
+      "size": 11023900,
+      "md5": "509a00b3c828d4ae3bc37d083e136cec",
+      "method": "full-decoded-audio",
+      "durationMs": 275722,
+      "checkedAt": 1797106472168,
+      "source": "bot",
+      "id": "s:7508",
+      "revision": "",
+      "title": "משה לוי - רץ ישר לרבינו",
+      "fieldEvidence": {
+        "size": [
+          11023900,
+          "full-file-bytes",
+          1797106472168
+        ],
+        "durationMs": [
+          275722,
+          "full-decoded-audio",
+          1797106472168
+        ]
+      },
+      "catalogUrlSha256": "272e188bc5d0aa566df916f922730ec91056e81eec1f076370ca166792112f6f"
+    },
+    {
+      "size": 3910104,
+      "md5": "2159450e259223cd221805c0d99a1c3e",
+      "method": "full-decoded-audio",
+      "durationMs": 240118,
+      "checkedAt": 1797106466200,
+      "source": "bot",
+      "id": "s:7514",
+      "revision": "",
+      "title": "רוני רומי - ילד של אבא",
+      "fieldEvidence": {
+        "size": [
+          3910104,
+          "full-file-bytes",
+          1797106466200
+        ],
+        "durationMs": [
+          240118,
+          "full-decoded-audio",
+          1797106466200
+        ]
+      },
+      "catalogUrlSha256": "658b7b43f6d26a37800609257bfd18db8f4ff50d74ed320e578ebc7c806bd116"
+    },
+    {
+      "size": 8594523,
+      "md5": "5c39e9c7d5c7789f8f04406639398f74",
+      "method": "full-decoded-audio",
+      "durationMs": 213995,
+      "checkedAt": 1797106463525,
+      "source": "bot",
+      "id": "s:7515",
+      "revision": "",
+      "title": "אליעזר בוצר - גארנשיט",
+      "fieldEvidence": {
+        "size": [
+          8594523,
+          "full-file-bytes",
+          1797106463525
+        ],
+        "durationMs": [
+          213995,
+          "full-decoded-audio",
+          1797106463525
+        ]
+      },
+      "catalogUrlSha256": "7e1cd613de14c906e0e8e4a800ef83546166592ac420dbcb9710e014c4430068"
+    }
+  ]
+}
