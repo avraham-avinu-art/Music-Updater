@@ -21,11 +21,47 @@
   },
   {
     "source": "bot",
+    "id": "s:2310",
+    "url": "https://drive.usercontent.google.com/download?id=1VKS7DpZ5BcDGOTd3jAkHOMnTzO0H14uJ&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם פריד - חזק",
+    "date": "2010-11-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2317",
+    "url": "https://drive.usercontent.google.com/download?id=1nVfnYDk8gwD4-69CnPIYtPSXrcUIgRJj&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם פריד - - הנרות הללו",
+    "date": "2010-11-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2346",
+    "url": "https://drive.usercontent.google.com/download?id=1Kr5ykHBf9K3nT1CvOpOZvpjTIE6nqovX&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם פריד - אדרבה",
+    "date": "2010-04-15",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:2376",
     "url": "https://drive.usercontent.google.com/download?id=1FE7rl8_lN_fKKxUPJ814InPiPp9jQQv8&export=download&confirm=t",
     "revision": "",
     "title": "אברהם פריד - שובה ה'",
     "date": "2016-11-23",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2442",
+    "url": "https://drive.usercontent.google.com/download?id=1X0G8VC113BkXbvM_rdRWgakQWmh8zyiJ&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם פריד - לא אבוא",
+    "date": "2010-11-03",
     "dateRule": "single-release-day"
   },
   {
@@ -102,6 +138,15 @@
   },
   {
     "source": "bot",
+    "id": "s:4179",
+    "url": "https://drive.usercontent.google.com/download?id=1U25Q7iG_RbGUfYcKX6Tx6sOhCKOX4ebJ&export=download&confirm=t",
+    "revision": "",
+    "title": "מוטי שטיינמץ - 1 נפשי",
+    "date": "2018-06-10",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:4255",
     "url": "https://drive.usercontent.google.com/download?id=17Hw07EEK3JXtoDCPTYEas7c2UA1YHWZ-&export=download&confirm=t",
     "revision": "",
@@ -137,6 +182,15 @@
     "revision": "",
     "title": "יעקב שוואקי - I Can Be",
     "date": "2015-06-25",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4731",
+    "url": "https://drive.usercontent.google.com/download?id=1ArFU-8Pb_tztvoLlEz0Y4gxeN9uZ4u7P&export=download&confirm=t",
+    "revision": "",
+    "title": "יעקב שוואקי - שיר היונה",
+    "date": "2010-05-10",
     "dateRule": "single-release-day"
   },
   {
@@ -250,11 +304,47 @@
   },
   {
     "source": "bot",
+    "id": "s:5785",
+    "url": "https://drive.usercontent.google.com/download?id=1nrviUv3DXjrhZTUVBU1-NKFC1DhlW8U4&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - הבה נגילה",
+    "date": "2015-03-23",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5805",
+    "url": "https://drive.usercontent.google.com/download?id=14NUmTifXSMlY0n9JKGghdpUFwP_RLju8&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - סיפור של הלב",
+    "date": "2013-02-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5808",
+    "url": "https://drive.usercontent.google.com/download?id=1JeBj_cGSOEHC1FBSZSsL9guCOo1tECqi&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - רק כאן",
+    "date": "2013-02-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:5815",
     "url": "https://drive.usercontent.google.com/download?id=1XcQm6I0qRcNMMo5Ah3nZk1_AHrmCjpAK&export=download&confirm=t",
     "revision": "",
     "title": "גד אלבז - מקודשת",
     "date": "2020-03-15",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5822",
+    "url": "https://drive.usercontent.google.com/download?id=1sP7wAhNY85_7y4NkFrciFJlpBBprkz4F&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - זה היום",
+    "date": "2014-09-01",
     "dateRule": "single-release-day"
   },
   {
@@ -313,6 +403,51 @@
     "revision": "",
     "title": "איתן כץ - קחו עמכם",
     "date": "2020-09-24",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6423",
+    "url": "https://drive.usercontent.google.com/download?id=1y2JuKcQSLT64UpnuoG2pNMv2UzMO3FTZ&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - 01 הטוב",
+    "date": "2011-05-22",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6523",
+    "url": "https://drive.usercontent.google.com/download?id=1DSF3rbeWwBca2kjJGvjxBM3I_nH4Rdfu&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - אני מאמין",
+    "date": "2011-05-22",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6609",
+    "url": "https://drive.usercontent.google.com/download?id=1pr75oF8k8IZUnsEScTazi1GpgjvKQken&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - כי קרוב",
+    "date": "2019-02-20",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6632",
+    "url": "https://drive.usercontent.google.com/download?id=1Cgp8XNiasTAjTykQrtIXkP9BXXOuLmqH&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק דדיה - מלחמות_1",
+    "date": "2016-02-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6686",
+    "url": "https://drive.usercontent.google.com/download?id=1IscGiaBT_QgEYL7z_QGVFGe9n-KvXtKT&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק דדיה - ברוך השם",
+    "date": "2011-11-21",
     "dateRule": "single-release-day"
   },
   {
