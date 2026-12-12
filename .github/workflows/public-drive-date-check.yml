@@ -1,13 +1,107 @@
-name: Check public Drive creation dates
+name: Check public Drive file dates
 on:
+  schedule:
+    - cron: '7 */2 * * *'
   workflow_dispatch:
   push:
     branches: [main]
     paths: ['.github/workflows/public-drive-date-check.yml']
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: drive-public-header-dates
+  cancel-in-progress: false
 jobs:
+  headers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/youtube-metadata-20261209
+      - name: Read public audio headers only
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > input.json.gz
+          python3 -I - <<'PY'
+          import datetime as dt,email.utils,gzip,hashlib,http.client,json,pathlib,re,time,urllib.parse
+          def digest(x):return hashlib.sha256(x["url"].encode()).hexdigest()
+          def ident(x):return x["id"]+"-"+digest(x)
+          def parse(x,status,h):
+              if status!=200 or h.get('Content-Encoding','identity')!='identity':return None
+              if not h.get('Content-Type','').lower().startswith('audio/'):return None
+              size=int(h.get('Content-Length',0))
+              if not 0<size<=1024**3 or x.get('size') and x['size']!=size:return None
+              try:ts=int(email.utils.parsedate_to_datetime(h['Last-Modified']).timestamp()*1000)
+              except (TypeError,ValueError,KeyError,OverflowError):return None
+              if not 0<ts<=time.time()*1000:return None
+              return dict(id=x['id'],revision=x.get('revision',''),catalogUrlSha256=digest(x),
+                          size=size,modified=ts,checkedAt=int(time.time()*1000))
+          def target(x):
+              u=urllib.parse.urlsplit(x['url'])
+              if (x['source']!='bot' or x.get('dateKind') not in ('unknown','archive-month')
+                  or u.scheme!='https' or u.netloc!='drive.usercontent.google.com' or u.path!='/download'
+                  or not re.fullmatch('[a-zA-Z0-9_-]{15,100}',x.get('driveId',''))
+                  or urllib.parse.parse_qs(u.query).get('id')!=[x['driveId']]):return ''
+              return u.path+'?'+u.query
+          def main():
+              path=pathlib.Path('reports/drive-modified.json')
+              state=json.loads(path.read_bytes()) if path.exists() else dict(records={},retry={},resume=0)
+              if time.time()<state['resume']:
+                  print('Cooling down');return
+              with gzip.open('input.json.gz') as f:rows=json.load(f)['items']
+              rows=[x for x in rows if target(x)]
+              rows.sort(key=lambda x:(state['retry'].get(ident(x),0),-x.get('date',0),x['id']))
+              started=time.time();count=errors=0
+              c=None
+              for x in rows:
+                  if time.time()-started>2700 or count>=(2400 if path.exists() else 40):break
+                  k=ident(x)
+                  if k in state['records'] or state['retry'].get(k,0)>time.time():continue
+                  count+=1
+                  try:
+                      if c is None:c=http.client.HTTPSConnection('drive.usercontent.google.com',timeout=15)
+                      c.request('HEAD',target(x),headers={'Accept-Encoding':'identity'})
+                      r=c.getresponse();r.read()
+                      if r.status in (401,403,429,503) or r.getheader('Retry-After'):
+                          delay=r.getheader('Retry-After','')
+                          try:until=time.time()+int(delay)
+                          except ValueError:
+                              try:until=email.utils.parsedate_to_datetime(delay).timestamp()
+                              except (ValueError,TypeError):until=0
+                          state['resume']=max(time.time()+21600,until)
+                          print('Paused on HTTP',r.status);break
+                      value=parse(x,r.status,r.headers)
+                      if value:
+                          state['records'][k]=value;state['retry'].pop(k,None);errors=0
+                      else:
+                          state['retry'][k]=int(time.time())+86400
+                          errors=errors+1 if r.status>=500 else 0
+                  except (OSError,http.client.HTTPException,ValueError):
+                      c=None;errors+=1;state['retry'][k]=int(time.time())+7200
+                  if errors>=4:
+                      state['resume']=time.time()+3600;break
+                  if count%200==0:print('Checked',count,'retained',len(state['records']),flush=True)
+                  time.sleep(1)
+              if count:
+                  path.parent.mkdir(exist_ok=True)
+                  path.write_text(json.dumps(state,sort_keys=True,indent=1)+'\n')
+              print('Requests',count,'verified cumulative',len(state['records']))
+          if __name__=='__main__':main()
+          PY
+          if [ -f reports/drive-modified.json ]; then
+            git add reports/drive-modified.json
+            if ! git diff --cached --quiet; then
+              git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain verified modification timestamps without download links"
+              git pull --rebase origin scan/youtube-metadata-20261209
+              git push origin HEAD:scan/youtube-metadata-20261209
+            fi
+          fi
   metadata:
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     steps:
