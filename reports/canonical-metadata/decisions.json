@@ -21,6 +21,87 @@
   },
   {
     "source": "bot",
+    "id": "s:2376",
+    "url": "https://drive.usercontent.google.com/download?id=1FE7rl8_lN_fKKxUPJ814InPiPp9jQQv8&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם פריד - שובה ה'",
+    "date": "2016-11-23",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2454",
+    "url": "https://drive.usercontent.google.com/download?id=1_yEr5utftpvamSe4G1l2gfRjinMOVsES&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם פריד - ניגון חסידי הצמח צדק",
+    "date": "2021-11-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2458",
+    "url": "https://drive.usercontent.google.com/download?id=1uX0G6lepTm1cB1LgH6W7f9JCB0S1rNa8&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם פריד - 01 ברוך הוא אלקינו",
+    "date": "2010-11-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3034",
+    "url": "https://drive.usercontent.google.com/download?id=1E7oceZB36eq0XqHUNGQnQMWHhv-UhBd2&export=download&confirm=t",
+    "revision": "",
+    "title": "פרחי מיאמי - The Simcha Song",
+    "date": "1998-03-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3704",
+    "url": "https://drive.usercontent.google.com/download?id=1ozpA-X9N19ECgR8jZvyrBSNE85Jv0ex4&export=download&confirm=t",
+    "revision": "",
+    "title": "מרדכי בן דוד - יודען",
+    "date": "1986-04-17",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3707",
+    "url": "https://drive.usercontent.google.com/download?id=1R_I3A7FPPJxuoXT6L2AU6GUgA_VHP2Kx&export=download&confirm=t",
+    "revision": "",
+    "title": "מרדכי בן דוד - טוב להודות",
+    "date": "1986-04-17",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3708",
+    "url": "https://drive.usercontent.google.com/download?id=1bZR3qa1dkmxSq0Dj50vjndaboVtancQ0&export=download&confirm=t",
+    "revision": "",
+    "title": "מרדכי בן דוד - חקותיה",
+    "date": "1992-03-09",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3785",
+    "url": "https://drive.usercontent.google.com/download?id=1ck3Ibz5yvCXYBEJrxKqZdvPrUxmHIVpw&export=download&confirm=t",
+    "revision": "",
+    "title": "מרדכי בן דוד - - מה ידידות",
+    "date": "1986-04-17",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3864",
+    "url": "https://drive.usercontent.google.com/download?id=1i2P_ygZYjUGyf0txpRbDZYSgMT3R9VOe&export=download&confirm=t",
+    "revision": "",
+    "title": "מקהלת מלכות - והנה ה' ניצב עליו",
+    "date": "2017-11-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:4255",
     "url": "https://drive.usercontent.google.com/download?id=17Hw07EEK3JXtoDCPTYEas7c2UA1YHWZ-&export=download&confirm=t",
     "revision": "",
@@ -48,6 +129,15 @@
     "durationMs": 489000,
     "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:4714",
+    "url": "https://drive.usercontent.google.com/download?id=14hVRUDl0ICfgI9Y9pWxkbduwsgKk_xu-&export=download&confirm=t",
+    "revision": "",
+    "title": "יעקב שוואקי - I Can Be",
+    "date": "2015-06-25",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -151,6 +241,33 @@
   },
   {
     "source": "bot",
+    "id": "s:5774",
+    "url": "https://drive.usercontent.google.com/download?id=1jSttMBIGG0gI38vGPsexLM2tczGXan3_&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - לא מאוחר",
+    "date": "2018-12-27",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5815",
+    "url": "https://drive.usercontent.google.com/download?id=1XcQm6I0qRcNMMo5Ah3nZk1_AHrmCjpAK&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - מקודשת",
+    "date": "2020-03-15",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5836",
+    "url": "https://drive.usercontent.google.com/download?id=1ufk8AQ2ZnAB2d-bTHqf7hrq2LvIvEGam&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - Just Like That",
+    "date": "2017-08-15",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:5990",
     "url": "https://drive.usercontent.google.com/download?id=1eWSFlcNXQoZXeJthAEKgx7Ko7w7R_RVP&export=download&confirm=t",
     "revision": "",
@@ -188,6 +305,51 @@
     "durationMs": 261000,
     "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6412",
+    "url": "https://drive.usercontent.google.com/download?id=1x-IoiFPQSSPFaPXHiCUiyDLd7dErzQ1u&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - קחו עמכם",
+    "date": "2020-09-24",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6756",
+    "url": "https://drive.usercontent.google.com/download?id=1K-_5J_u4y_fb1ULgPSuiuLz4NrdKMgtp&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אשל - האש שלי תוקד עד ביאת המשיח",
+    "date": "2013-06-06",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6915",
+    "url": "https://drive.usercontent.google.com/download?id=1YQRk8sa7frA8I8EIO7_pTqfyKNdkimO2&export=download&confirm=t",
+    "revision": "",
+    "title": "אוהד מושקוביץ - ובחנוני",
+    "date": "2015-10-10",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6919",
+    "url": "https://drive.usercontent.google.com/download?id=1_trA4Vt9Ud_edgUvpS9PDTWOHDJbVa42&export=download&confirm=t",
+    "revision": "",
+    "title": "אוהד מושקוביץ - יעלה ויבוא",
+    "date": "2013-07-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:7128",
+    "url": "https://drive.usercontent.google.com/download?id=1mq1sWNy9QHJ0j2zXcNTSH-_qnNeMe1Zg&export=download&confirm=t",
+    "revision": "",
+    "title": "אהרן רזאל - רזאל רק עוד ניגון אחד",
+    "date": "2022-03-09",
+    "dateRule": "single-release-day"
   },
   {
     "source": "shmil",
