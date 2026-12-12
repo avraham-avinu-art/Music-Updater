@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "id": "n:72wkws",
+      "source": "nigun",
+      "revision": "",
+      "title": "עלאי & נתאי צרפתי - החיים סבבה",
+      "catalogUrlSha256": "695eb72c6f6c4cdb85ad7f09ae096a1b8bdcffedb2b907e2818090149b01a2e9",
+      "verifiedBy": "web-source-excerpt",
+      "checkedDay": "2026-12-12",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%97%D7%99%D7%99%D7%9D-%D7%A1%D7%91%D7%91%D7%94/1662348507?i=1662348512&uo=4",
+          "audioDurationMs": 193846,
+          "kind": "published-audio-track"
+        },
+        {
+          "provider": "soundcharts",
+          "url": "https://www.soundcharts.com/en/song/e4870617-c4fc-4f5d-ad6a-a0e9eebde6a1",
+          "audioDurationMs": 193000,
+          "kind": "published-audio-recording"
+        }
+      ]
+    }
+  ]
+}
