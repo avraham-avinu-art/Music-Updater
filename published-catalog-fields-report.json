@@ -1,13 +1,12 @@
 {
-  "checkedAt": 1797103332043,
+  "checkedAt": 1797103450418,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
-  "recoveredObservations": 17,
+  "recoveredObservations": 0,
   "sources": {
     "bot": {
       "conflictingIdentityFields": 18,
       "displaySizeOnly": 6,
-      "recovered_durationMs": 1,
       "rows": 10315
     },
     "news": {
@@ -18,7 +17,6 @@
     "nigun": {
       "conflictingIdentityFields": 20,
       "displaySizeOnly": 5,
-      "recovered_durationMs": 16,
       "rows": 9665
     },
     "shmil": {
