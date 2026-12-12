@@ -36,7 +36,7 @@ def stamp(d):return int(dt.datetime.combine(d,dt.time(12),ZONE).timestamp()*1000
 def exact(r):
     d=epoch_day(r.get("date"))
     end=epoch_day(r.get("dateEnd"))
-    return d if d and r.get("dateKind") in ("publication","source-upload","drive-created","external-release","user-approved") and (not end or end==d) else None
+    return d if d and r.get("dateKind") in ("publication","source-upload","drive-created","external-release","user-approved","archive-arrival") and (not end or end==d) else None
 def rounded_mean(values):return (sum(values)*2+len(values))//(2*len(values))
 def cluster(values,limit=5):
     vals=sorted(values)
@@ -55,15 +55,10 @@ def audio_vote(candidates):
     for vs in by.values():
         if max(vs)-min(vs)<=5:votes.append(rounded_mean(vs))
     if not votes:return 0,"no-unambiguous-provider"
-    if max(votes)-min(votes)>3600 and min(votes)<600:
-        # Apply the user's short-track preference only when the spread exceeds
-        # an hour, not to standalone long sets/medleys without a short match.
-        votes=[s for s in votes if s<600]
-        reason="short-track-over-hour-outlier"
-        if max(votes)-min(votes)<=5:return rounded_mean(votes),reason
-    if len(votes)==1:return votes[0],"single-audio-source"
+    if len(votes)<2:return 0,"needs-independent-audio-source"
+    value,count=collections.Counter(votes).most_common(1)[0]
+    if count*2>len(votes):return value,"exact-majority"
     if max(votes)-min(votes)<=5:return rounded_mean(votes),"within-five-seconds"
-    if len(votes)==2:return rounded_mean(votes),"two-source-midpoint"
     best=cluster(votes)
     if len(best)*2>len(votes):return rounded_mean(best),"majority-within-five-seconds"
     return 0,"no-duration-majority"
@@ -212,10 +207,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(clock("03:48.220"),228)
         self.assertEqual(clock("1:02:03"),3723)
         self.assertEqual(seconds(228220),228)
-    def test_midpoint(self):self.assertEqual(audio_vote([("a",60000),("b",70000)])[0],65)
+    def test_reject_wide_midpoint(self):self.assertEqual(audio_vote([("a",60000),("b",70000)])[0],0)
+    def test_independent_audio(self):
+        self.assertEqual(audio_vote([("a",60000),("a",61000)])[0],0)
+        self.assertEqual(audio_vote([("a",60000),("b",60000),("c",65000)])[0],60)
+    def test_arrival_is_exact(self):
+        day=dt.date(2026,12,12)
+        self.assertEqual(exact(dict(date=stamp(day),dateKind="archive-arrival")),day)
     def test_tolerance(self):self.assertEqual(audio_vote([("a",60000),("b",65000)])[0],63)
     def test_majority(self):self.assertEqual(audio_vote([("news",228220),("nigun",226373),("shmil",62000)])[0],227)
-    def test_outlier(self):self.assertEqual(audio_vote([("a",228000),("b",18000000)])[0],228)
+    def test_outlier(self):self.assertEqual(audio_vote([("a",228000),("b",18000000)])[0],0)
     def test_distinct_sources(self):self.assertEqual(audio_vote([("a",60000),("a",60000),("b",70000),("c",71000)])[0],71)
     def test_no_majority(self):self.assertEqual(audio_vote([("a",60000),("b",70000),("c",80000)])[0],0)
     def test_earliest(self):
