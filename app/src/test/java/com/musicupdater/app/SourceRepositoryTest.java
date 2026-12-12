@@ -57,6 +57,8 @@ public class SourceRepositoryTest {
     @Test public void nigunHistoricalNameIndexRequiresFreshObservation(){
         assertTrue(SourceRepository.requiresRecentNameObservation("nigun"));
         assertTrue(SourceRepository.requiresRecentNameObservation("bot"));
+        assertTrue(SourceRepository.requiresRecentNameObservation("news"));
+        assertTrue(SourceRepository.requiresRecentNameObservation("shmil"));
         assertFalse(SourceRepository.requiresRecentNameObservation("drive"));
     }
     @Test public void newsKeepsEveryAlbumTrackWithDistinctNames() {
@@ -139,6 +141,9 @@ public class SourceRepositoryTest {
                 .put("mimeType", "audio/flac").put("createdTime", "2026-11-20T00:00:00Z");
         assertEquals("drive-created", SourceRepository.driveSong(value).dateKind);
         value.remove("createdTime");value.put("modifiedTime","2026-11-29T10:00:00Z");
+        assertEquals(Instant.parse("2026-11-29T10:00:00Z").toEpochMilli(),SourceRepository.driveSong(value).date);
+        assertEquals("drive-created",SourceRepository.driveSong(value).dateKind);
+        value.remove("modifiedTime");
         assertEquals(0,SourceRepository.driveSong(value).date);
         assertEquals("unknown",SourceRepository.driveSong(value).dateKind);
         value.put("capabilities", new JSONObject().put("canDownload", false));
