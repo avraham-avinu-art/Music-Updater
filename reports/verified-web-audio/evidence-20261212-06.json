@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:687",
+      "url": "https://drive.usercontent.google.com/download?id=1L92xcbbAXcdFcmL29ysXqHpL53I5gwin&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - 2 אל עולם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%9C-%D7%A2%D7%95%D7%9C%D7%9D/1444173330?i=1444173465&uo=4",
+          "audioDurationMs": 245656,
+          "kind": "published-audio-track",
+          "artist": "Itzik Orlev",
+          "title": "אל עולם"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/content/11167/el-olam",
+          "audioDurationMs": 248000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:690",
+      "url": "https://drive.usercontent.google.com/download?id=1N4rsEnTA7YPOz1mQCeQlCDLr_0GAz2e2&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - אל עולם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%9C-%D7%A2%D7%95%D7%9C%D7%9D/1444173330?i=1444173465&uo=4",
+          "audioDurationMs": 245656,
+          "kind": "published-audio-track",
+          "artist": "Itzik Orlev",
+          "title": "אל עולם"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/content/11167/el-olam",
+          "audioDurationMs": 248000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:691",
+      "url": "https://drive.usercontent.google.com/download?id=193AHyYZuAGAy7Imco2Er4SUevF8d8wZh&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - אמונה שבלב",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%9E%D7%95%D7%A0%D7%94-%D7%A9%D7%91%D7%9C%D7%91/1444173330?i=1444173635&uo=4",
+          "audioDurationMs": 256444,
+          "kind": "published-audio-track",
+          "artist": "Itzik Orlev",
+          "title": "אמונה שבלב"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/content/11171/emunah-shebalev",
+          "audioDurationMs": 258000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:704",
+      "url": "https://drive.usercontent.google.com/download?id=1vbRjiYmqzLS_Lld14TDutfxysZgznDwf&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - יש מסיבה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%A9-%D7%9E%D7%A1%D7%99%D7%91%D7%94/1448921201?i=1448921211&uo=4",
+          "audioDurationMs": 214844,
+          "kind": "published-audio-track",
+          "artist": "Itzik Orlev",
+          "title": "יש מסיבה",
+          "audioEditionReleaseDay": "2015-08-28"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/content/11143/yesh-mesiba",
+          "audioDurationMs": 215000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4946",
+      "url": "https://drive.usercontent.google.com/download?id=1KioCfqvPchWtEB8wbJWqgP2NdJekyDro&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - סך הכל",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/sach-hakol/1098424582?i=1098424894&uo=4",
+          "audioDurationMs": 171160,
+          "kind": "published-audio-track",
+          "artist": "Yonatan Razel",
+          "title": "Sach Hakol"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/content/298656/sach-hakol",
+          "audioDurationMs": 171000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4947",
+      "url": "https://drive.usercontent.google.com/download?id=1fJf-FDrQwt7SezxwoXOOOazKVEzAl_cj&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - עוד ישמע",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A2%D7%95%D7%93-%D7%99%D7%A9%D7%9E%D7%A2/583839794?i=583839816&uo=4",
+          "audioDurationMs": 184333,
+          "kind": "published-audio-track",
+          "artist": "Yonatan Razel",
+          "title": "עוד ישמע",
+          "audioEditionReleaseDay": "2012-12-04"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/content/123782/od-yishama",
+          "audioDurationMs": 184000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4956",
+      "url": "https://drive.usercontent.google.com/download?id=1PDOFO2c_zvDqigQYLgiPD80j0scOrd8j&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - דרור יקרא",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/dror-yikra/1098424582?i=1098424595&uo=4",
+          "audioDurationMs": 334173,
+          "kind": "published-audio-track",
+          "artist": "Yonatan Razel",
+          "title": "Dror Yikra"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/content/298654/dror-yikra",
+          "audioDurationMs": 334000,
+          "kind": "published-audio-track"
+        }
+      ]
+    }
+  ]
+}
