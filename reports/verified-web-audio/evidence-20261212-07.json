@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "nigun",
+      "id": "n:7isqrr",
+      "revision": "",
+      "title": "DJ יצחק כהן - סט חנוכה שמח 2027",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "hngn",
+          "url": "https://new.hngn.co.il/songs/14130/%D7%A1%D7%98-%D7%97%D7%A0%D7%95%D7%9B%D7%94-%D7%A9%D7%9E%D7%97-2027",
+          "kind": "publication-announcement",
+          "audioFirstReleaseDay": "2026-12-03"
+        }
+      ],
+      "catalogUrlSha256": "f75db65be19b92e7a31283d2f06e4728cd7324e26ee6af11606a84f2d7f082f3"
+    },
+    {
+      "source": "bot",
+      "id": "s:3583",
+      "revision": "",
+      "title": "מרדכי שפירא - אין עוד מלבדו",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "inn",
+          "url": "https://www.inn.co.il/news/452115",
+          "kind": "publication-announcement",
+          "audioFirstReleaseDay": "2020-09-29"
+        }
+      ],
+      "catalogUrlSha256": "d97dd161874c5948f18e8055563d4848f6bf70d8a09b96a10eb26925a843a8ed"
+    }
+  ]
+}
