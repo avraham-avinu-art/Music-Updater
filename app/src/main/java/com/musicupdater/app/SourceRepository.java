@@ -887,7 +887,7 @@ public final class SourceRepository {
                     // imprecise rows are excluded from the visible results.
                     if (manualDate && "archive-month".equals(song.dateKind)
                             && (excludeMonthDates || precision == BotRangePolicy.OBSERVED
-                            && !BotRangePolicy.observedWithin(song, queryStart("bot",false), to))) continue;
+                            && !BotRangePolicy.observedWithin(song, queryStart("bot",false), to))) {batch.observeLive(song);continue;}
                     if (files.contains(song.driveId)) continue;
                     if (batch.songs.size() >= batch.limit) { complete = false; capped = true; continue; }
                     if (batch.add(song)) files.add(song.driveId);
@@ -975,7 +975,7 @@ public final class SourceRepository {
         for(Song song:observations) {
             NetClient.checkCancelled(cancelled);
             if (!nameSearch() && !CoreRules.inDateRange(song, queryStart("shmil",true), queryEnd("shmil"),
-                    searchKey.isEmpty() && settings.includeUndated && !settings.continuousUpdates)) { batch.scanned++; continue; }
+                    searchKey.isEmpty() && settings.includeUndated && !settings.continuousUpdates)) { batch.scanned++; batch.observeLive(song); continue; }
             String identity = MusicShmil.fileIdentity(song);
             if (files.contains(identity)) { batch.scanned++; continue; }
             if (batch.add(song)) files.add(identity);
