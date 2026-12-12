@@ -1,39 +1,48 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "42ea01eb202c44cc9c1f92336d0757cd8c9f45740a9d5c95ba084cc105725afa",
-  "inventorySha256": "e674a1e0719607dae6e28d72ed70beb2cc2432fec85420199827ad9fb3199f97",
-  "snapshotSha256": "e9f124243feeedb0a090955777f28fe23376224857143b8228b821e180e8e550",
-  "rows": 26115,
+  "catalogInputSha256": "2634fabd93acbe7ac2a6e90752cdfc02ceff31bc905bda290124f1d875d8f514",
+  "inventorySha256": "13df79a7c48c2a1bdac1a705f814b7b62a027d28e8ddfb31fe553d454b348941",
+  "snapshotSha256": "119d3dccb19578216d620a2fd4ddd1b35118a9ca4b97881e39bfaaad388236cb",
+  "rows": 26120,
   "counts": {
     "bot": {
       "rows": 10315,
-      "beforeMissingDuration": 1412,
-      "beforeMissingExactDate": 6454,
-      "remainingExactDate": 6452,
-      "datePending_no-date-evidence": 6451,
-      "remainingDuration": 1411,
-      "durationPending_no-evidence": 1411,
-      "datePending_date-spread-over-five-days": 1,
-      "newDuration": 1,
-      "duration_single-audio-source": 1,
-      "newDate": 2,
-      "date_archive-first-day": 2
+      "beforeMissingDuration": 820,
+      "beforeMissingExactDate": 6442,
+      "directUploadPromoted": 1535,
+      "newDuration": 616,
+      "directDurationPromoted": 602,
+      "newDate": 196,
+      "date_archive-last-day": 48,
+      "remainingDuration": 806,
+      "durationPending_no-evidence": 804,
+      "remainingExactDate": 4711,
+      "datePending_outside-archive-over-30-days": 57,
+      "datePending_no-date-evidence": 4654,
+      "date_single-release-day": 147,
+      "duration_exact-majority": 11,
+      "duration_within-five-seconds": 3,
+      "date_earliest-announced-and-corroborated": 1,
+      "durationPending_needs-independent-audio-source": 2
     },
     "shmil": {
-      "rows": 959,
-      "beforeMissingDuration": 2,
+      "rows": 962,
+      "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
-      "remainingDuration": 2,
-      "durationPending_no-evidence": 2
+      "newDuration": 17,
+      "directDurationPromoted": 17
     },
     "nigun": {
-      "rows": 9665,
-      "beforeMissingDuration": 54,
+      "rows": 9667,
+      "beforeMissingDuration": 11,
       "beforeMissingExactDate": 1,
-      "remainingDuration": 54,
-      "durationPending_no-evidence": 54,
-      "remainingExactDate": 1,
-      "datePending_no-date-evidence": 1
+      "remainingDuration": 10,
+      "durationPending_no-evidence": 10,
+      "newDuration": 46,
+      "duration_within-five-seconds": 1,
+      "directDurationPromoted": 45,
+      "newDate": 1,
+      "date_single-release-day": 1
     },
     "news": {
       "rows": 5176,
@@ -42,8 +51,8 @@
       "durationNotApplicable": 24
     }
   },
-  "changedRows": 2,
-  "pendingRows": 6512,
+  "changedRows": 2358,
+  "pendingRows": 4778,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -51,8 +60,8 @@
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 0,
+  "newExactSizes": 65,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26115,
+  "auditSqliteRows": 26120,
   "appPackageVerified": false
 }
