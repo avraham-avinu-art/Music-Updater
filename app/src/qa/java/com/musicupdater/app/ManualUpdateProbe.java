@@ -233,6 +233,8 @@ public final class ManualUpdateProbe implements AutoCloseable {
 
     public JSONObject scheduledOneTimeUpdate() throws Exception {
         AppSettings settings = AppSettings.load(context);
+        // The real worker must be eligible even on days excluded by user defaults.
+        settings.updateDays = 127;
         settings.autoEnabled = true; settings.windowStart = "00:00"; settings.windowEnd = "00:00";
         settings.save(context);
         long previousSync = stamp("lastSync");
