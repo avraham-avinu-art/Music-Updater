@@ -390,15 +390,19 @@ public class SourceRepositoryTest {
     @Test public void recentDateSearchFindsLaterDrivePagesAndModificationFallback() throws Exception {
         AppSettings settings=driveSettings(true,new DriveSource("rootFolder0001","",true));
         AtomicInteger requests=new AtomicInteger();
+        java.time.LocalDate today=java.time.LocalDate.now();
+        String from=today.minusDays(3).toString();
         String key=SongSearch.parseRequest(new JSONObject().put("mode","dates")
-                .put("dateFrom","2026-12-10").put("dateTo","2026-12-13"));
+                .put("dateFrom",from).put("dateTo",today.toString()));
+        JSONObject initial=audio("dec10File0001").put("createdTime",today.minusDays(3).atTime(12,0).atZone(java.time.ZoneId.systemDefault()).toInstant().toString());
+        JSONObject late=audio("dec12File0001");
+        late.remove("createdTime");late.put("modifiedTime",today.minusDays(1).atTime(12,0).atZone(java.time.ZoneId.systemDefault()).toInstant().toString());
+        JSONObject older=audio("olderFile0001").put("createdTime",today.minusDays(4).atTime(12,0).atZone(java.time.ZoneId.systemDefault()).toInstant().toString());
         SourceRepository.Result result=repository(settings,(url,headers,limit,cancelled)->{
             requests.incrementAndGet();
             if(SourceRepository.queryValue(url,"pageToken").isEmpty())
-                return pageWithToken("next",audio("dec10File0001").put("createdTime","2026-12-10T10:00:00Z"));
-            JSONObject late=audio("dec12File0001");
-            late.remove("createdTime");late.put("modifiedTime","2026-12-12T10:00:00Z");
-            return page(late,audio("olderFile0001").put("createdTime","2026-12-09T10:00:00Z"));
+                return pageWithToken("next",initial);
+            return page(late,older);
         }).search(key);
         assertEquals(2,requests.get());
         assertEquals(2,result.songs.size());
@@ -408,11 +412,14 @@ public class SourceRepositoryTest {
 
     @Test public void recentPublicDriveDateSearchUsesModificationWhenCreationMissing() throws Exception {
         AppSettings settings=driveSettings(false,new DriveSource("rootFolder0001","",true));
+        java.time.LocalDate today=java.time.LocalDate.now();
         String key=SongSearch.parseRequest(new JSONObject().put("mode","dates")
-                .put("dateFrom","2026-12-10").put("dateTo","2026-12-13"));
+                .put("dateFrom",today.minusDays(3).toString()).put("dateTo",today.toString()));
+        long first=today.minusDays(3).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()+3600000;
+        long late=today.minusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()+3600000;
         SourceRepository.Result result=repository(settings,(url,headers,limit,cancelled)->
-                publicPage(publicRow("dec10File0001","Track One.mp3","audio/mpeg",Instant.parse("2026-12-10T10:00:00Z").toEpochMilli(),0),
-                    publicRow("dec12File0001","Track Two.mp3","audio/mpeg",0,Instant.parse("2026-12-12T10:00:00Z").toEpochMilli())))
+                publicPage(publicRow("dec10File0001","Track One.mp3","audio/mpeg",first,0),
+                    publicRow("dec12File0001","Track Two.mp3","audio/mpeg",0,late)))
                 .search(key);
         assertEquals(2,result.songs.size());
         assertTrue(result.songs.stream().anyMatch(song->"dec12File0001".equals(song.driveId)));
