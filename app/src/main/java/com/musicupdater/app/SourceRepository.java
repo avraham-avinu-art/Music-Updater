@@ -367,11 +367,12 @@ public final class SourceRepository {
         long lastSuccess = lastSuccess(id);
         boolean attemptedLive=false;
         if (enabled) {
-            String checkpoint = "continuous-scan:" + settings.newSince + ":" + settings.dateMode + ":"
+            String checkpoint = "continuous-scan-v2:" + settings.newSince + ":" + settings.dateMode + ":"
                     + settings.dateFrom + ":" + settings.dateTo + ":" + settings.lookbackDays + ":" + id;
             boolean incremental = (settings.newOnly() || settings.continuousUpdates) && searchKey.isEmpty() && !"drive".equals(id);
             if (incremental) {
                 long last = history == null ? 0 : history.getLong(checkpoint, 0);
+                if(last>System.currentTimeMillis())last=0;
                 settings.fetchSince = last > 0 ? Math.max(settings.earliestDate(), last - java.util.concurrent.TimeUnit.DAYS.toMillis(7)) : 0;
             }
             try {
@@ -387,10 +388,8 @@ public final class SourceRepository {
                 boolean covered = archive != null && (search || localHistory) && !local.partial
                         && (name ? archive.coversName(id, searchKey, !offline)
                         : archive.covers(id, from, to, false));
-                // ShirBot changes throughout the current month. The old
-                // seven-day full-catalog/name marker must not suppress a
-                // live check for new releases. Use the normal scan interval
-                // only after both feeds have actually been checked.
+                // A historical name index does not establish current source coverage.
+                // An explicitly submitted name search revalidates each enabled public source.
                 if(name&&requiresRecentNameObservation(id)&&!offline)covered=false;
                 long recentStart = LocalDate.now(PUBLIC_CALENDAR_ZONE).minusDays(7)
                         .atStartOfDay(PUBLIC_CALENDAR_ZONE).toInstant().toEpochMilli();
@@ -401,21 +400,19 @@ public final class SourceRepository {
                 if(!search && (settings.newOnly() || settings.includeUndated && !settings.continuousUpdates))
                     covered=false;
                 long observationTime=System.currentTimeMillis();
-                boolean recentName=name&&archive!=null&&!offline&&!covered&&!local.partial
-                        &&archive.recentNameObservation(id,searchKey,observationTime,settings.scanIntervalMillis());
+
                 if (offline && archive == null) {
                     // Private Drive sources have no packaged public catalog.
                     // Report that this source was not checked; never cancel other sources.
                     batch.recordSuccess = false;
                     batch.statusOverride = "error";
                     batch.note = AppText.format(AppText.search_online_skipped,onlineBlock);
-                } else if ((search || localHistory) && (covered || offline || recentName) && archive != null) {
+                } else if ((search || localHistory) && (covered || offline) && archive != null) {
                     for (Song saved : local.songs.values()) batch.insert(saved,false);
                     batch.recordSuccess = false;
                     if (!covered || local.partial) batch.partial = true;
                     if(local.partial) batch.note = local.note.isEmpty()?AppText.search_local_archive_unavailable:local.note;
                     else if(offline && (!covered || !search)) batch.note = AppText.format(AppText.search_local_archive_only,onlineBlock);
-                    else if(recentName)batch.note=AppText.search_recent_observation;
                     else batch.note = AppText.search_local_archive;
                     if(offline&&!search)batch.partial=true;
                 } else {
@@ -457,7 +454,7 @@ public final class SourceRepository {
                     }
                 }
                 NetClient.checkCancelled(cancelled);
-                if (batch.recordSuccess) lastSuccess = recordSuccess(id);
+                if (attemptedLive && batch.recordSuccess && !batch.partial) lastSuccess = recordSuccess(id);
                 status = batch.statusOverride.isEmpty() ? batch.partial ? "partial" : "ok" : batch.statusOverride;
                 if (!batch.note.isEmpty()) message = batch.note;
                 if (incremental && batch.recordSuccess && "ok".equals(status) && history != null && !batch.partial && batch.songs.size() < batch.limit) result.checkpoints.put(checkpoint, System.currentTimeMillis());
