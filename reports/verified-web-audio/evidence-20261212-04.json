@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:583",
+      "url": "https://drive.usercontent.google.com/download?id=1mIFgEc3MjFOZ7HWr9v-26fjJ5aXYiC3p&export=download&confirm=t",
+      "revision": "",
+      "title": "יצחק מאיר - הרחמן",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%A8%D7%97%D7%9E%D7%9F/1453075712?i=1453075716&uo=4",
+          "audioDurationMs": 266342,
+          "kind": "published-audio-track",
+          "artist": "Yitzchak Meir",
+          "title": "הרחמן",
+          "audioEditionReleaseDay": "2019-02-17"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/artist/1531/yitzchak-meir/content?page=2",
+          "audioDurationMs": 266000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:585",
+      "url": "https://drive.usercontent.google.com/download?id=1cl7277R8jg72gYRIT-AQC5stsw-xWsZL&export=download&confirm=t",
+      "revision": "",
+      "title": "יצחק מאיר - ממקומך",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%9E%D7%A7%D7%95%D7%9E%D7%9A/1452524424?i=1452524896&uo=4",
+          "audioDurationMs": 248893,
+          "kind": "published-audio-track",
+          "artist": "Yitzchak Meir",
+          "title": "ממקומך",
+          "audioEditionReleaseDay": "2011-02-01"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/collection/9453/atiko-kadisho-bebeis-hakneses",
+          "audioDurationMs": 249000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:589",
+      "url": "https://drive.usercontent.google.com/download?id=1vJa8R28TYfLDbXF8c1PerTHdOJQf172r&export=download&confirm=t",
+      "revision": "",
+      "title": "יצחק מאיר - תהי ידך",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%AA%D7%94%D7%99-%D7%99%D7%93%D7%9A/1452784205?i=1452784214&uo=4",
+          "audioDurationMs": 341653,
+          "kind": "published-audio-track",
+          "artist": "Yitzchak Meir",
+          "title": "תהי ידך",
+          "audioEditionReleaseDay": "2013-02-01"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/collection/9455/the-hosted-guide",
+          "audioDurationMs": 342000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:696",
+      "url": "https://drive.usercontent.google.com/download?id=1bwuspGc9zLhXmhPcmeiaTDCpAcB5dRdE&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - בואי בשלום",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%95%D7%90%D7%99-%D7%91%D7%A9%D7%9C%D7%95%D7%9D/1448921201?i=1448921218&uo=4",
+          "audioDurationMs": 232585,
+          "kind": "published-audio-track",
+          "artist": "Itzik Orlev",
+          "title": "בואי בשלום"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/collection/1612/bo-nadlik-taesh",
+          "audioDurationMs": 233000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:712",
+      "url": "https://drive.usercontent.google.com/download?id=1EQsShEIWwyy82YzMQsyH5V2mi82EW3y3&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - מקודשת",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%A7%D7%95%D7%93%D7%A9%D7%AA/1446044541?i=1446044893&uo=4",
+          "audioDurationMs": 249809,
+          "kind": "published-audio-track",
+          "artist": "Itzik Orlev",
+          "title": "מקודשת",
+          "audioEditionReleaseDay": "2017-12-06"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/artist/243/itzik-orlev/content",
+          "audioDurationMs": 250000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2249",
+      "url": "https://drive.usercontent.google.com/download?id=1YPPvSysbo_7kfF1oJOlrPIvpe4aH-8Vy&export=download&confirm=t",
+      "revision": "",
+      "title": "עוזיה צדוק - אתה לא לבד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%AA%D7%94-%D7%9C%D7%90-%D7%9C%D7%91%D7%93/1804317596?i=1804317603&uo=4",
+          "audioDurationMs": 203861,
+          "kind": "published-audio-track",
+          "artist": "Uziya Tzadok",
+          "title": "אתה לא לבד"
+        },
+        {
+          "provider": "hngn",
+          "url": "https://hngn.co.il/artists/704/%D7%A2%D7%95%D7%96%D7%99%D7%94-%D7%A6%D7%93%D7%95%D7%A7",
+          "audioDurationMs": 204000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4944",
+      "url": "https://drive.usercontent.google.com/download?id=1xc7G2YAwc5PKBROxItIPCsQhbNye7cho&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - נחפשה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%97%D7%A4%D7%A9%D7%94/583839794?i=583839818&uo=4",
+          "audioDurationMs": 153720,
+          "kind": "published-audio-track",
+          "artist": "Yonatan Razel",
+          "title": "נחפשה",
+          "audioEditionReleaseDay": "2012-12-04"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/collection/7180/bein-hatzlilim",
+          "audioDurationMs": 154000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5462",
+      "url": "https://drive.usercontent.google.com/download?id=1CpqsYDwC7IDYhrh7b5x1woLU9F56zCJl&export=download&confirm=t",
+      "revision": "",
+      "title": "הראל טל - אני העבד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%A0%D7%99-%D7%94%D7%A2%D7%91%D7%93/1505593728?i=1505594726&uo=4",
+          "audioDurationMs": 306260,
+          "kind": "published-audio-track",
+          "artist": "הראל טל",
+          "title": "אני העבד",
+          "audioEditionReleaseDay": "2020-04-02"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/collection/11175/nafshi-bshaeilati",
+          "audioDurationMs": 306000,
+          "kind": "published-audio-track"
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6961",
+      "url": "https://drive.usercontent.google.com/download?id=1eSY26u9cNOKa9k4caVBaaMJhAesX-D2K&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דמארי - כינורו של ילד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9B%D7%99%D7%A0%D7%95%D7%A8%D7%95-%D7%A9%D7%9C-%D7%99%D7%9C%D7%93/1381472837?i=1381472848&uo=4",
+          "audioDurationMs": 230869,
+          "kind": "published-audio-track",
+          "artist": "Udi Damari",
+          "title": "כינורו של ילד",
+          "audioEditionReleaseDay": "2018-05-07"
+        },
+        {
+          "provider": "24six",
+          "url": "https://24six.app/preview/music/artist/302/udi-damari/content",
+          "audioDurationMs": 231000,
+          "kind": "published-audio-track"
+        }
+      ]
+    }
+  ]
+}
