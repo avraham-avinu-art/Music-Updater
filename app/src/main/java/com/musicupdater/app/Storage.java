@@ -71,7 +71,7 @@ public final class Storage {
         if (!"content".equals(uri.getScheme())) throw new UserMessage.Io(AppText.shared_music_provider_file_not_found_exception);
         return uri;
     }
-    public static final class IndexResult { public int checked, hashed, failed; public boolean incomplete; }
+    public static final class IndexResult { public int checked, hashed, failed, accepted; public boolean incomplete; }
     public IndexResult index(BooleanSupplier cancelled, Consumer<String> progress) throws Exception {
         return index(cancelled, progress, false);
     }
@@ -106,7 +106,7 @@ public final class Storage {
                 boolean unchanged = store.indexedUnchanged(uri, file.length(), file.lastModified()) && store.hasSavedFile(uri);
                 if (unchanged && store.metadataCurrent(uri)) {
                     if (revealLibrary) store.revealLibraryFile(uri);
-                    continue;
+                    result.accepted++;continue;
                 }
                 try {
                     if (!unchanged) {
@@ -118,6 +118,7 @@ public final class Storage {
                     AudioMetadata.Value metadata = CompressedFile.is(name,file.getType())?AudioMetadata.empty():metadata(uri, cancelled).fallback(unchanged ? store.savedMetadata(uri) : null);
                     store.recordMetadata(uri, metadata); store.updateExistingMetadata(uri, metadata);
                     if (revealLibrary) store.revealLibraryFile(uri);
+                    result.accepted++;
                     // Acoustic decoding is lazy: only suspected title matches are analyzed.
                     if (result.checked % 5 == 0) progress.accept(AppText.format(AppText.storage_index_progress, result.checked));
                 } catch (InterruptedException e) { throw e; }
@@ -195,6 +196,7 @@ public final class Storage {
                             AudioMetadata.Value tags=CompressedFile.is(name,file.getType())?AudioMetadata.empty():metadata(uri,cancelled);
                             store.stageReference(tree,uri,name,hash.size,modified,hash,tags);result.hashed++;
                         }
+                        result.accepted++;
                         if(result.checked%10==0)progress.accept(AppText.format(AppText.storage_index_progress,result.checked));
                     }catch(InterruptedException stopped){throw stopped;}catch(Exception unavailable){result.failed++;}
                 }

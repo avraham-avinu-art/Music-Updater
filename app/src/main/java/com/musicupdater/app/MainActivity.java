@@ -213,6 +213,7 @@ public final class MainActivity extends Activity {
     private long nativeUpdateStopApplied;
     void nativeCommand(String action,JSONObject payload) {
         if (destroyed) return;
+        if("stopLibraryScan".equals(action)||"stopReferenceScan".equals(action)){urgent.execute(()->{try{if("stopLibraryScan".equals(action))ManualUpdateService.cancelLibraryIndex(this);else ManualUpdateService.cancelReferenceIndex(this);}finally{publish();}});return;}
         if("stopSearchDownload".equals(action)){urgent.execute(()->{try{ManualUpdateService.cancelSearchDownload(this);}finally{publish();}});return;}
         final boolean search="searchSongs".equals(action);
         final boolean stop="stopSearch".equals(action);
@@ -465,6 +466,7 @@ public final class MainActivity extends Activity {
                 if (!ManualUpdateService.cancelSearch(this)) SearchSizeResolver.cancelCurrent();
                 publish(); break;
             case "stop":
+                if(ManualUpdateService.isReferenceIndexRequested()||ManualUpdateService.isLibraryIndexRequested()||ManualUpdateService.isSearchDownloadRequested())break;
                 if (ManualUpdateService.isSearchRequested())ManualUpdateService.cancelSearch(this);
                 else {Scheduler.stop(this); message(AppText.main_activity_run_on_ui_thread, false);}
                 publish(); break;

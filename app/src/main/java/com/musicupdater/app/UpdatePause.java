@@ -14,13 +14,15 @@ public final class UpdatePause extends BroadcastReceiver {
     private static String lastMessage = "";
     private static PendingIntent cancel;
     private static boolean paused, enabled;
+    private static String activeMode="";
+    static synchronized boolean homeUpdateActive(){return token!=0&&!SyncSession.localIndexMode(activeMode)&&!"search".equals(activeMode)&&!"searchSelected".equals(activeMode)&&!activeMode.endsWith("Retry");}
     static synchronized void begin(String mode) {
-        token = ++counter; serial = 0; paused = false;
+        token = ++counter; serial = 0; paused = false;activeMode=mode;
         enabled = !"search".equals(mode) && !"index".equals(mode) && !"referenceIndex".equals(mode);
         notificationId = "auto".equals(mode) ? 2409 : 43;
         lastMessage = SyncSession.initialMessage(mode); progress = 0; cancel = null;
     }
-    static synchronized void finish() { token = 0; paused = false; enabled = false; cancel = null; UpdatePause.class.notifyAll(); }
+    static synchronized void finish() { token = 0; paused = false; enabled = false;activeMode=""; cancel = null; UpdatePause.class.notifyAll(); }
     static synchronized boolean isPaused() { return token != 0 && enabled && paused; }
     static synchronized long serial() { return serial; }
     static synchronized void wakeWaiters() { UpdatePause.class.notifyAll(); }

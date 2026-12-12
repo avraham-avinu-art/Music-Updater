@@ -320,7 +320,7 @@ public final class Store extends SQLiteOpenHelper {
         while(keys.hasNext()){JSONObject folder=scanned.optJSONObject(keys.next());if(folder!=null)folders.put(folder);}
         return new JSONObject().put("count",referenceCount()).put("name",name)
                 .put("selected",!selected.isEmpty()).put("lastScan",readState("referenceLastScan",""))
-                .put("lastResult",readState("referenceLastResult","")).put("folders",folders).put("currentScanned",scanned.has(selected));
+                .put("lastResult",readState("referenceLastResult","")).put("lastCount",readState("referenceLastCount","")).put("scan",new JSONObject(readState("referenceIndexSync","{}"))).put("folders",folders).put("currentScanned",scanned.has(selected));
     }
     synchronized void beginReferenceScan() { getWritableDatabase().delete("reference_stage",null,null); }
     synchronized boolean stageUnchangedReference(String uri,String tree,String name,long size,long modified) {
@@ -379,7 +379,8 @@ public final class Store extends SQLiteOpenHelper {
         try {
             invalidateReferenceDecisions(db,"",new String[0]);
             db.delete("reference_files",null,null); db.delete("reference_stage",null,null);
-            db.execSQL("DELETE FROM state WHERE key IN ('referenceLastScan','referenceLastResult','referenceScannedFolders')");
+            // The scan status is separate; resetting cannot leave a stale summary.
+            db.execSQL("DELETE FROM state WHERE key IN ('referenceLastScan','referenceLastResult','referenceLastCount','referenceScannedFolders','referenceIndexSync')");
             db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}

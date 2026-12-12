@@ -132,7 +132,8 @@ public final class ManualUpdateService extends Service {
                 } else if("searchSelected".equals(request.mode)){
                     // Search metadata uses its own scoped connections and quota reservations.
                     SyncSession.writeSearchDownloadState(app,request.songId,"starting",SyncSession.initialMessage(request.mode),0,true,0,request.selectedIds.size());
-                } else SyncSession.writeState(app, "starting", AppText.sync_start, 0, true, 0, 0);
+                } else if(SyncSession.localIndexMode(request.mode))SyncSession.writeIndexState(Store.get(app),request.mode,"starting",SyncSession.initialMessage(request.mode),true);
+                else SyncSession.writeState(app, "starting", AppText.sync_start, 0, true, 0, 0);
             }
             Intent intent = new Intent(context, ManualUpdateService.class)
                     .setAction(ACTION_RUN).putExtra(EXTRA_TOKEN, request.token);
@@ -163,10 +164,14 @@ public final class ManualUpdateService extends Service {
     }
     static boolean cancelSearch(Context context) { return cancelRequest(context,"search"); }
     static boolean cancelReferenceIndex(Context context){return cancelRequest(context,"referenceIndex");}
+    static boolean isLibraryIndexRequested(){synchronized(REQUESTS){return requested!=null&&"index".equals(requested.mode);}}
+    static boolean cancelLibraryIndex(Context context){return cancelRequest(context,"index");}
+    static boolean isHomeUpdateRequested(){synchronized(REQUESTS){return requested!=null&&!SyncSession.localIndexMode(requested.mode)&&!"search".equals(requested.mode)&&!"searchSelected".equals(requested.mode)&&!requested.mode.endsWith("Retry");}}
 
     private static void startupError(Context context, Request request, String message) {
         if ("search".equals(request.mode)) Store.get(context).finishSearch(request.songId, "error", message);
         else if("searchSelected".equals(request.mode))SyncSession.writeSearchDownloadState(context,request.songId,"error",message,0,false,0,request.selectedIds.size());
+        else if(SyncSession.localIndexMode(request.mode))SyncSession.writeIndexState(Store.get(context),request.mode,"error",message,false);
         else SyncSession.startupError(context, message);
     }
 
@@ -191,6 +196,7 @@ public final class ManualUpdateService extends Service {
                 SearchSizeResolver.cancelCurrent();
                 Store.get(context).finishSearch(request.songId,"cancelled",AppText.search_cancelled);
             }else if("searchSelected".equals(request.mode))SyncSession.writeSearchDownloadState(context,request.songId,"stopped",AppText.sync_stopped,0,false,0,request.selectedIds.size());
+            else if(SyncSession.localIndexMode(request.mode))SyncSession.writeIndexState(Store.get(context),request.mode,"stopped","הסריקה נעצרה.",false);
         }
         ManualUpdateService service = request.service;
         if (service != null) service.finish(request);

@@ -46,9 +46,16 @@ public final class App extends Application {
         // Old refresh summaries counted the entire fetched catalog. Recalculate the screen on upgrade.
         boolean catalogPolicyChanged = !"2".equals(store.readState("catalogPolicyVersion", ""));
         store.state("catalogPolicyVersion", "2");
+        boolean separatedScans=!"1".equals(store.readState("separateFolderScanStatus",""));
+        if(separatedScans){store.state("referenceLastResult","");store.state("referenceLastCount","");store.state("separateFolderScanStatus","1");}
+        for(String mode:new String[]{"index","referenceIndex"}){
+            try{if(new org.json.JSONObject(store.readState(SyncSession.indexStateKey(mode),"{}")).optBoolean("running"))SyncSession.writeIndexState(store,mode,"stopped","הסריקה הופסקה.",false);}
+            catch(org.json.JSONException malformed){store.state(SyncSession.indexStateKey(mode),"{}");}
+        }
         try {
             org.json.JSONObject previous = new org.json.JSONObject(store.readState("sync", "{}"));
-            if (previous.optBoolean("running") || "queued".equals(previous.optString("phase"))
+            if(separatedScans){SyncSession.writeState(context,"idle",AppText.sync_idle,0,false,0,0);}
+            else if (previous.optBoolean("running") || "queued".equals(previous.optString("phase"))
                     || "starting".equals(previous.optString("phase"))) {
                 SyncSession.writeState(context, "stopped", AppText.app_app, 0, false, 0, 0);
             } else if (!previous.has("phase") || catalogPolicyChanged) {

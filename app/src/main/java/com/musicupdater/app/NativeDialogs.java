@@ -55,8 +55,8 @@ final class NativeDialogs {
         int raised=light?0xffeee8fa:dim?0xff423d5f:0xff2a2740;
         int line=light?0xffdce3ee:dim?0xff46546b:0xff293444;
         float density=decor.getResources().getDisplayMetrics().density;
-        int surface=light?0xfff8f9fc:dim?0xff333c4b:0xff171e2a;
-        int end=light?0xfff0f3f9:dim?0xff303b47:0xff18242c;
+        int surface=light?0xfff8f9fc:dim?0xff414c60:0xff263244;
+        int end=light?0xfff0f3f9:dim?0xff36465a:0xff243744;
         GradientDrawable background=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,end});background.setCornerRadius(18*density);background.setStroke(Math.max(1,Math.round(density)),line);
         window.setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(background,Math.round(7*density),Math.round(7*density),Math.round(7*density),Math.round(7*density)));
         android.graphics.Rect viewport=new android.graphics.Rect();

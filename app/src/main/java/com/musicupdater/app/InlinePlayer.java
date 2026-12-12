@@ -45,7 +45,7 @@ final class InlinePlayer implements AutoCloseable {
         layout.setPadding(inset,inset/2,inset,inset/2);layout.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         layout.setTag("inline-preview-content");layout.setDefaultFocusHighlightEnabled(false);
         status=new TextView(themed);status.setText(AppText.inline_player_show);status.setTextColor(muted);
-        status.setTextSize(14);status.setGravity(Gravity.RIGHT);status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+        status.setTextSize(15);status.setGravity(Gravity.CENTER);status.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
         status.setTag("inline-preview-time");layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
         seek=new SeekBar(themed);seek.setEnabled(false);seek.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         seek.setProgressTintList(ColorStateList.valueOf(accent));seek.setThumbTintList(ColorStateList.valueOf(accent));
@@ -61,8 +61,8 @@ final class InlinePlayer implements AutoCloseable {
         fills.addState(new int[]{},playerFill(accent,0,density));
         toggle.setBackground(new RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x33000000),fills,null));
         toggle.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{muted,primaryInk}));
-        layout.addView(toggle,new LinearLayout.LayoutParams(-1,-2));
-        dialog=builder.setTitle(title).setView(layout).setNegativeButton(AppText.close,null).create();
+        LinearLayout.LayoutParams playSlot=new LinearLayout.LayoutParams(-1,-2);playSlot.topMargin=Math.round(6*density);layout.addView(toggle,playSlot);
+        dialog=builder.setTitle(NativeUi.displayAudioTitle(title)).setView(layout).setNegativeButton(AppText.close,null).create();
         dialog.setOnDismissListener(d -> close()); dialog.show();
         toggle.setOnClickListener(v -> player.post(() -> {
             if (closed || !ready) return;

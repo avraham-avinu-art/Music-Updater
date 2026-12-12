@@ -174,7 +174,7 @@ public final class Scheduler {
         }
     }
     public static void stop(Context context) {
-        if (ManualUpdateService.cancelSearch(context)) return;
+        if (ManualUpdateService.cancelSearch(context)||ManualUpdateService.cancelLibraryIndex(context)||ManualUpdateService.cancelReferenceIndex(context)||ManualUpdateService.cancelSearchDownload(context)) return;
         App.CANCEL_GENERATION.incrementAndGet();
         UpdatePause.wakeWaiters();
         NetClient.cancelActive();

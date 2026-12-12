@@ -154,7 +154,7 @@ public final class SyncSession {
                 store.state("lastSearchAttempt", Long.toString(System.currentTimeMillis()));
                 SearchSizeResolver.cancelCurrent();
                 if (settings.lookupSearchSizes) searchSizes = SearchSizeResolver.begin(ctx, store, settings, songId);
-            } else store.state("searchSelected".equals(mode)?"lastSearchDownloadAttempt":"lastAttempt", Long.toString(System.currentTimeMillis()));
+            } else if(!localIndexMode(mode))store.state("searchSelected".equals(mode)?"lastSearchDownloadAttempt":"lastAttempt", Long.toString(System.currentTimeMillis()));
             state("starting", initialMessage(mode), 0, true);
             check();
             if(localCatalogPhase){
@@ -211,9 +211,10 @@ public final class SyncSession {
                 state("indexing",AppText.reference_scan_title,0,true);
                 Storage.IndexResult result=storage.indexReference(store.readState("referenceTreeUri",""),this::cancelled,
                         message->state("indexing",message,0,true));
-                String summary=AppText.format(AppText.reference_scan_complete,store.referenceCount(),result.failed);
+                String summary=AppText.format(AppText.reference_scan_complete,result.accepted,result.failed);
                 if(result.incomplete)summary+=AppText.sync_session_state_5;
                 store.state("referenceLastScan",Long.toString(System.currentTimeMillis()));
+                store.state("referenceLastCount",Integer.toString(result.accepted));
                 store.state("referenceLastResult",summary);
                 store.prepareDuplicateLookup(this::cancelled);
                 store.updateCatalog(()->precheckDuplicates(storage,new DuplicateDetector(store,storage,settings,this::cancelled),store.candidates(settings,"")));
@@ -229,7 +230,7 @@ public final class SyncSession {
                 // Reapply the saved local index to the current catalog, offline.
                 store.updateCatalog(() -> precheckDuplicates(storage,
                         new DuplicateDetector(store, storage, settings, this::cancelled), store.candidates(settings, "")));
-                state("done", AppText.format(AppText.sync_index_complete, result.checked) + (result.failed > 0 ? AppText.format(AppText.sync_index_unreadable, result.failed) : "") + (result.incomplete ? AppText.sync_session_state_5 : ""), 100, false);
+                state("done", AppText.format(AppText.sync_index_complete, result.accepted, store.visibleLibrarySavedCount()) + (result.failed > 0 ? AppText.format(AppText.sync_index_unreadable, result.failed) : "") + (result.incomplete ? AppText.sync_session_state_5 : ""), 100, false);
                 completed = true; return Outcome.SUCCESS;
             }
             if (!"search".equals(mode) && !localCatalogPhase && store.remainingGeneralBytes(settings) <= 0) {
@@ -595,6 +596,7 @@ public final class SyncSession {
         } else synchronized(store){
             if(generation<App.DISMISSED_WAIT_GENERATION.get())return;
             if("searchSelected".equals(mode))writeSearchDownloadState(ctx,songId,phase,message,progress,running,done,total);
+            else if(localIndexMode(mode))writeIndexState(store,mode,phase,message,running);
             else writeState(ctx, phase, message, progress, running, done, total, homeMessage);
         }
         long now = android.os.SystemClock.elapsedRealtime();
@@ -612,6 +614,13 @@ public final class SyncSession {
             throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception);
         return "searchSelected".equals(mode) ? store.searchReviewCandidates(settings, ids)
                 : store.selectedCandidates(settings, ids);
+    }
+    static boolean localIndexMode(String mode){return "index".equals(mode)||"referenceIndex".equals(mode);}
+    static String indexStateKey(String mode){return "referenceIndex".equals(mode)?"referenceIndexSync":"libraryIndexSync";}
+    static void writeIndexState(Store store,String mode,String phase,String message,boolean running){
+        if(!localIndexMode(mode))throw new IllegalArgumentException("Not a folder scan");
+        try{store.state(indexStateKey(mode),new JSONObject().put("phase",phase).put("message",message).put("running",running).toString());}
+        catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
     }
     static void writeSearchDownloadState(Context context,String requestKey,String phase,String message,int progress,boolean running,int done,int total){
         try{Store.get(context).state("searchDownloadSync",new JSONObject().put("requestKey",requestKey).put("phase",phase).put("message",message).put("progress",progress).put("running",running).put("done",done).put("total",total).toString());}catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}

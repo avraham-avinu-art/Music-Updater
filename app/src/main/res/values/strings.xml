@@ -162,7 +162,7 @@
     <!-- ספרייה, יומן ובדיקת כפילויות -->
     <string name="library_title">הספרייה</string>
     <string name="library_find">חיפוש בספרייה</string>
-    <string name="library_recent">הורדות אחרונות</string>
+    <string name="library_recent">שירים בספרייה</string>
     <string name="journal_title">יומן</string>
     <string name="journal_duplicates">כפילויות</string>
     <string name="journal_failures">הורדות שנכשלו</string>
@@ -602,7 +602,7 @@
     <string name="storage_access_13">לא נמצאה כרגע תיקייה משותפת. אפשר לבדוק שוב אחרי ההגדרה באמולטור.</string>
     <string name="storage_access_14">בחירת תיקייה משותפת</string>
     <string name="storage_folder_example">שם תיקיית החודש יופיע כשהנתונים ייטענו.</string>
-    <string name="storage_folder_example_2">המוזיקה שלי / שם השיר.mp3</string>
+    <string name="storage_folder_example_2">המוזיקה שלי / שם השיר</string>
 
     <!-- חלוניות, פעולות והודעות בממשק -->
     <string name="dialog_duplicate_review_title">נמצא קובץ שעשוי להתאים</string>
@@ -784,7 +784,7 @@
     <string name="main_activity_message_14">הגישה לקבצים מאושרת</string>
     <string name="main_activity_message_15">ההרשאה לא אושרה. אפשר להשתמש בבורר Android או בתיקיית האפליקציה</string>
     <string name="main_activity_save_destination">תיקיית האפליקציה · Music</string>
-    <string name="main_activity_message_16">התיקייה נבחרה. לפני ההורדה נבדוק אילו שירים כבר נמצאים בה</string>
+    <string name="main_activity_message_16">תיקיית השמירה נבחרה.</string>
     <string name="main_activity_save_destination_2">תיקיית המוזיקה</string>
     <string name="native_calendar_error">צריך לבחור תאריך תקין</string>
     <string name="native_calendar_error_2">התאריך אינו קיים באזור הזמן של המכשיר</string>
@@ -984,7 +984,7 @@
     <string name="storage_save_6">הקובץ לא נשמר במלואו. ייתכן שאין די מקום פנוי</string>
     <string name="storage_ioexception_2">לא הצלחנו להשלים את שמירת הקובץ. בחרו תיקייה מקומית או את תיקיית האפליקציה</string>
     <!-- הודעות עם ערכים שמתווספים בעת ההצגה -->
-    <string name="sync_index_complete">הסריקה הסתיימה. נמצאו {0} קובצי שמע</string>
+    <string name="sync_index_complete">הסריקה הסתיימה: נקראו {0} קבצים; בספרייה מוצגים {1} שירים.</string>
     <string name="sync_index_unreadable">. {0} קבצים לא נפתחו לבדיקה</string>
     <string name="sync_search_found">נמצאו {0} שירים. אפשר לבחור מה להוריד במסך החיפוש</string>
     <string name="sync_local_catalog_progress">נמצאו {0} שירים בארכיון המקומי. בודק אם יש תוספות ברשת</string>
@@ -1046,7 +1046,7 @@
     <string name="drive_folder_remove_accessibility">הסרת {0} מהמקורות</string>
     <string name="drive_folder_enable_accessibility">עדכון מהתיקייה {0}</string>
     <string name="drive_folder_count">{0} מתוך 20 תיקיות</string>
-    <string name="storage_example_month">המוזיקה שלי / {0} / שם השיר.mp3</string>
+    <string name="storage_example_month">המוזיקה שלי / {0} / שם השיר</string>
     <string name="drive_folder_missing_link">צריך להוסיף קישור לתיקייה {0}, או להסיר אותה מהרשימה.</string>
     <!-- תזמון, טווח תאריכים ודוח גלישה -->
     <string name="schedule_interval_invalid">בחרו כל כמה זמן לבדוק אם הגיעו שירים חדשים</string>
@@ -1128,7 +1128,7 @@
     <string name="reference_choose_first">יש לבחור תיקייה לסריקה</string>
     <string name="reference_folder_unreadable">לא ניתן לקרוא את התיקייה שנבחרה</string>
     <string name="reference_folder">תיקייה לסריקה</string>
-    <string name="reference_scan_complete">נשמרו {0} שירים בזיכרון הסריקה; {1} קבצים לא נקראו.</string>
+    <string name="reference_scan_complete">בסריקה זו נקראו {0} שירים; {1} קבצים לא נקראו.</string>
     <string name="reference_duplicate_reason">השיר תואם לקובץ שנשמר בזיכרון סריקה חיצונית</string>
     <string name="home_waiting_title">העדכון ממתין</string>
     <string name="home_error_title">העדכון לא הושלם</string>
