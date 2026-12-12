@@ -387,6 +387,37 @@ public class SourceRepositoryTest {
         assertEquals("partial", statuses.getJSONObject(2).getString("status"));
     }
 
+    @Test public void recentDateSearchFindsLaterDrivePagesAndModificationFallback() throws Exception {
+        AppSettings settings=driveSettings(true,new DriveSource("rootFolder0001","",true));
+        AtomicInteger requests=new AtomicInteger();
+        String key=SongSearch.parseRequest(new JSONObject().put("mode","dates")
+                .put("dateFrom","2026-12-10").put("dateTo","2026-12-13"));
+        SourceRepository.Result result=repository(settings,(url,headers,limit,cancelled)->{
+            requests.incrementAndGet();
+            if(SourceRepository.queryValue(url,"pageToken").isEmpty())
+                return pageWithToken("next",audio("dec10File0001").put("createdTime","2026-12-10T10:00:00Z"));
+            JSONObject late=audio("dec12File0001");
+            late.remove("createdTime");late.put("modifiedTime","2026-12-12T10:00:00Z");
+            return page(late,audio("olderFile0001").put("createdTime","2026-12-09T10:00:00Z"));
+        }).search(key);
+        assertEquals(2,requests.get());
+        assertEquals(2,result.songs.size());
+        assertTrue(result.songs.stream().anyMatch(song->"dec12File0001".equals(song.driveId)));
+        assertFalse(result.songs.stream().anyMatch(song->"olderFile0001".equals(song.driveId)));
+    }
+
+    @Test public void recentPublicDriveDateSearchUsesModificationWhenCreationMissing() throws Exception {
+        AppSettings settings=driveSettings(false,new DriveSource("rootFolder0001","",true));
+        String key=SongSearch.parseRequest(new JSONObject().put("mode","dates")
+                .put("dateFrom","2026-12-10").put("dateTo","2026-12-13"));
+        SourceRepository.Result result=repository(settings,(url,headers,limit,cancelled)->
+                publicPage(publicRow("dec10File0001","Track One.mp3","audio/mpeg",Instant.parse("2026-12-10T10:00:00Z").toEpochMilli(),0),
+                    publicRow("dec12File0001","Track Two.mp3","audio/mpeg",0,Instant.parse("2026-12-12T10:00:00Z").toEpochMilli())))
+                .search(key);
+        assertEquals(2,result.songs.size());
+        assertTrue(result.songs.stream().anyMatch(song->"dec12File0001".equals(song.driveId)));
+    }
+
     @Test public void publicFallbackDoesNotInventMissingDates() throws Exception {
         AppSettings settings = driveSettings(false, new DriveSource("rootFolder0001", "", true));
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) ->
