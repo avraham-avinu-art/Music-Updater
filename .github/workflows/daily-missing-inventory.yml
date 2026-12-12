@@ -74,7 +74,8 @@ jobs:
           # During a local low-yield pause, only an eligible unreviewed public folder or non-Drive work can justify the scheduled run.
           folder_due=metadata_deadline<=now and folder.get("unreviewedFolders",1)>0
           metadata_due=folder_due or (metadata_due and player_due)
-          run=os.environ["TRIGGER"]!="schedule" or non_drive_due or metadata_due or player_due
+          media_due="drive" in next_eligible and max(int(next_eligible["drive"]),int(retries.get("drive",0)))<=now
+          run=os.environ["TRIGGER"]!="schedule" or media_due or non_drive_due or metadata_due or player_due
           print(json.dumps({"eligible":run,"nonDriveDue":non_drive_due,"metadataDue":metadata_due,"playerDue":player_due,"metadataRetryAt":metadata_deadline,"now":now}))
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("run="+str(run).lower()+"\n")
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
@@ -165,16 +166,30 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Recover exact file aliases before scheduled scan"
             python3 scripts/push-scan-checkpoint.py
           fi
-      - name: Advance eligible non-Drive measurements before the long full pass
+      - name: Install tested public audio reader under the scan lock
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          target=scripts/fresh-missing-inventory.py
+          if [ "$(git hash-object "$target")" = eebee0da5028c7b05bf45c6c0529012d5774002e ]; then
+            git fetch --depth=1 origin 4f456e84dfc93998193be61840b9e7d8237083a2
+            git show "FETCH_HEAD:$target" > "$target"
+            test "$(git hash-object "$target")" = c14ccc5a5cfae14882ff4482a79f44b819dd6860
+            python "$target" --self-test
+            git add "$target"
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Enable bounded temporary audio measurements for eligible public files"
+            python3 scripts/push-scan-checkpoint.py
+          fi
+      - name: Measure eligible missing public media before the metadata pass
         if: steps.due.outputs.run == 'true'
         env:
           FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
         run: |
           set -euo pipefail
           if [ "$FRESH" = true ]; then
-            python -u scripts/fresh-missing-inventory.py --fresh --seconds 900
+            python -u scripts/fresh-missing-inventory.py --public-drive-downloads --fresh --seconds 900
           else
-            python -u scripts/fresh-missing-inventory.py --seconds 900
+            python -u scripts/fresh-missing-inventory.py --public-drive-downloads --seconds 900
           fi
           git add catalog-seed/verified-live.json.gz catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
@@ -196,7 +211,7 @@ jobs:
           set -euo pipefail
           python -u scripts/public-drive-catalog-scan.py --list-only --git-checkpoint
           # Recompute actual coverage after all public metadata/player phases.
-          python -u scripts/fresh-missing-inventory.py --seconds 0
+          python -u scripts/fresh-missing-inventory.py --public-drive-downloads --seconds 0
           git add catalog-seed/file-details-20261203.json.gz fresh-scan-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Refresh actual completion coverage after metadata pass"
