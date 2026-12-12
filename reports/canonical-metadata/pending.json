@@ -5770,8 +5770,9 @@
     "url": "https://drive.usercontent.google.com/download?id=1vs5RFb7-AgW3_L0gTlpMFcDDcjEl_J4_&export=download&confirm=t",
     "revision": "",
     "title": "דור אסרף - השבעתי",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
+    "durationPending": "needs-independent-audio-source",
+    "date": "2015-05-20",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -6188,6 +6189,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ubUIEUPnWxVvecPFybrcXru-bBl3GWE3&export=download&confirm=t",
     "revision": "",
     "title": "נהוראי אריאלי - לא מאה אחוז",
+    "durationMs": 199000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -30609,6 +30612,8 @@
     "url": "https://drive.usercontent.google.com/download?id=17Hw07EEK3JXtoDCPTYEas7c2UA1YHWZ-&export=download&confirm=t",
     "revision": "",
     "title": "מוטי וייס - אהבת תורה",
+    "durationMs": 220000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -33067,6 +33072,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1tWj6K60LA0JsvmRF0zdZemxdViCMtp_r&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - ישי ריבו בסינגל חדש ''לא נפסיק לחלום''",
+    "durationMs": 208000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -33173,6 +33180,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ZC_MHKfR973dnx88gfv7xWKNAnBL0rzh&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - דוד דקס מקהלת זמירות בקאבר לחנן בן ארי וישי ריבו שבורי לב & אתה זוכר",
+    "durationMs": 489000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -35007,6 +35016,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ORAjnlRk1NHDps0C4Xsv5ttCvd_lnRVf&export=download&confirm=t",
     "revision": "",
     "title": "יונתן שיינפלד - באתי לגני יונתן שינפלד",
+    "durationMs": 90000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -35298,6 +35309,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1_Oc7WuE04M-PDr7jwA4Jq2hx8DxJDEUI&export=download&confirm=t",
     "revision": "",
     "title": "יונתן רזאל - מעוז צור",
+    "durationMs": 253000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -36878,6 +36891,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1L1OHHi6wm6Pj7bCfm83A7beOOauppZyX&export=download&confirm=t",
     "revision": "",
     "title": "חיים שלמה מאייעס - חיים שלמה מאיעס  בס קול  Bass kol",
+    "durationMs": 217000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -36978,6 +36993,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1aH-P4Ooawwum-5q_mLhnf4pphvlzCggX&export=download&confirm=t",
     "revision": "",
     "title": "חיים שלמה מאייעס - בס קול",
+    "durationMs": 217000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -38505,6 +38522,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1qR5X8qBXvvv00vsBYANwQ_7Fimw3SKxZ&export=download&confirm=t",
     "revision": "",
     "title": "ווקאלי - במקום זה ווקאלי",
+    "durationMs": 330000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -38759,8 +38778,9 @@
     "url": "https://drive.usercontent.google.com/download?id=1CpqsYDwC7IDYhrh7b5x1woLU9F56zCJl&export=download&confirm=t",
     "revision": "",
     "title": "הראל טל - אני העבד",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
+    "durationPending": "needs-independent-audio-source",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -38768,8 +38788,9 @@
     "url": "https://drive.usercontent.google.com/download?id=1uwHARkrYgPcSe47sP2gn3mkEfFNlUA_8&export=download&confirm=t",
     "revision": "",
     "title": "הראל טל - טוב ה' לכל",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
+    "durationPending": "needs-independent-audio-source",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -38777,8 +38798,9 @@
     "url": "https://drive.usercontent.google.com/download?id=1q88Y7HF1cHv2zQOGYPFSGHci8ZwrKfcQ&export=download&confirm=t",
     "revision": "",
     "title": "הראל טל - טוב ה לכל",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
+    "durationPending": "needs-independent-audio-source",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -40548,6 +40570,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1nmntUzwzUENjnTkibLE2_I6tCDhbIVm0&export=download&confirm=t",
     "revision": "",
     "title": "דוד בן ארזה - שים-שלום",
+    "durationMs": 205000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -40565,6 +40589,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1CdLLpuxv0GvpxO1XViXyTELK1ZNaf8az&export=download&confirm=t",
     "revision": "",
     "title": "פיוט 'יצוה צור' - דוד בן ארזה",
+    "durationMs": 373000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -42539,6 +42565,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1eWSFlcNXQoZXeJthAEKgx7Ko7w7R_RVP&export=download&confirm=t",
     "revision": "",
     "title": "בנצי קלצקין - מקהלת מלכות בנצי קלצקין בשירת המונים ''רחם''",
+    "durationMs": 433000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -42612,6 +42640,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1K3qyXSrhKMyQAyui7vIWyO2cdMwie50-&export=download&confirm=t",
     "revision": "",
     "title": "- בני פרידמן - א איד - אנגלית",
+    "durationMs": 300000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -42779,6 +42809,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1cJjzdvYeTWyHDfO9BkHPNgiDyu3oizlG&export=download&confirm=t",
     "revision": "",
     "title": "בני פרידמן - בני פרידמן בלהיט חדש הריני מקבל",
+    "durationMs": 213000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {
@@ -43159,6 +43191,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1VRnkUG6M1xdGxe_R46IwmWGhjOio31oS&export=download&confirm=t",
     "revision": "",
     "title": "ביני לנדאו - שברי מילים",
+    "durationMs": 261000,
+    "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
   },
   {

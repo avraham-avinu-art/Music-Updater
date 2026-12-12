@@ -1,1 +1,336 @@
-[]
+[
+  {
+    "source": "bot",
+    "id": "s:402",
+    "url": "https://drive.usercontent.google.com/download?id=1vs5RFb7-AgW3_L0gTlpMFcDDcjEl_J4_&export=download&confirm=t",
+    "revision": "",
+    "title": "דור אסרף - השבעתי",
+    "durationPending": "needs-independent-audio-source",
+    "date": "2015-05-20",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:471",
+    "url": "https://drive.usercontent.google.com/download?id=1ubUIEUPnWxVvecPFybrcXru-bBl3GWE3&export=download&confirm=t",
+    "revision": "",
+    "title": "נהוראי אריאלי - לא מאה אחוז",
+    "durationMs": 199000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:4255",
+    "url": "https://drive.usercontent.google.com/download?id=17Hw07EEK3JXtoDCPTYEas7c2UA1YHWZ-&export=download&confirm=t",
+    "revision": "",
+    "title": "מוטי וייס - אהבת תורה",
+    "durationMs": 220000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:4606",
+    "url": "https://drive.usercontent.google.com/download?id=1tWj6K60LA0JsvmRF0zdZemxdViCMtp_r&export=download&confirm=t",
+    "revision": "",
+    "title": "ישי ריבו - ישי ריבו בסינגל חדש ''לא נפסיק לחלום''",
+    "durationMs": 208000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:4624",
+    "url": "https://drive.usercontent.google.com/download?id=1ZC_MHKfR973dnx88gfv7xWKNAnBL0rzh&export=download&confirm=t",
+    "revision": "",
+    "title": "ישי ריבו - דוד דקס מקהלת זמירות בקאבר לחנן בן ארי וישי ריבו שבורי לב & אתה זוכר",
+    "durationMs": 489000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:4891",
+    "url": "https://drive.usercontent.google.com/download?id=1ORAjnlRk1NHDps0C4Xsv5ttCvd_lnRVf&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן שיינפלד - באתי לגני יונתן שינפלד",
+    "durationMs": 90000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:4942",
+    "url": "https://drive.usercontent.google.com/download?id=1_Oc7WuE04M-PDr7jwA4Jq2hx8DxJDEUI&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן רזאל - מעוז צור",
+    "durationMs": 253000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:5177",
+    "url": "https://drive.usercontent.google.com/download?id=1L1OHHi6wm6Pj7bCfm83A7beOOauppZyX&export=download&confirm=t",
+    "revision": "",
+    "title": "חיים שלמה מאייעס - חיים שלמה מאיעס  בס קול  Bass kol",
+    "durationMs": 217000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:5192",
+    "url": "https://drive.usercontent.google.com/download?id=1aH-P4Ooawwum-5q_mLhnf4pphvlzCggX&export=download&confirm=t",
+    "revision": "",
+    "title": "חיים שלמה מאייעס - בס קול",
+    "durationMs": 217000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:5418",
+    "url": "https://drive.usercontent.google.com/download?id=1qR5X8qBXvvv00vsBYANwQ_7Fimw3SKxZ&export=download&confirm=t",
+    "revision": "",
+    "title": "ווקאלי - במקום זה ווקאלי",
+    "durationMs": 330000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:5462",
+    "url": "https://drive.usercontent.google.com/download?id=1CpqsYDwC7IDYhrh7b5x1woLU9F56zCJl&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - אני העבד",
+    "durationPending": "needs-independent-audio-source",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5463",
+    "url": "https://drive.usercontent.google.com/download?id=1uwHARkrYgPcSe47sP2gn3mkEfFNlUA_8&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - טוב ה' לכל",
+    "durationPending": "needs-independent-audio-source",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5464",
+    "url": "https://drive.usercontent.google.com/download?id=1q88Y7HF1cHv2zQOGYPFSGHci8ZwrKfcQ&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - טוב ה לכל",
+    "durationPending": "needs-independent-audio-source",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5694",
+    "url": "https://drive.usercontent.google.com/download?id=1nmntUzwzUENjnTkibLE2_I6tCDhbIVm0&export=download&confirm=t",
+    "revision": "",
+    "title": "דוד בן ארזה - שים-שלום",
+    "durationMs": 205000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:5698",
+    "url": "https://drive.usercontent.google.com/download?id=1CdLLpuxv0GvpxO1XViXyTELK1ZNaf8az&export=download&confirm=t",
+    "revision": "",
+    "title": "פיוט 'יצוה צור' - דוד בן ארזה",
+    "durationMs": 373000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:5990",
+    "url": "https://drive.usercontent.google.com/download?id=1eWSFlcNXQoZXeJthAEKgx7Ko7w7R_RVP&export=download&confirm=t",
+    "revision": "",
+    "title": "בנצי קלצקין - מקהלת מלכות בנצי קלצקין בשירת המונים ''רחם''",
+    "durationMs": 433000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6003",
+    "url": "https://drive.usercontent.google.com/download?id=1K3qyXSrhKMyQAyui7vIWyO2cdMwie50-&export=download&confirm=t",
+    "revision": "",
+    "title": "- בני פרידמן - א איד - אנגלית",
+    "durationMs": 300000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6036",
+    "url": "https://drive.usercontent.google.com/download?id=1cJjzdvYeTWyHDfO9BkHPNgiDyu3oizlG&export=download&confirm=t",
+    "revision": "",
+    "title": "בני פרידמן - בני פרידמן בלהיט חדש הריני מקבל",
+    "durationMs": 213000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6092",
+    "url": "https://drive.usercontent.google.com/download?id=1VRnkUG6M1xdGxe_R46IwmWGhjOio31oS&export=download&confirm=t",
+    "revision": "",
+    "title": "ביני לנדאו - שברי מילים",
+    "durationMs": 261000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1147",
+    "url": "https://music.newsupdates.click/audio/D7A0D799D792D795D79F_D79BD79CD799D799D796D79ED7A8_-_D7A1D790D7A1D795D791_D79ED7A2D7A0D793D799D7A1_D794D790D7A8D7A5.mp3",
+    "revision": "",
+    "title": "ניגון כלייזמר - סאסוב | מענדיס הארץ",
+    "durationMs": 167778,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1159",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C_D799D795D790D79CD799_D7A7D790D7A4_-_D7AAD7A9D79CD797.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ - תשלח",
+    "durationMs": 89666,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1158",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C_D799D795D790D79CD799_D7A7D790D7A4_-_D792D795D79ED79C.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ - גומל",
+    "durationMs": 99802,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1157",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C_D799D795D790D79CD799_D7A7D790D7A4_-_D7A8D797D79C.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ - רחל",
+    "durationMs": 87054,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1156",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C__D799D795D790D79CD799_D7A7D790D7A4_D792D7A2D793D7A2D7A0D7A7D7A6D7A2.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ געדענקצ׳ע",
+    "durationMs": 90058,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1155",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C__D799D795D790D79CD799_D7A7D790D7A4_D79CD790D79ED799D7A8_D793D799D7A8_D793D7A2D7A8D7A6D799D799D79CD79F.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ לאמיר דיר דערציילן",
+    "durationMs": 94055,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1154",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C__D799D795D790D79CD799_D7A7D790D7A4_D795D799D794D799_D791D7A0D7A1D795D7A2_D794D790D7A8D795D79F.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ ויהי בנסוע הארון",
+    "durationMs": 96876,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1153",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C_D799D795D790D79CD799_D7A7D790D7A4_-_D7A1D795D79BD794D79CD7A2.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ - סוכהל׳ע",
+    "durationMs": 80550,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1152",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C__D799D795D790D79CD799_D7A7D790D7A4_D7A9D7A2D7A8D799_D793D79ED7A2D795D7AA.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ שערי דמעות",
+    "durationMs": 103041,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1151",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C_D799D795D790D79CD799_D7A7D790D7A4_-_D7A9D795D7A4D7A8.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ - שופר",
+    "durationMs": 88961,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1150",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C_D799D795D790D79CD799_D7A7D790D7A4_-_D79ED794_D7A0D790D79ED7A8.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ - מה נאמר",
+    "durationMs": 90058,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1149",
+    "url": "https://music.newsupdates.click/audio/D79ED7A2D7A0D793D799_D795D799D796D79C__D799D795D790D79CD799_D7A7D790D7A4_D790D799D79A_D794D790D791_D792D7A2D795D795D790D7A8D798.mp3",
+    "revision": "",
+    "title": "מענדי ויזל & יואלי קאפ איך האב געווארט",
+    "durationMs": 137549,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1148",
+    "url": "https://music.newsupdates.click/audio/D7A9D79D_D794D790D79CD791D795D79D_90_D7A9D7A0D799D795D7AA.mp3",
+    "revision": "",
+    "title": "שם האלבום: 90 שניות",
+    "durationMs": 88047,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1160",
+    "url": "https://music.newsupdates.click/audio/D7A0D792D799D79CD794.mp3",
+    "revision": "",
+    "title": "נגילה",
+    "durationMs": 227553,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "bot",
+    "id": "s:72804",
+    "url": "https://drive.usercontent.google.com/download?id=1v_7CrIVQYJXsOGNqMoh4LqbtRp0lARG6&export=download&confirm=t",
+    "revision": "",
+    "title": "מנדי גולדברג - ניגון כלייזמר סאסוב",
+    "durationMs": 167000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:72803",
+    "url": "https://drive.usercontent.google.com/download?id=1AIcgdIjYxi_3LkQcrSMC5B0FeWasM2hm&export=download&confirm=t",
+    "revision": "",
+    "title": "ירחמיאל ביגון ופרחי מיאמי - A Miracle In Our Day",
+    "durationMs": 266000,
+    "durationRule": "public-drive-viewer"
+  }
+]
