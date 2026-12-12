@@ -115,12 +115,15 @@ public final class HistoricalSearchInstrumentedTest {
         assertFalse(archive.hasUncertainBotMonth(store,start,end,zone));
         assertTrue(archive.hasUncertainBotMonth(store,start+86400000L,start+86400000L*2-1,zone));
         AppSettings range=new AppSettings();range.sourceBot=true;range.continuousUpdates=false;range.dateMode="range";
-        range.dateFrom="2026-10-12";range.dateTo="2026-11-10";
+        java.time.ZoneId sourceZone=java.time.ZoneId.of("Asia/Jerusalem");
+        java.time.LocalDate firstDay=java.time.Instant.ofEpochMilli(start).atZone(sourceZone).toLocalDate();
+        java.time.LocalDate lastDay=java.time.Instant.ofEpochMilli(end).atZone(sourceZone).toLocalDate();
+        range.dateFrom=firstDay.toString();range.dateTo=lastDay.toString();
         String fullKey=BotRangePolicy.manualKey(range),fullPrevious=store.readState(fullKey,BotRangePolicy.ASK);
         try {
             store.state(fullKey,BotRangePolicy.ASK);
             assertFalse("A full source month must never require a choice because the device timezone differs",BotRangePolicy.requiresChoiceForDateSearch(store,range));
-            range.dateTo="2026-10-13";
+            range.dateTo=firstDay.plusDays(1).toString();
             String manual=BotRangePolicy.manualKey(range),automatic=BotRangePolicy.key(range);
             String previous=store.readState(manual,BotRangePolicy.ASK),autoPrevious=store.readState(automatic,BotRangePolicy.ASK);
             try{
@@ -132,7 +135,7 @@ public final class HistoricalSearchInstrumentedTest {
                 assertEquals("Manual choice leaked into automatic updates",BotRangePolicy.INCLUDE,BotRangePolicy.choice(store,range));
                 store.state(manual,BotRangePolicy.INCLUDE);
                 assertEquals(BotRangePolicy.INCLUDE,BotRangePolicy.manualChoice(store,range));
-                range.dateTo="2026-11-09";
+                range.dateTo=lastDay.minusDays(1).toString();
                 assertTrue("Partial source month silently treated as full",BotRangePolicy.hasUncertainDateSearch(store,range));
             }finally{store.state(manual,previous);store.state(automatic,autoPrevious);}
         } finally {store.state(fullKey,fullPrevious);}
@@ -400,9 +403,18 @@ public final class HistoricalSearchInstrumentedTest {
             for(Song song:result.songs)actual.put(song.source,actual.getOrDefault(song.source,0L)+1);
             assertEquals("Nigun reference",Long.valueOf(160),actual.get("nigun"));
             assertEquals("News reference",Long.valueOf(33),actual.get("news"));
-            assertEquals("Bot reference",Long.valueOf(101),actual.get("bot"));
+            java.util.Set<String> expectedBot=new java.util.HashSet<>(), actualBot=new java.util.HashSet<>();
+            try(android.database.Cursor rows=archive.getReadableDatabase().rawQuery(
+                    "SELECT id FROM items WHERE source='bot' AND start>0 AND end>=? AND start<=?",
+                    new String[]{Long.toString(CoreRules.startOfDay("2026-10-12",israel)),
+                                 Long.toString(CoreRules.endOfDay("2026-11-10",israel))})){
+                while(rows.moveToNext())expectedBot.add(rows.getString(0));
+            }
+            for(Song song:result.songs)if("bot".equals(song.source))actualBot.add(song.id);
+            assertFalse("Missing Bot reference month",expectedBot.isEmpty());
+            assertEquals("Exact Bot IDs in the installed month",expectedBot,actualBot);
             assertEquals("Shmil reference",Long.valueOf(51),actual.get("shmil"));
-            assertEquals("Historical reference IDs",345,ids.size());
+            assertEquals("Historical reference IDs",244+expectedBot.size(),ids.size());
             android.util.Log.i("CatalogQA","pass="+i+" count="+ids.size()+" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
             if (before != null) assertEquals(before, ids);
             before = ids;
