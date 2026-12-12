@@ -1542,6 +1542,7 @@ final class NativeUi {
         int action=event.getActionMasked();
         boolean pointer=event.isFromSource(android.view.InputDevice.SOURCE_CLASS_POINTER);
         boolean pad=event.isFromSource(android.view.InputDevice.SOURCE_TOUCHPAD);
+        boolean rawPair=event.getPointerCount()==2&&DesktopScrollView.rawTwoFingerSource(event,RuntimePlatform.isDesktopRuntime());
         int x=Math.round(event.getX()),y=Math.round(event.getY());
         boolean usable=Float.isFinite(event.getX())&&Float.isFinite(event.getY())&&(x!=0||y!=0)&&pointInside(frame,x,y);
         if((action==android.view.MotionEvent.ACTION_HOVER_MOVE||action==android.view.MotionEvent.ACTION_HOVER_ENTER
@@ -1549,15 +1550,15 @@ final class NativeUi {
                 &&pointer&&!pad&&usable){lastPointerX=x;lastPointerY=y;}
         if(modalShowing()){touchpadMotion.reset();return false;}
         int delta=touchpadMotion.pixels(host,event);
-        if(delta==0)return false;
+        if(delta==0){if(RuntimePlatform.isGesher()&&gesherScrollDiagnostics<40&&(rawPair||pad||action==android.view.MotionEvent.ACTION_SCROLL)){gesherScrollDiagnostics++;android.util.Log.d("MusicUpdaterInput","unhandled source="+event.getSource()+" action="+action+" pointers="+event.getPointerCount()+" axisV="+event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL)+" axisS="+event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL));}return false;}
         boolean consumed=false;
         // POSITION sources may report pad coordinates, not window coordinates;
         // zero/unknown mouse coordinates must not be mistaken for a real pointer.
-        if(usable&&(pointer||pad)&&pointInside(body,x,y)){
+        if(usable&&(pointer||rawPair)&&!pad&&pointInside(body,x,y)){
             if(pointer&&!pad){lastPointerX=x;lastPointerY=y;}
             consumed=scrollWheel(frame,x,y,delta);
         }
-        if(!consumed&&(!usable||pad||!pointer)){
+        if(!consumed&&(!usable||pad||rawPair||!pointer||RuntimePlatform.isDesktopRuntime())){
             // Coordinate-free continuation belongs to the actual last scroller,
             // rather than an unrelated child which moved under an old pointer.
             ScrollView previous=lastWheelTarget.get();
@@ -3387,7 +3388,7 @@ final class NativeUi {
             monthlyLimitNote.setText(monthNote.trim());monthlyLimitNote.setVisibility(monthNote.isEmpty()?View.GONE:View.VISIBLE);
             homeLibrary.setText(d.library+"\u00a0"+AppText.home_span);
             libraryDetail.setText(d.monthCount+"\u00a0"+AppText.home_span);
-            if(catalogSize!=null){long size=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");String sizeText=unknown>0?(size>0?AppText.format(AppText.home_catalog_size_measured,homeBytes(size)):"")+(showUnknownSizeCount(unknown,total,size)?(size>0?"\n":"")+AppText.format(AppText.home_catalog_size_unknown,unknown):""):AppText.format(AppText.home_catalog_size,homeBytes(size));if(d.metadata||"sizes".equals(d.sync.optString("phase"))&&d.busy)sizeText+="\nבדיקת נפח ומשך מתבצעת — הסכום טרם סופי";textIfChanged(catalogSize,sizeText);}
+            if(catalogSize!=null){long size=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");String sizeText=unknown>0?(size>0?AppText.format(AppText.home_catalog_size_measured,homeBytes(size)):"")+(showUnknownSizeCount(unknown,total,size)?(size>0?"\n":"")+AppText.format(AppText.home_catalog_size_unknown,unknown):""):AppText.format(AppText.home_catalog_size,homeBytes(size));if(d.metadata||"sizes".equals(d.sync.optString("phase"))&&d.homeRunning)sizeText+="\nבדיקת נפח ומשך מתבצעת — הסכום טרם סופי";textIfChanged(catalogSize,sizeText);}
             if(catalogRange!=null){String range;if(settings.newOnly())range=AppText.home_catalog_range_2;else if("recent".equals(settings.dateMode))range=AppText.format(AppText.home_update_range_recent,settings.lookbackDays);else{boolean heb="hebrew".equals(settings.dateCalendar);LocalDate start="hebrewMonth".equals(settings.dateMode)?NativeCalendar.monthStart(LocalDate.now(),ZoneId.systemDefault()):LocalDate.parse(settings.dateFrom);range=settings.continuousUpdates?AppText.format(AppText.home_update_range_since,dateLabel(start.toString(),heb)):AppText.format(AppText.home_update_range_dates,dateLabel(start.toString(),heb),dateLabel(settings.dateTo,heb));}catalogRange.setText(range);}
             usageComparison.setProgress(comparison(d.today,dayNote.isEmpty()?d.month:daily));
             monthUsageBar.setProgress(comparison(d.month,monthNote.isEmpty()?d.month:monthly));
@@ -3429,7 +3430,7 @@ final class NativeUi {
             for(String id:d.handled)if(Objects.equals(selected.get(id),d.selectionBaseline.get(id))){selected.remove(id);String representative=null;for(Map.Entry<String,String> choice:alternateChoices.entrySet())if(id.equals(choice.getValue())){representative=choice.getKey();break;}if(representative!=null){alternateChoices.remove(representative);alternateLabels.remove(representative);alternateSequences.remove(representative);}}
             String status=d.info.optString("message","");if(status.isEmpty()&&!requestKey.isEmpty())status="חיפוש במאגר המקומי";
             if(d.sizes.optBoolean("active"))status+="\nבדיקת נפח ומשך מתבצעת: "+d.sizes.optInt("checked")+" / "+d.sizes.optInt("total");
-            if(searchCatalogSize!=null){long known=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");boolean checking=d.searching||d.sizes.optBoolean("active");String sizeText=d.info.has("eligibleBytes")?"נפח תוצאות החיפוש: "+homeBytes(known):"נפח תוצאות החיפוש: בבדיקה";if(showUnknownSizeCount(unknown,total,known))sizeText+="\n"+AppText.format(AppText.home_catalog_size_unknown,unknown);if(checking)sizeText+="\nבדיקה מתבצעת — הסכום טרם סופי";textIfChanged(searchCatalogSize,sizeText);searchCatalogSize.setVisibility(!requestKey.isEmpty()&&(total>0||checking)?View.VISIBLE:View.GONE);}
+            if(searchCatalogSize!=null){long known=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");boolean checking=d.searching||d.sizes.optBoolean("active");String sizeText=d.info.has("eligibleBytes")?(unknown>0?"נפח ידוע: ":"נפח תוצאות החיפוש: ")+homeBytes(known):"נפח תוצאות החיפוש: בבדיקה";if(showUnknownSizeCount(unknown,total,known))sizeText+="\n"+AppText.format(AppText.home_catalog_size_unknown,unknown);if(checking)sizeText+="\nבדיקה מתבצעת — הסכום טרם סופי";textIfChanged(searchCatalogSize,sizeText);searchCatalogSize.setVisibility(!requestKey.isEmpty()&&(total>0||checking)?View.VISIBLE:View.GONE);}
             if(searchTransferPanel!=null){boolean matches=d.searchDownloading||!requestKey.isEmpty()&&requestKey.equals(d.sync.optString("requestKey"));searchTransferPanel.setVisibility(matches?View.VISIBLE:View.GONE);if(matches){boolean transferring=d.searchDownloading;String transfer=d.sync.optString("message");if(d.sync.optBoolean("running")&&!transferring)transfer="ההורדה הופסקה";if(d.sync.optInt("total")>0)transfer+="\n"+d.sync.optInt("done")+" / "+d.sync.optInt("total");textIfChanged(searchTransferStatus,transfer);searchTransferProgress.setProgress(Math.max(0,Math.min(100,d.sync.optInt("progress")))*10);searchTransferProgress.setVisibility(transferring?View.VISIBLE:View.GONE);searchTransferStop.setVisibility(transferring?View.VISIBLE:View.GONE);if(startedTransfer){if(alternativesDialog!=null&&alternativesDialog.isShowing())alternativesDialog.dismiss();scrollTo(searchTransferPanel);}}}
             sourceDetails=d.sources;renderSearchSourceDetails();
             if(searchResultSummary!=null){

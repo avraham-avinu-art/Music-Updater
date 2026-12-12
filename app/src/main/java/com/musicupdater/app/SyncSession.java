@@ -226,7 +226,8 @@ public final class SyncSession {
                 Storage.IndexResult result = storage.index(this::cancelled, message -> state("indexing", message, 0, true), true);
                 store.prepareDuplicateLookup(this::cancelled);
                 store.state("preparedCatalogAt", "0");
-                store.state("indexWarning", result.failed > 0 ? AppText.format(AppText.sync_index_warning, result.failed) : "");
+                // A folder failure is reported only in libraryIndexSync.
+                store.state("indexWarning","");
                 // Reapply the saved local index to the current catalog, offline.
                 store.updateCatalog(() -> precheckDuplicates(storage,
                         new DuplicateDetector(store, storage, settings, this::cancelled), store.candidates(settings, "")));

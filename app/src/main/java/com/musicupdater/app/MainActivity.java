@@ -344,7 +344,7 @@ public final class MainActivity extends Activity {
                     // No archive-wide confirmation: use verified dates and include whole archive months only when fully covered.
                     BotRangePolicy.enforceVerifiedDates(store,settings);
                     updateChanged = !settings.sameUpdateConfiguration(previous);
-                    interrupted = updateChanged && (App.running || ManualUpdateService.isRequested() || App.SYNC_LOCK.isLocked());
+                    interrupted = updateChanged && (ManualUpdateService.isHomeUpdateRequested() || UpdatePause.homeUpdateActive());
                     // Cancel the previous generation before invalidating its catalog.
                     // A new session takes its settings under the same lock.
                     if (interrupted) Scheduler.stop(this);

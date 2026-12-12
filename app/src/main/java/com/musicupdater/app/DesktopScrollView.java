@@ -24,12 +24,13 @@ class DesktopScrollView extends ScrollView {
         int action=event.getActionMasked();
         if(action!=MotionEvent.ACTION_SCROLL&&action!=MotionEvent.ACTION_MOVE&&action!=MotionEvent.ACTION_HOVER_MOVE)return 0;
         float pixels=event.getAxisValue(MotionEvent.AXIS_GESTURE_SCROLL_Y_DISTANCE);
+        for(int i=0;i<event.getHistorySize();i++)pixels+=event.getHistoricalAxisValue(MotionEvent.AXIS_GESTURE_SCROLL_Y_DISTANCE,0,i);
         if(Float.isFinite(pixels)&&pixels!=0){
-            for(int i=0;i<event.getHistorySize();i++)pixels+=event.getHistoricalAxisValue(MotionEvent.AXIS_GESTURE_SCROLL_Y_DISTANCE,0,i);
             return boundedPixels(pixels);
         }
         float vertical=event.getAxisValue(MotionEvent.AXIS_VSCROLL);
-        if(vertical==0)vertical=event.getAxisValue(MotionEvent.AXIS_SCROLL);
+        for(int i=0;i<event.getHistorySize();i++)vertical+=event.getHistoricalAxisValue(MotionEvent.AXIS_VSCROLL,0,i);
+        if(vertical==0){vertical=event.getAxisValue(MotionEvent.AXIS_SCROLL);for(int i=0;i<event.getHistorySize();i++)vertical+=event.getHistoricalAxisValue(MotionEvent.AXIS_SCROLL,0,i);}
         if(!Float.isFinite(vertical)||vertical==0)return 0;
         float factor=ViewConfiguration.get(context).getScaledVerticalScrollFactor();
         if(!Float.isFinite(factor)||factor<=0)factor=48*context.getResources().getDisplayMetrics().density;
@@ -43,6 +44,15 @@ class DesktopScrollView extends ScrollView {
     /** Some Windows bridges expose raw parallel two-finger POSITION motion,
      * not ACTION_SCROLL. Never treat single-finger mouse movement, pinch, or
      * ordinary touchscreen dragging as a scroll event. */
+    static boolean rawTwoFingerSource(MotionEvent event,boolean desktop){
+        if(event.isFromSource(android.view.InputDevice.SOURCE_TOUCHPAD))return true;
+        // Some bridges send parallel touch contacts tagged as touchscreen,
+        // mouse or generic position input. Limit fallback to desktop runtimes.
+        return desktop&&(event.isFromSource(android.view.InputDevice.SOURCE_TOUCHSCREEN)
+                ||event.isFromSource(android.view.InputDevice.SOURCE_MOUSE)
+                ||event.isFromSource(android.view.InputDevice.SOURCE_CLASS_POSITION)
+                ||event.getSource()==android.view.InputDevice.SOURCE_UNKNOWN);
+    }
     static final class ScrollMotion {
         private int device=-1,id0=-1,id1=-1;
         private float x0,y0,x1,y1;
@@ -50,7 +60,7 @@ class DesktopScrollView extends ScrollView {
         int pixels(Context context,MotionEvent event){
             int action=event.getActionMasked(),direct=wheelPixels(context,event);
             if(direct!=0){reset();return direct;}
-            if(!event.isFromSource(android.view.InputDevice.SOURCE_TOUCHPAD)||event.getPointerCount()!=2
+            if(!rawTwoFingerSource(event,RuntimePlatform.isDesktopRuntime())||event.getPointerCount()!=2
                     ||action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){reset();return 0;}
             int first=event.getPointerId(0),second=event.getPointerId(1),dev=event.getDeviceId();
             float a=event.getX(0),b=event.getY(0),c=event.getX(1),d=event.getY(1);
@@ -61,7 +71,7 @@ class DesktopScrollView extends ScrollView {
             }
             float dx=(a-x0+c-x1)/2f,dy0=b-y0,dy1=d-y1,dy=(dy0+dy1)/2f;
             device=dev;id0=first;id1=second;x0=a;y0=b;x1=c;y1=d;
-            if(!prior||action!=MotionEvent.ACTION_MOVE||dy0*dy1<=0||Math.abs(dy)<Math.abs(dx)
+            if(!prior||(action!=MotionEvent.ACTION_MOVE&&action!=MotionEvent.ACTION_HOVER_MOVE)||dy0*dy1<=0||Math.abs(dy)<Math.abs(dx)
                     ||Math.abs(dy0-dy1)>Math.abs(dy))return 0;
             return boundedPixels(-dy);
         }

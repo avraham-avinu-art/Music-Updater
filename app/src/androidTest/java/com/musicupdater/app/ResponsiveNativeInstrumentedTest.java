@@ -212,9 +212,31 @@ public final class ResponsiveNativeInstrumentedTest {
                 sendMotionAxis(a,0,0,120f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_GESTURE_SCROLL_Y_DISTANCE,android.view.MotionEvent.ACTION_MOVE,false);
                 assertTrue("Pixel-distance trackpad scroll did not reach viewport",scroll.getScrollY()>0);
                 scroll.scrollTo(0,0);
+                // Real Activity dispatch, not just a synthetic wheel axis.
+                if(RuntimePlatform.isDesktopRuntime()){
+                    sendRawPair(a,x,y,android.view.InputDevice.SOURCE_TOUCHSCREEN,false);
+                    assertTrue("Desktop bridge touchscreen-labelled two-finger scroll did not move",scroll.getScrollY()>0);
+                    sendRawPair(a,x,y,android.view.InputDevice.SOURCE_TOUCHSCREEN,true);
+                    assertEquals("Two-finger reverse movement did not reach top",0,scroll.getScrollY());
+                    sendRawPair(a,x,y,android.view.InputDevice.SOURCE_TOUCHPAD,false);
+                    assertTrue("Raw touchpad pair did not move",scroll.getScrollY()>0);
+                    scroll.scrollTo(0,0);
+                }
             }
             scroll.scrollTo(0,old);
         });
+    }
+    private static void sendRawPair(MainActivity activity,int x,int y,int source,boolean reverse){
+        long time=SystemClock.uptimeMillis();
+        android.view.MotionEvent.PointerProperties[] pp=new android.view.MotionEvent.PointerProperties[2];
+        android.view.MotionEvent.PointerCoords[] cc=new android.view.MotionEvent.PointerCoords[2];
+        for(int k=0;k<2;k++){pp[k]=new android.view.MotionEvent.PointerProperties();pp[k].id=k;pp[k].toolType=android.view.MotionEvent.TOOL_TYPE_FINGER;cc[k]=new android.view.MotionEvent.PointerCoords();cc[k].x=x+10+k*30;cc[k].y=y+40;cc[k].pressure=1;cc[k].size=.1f;}
+        int[] actions={android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_POINTER_DOWN|(1<<android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT),android.view.MotionEvent.ACTION_MOVE,android.view.MotionEvent.ACTION_POINTER_UP|(1<<android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT),android.view.MotionEvent.ACTION_UP};
+        for(int k=0;k<actions.length;k++){
+            if(k==2)for(android.view.MotionEvent.PointerCoords c:cc)c.y+=reverse?36:-36;
+            android.view.MotionEvent ev=android.view.MotionEvent.obtain(time,time+k*15,actions[k],k==0||k==4?1:2,pp,cc,0,0,1f,1f,0,0,source,0);
+            try{activity.dispatchTouchEvent(ev);}finally{ev.recycle();}
+        }
     }
     private static void sendWheel(MainActivity activity,int x,int y,float vertical,int source){
         sendWheelAxis(activity,x,y,vertical,source,android.view.MotionEvent.AXIS_VSCROLL,false);
@@ -434,6 +456,8 @@ public final class ResponsiveNativeInstrumentedTest {
                 View single=tagged(row,"result-download-action");assertNotNull("Single-item download must be present at every viewport",single);assertFalse("Offline download must be disabled",single.isEnabled());
                 expectedPageSize.set(ui.searchPageSize());
                 assertEquals("Unexpected page size",expectedPageSize.get(),list.getAdapter().getCount());
+                assertEquals("Every bounded page card must be laid out",list.getAdapter().getCount(),list.getChildCount());
+                View finalRow=list.getChildAt(list.getChildCount()-1);assertNotNull(finalRow);assertTrue("Last card is cut by the ListView",finalRow.getBottom()<=list.getHeight()-list.getPaddingBottom()+1);
                 Button more=(Button)tagged(a.getWindow().getDecorView(),"results-more");
                 assertTrue(more.getBackground() instanceof android.graphics.drawable.ColorDrawable);
                 assertEquals(android.graphics.Color.TRANSPARENT,((android.graphics.drawable.ColorDrawable)more.getBackground()).getColor());
