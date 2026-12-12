@@ -140,6 +140,13 @@ def candidates(cross_rows,official_rows):
 def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=None):
     overrides=overrides or {}
     ds,dates=candidates(cross_rows,official_rows)
+    catalog_days={key(record):{x["value"] for x in record.get("publicationCandidates",[])} for record in cross_rows}
+    announcements=collections.defaultdict(set)
+    for record in official_rows:
+        for item in record.get("matches",[]):
+            if (item.get("kind")=="publication-announcement" and permitted_evidence(item)
+                    and item.get("provider")== "inn" and item.get("url","").startswith("https://www.inn.co.il/news/")):
+                announcements[key(record)].add(item.get("audioFirstReleaseDay"))
     obs={key(r):r for r in inv["observations"]}
     stats=collections.defaultdict(collections.Counter); changes=[]; pending=[]
     for r in doc["items"]:
@@ -179,6 +186,11 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=N
         if not own:
             vals=[upload.isoformat()] if upload else dates[k]
             picked,reason,detail=archive_date_vote(r,vals)
+            if (not picked and not upload and reason=="date-spread-over-five-days"
+                    and r.get("dateKind")=="unknown" and announcements.get(k)):
+                first=min(day(v) for v in vals if day(v))
+                if first.isoformat() in announcements[k] and first.isoformat() in catalog_days.get(k,set()):
+                    picked,reason=first,"earliest-announced-and-corroborated"
             # Explicit user adjudication is bound to this exact file identity.
             # It may deliberately lie outside the archive month. A usable
             # original source or Drive day still takes priority.
@@ -277,6 +289,14 @@ class Tests(unittest.TestCase):
             obs=dict(row,size=size,durationMs=60500,fieldEvidence={"durationMs":[proof,"public-drive-viewer",100]})
             resolve({"items":[row]},{"observations":[obs]},[],[],lambda x:False)
             self.assertEqual(row.get("durationMs",0),expected)
+    def test_first_publication_needs_catalog_confirmation(self):
+        for first,ok in [("2020-09-29",True),("2020-09-28",False)]:
+            row=dict(source="bot",id="x",url="https://example.invalid/a",dateKind="unknown")
+            cross=[dict(row,publicationCandidates=[{"value":"2020-09-29"},{"value":"2020-10-13"}])]
+            info=[dict(row,matches=[dict(kind="publication-announcement",provider="inn",
+                 url="https://www.inn.co.il/news/452115",audioFirstReleaseDay=first)])]
+            resolve({"items":[row]},{"observations":[]},cross,info,lambda x:False)
+            self.assertEqual(bool(exact(row)),ok)
     def test_priorities(self):
         r=dict(source="bot",id="x",url="https://example.invalid/a.mp3",date=stamp(dt.date(2025,1,1)),dateKind="publication",durationMs=60000,driveUploadDate=stamp(dt.date(2025,1,2)))
         doc={"items":[r]};cross=[{**r,"durationCandidates":[{"source":"news","value":90000}],"publicationCandidates":[{"value":"2025-01-04"}]}]
