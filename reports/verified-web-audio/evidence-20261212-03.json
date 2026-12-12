@@ -1,0 +1,1122 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:568",
+      "url": "https://drive.usercontent.google.com/download?id=1r9Kv2_cnaedSKzsiUMl6NG6vo2r95Y-B&export=download&confirm=t",
+      "revision": "",
+      "title": "יצחק מאיר - ידיד נפש",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%93%D7%99%D7%93-%D7%A0%D7%A4%D7%A9/1453076799?i=1453077213&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-02-01",
+          "artist": "Yitzchak Meir",
+          "title": "ידיד נפש",
+          "album": "ליקוטי תפילות",
+          "referenceDurationMs": 251067,
+          "catalogDurationMs": 252108,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:569",
+      "url": "https://drive.usercontent.google.com/download?id=1FOIndJNhb385UWoY4M-Us9GGPZaHLcxN&export=download&confirm=t",
+      "revision": "",
+      "title": "יצחק מאיר - דרוש נא",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%93%D7%A8%D7%95%D7%A9-%D7%A0%D7%90/1453076799?i=1453077406&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-02-01",
+          "artist": "Yitzchak Meir",
+          "title": "דרוש נא",
+          "album": "ליקוטי תפילות",
+          "referenceDurationMs": 289200,
+          "catalogDurationMs": 288315,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:586",
+      "url": "https://drive.usercontent.google.com/download?id=1yRTUWMVzAHCrde1_IamCsZJWO71FEgfp&export=download&confirm=t",
+      "revision": "",
+      "title": "יצחק מאיר - קדושה אני מבקש",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A7%D7%93%D7%95%D7%A9%D7%94-%D7%90%D7%A0%D7%99-%D7%9E%D7%91%D7%A7%D7%A9/1452784205?i=1452784476&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2013-02-01",
+          "artist": "Yitzchak Meir",
+          "title": "קדושה אני מבקש",
+          "album": "המדריך למתארח",
+          "referenceDurationMs": 283067,
+          "catalogDurationMs": 283716,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:588",
+      "url": "https://drive.usercontent.google.com/download?id=1JHu-UmCOw1p54c9nrv5KkCI7kiYAbW_q&export=download&confirm=t",
+      "revision": "",
+      "title": "יצחק מאיר - יומם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%95%D7%9E%D7%9D/1453076799?i=1453077872&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-02-01",
+          "artist": "Yitzchak Meir",
+          "title": "יומם",
+          "album": "ליקוטי תפילות",
+          "referenceDurationMs": 174987,
+          "catalogDurationMs": 175100,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:590",
+      "url": "https://drive.usercontent.google.com/download?id=1_ivHUNS973M9vNC7EqsUwyqvmeMvENoh&export=download&confirm=t",
+      "revision": "",
+      "title": "יצחק מאיר - שמח תשמח",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A9%D7%9E%D7%97-%D7%AA%D7%A9%D7%9E%D7%97/1453076799?i=1453077867&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-02-01",
+          "artist": "Yitzchak Meir",
+          "title": "שמח תשמח",
+          "album": "ליקוטי תפילות",
+          "referenceDurationMs": 249613,
+          "catalogDurationMs": 253701,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:689",
+      "url": "https://drive.usercontent.google.com/download?id=1OxT2vLqsLHFaYShiwFYc0S4KPNaC_aJs&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - אור בליבי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%95%D7%A8-%D7%91%D7%9C%D7%99%D7%91%D7%99/1446044541?i=1446044553&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2011-11-20",
+          "artist": "Itzik Orlev",
+          "title": "אור בליבי",
+          "album": "El Haor",
+          "referenceDurationMs": 228049,
+          "catalogDurationMs": 228049,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:697",
+      "url": "https://drive.usercontent.google.com/download?id=14pIEVsFMqzmCI0kbu5OfxJ5KpbFU_A37&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - ברכת הכהנים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%A8%D7%9B%D7%AA-%D7%94%D7%9B%D7%95%D7%94%D7%A0%D7%99%D7%9D/1446044541?i=1446044557&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-12-06",
+          "artist": "Itzik Orlev",
+          "title": "ברכת הכוהנים",
+          "album": "El Haor",
+          "referenceDurationMs": 218070,
+          "catalogDurationMs": 220761,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:701",
+      "url": "https://drive.usercontent.google.com/download?id=1NwEi48S6hB_T5JSLftL02p8JdEtaOqjo&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - ה' אחד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94-%D7%90%D7%97%D7%93/1448921201?i=1448921221&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-08-13",
+          "artist": "Itzik Orlev",
+          "title": "ה' אחד",
+          "album": "Bo Venadlik Et Haesh",
+          "referenceDurationMs": 237714,
+          "catalogDurationMs": 236669,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:705",
+      "url": "https://drive.usercontent.google.com/download?id=1yeZE6jz8d7vPVbLckRYu-wUhoHOS09sI&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - יש מסיבה-רמיקס",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%A9-%D7%9E%D7%A1%D7%99%D7%91%D7%94-%D7%A8%D7%9E%D7%99%D7%A7%D7%A1/1448921201?i=1448921864&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2019-01-27",
+          "artist": "Itzik Orlev",
+          "title": "יש מסיבה-רמיקס",
+          "album": "Bo Venadlik Et Haesh",
+          "referenceDurationMs": 291997,
+          "catalogDurationMs": 291997,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:708",
+      "url": "https://drive.usercontent.google.com/download?id=1bC_eXNOYoOWInkca_kpj6OpBnxt0BYf-&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - כשהייתי ילד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9B%D7%A9%D7%94%D7%99%D7%99%D7%AA%D7%99-%D7%99%D7%9C%D7%93/1446044541?i=1446044898&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-12-06",
+          "artist": "Itzik Orlev",
+          "title": "כשהייתי ילד",
+          "album": "El Haor",
+          "referenceDurationMs": 216456,
+          "catalogDurationMs": 216499,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:716",
+      "url": "https://drive.usercontent.google.com/download?id=1StKbNnSBP5jaI17aEwO85PyW-LglOdCG&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אורלב - נשבע",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%A9%D7%91%D7%A2/1444176890?i=1444176908&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2018-11-21",
+          "artist": "Itzik Orlev",
+          "title": "נשבע",
+          "album": "Nishba - Single",
+          "referenceDurationMs": 225600,
+          "catalogDurationMs": 225621,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:720",
+      "url": "https://drive.usercontent.google.com/download?id=1NL853iXwFe7pHAOmIWFSP6Xu50_CUG4H&export=download&confirm=t",
+      "revision": "",
+      "title": "תפילה - רמיקס",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%AA%D7%A4%D7%99%D7%9C%D7%94-%D7%A8%D7%9E%D7%99%D7%A7%D7%A1/1446044541?i=1446045250&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-12-06",
+          "artist": "Itzik Orlev",
+          "title": "תפילה רמיקס",
+          "album": "El Haor",
+          "referenceDurationMs": 233035,
+          "catalogDurationMs": 232987,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:1208",
+      "url": "https://drive.usercontent.google.com/download?id=1DqpNyNcwtPaTl7wcGgMbUATlPEavxu8R&export=download&confirm=t",
+      "revision": "",
+      "title": "09 ניגון הקפות - יוני שלמה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%99%D7%92%D7%95%D7%9F-%D7%94%D7%A7%D7%A4%D7%95%D7%AA-%D7%99%D7%95%D7%A0%D7%99-%D7%A9%D7%9C%D7%9E%D7%94/1652071258?i=1652071267&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-11-21",
+          "artist": "Moshe Laufer",
+          "title": "ניגון הקפות (יוני שלמה)",
+          "album": "הניגונים",
+          "referenceDurationMs": 163422,
+          "catalogDurationMs": 163422,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:1209",
+      "url": "https://drive.usercontent.google.com/download?id=1dhdeTV14NcjlFysUZm_Ig4jx5NcfjzzT&export=download&confirm=t",
+      "revision": "",
+      "title": "03 הקאפעליע - יוני שלמה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%A7%D7%90%D7%A4%D7%A2%D7%9C%D7%99%D7%A2-%D7%99%D7%95%D7%A0%D7%99-%D7%A9%D7%9C%D7%9E%D7%94/1652071258?i=1652071261&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-11-21",
+          "artist": "Moshe Laufer",
+          "title": "הקאפעליע (יוני שלמה)",
+          "album": "הניגונים",
+          "referenceDurationMs": 271334,
+          "catalogDurationMs": 271334,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2267",
+      "url": "https://drive.usercontent.google.com/download?id=14m8W1Hrl-qH19dfAG1cxb5ZlE_dZmMtT&export=download&confirm=t",
+      "revision": "",
+      "title": "עוזיה צדוק - כי בשמחה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9B%D7%99-%D7%91%D7%A9%D7%9E%D7%97%D7%94/1804352777?i=1804352904&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-10-10",
+          "artist": "Itzik Dadya & Uziya Tzadok",
+          "title": "כי בשמחה",
+          "album": "שיר - שלמה יהודה רכניץ",
+          "referenceDurationMs": 293433,
+          "catalogDurationMs": 295283,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2932",
+      "url": "https://drive.usercontent.google.com/download?id=1Iq2XEHZfcfQ1Njbpi3nj4HzMEL8kXejc&export=download&confirm=t",
+      "revision": "",
+      "title": "קובי ברומר - כמה טוב ה'",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9B%D7%9E%D7%94-%D7%98%D7%95%D7%91-%D7%94/1527451606?i=1527451823&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-08-14",
+          "artist": "Kobi Brumer",
+          "title": "כמה טוב ה'",
+          "album": "כמה טוב ה' - Single",
+          "referenceDurationMs": 189632,
+          "catalogDurationMs": 189632,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2961",
+      "url": "https://drive.usercontent.google.com/download?id=19o-2JGlV1WsIJVdHSZTLY0iCzYGdRpCC&export=download&confirm=t",
+      "revision": "",
+      "title": "קובי ברומר - כמה טוב ה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9B%D7%9E%D7%94-%D7%98%D7%95%D7%91-%D7%94/1527451606?i=1527451823&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-08-14",
+          "artist": "Kobi Brumer",
+          "title": "כמה טוב ה'",
+          "album": "כמה טוב ה' - Single",
+          "referenceDurationMs": 189632,
+          "catalogDurationMs": 189675,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4913",
+      "url": "https://drive.usercontent.google.com/download?id=1JOJ41NWWxg0e4EzQSCmpJIgIv1gLonT3&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - 02 בן הצלילים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%99%D7%9F-%D7%94%D7%A6%D7%9C%D7%99%D7%9C%D7%99%D7%9D/583839794?i=583839809&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2012-12-04",
+          "artist": "Yonatan Razel",
+          "title": "בין הצלילים",
+          "album": "בין הצלילים",
+          "referenceDurationMs": 242893,
+          "catalogDurationMs": 242808,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4918",
+      "url": "https://drive.usercontent.google.com/download?id=12Uh1WERitk3vzSFoXQEPUBP2StqBCPFN&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - 02-בן הצלילים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%99%D7%9F-%D7%94%D7%A6%D7%9C%D7%99%D7%9C%D7%99%D7%9D/583839794?i=583839809&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2012-12-04",
+          "artist": "Yonatan Razel",
+          "title": "בין הצלילים",
+          "album": "בין הצלילים",
+          "referenceDurationMs": 242893,
+          "catalogDurationMs": 242804,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4922",
+      "url": "https://drive.usercontent.google.com/download?id=1Q6UnrS8bj86b-aMzgDavRpIwZwhASBjy&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - הטוב",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%98%D7%95%D7%91/1239325719?i=1239325966&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-12-19",
+          "artist": "Yonatan Razel",
+          "title": "הטוב",
+          "album": "Poteach Lev",
+          "referenceDurationMs": 241227,
+          "catalogDurationMs": 241345,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4926",
+      "url": "https://drive.usercontent.google.com/download?id=1pgWHi6RHLo99x_oxXEbq34OXKawnj2Oo&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - זכרנו",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%96%D7%9B%D7%A8%D7%A0%D7%95/583839794?i=583839819&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2012-12-04",
+          "artist": "Yonatan Razel",
+          "title": "זכרנו",
+          "album": "בין הצלילים",
+          "referenceDurationMs": 253613,
+          "catalogDurationMs": 254073,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4932",
+      "url": "https://drive.usercontent.google.com/download?id=18Z2Q92QHPiQtZ_e4Pi1s61W9BYpOaRqr&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - בין הצלילים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%99%D7%9F-%D7%94%D7%A6%D7%9C%D7%99%D7%9C%D7%99%D7%9D/583839794?i=583839809&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2012-12-04",
+          "artist": "Yonatan Razel",
+          "title": "בין הצלילים",
+          "album": "בין הצלילים",
+          "referenceDurationMs": 242893,
+          "catalogDurationMs": 245734,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4939",
+      "url": "https://drive.usercontent.google.com/download?id=1SBS1cQeKVsuXTjtuznNBnfAx9Yuy6QJb&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - יעלה תחנונינו",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%A2%D7%9C%D7%94-%D7%AA%D7%97%D7%A0%D7%95%D7%A0%D7%95/1282472825?i=1282473235&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-09-05",
+          "artist": "Yonatan Razel & צמאה",
+          "title": "יעלה תחנונו",
+          "album": "צמאה 4",
+          "referenceDurationMs": 273428,
+          "catalogDurationMs": 274000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4951",
+      "url": "https://drive.usercontent.google.com/download?id=1w_OG3m-E-gvDLmtXmpEyxfszEYA2E9m1&export=download&confirm=t",
+      "revision": "",
+      "title": "יונתן רזאל - עשה למען",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A2%D7%A9%D7%94-%D7%9C%D7%9E%D7%A2%D7%9F/1239325719?i=1239325972&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-05-23",
+          "artist": "Yonatan Razel",
+          "title": "עשה למען",
+          "album": "Poteach Lev",
+          "referenceDurationMs": 263920,
+          "catalogDurationMs": 263995,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5441",
+      "url": "https://drive.usercontent.google.com/download?id=1v4Kyp_fsVSEFHsjPrUTGTTPb8tr5giTk&export=download&confirm=t",
+      "revision": "",
+      "title": "איפה כולם- ווקאלי (Eifo Kulam - Acapella)",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%99%D7%A4%D7%94-%D7%9B%D7%95%D7%9C%D7%9D-%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99-eifo-kulam-acapella/1682838541?i=1682838542&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2023-04-17",
+          "artist": "Beri Weber",
+          "title": "איפה כולם- ווקאלי (Eifo Kulam - Acapella)",
+          "album": "איפה כולם- ווקאלי (Eifo Kulam - Acapella) - Single",
+          "referenceDurationMs": 299416,
+          "catalogDurationMs": 299468,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6123",
+      "url": "https://drive.usercontent.google.com/download?id=1qrrtEV3nBuZTv8yRJMk9dUaQ60tluPKD&export=download&confirm=t",
+      "revision": "",
+      "title": "ארי היל - mp3 איכא בשוקא",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%99%D7%9B%D7%90-%D7%91%D7%A9%D7%95%D7%A7%D7%90/1798701422?i=1798701429&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2023-05-22",
+          "artist": "Ari Hill",
+          "title": "איכא בשוקא",
+          "album": "איכא בשוקא - Single",
+          "referenceDurationMs": 221647,
+          "catalogDurationMs": 221647,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6134",
+      "url": "https://drive.usercontent.google.com/download?id=1Ade_IXhRLwB95vUCqvf8eA6apPC121Ts&export=download&confirm=t",
+      "revision": "",
+      "title": "ארי היל - אבא איתי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%91%D7%90-%D7%90%D7%99%D7%AA%D7%99/1507879742?i=1507879962&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-03-15",
+          "artist": "Haim Israel & Ari Hill",
+          "title": "אבא איתי",
+          "album": "אבא איתי - Single",
+          "referenceDurationMs": 215265,
+          "catalogDurationMs": 217313,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/28965/abba-iti"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6159",
+      "url": "https://drive.usercontent.google.com/download?id=1Nzv7LPYvoMujnCFrv-HuGlfJii15rlQu&export=download&confirm=t",
+      "revision": "",
+      "title": "ארי היל - א חידוש",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90-%D7%97%D7%99%D7%93%D7%95%D7%A9/1527482346?i=1527482349&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-05-12",
+          "artist": "Yoeli Klein, שייע גראס & Ari Hill",
+          "title": "א חידוש",
+          "album": "א חידוש - Single",
+          "referenceDurationMs": 255660,
+          "catalogDurationMs": 256000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/65455/a-chidush"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6171",
+      "url": "https://drive.usercontent.google.com/download?id=1_rlCDYH5gcIVJ9nZriGUubgsg9pYBLHg&export=download&confirm=t",
+      "revision": "",
+      "title": "ארי היל - mp3-איכא-בשוקא",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%99%D7%9B%D7%90-%D7%91%D7%A9%D7%95%D7%A7%D7%90/1798701422?i=1798701429&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2023-05-22",
+          "artist": "Ari Hill",
+          "title": "איכא בשוקא",
+          "album": "איכא בשוקא - Single",
+          "referenceDurationMs": 221647,
+          "catalogDurationMs": 222000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6959",
+      "url": "https://drive.usercontent.google.com/download?id=1XB6ZI5s4fW9VD4oVhvVFTWIqXnIfZkr-&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דמארי - דייג על החוף",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%93%D7%99%D7%99%D7%92-%D7%A2%D7%9C-%D7%94%D7%97%D7%95%D7%A3/1439100305?i=1439100310&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2018-10-15",
+          "artist": "Udi Damari",
+          "title": "דייג על החוף",
+          "album": "Dayag Al Hachof - Single",
+          "referenceDurationMs": 164672,
+          "catalogDurationMs": 165000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/14759/dayag-al-hachof"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6960",
+      "url": "https://drive.usercontent.google.com/download?id=1BkYVzmir2mKQDA2yb1Obrn5603ObY2ZX&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דמארי - יום גדול",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%95%D7%9D-%D7%92%D7%93%D7%95%D7%9C/1534925820?i=1534926353&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-10-07",
+          "artist": "Udi Damari & Ami Maimon",
+          "title": "יום גדול",
+          "album": "יום גדול - Single",
+          "referenceDurationMs": 239727,
+          "catalogDurationMs": 240000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6964",
+      "url": "https://drive.usercontent.google.com/download?id=1O9_YC74HHyUXeDnjCzVbNTOX4QXJlGZV&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דמארי - לצפון",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9C%D7%A6%D7%A4%D7%95%D7%9F/1448906987?i=1448907002&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2019-01-08",
+          "artist": "Udi Damari",
+          "title": "לצפון",
+          "album": "Latsafon - Single",
+          "referenceDurationMs": 179475,
+          "catalogDurationMs": 180000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/14753/latzafon"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6968",
+      "url": "https://drive.usercontent.google.com/download?id=1NS9jYZC_JqAj0IX5L31lmB0tbjqVkL30&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דמארי - נפשי היחידה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%A4%D7%A9%D7%99-%D7%94%D7%99%D7%97%D7%99%D7%93%D7%94/1348892715?i=1348892720&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2018-02-13",
+          "artist": "Udi Damari",
+          "title": "נפשי היחידה",
+          "album": "Nafshi Hayechida - Single",
+          "referenceDurationMs": 195211,
+          "catalogDurationMs": 195122,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/14772/nafshi-hayechida"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6970",
+      "url": "https://drive.usercontent.google.com/download?id=15cJ5oaNKAYdIMmRdtg4LgfXTkUwg8CXJ&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דמארי - עם אחד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A2%D7%9D-%D7%90%D7%97%D7%93/1548534002?i=1548534281&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-01-14",
+          "artist": "Udi Damari",
+          "title": "עם אחד",
+          "album": "עם אחד - Single",
+          "referenceDurationMs": 188743,
+          "catalogDurationMs": 188743,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/14751/am-echad"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6975",
+      "url": "https://drive.usercontent.google.com/download?id=1OYCYx6eusYQnXSQM0A5smJs11jFFCAZG&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דמארי - רק אחד קובע",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A8%D7%A7-%D7%90%D7%97%D7%93-%D7%A7%D7%95%D7%91%D7%A2/1501144952?i=1501145112&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-03-01",
+          "artist": "Udi Damari",
+          "title": "רק אחד קובע",
+          "album": "רק אחד קובע - Single",
+          "referenceDurationMs": 207465,
+          "catalogDurationMs": 207492,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/14761/rak-echad-koveah"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6977",
+      "url": "https://drive.usercontent.google.com/download?id=1GhX5uFbZh-RD2gYOM7rjV7d1SjAYoeGj&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דמארי - שישי בצהריים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A9%D7%99%D7%A9%D7%99-%D7%91%D7%A6%D7%94%D7%A8%D7%99%D7%99%D7%9D/1218059249?i=1218059252&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-03-19",
+          "artist": "Udi Damari",
+          "title": "שישי בצהריים",
+          "album": "Shishi Batsaharaim - Single",
+          "referenceDurationMs": 217907,
+          "catalogDurationMs": 218000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6979",
+      "url": "https://drive.usercontent.google.com/download?id=15XEEk71CtNN1WR1P0WHjJKq8HWsQTx7g&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דמארי - תבוא",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%AA%D7%91%D7%95%D7%90/1394538016?i=1394538027&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2018-06-05",
+          "artist": "Udi Damari",
+          "title": "תבוא",
+          "album": "Tavo - Single",
+          "referenceDurationMs": 196871,
+          "catalogDurationMs": 197000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/14758/tavo"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6986",
+      "url": "https://drive.usercontent.google.com/download?id=1r8Ps45WNTrt1tMFeNQ6dTUPDTcNaQ5uX&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דמארי - תבוא",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%AA%D7%91%D7%95%D7%90/1394538016?i=1394538027&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2018-06-05",
+          "artist": "Udi Damari",
+          "title": "תבוא",
+          "album": "Tavo - Single",
+          "referenceDurationMs": 196871,
+          "catalogDurationMs": 197000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/14758/tavo"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2585",
+      "url": "https://drive.usercontent.google.com/download?id=1Q0qMo30Q1oFi7r-OuB8I-CE9OPtXxay6&export=download&confirm=t",
+      "revision": "",
+      "title": "שמחה ליינר - קול ברמה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/kol-berama/507456426?i=507456497&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2011-05-28",
+          "artist": "Simcha Leiner",
+          "title": "Kol Berama",
+          "album": "Kol Berama - Single",
+          "referenceDurationMs": 260624,
+          "catalogDurationMs": 264708,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/47/kol-berama"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3973",
+      "url": "https://drive.usercontent.google.com/download?id=1aQ8pxYXUzWxYU8H9uTJsN-iAvWNJcxp4&export=download&confirm=t",
+      "revision": "",
+      "title": "מיכה גמרמן - 01 רק שמחה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/rak-simcha/1028877951?i=1028877954&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-08-07",
+          "artist": "Micha Gamerman",
+          "title": "Rak Simcha",
+          "album": "Micha II - Micha Avdecha",
+          "referenceDurationMs": 220134,
+          "catalogDurationMs": 220083,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/570/rak-simcha"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3978",
+      "url": "https://drive.usercontent.google.com/download?id=1Z0Y4_wXDIyLFAXAw_u-VLp9eCDT8y701&export=download&confirm=t",
+      "revision": "",
+      "title": "מיכה גמרמן - תתקבל",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/tiskabel/1028877951?i=1028878056&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-08-07",
+          "artist": "Micha Gamerman",
+          "title": "Tiskabel",
+          "album": "Micha II - Micha Avdecha",
+          "referenceDurationMs": 236591,
+          "catalogDurationMs": 237000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/582/tiskabel"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3979",
+      "url": "https://drive.usercontent.google.com/download?id=1N7E_kX6CSr7QReIlgzkD0apcTY7rVWq1&export=download&confirm=t",
+      "revision": "",
+      "title": "מיכה גמרמן - הלילה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/halaila/1028877951?i=1028877962&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-08-07",
+          "artist": "Micha Gamerman",
+          "title": "Halaila",
+          "album": "Micha II - Micha Avdecha",
+          "referenceDurationMs": 240536,
+          "catalogDurationMs": 241000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/578/halaila"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3980",
+      "url": "https://drive.usercontent.google.com/download?id=1AIVR2pYF59pbFcwlI__J1Z_tB5zyEBAb&export=download&confirm=t",
+      "revision": "",
+      "title": "מיכה גמרמן - חנני השם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/choneini-hashem/1028877951?i=1028877961&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-08-07",
+          "artist": "Micha Gamerman",
+          "title": "Choneini Hashem",
+          "album": "Micha II - Micha Avdecha",
+          "referenceDurationMs": 346776,
+          "catalogDurationMs": 347000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/577/choneini-hashem"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3981",
+      "url": "https://drive.usercontent.google.com/download?id=1yI__aH13ohZekuVC4pV-sCbZaoSLvoaf&export=download&confirm=t",
+      "revision": "",
+      "title": "מיכה גמרמן - בזמן הזה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/bazman-haze/1028877951?i=1028877958&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-08-07",
+          "artist": "Micha Gamerman",
+          "title": "Bazman Haze",
+          "album": "Micha II - Micha Avdecha",
+          "referenceDurationMs": 240118,
+          "catalogDurationMs": 240000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/574/bazman-haze"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3982",
+      "url": "https://drive.usercontent.google.com/download?id=1S2TgeCaW2e-I5xq_mh_EqUlC96id7ylf&export=download&confirm=t",
+      "revision": "",
+      "title": "מיכה גמרמן - בואי כלה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/boi-kala/1321219171?i=1321219523&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-12-04",
+          "artist": "Micha Gamerman",
+          "title": "Boi Kala",
+          "album": "A Child of Hashem",
+          "referenceDurationMs": 310779,
+          "catalogDurationMs": 311000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/584/boi-kala"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3996",
+      "url": "https://drive.usercontent.google.com/download?id=124Qiss820ohRHMoZln2pPnj2uJ5T8e3-&export=download&confirm=t",
+      "revision": "",
+      "title": "מיכה גמרמן - שמחה גדולה הלילה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/simcha-gedola-halaila/1028877951?i=1028877964&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-08-07",
+          "artist": "Micha Gamerman",
+          "title": "Simcha Gedola Halaila",
+          "album": "Micha II - Micha Avdecha",
+          "referenceDurationMs": 217104,
+          "catalogDurationMs": 218249,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/580/simcha-gedola-halaila"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5879",
+      "url": "https://drive.usercontent.google.com/download?id=1B14D5fhOtuNvWLVK4zV03jGhIzCO4gPg&export=download&confirm=t",
+      "revision": "",
+      "title": "ברוך לוין - אחותינו",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/achoseinu/1525147519?i=1525147520&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-08-02",
+          "artist": "Baruch Levine & Eitan Katz",
+          "title": "Achoseinu",
+          "album": "Achoseinu - Single",
+          "referenceDurationMs": 328000,
+          "catalogDurationMs": 329265,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/1740/achoseinu"
+          ]
+        }
+      ]
+    }
+  ]
+}
