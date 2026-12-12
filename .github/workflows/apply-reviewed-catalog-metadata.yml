@@ -69,6 +69,47 @@ jobs:
           p=pathlib.Path(os.environ["RUNNER_TEMP"])
           assert hashlib.sha256((p/"prior.json.gz").read_bytes()).hexdigest()==json.loads((p/"prior-report.json").read_text())["snapshotSha256"], "Catalog checksum mismatch"
           PY
+          # Include bounded, direct measurements only for unchanged file identities.
+          python - <<'PY'
+          import gzip, json, os, pathlib
+          tmp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          path=tmp/"inventory.json.gz"
+          inv=json.loads(gzip.decompress(path.read_bytes()))
+          def identity(x):
+              return tuple(x.get(f,"") for f in ("source","id","url","revision"))
+          catalog={identity(x):x for x in json.loads(gzip.decompress((tmp/"prior.json.gz").read_bytes()))["items"]}
+          seen={identity(x):x for x in inv["observations"]}
+          for batch in sorted(pathlib.Path("reports/verified-web-audio").glob("measured-*.json")):
+              for row in json.loads(batch.read_bytes())["records"]:
+                  k=identity(row)
+                  if k not in catalog or k[0] not in ("nigun","shmil"):
+                      continue
+                  existing=seen.get(k,{})
+                  size=row["size"]
+                  checked=row["checkedAt"]
+                  assert type(size) is int and 0<size<=64*1024**3 and type(checked) is int and checked>0
+                  if any(x.get("size") and x["size"]!=size for x in (existing,catalog[k])):
+                      continue
+                  if any(x.get("md5") and row.get("md5") and x["md5"]!=row["md5"] for x in (existing,catalog[k])):
+                      continue
+                  if not existing:
+                      existing={f:row[f] for f in ("source","id","url","revision","checkedAt","method")}
+                      seen[k]=existing
+                      inv["observations"].append(existing)
+                  for field in ("size","durationMs"):
+                      if existing.get(field) or catalog[k].get(field) or not row.get(field):
+                          continue
+                      value=row[field]
+                      proof=row["fieldEvidence"][field]
+                      assert proof==[value,proof[1],checked]
+                      if field=="durationMs":
+                          assert type(value) is int and 0<value<=86400000 and proof[1]=="full-decoded-audio"
+                      else:
+                          assert proof[1] in ("content-range","full-file-bytes")
+                      existing[field]=value
+                      existing.setdefault("fieldEvidence",{})[field]=proof
+          path.write_bytes(gzip.compress(json.dumps(inv,ensure_ascii=False,separators=(",",":")).encode(),mtime=0))
+          PY
           python scripts/resolve-canonical-metadata.py \
             --catalog "$RUNNER_TEMP/prior.json.gz" \
             --inventory "$RUNNER_TEMP/inventory.json.gz" \
