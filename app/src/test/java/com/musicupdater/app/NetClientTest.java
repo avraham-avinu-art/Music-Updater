@@ -172,6 +172,22 @@ public class NetClientTest {
         }
     }
 
+    @Test public void driveFolderListingAlwaysRequestsFreshBody() throws Exception {
+        String url="https://drive.google.com/drive/folders/exampleFolder001";
+        java.io.File dir=java.nio.file.Files.createTempDirectory("drive-list-cache-test").toFile();
+        try {
+            CatalogCache cache=new CatalogCache(dir);
+            FakeConnection first=response(url,"old",3);first.tag="old-tag";
+            assertEquals("old",cache.get(url,Collections.emptyMap(),100,()->false));
+            FakeConnection newer=response(url,"new",3);newer.tag="new-tag";
+            assertEquals("new",cache.get(url,Collections.emptyMap(),100,()->false));
+            assertNull(newer.header("If-None-Match"));
+            assertNull(newer.header("If-Modified-Since"));
+            assertEquals("no-cache, max-age=0",newer.header("Cache-Control"));
+            assertEquals(0,dir.listFiles().length);
+        }finally{for(java.io.File f:dir.listFiles())f.delete();dir.delete();}
+    }
+
     @Test public void unknownLengthKeepsReservationUntilEofAndRefundsRemainderOnce() throws Exception {
         FakeConnection connection = response("https://example.test/unknown", "catalog", -1);
         RecordingBudget budget = budget(40_000);
