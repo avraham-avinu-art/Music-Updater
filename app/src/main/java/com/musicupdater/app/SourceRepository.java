@@ -468,7 +468,9 @@ public final class SourceRepository {
                     }
                 }
                 NetClient.checkCancelled(cancelled);
-                if (attemptedLive && batch.recordSuccess && !batch.partial) lastSuccess = recordSuccess(id);
+                // Record a genuinely successful observation even if another page failed.
+                // Only a complete scan may advance the durable incremental checkpoint below.
+                if (attemptedLive && batch.recordSuccess) lastSuccess = recordSuccess(id);
                 status = batch.statusOverride.isEmpty() ? batch.partial ? "partial" : "ok" : batch.statusOverride;
                 if (!batch.note.isEmpty()) message = batch.note;
                 if (incremental && batch.recordSuccess && "ok".equals(status) && history != null && !batch.partial && batch.songs.size() < batch.limit) result.checkpoints.put(checkpoint, System.currentTimeMillis());
@@ -852,6 +854,14 @@ public final class SourceRepository {
         for (BotArchive.Month month : archive)
             if (month.overlaps(from, to)) wanted.add(month);
         if (wanted.isEmpty()) {
+            // A historical empty range can be valid. An archive ending before
+            // a requested recent range cannot establish that there are no new files.
+            long newestMonthEnd=0;
+            for(BotArchive.Month month:archive)newestMonthEnd=Math.max(newestMonthEnd,month.end);
+            long recentStart=LocalDate.now(PUBLIC_CALENDAR_ZONE).minusDays(7).atStartOfDay(PUBLIC_CALENDAR_ZONE).toInstant().toEpochMilli();
+            if(to>=recentStart&&from>newestMonthEnd){
+                batch.recordSuccess=false;batch.warn(AppText.source_repository_note_3);return;
+            }
             batch.recordSuccess = true;
             batch.note = AppText.source_repository_note_3;
             return;
