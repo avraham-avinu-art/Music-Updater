@@ -1,0 +1,51 @@
+name: Check public Drive creation dates
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/public-drive-date-check.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: catalog-data
+          persist-credentials: false
+          sparse-checkout: catalog-seed/verified-live.json.gz
+          sparse-checkout-cone-mode: false
+      - name: Confirm public file identity and explicit creation field
+        env:
+          DRIVE_KEY: ${{ secrets.DRIVE_METADATA_API_KEY || secrets.GOOGLE_API_KEY }}
+        run: |
+          python3 -I - <<'PY'
+          import os,gzip,json,re,http.client,datetime
+          key=os.environ.get("DRIVE_KEY")
+          if not key:
+              print("No Drive or Google API key configured")
+              raise SystemExit(0)
+          with gzip.open("catalog-seed/verified-live.json.gz") as f:
+              rows=json.load(f)["items"]
+          count=0
+          for x in rows:
+              i=x.get("driveId","")
+              if x.get("source")!="bot" or x.get("dateKind")!="unknown" or not re.fullmatch("[a-zA-Z0-9_-]{15,100}",i):continue
+              c=http.client.HTTPSConnection("www.googleapis.com",timeout=15)
+              c.request("GET","/drive/v3/files/"+i+"?fields=id,createdTime,size,mimeType",headers={"X-Goog-Api-Key":key})
+              r=c.getresponse()
+              data=json.loads(r.read(16384))
+              c.close()
+              if r.status!=200:
+                  error=data.get("error",{})
+                  reason=next((d.get("reason") for d in error.get("details",[]) if d.get("reason")),"")
+                  print("HTTP",r.status,reason if re.fullmatch("[A-Z_]{1,80}",reason) else "unknown")
+                  if r.status!=404:break
+              elif data.get("id")==i and data.get("createdTime"):
+                  day=datetime.datetime.fromisoformat(data["createdTime"]).date()
+                  print("Verified creation timestamp for matching public ID. Year",day.year)
+              count+=1
+              if count>=3:break
+          PY
