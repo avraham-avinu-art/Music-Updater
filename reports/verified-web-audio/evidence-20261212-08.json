@@ -1,0 +1,423 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:169",
+      "revision": "",
+      "title": "חיים בר - גם השנה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%92%D7%9D-%D7%94%D7%A9%D7%A0%D7%94/1030763706?i=1030763709&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-08-10",
+          "artist": "Haim Bar",
+          "title": "גם השנה",
+          "album": "גם השנה - Single",
+          "referenceDurationMs": 253979,
+          "catalogDurationMs": 254198,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "03067c294d5ae74b11ede915d3a92b9477e823dca166e04b7ce9684c4ed644a5"
+    },
+    {
+      "source": "bot",
+      "id": "s:182",
+      "revision": "",
+      "title": "חיים בר - גם השנה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%92%D7%9D-%D7%94%D7%A9%D7%A0%D7%94/1030763706?i=1030763709&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-08-10",
+          "artist": "Haim Bar",
+          "title": "גם השנה",
+          "album": "גם השנה - Single",
+          "referenceDurationMs": 253979,
+          "catalogDurationMs": 254193,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "89db3c55fdab7bbf2777351c75c1a6b76d2b47053b74265be6835df2e1d057fb"
+    },
+    {
+      "source": "bot",
+      "id": "s:474",
+      "revision": "",
+      "title": "נוי לביא - השכינה הקדושה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%A9%D7%9B%D7%99%D7%A0%D7%94-%D7%94%D7%A7%D7%93%D7%95%D7%A9%D7%94/1731995513?i=1731995521&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-06-28",
+          "artist": "נוי לביא פוקס",
+          "title": "השכינה הקדושה",
+          "album": "נוי לביא פוקס - זו הדרך",
+          "referenceDurationMs": 231000,
+          "catalogDurationMs": 233143,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "2b6607c7d1d02eee7bfc693d21c889348a9b8454ebee9410970a776180f4b507"
+    },
+    {
+      "source": "bot",
+      "id": "s:475",
+      "revision": "",
+      "title": "נוי לביא - המלך בשדה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%9E%D7%9C%D7%9A-%D7%91%D7%A9%D7%93%D7%94/1731995513?i=1731995515&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-06-28",
+          "artist": "נוי לביא פוקס",
+          "title": "המלך בשדה",
+          "album": "נוי לביא פוקס - זו הדרך",
+          "referenceDurationMs": 218000,
+          "catalogDurationMs": 218850,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "38e618c103bdea77def1f21625ce0997c049a1d85be4ae9150d0b6462f0a5396"
+    },
+    {
+      "source": "bot",
+      "id": "s:476",
+      "revision": "",
+      "title": "נוי לביא - שבת מלכתא",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A9%D7%91%D7%AA-%D7%9E%D7%9C%D7%9B%D7%AA%D7%90/1731995513?i=1731995518&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-06-28",
+          "artist": "נוי לביא פוקס",
+          "title": "שבת מלכתא",
+          "album": "נוי לביא פוקס - זו הדרך",
+          "referenceDurationMs": 217000,
+          "catalogDurationMs": 218014,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "cf86bfa0ff74d820c5246a917c7f25904087715910288c32a295c4b8e08df0cb"
+    },
+    {
+      "source": "bot",
+      "id": "s:509",
+      "revision": "",
+      "title": "שמואל יונה - אורח",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%95%D7%A8%D7%97/1745015973?i=1745015974&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2013-09-18",
+          "artist": "שמואל יונה",
+          "title": "אורח",
+          "album": "אסופה ראשונה",
+          "referenceDurationMs": 199597,
+          "catalogDurationMs": 201531,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "c76605098de879e94ea750c2ed489575a9bf22fde08bda2ec0722a3ba7e4b1bf"
+    },
+    {
+      "source": "bot",
+      "id": "s:512",
+      "revision": "",
+      "title": "שמואל יונה - זה רק הלב שלי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%96%D7%94-%D7%A8%D7%A7-%D7%94%D7%9C%D7%91-%D7%A9%D7%9C%D7%99/1745009583?i=1745009590&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2024-05-04",
+          "artist": "שמואל יונה",
+          "title": "זה רק הלב שלי",
+          "album": "אסופה שניה",
+          "referenceDurationMs": 216037,
+          "catalogDurationMs": 214000,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "a4daef4fa1ea65145639d605fc4d7520810a86552e5975289f9699822886d490"
+    },
+    {
+      "source": "bot",
+      "id": "s:543",
+      "revision": "",
+      "title": "יונתן שטרן - מעוז צור",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%A2%D7%95%D7%96-%D7%A6%D7%95%D7%A8/1596464943?i=1596465727&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-11-30",
+          "artist": "Yonatan Stern",
+          "title": "מעוז צור",
+          "album": "מעוז צור - Single",
+          "referenceDurationMs": 66125,
+          "catalogDurationMs": 66025,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "3c60e2fdb8d1bffe7caec7cc5de394f032ff78fc30619fd1c70a20246c7acefb"
+    },
+    {
+      "source": "bot",
+      "id": "s:547",
+      "revision": "",
+      "title": "יוסף נטיב - לאהוב בחינם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9C%D7%90%D7%94%D7%95%D7%91-%D7%91%D7%97%D7%99%D7%A0%D7%9D/1564634394?i=1564634535&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2019-03-24",
+          "artist": "Yossef Nativ",
+          "title": "לאהוב בחינם",
+          "album": "יבוא היום",
+          "referenceDurationMs": 205943,
+          "catalogDurationMs": 205950,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "2d307c13a8f70cdd1edc6282ef72593ef6f0495a2228e90ae3da804b5f57dbe1"
+    },
+    {
+      "source": "bot",
+      "id": "s:756",
+      "revision": "",
+      "title": "אסף הרוש - בסוף יהיה טוב (רמיקס)",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%A1%D7%95%D7%A3-%D7%99%D7%94%D7%99%D7%94-%D7%98%D7%95%D7%91-%D7%A8%D7%9E%D7%99%D7%A7%D7%A1/1853554358?i=1853554359&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-02-18",
+          "artist": "Assaf Harush",
+          "title": "בסוף יהיה טוב-רמיקס",
+          "album": "בסוף יהיה טוב-רמיקס - Single",
+          "referenceDurationMs": 206719,
+          "catalogDurationMs": 206000,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "9ebfa7b70995cc7c6c55765fcf138630cd879f1f3f54b7f3b1026b8e62cd79c5"
+    },
+    {
+      "source": "bot",
+      "id": "s:823",
+      "revision": "",
+      "title": "אשריכם תלמידי חכמים - משה פפירוב - ווקאלי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%A9%D7%A8%D7%99%D7%9B%D7%9D-%D7%AA%D7%9C%D7%9E%D7%99%D7%93%D7%99-%D7%97%D7%9B%D7%9E%D7%99%D7%9D-%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99/1747456333?i=1747456337&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2024-05-11",
+          "artist": "משה פפירוב",
+          "title": "אשריכם תלמידי חכמים (ווקאלי)",
+          "album": "אשריכם תלמידי חכמים (ווקאלי) - Single",
+          "referenceDurationMs": 68307,
+          "catalogDurationMs": 68362,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "8993ac05a62429b1d11ba5158905165284c94482609727a852d72587001edd3e"
+    },
+    {
+      "source": "bot",
+      "id": "s:1285",
+      "revision": "",
+      "title": "יענקי דסקל - והנה ה' ניצב עליו",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%95%D7%94%D7%A0%D7%94-%D7%94-%D7%A0%D7%99%D7%A6%D7%91/6766628995?i=6766628996&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-11-03",
+          "artist": "מקהלת מלכות, Yanki Daskal & דודי פולק",
+          "title": "והנה ה' ניצב",
+          "album": "והנה ה' ניצב - Single",
+          "referenceDurationMs": 364096,
+          "catalogDurationMs": 361797,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "1c68ba17f380767685ebb0de0aeac5c0fdbb681d5553f7cbb9ffd009aed664d4"
+    },
+    {
+      "source": "bot",
+      "id": "s:2091",
+      "revision": "",
+      "title": "אבישי רוזן - הייתי בורח",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%99%D7%99%D7%AA%D7%99-%D7%91%D7%95%D7%A8%D7%97/1709469867?i=1709470851&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-07-19",
+          "artist": "Avishay Rosen",
+          "title": "הייתי בורח",
+          "album": "מי שאני עכשיו",
+          "referenceDurationMs": 209173,
+          "catalogDurationMs": 206681,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "b171ab49f13db3e017c70519ec517eced749ec7f502293a8f88a70b10dba3c8b"
+    },
+    {
+      "source": "bot",
+      "id": "s:3406",
+      "revision": "",
+      "title": "ניסים בלאק - Home",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/home/1450328994?i=1450328995&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2019-01-26",
+          "artist": "Yoni Z & Nissim Black",
+          "title": "Home",
+          "album": "Home - Single",
+          "referenceDurationMs": 245787,
+          "catalogDurationMs": 245813,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "1d40c54b5c9bcecab681ddc3ba14fbc767799e9412eb2c8b005420ab989496ce"
+    },
+    {
+      "source": "bot",
+      "id": "s:4255",
+      "revision": "",
+      "title": "מוטי וייס - אהבת תורה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%94%D7%91%D7%AA-%D7%AA%D7%95%D7%A8%D7%94/1851318597?i=1851318598&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-09-02",
+          "artist": "Ari Gold & מוטי וייס",
+          "title": "אהבת תורה",
+          "album": "אהבת תורה - Single",
+          "referenceDurationMs": 220813,
+          "catalogDurationMs": 220000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/220475/ahavat-torah"
+          ]
+        }
+      ],
+      "catalogUrlSha256": "5568c1c863dc349199ae21de01c3e45c6f0bccc2058a5abaf42f8b33c148532c"
+    },
+    {
+      "source": "bot",
+      "id": "s:5694",
+      "revision": "",
+      "title": "דוד בן ארזה - שים-שלום",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A9%D7%99%D7%9D-%D7%A9%D7%9C%D7%95%D7%9D/1575805764?i=1575805768&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-05-18",
+          "artist": "Yitzhak Benarza, דוד בן ארזה & חיים אורי קוטלר",
+          "title": "שים שלום",
+          "album": "שים שלום - Single",
+          "referenceDurationMs": 206555,
+          "catalogDurationMs": 205000,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "0a6863a5af1f4daf79122651b15d97254eb840949c0cf87f2b06970813ee0927"
+    },
+    {
+      "source": "bot",
+      "id": "s:7402",
+      "revision": "",
+      "title": "בן סנוף - חולשות אנושיות",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%97%D7%95%D7%9C%D7%A9%D7%95%D7%AA-%D7%90%D7%A0%D7%95%D7%A9%D7%99%D7%95%D7%AA/1156413724?i=1156413742&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-09-21",
+          "artist": "Ben Snof & Gili Argov",
+          "title": "חולשות אנושיות",
+          "album": "חולשות אנושיות - Single",
+          "referenceDurationMs": 272556,
+          "catalogDurationMs": 272589,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "cce9fafb24c8421d00fef5a1c2b19e2b448cc132f08fa8554ac1a2291e019a88"
+    },
+    {
+      "source": "bot",
+      "id": "s:5153",
+      "revision": "",
+      "title": "יהודה גרין - כולם בלב אחד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/kulam-blev-echad/1452883383?i=1452883397&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2018-10-01",
+          "artist": "Yehuda Green",
+          "title": "Kulam Blev Echad",
+          "album": "Barcheini",
+          "referenceDurationMs": 287478,
+          "catalogDurationMs": 287473,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/4508/kulam-blev-echad"
+          ]
+        }
+      ],
+      "catalogUrlSha256": "f75aaf80c0a46232cc7870333eacb539c700fc85206010411082b65731283d7e"
+    }
+  ]
+}
