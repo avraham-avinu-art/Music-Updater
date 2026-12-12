@@ -1,0 +1,401 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:2376",
+      "url": "https://drive.usercontent.google.com/download?id=1FE7rl8_lN_fKKxUPJ814InPiPp9jQQv8&export=download&confirm=t",
+      "revision": "",
+      "title": "אברהם פריד - שובה ה'",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A9%D7%95%D7%91%D7%94-%D7%94/1186685515?i=1186686236&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-11-23",
+          "artist": "Avraham Fried & צמאה",
+          "title": "שובה ה'",
+          "album": "צמאה 3 - אמנים שרים ניגוני חב\"ד לתהילים",
+          "referenceDurationMs": 241910,
+          "catalogDurationMs": 243278
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2454",
+      "url": "https://drive.usercontent.google.com/download?id=1_yEr5utftpvamSe4G1l2gfRjinMOVsES&export=download&confirm=t",
+      "revision": "",
+      "title": "אברהם פריד - ניגון חסידי הצמח צדק",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%99%D7%92%D7%95%D7%9F-%D7%97%D7%A1%D7%99%D7%93%D7%99-%D7%A6%D7%9E%D7%97-%D7%A6%D7%93%D7%A7/1605613249?i=1605613261&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-11-02",
+          "artist": "Avraham Fried & צמאה",
+          "title": "ניגון חסידי - צמח צדק",
+          "album": "צמאה 6",
+          "referenceDurationMs": 152195,
+          "catalogDurationMs": 152376
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2458",
+      "url": "https://drive.usercontent.google.com/download?id=1uX0G6lepTm1cB1LgH6W7f9JCB0S1rNa8&export=download&confirm=t",
+      "revision": "",
+      "title": "אברהם פריד - 01 ברוך הוא אלקינו",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%A8%D7%95%D7%9A-%D7%94%D7%95%D7%90-%D7%90%D7%9C%D7%95%D7%A7%D7%99%D7%A0%D7%95/436526170?i=436526171&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2010-11-03",
+          "artist": "Avraham Fried",
+          "title": "ברוך הוא אלוקינו",
+          "album": "יענקל יענקל",
+          "referenceDurationMs": 281760,
+          "catalogDurationMs": 281832
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3034",
+      "url": "https://drive.usercontent.google.com/download?id=1E7oceZB36eq0XqHUNGQnQMWHhv-UhBd2&export=download&confirm=t",
+      "revision": "",
+      "title": "פרחי מיאמי - The Simcha Song",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/the-simcha-song/1467319953?i=1467319957&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "1998-03-01",
+          "artist": "Yerachmiel Begun & The Miami Boys Choir",
+          "title": "The Simcha Song",
+          "album": "The Simcha Song",
+          "referenceDurationMs": 327567,
+          "catalogDurationMs": 326708
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3704",
+      "url": "https://drive.usercontent.google.com/download?id=1ozpA-X9N19ECgR8jZvyrBSNE85Jv0ex4&export=download&confirm=t",
+      "revision": "",
+      "title": "מרדכי בן דוד - יודען",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%99%D7%93%D7%A2%D7%9F/1867864023?i=1867864093&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "1986-04-17",
+          "artist": "Mordechai Ben David",
+          "title": "יידען",
+          "album": "Jerusalem - Not for Sale",
+          "referenceDurationMs": 177187,
+          "catalogDurationMs": 173479
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3707",
+      "url": "https://drive.usercontent.google.com/download?id=1R_I3A7FPPJxuoXT6L2AU6GUgA_VHP2Kx&export=download&confirm=t",
+      "revision": "",
+      "title": "מרדכי בן דוד - טוב להודות",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%98%D7%95%D7%91-%D7%9C%D7%94%D7%95%D7%93%D7%95%D7%AA/1867864023?i=1867864024&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "1986-04-17",
+          "artist": "Mordechai Ben David",
+          "title": "טוב להודות",
+          "album": "Jerusalem - Not for Sale",
+          "referenceDurationMs": 202840,
+          "catalogDurationMs": 203281
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3708",
+      "url": "https://drive.usercontent.google.com/download?id=1bZR3qa1dkmxSq0Dj50vjndaboVtancQ0&export=download&confirm=t",
+      "revision": "",
+      "title": "מרדכי בן דוד - חקותיה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%97%D7%95%D7%A7%D7%95%D7%AA%D7%99%D7%94/1857375499?i=1857375506&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "1992-03-09",
+          "artist": "Mordechai Ben David",
+          "title": "חוקותיה",
+          "album": "משיח",
+          "referenceDurationMs": 364667,
+          "catalogDurationMs": 366701
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3785",
+      "url": "https://drive.usercontent.google.com/download?id=1ck3Ibz5yvCXYBEJrxKqZdvPrUxmHIVpw&export=download&confirm=t",
+      "revision": "",
+      "title": "מרדכי בן דוד - - מה ידידות",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%94-%D7%99%D7%93%D7%99%D7%93%D7%95%D7%AA/1867864023?i=1867864032&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "1986-04-17",
+          "artist": "Mordechai Ben David",
+          "title": "מה ידידות",
+          "album": "Jerusalem - Not for Sale",
+          "referenceDurationMs": 246453,
+          "catalogDurationMs": 245181
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3864",
+      "url": "https://drive.usercontent.google.com/download?id=1i2P_ygZYjUGyf0txpRbDZYSgMT3R9VOe&export=download&confirm=t",
+      "revision": "",
+      "title": "מקהלת מלכות - והנה ה' ניצב עליו",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%95%D7%94%D7%A0%D7%94-%D7%94-%D7%A0%D7%99%D7%A6%D7%91/6766628995?i=6766628996&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-11-03",
+          "artist": "מקהלת מלכות, Yanki Daskal & דודי פולק",
+          "title": "והנה ה' ניצב",
+          "album": "והנה ה' ניצב - Single",
+          "referenceDurationMs": 364096,
+          "catalogDurationMs": 361797
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4714",
+      "url": "https://drive.usercontent.google.com/download?id=14hVRUDl0ICfgI9Y9pWxkbduwsgKk_xu-&export=download&confirm=t",
+      "revision": "",
+      "title": "יעקב שוואקי - I Can Be",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/i-can-be/1883202227?i=1883202231&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-06-25",
+          "artist": "Yaakov Shwekey",
+          "title": "I Can Be",
+          "album": "I Can Be - Single",
+          "referenceDurationMs": 272000,
+          "catalogDurationMs": 272000
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5774",
+      "url": "https://drive.usercontent.google.com/download?id=1jSttMBIGG0gI38vGPsexLM2tczGXan3_&export=download&confirm=t",
+      "revision": "",
+      "title": "גד אלבז - לא מאוחר",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9C%D7%90-%D7%9E%D7%90%D7%95%D7%97%D7%A8/1447957032?i=1447957036&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2018-12-27",
+          "artist": "Elchai & Gad Elbaz",
+          "title": "לא מאוחר",
+          "album": "Lo Meuchar - Single",
+          "referenceDurationMs": 245551,
+          "catalogDurationMs": 246000
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5815",
+      "url": "https://drive.usercontent.google.com/download?id=1XcQm6I0qRcNMMo5Ah3nZk1_AHrmCjpAK&export=download&confirm=t",
+      "revision": "",
+      "title": "גד אלבז - מקודשת",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%A7%D7%95%D7%93%D7%A9%D7%AA/1502436225?i=1502436226&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-03-15",
+          "artist": "Gad Elbaz & Chaim Shlomo Mahis",
+          "title": "מקודשת",
+          "album": "מקודשת - Single",
+          "referenceDurationMs": 251343,
+          "catalogDurationMs": 251000
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5836",
+      "url": "https://drive.usercontent.google.com/download?id=1ufk8AQ2ZnAB2d-bTHqf7hrq2LvIvEGam&export=download&confirm=t",
+      "revision": "",
+      "title": "גד אלבז - Just Like That",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/just-like-that/1271438742?i=1271438910&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-08-15",
+          "artist": "Gad Elbaz",
+          "title": "Just Like That",
+          "album": "Just Like That - Single",
+          "referenceDurationMs": 249776,
+          "catalogDurationMs": 250000
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6412",
+      "url": "https://drive.usercontent.google.com/download?id=1x-IoiFPQSSPFaPXHiCUiyDLd7dErzQ1u&export=download&confirm=t",
+      "revision": "",
+      "title": "איתן כץ - קחו עמכם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A7%D7%97%D7%95-%D7%A2%D7%9E%D7%9B%D7%9D/1848181681?i=1848181688&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-09-24",
+          "artist": "חיים אורי קוטלר & Eitan Katz",
+          "title": "קחו עמכם",
+          "album": "יחדיו ירננו - אמנים מחדשים קרליבך 1",
+          "referenceDurationMs": 197381,
+          "catalogDurationMs": 197000
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6756",
+      "url": "https://drive.usercontent.google.com/download?id=1K-_5J_u4y_fb1ULgPSuiuLz4NrdKMgtp&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק אשל - האש שלי תוקד עד ביאת המשיח",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%90%D7%A9-%D7%9C%D7%99-%D7%AA%D7%95%D7%A7%D7%93-%D7%A2%D7%93-%D7%91%D7%99%D7%90%D7%AA-%D7%9E%D7%A9%D7%99%D7%97/1023753188?i=1023753208&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2013-06-06",
+          "artist": "Itsik Eshel",
+          "title": "האש לי תוקד עד ביאת משיח",
+          "album": "רוקדים ללא הפסקה רבי נחמן",
+          "referenceDurationMs": 266827,
+          "catalogDurationMs": 265169
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6915",
+      "url": "https://drive.usercontent.google.com/download?id=1YQRk8sa7frA8I8EIO7_pTqfyKNdkimO2&export=download&confirm=t",
+      "revision": "",
+      "title": "אוהד מושקוביץ - ובחנוני",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%95%D7%91%D7%97%D7%A0%D7%95%D7%A0%D7%99/1804352777?i=1804352915&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-10-10",
+          "artist": "Ohad Moskowitz",
+          "title": "ובחנוני",
+          "album": "שיר - שלמה יהודה רכניץ",
+          "referenceDurationMs": 266841,
+          "catalogDurationMs": 266501
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6919",
+      "url": "https://drive.usercontent.google.com/download?id=1_trA4Vt9Ud_edgUvpS9PDTWOHDJbVa42&export=download&confirm=t",
+      "revision": "",
+      "title": "אוהד מושקוביץ - יעלה ויבוא",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%A2%D7%9C%D7%94-%D7%95%D7%99%D7%91%D7%95%D7%90/1803915230?i=1803915231&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2013-07-01",
+          "artist": "Ohad Moskowitz",
+          "title": "יעלה ויבוא",
+          "album": "יעלה ויבוא - Single",
+          "referenceDurationMs": 229084,
+          "catalogDurationMs": 227814
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:7128",
+      "url": "https://drive.usercontent.google.com/download?id=1mq1sWNy9QHJ0j2zXcNTSH-_qnNeMe1Zg&export=download&confirm=t",
+      "revision": "",
+      "title": "אהרן רזאל - רזאל רק עוד ניגון אחד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A8%D7%A7-%D7%A2%D7%95%D7%93-%D7%A0%D7%99%D7%92%D7%95%D7%9F-%D7%90%D7%97%D7%93/1643743203?i=1643743830&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2022-03-09",
+          "artist": "Aaron Razel",
+          "title": "רק עוד ניגון אחד",
+          "album": "כבן המתגעגע",
+          "referenceDurationMs": 174930,
+          "catalogDurationMs": 174994
+        }
+      ]
+    }
+  ]
+}
