@@ -108,7 +108,9 @@ public final class SourceRepository {
         int successfulPages, failures;
         int scanned;
         int driveReturnedRows, driveUndated, driveOutsideRange;
-        long driveNewestObserved, driveNewestMatched;
+        long driveNewestObserved, driveNewestMatched, driveNewestCreated, driveNewestModified;
+        long newestLiveParsed, newestLiveAccepted;
+        int liveParsed, liveUndated;
         boolean driveListingIncomplete;
         final SongSearch.Query query;
         final long earliest, latest;
@@ -122,9 +124,16 @@ public final class SourceRepository {
             return (earliest < 0 || CoreRules.inDateRange(song, earliest, latest, false))
                     && (query == null || query.matches(song));
         }
+        void observeLive(Song song) {
+            liveParsed++;
+            if(song.date<=0)liveUndated++;
+            else newestLiveParsed=Math.max(newestLiveParsed,song.date);
+        }
         boolean add(Song song) {
             scanned++;
+            observeLive(song);
             if (!matches(song)) return false;
+            newestLiveAccepted=Math.max(newestLiveAccepted,song.date);
             if (count() >= limit) { partial = true; return false; }
             return insert(song);
         }
@@ -369,6 +378,7 @@ public final class SourceRepository {
         String message = enabled ? AppText.sources_available : AppText.sources_disabled;
         long lastSuccess = lastSuccess(id);
         boolean attemptedLive=false;
+        long requestedFrom=0,requestedTo=0;
         if (enabled) {
             String checkpoint = "continuous-scan-v2:" + settings.newSince + ":" + settings.dateMode + ":"
                     + settings.dateFrom + ":" + settings.dateTo + ":" + settings.lookbackDays + ":" + id;
@@ -434,6 +444,7 @@ public final class SourceRepository {
                         if (checkRecent) activeSearchFrom=Math.min(activeSearchFrom,Math.max(from,recentStart));
                         from=queryStart(id,true);
                     }
+                    requestedFrom=queryStart(id,true);requestedTo=queryEnd(id);
                     result.networkAttempted=true;attemptedLive=true;
                     loader.load(batch);
                     if (archive != null) {
@@ -496,6 +507,11 @@ public final class SourceRepository {
         state.put("id", id).put("label", label).put("status", status).put("message", message)
                 .put("count", batch.songs.size()).put("lastSuccess", lastSuccess);
         if (!searchKey.isEmpty()) state.put("scanned", batch.scanned);
+        state.put("liveAttempted",attemptedLive);
+        if(attemptedLive)state.put("requestedFrom",requestedFrom).put("requestedTo",requestedTo)
+                .put("liveParsed",batch.liveParsed).put("liveUndated",batch.liveUndated)
+                .put("newestLiveParsed",batch.newestLiveParsed).put("newestLiveAccepted",batch.newestLiveAccepted)
+                .put("deviceClock",System.currentTimeMillis());
         if ("drive".equals(id)) state.put("folders", batch.folders);
         result.statuses.put(state);
     }
@@ -1006,6 +1022,7 @@ public final class SourceRepository {
                     .put("returnedRows", own.driveReturnedRows).put("audioScanned", own.scanned)
                     .put("undated", own.driveUndated).put("outsideDateRange", own.driveOutsideRange)
                     .put("newestObserved", own.driveNewestObserved).put("newestMatched", own.driveNewestMatched)
+                    .put("newestCreated",own.driveNewestCreated).put("newestModified",own.driveNewestModified)
                     .put("listingIncomplete", own.driveListingIncomplete || own.partial));
         }
         batch.recordSuccess = usable > 0;
@@ -1043,13 +1060,17 @@ public final class SourceRepository {
         DriveBudget(Batch all) { this.all = all; }
         boolean canRequest() { return requests < MAX_DRIVE_REQUESTS && all.songs.size() < MAX_SOURCE_ITEMS; }
         boolean canVisit() { return canRequest() && folders < MAX_DRIVE_FOLDERS; }
-        void add(Batch own, Song song) {
+        void add(Batch own, Song song, JSONObject rawFile) {
             own.scanned++; all.scanned++;
+            own.driveNewestCreated=Math.max(own.driveNewestCreated,parseDate(rawFile.optString("createdTime","")));
+            own.driveNewestModified=Math.max(own.driveNewestModified,parseDate(rawFile.optString("modifiedTime","")));
+            all.observeLive(song);
             if(song.date<=0)own.driveUndated++;
             else own.driveNewestObserved=Math.max(own.driveNewestObserved,song.date);
             if(!CoreRules.inDateRange(song,all.earliest,all.latest,false)&&all.earliest>=0){own.driveOutsideRange++;return;}
             if (!all.matches(song)) return;
             own.driveNewestMatched=Math.max(own.driveNewestMatched,song.date);
+            all.newestLiveAccepted=Math.max(all.newestLiveAccepted,song.date);
             if (!all.songs.containsKey(song.id) && all.songs.size() >= MAX_SOURCE_ITEMS) {
                 own.warn(driveLimitMessage());
                 return;
@@ -1126,7 +1147,7 @@ public final class SourceRepository {
                             Song song = driveSong(file);
                             if (song != null) {
                                 attachDriveContext(song, source, folder);
-                                budget.add(batch, song);
+                                budget.add(batch, song, file);
                             }
                         }
                         if (budget.all.songs.size() >= MAX_SOURCE_ITEMS) { batch.warn(driveLimitMessage()); return; }
@@ -1214,7 +1235,7 @@ public final class SourceRepository {
                     Song song = driveSong(file);
                     if (song != null) {
                         attachDriveContext(song, source, folder);
-                        budget.add(batch, song);
+                        budget.add(batch, song, file);
                     }
                     if (budget.all.songs.size() >= MAX_SOURCE_ITEMS) { batch.warn(driveLimitMessage()); return; }
                 }
