@@ -254,6 +254,33 @@ public final class StoreInstrumentedTest {
         assertEquals("visible-older-song", visible.getJSONObject(0).getString("id"));
     }
 
+    @Test public void referenceResetClearsIndependentScanStatusAndEvidenceButKeepsLibrary() throws Exception {
+        String a="content://test/folderA",b="content://test/folderB",fileA="content://test/refA",fileB="content://test/refB";
+        AudioHasher.Hashes ha=hashes('a','b','c'),hb=hashes('d','e','f'),local=hashes('1','2','3');
+        store.state("sync",new JSONObject().put("phase","done").put("message","actual update").toString());
+        String home=store.readState("sync","");
+        store.recordFile("content://test/local","content://test/localTree","local.wav",local.size,1234,local);
+        store.recordExisting("content://test/local","local.wav",local);
+        store.state("referenceTreeUri",a);store.state("referenceTreeName","A");
+        store.beginReferenceScan();store.stageReference(a,fileA,"A.wav",ha.size,1234,ha,AudioMetadata.empty());store.finishReferenceScan(a,true);
+        store.state("referenceTreeUri",b);store.state("referenceTreeName","B");
+        store.beginReferenceScan();store.stageReference(b,fileB,"B.wav",hb.size,1234,hb,AudioMetadata.empty());store.finishReferenceScan(b,true);
+        store.state("referenceLastCount","1");store.state("referenceLastResult","one folder result");store.state("referenceLastScan","1234");
+        SyncSession.writeIndexState(store,"referenceIndex","done","one folder result",false);
+        SyncSession.writeIndexState(store,"index","indexing","library only",true);
+        JSONObject status=store.referenceStatus();
+        assertEquals(2,status.optLong("count"));assertEquals("1",status.optString("lastCount"));assertEquals(2,status.getJSONArray("folders").length());
+        assertEquals("reference:"+fileA,store.referenceMd5Uri(ha.md5));assertEquals("reference:"+fileB,store.referenceMd5Uri(hb.md5));
+        store.beginReferenceScan();store.stageReference(b,"content://test/cancelled","cancelled.wav",ha.size,1234,ha,AudioMetadata.empty());store.discardReferenceStage();
+        assertEquals(2,store.referenceCount());assertEquals(home,store.readState("sync",""));
+        store.clearReferenceIndex();
+        assertEquals(0,store.referenceCount());assertEquals("",store.referenceMd5Uri(ha.md5));assertEquals("",store.referenceMd5Uri(hb.md5));
+        status=store.referenceStatus();assertEquals("",status.optString("lastResult"));assertEquals("",status.optString("lastCount"));assertEquals("",status.optString("lastScan"));assertEquals(0,status.getJSONArray("folders").length());assertFalse(status.getJSONObject("scan").has("phase"));
+        assertEquals(b,store.readState("referenceTreeUri",""));assertEquals("content://test/local",store.md5DuplicateUri(local.md5));assertEquals(1,store.visibleLibrarySavedCount());assertEquals(home,store.readState("sync",""));
+        assertTrue(new JSONObject(store.readState("libraryIndexSync","{}")).optBoolean("running"));
+        store.clearLibraryListing();assertEquals("{}",store.readState("libraryIndexSync","{}"));assertEquals(home,store.readState("sync",""));
+    }
+
     @Test public void indexedExistingFileAppearsInHistoryAndMatchesRenamedAudio() throws Exception {
         String uri = "content://test/existing";
         AudioHasher.Hashes original = hashes('a', 'b', 'c');

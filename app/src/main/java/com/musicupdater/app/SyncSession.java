@@ -594,7 +594,8 @@ public final class SyncSession {
                 store.finishSearch(songId, status, "cancelled".equals(status) ? AppText.search_cancelled : message);
             }
         } else synchronized(store){
-            if(generation<App.DISMISSED_WAIT_GENERATION.get())return;
+            if(!localIndexMode(mode)&&generation<App.DISMISSED_WAIT_GENERATION.get())return;
+            if(localIndexMode(mode)&&running&&(aborted||externalCancelled.getAsBoolean()))return;
             if("searchSelected".equals(mode))writeSearchDownloadState(ctx,songId,phase,message,progress,running,done,total);
             else if(localIndexMode(mode))writeIndexState(store,mode,phase,message,running);
             else writeState(ctx, phase, message, progress, running, done, total, homeMessage);

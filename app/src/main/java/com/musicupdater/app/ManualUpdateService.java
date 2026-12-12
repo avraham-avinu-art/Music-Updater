@@ -166,7 +166,7 @@ public final class ManualUpdateService extends Service {
     static boolean cancelReferenceIndex(Context context){return cancelRequest(context,"referenceIndex");}
     static boolean isLibraryIndexRequested(){synchronized(REQUESTS){return requested!=null&&"index".equals(requested.mode);}}
     static boolean cancelLibraryIndex(Context context){return cancelRequest(context,"index");}
-    static boolean isHomeUpdateRequested(){synchronized(REQUESTS){return requested!=null&&!SyncSession.localIndexMode(requested.mode)&&!"search".equals(requested.mode)&&!"searchSelected".equals(requested.mode)&&!requested.mode.endsWith("Retry");}}
+    static boolean isHomeUpdateRequested(){synchronized(REQUESTS){return requested!=null&&!SyncSession.localIndexMode(requested.mode)&&!"search".equals(requested.mode)&&!"searchSelected".equals(requested.mode);}}
 
     private static void startupError(Context context, Request request, String message) {
         if ("search".equals(request.mode)) Store.get(context).finishSearch(request.songId, "error", message);

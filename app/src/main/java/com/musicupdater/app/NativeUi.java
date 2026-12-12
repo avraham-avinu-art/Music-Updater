@@ -3103,9 +3103,9 @@ final class NativeUi {
             public Object getItem(int i){return labels[i];}
             public long getItemId(int i){return i;}
             public View getView(int i,View reused,ViewGroup parent){
-                LinearLayout entry=row();entry.setPadding(dp(popupWidth<dp(118)?3:7),dp(8),dp(popupWidth<dp(118)?3:7),dp(8));entry.setMinimumHeight(dp(44));
+                LinearLayout entry=row();entry.setPadding(dp(popupWidth<dp(118)?2:7),dp(8),dp(popupWidth<dp(118)?2:7),dp(8));entry.setMinimumHeight(dp(44));
                 boolean checked=i==selected;
-                TextView caption=text(labels[i],compactPhone()?14:16,checked);caption.setId(R.id.reference_choice_option);caption.setGravity(Gravity.CENTER);caption.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);caption.setMaxLines(1);caption.setAutoSizeTextTypeUniformWithConfiguration(10,Math.max(10,(int)sp(compactPhone()?14:16)),1,android.util.TypedValue.COMPLEX_UNIT_SP);
+                TextView caption=text(labels[i],compactPhone()?14:16,checked);caption.setId(R.id.reference_choice_option);caption.setGravity(Gravity.CENTER);caption.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);if("date-part-choice".equals(anchor.getTag())||"compact-choice".equals(anchor.getTag())){caption.setMaxLines(1);caption.setAutoSizeTextTypeUniformWithConfiguration(10,Math.max(10,(int)sp(compactPhone()?14:16)),1,android.util.TypedValue.COMPLEX_UNIT_SP);}
                 caption.setTextColor(checked?accent:foreground);caption.setSelected(checked);
                 caption.setLineSpacing(dp(2),1.15f);
                 int checkWidth=dp(popupWidth<dp(118)?10:16);entry.addView(new Space(host),new LinearLayout.LayoutParams(checkWidth,1));
@@ -3171,7 +3171,7 @@ final class NativeUi {
         field.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
         field.setMinHeight(dp(48));field.setMinimumHeight(dp(48));field.setPadding(dp(12),dp(7),dp(12),dp(7));field.setTag("full-width-choice");
         if(compact){
-            TextView name=text(label,16,true);field.setSingleLine(true);field.setHorizontallyScrolling(false);field.setAutoSizeTextTypeUniformWithConfiguration(12,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            TextView name=text(label,16,true);name.setMaxLines(1);name.setAutoSizeTextTypeUniformWithConfiguration(12,Math.max(12,(int)sp(16)),1,android.util.TypedValue.COMPLEX_UNIT_SP);field.setSingleLine(true);field.setHorizontallyScrolling(false);field.setAutoSizeTextTypeUniformWithConfiguration(12,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             // Reserve enough width for the longest actual option, not a hard-coded narrow slot.
             int wanted=dp(126);
             for(String option:labels)wanted=Math.max(wanted,(int)Math.ceil(android.text.Layout.getDesiredWidth(option,field.getPaint()))+field.getCompoundPaddingLeft()+field.getCompoundPaddingRight()+dp(6));
@@ -3182,7 +3182,7 @@ final class NativeUi {
                     boolean stacked=MeasureSpec.getMode(w)!=MeasureSpec.UNSPECIFIED&&available<dp(160);
                     setOrientation(stacked?VERTICAL:HORIZONTAL);setGravity(Gravity.RIGHT|(stacked?Gravity.TOP:Gravity.CENTER_VERTICAL));
                     LinearLayout.LayoutParams a=(LinearLayout.LayoutParams)name.getLayoutParams(),b=(LinearLayout.LayoutParams)field.getLayoutParams();
-                    a.width=stacked?-1:0;a.weight=stacked?0:1;name.setMaxLines(stacked?2:1);name.setAutoSizeTextTypeUniformWithConfiguration(12,Math.max(12,(int)sp(16)),1,android.util.TypedValue.COMPLEX_UNIT_SP);
+                    a.width=stacked?-1:0;a.weight=stacked?0:1;
                     b.width=stacked?-1:Math.min(preferred,Math.max(dp(88),available/2));b.weight=0;b.setMargins(0,stacked?dp(6):0,stacked?0:dp(10),0);
                     super.onMeasure(w,h);
                 }

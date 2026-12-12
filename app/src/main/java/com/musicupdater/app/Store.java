@@ -2312,7 +2312,8 @@ public final class Store extends SQLiteOpenHelper {
 
     /** Clear only the displayed library. Completed identities, content indexes and physical files remain intact. */
     public synchronized void clearLibraryListing() {
-        getWritableDatabase().execSQL("UPDATE songs SET library_visible=0 WHERE status IN ('downloaded','duplicate','existing','error')");
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{db.execSQL("UPDATE songs SET library_visible=0 WHERE status IN ('downloaded','duplicate','existing','error')");db.delete("state","key=?",new String[]{"libraryIndexSync"});db.setTransactionSuccessful();}finally{db.endTransaction();}
         songsChanged();
     }
     /** Only an explicit user library scan reveals old entries; automatic duplicate scans leave a cleared view alone. */

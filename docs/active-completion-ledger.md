@@ -197,3 +197,23 @@ Independent candidate 1.0.133 branch fix/catalog-atomic-install-133, commit 2901
 ### 1.0.147 integration candidate
 
 1.0.146 exact source 92e04d99827b411d9f67a59bd6efe42be359aa4d passed all 37 native groups in run 48618695092. Permanent-signed personal preview published in run 48633362203. Merged main catalog schedule and archive-arrival observations, preserve higher-confidence precise dates and verified metadata, and require the packaged auditor to prove any newer canonical duration instead of expecting an older inventory value. Physical Gesher and manual 1.0.38 parity remain open. New combined source must pass CI before final integration; no new release is claimed.
+
+### 2026-12-13: review of all 67 user screenshots (1.0.153)
+
+Screens numbered 00–66 in original ZIP order. Review includes the 2026-12-10 to 2026-12-12 phone screenshots; actual new screenshots still required.
+
+| Screens | Observed defect / area | Code change / remaining evidence |
+| --- | --- | --- |
+| 00–01 | Single unknown size in large list, source separator, bottom crop | Hide one unknown count only for >=100 rows; retain partial-total wording and actual unknown values; remove dot before source. |
+| 02–08, 26–27, 54 | Row action size, bottom of result page, offline notice and alternative dialog | Consistent 44dp action targets, bounded page measurement, modal notice and lighter dialog; new render needed. |
+| 09 | Oversized journal filters, explanation | Compact tabs; journal help retained. |
+| 10–12, 33, 39–40, 64–66 | Schedule instructions; date day/year chevrons, missing checks and differing dropdown alignment | Collapsible long help, balanced tick slots, date option sizing, centered selection. |
+| 13–15, 19, 34–38, 44 | GB/MB and Hebrew period order, centered usage header, daily/monthly | Independent LTR number/unit token inside RTL group; centered usage; matching period structure. |
+| 16–18, 22, 41–43, 45–47 | Priority dropdown; excess text and filter words | Two priority buttons; three visible words with disclosure; long help collapses. |
+| 20, 23–25, 48 | Folder summary uses cumulative count instead of last scan; crowded no-folder label | Separate accepted per-scan count and cumulative index; independent state; reset deletes scan data, duplicate lookups and derived decisions; tests. |
+| 21, 51, 58–59, 63 | File suffix in storage/player; misleading folder-selected notice; ordinary folder choice less prominent; wrapping appearance choices | Strip visible audio suffix, correct notice, highlight ordinary destination, single-line choice where feasible. |
+| 28–32 | Enabled source retained disabled health; Drive editor/dialog | Re-enabled source gets unchecked status; dialog theme and centering improved. |
+| 49–53 | Unrelated idle pop-up, repeated Home status | Remove clickable idle label; avoid duplicating idle text and scheduler error. |
+| 55–57, 60–62 | Library scan appears as Home update, count mismatch, no independent cancel | Separate library/ref state and stop routing; report accepted files separately from distinct displayed song rows; library title reflects all items. |
+
+One-time upgrade clears legacy shared Home message and legacy cumulative reference summary because prior builds did not record operation identity; dates, physical files, reference entries and delivery history are retained. Current journal retry and scheduler failure messages are still part of Home; owner asked to decide whether to move them. Exact cause of 47 files versus 46 entries on the user's device is not established without its DB; identical byte hashes can collapse local rows, and the previous checked count also included failures. No automatic folder enumeration was found in current update flow; duplicate validation of already-indexed files and pending-output cleanup remain necessary. The first scan, re-scan, cancel and clear must be exercised on actual devices. The committed candidate is not yet a verified APK.

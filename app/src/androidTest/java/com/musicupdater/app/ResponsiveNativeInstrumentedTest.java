@@ -762,8 +762,12 @@ public final class ResponsiveNativeInstrumentedTest {
         org.json.JSONObject local=new org.json.JSONObject().put("source","local").put("sourceLabel","local").put("title","קובץ לדוגמה.MP3").put("dateKind","unknown").put("date",123456789L);
         assertEquals("קובץ לדוגמה",NativeUi.libraryResultTitle(local));assertEquals("",NativeUi.resultSourceLabel(local));assertEquals("",NativeUi.resultDetails(local));
         local.put("size",2097152).put("durationMs",185000);assertTrue(NativeUi.resultDetails(local).contains("3:05"));assertTrue(NativeUi.resultDetails(local).contains("MB"));
-        local.put("source","news").put("sourceLabel","חדשות המוזיקה");assertEquals("חדשות המוזיקה",NativeUi.resultSourceLabel(local));assertEquals("קובץ לדוגמה.MP3",NativeUi.libraryResultTitle(local));
+        local.put("source","news").put("sourceLabel","חדשות המוזיקה");assertEquals("חדשות המוזיקה",NativeUi.resultSourceLabel(local));assertEquals("קובץ לדוגמה",NativeUi.libraryResultTitle(local));
         assertEquals(63,new AppSettings().updateDays);
+    }
+    @Test public void nearlyCompleteSizeSummaryOmitsOnlyOneMissingFromLargeList(){
+        assertFalse(NativeUi.showUnknownSizeCount(1,346,5000000));assertTrue(NativeUi.showUnknownSizeCount(1,3,5000));assertTrue(NativeUi.showUnknownSizeCount(2,346,5000000));assertTrue(NativeUi.showUnknownSizeCount(1,346,0));assertFalse(NativeUi.showUnknownSizeCount(0,346,5000000));
+        assertEquals("קובץ",NativeUi.displayAudioTitle("קובץ.mp3"));assertEquals("אלבום.zip",NativeUi.displayAudioTitle("אלבום.zip"));
     }
     @Test public void compactDialogAndDropdownWidthRules(){
         assertEquals(1240,NativeUi.referencePopupWidth(1240,1336,220,420));

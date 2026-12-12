@@ -348,11 +348,11 @@ public final class StorageUiInstrumentedTest {
                 File sample = AcousticFingerprintInstrumentedTest.wave(directory,"reference-probe.wav",1,t->Math.sin(t*395));
                 try {
                     Storage.IndexResult result=referenceStorage.indexReference(initial.toString(),()->false,unused->{});
-                    assertEquals(0,result.failed); assertFalse(result.incomplete);
+                    assertEquals(0,result.failed); assertFalse(result.incomplete);assertTrue(result.accepted>=1);assertTrue(result.accepted<=result.checked);
                     String md5=AudioHasher.hash(sample,()->false).md5;
                     assertTrue(Store.referenceRef(referenceStore.referenceMd5Uri(md5)));
                     referenceStore.clearReferenceIndex();
-                    assertEquals(0,referenceStore.referenceCount());
+                    assertEquals(0,referenceStore.referenceCount());assertEquals("",referenceStore.referenceMd5Uri(md5));assertEquals("",referenceStore.referenceStatus().optString("lastResult"));
                     assertEquals(md5,AudioHasher.hash(sample,()->false).md5);
                 } finally { assertTrue(sample.delete()); }
             }
