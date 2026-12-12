@@ -76,13 +76,20 @@ jobs:
               with gzip.open('input.json.gz') as f:rows=json.load(f)['items']
               rows=[x for x in rows if target(x) and ident(x) not in state['records'] and state['retry'].get(ident(x),0)<=time.time()]
               rows.sort(key=lambda x:(state['retry'].get(ident(x),0),-x.get('date',0),x['id']))
-              started=time.time();count=errors=0
+              started=time.time();count=errors=empty=0
+              # A download quota can be returned as HTTP 200 with a web page.
+              # Pause on a sustained run of unusable responses as well.
+              if sum(1 for retry in state['retry'].values() if retry>time.time()+23*3600)>=50:
+                  print('Recent unsuccessful header batch, leaving download endpoint idle')
+                  return
               with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
                   for i in range(0,len(rows),3):
                       if time.time()-started>8400 or state['resume']>time.time():break
                       batch=rows[i:i+3]
                       for x,(status,delay,value) in zip(batch,pool.map(request,batch)):
                           count+=1;k=ident(x)
+                          empty=0 if value else empty+1
+                          if empty>=10:state['resume']=max(state['resume'],time.time()+21600)
                           if status in (401,403,429,503) or delay:
                               try:until=time.time()+int(delay)
                               except ValueError:
