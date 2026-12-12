@@ -48,13 +48,27 @@ final class BotRangePolicy {
         if (omitted == 0) return FULL;
         return store != null && store.hasBotObservationDays(monthStart, from, to) ? OBSERVED : UNCERTAIN;
     }
+    private static boolean localUncertain(Store store,long from,long to,ZoneId zone,boolean manual) {
+        if (to<from) return false;
+        String sql="SELECT DISTINCT published,published_end FROM songs WHERE source='bot' "
+                +"AND catalog_active=1 AND published>0 AND published_end>published "
+                +"AND published_end>=? AND published<=? AND instr(json,'\"dateKind\":\"archive-month\"')>0";
+        try(android.database.Cursor rows=store.getReadableDatabase().rawQuery(sql,
+                new String[]{Long.toString(from),Long.toString(to)})){
+            while(rows.moveToNext()){
+                int kind=classification(store,rows.getLong(0),rows.getLong(1),from,to,zone,manual);
+                if(kind==UNCERTAIN)return true;
+            }
+        }
+        return false;
+    }
     static boolean requiresChoice(Store store, AppSettings settings) {
         if (!settings.sourceBot || settings.newOnly() || !ASK.equals(choice(store, settings))) return false;
         ZoneId zone = ZoneId.systemDefault();
         long earliest = settings.continuousUpdates ? settings.historyStart() : settings.earliestDate();
         long latest = settings.continuousUpdates ? settings.historyEnd() : settings.latestDate();
         // Nonexistent archive months cannot require permission.
-        return store.hasUncertainBotMonth(earliest,latest,zone);
+        return store.hasUncertainBotMonth(earliest,latest,zone) || localUncertain(store,earliest,latest,zone,false);
     }
     // Public-source manual date searches interpret both requested days and
     // archive month boundaries in Israel, independent of the device zone.
@@ -66,7 +80,7 @@ final class BotRangePolicy {
         ZoneId zone=ZoneId.of("Asia/Jerusalem");
         long earliest=CoreRules.startOfDay(settings.dateFrom,zone);
         long latest=CoreRules.endOfDay(settings.dateTo,zone);
-        return store.hasUncertainBotDateSearch(earliest,latest,zone);
+        return store.hasUncertainBotDateSearch(earliest,latest,zone) || localUncertain(store,earliest,latest,zone,true);
     }
     static boolean observedWithin(Song song, long earliest, long latest) {
         return song.observedNew && song.firstSeenAt >= earliest && song.firstSeenAt <= latest;
