@@ -3268,7 +3268,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1MiB5WO_wf0YMcHPtzqRFff0Yvkrz6lfM&export=download&confirm=t",
     "revision": "",
     "title": "אופיר סלומון - תודה לאל",
-    "durationPending": "no-evidence",
+    "durationMs": 198766,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -3302,7 +3303,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1-lFTClZj--wfkfTk1As6N-_n-7WBtBHR&export=download&confirm=t",
     "revision": "",
     "title": "אחיעד חודפי - מחרוזת רפאני",
-    "durationPending": "no-evidence",
+    "durationMs": 500185,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -3522,14 +3524,6 @@
   },
   {
     "source": "bot",
-    "id": "s:87",
-    "url": "https://drive.usercontent.google.com/download?id=1pMw_4WTGMrFxVYAKzX5-OuZ2q6V1woot&export=download&confirm=t",
-    "revision": "",
-    "title": "אלעד שער - בא לשמח",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:93",
     "url": "https://drive.usercontent.google.com/download?id=1sdXVl4_H-UoG0UlPeP70OmQQ6fcumFvj&export=download&confirm=t",
     "revision": "",
@@ -3603,30 +3597,6 @@
   },
   {
     "source": "bot",
-    "id": "s:108",
-    "url": "https://drive.usercontent.google.com/download?id=1TZ_y7fNixjvYn6gsf9D2dpgKODtnpnit&export=download&confirm=t",
-    "revision": "",
-    "title": "בנימין ישראל  - אוהב את החיים",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:109",
-    "url": "https://drive.usercontent.google.com/download?id=1OVkAgfYeC5cHAFSIt_sPeBxxb5S4bBgs&export=download&confirm=t",
-    "revision": "",
-    "title": "בנימין ישראל - אוהב את החיים",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:111",
-    "url": "https://drive.usercontent.google.com/download?id=1cfGJUrUFrG8bMocQQCYHyfobQft1MQeF&export=download&confirm=t",
-    "revision": "",
-    "title": "בנימין ישראל - אוהב את החיים",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:113",
     "url": "https://drive.usercontent.google.com/download?id=18CfbxKA_qmTaqay4NaJn0h7hhG65tCAl&export=download&confirm=t",
     "revision": "",
@@ -3687,14 +3657,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1tI-e0969syE4llfa2tRQ6X28xqNKjnWR&export=download&confirm=t",
     "revision": "",
     "title": "דוד אצרף - חתונה הלילה-רמיקס",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:121",
-    "url": "https://drive.usercontent.google.com/download?id=1z_ztWwPKO31FHWKK2qLQXYZ0Q9mE8aF5&export=download&confirm=t",
-    "revision": "",
-    "title": "דוד חפצדי - אשא עיניי",
     "datePending": "no-date-evidence"
   },
   {
@@ -3911,42 +3873,10 @@
   },
   {
     "source": "bot",
-    "id": "s:163",
-    "url": "https://drive.usercontent.google.com/download?id=1uI2457krFNQUh52er2x4J3scP6N9e38i&export=download&confirm=t",
-    "revision": "",
-    "title": "חיים דבש - מגשים חלום",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:164",
-    "url": "https://drive.usercontent.google.com/download?id=1TSWsYv-Y42FJL3TJ5tDT6vjGPEUldT8f&export=download&confirm=t",
-    "revision": "",
-    "title": "חיים דבש - אתה שומר",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:165",
     "url": "https://drive.usercontent.google.com/download?id=1q43uXdwkZ3QORVIeSWojRtYp_KU8flA-&export=download&confirm=t",
     "revision": "",
     "title": "חיים דבש - רגע החופה הגיע",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:166",
-    "url": "https://drive.usercontent.google.com/download?id=1UnfOg36er1hdehsrefsAEeJdlnI-qLD2&export=download&confirm=t",
-    "revision": "",
-    "title": "חיים דבש - מתנות קטנות",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:167",
-    "url": "https://drive.usercontent.google.com/download?id=18sBJch2WScCCORxBa_Bbtt-02jGh0CsW&export=download&confirm=t",
-    "revision": "",
-    "title": "חיים דבש - נתת לי",
     "datePending": "no-date-evidence"
   },
   {
@@ -4553,7 +4483,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1dMC18y_k7Jh6UsLLDOrivWIsiHLm-aTz&export=download&confirm=t",
     "revision": "",
     "title": "מתיבתא ווטורברי - אשריך",
-    "durationPending": "no-evidence",
+    "durationMs": 321098,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -4595,7 +4526,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1qJtQKavjHgcMIYoeqnI-jDi2y7ORKUog&export=download&confirm=t",
     "revision": "",
     "title": "יא בא יא - העולם הישתגע",
-    "durationPending": "no-evidence",
+    "durationMs": 173558,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -4612,7 +4544,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1qy1BW-VPKNYM93i_yyJFbYaLjp_FwW_I&export=download&confirm=t",
     "revision": "",
     "title": "יא בא יא - עלה קטן",
-    "durationPending": "no-evidence",
+    "durationMs": 309838,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -4645,7 +4578,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1BUWjYPEMCsHvzehRZ325i0G_lF_ER6cU&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת בעלי המנגנים - קומזיץ",
-    "durationPending": "no-evidence",
+    "durationMs": 318225,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -4702,7 +4636,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1nJVMhR-wGYe7gcms0bFs4AAGbhk8shAS&export=download&confirm=t",
     "revision": "",
     "title": "- דודי הרשקופ ומקהלת ידידים - מחרוזת יוונים - חסידי",
-    "durationPending": "no-evidence",
+    "durationMs": 486226,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -4767,7 +4702,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1MEqGjiPrKKzns5VFL7hrWBB7RXJGTNCP&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת ידידים - עד אנה בכיה בציון (ווקאלי)",
-    "durationPending": "no-evidence",
+    "durationMs": 232803,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -4825,7 +4761,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1_oQ9Mp_hK3hq8htQhU4wT6wCa-AfyJOj&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת נרננה - זנגוויל ומקהלת נרננה",
-    "durationPending": "no-evidence",
+    "durationMs": 432615,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -4915,7 +4852,8 @@
     "url": "https://drive.usercontent.google.com/download?id=12HO5Fd4fpffc0wikPpFBZ2ghKi9UjrJV&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת שירה - היום",
-    "durationPending": "no-evidence",
+    "durationMs": 240771,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -4932,7 +4870,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1fNpITJAzTs36508xRrVsrA2RV_GiugbF&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת שירה - למרנן ורבנן",
-    "durationPending": "no-evidence",
+    "durationMs": 270629,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -4965,7 +4904,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1gFs67HIUSDZOBpGI4SDNAI_k7X0w-SY_&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת שירה - בעבור דוד",
-    "durationPending": "no-evidence",
+    "durationMs": 363208,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5006,7 +4946,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1uk5ZJnTGYiGSH-aGVQJ4XATjEMONKH6C&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת שירה - בואי כלה 1",
-    "durationPending": "no-evidence",
+    "durationMs": 375459,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5023,7 +4964,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1I79sQIjH2wyFGOInyL9pgSYkQ6V-n4bY&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת שירה - הדרן",
-    "durationPending": "no-evidence",
+    "durationMs": 785293,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5076,26 +5018,10 @@
   },
   {
     "source": "bot",
-    "id": "s:325",
-    "url": "https://drive.usercontent.google.com/download?id=1ju4mexofgWoQV5PKRHvtxeetuHkB5wq4&export=download&confirm=t",
-    "revision": "",
-    "title": "אוף שימחעס - 02-כל הנחמות",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:326",
     "url": "https://drive.usercontent.google.com/download?id=1q8jjaYIAAlg4XhDdtM_Z7O1BKpcTURV8&export=download&confirm=t",
     "revision": "",
     "title": "אוף שימחעס - בום פם",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:327",
-    "url": "https://drive.usercontent.google.com/download?id=1DhrmNWPMVSIcxJmhFqfoCTAN0hqFg0Tc&export=download&confirm=t",
-    "revision": "",
-    "title": "אוף שימחעס - יש דברים נסתרים",
     "datePending": "no-date-evidence"
   },
   {
@@ -5144,7 +5070,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1fXkRblepO8hKCMEq1m76z1FLHyBlynfI&export=download&confirm=t",
     "revision": "",
     "title": "ילדי המלאכים - לכה דודי",
-    "durationPending": "no-evidence",
+    "durationMs": 190460,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5161,7 +5088,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1doOyfmiFLEwxPVdp0zDb2mWwPFRzEkUG&export=download&confirm=t",
     "revision": "",
     "title": "שירה חדשה - עם ישראל",
-    "durationPending": "no-evidence",
+    "durationMs": 244193,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5283,7 +5211,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1YHJH7evOGoDma5DeuEREhUGQJGF9vFlO&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת ישיבת דרכי תורה - Shalom Aleichem",
-    "durationPending": "no-evidence",
+    "durationMs": 307409,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5332,7 +5261,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1vKk-2ltZTW9icQOnRM0OreZOPcXFiCI9&export=download&confirm=t",
     "revision": "",
     "title": "תזמורת פריילאך - מחרוזת כפולה לכניסת חתן",
-    "durationPending": "no-evidence",
+    "durationMs": 146496,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5349,7 +5279,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1HkeqH_do0_sRCOc0roLR7GhfU3DgBsl9&export=download&confirm=t",
     "revision": "",
     "title": "התזמורת העממית - וכל קרני רשעים",
-    "durationPending": "no-evidence",
+    "durationMs": 205505,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5382,7 +5313,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1c_oJQVjPlp0YkkWlvrS4l-Q1W5Wo7VYA&export=download&confirm=t",
     "revision": "",
     "title": "שעיה ברקו - ירושלים",
-    "durationPending": "no-evidence",
+    "durationMs": 282306,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5439,7 +5371,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1LhTmn8qQ5f9ePrvdvZhWAiCT43b0oPsw&export=download&confirm=t",
     "revision": "",
     "title": "יענקי כהן - מיר זענען",
-    "durationPending": "no-evidence",
+    "durationMs": 280790,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5472,7 +5405,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1sJOYv_l_55NIgCQXoYaVMfvTUj8uMwPr&export=download&confirm=t",
     "revision": "",
     "title": "ישראל סוסנה - ישראל סוסנה ותזמורתו & דור אסרף אלוף העולם",
-    "durationPending": "no-evidence",
+    "durationMs": 185993,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5521,7 +5455,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1xLtCgQgCjFZP8oe9lzmR35G1kwnjWNak&export=download&confirm=t",
     "revision": "",
     "title": "מנחם הרמן - SWEET HOME JERUSALEM",
-    "durationPending": "no-evidence",
+    "durationMs": 259030,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5530,7 +5465,8 @@
     "url": "https://drive.usercontent.google.com/download?id=18-_cuMn3i9cjgZFtwWkG_PGAFbbMxASN&export=download&confirm=t",
     "revision": "",
     "title": "אהללה - אינסטרומנטלי",
-    "durationPending": "no-evidence",
+    "durationMs": 223057,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5563,7 +5499,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1OvZY7neq-uHTJkIkeJCSLhbOW4KD5L_P&export=download&confirm=t",
     "revision": "",
     "title": "אברומי ברקו - לטב עביד",
-    "durationPending": "no-evidence",
+    "durationMs": 245343,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5572,15 +5509,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1Qhgzy8bTOTi28BFI53IhrrH25txwMucE&export=download&confirm=t",
     "revision": "",
     "title": "אברימי העלצאר - מחרוזת",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:387",
-    "url": "https://drive.usercontent.google.com/download?id=1Le4Fv1LEEj8Y98CogYyeo7nRXTMHTdIW&export=download&confirm=t",
-    "revision": "",
-    "title": "אייל טויטו - העולם הזה",
-    "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
   },
   {
@@ -5597,15 +5525,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1Omp_y-rO-MFGXIo9MvK8AeZzrNRF-kaJ&export=download&confirm=t",
     "revision": "",
     "title": "אייל טויטו - מחרוזת חסידית",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:391",
-    "url": "https://drive.usercontent.google.com/download?id=1CQpWaMMrRU-O0V1aMXPYV1FiTSBdEc3Y&export=download&confirm=t",
-    "revision": "",
-    "title": "אייל טויטו - מחייך אל החיים",
-    "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
   },
   {
@@ -5647,7 +5566,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1tA3RWQRGuFQx-3or9CVkRKGf5EHKWHJt&export=download&confirm=t",
     "revision": "",
     "title": "אריאל שולדמן - נביעה של ניגונים",
-    "durationPending": "no-evidence",
+    "durationMs": 259054,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5665,7 +5585,8 @@
     "url": "https://drive.usercontent.google.com/download?id=16Rz4QBstq9j4rd2h2y_3w4zz0ze6xwVe&export=download&confirm=t",
     "revision": "",
     "title": "דוד קליגר - אנא השם",
-    "durationPending": "no-evidence",
+    "durationMs": 92497,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5686,16 +5607,6 @@
   },
   {
     "source": "bot",
-    "id": "s:402",
-    "url": "https://drive.usercontent.google.com/download?id=1vs5RFb7-AgW3_L0gTlpMFcDDcjEl_J4_&export=download&confirm=t",
-    "revision": "",
-    "title": "דור אסרף - השבעתי",
-    "durationPending": "needs-independent-audio-source",
-    "date": "2015-05-20",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
     "id": "s:403",
     "url": "https://drive.usercontent.google.com/download?id=1i3Jr5up974V-U-mRg-gabdoKQF5wMMoB&export=download&confirm=t",
     "revision": "",
@@ -5708,7 +5619,8 @@
     "url": "https://drive.usercontent.google.com/download?id=10h5EbNMszfnBitzXnbPJDKrTgwEzkDz3&export=download&confirm=t",
     "revision": "",
     "title": "דוידי נחשון - כל צמא לכו למים",
-    "durationPending": "no-evidence",
+    "durationMs": 226383,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5799,7 +5711,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ZcpVwqZU98GxNYddw7kVUsQKfDpWITS_&export=download&confirm=t",
     "revision": "",
     "title": "יוני אליאב - יוני אליאב מחרוזת",
-    "durationPending": "no-evidence",
+    "durationMs": 543115,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5832,7 +5745,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Xfs_bJvNrBcCSauDjxAhpqZ-GALaAgVi&export=download&confirm=t",
     "revision": "",
     "title": "יוני אליאב - מחרוזת חתונה",
-    "durationPending": "no-evidence",
+    "durationMs": 501603,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -5967,7 +5881,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1SeJtyOn8oS87pWHnm71N1MuBqL8XS7u0&export=download&confirm=t",
     "revision": "",
     "title": "מדוע - ווקאלי",
-    "durationPending": "no-evidence",
+    "durationMs": 417312,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -6050,7 +5965,8 @@
     "url": "https://drive.usercontent.google.com/download?id=13mMA_edhLYlP9Aki_Hv9OwcSCnyKvw2t&export=download&confirm=t",
     "revision": "",
     "title": "ילד - הופעה חיה בזאפה ירושלים",
-    "durationPending": "no-evidence",
+    "durationMs": 373448,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -6067,7 +5983,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1xwGuaSQO8E3sXIxmtkzelw-I1-_X_XpR&export=download&confirm=t",
     "revision": "",
     "title": "גיל ישראלוב - גיל ישראלוב בסינגל חדש באווירת חודש אלול ואני בחסדך",
-    "durationPending": "no-evidence",
+    "durationMs": 204070,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -6119,24 +6036,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1pKR9DGSOLMlwxRI_l6OC_uLZMDIRB-ad&export=download&confirm=t",
     "revision": "",
     "title": "נוי לביא - מלך המלכים",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:473",
-    "url": "https://drive.usercontent.google.com/download?id=19wB9DZ7UITNdjsnTk_n2lsfa5NjaYovP&export=download&confirm=t",
-    "revision": "",
-    "title": "נוי לביא - אלי אלי",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:477",
-    "url": "https://drive.usercontent.google.com/download?id=1Vq0E8SphLJJZ1ddTMTdYPUtB_1WQgd6A&export=download&confirm=t",
-    "revision": "",
-    "title": "נוי לביא - לפזר כשושנים",
     "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
   },
@@ -6363,7 +6262,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1B4L_wZuMWGF3bC_aWWeD1yinOswUfqZ6&export=download&confirm=t",
     "revision": "",
     "title": "שמואל יונה - שיר חדש",
-    "durationPending": "no-evidence",
+    "durationMs": 191869,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -7810,30 +7710,6 @@
   },
   {
     "source": "bot",
-    "id": "s:763",
-    "url": "https://drive.usercontent.google.com/download?id=1Vw0MTGJLqq7O3hxpUu_T0l1nhnznDYXC&export=download&confirm=t",
-    "revision": "",
-    "title": "אסף שפר - אוהב שלום",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:764",
-    "url": "https://drive.usercontent.google.com/download?id=16L1Cv4Eu3A7vwATRseKavMHJ5TkIK8Rx&export=download&confirm=t",
-    "revision": "",
-    "title": "אסף שפר - אתה מקשיב לי",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:765",
-    "url": "https://drive.usercontent.google.com/download?id=12mtA0dLKjSTzaAGrgUWXczt8ni7W7Fya&export=download&confirm=t",
-    "revision": "",
-    "title": "אסף שפר - יש לי מלאך",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:767",
     "url": "https://drive.usercontent.google.com/download?id=1cnz9cWFwU8YT9C5jOphVAHO_EYfVGMXC&export=download&confirm=t",
     "revision": "",
@@ -9259,30 +9135,6 @@
   },
   {
     "source": "bot",
-    "id": "s:1022",
-    "url": "https://drive.usercontent.google.com/download?id=1054icK8rsQbss7PHd1Rc113dURjbEHpU&export=download&confirm=t",
-    "revision": "",
-    "title": "נועם מיכאל - בין אדם לאדם",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:1023",
-    "url": "https://drive.usercontent.google.com/download?id=1f5EpLeRZsL6ZxTth5VaWprl8BodNilwm&export=download&confirm=t",
-    "revision": "",
-    "title": "נועם מיכאל - נסיעה ארוכה",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:1024",
-    "url": "https://drive.usercontent.google.com/download?id=1MeRI9oua6l8b3q7vD95x1u1xLIn1Mv9T&export=download&confirm=t",
-    "revision": "",
-    "title": "נועם מיכאל - נסיעה ארוכה",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:1025",
     "url": "https://drive.usercontent.google.com/download?id=1Xj0IGUFHoWQ9yPfaIEvj3pwvBnnCb1RU&export=download&confirm=t",
     "revision": "",
@@ -9878,14 +9730,6 @@
   },
   {
     "source": "bot",
-    "id": "s:1126",
-    "url": "https://drive.usercontent.google.com/download?id=1rZbGci8FJV3EoObb5ixS9uviDBBXerpB&export=download&confirm=t",
-    "revision": "",
-    "title": "שמעון טובול - לשה״ר לא מדבר אלי",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:1127",
     "url": "https://drive.usercontent.google.com/download?id=1U47eD5XQALfcOCqJvKZuwxrsiNGjVDeA&export=download&confirm=t",
     "revision": "",
@@ -10092,14 +9936,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1m_RkP9qHh2S7zPt0NRan3dEiFKshyBB6&export=download&confirm=t",
     "revision": "",
     "title": "דוד גבאי - דוד גבאי בורא עולם",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:1157",
-    "url": "https://drive.usercontent.google.com/download?id=19fw-ri3JS163XkdIXovnP0ntC2sZ5NGO&export=download&confirm=t",
-    "revision": "",
-    "title": "דוד גבאי - בורא עולם",
     "datePending": "no-date-evidence"
   },
   {
@@ -11492,22 +11328,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1Kbyigi_jiDGu3-z62-VjqjV0J_8PMm2y&export=download&confirm=t",
     "revision": "",
     "title": "אברהם מרדכי שווארץ - נשמת כל חי - קרעטשניף'ער פייער   Avrum Mordche Schwartz - Kretshnif",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:1387",
-    "url": "https://drive.usercontent.google.com/download?id=1vEQLYk092WY8Ync2IZ967C85abbbVnuw&export=download&confirm=t",
-    "revision": "",
-    "title": "מאיר גפני - האבות הקדושים",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:1388",
-    "url": "https://drive.usercontent.google.com/download?id=13bLKqZ6OnZIIoz9F0DgMtw8n2AjzRZP1&export=download&confirm=t",
-    "revision": "",
-    "title": "מאיר גפני - מידת הרחמים",
     "datePending": "no-date-evidence"
   },
   {
@@ -12986,7 +12806,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1eeyiZN4DEyJK1clKq7_SHw-IvOQUoxys&export=download&confirm=t",
     "revision": "",
     "title": "דינוב - מודים אנחנו לך",
-    "durationPending": "no-evidence",
+    "durationMs": 140148,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -13678,7 +13499,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1V34grXj52yCi2oAf3MsGy5uR8pr88q5C&export=download&confirm=t",
     "revision": "",
     "title": "יעקב יוסף פלברבוים - אני מאמין",
-    "durationPending": "no-evidence",
+    "durationMs": 516937,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -14296,7 +14118,8 @@
     "url": "https://drive.usercontent.google.com/download?id=14O1QV8YpbQA3PT2M1PS8Vs8XeJpp65VC&export=download&confirm=t",
     "revision": "",
     "title": "דודי פלדמן - אליהו הנביא דודי פלדמן ושרולי ליפשיטש",
-    "durationPending": "no-evidence",
+    "durationMs": 268148,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -14442,7 +14265,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1kr6pDjj9i06GrUFkeGEkcqoSMTEKBZFi&export=download&confirm=t",
     "revision": "",
     "title": "ארי רוזנפלד - ארי רוזנפלד במחרוזת משובחת בשם ''השפעות מוצאי שבת''",
-    "durationPending": "no-evidence",
+    "durationMs": 515924,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -14708,7 +14532,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1xfzuBnM36HEY42hb9TUd29B1CAFs7gfx&export=download&confirm=t",
     "revision": "",
     "title": "יוסף צבי ברייער - ברכת המזון המנגינה שהלחין יוסף צבי ברייער",
-    "durationPending": "no-evidence",
+    "durationMs": 476656,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -15134,7 +14959,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1QNEIg5OB2KCBPt37fONgom6_PUvRxdiM&export=download&confirm=t",
     "revision": "",
     "title": "רפי שטיין - נודה לשמך",
-    "durationPending": "no-evidence",
+    "durationMs": 170371,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -15361,7 +15187,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Ty1Ctgt6CsiGntyH_DrpyFPGjDJlLonu&export=download&confirm=t",
     "revision": "",
     "title": "אוראל כהן - טוב לי",
-    "durationPending": "no-evidence",
+    "durationMs": 196833,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -15810,7 +15637,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1t0oXkLUz0u8RhyJurlPyHvrqcOtOKIbG&export=download&confirm=t",
     "revision": "",
     "title": "אברהם חיים גרין - ויהי נועם",
-    "durationPending": "no-evidence",
+    "durationMs": 56582,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -16130,7 +15958,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1qTJpKQffRvT1Zb1VXN4wrYi4wpU1jq0J&export=download&confirm=t",
     "revision": "",
     "title": "שלמה יעקב וובר ומקהלת זמירות - מצווה טאנץ",
-    "durationPending": "no-evidence",
+    "durationMs": 675577,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -16276,7 +16105,8 @@
     "url": "https://drive.usercontent.google.com/download?id=17_7KNP0uk0Uc-NlHWF1x1ciLs6FdiLSw&export=download&confirm=t",
     "revision": "",
     "title": "אליהו וחיים שלמה ליבוביץ - עוד ישבו",
-    "durationPending": "no-evidence",
+    "durationMs": 309342,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -16562,14 +16392,6 @@
   },
   {
     "source": "bot",
-    "id": "s:2180",
-    "url": "https://drive.usercontent.google.com/download?id=1-zBnAmOAMWe13-s5SjtWhYtw_bEqdA2I&export=download&confirm=t",
-    "revision": "",
-    "title": "לייזר ברוק - אשמנו מכל עם (חזנות)",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:2181",
     "url": "https://drive.usercontent.google.com/download?id=11pAR9wNWgrK6OE6DTDmbVj33GpT20j7C&export=download&confirm=t",
     "revision": "",
@@ -16752,7 +16574,8 @@
     "url": "https://drive.usercontent.google.com/download?id=17zpEsK2SecF_--MM2kMO0XnvQKax-rL3&export=download&confirm=t",
     "revision": "",
     "title": "אריה קונסטלר - ישראל בטח בהשם",
-    "durationPending": "no-evidence",
+    "durationMs": 368640,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -16777,14 +16600,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1H6D9VMaFVKZyGpAIBGoVD34bQN387aq-&export=download&confirm=t",
     "revision": "",
     "title": "גדעון אנה - אבא אבא",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:2210",
-    "url": "https://drive.usercontent.google.com/download?id=1D7wp-7vwPjpxj3jl5MwplNH5slN094DY&export=download&confirm=t",
-    "revision": "",
-    "title": "נפתלי בלומנטל - חיי עולם",
     "datePending": "no-date-evidence"
   },
   {
@@ -17057,8 +16872,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1YPPvSysbo_7kfF1oJOlrPIvpe4aH-8Vy&export=download&confirm=t",
     "revision": "",
     "title": "עוזיה צדוק - אתה לא לבד",
-    "durationMs": 204000,
-    "durationRule": "exact-majority",
+    "durationMs": 204565,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -17849,7 +17664,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1X7g8GLPJJC7g3yShbmfEBjBPklgfeGvH&export=download&confirm=t",
     "revision": "",
     "title": "אברהם פריד - תניא",
-    "durationPending": "no-evidence",
+    "durationMs": 422635,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -17994,7 +17810,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Hb109XuOhOpwKn5LG33Uwo7ZeCKgvrG2&export=download&confirm=t",
     "revision": "",
     "title": "אברהם פריד - בשיר",
-    "durationPending": "no-evidence",
+    "durationMs": 225802,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -18261,7 +18078,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1smrUy-o003X2-GQHYtlTVRuVOWdDETYt&export=download&confirm=t",
     "revision": "",
     "title": "אברהם פריד - אשרי תלמיד חכם",
-    "durationPending": "no-evidence",
+    "durationMs": 256646,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -18270,7 +18088,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1SpH2qEA_d_QtFR-MDFjYBBrzwDkSEhbL&export=download&confirm=t",
     "revision": "",
     "title": "מתנות קטנות - לייב",
-    "durationPending": "no-evidence",
+    "durationMs": 232811,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -18367,7 +18186,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Ra8vQLOZijLNaF8bRng2mh7HkZQNQRY1&export=download&confirm=t",
     "revision": "",
     "title": "אברהם פריד - לשנות את העולם בחיוך אחד",
-    "durationPending": "no-evidence",
+    "durationMs": 278204,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -18674,7 +18494,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Q5MCPKbVACOM_V_6aBQk9O-Vi41cuRyA&export=download&confirm=t",
     "revision": "",
     "title": "צמד ילד - אמא אדמה",
-    "durationPending": "no-evidence",
+    "durationMs": 230087,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -18683,15 +18504,6 @@
     "url": "https://drive.usercontent.google.com/download?id=17tYibvWDsRJFK5yCUyB4ZiJ938ilWHT-&export=download&confirm=t",
     "revision": "",
     "title": "צמד ילד - מתנות קטנות",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:2490",
-    "url": "https://drive.usercontent.google.com/download?id=1zUHafVfGl19W3kXX7PHXy12547v3QEpk&export=download&confirm=t",
-    "revision": "",
-    "title": "צמד ילד - מודה אני",
     "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
   },
@@ -18909,7 +18721,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1KWCC_Xsa-MB-1-YdcTmA3dcSDw7ZASyH&export=download&confirm=t",
     "revision": "",
     "title": "שמילי אונגר - אין לו תשועה",
-    "durationPending": "no-evidence",
+    "durationMs": 183670,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -18950,7 +18763,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1aOj6qu4-IwOWmfeCL71W1Ze2pJC3OUCa&export=download&confirm=t",
     "revision": "",
     "title": "שמילי אונגר - אליהו",
-    "durationPending": "no-evidence",
+    "durationMs": 377496,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19072,7 +18886,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1_tpNVbcBlacCwiNSghSnNlMFbhYwtAhY&export=download&confirm=t",
     "revision": "",
     "title": "שמחה פרידמן - מחרוזת ניגוני חבד בקצב מזרחי",
-    "durationPending": "no-evidence",
+    "durationMs": 273477,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19234,7 +19049,8 @@
     "url": "https://drive.usercontent.google.com/download?id=178BIIHAVIPWZmfOEtRc9mf_qOeE2KzVp&export=download&confirm=t",
     "revision": "",
     "title": "שמחה ליינר - שירי אברהם פריד",
-    "durationPending": "no-evidence",
+    "durationMs": 529973,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19259,7 +19075,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Qfeu8C66IYDputmUjjc8tv9DAUkdNRxa&export=download&confirm=t",
     "revision": "",
     "title": "שמחה ליינר - אשרינו",
-    "durationPending": "no-evidence",
+    "durationMs": 335641,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19268,7 +19085,8 @@
     "url": "https://drive.usercontent.google.com/download?id=16C6yxeLlQ9mAob1fNlzibuv_HKV_hlYd&export=download&confirm=t",
     "revision": "",
     "title": "שמחה ליינר - מצעד החופה",
-    "durationPending": "no-evidence",
+    "durationMs": 264622,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19286,7 +19104,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1sNMRhxTbhoCG7TF-r3tIfKCtPBnVSdTT&export=download&confirm=t",
     "revision": "",
     "title": "שמחה ליינר - אבא",
-    "durationPending": "no-evidence",
+    "durationMs": 243600,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19528,7 +19347,8 @@
     "url": "https://drive.usercontent.google.com/download?id=14E52XAvqJoSMvOqvW7SLpjKB47V2_PIz&export=download&confirm=t",
     "revision": "",
     "title": "יוני שלמה - ניגון שמחה",
-    "durationPending": "no-evidence",
+    "durationMs": 229956,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19545,7 +19365,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1fxHXaCAtDkMLGhuNI8RRhTDWRebnuBFG&export=download&confirm=t",
     "revision": "",
     "title": "יוני שלמה - מחרוזת שמחה",
-    "durationPending": "no-evidence",
+    "durationMs": 243122,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19554,7 +19375,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1RyspVkgfslUfq-YghPwbceI9GTVYWPAX&export=download&confirm=t",
     "revision": "",
     "title": "שלמה שמחה - משה ואהרון",
-    "durationPending": "no-evidence",
+    "durationMs": 506096,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19571,7 +19393,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1KeJS3LG23FzMlu8JpAkyC5L-SpYSHUTv&export=download&confirm=t",
     "revision": "",
     "title": "שלמה שמחה - A Movement in Time",
-    "durationPending": "no-evidence",
+    "durationMs": 323475,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19716,7 +19539,8 @@
     "url": "https://drive.usercontent.google.com/download?id=11iUTAG9O48PUjBJ2k-_CS-zYdVG9AajC&export=download&confirm=t",
     "revision": "",
     "title": "שלמה כהן - בואי בשלום",
-    "durationPending": "no-evidence",
+    "durationMs": 377861,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19965,7 +19789,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1iu5bG7MZBeXrlFZ1Gr61y4nQHvN5i3go&export=download&confirm=t",
     "revision": "",
     "title": "שלמה כהן - ישיש",
-    "durationPending": "no-evidence",
+    "durationMs": 153105,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -19998,7 +19823,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1eMCRnBliW3BkP1n5tYGDAaFhvgS8a29h&export=download&confirm=t",
     "revision": "",
     "title": "שלמה כהן - ואמרתם לקול חי עם יואלי דיקמן",
-    "durationPending": "no-evidence",
+    "durationMs": 205505,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20007,7 +19833,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1sCC2tSsGap8yNjsTc6u4ECqxxCYI_wjx&export=download&confirm=t",
     "revision": "",
     "title": "שלמה כהן - השם מלא רחמים",
-    "durationPending": "no-evidence",
+    "durationMs": 379139,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20016,7 +19843,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1MAJ86yhGEHEMwsFexx5CeGsNW13P1RVi&export=download&confirm=t",
     "revision": "",
     "title": "שלמה כהן - דע לך בני",
-    "durationPending": "no-evidence",
+    "durationMs": 254015,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20033,7 +19861,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Pa2gT1ivpnRJAlWZi58_cmjmbVf-54Wq&export=download&confirm=t",
     "revision": "",
     "title": "שלמה כהן - בסד",
-    "durationPending": "no-evidence",
+    "durationMs": 238656,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20291,7 +20120,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1vItPgUwpKhw2RIg5IVSGBWzevwm90Yif&export=download&confirm=t",
     "revision": "",
     "title": "שלוימי טויסיג - כבוד הבית",
-    "durationPending": "no-evidence",
+    "durationMs": 310282,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20348,7 +20178,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1cKZ6yr2FDgWuvsjQRmPNUtAZEIghR-W6&export=download&confirm=t",
     "revision": "",
     "title": "28 - שלומי טויסיג - קה אכסוף",
-    "durationPending": "no-evidence",
+    "durationMs": 508160,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20486,7 +20317,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1XxfYoCMwf4OgllD_RRAIBaZwxlxqX-AD&export=download&confirm=t",
     "revision": "",
     "title": "שלוימי גרטנר - נשמה",
-    "durationPending": "no-evidence",
+    "durationMs": 343249,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20495,7 +20327,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1zCzYqMfdYU3P7jIrQHxT1XvMGJah1Ywk&export=download&confirm=t",
     "revision": "",
     "title": "שלוימי גרטנר - קומזיץ",
-    "durationPending": "no-evidence",
+    "durationMs": 1296954,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20504,7 +20337,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1f-tQ4Rm5o0UdAAafSivkEFH46cKJHaxA&export=download&confirm=t",
     "revision": "",
     "title": "שלוימי גרטנר - עם ה'",
-    "durationPending": "no-evidence",
+    "durationMs": 223399,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20513,7 +20347,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1wil9B35lTnxFCyymoGXxLjTcdoeJ3Df9&export=download&confirm=t",
     "revision": "",
     "title": "שלוימי גרטנר - עלה אלי",
-    "durationPending": "no-evidence",
+    "durationMs": 295758,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20594,7 +20429,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1anB_8fXeDO75LucvE_HyRV2bEpFpJAdT&export=download&confirm=t",
     "revision": "",
     "title": "05 עד אנא - שלומי גרטנר",
-    "durationPending": "no-evidence",
+    "durationMs": 250776,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20771,7 +20607,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1yl0entveDsrh582T3_5vQ688SDFLAhRA&export=download&confirm=t",
     "revision": "",
     "title": "שלהבת - 07 ברוך אל עליון",
-    "durationPending": "no-evidence",
+    "durationMs": 390348,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20780,7 +20617,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1jHOH4ybLR-ktmaI8SxfJ9h2D5hH4I1gw&export=download&confirm=t",
     "revision": "",
     "title": "06 - עבדו את ה'-ברסלב",
-    "durationPending": "no-evidence",
+    "durationMs": 119719,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20789,7 +20627,8 @@
     "url": "https://drive.usercontent.google.com/download?id=14wLv01mKtYnu_uBKfQdS3vB9ZJ0EPKsN&export=download&confirm=t",
     "revision": "",
     "title": "שלהבת - 02 ברוך אלוקינו 2",
-    "durationPending": "no-evidence",
+    "durationMs": 120451,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20798,7 +20637,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1N2fQy_Pj4OlVTeFPefQ3N9s5N-T4BTB3&export=download&confirm=t",
     "revision": "",
     "title": "14 - ניגון ירמיהו",
-    "durationPending": "no-evidence",
+    "durationMs": 308193,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20912,7 +20752,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1rrm2vzVSRPQFJN3HrsPwiDrhi83Z-t3w&export=download&confirm=t",
     "revision": "",
     "title": "אין ערוך לך הישיבשיר 3 - קול ברמה -",
-    "durationPending": "no-evidence",
+    "durationMs": 442688,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20937,7 +20778,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1jqkoAXp9LxuRDxb2dSyKH5yU3HcJwIcX&export=download&confirm=t",
     "revision": "",
     "title": "שירת המונים - הישיבשיר",
-    "durationPending": "no-evidence",
+    "durationMs": 441504,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20946,7 +20788,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1cUxRe2s8ylzSOJJHPdCq5BbV2RR7yN_2&export=download&confirm=t",
     "revision": "",
     "title": "שירת המונים - ישיבשיר אבא",
-    "durationPending": "no-evidence",
+    "durationMs": 370888,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20955,7 +20798,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1-BzlR7UjxCv-mEg9PeykpQ9ZuHaxWi3z&export=download&confirm=t",
     "revision": "",
     "title": "שירת המונים - ישיבשיר",
-    "durationPending": "no-evidence",
+    "durationMs": 441523,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20964,7 +20808,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1b1YA8i3OdvkvOvjBUGXTHhtyeIIlKuD8&export=download&confirm=t",
     "revision": "",
     "title": "יואלי דיקמן - מיזם שירת ההמונים - קעמפ שיר - יש אמונה",
-    "durationPending": "no-evidence",
+    "durationMs": 330450,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20981,7 +20826,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1HcX2QTapvSh0LrGouibjmQUPk7HTH9Hg&export=download&confirm=t",
     "revision": "",
     "title": "אין ערוך לך הישיבשיר 3 - קול ברמה -מייל מיוזיק",
-    "durationPending": "no-evidence",
+    "durationMs": 442688,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -20990,7 +20836,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1-1fivNh_hThmbNPsX18eAlJKGdjadmjz&export=download&confirm=t",
     "revision": "",
     "title": "ישי לפידות, משה לוק, ישראל סוסנה - אדון הסליחות (שירת המונים)",
-    "durationPending": "no-evidence",
+    "durationMs": 316935,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21231,7 +21078,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1rfbsU3vT_0hCopdblHdM3TsgjsOc32yh&export=download&confirm=t",
     "revision": "",
     "title": "רולי דיקמן - רולי ויואלי דיקמן בטירוף",
-    "durationPending": "no-evidence",
+    "durationMs": 237006,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21240,7 +21088,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1rEGztPADylxgH_9p1hdMO2ASWK6SYZ41&export=download&confirm=t",
     "revision": "",
     "title": "רולי דיקמן - הימים היפים רולי דיקמן",
-    "durationPending": "no-evidence",
+    "durationMs": 231689,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21305,7 +21154,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1IhXtkzYlv-7-B-iJctJBYYPRfaNHMsXE&export=download&confirm=t",
     "revision": "",
     "title": "קינדרלעך - הזמן זה עכשיו",
-    "durationPending": "no-evidence",
+    "durationMs": 220109,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21314,7 +21164,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1R8vyloISE2cb01GOGABTBCKrfnJxozkj&export=download&confirm=t",
     "revision": "",
     "title": "קינדרלעך - tzemed+kinder",
-    "durationPending": "no-evidence",
+    "durationMs": 317414,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21331,7 +21182,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1btM0Xw9yXMZSMyaZmDct1qhW7npOA-AP&export=download&confirm=t",
     "revision": "",
     "title": "קינדרלעך - 2שירים ונפלאות",
-    "durationPending": "no-evidence",
+    "durationMs": 215354,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21452,7 +21304,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1VZhuV--zOPL-it5UQ4jtj5qVq6Tq6sxQ&export=download&confirm=t",
     "revision": "",
     "title": "קובי גרינבוים - קובי גרינבוים ויקבץ הקליפ הרשמי Kobi Grinboim Vikabetz .134",
-    "durationPending": "no-evidence",
+    "durationMs": 218152,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21583,7 +21436,8 @@
     "url": "https://drive.usercontent.google.com/download?id=114zmdPtycNZ5Mct9Iz8Wf_b85_un8HV9&export=download&confirm=t",
     "revision": "",
     "title": "קובי ברומר - עלה שלכת",
-    "durationPending": "no-evidence",
+    "durationMs": 245342,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21680,7 +21534,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1KODS6xpQhT3fw0pp9GJga4BPTbN8f_2I&export=download&confirm=t",
     "revision": "",
     "title": "צמאה - -רזאל אתה בחרתנו צמאה",
-    "durationPending": "no-evidence",
+    "durationMs": 206741,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21697,7 +21552,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1vyxUqTOq60nb35_zBoYlTcQO0eNvyfAG&export=download&confirm=t",
     "revision": "",
     "title": "צמאה - 05 צמאה",
-    "durationPending": "no-evidence",
+    "durationMs": 343171,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21706,7 +21562,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1GYrXSKInzDYvT_Vhaobl8RZrU3Bolrcz&export=download&confirm=t",
     "revision": "",
     "title": "צמאה - 13 הי צמאה",
-    "durationPending": "no-evidence",
+    "durationMs": 121392,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21715,7 +21572,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1nAqzWFSJJg7xMzi0to2btzJ2J4RKzY2I&export=download&confirm=t",
     "revision": "",
     "title": "צמאה - מוישי ניילנדר צמאה",
-    "durationPending": "no-evidence",
+    "durationMs": 257045,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21724,7 +21582,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1NTUymK5zwWfIWCyPKzJHHGcgv9Dz_ZpL&export=download&confirm=t",
     "revision": "",
     "title": "צמאה - ביני לנדאו בשיר 'ניגון לשבת קודש' מתוך צמאה 5",
-    "durationPending": "no-evidence",
+    "durationMs": 248582,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21733,7 +21592,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1StzM7PLdVhHlztdJOM8YbZJTSGYtuKKw&export=download&confirm=t",
     "revision": "",
     "title": "צמאה - 09 צמאה",
-    "durationPending": "no-evidence",
+    "durationMs": 320915,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21854,7 +21714,8 @@
     "url": "https://drive.usercontent.google.com/download?id=14rv3CXD6ah_ZpHR0EF3FGE3Xh-BMlfXX&export=download&confirm=t",
     "revision": "",
     "title": "צמאה - צמאה, צמאה",
-    "durationPending": "no-evidence",
+    "durationMs": 228833,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21863,7 +21724,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1xgSduLFmJBKCu6X9enOoNfjLK4ZL2lZH&export=download&confirm=t",
     "revision": "",
     "title": "צמאה - אברהם פריד על הסלע הך מתוך מופע צמאה.136",
-    "durationPending": "no-evidence",
+    "durationMs": 196912,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21872,7 +21734,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1NFM7paSSgb4VBAfYU15f0lNGGRzx4Rse&export=download&confirm=t",
     "revision": "",
     "title": "- בני פרידמן - ניגון שמחה - פרוייקט צמאה - חסידי",
-    "durationPending": "no-evidence",
+    "durationMs": 164449,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21881,7 +21744,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1cNdktkrhE_RAQY98txffrzpujejNddVe&export=download&confirm=t",
     "revision": "",
     "title": "צמאה - אריאל זילבר עוצו עצה מתוך פרויקט צמאה 5.136",
-    "durationPending": "no-evidence",
+    "durationMs": 171129,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21890,7 +21754,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1gBsHI1xBEguTwq66ynkBhgg9wC97eokn&export=download&confirm=t",
     "revision": "",
     "title": "צמאה - -רזאל-אתה-בחרתנו-צמאה",
-    "durationPending": "no-evidence",
+    "durationMs": 206741,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -21899,7 +21764,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1_TYfgTwAVv4FJQX-5RXNpk0v8SN6LbJy&export=download&confirm=t",
     "revision": "",
     "title": "צבי זילברשטיין - דוגמה לאלבום יעלה",
-    "durationPending": "no-evidence",
+    "durationMs": 236122,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22109,7 +21975,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1U8gqvQBHKZ9q24X5hAUKO2n87bH5VUaY&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - אני לי",
-    "durationPending": "no-evidence",
+    "durationMs": 371304,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22143,7 +22010,8 @@
     "url": "https://drive.usercontent.google.com/download?id=18A7PW-W9G_tVzRSRunO_UxSHRdgUD5pA&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - בן דוד",
-    "durationPending": "no-evidence",
+    "durationMs": 309707,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22152,7 +22020,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1MTiTuNx0VHAvnhqNK9dNbhz_AFqv3cSr&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - בני בני",
-    "durationPending": "no-evidence",
+    "durationMs": 297117,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22170,7 +22039,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1qOcrmGwkSuw1iXh6Hrw5rAiCkeKK7Vn4&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - ה' עוז לעמו יתן",
-    "durationPending": "no-evidence",
+    "durationMs": 261799,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22179,7 +22049,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1kIMwqCLxu7xwZEW2MwC8jssxmAGYrRhL&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - הדריכיני",
-    "durationPending": "no-evidence",
+    "durationMs": 290847,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22288,7 +22159,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1BTKRv5Hve_QWwl_rpjydRb2eESNSUZDw&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - חסדי ה' 4",
-    "durationPending": "no-evidence",
+    "durationMs": 418952,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22313,7 +22185,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1YNL6CNp4pK8k1XmCmFPDeln0Mxu4ElPn&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - יברך",
-    "durationPending": "no-evidence",
+    "durationMs": 225358,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22322,7 +22195,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1mrPt8gOprdbO3f2hCXVCE3mNbt3CBtrX&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - ירושלים",
-    "durationPending": "no-evidence",
+    "durationMs": 287231,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22331,7 +22205,8 @@
     "url": "https://drive.usercontent.google.com/download?id=12b3u88t0Ayjshn3BUBYCJncAOSFXh3rz&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - ישיש",
-    "durationPending": "no-evidence",
+    "durationMs": 348317,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22340,7 +22215,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1LEYA_dJVkE1TIFYBFZx95DiUs0FeNRSQ&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - לך השם",
-    "durationPending": "no-evidence",
+    "durationMs": 299807,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22349,7 +22225,8 @@
     "url": "https://drive.usercontent.google.com/download?id=14oo47_OAbg6zL-vUqHO23FdhPRC4BASS&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - לקדש את שמך",
-    "durationPending": "no-evidence",
+    "durationMs": 341838,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22358,7 +22235,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1muUmqtzYXmfzjxIhLJqv1riDrLsWIaXt&export=download&confirm=t",
     "revision": "",
     "title": "פרחי מיאמי - מודה אני",
-    "durationPending": "no-evidence",
+    "durationMs": 327314,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22616,7 +22494,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1YJ-oQtrmMXn-wE-wyzZuP8I8R5g9znKV&export=download&confirm=t",
     "revision": "",
     "title": "פרחי ירושלים - יגאל צאליק - מראה כהן (יגאל צליק)[720P]",
-    "durationPending": "no-evidence",
+    "durationMs": 252859,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22649,7 +22528,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1TJTEUvdWDGIgYn7SGYCL1yYXsPLlEjvK&export=download&confirm=t",
     "revision": "",
     "title": "פרחי ירושלים - הביצוע המרגש של להקת הילדים פרחי ירושלים הלב שלי",
-    "durationPending": "no-evidence",
+    "durationMs": 245368,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22658,7 +22538,8 @@
     "url": "https://drive.usercontent.google.com/download?id=12Mzi3k44xnbwH6RvWSW1DODGdpX6ixYj&export=download&confirm=t",
     "revision": "",
     "title": "- פרחי ירושלים - מחרוזת פורים - חסידי",
-    "durationPending": "no-evidence",
+    "durationMs": 288241,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22667,7 +22548,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1cbwUj1pINfJdr_r8zAcZY7_0FOG0Mvaw&export=download&confirm=t",
     "revision": "",
     "title": "- פרחי ירושלים - מחרוזת לג בעומר - מקורי",
-    "durationPending": "no-evidence",
+    "durationMs": 441649,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22676,7 +22558,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1bjqPIRcqSi3n7YERDXKhN8y2X3NrhTPG&export=download&confirm=t",
     "revision": "",
     "title": "- פרחי ירושלים - על אלה אני בוכיה - מקורי",
-    "durationPending": "no-evidence",
+    "durationMs": 253755,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22685,7 +22568,8 @@
     "url": "https://drive.usercontent.google.com/download?id=18phZTMpNRqiW17nGFBR59dAgNrkeMdym&export=download&confirm=t",
     "revision": "",
     "title": "- פרחי ירושלים - אדון הסליחות - מזרחי",
-    "durationPending": "no-evidence",
+    "durationMs": 227185,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22694,7 +22578,8 @@
     "url": "https://drive.usercontent.google.com/download?id=15hyJawFqt_FD1owPwfUQcFG-E0EanRmW&export=download&confirm=t",
     "revision": "",
     "title": "פרחי ירושלים - חנני כי בא מועד",
-    "durationPending": "no-evidence",
+    "durationMs": 239674,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22703,7 +22588,8 @@
     "url": "https://drive.usercontent.google.com/download?id=14G4K07Vjq0rsfutblM04ozS3YgQ-6bt7&export=download&confirm=t",
     "revision": "",
     "title": "פרחי ירושלים - צלילי השבת",
-    "durationPending": "no-evidence",
+    "durationMs": 152586,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22800,7 +22686,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1M2-e7xLBMaOBy0KSXRvbJRBvBBElLkf_&export=download&confirm=t",
     "revision": "",
     "title": "פרחי ירושלים - לא קלה דרכנו",
-    "durationPending": "no-evidence",
+    "durationMs": 281260,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -22977,7 +22864,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Nb4wx5cpqSq0n_E8uqav9qLv3Ka2Y71e&export=download&confirm=t",
     "revision": "",
     "title": "פיני איינהורן - אירוע השקת אלבומו החדש של פיני איינהורן",
-    "durationPending": "no-evidence",
+    "durationMs": 11077120,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23002,7 +22890,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1CM6QgSCWFhaAhVPVMt1CCgz8LsusCLuQ&export=download&confirm=t",
     "revision": "",
     "title": "פיני איינהורן - פיני איינהורן פיני תקציר האלבום Pini Einhorn Pini Music Album Preview.135",
-    "durationPending": "no-evidence",
+    "durationMs": 328517,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23027,7 +22916,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1MWhOr_dBQ36QdxjN5FgnJjZWJSozXFkb&export=download&confirm=t",
     "revision": "",
     "title": "פיני איינהורן שמחה אברמצ'יק - מחרוזת שמחה",
-    "durationPending": "no-evidence",
+    "durationMs": 536804,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23036,7 +22926,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1tf_kxhX4GPQGuof1sgDx2LSpmKC20jci&export=download&confirm=t",
     "revision": "",
     "title": "פיני איינהורן - פיני אינהורן",
-    "durationPending": "no-evidence",
+    "durationMs": 268827,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23061,7 +22952,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1WTZ6h3y9F8zH8Vk40Vo6--Pp2p-fKX3Y&export=download&confirm=t",
     "revision": "",
     "title": "פיני איינהורן מוציא אלבום שניה ''במסתרים'' - דוגמה",
-    "durationPending": "no-evidence",
+    "durationMs": 262687,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23255,7 +23147,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1u_E23oAp8NgpqQ1FjxNIKDZw-USFd4sS&export=download&confirm=t",
     "revision": "",
     "title": "עמירן דביר - עמירן דביר",
-    "durationPending": "no-evidence",
+    "durationMs": 3078449,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23296,7 +23189,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Q-QcG7S6RHX5_KpSI3QB6R34gpBkDxIF&export=download&confirm=t",
     "revision": "",
     "title": "עמירן דביר - שיר הפרטיזנים היהודי",
-    "durationPending": "no-evidence",
+    "durationMs": 180288,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23369,7 +23263,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1VXmbUUMd_U8uhgUJos1zO0MaAgLpgl1Q&export=download&confirm=t",
     "revision": "",
     "title": "עמירן דביר - עמירן דביר לרגל בר המצווה ברכת האב",
-    "durationPending": "no-evidence",
+    "durationMs": 243226,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23386,7 +23281,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1qfKK69g-pThPgcTB8Mj0jCaOYAm_90ad&export=download&confirm=t",
     "revision": "",
     "title": "עמירן דביר, אריק דביר & מקהלת נרננה - זיץ חסידי אלול תשפ",
-    "durationPending": "no-evidence",
+    "durationMs": 810313,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23395,7 +23291,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1npTe4530m66zIni5-J2BVPYs0vuA26Ip&export=download&confirm=t",
     "revision": "",
     "title": "- עמירן דביר ולירון לב - מחרוזת סוכות - עממי",
-    "durationPending": "no-evidence",
+    "durationMs": 205633,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23520,24 +23417,6 @@
   },
   {
     "source": "bot",
-    "id": "s:3268",
-    "url": "https://drive.usercontent.google.com/download?id=1lu0GJjMTSptNvvpvrXNq6VfoFIi7jIkN&export=download&confirm=t",
-    "revision": "",
-    "title": "עדי רן - ושמרו",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:3269",
-    "url": "https://drive.usercontent.google.com/download?id=1jcA_jaQqa4SK78L08UVSMp5hmWZQ_9UK&export=download&confirm=t",
-    "revision": "",
-    "title": "עדי רן - משה",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:3270",
     "url": "https://drive.usercontent.google.com/download?id=1VXA-j1bOK1BjmfwTnenzl0UCA79SNYXM&export=download&confirm=t",
     "revision": "",
@@ -23624,7 +23503,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1InNl45npimHc4X-aWj3zcdhnUGQci8l9&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים מצויינים - קול ברמה",
-    "durationPending": "no-evidence",
+    "durationMs": 176927,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23665,7 +23545,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1zj1vRqF0YwIi4BkaJ5cQQCKPZAUFQ2so&export=download&confirm=t",
     "revision": "",
     "title": "05 - המתנה",
-    "durationPending": "no-evidence",
+    "durationMs": 320522,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23674,7 +23555,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Uqe_gCx2BSaahbhQ7Fj5LXpF_lHEegNn&export=download&confirm=t",
     "revision": "",
     "title": "artist - זמנים מתוקים",
-    "durationPending": "no-evidence",
+    "durationMs": 330632,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23683,7 +23565,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1MZLw1MPZH2EPPaBlnsI-PKG23pipP5rH&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים מצויינים - 03 Yigdal",
-    "durationPending": "no-evidence",
+    "durationMs": 291736,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23692,7 +23575,8 @@
     "url": "https://drive.usercontent.google.com/download?id=17LVYxKxBwq3h7l24okx7-XQ4J2ZcqjeS&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים מצויינים - אנא בכוח",
-    "durationPending": "no-evidence",
+    "durationMs": 237912,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -23992,7 +23876,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1CPUZQXwYFdWllTm9vh6jCTIautGsUaQU&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - מרוץ הזמן",
-    "durationPending": "no-evidence",
+    "durationMs": 190851,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24001,7 +23886,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1FvtJ3AqGC3bSbYbUy5rjB0ISNheanAQZ&export=download&confirm=t",
     "revision": "",
     "title": "סינגל חתונה - זאבי החתן!",
-    "durationPending": "no-evidence",
+    "durationMs": 197401,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24010,7 +23896,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1O39N3sEYyO4a3D5oH7IkpqxoB3m7C7tm&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - סינגל",
-    "durationPending": "no-evidence",
+    "durationMs": 284447,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24019,7 +23906,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1y10BCvZyDuufvg6UNBo3fGl4AZdUDYUK&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - עוד ינגנו",
-    "durationPending": "no-evidence",
+    "durationMs": 283534,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24028,7 +23916,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Lq2hhh-xeHYOBBlarP5lSxmamyVskGbA&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - פומפדיתא",
-    "durationPending": "no-evidence",
+    "durationMs": 238107,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24037,7 +23926,8 @@
     "url": "https://drive.usercontent.google.com/download?id=10EydmTA5Hrf4pLbhgTd0_JE2opmesA-g&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - פרילייך באנד",
-    "durationPending": "no-evidence",
+    "durationMs": 733937,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24046,7 +23936,8 @@
     "url": "https://drive.usercontent.google.com/download?id=13GpxNJdn7tl0fTTknVaaIvGONuCt81Ps&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - קפה שחור טרנס",
-    "durationPending": "no-evidence",
+    "durationMs": 323553,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24144,7 +24035,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ISTEe1tjYDu8Uk7xSrUz8eNe00EOXnZb&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - שר ישראל שר התורה תיעוד נדיר מחייו של מרן שליט'א",
-    "durationPending": "no-evidence",
+    "durationMs": 288053,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24170,7 +24062,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1S8O0mZK4nki9sC0bwAp7TzSv9ygo97nf&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - קול חי מוזיק מנגנים מהלב",
-    "durationPending": "no-evidence",
+    "durationMs": 171157,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24179,7 +24072,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1uFvveLEnBH_aqo-0u9C-OSlpkYOJ8ZXM&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - רבינו סינגל",
-    "durationPending": "no-evidence",
+    "durationMs": 264386,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24188,7 +24082,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Pqae_y5IsWMDTWNARAm-vg7mIC6aRDB7&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - שמחה לוטרמן",
-    "durationPending": "no-evidence",
+    "durationMs": 226168,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24197,7 +24092,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1GOFXVRKrmvOwF19v2YXPVRTwlAqolTaa&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - תמחל לי (320)",
-    "durationPending": "no-evidence",
+    "durationMs": 182308,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24206,7 +24102,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1x63M2jv5dlUFYZ12Og5_ndwhLefcoceI&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - מתלמידיו של אהרן ל כסלו עח שמואל",
-    "durationPending": "no-evidence",
+    "durationMs": 7019992,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24215,7 +24112,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1pUacFMBqVVh749rGHv28dT8skhtrOGPs&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - שיר לעילוי נשמת הרב שטיינמן",
-    "durationPending": "no-evidence",
+    "durationMs": 324702,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24466,7 +24364,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1b7HfagkOwf86yrpg1zgURZf82NClcGbY&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - געגועים",
-    "durationPending": "no-evidence",
+    "durationMs": 553166,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24475,7 +24374,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1qd3j3fB_ypzhOUutWAtYdvMskDIdmcSK&export=download&confirm=t",
     "revision": "",
     "title": "הישיבה הגבוהה מצפה יריחו - אל נקמות ה",
-    "durationPending": "no-evidence",
+    "durationMs": 246968,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24492,7 +24392,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1f0kzdfnKOq2ofVfsAPFtfJGeX-sCNo90&export=download&confirm=t",
     "revision": "",
     "title": "השם יתברך תמיד אוהב אותי - קאבר אקפלה",
-    "durationPending": "no-evidence",
+    "durationMs": 45140,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24501,7 +24402,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1wLZ-RhvZpcLX6aq1odcUPSsw8w1F1djA&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - חבל",
-    "durationPending": "no-evidence",
+    "durationMs": 413910,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24510,7 +24412,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1IAfpocQKj7xyurLPHb8y2OJ_AhB4KXS4&export=download&confirm=t",
     "revision": "",
     "title": "סינגלים - טראק אלן ווקר",
-    "durationPending": "no-evidence",
+    "durationMs": 84540,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24519,7 +24422,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1PFtlYtWLM3fxQrClhWDn7OWoy_uuuaM7&export=download&confirm=t",
     "revision": "",
     "title": "אחותינו - דוד ושמעון קליין",
-    "durationPending": "no-evidence",
+    "durationMs": 286459,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24537,7 +24441,8 @@
     "url": "https://drive.usercontent.google.com/download?id=16Sa9OePA8oGxSg2fV6zV9Umw_cDHP4Xi&export=download&confirm=t",
     "revision": "",
     "title": "מחרוזת שירי נפתלי קמפה - יוסי פרל ומקהלת ידידים",
-    "durationPending": "no-evidence",
+    "durationMs": 801565,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24546,7 +24451,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1AyPSRSWq_fJAqi22Ru6iIJuqL8gkLGSq&export=download&confirm=t",
     "revision": "",
     "title": "נפתלי שניצלער - באבוב ניגון",
-    "durationPending": "no-evidence",
+    "durationMs": 220395,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24653,7 +24559,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1wTFpMFmiYUopcWZw7U-V9JTRY6nujXrC&export=download&confirm=t",
     "revision": "",
     "title": "חסידיסטוק הראפר ניסים בלאק - שידור בכורה ביוטיוב!",
-    "durationPending": "no-evidence",
+    "durationMs": 1766621,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24662,7 +24569,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1j6rSsN1o6KppDePp-NovQous5gHRtU_d&export=download&confirm=t",
     "revision": "",
     "title": "- ניסים בלאק ויוסף דניאל - Milagros - מקורי אנגלית",
-    "durationPending": "no-evidence",
+    "durationMs": 188713,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24800,7 +24708,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1bwUUWP1WACUmnbuePdLwp_yyT4m6RL23&export=download&confirm=t",
     "revision": "",
     "title": "נח פלאי - המלחין האגדי נח פלאי בשיר ''ישוב הדעת''",
-    "durationPending": "no-evidence",
+    "durationMs": 250907,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24833,7 +24742,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1LwK7pN87NueCNgqEvXMwbBzj7aeEryPW&export=download&confirm=t",
     "revision": "",
     "title": "משפחת מנת - כאיל תערוג",
-    "durationPending": "no-evidence",
+    "durationMs": 317544,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24842,7 +24752,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1BbI9-KdVF-Coy6b95yYWBmRdFP2Vmr54&export=download&confirm=t",
     "revision": "",
     "title": "משפחת מנת - ילד הפלא נתנאל מנת ומקהלת מלכות בביצוע מרגש -נעשה ונשמע 1",
-    "durationPending": "no-evidence",
+    "durationMs": 317154,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24851,7 +24762,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1SPex2ct-1n8acPJDgCsZ16_LClFxtFF5&export=download&confirm=t",
     "revision": "",
     "title": "משפחת מנת - ימלא פי תהילתך",
-    "durationPending": "no-evidence",
+    "durationMs": 233064,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24860,7 +24772,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1OFHyJkz2TZBNKV5T6ItVwsjSmz_IS2Tj&export=download&confirm=t",
     "revision": "",
     "title": "משפחת מנת - ויהיו רחמיך",
-    "durationPending": "no-evidence",
+    "durationMs": 421226,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24869,7 +24782,8 @@
     "url": "https://drive.usercontent.google.com/download?id=14j4A7M82d9hIQiYbrvTDf_qxdbRcbpzB&export=download&confirm=t",
     "revision": "",
     "title": "משפחת מנת - נתנאל מנת- הבט נא",
-    "durationPending": "no-evidence",
+    "durationMs": 359105,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24878,7 +24792,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1TH_sqGf5VUsCfPk_9UGfYaaR6U3qHkqC&export=download&confirm=t",
     "revision": "",
     "title": "משפחת מנת - מיום שנחרב בית המקדש",
-    "durationPending": "no-evidence",
+    "durationMs": 276712,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -24967,7 +24882,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1UXe7SvNrt42sHEOEFejnbPDiEcU2JUwC&export=download&confirm=t",
     "revision": "",
     "title": "39 - משולם גרינברגר - מעין עולם הבא",
-    "durationPending": "no-evidence",
+    "durationMs": 384862,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25089,7 +25005,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1UEGrh2rEB8jNCr-jU6NPXGhgI_wApGXE&export=download&confirm=t",
     "revision": "",
     "title": "משה קליין - משה קליין בסינגל רביעי – נס",
-    "durationPending": "no-evidence",
+    "durationMs": 198159,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25098,7 +25015,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1dn1ZD6izzLbefCIChKhGXEGAYcUNDkyn&export=download&confirm=t",
     "revision": "",
     "title": "התעוררות יד אהרון - משה קליין - מיקס יניב בלאס",
-    "durationPending": "no-evidence",
+    "durationMs": 215485,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25107,7 +25025,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1M00jPr8d3WjRKOM51K2DAJsQ_lo_BXds&export=download&confirm=t",
     "revision": "",
     "title": "משה קליין - בליבי",
-    "durationPending": "no-evidence",
+    "durationMs": 294076,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25140,7 +25059,8 @@
     "url": "https://drive.usercontent.google.com/download?id=16HTXwqEEYeJnFuP9Jj2qL_tFQanSC-ae&export=download&confirm=t",
     "revision": "",
     "title": "משה פלד - כל עצמותי",
-    "durationPending": "no-evidence",
+    "durationMs": 299400,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25165,7 +25085,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1-sLxWT23whrPajUaPOVUH5FGGK6bZPNz&export=download&confirm=t",
     "revision": "",
     "title": "משה פלד - משה פלד וישי לפידות יש מי שמחכה Moshe Feld Ishay Lapidot Yesh Mi Shemehake.136",
-    "durationPending": "no-evidence",
+    "durationMs": 189180,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25439,7 +25360,8 @@
     "url": "https://drive.usercontent.google.com/download?id=15pSEv3aB2S5sSE6ntIRcwUiIePAdIDgG&export=download&confirm=t",
     "revision": "",
     "title": "משה גולדמאן - אם אשכחך, יברכך, אליהו, ואני, עוזר דלים",
-    "durationPending": "no-evidence",
+    "durationMs": 703112,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25552,7 +25474,8 @@
     "url": "https://drive.usercontent.google.com/download?id=16Tj2dRL_ax8goYbc-yiw8qd9FEeDjESh&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי שפירא - לך הגדולה",
-    "durationPending": "no-evidence",
+    "durationMs": 271418,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25561,7 +25484,8 @@
     "url": "https://drive.usercontent.google.com/download?id=149Qe_ne4fKRChaa0IMDb41xi2p6-cRg4&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי שפירא - מחר השמש תזרח",
-    "durationPending": "no-evidence",
+    "durationMs": 281472,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25570,7 +25494,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1hVQLKmeXuj_3S_1j9eS25FZ07K5hKNuo&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי שפירא - מרדכי שפירו ביחד",
-    "durationPending": "no-evidence",
+    "durationMs": 291097,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25579,7 +25504,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1AIugbpsjkIXP9hpu_91SjFbTrQsAmGcf&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי שפירא - Al Naharot Bavel Freilach Band ft. Mordechai Shapiro על נהרות בבל מרדכי שפירא ופריילך.136",
-    "durationPending": "no-evidence",
+    "durationMs": 277056,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25716,7 +25642,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1NnnV-K3TwtsO3ti6jg26sEF4pLfpiKbS&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי גוטליב - צלצול מרדכי גוטליב ניגון גוטליב",
-    "durationPending": "no-evidence",
+    "durationMs": 60001,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25871,7 +25798,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1yr_RiX1JFGRnWzOl6YPoeoqLcyHZSRX9&export=download&confirm=t",
     "revision": "",
     "title": "13 בראש השנה - מב''ד",
-    "durationPending": "no-evidence",
+    "durationMs": 328464,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25880,7 +25808,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1vK1J82FE9eLg04FesbzD45qJaeV1-W08&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - י חברון",
-    "durationPending": "no-evidence",
+    "durationMs": 210965,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25970,7 +25899,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1GiB8pRuYvxu3RS-oKw8Rpk4cH81xT5lZ&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - שיר השלום",
-    "durationPending": "no-evidence",
+    "durationMs": 209868,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25979,7 +25909,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1xNuCK3w3ROfGjOsdKn4d7-QYCWBM44vA&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - שידור בחירות עם",
-    "durationPending": "no-evidence",
+    "durationMs": 235572,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -25988,7 +25919,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1M1i4oIBL7iAO4wEfBfMX042Z7e1GXS-7&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - שטיינמץ ושירה ותערב",
-    "durationPending": "no-evidence",
+    "durationMs": 558951,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26173,7 +26105,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1A8FZ41xrn2eHzQlM8E2DRZagiqjRUYvv&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן-דוד - אני מאמין שקט",
-    "durationPending": "no-evidence",
+    "durationMs": 322769,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26191,7 +26124,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1VAiDWDahgSUbhGj4p-8Mm1f9XqwKwRAf&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דויד - אמור מעט",
-    "durationPending": "no-evidence",
+    "durationMs": 352052,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26200,7 +26134,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1CR0IjLCJVqYGN8ikSb-Cpc2k_Gz8XsDa&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - מקימי",
-    "durationPending": "no-evidence",
+    "durationMs": 397296,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26209,7 +26144,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1opXyoNThBM_-OAt9p1G53JTH0FznGIzQ&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - מצוה גדולה להיות בשמחה",
-    "durationPending": "no-evidence",
+    "durationMs": 249548,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26298,7 +26234,8 @@
     "url": "https://drive.usercontent.google.com/download?id=11jN_iOZWHJ3y5Igicn_t69dszX9VMalO&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - לכתך אחרי במדבר",
-    "durationPending": "no-evidence",
+    "durationMs": 299154,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26307,7 +26244,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1QNPVbAs_a7IWkQAXyVmjA-ANccpcQMXg&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - לה' המלוכה",
-    "durationPending": "no-evidence",
+    "durationMs": 249809,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26316,7 +26254,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1-37bFwI1cvkNnva07TtcmZFL5xTfPVMj&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - -לא נזוז מכאן",
-    "durationPending": "no-evidence",
+    "durationMs": 213864,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26341,7 +26280,8 @@
     "url": "https://drive.usercontent.google.com/download?id=16xb4NmMfBY7LNPysJTcpDv2Dx64MGuOR&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - ישמע בבית זה",
-    "durationPending": "no-evidence",
+    "durationMs": 228284,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26606,7 +26546,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1pWh2anvPPVF2BItbInfKVeM_xNhsJ2bt&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - הופעה בנתניה",
-    "durationPending": "no-evidence",
+    "durationMs": 603765,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26623,7 +26564,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1sLdZDhRSsW1gu1Q1YbtMJvyAGaxNX4m6&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - דער שבת",
-    "durationPending": "no-evidence",
+    "durationMs": 239073,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26650,7 +26592,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1CZ8wVIBQVWaVBqvcHn3ry5JtoJeXcd9Y&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - בשיר וקול תודה",
-    "durationPending": "no-evidence",
+    "durationMs": 225802,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26659,7 +26602,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1CDOHEo52H4oMYOan6I2xCAB4gM75N1UQ&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - בשיר",
-    "durationPending": "no-evidence",
+    "durationMs": 225802,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26748,7 +26692,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1_h1_nv9O40eUnGvTbirt6FOEDS04Tdlo&export=download&confirm=t",
     "revision": "",
     "title": "אנא ה' - אוריה שטיין ו",
-    "durationPending": "no-evidence",
+    "durationMs": 304042,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26766,7 +26711,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1MkxJbJb_99wpg3bij-45OWJxFiG6Kb67&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - אמור מעט",
-    "durationPending": "no-evidence",
+    "durationMs": 354038,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26783,7 +26729,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1j_wqd2mHvh9YsvPWTyWzDFxaNGHe-6mG&export=download&confirm=t",
     "revision": "",
     "title": "איה - ריגטון",
-    "durationPending": "no-evidence",
+    "durationMs": 46263,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -26944,7 +26891,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1YiuMUGPMXu1SgPWwEIFjioa1a5c2GTAn&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - מוטי K בסינגל חדש ''המבדיל''",
-    "durationPending": "no-evidence",
+    "durationMs": 189870,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27042,7 +26990,8 @@
     "url": "https://drive.usercontent.google.com/download?id=10Sv9j0rPVyFB7vtHlF8tz3KCKlmaJTsn&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - משמח את הרב קלמן גולדשמידט",
-    "durationPending": "no-evidence",
+    "durationMs": 1367425,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27051,7 +27000,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1nkSNlR8ewgIpzpWp1HDkZYKf0XGfFI_0&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - -והכן פרנסתנו",
-    "durationPending": "no-evidence",
+    "durationMs": 341081,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27060,7 +27010,8 @@
     "url": "https://drive.usercontent.google.com/download?id=17xLz_G9lX6caHLvXBbe8QMg9r1pR7mrI&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - קומזיץ",
-    "durationPending": "no-evidence",
+    "durationMs": 183040,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27069,7 +27020,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1kLzXFOY1850N7j_KiOc-Dzk5-Ws0mcIT&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - תזמורת אנרג'י עם נתנאל כהן ומקהלת שירה מחדשים את להיט העבר של מרדכי בן דוד",
-    "durationPending": "no-evidence",
+    "durationMs": 368710,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27094,7 +27046,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1LYvJpC2dRx4D6pA-iD0mPGp7eJHvuf-w&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי בן דוד - יוני Z מבצע מחרוזת עם מיטב הקלאסיקות של מרדכי בן דוד",
-    "durationPending": "no-evidence",
+    "durationMs": 538494,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27283,20 +27236,12 @@
   },
   {
     "source": "bot",
-    "id": "s:3844",
-    "url": "https://drive.usercontent.google.com/download?id=1bVfA9C-ovDdclrcoBMFHOFj_rQrHSx41&export=download&confirm=t",
-    "revision": "",
-    "title": "מקהלת מלכות - בי די בם בם",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:3845",
     "url": "https://drive.usercontent.google.com/download?id=1rtJDSXBQdLgJBhvIvC1xJuLHdby29lM8&export=download&confirm=t",
     "revision": "",
     "title": "- מאיר גולדשטיין ושמעון דוידוביץ ואהרלה סאמעט ומקהלת מלכות - כהיום הזה - חסידי",
-    "durationPending": "no-evidence",
+    "durationMs": 245569,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27313,7 +27258,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1aAaZtmcAIds8AojFvbMMFjgafk58el1d&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת מלכות - 19 מי יעלה",
-    "durationPending": "no-evidence",
+    "durationMs": 296072,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27322,7 +27268,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1_jSQPTG832aluhvM1ptBTEDKVn3_uVbI&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת מלכות - Levy Falkowitz Tihei לוי פלקוביץ מקהלת מלכות תהא השעה הזאת.136",
-    "durationPending": "no-evidence",
+    "durationMs": 377288,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27331,7 +27278,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1W8xvjhXeAKXu7fSEOLNTJLBTomRr6Bne&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת מלכות - אהר'לע סאמט, יענקי דסקל, מקהלת מלכות",
-    "durationPending": "no-evidence",
+    "durationMs": 488734,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27340,7 +27288,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1QMtl5xVjejmgY3q6J2ioJkP-_TATjUXe&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת מלכות - אני מאמין",
-    "durationPending": "no-evidence",
+    "durationMs": 531227,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27365,7 +27314,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1jSZHXbRIyaZpSPdZFDQiFa9FCR6oFTwG&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת מלכות - בשעה שבקב''ה",
-    "durationPending": "no-evidence",
+    "durationMs": 401868,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27442,20 +27392,12 @@
   },
   {
     "source": "bot",
-    "id": "s:3866",
-    "url": "https://drive.usercontent.google.com/download?id=1NOzh3qLSh8Z0gG1vPRjl3sJDbHWkwGlN&export=download&confirm=t",
-    "revision": "",
-    "title": "מקהלת מלכות - ויהי רחמיך",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:3867",
     "url": "https://drive.usercontent.google.com/download?id=1PhoEgX_W4BaPLuWOqOCTNMUZrt5ycChu&export=download&confirm=t",
     "revision": "",
     "title": "זאנוויל ויינברגר ומקהלת מלכות - אם ה' לא יבנה בית",
-    "durationPending": "no-evidence",
+    "durationMs": 262766,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27464,16 +27406,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1UtRJAZ261aw0eQv1pjDgzx4jx8Akjmaq&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת מלכות - זאנוויל ויינברגר מקהלת מלכות תקע בשופר Zanvil Weinberger Malchus Choir Teka Beshofar.135",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:3869",
-    "url": "https://drive.usercontent.google.com/download?id=19tsFIe1rlgay4aPjmAanwYS3JAL_MKkH&export=download&confirm=t",
-    "revision": "",
-    "title": "מקהלת מלכות - זכור שנים עשר שבטים",
-    "durationPending": "no-evidence",
+    "durationMs": 636736,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27490,7 +27424,8 @@
     "url": "https://drive.usercontent.google.com/download?id=19QCNibUjcH-tJa93CYocPahRURgavuJ9&export=download&confirm=t",
     "revision": "",
     "title": "מקהלת מלכות - יוס ל לייפער פנחס ביכלר מקהלת מלכות מסלסלים Yossi Leifer Pinches Bichler Malchus Choir.298",
-    "durationPending": "no-evidence",
+    "durationMs": 301506,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27516,7 +27451,8 @@
     "url": "https://drive.usercontent.google.com/download?id=110jaXOSlyrNDLTArXsiGeDx0jHMJXvhH&export=download&confirm=t",
     "revision": "",
     "title": "לוי פאלקאוויטש & מקהלת מלכות - תהא השעה - לייב",
-    "durationPending": "no-evidence",
+    "durationMs": 424080,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27774,7 +27710,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1bNzv8qbk9FtcfP8IFUI46wtg4q0KIpn5&export=download&confirm=t",
     "revision": "",
     "title": "מנדי וייס - מנדי וייס הכול",
-    "durationPending": "no-evidence",
+    "durationMs": 267624,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27783,7 +27720,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Hly0cVJxx6eE4il7JYOgwkymTViaZDgD&export=download&confirm=t",
     "revision": "",
     "title": "מנדי וייס - מנדי וייס-הכול",
-    "durationPending": "no-evidence",
+    "durationMs": 267624,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27792,7 +27730,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1VW9yGg10F9dotgDczOvDJwtat8Oage-_&export=download&confirm=t",
     "revision": "",
     "title": "מנדי וייס - שמוליק לוטרמן - שמחה",
-    "durationPending": "no-evidence",
+    "durationMs": 230977,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27907,7 +27846,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1_TecjxMeBhAnF1stqfWE7paPrQid22_9&export=download&confirm=t",
     "revision": "",
     "title": "מנדי וייס - שיר חתונה",
-    "durationPending": "no-evidence",
+    "durationMs": 267729,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27916,7 +27856,8 @@
     "url": "https://drive.usercontent.google.com/download?id=11kmvLuxVnV8wzB_px8NOfogFWhihggFh&export=download&confirm=t",
     "revision": "",
     "title": "מנדי וייס - שערי שמים פתח",
-    "durationPending": "no-evidence",
+    "durationMs": 127191,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27925,7 +27866,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1cmb3hMnPACPQpavMWMUJ8sdWXtUuvxlq&export=download&confirm=t",
     "revision": "",
     "title": "מנדי וייס - והנה ה' נצב עליו",
-    "durationPending": "no-evidence",
+    "durationMs": 368902,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27934,7 +27876,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1-pUyGLiV1hP8OKfePr26Xon_b-NvZ1ih&export=download&confirm=t",
     "revision": "",
     "title": "מנדי וייס - בן פייגא",
-    "durationPending": "no-evidence",
+    "durationMs": 234893,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27943,7 +27886,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1TZYUauyr6dAmShXwBosH4R3Tjr3x6WUp&export=download&confirm=t",
     "revision": "",
     "title": "מנדי וייס - מקהלת 'מלכות', לוי פאלקוויטש, יענקי דסקל, מנדי וייס ובנצי קלצקין עם מחרוזת עליה לרגל ''נעלה ונראה''",
-    "durationPending": "no-evidence",
+    "durationMs": 715076,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27952,7 +27896,8 @@
     "url": "https://drive.usercontent.google.com/download?id=164TKvMMOzyot4E2E43ENf15yipuMzGAG&export=download&confirm=t",
     "revision": "",
     "title": "11 קול דודי - מנדי וייס",
-    "durationPending": "no-evidence",
+    "durationMs": 292049,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -27961,7 +27906,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1bZmjhvJHnBETZ6Fqh9nX2QM1bdKsZ1p8&export=download&confirm=t",
     "revision": "",
     "title": "מנדי וייס - כרחם אב",
-    "durationPending": "no-evidence",
+    "durationMs": 265692,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28139,7 +28085,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ZFCDwK9W5a3QOqwjQAPnN1f2fJ2lhDdV&export=download&confirm=t",
     "revision": "",
     "title": "מנדי ג'רופי - קהל גדול ישובו הנה",
-    "durationPending": "no-evidence",
+    "durationMs": 209136,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28148,7 +28095,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1hyUMKSQo9DJd9PPJdJZOg-GLX3x3KD-A&export=download&confirm=t",
     "revision": "",
     "title": "על כל רגע ורגע - ווקאלי",
-    "durationPending": "no-evidence",
+    "durationMs": 177817,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28222,7 +28170,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1mEUZm1aulR7DdwUTkyJT5gpvV3Vei419&export=download&confirm=t",
     "revision": "",
     "title": "מיכה גמרמן - שימי יונייב ותזמורתו מארחים את כוכבי הזמר החסידי במחרוזת חדשה",
-    "durationPending": "no-evidence",
+    "durationMs": 513195,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28231,7 +28180,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1neSWnlzTSBqAgb-As1FHtk5Zl5Lhfx4N&export=download&confirm=t",
     "revision": "",
     "title": "- יוני ומיכה גמרמן - שלח לי כח - קאבר - מקורי",
-    "durationPending": "no-evidence",
+    "durationMs": 258937,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28240,7 +28190,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1EDOaXE2G_PvmIi1iI96Xk_AaIUq6Buv_&export=download&confirm=t",
     "revision": "",
     "title": "- מיכה גמרמן - כל האור בעולם - מקורי",
-    "durationPending": "no-evidence",
+    "durationMs": 211777,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28249,7 +28200,8 @@
     "url": "https://drive.usercontent.google.com/download?id=129_hu5pfHxUuwW7zvDiBstbBSnRMlTHu&export=download&confirm=t",
     "revision": "",
     "title": "מיכה גמרמן - בזכרנו את ציון",
-    "durationPending": "no-evidence",
+    "durationMs": 294976,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28258,7 +28210,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ymZnDAfZUS5ayDds-7Fjeo4gvmmh4kGP&export=download&confirm=t",
     "revision": "",
     "title": "מיכה גמרמן - אם אשכחך",
-    "durationPending": "no-evidence",
+    "durationMs": 163318,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28267,7 +28220,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1AVfV6rGM06VjLlyV5YJi5QoDjS55YXDI&export=download&confirm=t",
     "revision": "",
     "title": "מיכה גמרמן - ושם תמצאהו",
-    "durationPending": "no-evidence",
+    "durationMs": 252396,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28462,7 +28416,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Q-mXcsp9FOJougUyntusSZH-fPB2Zghy&export=download&confirm=t",
     "revision": "",
     "title": "מיילך קאהן - 06 קודשא בריך הוא",
-    "durationPending": "no-evidence",
+    "durationMs": 415853,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28471,7 +28426,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1zbCcy-R2Ps9ZWHSv0RZLKLIzBLV7Minc&export=download&confirm=t",
     "revision": "",
     "title": "מיילך קאהן - ואהבת",
-    "durationPending": "no-evidence",
+    "durationMs": 300530,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28480,7 +28436,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1r-iw2MglYpKva7OQEvBgDK1ZA6vA2-hf&export=download&confirm=t",
     "revision": "",
     "title": "מיילך קאהן - מילך קהאן אני מאמין",
-    "durationPending": "no-evidence",
+    "durationMs": 241007,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28506,7 +28463,8 @@
     "url": "https://drive.usercontent.google.com/download?id=164bcCWc6Nam-FMgDlTOML9EAFaOHeamO&export=download&confirm=t",
     "revision": "",
     "title": "מיילך קאהן - מיילך קאהן לכבוד שבת הקליפ הרשמי",
-    "durationPending": "no-evidence",
+    "durationMs": 335598,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28580,7 +28538,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Ud_TMHzEitMRYfnDgvwUR1bQ1_L3maBZ&export=download&confirm=t",
     "revision": "",
     "title": "מיילך קאהן - מיילך טאנץ",
-    "durationPending": "no-evidence",
+    "durationMs": 344689,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28589,7 +28548,8 @@
     "url": "https://drive.usercontent.google.com/download?id=16df5rxU6Efcg0QQ-l6OowIdMWRExctGu&export=download&confirm=t",
     "revision": "",
     "title": "מיילך קאהן - נחמו",
-    "durationPending": "no-evidence",
+    "durationMs": 272555,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28840,7 +28800,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1KSd-M3h-Gxl1eNHIv4-XDmZ2l3keHZRT&export=download&confirm=t",
     "revision": "",
     "title": "מידד טסה - אם יש גן עדן",
-    "durationPending": "no-evidence",
+    "durationMs": 250440,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28867,7 +28828,8 @@
     "url": "https://drive.usercontent.google.com/download?id=13Qw1bRTIgWiplP14HMasWKcJBV0T7vNl&export=download&confirm=t",
     "revision": "",
     "title": "מידד טסה - מה שהיה היה",
-    "durationPending": "no-evidence",
+    "durationMs": 245293,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28901,7 +28863,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1HHQ7A3sYR3JHu_VxJLh0_vLMea8ReBEm&export=download&confirm=t",
     "revision": "",
     "title": "מידד טסה - אבא",
-    "durationPending": "no-evidence",
+    "durationMs": 167367,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28910,7 +28873,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1EgvwrJfLzzl4uxLa7f-mYerCzwFpQErp&export=download&confirm=t",
     "revision": "",
     "title": "אבי ומלכי - רמיקס",
-    "durationPending": "no-evidence",
+    "durationMs": 174237,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -28982,15 +28946,6 @@
   },
   {
     "source": "bot",
-    "id": "s:4102",
-    "url": "https://drive.usercontent.google.com/download?id=1lIGc-7sGm1sjLRC1bCiSr1HHfP8xWEGc&export=download&confirm=t",
-    "revision": "",
-    "title": "מידד טסה - בן אדם",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
     "id": "s:4103",
     "url": "https://drive.usercontent.google.com/download?id=1TXkBZyL9AeNy8QmWuxdL6rTHf_Ou7oAR&export=download&confirm=t",
     "revision": "",
@@ -29003,7 +28958,8 @@
     "url": "https://drive.usercontent.google.com/download?id=168SGoR53lrOcwplV-rsIDzzDSLGwLqgO&export=download&confirm=t",
     "revision": "",
     "title": "מידד טסה - הרב אלבז",
-    "durationPending": "no-evidence",
+    "durationMs": 252813,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29012,7 +28968,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1yDuVohnB-iTqvYzwzpS2cShoz6A33L03&export=download&confirm=t",
     "revision": "",
     "title": "מידד טסה - חיכוי של מתתיהו",
-    "durationPending": "no-evidence",
+    "durationMs": 148611,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29165,7 +29122,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1m9Ffc5c2MIpqs9lyWkJ77YBjOZ6K5gMO&export=download&confirm=t",
     "revision": "",
     "title": "7 06 אלה ברכב ואלה בסוסים - מונה + מ",
-    "durationPending": "no-evidence",
+    "durationMs": 245917,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29190,7 +29148,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1teotK_4-9by4Y6xkHkUWjB4P6TPrnFn8&export=download&confirm=t",
     "revision": "",
     "title": "מונה רוזנבלום - הקבה +פילהרמונה",
-    "durationPending": "no-evidence",
+    "durationMs": 179258,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29288,7 +29247,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1tapDiKJdI8EYLhSP7x-yv03NdP2Zxbll&export=download&confirm=t",
     "revision": "",
     "title": "- מונה רוזבלום ובעלה מנגן ר ירמיה דמן - והערב נא - חסידי",
-    "durationPending": "no-evidence",
+    "durationMs": 405385,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29306,7 +29266,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1L65BV8ks_SC12yM8W0oLE2fQN-F4AAbw&export=download&confirm=t",
     "revision": "",
     "title": "32 - מונה רוזנבלום - מה ידידות",
-    "durationPending": "no-evidence",
+    "durationMs": 309447,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29315,7 +29276,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1wwtELya7c4UXKgx_7qO6-PzJo9x4ZooJ&export=download&confirm=t",
     "revision": "",
     "title": "מונה רוזנבלום - אך טוב",
-    "durationPending": "no-evidence",
+    "durationMs": 162900,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29324,7 +29286,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1leeDBTe9gvKAmM08A-s_oOiH9-joPMu_&export=download&confirm=t",
     "revision": "",
     "title": "מונה רוזנבלום - אשריכם",
-    "durationPending": "no-evidence",
+    "durationMs": 521247,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29333,7 +29296,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1_1AUp2JLDy8WMKh8glmQC0J7VPNa_yyP&export=download&confirm=t",
     "revision": "",
     "title": "מונה רוזנבלום - במדת הרחמים",
-    "durationPending": "no-evidence",
+    "durationMs": 231994,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29342,7 +29306,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1zJhCTsopWMZjZfIaghiLOzDuVc9N-zdQ&export=download&confirm=t",
     "revision": "",
     "title": "מונה רוזנבלום - מונה רוזנבלום",
-    "durationPending": "no-evidence",
+    "durationMs": 128449,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29351,7 +29316,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Gh74hSFE-j-5TENPrdLaJpKAKIxA1aKj&export=download&confirm=t",
     "revision": "",
     "title": "מונה רוזנבלום - שמתוך כך",
-    "durationPending": "no-evidence",
+    "durationMs": 373760,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29360,7 +29326,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1_1tIY5yursDmuSj7MhTRxehxRYj1ICbQ&export=download&confirm=t",
     "revision": "",
     "title": "מונה רוזנבלום - סיום מסכת",
-    "durationPending": "no-evidence",
+    "durationMs": 55511,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29369,7 +29336,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1V_VBPlkHmC6tsOX0KpDPDaAwZwJdUy4N&export=download&confirm=t",
     "revision": "",
     "title": "מונה רוזנבלום - הדרן מונה רוזנבלום וזאנוויל",
-    "durationPending": "no-evidence",
+    "durationMs": 771110,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29579,7 +29547,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1klsjabm_5ZODI9lbEvST2wxKZz4Vh9j1&export=download&confirm=t",
     "revision": "",
     "title": "מוטי שטיינמץ - מוטי שטיינמץ בזכות התורה סיום השס דרשו motty Steinmetz bizchut hatora dirshu",
-    "durationPending": "no-evidence",
+    "durationMs": 285420,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29596,7 +29565,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1NsUKLen_RTGD07PrXHafPKD9Ss_eN0VX&export=download&confirm=t",
     "revision": "",
     "title": "מוטי שטיינמץ - מוטי שטיינמץ מחדש את 'יהיו לרצון'",
-    "durationPending": "no-evidence",
+    "durationMs": 379221,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29605,7 +29575,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1y9nlN6gAmtnkG0-coc3RKarIfnyjHyDF&export=download&confirm=t",
     "revision": "",
     "title": "מוטי שטיינמץ - מוטי שטיינמץ ואמר",
-    "durationPending": "no-evidence",
+    "durationMs": 199786,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29614,7 +29585,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1QNLovj73eCqz10SsNnRW3czxE07NQw3K&export=download&confirm=t",
     "revision": "",
     "title": "מוטי שטיינמץ - מוטי שטיינמץ נער ישראל",
-    "durationPending": "no-evidence",
+    "durationMs": 286859,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29688,7 +29660,8 @@
     "url": "https://drive.usercontent.google.com/download?id=13DM5uHwRuxaF94_TqTSWMUvNusFp7NV-&export=download&confirm=t",
     "revision": "",
     "title": "מוטי שטיינמץ - אילן",
-    "durationPending": "no-evidence",
+    "durationMs": 202057,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29714,7 +29687,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1GHZPH4-4I0oPtBWXlUHgiBAhRoV1vgYx&export=download&confirm=t",
     "revision": "",
     "title": "מוטי שטיינמץ - אלוקים  אל דמי לך",
-    "durationPending": "no-evidence",
+    "durationMs": 408137,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29731,7 +29705,8 @@
     "url": "https://drive.usercontent.google.com/download?id=185jVX5W7FmeiYvIkKtMo7w6Qis_uNx79&export=download&confirm=t",
     "revision": "",
     "title": "מוטי שטיינמץ - בשמחת בית השואבה בעלי שיח",
-    "durationPending": "no-evidence",
+    "durationMs": 3442731,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29740,16 +29715,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1j3g2arGalZ90OTZZyDaO5mVDpiF2dU-I&export=download&confirm=t",
     "revision": "",
     "title": "מוטי שטיינמץ - אלוקים אל דמי",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:4217",
-    "url": "https://drive.usercontent.google.com/download?id=1onuQQf72sqZM2wF5rzzJSkK0ZoRXD3r7&export=download&confirm=t",
-    "revision": "",
-    "title": "מוטי שטיינמץ - בשם השם",
-    "durationPending": "no-evidence",
+    "durationMs": 408137,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -29766,7 +29733,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1JhD5llbQ9oywwuZ691u6jTm9RbVh73Sy&export=download&confirm=t",
     "revision": "",
     "title": "מוטי שטיינמץ - השם מלך",
-    "durationPending": "no-evidence",
+    "durationMs": 523050,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30033,7 +30001,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Wk4Oov-7hHROwnVG4qDehezWzTTvWy6W&export=download&confirm=t",
     "revision": "",
     "title": "מוטי אילוביץ - אידישע תאוות",
-    "durationPending": "no-evidence",
+    "durationMs": 413200,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30051,7 +30020,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1XIowKkXMVBMeDI9dGsYEUblGpBoBEApl&export=download&confirm=t",
     "revision": "",
     "title": "מוטי אילוביץ - מוטי אילאוויטש  בריוואלע",
-    "durationPending": "no-evidence",
+    "durationMs": 561760,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30060,7 +30030,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ETO_CxzOrm3bs76cWb93LaPbl_lbqu-X&export=download&confirm=t",
     "revision": "",
     "title": "מוטי אילוביץ - מוטי אילאוויטש באלבום חדש ''רעיונות''",
-    "durationPending": "no-evidence",
+    "durationMs": 320366,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30069,7 +30040,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1j_lYOWwmjg2B8-kBAjeFUIrRXEzzLakG&export=download&confirm=t",
     "revision": "",
     "title": "מוטי אילוביץ - מוטי אילוביץ בביצוע מרגש ״לא איש דברים אנכי״",
-    "durationPending": "no-evidence",
+    "durationMs": 344857,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30078,7 +30050,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1oJlSV0u0ktcErstn75dCjoVG32Rid-PO&export=download&confirm=t",
     "revision": "",
     "title": "שלמה טויסיג, מוטי אילוביץ, שיר ושבח, ידידים - די ניגון",
-    "durationPending": "no-evidence",
+    "durationMs": 335019,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30087,7 +30060,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1U5R-L-or3wbHzR6MX_SiMjEx-mnB0_Y-&export=download&confirm=t",
     "revision": "",
     "title": "מוטי אילוביץ - מוטי אילוביץ בשירו 'יעדער קיינער' (כל אחד אף אחד) 1",
-    "durationPending": "no-evidence",
+    "durationMs": 234824,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30273,7 +30247,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1fgVJ4gr-r8Pfcudr-x5KJQ1XBKWr60xW&export=download&confirm=t",
     "revision": "",
     "title": "מאיר אדלר - 11 נאר אמונה",
-    "durationPending": "no-evidence",
+    "durationMs": 84349,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30282,7 +30257,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1rKk5JCACGkJHU8vZgtem1iu4VL726bqA&export=download&confirm=t",
     "revision": "",
     "title": "מאיר אדלר - 12 רווח והצלה",
-    "durationPending": "no-evidence",
+    "durationMs": 280372,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30411,7 +30387,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1aSg0gglgg51VixzhwfsDygbkLPkrf2UN&export=download&confirm=t",
     "revision": "",
     "title": "מאיר אדלר - 12-רווח והצלה",
-    "durationPending": "no-evidence",
+    "durationMs": 280372,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30420,7 +30397,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1VykfcuPfAvpqhNTEnOJAmUJRap4A6gOO&export=download&confirm=t",
     "revision": "",
     "title": "מאיר אדלר - 11-ומשפע",
-    "durationPending": "no-evidence",
+    "durationMs": 276193,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30710,7 +30688,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Co86VGcQmiP6jUgqfJF7NUkxua2VtTQQ&export=download&confirm=t",
     "revision": "",
     "title": "04 ליפא שמעלצר, שלומי גרטנר - עשה, מזמור לתודה",
-    "durationPending": "no-evidence",
+    "durationMs": 616385,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30719,7 +30698,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1-B1cphQ-6zbJe4ain47QbBq4e9yJv0IS&export=download&confirm=t",
     "revision": "",
     "title": "12 עשרים וחמש שנים - ליפא שמעלצר",
-    "durationPending": "no-evidence",
+    "durationMs": 640601,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30737,7 +30717,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ecyFbZ5eQ6pOHiMH9umIv8p7UsnJnfyd&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - ליפא שמעלצר ומ. ידידים מחרוזת ריקודים",
-    "durationPending": "no-evidence",
+    "durationMs": 590838,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30746,7 +30727,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ASXZi0_6ewDxyRwxWjjbwWy5Vk4mwEWE&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - איויה",
-    "durationPending": "no-evidence",
+    "durationMs": 155742,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30773,7 +30755,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1f_HCPo6rGWFLw72OdCbcJbpoVrwcIgdh&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - השיר החדש ליפא",
-    "durationPending": "no-evidence",
+    "durationMs": 189231,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30782,7 +30765,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1eSvcsbx3VmkMXdhXLPpdo-5bHgv2wD-a&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - ברכת כהנים",
-    "durationPending": "no-evidence",
+    "durationMs": 435540,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30879,7 +30863,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1dSIWsQL5vj8jOOnJNGEMMJA8cZoWdrHG&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - מודים",
-    "durationPending": "no-evidence",
+    "durationMs": 335386,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30905,7 +30890,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Cu9UlUMI1euYKI8M6BBmd1n_5B6aVIvm&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - ענני",
-    "durationPending": "no-evidence",
+    "durationMs": 317780,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -30923,7 +30909,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1eVcomfH3sENbXzTPDq1nRasbffjlTMG7&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - שירי אוף שימחע'ס",
-    "durationPending": "no-evidence",
+    "durationMs": 487732,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31230,7 +31217,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Od-n46Gdyoh5EIqGFCSGGK---zjNeySa&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - עם אחד",
-    "durationPending": "no-evidence",
+    "durationMs": 189231,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31263,7 +31251,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1WhEjf7uQYNKlYhZ_pDAWz8fwn6RzQTZw&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - ראיון עם ליפא",
-    "durationPending": "no-evidence",
+    "durationMs": 1166629,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31272,7 +31261,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1SBAhqBQws51K2ICvjMEPLH9x1P7i3vou&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - שמע",
-    "durationPending": "no-evidence",
+    "durationMs": 4696375,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31281,7 +31271,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1i1KzOJGUoinQ1BD24doXx2hRNYjGZ-lH&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - שנודער אין אדר",
-    "durationPending": "no-evidence",
+    "durationMs": 228311,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31308,7 +31299,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1-on5cfSb0sOwnRb1sTCmPIf46umH0mbX&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - רק לרקוד",
-    "durationPending": "no-evidence",
+    "durationMs": 119980,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31390,7 +31382,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ZGI-8NCfdYnPuAdYgEOF_pGhlZQHzfxW&export=download&confirm=t",
     "revision": "",
     "title": "ליפא שמעלצר - יהודי פשוט פרויקט קפיצת הדרך",
-    "durationPending": "no-evidence",
+    "durationMs": 219452,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31407,7 +31400,8 @@
     "url": "https://drive.usercontent.google.com/download?id=19AydNPdY7-QZovXIUN1iuWlwUFmhjkJx&export=download&confirm=t",
     "revision": "",
     "title": "לוי פלקוביץ - ואתם הדבקים עם לוי פולקוביץ",
-    "durationPending": "no-evidence",
+    "durationMs": 249836,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31425,7 +31419,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1-63DOXSO0z62Al2OYEJ3mWZ85Tr9658B&export=download&confirm=t",
     "revision": "",
     "title": "לוי פלקוביץ - שלום למר ולוי פולקוביץ א יידישע מאמע  [איכות גבוהה]",
-    "durationPending": "no-evidence",
+    "durationMs": 261800,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31434,7 +31429,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1nZzKaIsUfkaXRS2W_0uzpBN-3CtpM2Wb&export=download&confirm=t",
     "revision": "",
     "title": "לוי פלקוביץ - ואתם הדבקים עם לוי פולקוביץ",
-    "durationPending": "no-evidence",
+    "durationMs": 249836,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31443,7 +31439,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ZV8i6sLzJFSkgPSTYnu8m4WXgaag9jau&export=download&confirm=t",
     "revision": "",
     "title": "לוי פלקוביץ - לוי פולקוביץ",
-    "durationPending": "no-evidence",
+    "durationMs": 3174918,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31720,7 +31717,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1sbCnSkeydid3wrSRBCQ53JTVxot6pcM2&export=download&confirm=t",
     "revision": "",
     "title": "ישראל אדלר - Mach Shoin Lechtig",
-    "durationPending": "no-evidence",
+    "durationMs": 423002,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31729,7 +31727,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1o1tKvBbkUBI9jff-Io1A1Hn42zv7KxE5&export=download&confirm=t",
     "revision": "",
     "title": "ישראל אדלר - 02 ישראל אדלר ומקהלת נרננה בסינגל מרגש תפילות",
-    "durationPending": "no-evidence",
+    "durationMs": 400744,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31738,7 +31737,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1xyBYYkWDKownmwUY-P7iGUieiCsU-dn3&export=download&confirm=t",
     "revision": "",
     "title": "05 לעכטיג - ישראל אדלר & פינקי וובר",
-    "durationPending": "no-evidence",
+    "durationMs": 423184,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -31980,7 +31980,8 @@
     "url": "https://drive.usercontent.google.com/download?id=14BDYQ80YGVy4pYDP-x5jeOvsvAXhrnly&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - אור כזה 1",
-    "durationPending": "no-evidence",
+    "durationMs": 239621,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32006,7 +32007,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1FghcIFmB_KYF0qS7go3lQIOKOhApqdM1&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - ירצה צום עמך עם יצחק מאיר",
-    "durationPending": "no-evidence",
+    "durationMs": 279980,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32127,7 +32129,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1DlRS6nmQCXMUGhZ0EcAv81aLHpa2Oh-O&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - רימיקס לשיר של ישי ריבו לשוב הביתה",
-    "durationPending": "no-evidence",
+    "durationMs": 175518,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32153,7 +32156,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1u5SNSahSdMSRr4pbdHpXVi3D9g2LFgXa&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - דואט השנה עומר אדם וישי ריבו – הלב שלי (1)",
-    "durationPending": "no-evidence",
+    "durationMs": 316697,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32162,7 +32166,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1nXCap0FBDQY8CZcbdT8iVVJFYltWoS0-&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - הופעת הענק של זמר העשור ישי ריבו בבנייני האומה",
-    "durationPending": "no-evidence",
+    "durationMs": 6157819,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32374,7 +32379,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1TvVCsghe1zMLM-SWnJiMrQ2vl5SSNfmG&export=download&confirm=t",
     "revision": "",
     "title": "07 ושים חלקנו - ישי ריבו",
-    "durationPending": "no-evidence",
+    "durationMs": 171076,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32392,7 +32398,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Tz__E_vmCtsX_FQ0qUlxmeEPUbNF3V5S&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - זוכר אני Ishay Ribo Zokher Ani LIVE.134",
-    "durationPending": "no-evidence",
+    "durationMs": 301976,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32536,7 +32543,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ssZ47as6nV_iOWhLkwp48JvbL4y2AK3m&export=download&confirm=t",
     "revision": "",
     "title": "נתן גושן וישי ריבו - נחכה לך Nathan Goshen Ishay Ribo",
-    "durationPending": "no-evidence",
+    "durationMs": 203889,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32817,7 +32825,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1lrAfFGlpWbsqJs1YzmK1It1-uaEvtaPd&export=download&confirm=t",
     "revision": "",
     "title": "יעקב שוואקי - 08 יברכך",
-    "durationPending": "no-evidence",
+    "durationMs": 408816,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32826,7 +32835,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Fz7u769ukI5PJ6TZJD_xRD4nJZll01w-&export=download&confirm=t",
     "revision": "",
     "title": "יעקב שוואקי - יעקב שוואקי למען משה אבוטבול באנגלית ועברית",
-    "durationPending": "no-evidence",
+    "durationMs": 139738,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32844,7 +32854,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1sCo73nn-8-BUW9yxNC-erQz4Cf9PT5m3&export=download&confirm=t",
     "revision": "",
     "title": "יעקב שוואקי - עולם חדש- יעקב שוואקי",
-    "durationPending": "no-evidence",
+    "durationMs": 267782,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -32962,7 +32973,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1KsqGZUwZTwH1ksYFw-oldWbTgFgkWvWD&export=download&confirm=t",
     "revision": "",
     "title": "יעקב שוואקי - יעקב שוואקי וקובי פרץ ואפילו בהסתרה",
-    "durationPending": "no-evidence",
+    "durationMs": 281888,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -33124,7 +33136,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1ttKsFuDrFQy5AZyB5vAtpTJBdg2s7A_2&export=download&confirm=t",
     "revision": "",
     "title": "יעקב שוואקי - כדאי חביבין עלי",
-    "durationPending": "no-evidence",
+    "durationMs": 239125,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -33267,7 +33280,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Nb9salw79_1gIVqEjEHC2WGfRMWGC6-n&export=download&confirm=t",
     "revision": "",
     "title": "יעקב שוואקי - שיר חדש באנגלית",
-    "durationPending": "no-evidence",
+    "durationMs": 214048,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -33517,7 +33531,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1S70iQeYSVlzlCcjjS2ZDEitcTJAgeUC-&export=download&confirm=t",
     "revision": "",
     "title": "45 - יוסף קרדונר - אשת חיל - [Windos.Co]",
-    "durationPending": "no-evidence",
+    "durationMs": 328359,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -33526,22 +33541,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1dGXAFaoX7Y58Wb3hoZ0MRRVwpb_kdMfm&export=download&confirm=t",
     "revision": "",
     "title": "26 - יוסף קרדונר - מה ידידות",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:4773",
-    "url": "https://drive.usercontent.google.com/download?id=18BEWvkdgu1X4VbnOJqnCs3C1RrITGlDE&export=download&confirm=t",
-    "revision": "",
-    "title": "יוסף קרדונר - ואפילו בהסתרה",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:4774",
-    "url": "https://drive.usercontent.google.com/download?id=1sTJsK_0Pcjfaw5YWvFrp5SO3b3oIBGJJ&export=download&confirm=t",
-    "revision": "",
-    "title": "יוסף קרדונר - חושב מחשבות",
     "datePending": "no-date-evidence"
   },
   {
@@ -33668,7 +33667,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1Gomi0Rmxq8vYi1jXTQVZpD9uajhK-pIs&export=download&confirm=t",
     "revision": "",
     "title": "יוסף משה כהנא - צמאה לך נפשי",
-    "durationPending": "no-evidence",
+    "durationMs": 325915,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -33970,7 +33970,8 @@
     "url": "https://drive.usercontent.google.com/download?id=16pbpk5lpKsdi4UtkIVQxoabdID1pKmcq&export=download&confirm=t",
     "revision": "",
     "title": "22 - יוסי גרין וחברים - מעין עולם הבא",
-    "durationPending": "no-evidence",
+    "durationMs": 247850,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -34133,7 +34134,8 @@
     "url": "https://drive.usercontent.google.com/download?id=18EXNdxz2np_l1KzhEK1SGR7z8IJgZNzl&export=download&confirm=t",
     "revision": "",
     "title": "יוסי גרין - מחרוזת יוסי גרין",
-    "durationPending": "no-evidence",
+    "durationMs": 450273,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -34142,7 +34144,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1EaLMof-LilzQAG3gsJOhXYrMW_9Utx4L&export=download&confirm=t",
     "revision": "",
     "title": "יוסי גרין - מחרוזת פורים",
-    "durationPending": "no-evidence",
+    "durationMs": 133460,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -34582,7 +34585,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1gFhAs5uUmF-HSxxBAEugpzOK_FlGFkcl&export=download&confirm=t",
     "revision": "",
     "title": "יונתן רזאל - למען אחי",
-    "durationPending": "no-evidence",
+    "durationMs": 233521,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -34706,7 +34710,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1jC50RCU_ieCkqEXKpgxC9B_-8Ql3lZ3n&export=download&confirm=t",
     "revision": "",
     "title": "יוני זי - יוני זיגלבוים שר שירים שמחים",
-    "durationPending": "no-evidence",
+    "durationMs": 605520,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -34715,7 +34720,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1NFYysZir32AiSTg92t9JmwvaYcxd-pI_&export=download&confirm=t",
     "revision": "",
     "title": "אודה - רמיקס",
-    "durationPending": "no-evidence",
+    "durationMs": 242417,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -35008,7 +35014,8 @@
     "url": "https://drive.usercontent.google.com/download?id=18Y_q8DuiMZ4485twPqZBZJ00AHqMKuSh&export=download&confirm=t",
     "revision": "",
     "title": "אהרל'ע שפירא ויואלי קליין - אדיר במרום",
-    "durationPending": "no-evidence",
+    "durationMs": 425247,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -35825,7 +35832,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1jneWftGKapiDv-7LwcQ6wX-_vB-yXz-9&export=download&confirm=t",
     "revision": "",
     "title": "הדף היומי - סיום הש''ס",
-    "durationPending": "no-evidence",
+    "durationMs": 274234,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -37292,7 +37300,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1nYVEHipFeihs_oS7Kf6xM0xDGXfu6ki2&export=download&confirm=t",
     "revision": "",
     "title": "זאנוויל וינברגר - ומלכות א'רקידלה",
-    "durationPending": "no-evidence",
+    "durationMs": 248163,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -37977,7 +37986,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1kTqXYZhDJTlqYF1ghJRxrx3aMVV0LxtP&export=download&confirm=t",
     "revision": "",
     "title": "- הראל טל - הנה הגאולה - מקורי",
-    "durationPending": "no-evidence",
+    "durationMs": 271936,
+    "durationRule": "full-decoded-audio",
     "datePending": "no-date-evidence"
   },
   {
@@ -39606,14 +39616,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1VsGdkO8ZTTMUAmL-v93Ov4_L98DNbouh&export=download&confirm=t",
     "revision": "",
     "title": "דודו פישר - י.מ. הלפגוט ודודו פישר הנני כאן [איכות גבוהה]",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:5673",
-    "url": "https://drive.usercontent.google.com/download?id=1c_u67UR9tbchoCVX2iwbWCWUbThPg9Xp&export=download&confirm=t",
-    "revision": "",
-    "title": "דודו פישר - מעוז צור ישועתי",
     "datePending": "no-date-evidence"
   },
   {
@@ -51892,74 +51894,10 @@
   },
   {
     "source": "nigun",
-    "id": "n:11arwg6",
-    "url": "https://nigun.pages.dev/dl/11arwg6/0/%D7%9E%D7%99%D7%99%D7%9C%D7%9A%20%D7%94%D7%92%D7%A8%2C%20%D7%A9%D7%A8%D7%95%D7%9C%D7%99%D7%A7%20%D7%9C%D7%93%D7%A8%D7%9E%D7%9F%20%7C%20Srulik%20Lederman%20-%20%D7%9B%D7%99%20%D7%9C%D7%A2%D7%95%D7%9C%D7%9D%20%D7%97%D7%A1%D7%93%D7%95.mp3",
-    "revision": "",
-    "title": "מיילך הגר, שרוליק לדרמן | Srulik Lederman - כי לעולם חסדו",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:26jivb",
-    "url": "https://nigun.pages.dev/dl/26jivb/0/%D7%90%D7%95%D7%A9%D7%99%20%D7%A4%D7%A8%D7%95%D7%A9%2C%20%D7%91%D7%9F%20%D7%A6%D7%99%D7%95%D7%9F%20%D7%A9%D7%99%D7%99%D7%A0%D7%A7%D7%A8%2C%20%D7%93%D7%95%D7%93%D7%99%20%D7%90%D7%99%D7%99%D7%96%D7%A0%D7%A9%D7%98%D7%99%D7%99%D7%9F%2C%20%D7%94%D7%A8%D7%91%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%A7%D7%A8%D7%9C%D7%99%D7%91%D7%9A%2C%20%D7%94%D7%A8%D7%A9%D7%99%20%D7%A1%D7%92%D7%9C%2C%20%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%93%D7%95%D7%99%D7%93%D7%95%D7%91%D7%99%D7%A5%2C%20%D7%99%D7%95%D7%A1%D7%9C'%D7%94%20%D7%A8%D7%95%D7%96%D7%A0%D7%91%D7%9C%D7%98%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A7%D7%90%D7%A4%D7%9C%D7%94%20-%20%D7%91%D7%99%D7%9E%D7%99%D7%9D%20%D7%94%D7%94%D7%9D%20%D7%91%D7%96%D7%9E%D7%9F%20%D7%94%D7%96%D7%94.mp3",
-    "revision": "",
-    "title": "אושי פרוש, בן ציון שיינקר, דודי אייזנשטיין, הרב שלמה קרליבך, הרשי סגל, יואלי דוידוביץ, יוסל'ה רוזנבלט, מקהלת קאפלה - בימים ההם בזמן הזה",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:1y7u33t",
-    "url": "https://nigun.pages.dev/dl/1y7u33t/0/%D7%94%D7%A8%D7%A9%D7%99%20%D7%90%D7%99%D7%99%D7%96%D7%A0%D7%91%D7%9A%20-%20%D7%9E%D7%A7%D7%93%D7%99%D7%9D%20%D7%A9%D7%9C%D7%95%D7%9D%20-%20%D7%9C%D7%99%D7%99%D7%91.mp3",
-    "revision": "",
-    "title": "הרשי אייזנבך - מקדים שלום - לייב",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
     "id": "n:2h1h6o",
     "url": "https://nigun.pages.dev/dl/2h1h6o/0/%D7%93%D7%95%D7%93%D7%99%20%D7%91%D7%A8%D7%99%D7%9D%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%98%D7%A2%D7%9C%D7%A2%20-%20%D7%9E%D7%96%D7%9E%D7%95%D7%A8%20%D7%A9%D7%99%D7%A8%20-%20%D7%9E%D7%97%D7%95%D7%93%D7%A9.mp3",
     "revision": "",
     "title": "דודי ברים, מקהלת שטעלע - מזמור שיר - מחודש",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:eg9f80",
-    "url": "https://nigun.pages.dev/dl/eg9f80/0/%D7%90%D7%9C%D7%99%D7%94%20%D7%95%D7%94%D7%91%20-%20%D7%A9%D7%95%D7%91%20%D7%94%D7%91%D7%99%D7%AA%D7%94.mp3",
-    "revision": "",
-    "title": "אליה והב - שוב הביתה",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:199tp4f",
-    "url": "https://nigun.pages.dev/dl/199tp4f/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%A2%D7%96%D7%A8%2C%20%D7%9E%D7%95%D7%98%D7%99%20%D7%A2%D7%95%D7%99%D7%96%D7%A8%20-%20%D7%9E%D7%A9%D7%90%D7%A4%20%D7%A0%D7%99%D7%A1%D7%99%D7%9D.mp3",
-    "revision": "",
-    "title": "אברהם עזר, מוטי עויזר - משאפ ניסים",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:lqbvy7",
-    "url": "https://nigun.pages.dev/dl/lqbvy7/0/Levi's%2C%20%D7%96%D7%91%D7%95%D7%9C%D7%95%D7%9F%20%D7%A0%D7%AA%D7%A0%D7%95%D7%91%2C%20%D7%99%D7%95%D7%A1%D7%A3%20%D7%99%D7%A6%D7%97%D7%A7%20%D7%A4%D7%A8%D7%A7%D7%A9%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%94%D7%90%D7%95%D7%A1.mp3",
-    "revision": "",
-    "title": "Levi's, זבולון נתנוב, יוסף יצחק פרקש - מחרוזת חנוכה האוס",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:v3ufei",
-    "url": "https://nigun.pages.dev/dl/v3ufei/0/%D7%90%D7%99%D7%A6'%D7%94%20%D7%92%D7%A8%D7%95%D7%91%D7%99%D7%99%D7%A1%20-%20%D7%99%D7%A9%20%D7%91%D7%95%D7%A8%D7%90%20%D7%9C%D7%A2%D7%95%D7%9C%D7%9D%20-%20%D7%A1'%D7%90%D7%99%D7%96%20%D7%93%D7%90%20%D7%90%20%D7%91%D7%90%D7%A9%D7%A2%D7%A4%D7%A2%D7%A8.mp3",
-    "revision": "",
-    "title": "איצ'ה גרובייס - יש בורא לעולם - ס'איז דא א באשעפער",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:72779",
-    "url": "https://drive.usercontent.google.com/download?id=1aMYwCGak-hlMqo2QPu5l9aVzrY5wkXAR&export=download&confirm=t",
-    "revision": "",
-    "title": "נחמן פילמר - אור החנוכה - סט שירי חנוכה עממי",
     "durationPending": "no-evidence"
   },
   {
@@ -52041,295 +51979,5 @@
     "revision": "",
     "title": "אהר'לע סאמעט - לעכטיגע מינוטן חנוכה 1 - על הניסים",
     "datePending": "no-date-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:dhldrd",
-    "url": "https://nigun.pages.dev/dl/dhldrd/0/%D7%9E%D7%90%D7%99%D7%A8%20%D7%97%D7%92'%D7%91%D7%99%20-%20%D7%A4%D7%A1%D7%A0%D7%AA%D7%A8%20%D7%A2%D7%9C%20%D7%94%D7%A4%D7%A8%D7%A9%D7%94%20-%20%D7%A4%D7%A8%D7%A9%D7%AA%20%D7%9E%D7%A7%D7%A5%20-%20%D7%95%D7%96%D7%90%D7%AA%20%D7%97%D7%A0%D7%95%D7%9B%D7%94.mp3",
-    "revision": "",
-    "title": "מאיר חג'בי - פסנתר על הפרשה - פרשת מקץ - וזאת חנוכה",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:4etuhe",
-    "url": "https://nigun.pages.dev/dl/4etuhe/0/%D7%9C%D7%94%D7%A7%D7%AA%20%D7%A6%D7%A4%D7%95%D7%A0%D7%90%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%97%D7%AA%D7%95%D7%A0%D7%94.mp3",
-    "revision": "",
-    "title": "להקת צפונא - מחרוזת חתונה",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:9i5en5",
-    "url": "https://nigun.pages.dev/dl/9i5en5/0/%D7%93%D7%95%D7%91%D7%99%20%D7%9E%D7%99%D7%99%D7%96%D7%A2%D7%9C%D7%A1%2C%20%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%92%D7%A8%D7%99%D7%9F%20-%20Nagila%20(%D7%A0%D7%92%D7%99%D7%9C%D7%94).mp3",
-    "revision": "",
-    "title": "דובי מייזעלס, יהודה גרין - Nagila (נגילה)",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:4xt7v8",
-    "url": "https://nigun.pages.dev/dl/4xt7v8/0/%D7%A4%D7%A8%D7%97%D7%99%20%D7%A9%D7%9E%D7%99%D7%9D%20-%20%D7%9E%D7%A9%D7%99%D7%97%20-%20%D7%A7%D7%90%D7%91%D7%A8.mp3",
-    "revision": "",
-    "title": "פרחי שמים - משיח - קאבר",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:m4fn3q",
-    "url": "https://nigun.pages.dev/dl/m4fn3q/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%92%D7%95%D7%9C%D7%93%D7%91%D7%A8%D7%92%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%9B%D7%9C%D7%99%D7%99%D7%96%D7%9E%D7%A8%20%D7%A1%D7%90%D7%A1%D7%95%D7%91.mp3",
-    "revision": "",
-    "title": "מנדי גולדברג - ניגון כלייזמר סאסוב",
-    "durationPending": "needs-independent-audio-source"
-  },
-  {
-    "source": "nigun",
-    "id": "n:17pklea",
-    "url": "https://nigun.pages.dev/dl/17pklea/0/%D7%A4%D7%A8%D7%97%D7%99%20%D7%9E%D7%99%D7%90%D7%9E%D7%99%20-%20A%20Miracle%20In%20Our%20Day.mp3",
-    "revision": "",
-    "title": "פרחי מיאמי - A Miracle In Our Day",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:c3afd7",
-    "url": "https://nigun.pages.dev/d/1HSwxVsQGUMO0itdbdpQU8uK56CqZz3iN/%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98%20%D7%94%D7%99%D7%95%D7%A6%D7%A8%20-%20%D7%9E%D7%A2%D7%95%D7%96%20%D7%A6%D7%95%D7%A8%20-%20%D7%A7%D7%90%D7%91%D7%A8.mp3",
-    "revision": "",
-    "title": "פרויקט היוצר - מעוז צור - קאבר",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:lybuw5",
-    "url": "https://nigun.pages.dev/dl/lybuw5/0/%D7%91%D7%A8%D7%95%D7%9A%20%D7%9C%D7%95%D7%99%D7%9F%20%26%20%D7%90%D7%99%D7%A6%D7%99%20%D7%95%D7%95%D7%9C%D7%93%D7%A0%D7%A8%20-%20%D7%AA%D7%A0%D7%95%20%D7%9B%D7%91%D7%95%D7%93%20%D7%9C%D7%AA%D7%95%D7%A8%D7%94.mp3",
-    "revision": "",
-    "title": "ברוך לוין & איצי וולדנר - תנו כבוד לתורה",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:1pf0pdi",
-    "url": "https://nigun.pages.dev/dl/1pf0pdi/0/%D7%90%D7%A8%D7%99%D7%90%D7%9C%20%D7%96%D7%99%D7%9C%D7%91%D7%A8%2C%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%91%D7%A8%20-%20%D7%90%D7%93%D7%95%D7%9F%20%D7%A2%D7%95%D7%9C%D7%9D.mp3",
-    "revision": "",
-    "title": "אריאל זילבר, שלמה בר - אדון עולם",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:ely0hn",
-    "url": "https://nigun.pages.dev/dl/ely0hn/0/%D7%9C%D7%94%D7%A7%D7%AA%20%D7%A4%D7%A8%D7%99%D7%99%D7%9C%D7%A2%D7%9A%20-%20The%20Music%20Of%20Zusha.mp3",
-    "revision": "",
-    "title": "להקת פריילעך - The Music Of Zusha",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:a0s7re",
-    "url": "https://nigun.pages.dev/dl/a0s7re/0/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%A8%D7%95%D7%96%D7%A0%D7%91%D7%90%D7%95%D7%9D%2C%20%D7%A2%D7%A7%D7%99%D7%91%D7%90%20%D7%91%D7%A8%D7%93%D7%90%20-%20%D7%97%D7%A9%D7%95%D7%A3%20%E2%80%93%20Cover.mp3",
-    "revision": "",
-    "title": "אברומי רוזנבאום, עקיבא ברדא - חשוף – Cover",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:e9mtbz",
-    "url": "https://nigun.pages.dev/dl/e9mtbz/0/%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%9C%D7%A0%D7%93%D7%90%D7%95%2C%20%D7%A0%D7%A4%D7%AA%D7%9C%D7%99%20%D7%95%D7%99%D7%99%D7%A1%D7%9E%D7%90%D7%A0%D7%93%D7%9C%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%92%D7%95%D7%9C%D7%93%D7%9E%D7%90%D7%9F%20%D7%95%D7%95%D7%A2%D7%91%D7%A2%D7%A8.mp3",
-    "revision": "",
-    "title": "יענקי לנדאו, נפתלי וייסמאנדל - מחרוזת גולדמאן וועבער",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:1waxhlo",
-    "url": "https://nigun.pages.dev/d/11PbJSG16PZgunDA242LBuZ3C_fqhmEyR/%D7%97%D7%99%D7%99%D7%9D%20%D7%A4%D7%A8%D7%95%D7%99%D7%A0%D7%93%20-%20Little%20Candles%20%7C%20%D7%9C%D7%99%D7%9B%D7%98%D7%A2%D7%9C%D7%A2%D7%9A.mp3",
-    "revision": "",
-    "title": "חיים פרוינד - Little Candles | ליכטעלעך",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:x6oyal",
-    "url": "https://nigun.pages.dev/dl/x6oyal/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%96%D7%9C%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%2C%20%D7%A9%D7%99%D7%A2%D7%94%20%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F%20-%20chanukah%20medley%20-%20LIVE.mp3",
-    "revision": "",
-    "title": "מוטי ויזל, מקהלת מלכות, שיעה פרידמן - chanukah medley - LIVE",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:1pr8zpr",
-    "url": "https://nigun.pages.dev/d/1C-JVZBd9mauDIY45xtsk25PtaHy4rpBK/%D7%90%D7%95%D7%94%D7%93%20%D7%A8%D7%90%D7%93%D7%99%20-%20%D7%A9%D7%97%D7%95%D7%A8%20%D7%90%D7%95%20%D7%9C%D7%91%D7%9F.mp3",
-    "revision": "",
-    "title": "אוהד ראדי - שחור או לבן",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:1tsddko",
-    "url": "https://nigun.pages.dev/dl/1tsddko/0/%D7%90%D7%95%D7%A8%D7%99%D7%90%D7%9C%20%D7%93%D7%95%D7%99%D7%98%D7%A9%20-%20%D7%96%D7%9B%D7%99%D7%AA%D7%99%20%D7%9C%D7%A9%D7%99%D7%A8%20%D7%A7%D7%A8%D7%99%D7%95%D7%A7%D7%99.mp3",
-    "revision": "",
-    "title": "אוריאל דויטש - זכיתי לשיר קריוקי",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:inu04p",
-    "url": "https://nigun.pages.dev/dl/inu04p/0/%D7%99%D7%95%D7%90%D7%9C%20%D7%93%D7%99%D7%99%D7%9F%2C%20%D7%90%D7%9C%D7%99%D7%94%D7%95%20%D7%9B%D7%94%D7%9F%20%D7%95%D7%AA%D7%96%D7%9E%D7%95%D7%A8%D7%AA%D7%95%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%97%D7%A0%D7%95%D7%9B%D7%94.mp3",
-    "revision": "",
-    "title": "יואל דיין, אליהו כהן ותזמורתו - מחרוזת חנוכה",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:9b5swu",
-    "url": "https://nigun.pages.dev/dl/9b5swu/0/%D7%99%D7%95%D7%A1%D7%A3%20%D7%92'%D7%95%D7%90%D7%99%20%D7%A0%D7%99%D7%95%D7%A7%D7%95%D7%9E%D7%91%20-%20Haneiros%20Halalu.mp3",
-    "revision": "",
-    "title": "יוסף ג'ואי ניוקומב - Haneiros Halalu",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:p5uaxe",
-    "url": "https://nigun.pages.dev/dl/p5uaxe/0/%D7%A4%D7%99%D7%A0%D7%99%20%D7%90%D7%99%D7%99%D7%A0%D7%94%D7%95%D7%A8%D7%9F%20-%20%D7%91%D7%A6%D7%90%D7%AA%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C.mp3",
-    "revision": "",
-    "title": "פיני איינהורן - בצאת ישראל",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:fp9mv7",
-    "url": "https://nigun.pages.dev/dl/fp9mv7/0/%D7%A9%D7%9E%D7%95%D7%9C%D7%99%D7%A7%20%D7%A1%D7%A4%D7%90%D7%A8%D7%99%D7%9F%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%2C%20%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%9E%D7%9C%D7%A2%D7%9A%2C%20%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%9C%D7%A0%D7%93%D7%90%D7%95%20-%20%D7%9C%D7%A2%D7%9B%D7%98%D7%99%D7%92%D7%A2%20%D7%A0%D7%97%D7%AA.mp3",
-    "revision": "",
-    "title": "שמוליק ספארין, מקהלת מלכות, חסידימלעך, יענקי לנדאו - לעכטיגע נחת",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:1m3k08w",
-    "url": "https://nigun.pages.dev/dl/1m3k08w/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%94%D7%91%D7%A8%D7%A4%D7%9C%D7%93%2C%20%D7%9E%D7%A2%D7%A0%D7%93%D7%99%20%D7%95%D7%99%D7%96%D7%9C%20-%20%D7%90%D7%99%D7%99%D7%9F%20%D7%A4%D7%99%D7%A0%D7%A7%D7%9C.mp3",
-    "revision": "",
-    "title": "מנדי הברפלד, מענדי ויזל - איין פינקל",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:rctg0y",
-    "url": "https://nigun.pages.dev/d/13hkh8Mni3NYqXIFeDqcCpQDIBlpxJpXO/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%A4%D7%A8%D7%99%D7%93%20-%20%D7%97%D7%91%D7%A8%D7%95%D7%AA%D7%90%20-%20Chavrusa.mp3",
-    "revision": "",
-    "title": "אברהם פריד - חברותא - Chavrusa",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:knpe6e",
-    "url": "https://nigun.pages.dev/dl/knpe6e/0/%D7%94%D7%A8%D7%91%20%D7%99%D7%95%D7%A1%D7%A3%20%D7%91%D7%A8%D7%92%D7%A8%20-%20%D7%9E%D7%90%D7%99%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%93%D7%AA%D7%A0%D7%95%20%D7%A8%D7%91%D7%A0%D7%9F.mp3",
-    "revision": "",
-    "title": "הרב יוסף ברגר - מאי חנוכה דתנו רבנן",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:4tully",
-    "url": "https://nigun.pages.dev/dl/4tully/0/%D7%94%D7%A2%D7%A8%D7%A9%D7%99%20%D7%95%D7%99%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8%20%26%20%D7%9C%D7%99%D7%A4%D7%90%20%D7%91%D7%A8%D7%95%D7%A0%D7%A8%20-%20%D7%A9%D7%9E%D7%A9.mp3",
-    "revision": "",
-    "title": "הערשי ויינברגר & ליפא ברונר - שמש",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:16n0trt",
-    "url": "https://nigun.pages.dev/d/1pfKfL2NUYiwHhGVlms3Sh5r3or4NgwrP/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A1%D7%98%20%D7%A9%D7%99%D7%A8%D7%99%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%A2%D7%9E%D7%9E%D7%99%20%E2%80%93%20%D7%9E%D7%A8%D7%92%D7%A9%20%D7%95%D7%A9%D7%9E%D7%97%202026.mp3",
-    "revision": "",
-    "title": "נחמן פילמר - סט שירי חנוכה עממי – מרגש ושמח 2026",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:t89bae",
-    "url": "https://nigun.pages.dev/dl/t89bae/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%94%D7%A8%D7%A9%D7%A7%D7%95%D7%91%D7%99%D7%A5%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%2C%20%D7%A9%D7%A2%D7%99%D7%94%20%D7%9C%D7%91%D7%A8%D7%95%D7%9F%20-%20%D7%A8%D7%A0%D7%A0%D7%95.mp3",
-    "revision": "",
-    "title": "מנדי הרשקוביץ, מקהלת שירה, שעיה לברון - רננו",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:o3u2kz",
-    "url": "https://nigun.pages.dev/dl/o3u2kz/0/%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%9C%D7%A0%D7%93%D7%90%D7%95%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A7%D7%90%D7%A4%D7%9C%D7%94%2C%20%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%93%20%D7%95%D7%99%D7%99%D7%A1%D7%9E%D7%90%D7%A0%D7%93%D7%9C%20-%20%D7%9E%D7%99%D7%99%D7%9F%20%D7%A7%D7%99%D7%A0%D7%93%20%D7%98%D7%A8%D7%A2%D7%A3%20%D7%9E%D7%99%D7%9A%20(Live).mp3",
-    "revision": "",
-    "title": "יענקי לנדאו, מקהלת קאפלה, משה דוד וייסמאנדל - מיין קינד טרעף מיך (Live)",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:n2gibi",
-    "url": "https://nigun.pages.dev/dl/n2gibi/0/%D7%9C%D7%99%D7%99%D7%91%D7%9C%20%D7%9C%D7%96%D7%A8%D7%95%D7%A3%20%26%20%D7%90%D7%99%D7%99%D7%91%D7%99%20%D7%A8%D7%95%D7%98%D7%A0%D7%91%D7%A8%D7%92%20-%20%D7%94%D7%91%D7%98.mp3",
-    "revision": "",
-    "title": "לייבל לזרוף & אייבי רוטנברג - הבט",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:6uns1d",
-    "url": "https://nigun.pages.dev/dl/6uns1d/0/%D7%A9%D7%9E%D7%95%D7%9C%D7%99%D7%A7%20%D7%91%D7%A8%D7%92%D7%A8%20-%20%D7%9E%D7%99%D7%A7%D7%A1%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%202026.mp3",
-    "revision": "",
-    "title": "שמוליק ברגר - מיקס חנוכה 2026",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:25p52j",
-    "url": "https://nigun.pages.dev/dl/25p52j/0/%D7%90%D7%9C%D7%99%20%D7%9E%D7%A8%D7%A7%D7%95%D7%A1%20%26%20%D7%9C%D7%99%D7%99%D7%91%D7%9C%20%D7%9C%D7%96%D7%A8%D7%95%D7%A3%20-%20%D7%A0%D7%A9%D7%9E%D7%94%D7%9C%D7%A2.mp3",
-    "revision": "",
-    "title": "אלי מרקוס & לייבל לזרוף - נשמהלע",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:7isqrr",
-    "url": "https://nigun.pages.dev/d/1ulxF0xbToNWWs1jAhGQN2Gy-7FBYq04W/DJ%20%D7%99%D7%A6%D7%97%D7%A7%20%D7%9B%D7%94%D7%9F%20-%20%D7%A1%D7%98%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%A9%D7%9E%D7%97%202027.mp3",
-    "revision": "",
-    "title": "DJ יצחק כהן - סט חנוכה שמח 2027",
-    "durationPending": "no-evidence",
-    "date": "2026-12-03",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:1163",
-    "url": "https://music.newsupdates.click/audio/D79ED790D79ED799D79F.mp3",
-    "revision": "",
-    "title": "מאמין",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:1162",
-    "url": "https://music.newsupdates.click/audio/D79ED799_D79BD79ED795D79A_1.mp3",
-    "revision": "",
-    "title": "מי כמוך",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "shmil",
-    "id": "shmil:1161",
-    "url": "https://music.newsupdates.click/audio/D79CD799_D798D795D791.mp3",
-    "revision": "",
-    "title": "לי טוב",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:118wclc",
-    "url": "https://nigun.pages.dev/d/1EnvdBVJPgRTB3nUQHjXLQZpH2S6Yaoju/%D7%93%D7%95%D7%93%D7%99%20%D7%9C%D7%99%D7%A0%D7%A7%D7%A8%20-%20%D7%9C%D7%99%20%D7%98%D7%95%D7%91.mp3",
-    "revision": "",
-    "title": "דודי לינקר - לי טוב",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "nigun",
-    "id": "n:2761hd",
-    "url": "https://nigun.pages.dev/dl/2761hd/0/%D7%99%D7%A9%D7%99%D7%91%D7%AA%20%D7%A0%D7%97%D7%9C%D7%AA%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%22%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%9D%20%D7%9C%D7%90%20%D7%A0%D7%A4%D7%A8%D7%93%D7%99%D7%9D%22.mp3",
-    "revision": "",
-    "title": "ישיבת נחלת ישראל - מחרוזת \"חסידים לא נפרדים\"",
-    "durationPending": "no-evidence"
   }
 ]
