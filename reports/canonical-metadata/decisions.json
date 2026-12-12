@@ -1,6 +1,78 @@
 [
   {
     "source": "bot",
+    "id": "s:147",
+    "url": "https://drive.usercontent.google.com/download?id=1Ek6xCTU_xtu62-UtmPJHmvLCESm9CF6Z&export=download&confirm=t",
+    "revision": "",
+    "title": "יובל טייב - נחמוני",
+    "date": "2012-08-30",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:148",
+    "url": "https://drive.usercontent.google.com/download?id=18UhmZmU9Pak2lAPrRkIbaVqFuxPTzaE1&export=download&confirm=t",
+    "revision": "",
+    "title": "יובל טייב - בן אדם",
+    "date": "2015-08-25",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:149",
+    "url": "https://drive.usercontent.google.com/download?id=1e6s_qZwe2MjLdf7UXlqSIh46yuxa8gM9&export=download&confirm=t",
+    "revision": "",
+    "title": "יובל טייב - ארצי המובטחת",
+    "date": "2016-02-22",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:155",
+    "url": "https://drive.usercontent.google.com/download?id=1U7OnxpEuWHAaQZkiPj02H66xlxzfoCAN&export=download&confirm=t",
+    "revision": "",
+    "title": "יובל טייב - בן אדם",
+    "date": "2015-08-25",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:156",
+    "url": "https://drive.usercontent.google.com/download?id=1qV_Z9oQuZMUtFxjaKCM1bIa0mfks6yX7&export=download&confirm=t",
+    "revision": "",
+    "title": "יובל טייב - נחמוני",
+    "date": "2012-08-30",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:157",
+    "url": "https://drive.usercontent.google.com/download?id=1wzBrkU1scob1rGsPcI-rQPAjinS8Tfi9&export=download&confirm=t",
+    "revision": "",
+    "title": "יובל טייב - מחרוזת חפלה",
+    "date": "2015-06-28",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:158",
+    "url": "https://drive.usercontent.google.com/download?id=11etOeDlmilML-_G0jxsWOOhnzssh57-C&export=download&confirm=t",
+    "revision": "",
+    "title": "יובל טייב - ילד גדול",
+    "date": "2014-05-25",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:160",
+    "url": "https://drive.usercontent.google.com/download?id=11Hxo2O_ZenCcLkq2Yht8ha_aieys9IpM&export=download&confirm=t",
+    "revision": "",
+    "title": "יובל טייב - רק תחייך",
+    "date": "2014-02-09",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:402",
     "url": "https://drive.usercontent.google.com/download?id=1vs5RFb7-AgW3_L0gTlpMFcDDcjEl_J4_&export=download&confirm=t",
     "revision": "",
@@ -283,11 +355,92 @@
   },
   {
     "source": "bot",
+    "id": "s:2495",
+    "url": "https://drive.usercontent.google.com/download?id=1Iwq7QgwvAeETl9AFwGGrVJCyK1j_lstA&export=download&confirm=t",
+    "revision": "",
+    "title": "צמד ילד - ילד",
+    "date": "2013-10-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2500",
+    "url": "https://drive.usercontent.google.com/download?id=1b5h2vjXZ6Ujl19kkO-_tZOo4hkdETubt&export=download&confirm=t",
+    "revision": "",
+    "title": "צמד ילד - אעופה",
+    "date": "2016-09-06",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2550",
+    "url": "https://drive.usercontent.google.com/download?id=1FNDuTBI_u8VCPaCVh4ipPI-SV5XjVZc6&export=download&confirm=t",
+    "revision": "",
+    "title": "שמחה פרידמן - דאווען מיט א ניגון_1",
+    "date": "2021-06-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2561",
+    "url": "https://drive.usercontent.google.com/download?id=1bbAT7BEOEJWR1oRSJqHH0Gz9ctRT3wCl&export=download&confirm=t",
+    "revision": "",
+    "title": "04 ימין השם - שמחה פרידמן",
+    "date": "2017-11-21",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2562",
+    "url": "https://drive.usercontent.google.com/download?id=1fqHYJX3xCJCZVi26RclpAJVI840FN2ti&export=download&confirm=t",
+    "revision": "",
+    "title": "08 הוא אלוקינו - שמחה פרידמן, שמיל",
+    "date": "2017-11-21",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:2585",
     "url": "https://drive.usercontent.google.com/download?id=1Q0qMo30Q1oFi7r-OuB8I-CE9OPtXxay6&export=download&confirm=t",
     "revision": "",
     "title": "שמחה ליינר - קול ברמה",
     "date": "2011-05-28",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2860",
+    "url": "https://drive.usercontent.google.com/download?id=1bkyYEVIKl6duW4TwgONjOQOHvJfDs0Hl&export=download&confirm=t",
+    "revision": "",
+    "title": "רולי דיקמן - מיד נגאלים",
+    "date": "2017-09-29",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2872",
+    "url": "https://drive.usercontent.google.com/download?id=18lNeDilGCenBMR6MD5qgr4PIC0BS2n0j&export=download&confirm=t",
+    "revision": "",
+    "title": "רולי דיקמן - מרים אותי תמיד",
+    "date": "2019-07-25",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2883",
+    "url": "https://drive.usercontent.google.com/download?id=1SKRac4-2kLwD6umE6Bfwpejj6QaoRTsU&export=download&confirm=t",
+    "revision": "",
+    "title": "קינדרלעך - אחד מי יודע",
+    "date": "2013-03-19",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2887",
+    "url": "https://drive.usercontent.google.com/download?id=1yghUTQXmXqQuG3WM7sPPIzQYH9EVKHHX&export=download&confirm=t",
+    "revision": "",
+    "title": "קינדרלעך - מחרוזת פורים",
+    "date": "2014-02-27",
     "dateRule": "single-release-day"
   },
   {
@@ -315,6 +468,42 @@
     "revision": "",
     "title": "פרחי מיאמי - The Simcha Song",
     "date": "1998-03-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3143",
+    "url": "https://drive.usercontent.google.com/download?id=1AXG8sM5ktMjp7tCysS6WdAUv9Rodk8Mf&export=download&confirm=t",
+    "revision": "",
+    "title": "פיני איינהורן - מתחננים 1",
+    "date": "2017-03-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3168",
+    "url": "https://drive.usercontent.google.com/download?id=1fXAxADdbLN8j1OrGdJ8jZeUTJRC0iWaH&export=download&confirm=t",
+    "revision": "",
+    "title": "פיני איינהורן - מתחננים_1",
+    "date": "2017-03-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3514",
+    "url": "https://drive.usercontent.google.com/download?id=1OWjaIxDVtnSKOjTQbwK-oDuFeM6nmm8n&export=download&confirm=t",
+    "revision": "",
+    "title": "משה פלד - -פלד מקום לטעויות-",
+    "date": "2021-12-26",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3527",
+    "url": "https://drive.usercontent.google.com/download?id=1B84RRRftpj-gQLixOB8xxNsWSPpAoK-5&export=download&confirm=t",
+    "revision": "",
+    "title": "משה פלד - -פלד-מקום-לטעויות-",
+    "date": "2021-12-26",
     "dateRule": "single-release-day"
   },
   {
@@ -617,6 +806,24 @@
   },
   {
     "source": "bot",
+    "id": "s:5451",
+    "url": "https://drive.usercontent.google.com/download?id=1LqKJg5hDYaWUJ-hTQvF72kGBTatQJAEs&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - אל תשכחני_1",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5456",
+    "url": "https://drive.usercontent.google.com/download?id=1oaxNFIRhPL3duGTccNff2VhHPagpotik&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - אל תשכחני",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:5462",
     "url": "https://drive.usercontent.google.com/download?id=1CpqsYDwC7IDYhrh7b5x1woLU9F56zCJl&export=download&confirm=t",
     "revision": "",
@@ -643,6 +850,33 @@
     "revision": "",
     "title": "הראל טל - טוב ה לכל",
     "durationPending": "needs-independent-audio-source",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5466",
+    "url": "https://drive.usercontent.google.com/download?id=1hjsEj4PoOnu1e52697JmCY9t2NoEPDVJ&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - עת דודים",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5467",
+    "url": "https://drive.usercontent.google.com/download?id=1Gs4gaKQPgzloAcdiU9nGyqIID930ejpG&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - תעיתי כשה אובד",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5471",
+    "url": "https://drive.usercontent.google.com/download?id=17fq6u7qr_U_ZOSylDuWZo3enUm-jKQmK&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - רחמיך רבים",
     "date": "2020-04-02",
     "dateRule": "single-release-day"
   },
@@ -776,7 +1010,8 @@
     "title": "ביני לנדאו - שברי מילים",
     "durationMs": 261000,
     "durationRule": "public-drive-viewer",
-    "datePending": "no-date-evidence"
+    "date": "2020-03-29",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -812,6 +1047,24 @@
     "revision": "",
     "title": "ארי היל - mp3-איכא-בשוקא",
     "date": "2023-05-22",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6194",
+    "url": "https://drive.usercontent.google.com/download?id=1oSdFYA6yxihfjcWoIzjNldCGdWJE6sFU&export=download&confirm=t",
+    "revision": "",
+    "title": "ארי גולדוואג - רק הוא",
+    "date": "2013-08-30",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6244",
+    "url": "https://drive.usercontent.google.com/download?id=1GBR9ey4_6swjF6N0TZW_ovNiSsTED52M&export=download&confirm=t",
+    "revision": "",
+    "title": "01 שלש תנועות - אלי מרקוס",
+    "date": "2017-11-21",
     "dateRule": "single-release-day"
   },
   {
@@ -985,6 +1238,42 @@
     "revision": "",
     "title": "אודי דמארי - תבוא",
     "date": "2018-06-05",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:7002",
+    "url": "https://drive.usercontent.google.com/download?id=1Pd7tmDFhmGEvH1S7BNCzX1ul6eMRli3F&export=download&confirm=t",
+    "revision": "",
+    "title": "אודי דוידי - הזמן עכשיו",
+    "date": "2014-03-11",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:7003",
+    "url": "https://drive.usercontent.google.com/download?id=1O01dovr_SMcgik1DWhwuU7Xm4BwruNpD&export=download&confirm=t",
+    "revision": "",
+    "title": "אודי דוידי - חמש שניות",
+    "date": "2014-03-11",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:7006",
+    "url": "https://drive.usercontent.google.com/download?id=1DSHZiCShlIueFDQ_ER9xcUHDcrwiWKPc&export=download&confirm=t",
+    "revision": "",
+    "title": "אודי דוידי - מחכה לשקט",
+    "date": "2014-03-11",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:7007",
+    "url": "https://drive.usercontent.google.com/download?id=1HoAJVn9sD8KDON6bNIPvw8O4HvviNhBi&export=download&confirm=t",
+    "revision": "",
+    "title": "אודי דוידי - פנס אחד ברחוב",
+    "date": "2014-03-11",
     "dateRule": "single-release-day"
   },
   {
