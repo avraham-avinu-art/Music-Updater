@@ -1,25 +1,13 @@
 {
   "sources": {
-    "shmil": {
-      "rows": 959,
-      "publicPages": 1,
-      "missingDuration": 2,
-      "publishedSizeKnown": 2
-    },
     "nigun": {
       "rows": 9665,
       "publicPages": 24,
       "duplicateCandidates": 31,
       "missingAnySize": 97,
-      "missingDuration": 55,
+      "missingDuration": 54,
       "exactSizeKnown": 6,
       "publishedSizeKnown": 3
-    },
-    "news": {
-      "rows": 5176,
-      "publicPages": 3,
-      "durationNotApplicable": 1,
-      "missingAnySize": 1
     }
   },
   "nigunUnresolved": [
@@ -661,7 +649,6 @@
       "url": "https://nigun.pages.dev/dl/1hdhioa/0/MECHEL%20-%20Dreidel.mp3",
       "date": 1796936824000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -1337,5 +1324,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797006612862
+  "checkedAt": 1797063433923
 }
