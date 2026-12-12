@@ -151,6 +151,17 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=N
         c["beforeMissingDuration"]+=not a and not dur
         c["beforeMissingExactDate"]+=not own
         decision={"source":k[0],"id":k[1],"url":k[2],"revision":k[3],"title":r.get("title","")}
+        proof=o.get("fieldEvidence",{}).get("durationMs")
+        if (not date_only and not a and not r.get("durationMs") and dur
+                and isinstance(proof,list) and len(proof)==3 and proof[0]==o.get("durationMs")
+                and proof[1] in {"public-drive-viewer","full-decoded-audio","whole-audio-packets","verified-audio-header"}
+                and type(proof[2]) is int and proof[2]>0
+                and not (r.get("size") and o.get("size") and r["size"]!=o["size"])):
+            r["durationMs"]=proof[0]
+            r.setdefault("fileEvidence",{})["durationMs"]=proof
+            decision.update(durationMs=proof[0],durationRule=proof[1])
+            c["newDuration"]+=1
+            c["directDurationPromoted"]+=1
         if not a and not dur:
             val,reason=audio_vote(ds[k]) if not date_only else (0,"date-only-pass")
             if val:
@@ -260,6 +271,12 @@ class Tests(unittest.TestCase):
         stats,changes,pending=resolve(doc,{"observations":[]},[],[],lambda x:False,date_only=True,overrides={key(r):chosen})
         self.assertEqual(exact(r),dt.date(2025,1,5))
         self.assertFalse(changes)
+    def test_measured_duration_promoted_only_with_matching_proof(self):
+        for size,proof,expected in [(100,60500,60500),(101,60500,0),(100,60000,0)]:
+            row=dict(source="bot",id="x",url="https://example.invalid/a",size=100)
+            obs=dict(row,size=size,durationMs=60500,fieldEvidence={"durationMs":[proof,"public-drive-viewer",100]})
+            resolve({"items":[row]},{"observations":[obs]},[],[],lambda x:False)
+            self.assertEqual(row.get("durationMs",0),expected)
     def test_priorities(self):
         r=dict(source="bot",id="x",url="https://example.invalid/a.mp3",date=stamp(dt.date(2025,1,1)),dateKind="publication",durationMs=60000,driveUploadDate=stamp(dt.date(2025,1,2)))
         doc={"items":[r]};cross=[{**r,"durationCandidates":[{"source":"news","value":90000}],"publicationCandidates":[{"value":"2025-01-04"}]}]
