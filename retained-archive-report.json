@@ -23,7 +23,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943041881
     },
@@ -48,7 +48,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943042808
     },
@@ -73,7 +73,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943043797
     },
@@ -98,7 +98,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943048987
     },
@@ -137,7 +137,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943050168
     },
@@ -154,7 +154,7 @@
         "url": "https://archive.org/download/hadshotmusic_20210812_2148/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%AA%D7%95%D7%A8%D7%92%27%D7%9E%D7%9F%20-%20%D7%9C%D7%A9%D7%99%D7%A8%20%D7%A8%D7%A7%20%D7%9C%D7%9B%D7%91%D7%95%D7%93%D7%9A.zip",
         "dateKind": "publication"
       },
-      "status": "known-size",
+      "status": "already-in-catalog",
       "retryAt": 0
     },
     {
@@ -178,7 +178,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943052416
     },
@@ -203,7 +203,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943054347
     },
@@ -228,7 +228,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943055637
     },
@@ -253,7 +253,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943056725
     },
@@ -278,7 +278,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943057762
     },
@@ -303,7 +303,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943059780
     },
@@ -328,7 +328,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943060743
     },
@@ -353,7 +353,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943061858
     },
@@ -378,7 +378,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943062997
     },
@@ -403,7 +403,7 @@
           ]
         }
       },
-      "status": "exact-public-file-size",
+      "status": "already-in-catalog",
       "retryAt": 0,
       "verifiedAt": 1796943063971
     }
@@ -411,6 +411,6 @@
   "providerRetryAt": 0,
   "requests": 15,
   "lastRunRequests": 0,
-  "checkedAt": 1796954776048,
+  "checkedAt": 1797042218235,
   "missingSize": 1
 }
