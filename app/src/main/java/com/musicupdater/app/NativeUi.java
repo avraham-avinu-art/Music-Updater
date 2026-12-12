@@ -115,6 +115,7 @@ final class NativeUi {
     private AppSettings settings;
     private String screen="home", journal="duplicates", sort="relevance", filter="", requestKey="", settingsPage="";
     private String searchText="", dateFrom, dateTo, reviewToken="";
+    private boolean searchEndFollowsToday=true;
     private boolean dateMode, hebrew=true, active, destroyed, reading, pending, busy, connected, restoredSearch, pageLoading;
     private int epoch, offset, total;
     // Reader-thread only: do not trim on every UI revision.
@@ -175,6 +176,8 @@ final class NativeUi {
             journal=saved.getString("nativeJournal","duplicates"); sort=saved.getString("nativeSort","relevance");settingsPage=saved.getString("nativeSettingsPage","");
             filter=saved.getString("nativeFilter","");searchText=saved.getString("nativeSearchText","");
             dateFrom=saved.getString("nativeFrom",dateFrom);dateTo=saved.getString("nativeTo",dateTo);
+            searchEndFollowsToday=saved.getBoolean("nativeEndFollowsToday",dateTo.equals(now.toString()));
+            if(searchEndFollowsToday)dateTo=now.toString();
             dateMode=saved.getBoolean("nativeDateMode");hebrew=saved.getBoolean("nativeHebrew",true);
             offset=Math.max(0,saved.getInt("nativeOffset",0));requestKey=saved.getString("nativeRequestKey","");
         }
@@ -721,6 +724,7 @@ final class NativeUi {
             clearingSearch=true;host.nativeCommand("clearSearch",obj());selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();requestKey="";
         }
         scrollPageAfterLoad=false;loadingReplacementPage=false;touchpadMotion.reset();
+        if("search".equals(dest))advanceDefaultSearchEnd();
         screen=dest;offset=0;filter="";epoch++;rows=new JSONArray();sourceDetails=new JSONArray();total=0;displayedResultCount=0;renderedSettings="";settingsPage="";pageLoading=false;awaitingPage=true;scanCounting=false;
         rebuildNav();buildScreen();
         Data cached=idlePages.get(idlePageKey(screen,journal,sort,filter,offset,resultPageSize()));
@@ -734,6 +738,7 @@ final class NativeUi {
     void saveState(Bundle b){
         b.putString("nativeScreen",screen);b.putString("nativeJournal",journal);b.putString("nativeSort",sort);b.putString("nativeSettingsPage",settingsPage);
         b.putString("nativeFilter",filter);b.putString("nativeSearchText",searchText);b.putString("nativeFrom",dateFrom);b.putString("nativeTo",dateTo);
+        b.putBoolean("nativeEndFollowsToday",searchEndFollowsToday);
         b.putBoolean("nativeDateMode",dateMode);b.putBoolean("nativeHebrew",hebrew);b.putInt("nativeOffset",offset);b.putString("nativeRequestKey",requestKey);
     }
     private void reflowWindowIfNeeded(){
@@ -760,8 +765,16 @@ final class NativeUi {
             }
         });
     }
+    private boolean advanceDefaultSearchEnd(){
+        String today=LocalDate.now().toString();
+        if(!searchEndFollowsToday||today.equals(dateTo))return false;
+        dateTo=today;return true;
+    }
+    private void refreshDefaultSearchEnd(){
+        if(advanceDefaultSearchEnd()&&"search".equals(screen)&&dateMode){epoch++;rebuildPreservingScroll();}
+    }
     void resume(){
-        if(destroyed)return;active=true;connectivity();refresh();reflowWindowIfNeeded();
+        if(destroyed)return;active=true;refreshDefaultSearchEnd();connectivity();refresh();reflowWindowIfNeeded();
     }
     void pause(){
         View focused=host.getCurrentFocus();
@@ -797,7 +810,7 @@ final class NativeUi {
                 if(!active)return;
                 String action=i.getAction();
                 if(Intent.ACTION_AIRPLANE_MODE_CHANGED.equals(action)||ConnectivityManager.CONNECTIVITY_ACTION.equals(action))networkEvent();
-                else refresh();
+                else {refreshDefaultSearchEnd();refresh();}
             }};
             IntentFilter f=new IntentFilter(Intent.ACTION_DATE_CHANGED);f.addAction(Intent.ACTION_TIME_CHANGED);f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
             f.addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED);f.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
@@ -1175,7 +1188,7 @@ final class NativeUi {
     }
     private void dateEndpoint(LinearLayout panel,boolean start){
         dateEndpoint(panel,start?AppText.calendar_start:AppText.calendar_end,start?dateFrom:dateTo,hebrew,chosen->{
-            if(start)dateFrom=chosen;else dateTo=chosen;
+            if(start)dateFrom=chosen;else {dateTo=chosen;searchEndFollowsToday=chosen.equals(LocalDate.now().toString());}
             epoch++;rebuildPreservingScroll();applyRows();refresh();
         });
     }
@@ -1246,7 +1259,7 @@ final class NativeUi {
     }
     private void switchDateMode(boolean dates){
         if(dateMode==dates)return;
-        dateMode=dates;epoch++;
+        dateMode=dates;if(dates)advanceDefaultSearchEnd();epoch++;
         rebuildPreservingScroll();
         applyRows();
         refresh();
@@ -1326,9 +1339,13 @@ final class NativeUi {
     private void startSearch(){
         if(busy)return;
         try{
+            if(dateMode)refreshDefaultSearchEnd();
             JSONObject payload=dateMode?obj("mode","dates","dateFrom",dateFrom,"dateTo",dateTo,
                     "includeUncertainBotMonths",false):obj("mode","name","query",searchText);
-            SongSearch.parseRequest(payload);clearingSearch=false;loadingReplacementPage=false;restoredSearch=true;offset=0;epoch++;selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();rows=new JSONArray();total=0;displayedResultCount=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
+            String submittedKey=SongSearch.parseRequest(payload);
+            if(dateMode)host.getSharedPreferences("native_search_dates",Context.MODE_PRIVATE).edit()
+                    .putString("rollingRequest",searchEndFollowsToday?submittedKey:"").apply();
+            clearingSearch=false;loadingReplacementPage=false;restoredSearch=true;offset=0;epoch++;selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();rows=new JSONArray();total=0;displayedResultCount=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
             if(searchStatus!=null){searchStatus.setText(AppText.search_music_search_notice);searchStatus.setVisibility(View.VISIBLE);}
             ((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
             if(queryField!=null)queryField.clearFocus();
@@ -3425,7 +3442,11 @@ final class NativeUi {
             if(!newKey.equals(requestKey)){selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();requestKey=newKey;}
             if(!restoredSearch&&!requestKey.isEmpty()){
                 restoredSearch=true;
-                if(SongSearch.isDateRequest(requestKey)){dateMode=true;dateFrom=SongSearch.dateFrom(requestKey);dateTo=SongSearch.dateTo(requestKey);rebuildPreservingScroll();}
+                if(SongSearch.isDateRequest(requestKey)){
+                    dateMode=true;dateFrom=SongSearch.dateFrom(requestKey);dateTo=SongSearch.dateTo(requestKey);
+                    searchEndFollowsToday=requestKey.equals(host.getSharedPreferences("native_search_dates",Context.MODE_PRIVATE).getString("rollingRequest",""));
+                    advanceDefaultSearchEnd();rebuildPreservingScroll();
+                }
                 else if(searchText.isEmpty()){searchText=requestKey;if(queryField!=null)queryField.setText(searchText);}
             }
             for(String id:d.handled)if(Objects.equals(selected.get(id),d.selectionBaseline.get(id))){selected.remove(id);String representative=null;for(Map.Entry<String,String> choice:alternateChoices.entrySet())if(id.equals(choice.getValue())){representative=choice.getKey();break;}if(representative!=null){alternateChoices.remove(representative);alternateLabels.remove(representative);alternateSequences.remove(representative);}}
