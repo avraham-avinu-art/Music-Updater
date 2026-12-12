@@ -93,11 +93,12 @@ def status_due(attempt,now,fresh):
 def published_metadata_only(row):
     # Nigun's own song cards publish the fields. Do not consume its media
     # endpoint budget or cause an origin-wide pause ahead of catalog refresh.
-    return row.get("source")=="nigun"
+    return row.get("source")=="nigun" and not PUBLIC_DRIVE_DOWNLOADS
 
 def priority_sources(missing):
-    """Do not spend any requests on Bot while a smaller catalog is incomplete."""
+    """When downloading, order within providers without blocking independent providers."""
     remaining={row["source"] for row in missing}
+    if PUBLIC_DRIVE_DOWNLOADS:return remaining.intersection(SOURCE_ORDER)
     small=remaining.intersection(SMALL_SOURCES)
     return small if small else remaining.intersection({"bot"})
 
@@ -329,6 +330,12 @@ def probe_exact_size(row,limiter):
             return None
     return None
 
+def no_audio_error(stderr):
+    # ffmpeg probes attached cover art even with -vn. Ignore only its known
+    # invalid-PNG message, never a warning about audio frames or the container.
+    return all(re.fullmatch(rb"\[png @ 0x[0-9a-fA-F]+\] Invalid PNG signature 0x[0-9A-Fa-f]+\.",line)
+               for line in stderr.splitlines())
+
 def audio_measure(path,size,md5):
     common=["-v","error","-protocol_whitelist","file,pipe","-format_whitelist",FORMATS]
     cmd=["ffprobe",*common,"-show_entries","stream=codec_type,codec_name,sample_rate,channels:stream_disposition=attached_pic","-of","json",str(path)]
@@ -355,7 +362,7 @@ def audio_measure(path,size,md5):
                  "-ac","1","-ar","8000","-t","86401","-f","s16le","-y",str(pcm)]
         try:p=subprocess.run(command,capture_output=True,timeout=180)
         except (subprocess.SubprocessError,OSError):p=None
-        if p is not None and p.returncode==0 and not p.stderr and pcm.exists():
+        if p is not None and p.returncode==0 and no_audio_error(p.stderr) and pcm.exists():
             count=pcm.stat().st_size
             ms=round(count/16)
             if count%2==0 and 0<ms<=MAX_MS:
@@ -364,7 +371,7 @@ def audio_measure(path,size,md5):
             # Alternate exact method: decoded frame sample counts, with no bitrate estimate.
             try:
                 frame_run=subprocess.run(["ffprobe",*common,"-select_streams","a:0","-show_frames","-show_entries","frame=nb_samples,sample_rate:stream=sample_rate","-of","json",str(path)],capture_output=True,timeout=180)
-                if frame_run.returncode==0 and not frame_run.stderr:
+                if frame_run.returncode==0 and no_audio_error(frame_run.stderr):
                     frame_data=json.loads(frame_run.stdout)
                     rate=int(audio.get("sample_rate",0))
                     duration=frame_duration(frame_data.get("frames",[]),rate)
@@ -391,6 +398,8 @@ def measure(row,limiter):
     with tempfile.TemporaryDirectory() as td:
         path=pathlib.Path(td)/"audio.bin"
         size,md5=download(row,path,limiter)
+        if (row.get("size") and size!=row["size"]) or (row.get("md5") and row["md5"].lower()!=md5):
+            raise Unavailable("different-file-identity")
         return audio_measure(path,size,md5)
 
 def write(path,data):
@@ -487,11 +496,11 @@ def run(args):
                 except ValueError:continue
                 origin_counts[r["source"]][f]+=1
                 at=max(retry_at(merged_attempts.get(k)),limiter.retry_at.get(f,0),int(time.time()*1000))
-                if f!=DRIVE and not published_metadata_only(r) and r["source"] in next_active and (f not in next_eligible or at<next_eligible[f]):next_eligible[f]=at
+                if (PUBLIC_DRIVE_DOWNLOADS or f!=DRIVE) and not published_metadata_only(r) and r["source"] in next_active and (f not in next_eligible or at<next_eligible[f]):next_eligible[f]=at
             write(target,merged)
         report={"fresh_pass":args.fresh,"started_at_ms":now,"by_source":counts,
-                "priority_policy":"small-sources-first-among-eligible-media; nigun-published-metadata-only",
-                "published_metadata_only_sources":["nigun"],
+                "priority_policy":"ordered-within-provider" if PUBLIC_DRIVE_DOWNLOADS else "small-sources-first",
+                "published_metadata_only_sources":[] if PUBLIC_DRIVE_DOWNLOADS else ["nigun"],
                 "drive_policy":"public-temporary-download" if PUBLIC_DRIVE_DOWNLOADS else "metadata-only-no-media-transfer",
                 "active_sources":[s for s in SOURCE_ORDER if s in active],
                 "next_active_sources":[s for s in SOURCE_ORDER if s in next_active],
@@ -647,6 +656,18 @@ class Tests(unittest.TestCase):
         self.assertFalse(published_metadata_only({"source":"news"}))
         remaining=[{"source":"nigun"},{"source":"bot"}]
         self.assertEqual(priority_sources([r for r in remaining if not published_metadata_only(r)]),{"bot"})
+    def test_audio_errors_still_rejected(self):
+        msg=b"[png @ 0x1ab] Invalid PNG signature 0xFFD8."
+        self.assertTrue(no_audio_error(msg))
+        self.assertFalse(no_audio_error(msg+b"\n[mp3] corrupt frame"))
+    def test_enabled_media_sources(self):
+        global PUBLIC_DRIVE_DOWNLOADS
+        old=PUBLIC_DRIVE_DOWNLOADS
+        try:
+            PUBLIC_DRIVE_DOWNLOADS=True
+            self.assertFalse(published_metadata_only({"source":"nigun"}))
+            self.assertEqual(priority_sources([{"source":"news"},{"source":"bot"}]),{"news","bot"})
+        finally:PUBLIC_DRIVE_DOWNLOADS=old
     def test_strict_source_priority(self):
         missing=[{"source":"bot"},{"source":"news"},{"source":"shmil"},{"source":"nigun"}]
         self.assertEqual(priority_sources(missing),{"news","nigun","shmil"})
