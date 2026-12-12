@@ -1156,7 +1156,13 @@ public final class ResponsiveNativeInstrumentedTest {
                         checkPanelIcon(root,"בירור נפח ומשך הקבצים",R.drawable.entry_usage,seen);
                         checkPanelIcon(root,AppText.schedule_h3,R.drawable.entry_download_preferences,seen);
                         checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
-                        checkPanelIcon(root,"סדר וסינון לפי נפח קובץ",R.drawable.entry_file_size,seen);
+                        View merged=tagged(root,"version-and-size-preferences");
+                        assertNotNull("Missing combined version/size settings card",merged);
+                        assertEquals(1,countTagged(root,"version-and-size-preferences"));
+                        assertNotNull("Version preference must be in combined card",tagged(merged,"reference-switch"));
+                        assertNotNull("Queue size must be in combined card",find(merged,v->label(v,"דחייה לסוף התור מעל (MB)")));
+                        assertNotNull("Maximum size must be in combined card",find(merged,v->label(v,AppText.quotas_max_file_mb+" (MB)")));
+                        assertNull("Old independent size card remains",find(root,v->label(v,"סדר וסינון לפי נפח קובץ")));
                         checkPanelIcon(root,AppText.settings_download_title_filter,R.drawable.entry_word_filter,seen);
                     }
                     else if(section==3){

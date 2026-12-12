@@ -2425,11 +2425,12 @@ final class NativeUi {
             toggle(p,AppText.lookup_update_details,settings.lookupUpdateDetails,v->save("lookupUpdateDetails",v));
             help(p,AppText.lookup_update_details_hint);
             p=settingsGroup(detailsPanel,AppText.schedule_h3,R.drawable.entry_download_preferences);
+            p.setTag("version-and-size-preferences");
             toggle(p,AppText.schedule_strong_4,settings.preferSmaller,v->save("preferSmaller",v));
             help(p,AppText.schedule_small_4);
             if(settings.preferSmaller)choice(p,AppText.schedule_duplicate_priority,"duplicatePriority",settings.duplicatePriority,new String[]{"hebrew","size"},new String[]{AppText.schedule_duplicate_priority_hebrew,AppText.schedule_strong_4});
-            p=settingsGroup(detailsPanel,"סדר וסינון לפי נפח קובץ",R.drawable.entry_file_size);
-            number(p,"דחיית קבצים מעל (MB)","deferFileMb",settings.deferFileMb,0,1024);
+            divider(p,8,10);
+            number(p,"דחייה לסוף התור מעל (MB)","deferFileMb",settings.deferFileMb,0,1024);
             help(p,AppText.schedule_p_6);divider(p,4,8);
             number(p,AppText.quotas_max_file_mb+" (MB)","maxFileMb",settings.maxFileMb,0,1024);help(p,AppText.quotas_p_4);
             p=settingsGroup(detailsPanel,AppText.reference_scan_title,R.drawable.entry_folder_scan);
@@ -3194,7 +3195,7 @@ final class NativeUi {
         }else lineGap(parent,field,14);
     }
     private void numericField(LinearLayout parent,String label,String shown,boolean decimal,String unit,Consumer<String> commit){
-        boolean compact=AppText.range_days_label.equals(label)||(AppText.quotas_max_file_mb+" (MB)").equals(label)||"דחיית קבצים מעל (MB)".equals(label)||AppText.quotas_quota_reset_day.equals(label)||AppText.quotas_general_quota_reset_day.equals(label);
+        boolean compact=AppText.range_days_label.equals(label)||(AppText.quotas_max_file_mb+" (MB)").equals(label)||"דחייה לסוף התור מעל (MB)".equals(label)||AppText.quotas_quota_reset_day.equals(label)||AppText.quotas_general_quota_reset_day.equals(label);
         if(!compact)lineGap(parent,text(label,15,false),8);
         LinearLayout field=row();field.setTag(compact?"compact-numeric":"full-width-numeric");field.setBackground(bg(control,true));field.setPadding(dp(compact?3:10),0,dp(compact?3:10),0);
         EditText input=edit(shown,false);input.setBackgroundColor(Color.TRANSPARENT);input.setSingleLine(true);

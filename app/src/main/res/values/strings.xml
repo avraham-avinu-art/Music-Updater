@@ -508,14 +508,14 @@
     <string name="schedule_fresh_updates_policy_new_first">העדפת שירים חדשים</string>
     <string name="schedule_p_5">בהעדפת שירים חדשים, האפליקציה בודקת אם נוספו שירים לכל היותר פעם בעשר דקות, בין קבצים. היא מסיימת את הקובץ הנוכחי ואז מקדימה שירים חדשים שמתאימים לטווח התאריכים ולמגבלת הנפח. בבחירה ידנית יורדים רק השירים שסומנו.</string>
     <string name="settings_search_preferences">חיפוש ושמירת תוצאות</string>
-    <string name="schedule_h3">בחירת גרסת השיר</string>
-    <string name="schedule_strong_4">להעדיף קובץ קטן יותר</string>
-    <string name="schedule_small_4">כשנמצאות כמה גרסאות של אותו שיר ונפחן ידוע, תועדף הגרסה הקטנה. אין זו מגבלת גודל להורדה.</string>
-    <string name="schedule_duplicate_priority">אם הגרסה הקטנה אינה זו ששמה בעברית</string>
+    <string name="schedule_h3">בחירת גרסה וסינון לפי נפח</string>
+    <string name="schedule_strong_4">להעדיף גרסה בנפח קטן יותר</string>
+    <string name="schedule_small_4">כשנמצאות כמה גרסאות של אותו שיר ונפחן ידוע, תועדף הגרסה הקטנה. מגבלת הנפח להורדה נקבעת בנפרד בהמשך.</string>
+    <string name="schedule_duplicate_priority">אם הגרסה הקטנה אינה זו ששמה בעברית, מה להעדיף?</string>
     <string name="schedule_duplicate_priority_hebrew">להעדיף שם בעברית</string>
     <string name="schedule_h3_2">סדר ההורדות לפי נפח</string>
     <string name="schedule_defer_file_mb">לדחות לסוף התור קבצים הגדולים מ־</string>
-    <string name="schedule_p_6">קבצים גדולים מהנפח שנבחר יחכו לסוף התור, ולא ייחסמו. הזינו 0 כדי לבטל את הדחייה. קבצים שנפחם אינו ידוע לא יידחו מראש.</string>
+    <string name="schedule_p_6">קבצים מעל הנפח שנבחר יועברו לסוף התור, ולא ייחסמו בשל הגדרה זו. 0 = ללא דחייה. קבצים שנפחם אינו ידוע לא יידחו מראש.</string>
     <string name="schedule_calendar_call">לא ניתן להמיר את התאריך כרגע. נסו שוב.</string>
     <string name="schedule_edited_gregorian_date">בחרו יום, חודש ושנה.</string>
     <string name="schedule_draw_calendar_endpoint">בחרו תאריך תקין.</string>
@@ -549,8 +549,8 @@
     <string name="quotas_general_quota_reset_day">יום חידוש בחודש הלועזי</string>
     <string name="quotas_general_monthly_fields_2">המכסה מתחדשת בחצות ביום שנבחר, או ביום האחרון בחודש קצר.</string>
     <string name="quotas_h2_3">סינון לפי נפח קובץ</string>
-    <string name="quotas_max_file_mb">גודל מרבי להורדה</string>
-    <string name="quotas_p_4">0 = ללא מגבלת גודל. חל על כל ההורדות, כולל בחירה ידנית. קבצים שדולגו מופיעים ביומן הסינון.</string>
+    <string name="quotas_max_file_mb">נפח מרבי לקובץ</string>
+    <string name="quotas_p_4">קבצים מעל הנפח המרבי לא יורדו, גם בבחירה ידנית. 0 = ללא מגבלת נפח. קבצים שדולגו יופיעו ביומן הסינון.</string>
     <string name="quotas_p_5">שירים עם המילים האלה בשמם לא ייכללו בעדכון אוטומטי או ב״עדכון עכשיו״. בחיפוש אפשר לבחור בהם ידנית.</string>
     <string name="quotas_excluded_word_input">מילה או ביטוי</string>
     <string name="quotas_excluded_word_input_placeholder">למשל: לייב</string>
