@@ -347,8 +347,13 @@ def main():
     format_changes=apply_source_formats(original["items"],inv,read(formats)["records"] if formats.is_file() else [])
     cross_rows,_=cross["collect"](original["items"],inv)
     official=[r for p in pathlib.Path("reports/official-audio-metadata").glob("matches-*.json") for r in read(p)]
+    references={(r["source"],r["id"],hashlib.sha256(r["url"].encode()).hexdigest()):r["url"] for r in original["items"]}
     for p in sorted(pathlib.Path("reports/verified-web-audio").glob("evidence-*.json")):
         for record in read(p)["records"]:
+            if "catalogUrlSha256" in record:
+                url=references.get((record["source"],record["id"],record["catalogUrlSha256"]))
+                if not url:continue
+                record["url"]=url
             if record.get("verifiedBy")!="web-source-excerpt":raise ValueError("Unreviewed external evidence")
             for match in record["matches"]:
                 if not match.get("url","").startswith("https://"):raise ValueError("Missing evidence link")
