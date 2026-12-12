@@ -1,0 +1,376 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:4179",
+      "url": "https://drive.usercontent.google.com/download?id=1U25Q7iG_RbGUfYcKX6Tx6sOhCKOX4ebJ&export=download&confirm=t",
+      "revision": "",
+      "title": "מוטי שטיינמץ - 1 נפשי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%A4%D7%A9%D7%99/1396094695?i=1396094703&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2018-06-10",
+          "artist": "Ishay Ribo & Motty Steinmetz",
+          "title": "נפשי",
+          "album": "Nafshi - Single",
+          "referenceDurationMs": 266310,
+          "catalogDurationMs": 266344,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/14201/nafshi"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6632",
+      "url": "https://drive.usercontent.google.com/download?id=1Cgp8XNiasTAjTykQrtIXkP9BXXOuLmqH&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק דדיה - מלחמות_1",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%9C%D7%97%D7%9E%D7%95%D7%AA/1804868761?i=1804868769&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-02-01",
+          "artist": "Itzik Dadya",
+          "title": "מלחמות",
+          "album": "מלחמות - Single",
+          "referenceDurationMs": 250358,
+          "catalogDurationMs": 250000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6686",
+      "url": "https://drive.usercontent.google.com/download?id=1IscGiaBT_QgEYL7z_QGVFGe9n-KvXtKT&export=download&confirm=t",
+      "revision": "",
+      "title": "איציק דדיה - ברוך השם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%A8%D7%95%D7%9A-%D7%94/1804046639?i=1804046642&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2011-11-21",
+          "artist": "Itzik Dadya",
+          "title": "ברוך ה'",
+          "album": "לשיר מהנשמה",
+          "referenceDurationMs": 202748,
+          "catalogDurationMs": 203000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2310",
+      "url": "https://drive.usercontent.google.com/download?id=1VKS7DpZ5BcDGOTd3jAkHOMnTzO0H14uJ&export=download&confirm=t",
+      "revision": "",
+      "title": "אברהם פריד - חזק",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/chazak/436527812?i=436527856&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2010-11-03",
+          "artist": "Avraham Fried",
+          "title": "Chazak!",
+          "album": "Chazak!",
+          "referenceDurationMs": 269107,
+          "catalogDurationMs": 270707,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/2063/chazak"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2317",
+      "url": "https://drive.usercontent.google.com/download?id=1nVfnYDk8gwD4-69CnPIYtPSXrcUIgRJj&export=download&confirm=t",
+      "revision": "",
+      "title": "אברהם פריד - - הנרות הללו",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/haneiros-halolu/437095503?i=437095708&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2010-11-03",
+          "artist": "Avraham Fried",
+          "title": "Haneiros Halolu",
+          "album": "Hupp Cossack!",
+          "referenceDurationMs": 426360,
+          "catalogDurationMs": 426000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/2103/haneiros-halolu"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2346",
+      "url": "https://drive.usercontent.google.com/download?id=1Kr5ykHBf9K3nT1CvOpOZvpjTIE6nqovX&export=download&confirm=t",
+      "revision": "",
+      "title": "אברהם פריד - אדרבה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/aderaba/375424826?i=375425076&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2010-04-15",
+          "artist": "Avraham Fried",
+          "title": "Aderaba",
+          "album": "Aderaba",
+          "referenceDurationMs": 538121,
+          "catalogDurationMs": 538000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/1996/aderaba"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2442",
+      "url": "https://drive.usercontent.google.com/download?id=1X0G8VC113BkXbvM_rdRWgakQWmh8zyiJ&export=download&confirm=t",
+      "revision": "",
+      "title": "אברהם פריד - לא אבוא",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/lo-ovo/436526301?i=436526352&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2010-11-03",
+          "artist": "Avraham Fried",
+          "title": "Lo Ovo",
+          "album": "Bein Kach Ubein Kach",
+          "referenceDurationMs": 371560,
+          "catalogDurationMs": 373571,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/1364/lo-ovo"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:4731",
+      "url": "https://drive.usercontent.google.com/download?id=1ArFU-8Pb_tztvoLlEz0Y4gxeN9uZ4u7P&export=download&confirm=t",
+      "revision": "",
+      "title": "יעקב שוואקי - שיר היונה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/shir-hayona/1888601606?i=1888601622&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2010-05-10",
+          "artist": "Yaakov Shwekey",
+          "title": "Shir Hayona",
+          "album": "Libi Bamizrach",
+          "referenceDurationMs": 264027,
+          "catalogDurationMs": 264000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/3844/shir-hayona"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5785",
+      "url": "https://drive.usercontent.google.com/download?id=1nrviUv3DXjrhZTUVBU1-NKFC1DhlW8U4&export=download&confirm=t",
+      "revision": "",
+      "title": "גד אלבז - הבה נגילה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/hava-nagila/978385460?i=978385468&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-03-23",
+          "artist": "Gad Elbaz",
+          "title": "Hava Nagila",
+          "album": "Hava Nagila - Single",
+          "referenceDurationMs": 234856,
+          "catalogDurationMs": 234893,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/27241/hava-nagila"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5805",
+      "url": "https://drive.usercontent.google.com/download?id=14NUmTifXSMlY0n9JKGghdpUFwP_RLju8&export=download&confirm=t",
+      "revision": "",
+      "title": "גד אלבז - סיפור של הלב",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/sipur-shel-halev/994111432?i=994111437&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2013-02-03",
+          "artist": "Gad Elbaz",
+          "title": "Sipur Shel Halev",
+          "album": "Milim Shel Ruach",
+          "referenceDurationMs": 205453,
+          "catalogDurationMs": 205000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/27306/sipur-shel-halev"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5808",
+      "url": "https://drive.usercontent.google.com/download?id=1JeBj_cGSOEHC1FBSZSsL9guCOo1tECqi&export=download&confirm=t",
+      "revision": "",
+      "title": "גד אלבז - רק כאן",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/rak-kan/994111432?i=994111808&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2013-02-03",
+          "artist": "Gad Elbaz",
+          "title": "Rak Kan",
+          "album": "Milim Shel Ruach",
+          "referenceDurationMs": 216346,
+          "catalogDurationMs": 216000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/27313/rak-kan"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5822",
+      "url": "https://drive.usercontent.google.com/download?id=1sP7wAhNY85_7y4NkFrciFJlpBBprkz4F&export=download&confirm=t",
+      "revision": "",
+      "title": "גד אלבז - זה היום",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/ze-hayom/993757845?i=993757852&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2014-09-01",
+          "artist": "Gad Elbaz",
+          "title": "Ze Hayom",
+          "album": "Ze Hayom",
+          "referenceDurationMs": 219253,
+          "catalogDurationMs": 219716,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/27264/ze-hayom"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6423",
+      "url": "https://drive.usercontent.google.com/download?id=1y2JuKcQSLT64UpnuoG2pNMv2UzMO3FTZ&export=download&confirm=t",
+      "revision": "",
+      "title": "איתן כץ - 01 הטוב",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/hatov/438835833?i=438835913&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2011-05-22",
+          "artist": "Eitan Katz",
+          "title": "Hatov",
+          "album": "Eitan Katz Unplugged 2",
+          "referenceDurationMs": 350564,
+          "catalogDurationMs": 351000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/364/hatov"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6523",
+      "url": "https://drive.usercontent.google.com/download?id=1DSF3rbeWwBca2kjJGvjxBM3I_nH4Rdfu&export=download&confirm=t",
+      "revision": "",
+      "title": "איתן כץ - אני מאמין",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/ani-maamin/438835833?i=438835941&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2011-05-22",
+          "artist": "Eitan Katz",
+          "title": "Ani Maamin",
+          "album": "Eitan Katz Unplugged 2",
+          "referenceDurationMs": 327498,
+          "catalogDurationMs": 328000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/372/ani-maamin"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6609",
+      "url": "https://drive.usercontent.google.com/download?id=1pr75oF8k8IZUnsEScTazi1GpgjvKQken&export=download&confirm=t",
+      "revision": "",
+      "title": "איתן כץ - כי קרוב",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/ki-karov/1452772244?i=1452772247&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2019-02-20",
+          "artist": "Eitan Katz",
+          "title": "Ki Karov",
+          "album": "Ashrecha",
+          "referenceDurationMs": 314000,
+          "catalogDurationMs": 314000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/232/ki-karov"
+          ]
+        }
+      ]
+    }
+  ]
+}
