@@ -1333,6 +1333,7 @@ final class NativeUi {
             lineGap(entry,heading,4);
             String status=source.optString("message");
             if(!status.isEmpty())help(entry,status);
+            String liveDiagnostics=sourceLiveDiagnostics(source);if(!liveDiagnostics.isEmpty())help(entry,liveDiagnostics);
             JSONArray folders=source.optJSONArray("folders");
             if(folders!=null)for(int j=0;j<folders.length();j++){
                 JSONObject folder=folders.optJSONObject(j);
@@ -2831,12 +2832,28 @@ final class NativeUi {
                 rail(parent,tone,AppText.graphic_source_ratio).setProgress(comparison(status.optLong("eligibleCount"),status.optLong("matchingCount")));
         }
     }
+    private String sourceLiveDiagnostics(JSONObject source){
+        if(source==null||!source.has("liveAttempted"))return "";
+        if(!source.optBoolean("liveAttempted"))return "לא נשלחה בקשת רשת למקור בסריקה זו.";
+        long observed=source.optLong("newestLiveParsed"),accepted=source.optLong("newestLiveAccepted");
+        String result="התקבלו "+source.optInt("liveParsed")+" פריטים מזוהים מהמקור";
+        if(source.optInt("liveUndated")>0)result+="; ללא תאריך: "+source.optInt("liveUndated");
+        if(observed>0)result+="\nתאריך אחרון לפני סינון: "+diagnosticDate(observed);
+        if(accepted>0)result+="\nתאריך אחרון אחרי סינון: "+diagnosticDate(accepted);
+        if(source.optLong("requestedTo")>0&&source.optLong("requestedTo")<Long.MAX_VALUE)result+="\nעד: "+diagnosticDate(source.optLong("requestedTo"));
+        return result;
+    }
+    private String diagnosticDate(long stamp){
+        return ltrToken(Instant.ofEpochMilli(stamp).atZone(ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy",Locale.ROOT)));
+    }
     private String driveScanDiagnostics(JSONObject folder){
         if(folder==null||!folder.has("returnedRows"))return "";
         String text="התקבלו "+folder.optInt("returnedRows")+" רשומות ב־"+folder.optInt("pages")+" דפים; קובצי שמע וארכיונים: "+folder.optInt("audioScanned");
         long observed=folder.optLong("newestObserved"),matched=folder.optLong("newestMatched");
         java.time.format.DateTimeFormatter format=java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy",Locale.ROOT);
         if(observed>0)text+="\nהתאריך האחרון שהתקבל: "+ltrToken(Instant.ofEpochMilli(observed).atZone(ZoneId.systemDefault()).format(format));
+        if(folder.optLong("newestCreated")>0)text+="\nתאריך יצירה אחרון: "+diagnosticDate(folder.optLong("newestCreated"));
+        if(folder.optLong("newestModified")>0)text+="\nתאריך שינוי אחרון: "+diagnosticDate(folder.optLong("newestModified"));
         if(matched>0)text+="\nהתאריך האחרון שנכלל בתוצאות: "+ltrToken(Instant.ofEpochMilli(matched).atZone(ZoneId.systemDefault()).format(format));
         if(folder.optInt("undated")>0)text+="\nללא תאריך: "+folder.optInt("undated");
         if(folder.optInt("outsideDateRange")>0)text+="; מחוץ לטווח או ללא תאריך: "+folder.optInt("outsideDateRange");
