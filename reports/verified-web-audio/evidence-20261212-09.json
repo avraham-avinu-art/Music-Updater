@@ -1,0 +1,862 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:87",
+      "revision": "",
+      "title": "אלעד שער - בא לשמח",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%90%D7%A0%D7%95-%D7%9C%D7%A9%D7%9E%D7%97/1419853187?i=1419853197&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2018-07-29",
+          "artist": "Elad Shaar",
+          "title": "באנו לשמח",
+          "album": "Banu Lesameach - Single",
+          "referenceDurationMs": 204574,
+          "catalogDurationMs": 204017,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "88c8f29c7c1d5fdf0f61299bb3e7fe1386979b5ce580c479acfacbf9a6f83034"
+    },
+    {
+      "source": "bot",
+      "id": "s:108",
+      "revision": "",
+      "title": "בנימין ישראל  - אוהב את החיים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%95%D7%94%D7%91-%D7%90%D7%AA-%D7%94%D7%97%D7%99%D7%99%D7%9D/1062036877?i=1062037458&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-11-22",
+          "artist": "Binyamin Israel",
+          "title": "אוהב את החיים",
+          "album": "אוהב את החיים - Single",
+          "referenceDurationMs": 247300,
+          "catalogDurationMs": 245160,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "ee3bc2e7374409b61ffa5cfb087b78231aa485c699d5dc6a9f96d7d811ac2e0a"
+    },
+    {
+      "source": "bot",
+      "id": "s:109",
+      "revision": "",
+      "title": "בנימין ישראל - אוהב את החיים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%95%D7%94%D7%91-%D7%90%D7%AA-%D7%94%D7%97%D7%99%D7%99%D7%9D/1062036877?i=1062037458&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-11-22",
+          "artist": "Binyamin Israel",
+          "title": "אוהב את החיים",
+          "album": "אוהב את החיים - Single",
+          "referenceDurationMs": 247300,
+          "catalogDurationMs": 247327,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "f4290d4c349a87f561f241a8b3178b1088272c546a23c11dcce8e713bf8e1975"
+    },
+    {
+      "source": "bot",
+      "id": "s:111",
+      "revision": "",
+      "title": "בנימין ישראל - אוהב את החיים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%95%D7%94%D7%91-%D7%90%D7%AA-%D7%94%D7%97%D7%99%D7%99%D7%9D/1062036877?i=1062037458&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-11-22",
+          "artist": "Binyamin Israel",
+          "title": "אוהב את החיים",
+          "album": "אוהב את החיים - Single",
+          "referenceDurationMs": 247300,
+          "catalogDurationMs": 247327,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "7c030a0b7c0e78740050fa9910bcfb4012607b509e6dec1d548776ee0395d8da"
+    },
+    {
+      "source": "bot",
+      "id": "s:121",
+      "revision": "",
+      "title": "דוד חפצדי - אשא עיניי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%A9%D7%90-%D7%A2%D7%99%D7%A0%D7%99/1752885434?i=1752885622&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-06-19",
+          "artist": "David Haftzadi",
+          "title": "אשא עיני",
+          "album": "אשא עיני",
+          "referenceDurationMs": 248384,
+          "catalogDurationMs": 248008,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "cf8f9017e5a455816a72b5121dced608b7524bcdb5607b620623470e64d64a94"
+    },
+    {
+      "source": "bot",
+      "id": "s:163",
+      "revision": "",
+      "title": "חיים דבש - מגשים חלום",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%92%D7%A9%D7%99%D7%9E%D7%99%D7%9D-%D7%97%D7%9C%D7%95%D7%9D/1253955715?i=1253955720&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-06-28",
+          "artist": "Chaim Devash",
+          "title": "מגשימים חלום",
+          "album": "Magic Moments",
+          "referenceDurationMs": 192440,
+          "catalogDurationMs": 191191,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "045c3c5facced02e9287f79571da9e53acbbfb8ff5c6eb6bfe44283a1e8a6429"
+    },
+    {
+      "source": "bot",
+      "id": "s:164",
+      "revision": "",
+      "title": "חיים דבש - אתה שומר",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%AA%D7%94-%D7%A9%D7%95%D7%9E%D7%A8/1457087897?i=1457087898&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-10-24",
+          "artist": "Chaim Devash",
+          "title": "אתה שומר",
+          "album": "Ata Shomer - Single",
+          "referenceDurationMs": 197198,
+          "catalogDurationMs": 197143,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "3f7f552f6dc9d76ffbde26305e2743ead2de4c973cc12f3123c20220b70e72eb"
+    },
+    {
+      "source": "bot",
+      "id": "s:166",
+      "revision": "",
+      "title": "חיים דבש - מתנות קטנות",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%AA%D7%A0%D7%95%D7%AA-%D7%A7%D7%98%D7%A0%D7%95%D7%AA/1253955715?i=1253955723&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-06-28",
+          "artist": "Chaim Devash",
+          "title": "מתנות קטנות",
+          "album": "Magic Moments",
+          "referenceDurationMs": 217293,
+          "catalogDurationMs": 216555,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "1b575fa28e322eabed4fd8faa0402d13bdfbd10c32c5dc47922540daafa6373a"
+    },
+    {
+      "source": "bot",
+      "id": "s:167",
+      "revision": "",
+      "title": "חיים דבש - נתת לי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%AA%D7%AA-%D7%9C%D7%99/1253955715?i=1253955717&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-06-28",
+          "artist": "Chaim Devash",
+          "title": "נתת לי",
+          "album": "Magic Moments",
+          "referenceDurationMs": 234307,
+          "catalogDurationMs": 232882,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "6c7f111ce451277ee15e0ebf0fea608cc00ca8bf1ae4a9487ddac338e951d502"
+    },
+    {
+      "source": "bot",
+      "id": "s:325",
+      "revision": "",
+      "title": "אוף שימחעס - 02-כל הנחמות",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9B%D7%9C-%D7%94%D7%A0%D7%97%D7%9E%D7%95%D7%AA/1465097671?i=1465097676&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2014-05-01",
+          "artist": "אוף שימחעס",
+          "title": "כל הנחמות",
+          "album": "אוף שימחעס וחברים",
+          "referenceDurationMs": 258508,
+          "catalogDurationMs": 258507,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "071e96d0ae8c27640dc0505abe9f87a3d9f444fd6f6f490c5c49b91074fc736a"
+    },
+    {
+      "source": "bot",
+      "id": "s:327",
+      "revision": "",
+      "title": "אוף שימחעס - יש דברים נסתרים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%93%D7%91%D7%A8%D7%99%D7%9D-%D7%A0%D7%A1%D7%AA%D7%A8%D7%99%D7%9D/1465097262?i=1465097537&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2002-05-01",
+          "artist": "אוף שימחעס",
+          "title": "דברים נסתרים",
+          "album": "עליכם ועלינו",
+          "referenceDurationMs": 267827,
+          "catalogDurationMs": 267865,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "587e1ae71a8d1bcbabdce5442090232ba5432a03618f876aba6cbabfc415896d"
+    },
+    {
+      "source": "bot",
+      "id": "s:387",
+      "revision": "",
+      "title": "אייל טויטו - העולם הזה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%A2%D7%95%D7%9C%D7%9D-%D7%94%D7%96%D7%94/1128891877?i=1128891992&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-06-23",
+          "artist": "Eyal Twito",
+          "title": "העולם הזה",
+          "album": "העולם הזה - Single",
+          "referenceDurationMs": 227588,
+          "catalogDurationMs": 227631,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "2959c891c5b52d1267a56c0ed866bda8545ce3e6e59077a7eb53e0ef39f707b0"
+    },
+    {
+      "source": "bot",
+      "id": "s:391",
+      "revision": "",
+      "title": "אייל טויטו - מחייך אל החיים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%97%D7%99%D7%99%D7%9A-%D7%90%D7%9C-%D7%94%D7%97%D7%99%D7%99%D7%9D/1719801610?i=1719801918&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-12-04",
+          "artist": "Eyal Twito",
+          "title": "מחייך אל החיים",
+          "album": "מחייך אל החיים - Single",
+          "referenceDurationMs": 194064,
+          "catalogDurationMs": 194096,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "8133df3826227f8039103e5715a7538f836c5611645c9bc9190ddb8e8f9eab31"
+    },
+    {
+      "source": "bot",
+      "id": "s:473",
+      "revision": "",
+      "title": "נוי לביא - אלי אלי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%9C%D7%99-%D7%90%D7%9C%D7%99/1731995513?i=1731995524&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-06-28",
+          "artist": "נוי לביא פוקס",
+          "title": "אלי אלי",
+          "album": "נוי לביא פוקס - זו הדרך",
+          "referenceDurationMs": 266000,
+          "catalogDurationMs": 266919,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "ec8454fdb45b0595b097b7c9eeb3db633bb5dd8086311b65d651eb25a8053c21"
+    },
+    {
+      "source": "bot",
+      "id": "s:477",
+      "revision": "",
+      "title": "נוי לביא - לפזר כשושנים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9C%D7%A4%D7%96%D7%A8-%D7%9B%D7%A9%D7%95%D7%A9%D7%A0%D7%99%D7%9D/1731995513?i=1731995514&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-06-28",
+          "artist": "נוי לביא פוקס",
+          "title": "לפזר כשושנים",
+          "album": "נוי לביא פוקס - זו הדרך",
+          "referenceDurationMs": 228000,
+          "catalogDurationMs": 229016,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "ff0e93cc1e069ca9cbe5901bd2d403fc36360348068b1280e14231e762618024"
+    },
+    {
+      "source": "bot",
+      "id": "s:763",
+      "revision": "",
+      "title": "אסף שפר - אוהב שלום",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%95%D7%94%D7%91-%D7%A9%D7%9C%D7%95%D7%9D/1005884876?i=1005885110&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-06-11",
+          "artist": "Assaf Shefer",
+          "title": "אוהב שלום",
+          "album": "מזמור לאסף",
+          "referenceDurationMs": 216429,
+          "catalogDurationMs": 218619,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "1f892d308779e97b4c306324dcd92435161894b6212014ce1bc1a1a9bf1df541"
+    },
+    {
+      "source": "bot",
+      "id": "s:764",
+      "revision": "",
+      "title": "אסף שפר - אתה מקשיב לי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%AA%D7%94-%D7%9E%D7%A7%D7%A9%D7%99%D7%91-%D7%9C%D7%99/1005884876?i=1005885105&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-06-11",
+          "artist": "Assaf Shefer",
+          "title": "אתה מקשיב לי",
+          "album": "מזמור לאסף",
+          "referenceDurationMs": 222072,
+          "catalogDurationMs": 224131,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "6f3130706a09cf14fc25c044d680a48e24cb3bdce8b0b544f45514d0ab9657b2"
+    },
+    {
+      "source": "bot",
+      "id": "s:765",
+      "revision": "",
+      "title": "אסף שפר - יש לי מלאך",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%A9-%D7%9C%D7%99-%D7%9E%D7%9C%D7%90%D7%9A/1607753948?i=1607753949&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2018-03-06",
+          "artist": "Assaf Shefer",
+          "title": "יש לי מלאך",
+          "album": "יש לי מלאך - Single",
+          "referenceDurationMs": 185882,
+          "catalogDurationMs": 183301,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "e91bab21374e8928adfa60429472f7de8c4790934dfe28147ca963692f23d9e9"
+    },
+    {
+      "source": "bot",
+      "id": "s:1022",
+      "revision": "",
+      "title": "נועם מיכאל - בין אדם לאדם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%99%D7%9F-%D7%90%D7%93%D7%9D-%D7%9C%D7%90%D7%93%D7%9D/1210845806?i=1210845925&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-02-26",
+          "artist": "Noam Michael",
+          "title": "בין אדם לאדם",
+          "album": "Bein Adam Leadam",
+          "referenceDurationMs": 238820,
+          "catalogDurationMs": 238864,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "2c315911eb57dd5a68167d555008a4d409410f2bd4b13f71e75a9facc7a789c5"
+    },
+    {
+      "source": "bot",
+      "id": "s:1023",
+      "revision": "",
+      "title": "נועם מיכאל - נסיעה ארוכה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%A1%D7%99%D7%A2%D7%94-%D7%90%D7%A8%D7%95%D7%9B%D7%94/1210845806?i=1210846191&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-01-04",
+          "artist": "Noam Michael",
+          "title": "נסיעה ארוכה",
+          "album": "Bein Adam Leadam",
+          "referenceDurationMs": 255843,
+          "catalogDurationMs": 255896,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "f0fc4697e4857d851a8d18d317f51a46178b98df242248812abe7088b8b07405"
+    },
+    {
+      "source": "bot",
+      "id": "s:1024",
+      "revision": "",
+      "title": "נועם מיכאל - נסיעה ארוכה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%A1%D7%99%D7%A2%D7%94-%D7%90%D7%A8%D7%95%D7%9B%D7%94/1210845806?i=1210846191&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-01-04",
+          "artist": "Noam Michael",
+          "title": "נסיעה ארוכה",
+          "album": "Bein Adam Leadam",
+          "referenceDurationMs": 255843,
+          "catalogDurationMs": 255870,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "0d3b9d95b5381c214e7c04b889aa7ea1d1a44aac3c1037f90391472f45bd9ce3"
+    },
+    {
+      "source": "bot",
+      "id": "s:1126",
+      "revision": "",
+      "title": "שמעון טובול - לשה״ר לא מדבר אלי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9C%D7%A9%D7%95%D7%9F-%D7%94%D7%A8%D7%A2-%D7%9C%D7%90-%D7%9E%D7%93%D7%91%D7%A8-%D7%90%D7%9C%D7%99%D7%99/1755812198?i=1755812199&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2024-07-04",
+          "artist": "שמעון טובול",
+          "title": "לשון הרע לא מדבר אליי",
+          "album": "לשון הרע לא מדבר אליי - Single",
+          "referenceDurationMs": 214988,
+          "catalogDurationMs": 215014,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "3a287fbb1e3a72be5f24c8662c47bcb88c5354d51c5526c392da0a4a6d0342c3"
+    },
+    {
+      "source": "bot",
+      "id": "s:1157",
+      "revision": "",
+      "title": "דוד גבאי - בורא עולם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%95%D7%A8%D7%90-%D7%A2%D7%95%D7%9C%D7%9D/1041644648?i=1041644661&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-09-18",
+          "artist": "Dovid Gabay",
+          "title": "בורא עולם",
+          "album": "הכל לטובה",
+          "referenceDurationMs": 304536,
+          "catalogDurationMs": 300147,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "2b7d389e47de2f36723bb0965f019e4fb8b2f374d20b63dd1aede2e6f9f9838d"
+    },
+    {
+      "source": "bot",
+      "id": "s:1387",
+      "revision": "",
+      "title": "מאיר גפני - האבות הקדושים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%90%D7%91%D7%95%D7%AA-%D7%94%D7%A7%D7%93%D7%95%D7%A9%D7%99%D7%9D/1591839609?i=1591839611&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-10-24",
+          "artist": "Meir Gafni",
+          "title": "האבות הקדושים",
+          "album": "האבות הקדושים - Single",
+          "referenceDurationMs": 351529,
+          "catalogDurationMs": 350068,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "4225f1916fcec1a37a83bb4f06c43f27e226e726654760e205b4be631584deac"
+    },
+    {
+      "source": "bot",
+      "id": "s:1388",
+      "revision": "",
+      "title": "מאיר גפני - מידת הרחמים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%99%D7%93%D7%AA-%D7%94%D7%A8%D7%97%D7%9E%D7%99%D7%9D/1591839526?i=1591839528&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-10-24",
+          "artist": "Meir Gafni",
+          "title": "מידת הרחמים",
+          "album": "מידת הרחמים - Single",
+          "referenceDurationMs": 479684,
+          "catalogDurationMs": 479687,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "66ee3bf2fb2b952e9f18b9b670e8dcf77d766d56769c3ef637dcda401790f4dc"
+    },
+    {
+      "source": "bot",
+      "id": "s:2180",
+      "revision": "",
+      "title": "לייזר ברוק - אשמנו מכל עם (חזנות)",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%A9%D7%9E%D7%A0%D7%95-%D7%9E%D7%9B%D7%9C-%D7%A2%D7%9D/1782371965?i=1782371968&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2024-11-28",
+          "artist": "Leizer Brook",
+          "title": "אשמנו מכל עם",
+          "album": "אשמנו מכל עם - Single",
+          "referenceDurationMs": 208021,
+          "catalogDurationMs": 208004,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "069a278b68ee23cd87bb8f8ff32bc89e2419716efbfbdf89a200f666025d5899"
+    },
+    {
+      "source": "bot",
+      "id": "s:2490",
+      "revision": "",
+      "title": "צמד ילד - מודה אני",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%95%D7%93%D7%94-%D7%90%D7%A0%D7%99/1047948055?i=1047948057&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-10-10",
+          "artist": "Tzemed Yeled",
+          "title": "מודה אני",
+          "album": "מודה אני - Single",
+          "referenceDurationMs": 239488,
+          "catalogDurationMs": 239517,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "b6851b058ac9e040d7be5b23ca3e96c60285d124bfec4019085dd918ad20687e"
+    },
+    {
+      "source": "bot",
+      "id": "s:3268",
+      "revision": "",
+      "title": "עדי רן - ושמרו",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%95%D7%A9%D7%9E%D7%A8%D7%95/1493724118?i=1493724279&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2004-08-12",
+          "artist": "Adi Ran",
+          "title": "ושמרו",
+          "album": "מה יש לכם לדאוג",
+          "referenceDurationMs": 275069,
+          "catalogDurationMs": 275253,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "dbd03bd36e3f618071f9075a85123061dd1bec127df1bcbf6fa5e74b3a35745e"
+    },
+    {
+      "source": "bot",
+      "id": "s:3269",
+      "revision": "",
+      "title": "עדי רן - משה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%A9%D7%94/1493724194?i=1493724201&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2011-08-11",
+          "artist": "Adi Ran",
+          "title": "משה",
+          "album": "גלגל של הצלה",
+          "referenceDurationMs": 250201,
+          "catalogDurationMs": 250201,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "076491b8bfe8c5b9de811c7ee3ec7b68bfac82f61e32cd3198eeb6b165af0bab"
+    },
+    {
+      "source": "bot",
+      "id": "s:3866",
+      "revision": "",
+      "title": "מקהלת מלכות - ויהי רחמיך",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%95%D7%99%D7%94%D7%99%D7%95-%D7%A8%D7%97%D7%9E%D7%99%D7%9A/6766632881?i=6766632883&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-04-28",
+          "artist": "מקהלת מלכות, Zanvil Weinberger, Motty Vizel & Baruch Vizel",
+          "title": "ויהיו רחמיך",
+          "album": "ויהיו רחמיך - Single",
+          "referenceDurationMs": 402965,
+          "catalogDurationMs": 403514,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "797338347f753d5762794fddf56c2a59cac3b596f358303c6c0dee925515cd3c"
+    },
+    {
+      "source": "bot",
+      "id": "s:3869",
+      "revision": "",
+      "title": "מקהלת מלכות - זכור שנים עשר שבטים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%96%D7%9B%D7%95%D7%A8-%D7%A9%D7%A0%D7%99%D7%99%D7%9D-%D7%A2%D7%A9%D7%A8-%D7%A9%D7%91%D7%98%D7%99%D7%9D/6766632421?i=6766632560&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-05-28",
+          "artist": "מקהלת מלכות, Zanvil Weinberger & Motty Vizel",
+          "title": "זכור שניים עשר שבטים",
+          "album": "זכור שניים עשר שבטים - Single",
+          "referenceDurationMs": 453461,
+          "catalogDurationMs": 453407,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "4bfa0463b9f21602fed3b41dbc06488ba23ecd98a47a3b787d7d6c7694ca0539"
+    },
+    {
+      "source": "bot",
+      "id": "s:4102",
+      "revision": "",
+      "title": "מידד טסה - בן אדם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%9F-%D7%90%D7%93%D7%9D/1044839338?i=1044839737&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2011-11-20",
+          "artist": "Meydad Tasa",
+          "title": "בן אדם",
+          "album": "אתה המלך",
+          "referenceDurationMs": 214249,
+          "catalogDurationMs": 213055,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "62e24b4045a0a61ff19af730017a2c4b58d1fed9a8e6e82c34846e2a3e80869d"
+    },
+    {
+      "source": "bot",
+      "id": "s:4217",
+      "revision": "",
+      "title": "מוטי שטיינמץ - בשם השם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%91%D7%A9%D7%9D-%D7%94%D7%A9%D7%9D/1804352777?i=1804352914&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-10-10",
+          "artist": "Motty Steinmetz",
+          "title": "בשם השם",
+          "album": "שיר - שלמה יהודה רכניץ",
+          "referenceDurationMs": 326504,
+          "catalogDurationMs": 326165,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "ebc9d084347032a90c592711690becbe08ace8f291991a8d308285c03ce125f0"
+    },
+    {
+      "source": "bot",
+      "id": "s:4773",
+      "revision": "",
+      "title": "יוסף קרדונר - ואפילו בהסתרה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%95%D7%90%D7%A4%D7%99%D7%9C%D7%95-%D7%91%D7%94%D7%A1%D7%AA%D7%A8%D7%94/1592072019?i=1592072248&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-10-25",
+          "artist": "Yosef Karduner",
+          "title": "ואפילו בהסתרה",
+          "album": "מסוגל לתשובה",
+          "referenceDurationMs": 362000,
+          "catalogDurationMs": 362000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/10519/vafilu-behastara"
+          ]
+        }
+      ],
+      "catalogUrlSha256": "b1a03de294b54f4db8e156884bff8a19e4a7abc38787805a857396fc23671de7"
+    },
+    {
+      "source": "bot",
+      "id": "s:4774",
+      "revision": "",
+      "title": "יוסף קרדונר - חושב מחשבות",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%97%D7%95%D7%A9%D7%91-%D7%9E%D7%97%D7%A9%D7%91%D7%95%D7%AA/1592072019?i=1592072252&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-10-25",
+          "artist": "Yosef Karduner",
+          "title": "חושב מחשבות",
+          "album": "מסוגל לתשובה",
+          "referenceDurationMs": 345000,
+          "catalogDurationMs": 345000,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/10520/choshev-machshavot"
+          ]
+        }
+      ],
+      "catalogUrlSha256": "87f90e117a9f543e6b68aa1ec11891092b022eef510d517ef0dab4488abe7d1c"
+    },
+    {
+      "source": "bot",
+      "id": "s:5673",
+      "revision": "",
+      "title": "דודו פישר - מעוז צור ישועתי",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%A2%D7%95%D7%96-%D7%A6%D7%95%D7%A8-%D7%99%D7%A9%D7%95%D7%A2%D7%AA%D7%99/951719527?i=951719562&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2014-12-15",
+          "artist": "Dudu Fisher",
+          "title": "מעוז צור ישועתי",
+          "album": "מעוז צור ישועתי - Single",
+          "referenceDurationMs": 290156,
+          "catalogDurationMs": 290189,
+          "additionalReferences": []
+        }
+      ],
+      "catalogUrlSha256": "60655749b8faedf8616f087f22f8cd0ddd32e304fc6de561eb1e3ca43fc48fce"
+    },
+    {
+      "source": "bot",
+      "id": "s:2210",
+      "revision": "",
+      "title": "נפתלי בלומנטל - חיי עולם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/life-of-meaning-chayei-olam/1895342052?i=6763495958&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-09-08",
+          "artist": "Naftali Blumenthal",
+          "title": "Life of Meaning (Chayei Olam)",
+          "album": "Life of Meaning (Chayei Olam) - Single",
+          "referenceDurationMs": 256045,
+          "catalogDurationMs": 256074,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/14335/life-of-meaning-chayei-olam"
+          ]
+        }
+      ],
+      "catalogUrlSha256": "0682770464ca797a9e2bab2ca4a41945cde7247190ef5e3f4fafa5faab0e3097"
+    }
+  ]
+}
