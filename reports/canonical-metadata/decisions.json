@@ -73,6 +73,24 @@
   },
   {
     "source": "bot",
+    "id": "s:169",
+    "url": "https://drive.usercontent.google.com/download?id=1L6G9d2ulnn5Zfzxv-KISvsVyA9E34KAn&export=download&confirm=t",
+    "revision": "",
+    "title": "חיים בר - גם השנה",
+    "date": "2015-08-10",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:182",
+    "url": "https://drive.usercontent.google.com/download?id=1L3clIeVvY2A5NHL_Je-RRNRs616kc9b2&export=download&confirm=t",
+    "revision": "",
+    "title": "חיים בר - גם השנה",
+    "date": "2015-08-10",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:402",
     "url": "https://drive.usercontent.google.com/download?id=1vs5RFb7-AgW3_L0gTlpMFcDDcjEl_J4_&export=download&confirm=t",
     "revision": "",
@@ -90,6 +108,69 @@
     "durationMs": 199000,
     "durationRule": "public-drive-viewer",
     "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:474",
+    "url": "https://drive.usercontent.google.com/download?id=1br5A_24aePOF07KxTdp3hZwJMc7F6gcO&export=download&confirm=t",
+    "revision": "",
+    "title": "נוי לביא - השכינה הקדושה",
+    "date": "2015-06-28",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:475",
+    "url": "https://drive.usercontent.google.com/download?id=1kApq8q9hgX6_EpwcBI64X4PRq8Gg0yje&export=download&confirm=t",
+    "revision": "",
+    "title": "נוי לביא - המלך בשדה",
+    "date": "2015-06-28",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:476",
+    "url": "https://drive.usercontent.google.com/download?id=1FSC1IS0h6GjoD6Yf98GoT-MlW2oDkgel&export=download&confirm=t",
+    "revision": "",
+    "title": "נוי לביא - שבת מלכתא",
+    "date": "2015-06-28",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:509",
+    "url": "https://drive.usercontent.google.com/download?id=1i-tvfqpkcNDoloaItybiuM9QEX8CX3ft&export=download&confirm=t",
+    "revision": "",
+    "title": "שמואל יונה - אורח",
+    "date": "2013-09-18",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:512",
+    "url": "https://drive.usercontent.google.com/download?id=1YpnVMM4oty1Q94SLTvvhORNC7ulaJfji&export=download&confirm=t",
+    "revision": "",
+    "title": "שמואל יונה - זה רק הלב שלי",
+    "date": "2024-05-04",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:543",
+    "url": "https://drive.usercontent.google.com/download?id=1GywHjna8y_XlVnlfc1dQpNgDT_b5mK4T&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן שטרן - מעוז צור",
+    "date": "2021-11-30",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:547",
+    "url": "https://drive.usercontent.google.com/download?id=1sxGRlS92p5Ahtlln4R8YrQQ-O34C7dps&export=download&confirm=t",
+    "revision": "",
+    "title": "יוסף נטיב - לאהוב בחינם",
+    "date": "2019-03-24",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -296,6 +377,24 @@
   },
   {
     "source": "bot",
+    "id": "s:756",
+    "url": "https://drive.usercontent.google.com/download?id=184JGe-qt1HryVlnp-0lVb1efWjB3wCPt&export=download&confirm=t",
+    "revision": "",
+    "title": "אסף הרוש - בסוף יהיה טוב (רמיקס)",
+    "date": "2021-02-18",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:823",
+    "url": "https://drive.usercontent.google.com/download?id=1dSZBmIEvi7HujypH2Ap9wjdBCu7Oob9C&export=download&confirm=t",
+    "revision": "",
+    "title": "אשריכם תלמידי חכמים - משה פפירוב - ווקאלי",
+    "date": "2024-05-11",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:1208",
     "url": "https://drive.usercontent.google.com/download?id=1DqpNyNcwtPaTl7wcGgMbUATlPEavxu8R&export=download&confirm=t",
     "revision": "",
@@ -310,6 +409,24 @@
     "revision": "",
     "title": "03 הקאפעליע - יוני שלמה",
     "date": "2017-11-21",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:1285",
+    "url": "https://drive.usercontent.google.com/download?id=1FEibjGgfkwhiI5SjJcrOPXTGDTJm2TQ7&export=download&confirm=t",
+    "revision": "",
+    "title": "יענקי דסקל - והנה ה' ניצב עליו",
+    "date": "2017-11-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2091",
+    "url": "https://drive.usercontent.google.com/download?id=10vP7PvKSyVPRjGj5PDCgGs1snoL9RJtH&export=download&confirm=t",
+    "revision": "",
+    "title": "אבישי רוזן - הייתי בורח",
+    "date": "2015-07-19",
     "dateRule": "single-release-day"
   },
   {
@@ -531,6 +648,15 @@
   },
   {
     "source": "bot",
+    "id": "s:3406",
+    "url": "https://drive.usercontent.google.com/download?id=1Y0taaDob8izoZoZY2GuGRyy95gt9wyHK&export=download&confirm=t",
+    "revision": "",
+    "title": "ניסים בלאק - Home",
+    "date": "2019-01-26",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:3514",
     "url": "https://drive.usercontent.google.com/download?id=1OWjaIxDVtnSKOjTQbwK-oDuFeM6nmm8n&export=download&confirm=t",
     "revision": "",
@@ -681,7 +807,8 @@
     "title": "מוטי וייס - אהבת תורה",
     "durationMs": 220000,
     "durationRule": "public-drive-viewer",
-    "datePending": "no-date-evidence"
+    "date": "2021-09-02",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -848,6 +975,15 @@
   },
   {
     "source": "bot",
+    "id": "s:5153",
+    "url": "https://drive.usercontent.google.com/download?id=1A40tyD1oEcD6NKz8-Czne_iHdh1YLWol&export=download&confirm=t",
+    "revision": "",
+    "title": "יהודה גרין - כולם בלב אחד",
+    "date": "2018-10-01",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:5177",
     "url": "https://drive.usercontent.google.com/download?id=1L1OHHi6wm6Pj7bCfm83A7beOOauppZyX&export=download&confirm=t",
     "revision": "",
@@ -969,7 +1105,8 @@
     "title": "דוד בן ארזה - שים-שלום",
     "durationMs": 205000,
     "durationRule": "public-drive-viewer",
-    "datePending": "no-date-evidence"
+    "date": "2021-05-18",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -1364,6 +1501,15 @@
     "revision": "",
     "title": "אהרן רזאל - רזאל רק עוד ניגון אחד",
     "date": "2022-03-09",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:7402",
+    "url": "https://drive.usercontent.google.com/download?id=1I-iC8Im6oA-pyo9yq3tynJCBMTYAn6dh&export=download&confirm=t",
+    "revision": "",
+    "title": "בן סנוף - חולשות אנושיות",
+    "date": "2016-09-21",
     "dateRule": "single-release-day"
   },
   {
