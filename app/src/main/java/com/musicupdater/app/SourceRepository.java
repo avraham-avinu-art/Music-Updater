@@ -350,7 +350,7 @@ public final class SourceRepository {
 
     static boolean requiresRecentNameObservation(String source){
         // A complete historical name index is not an observation of today's releases.
-        return "bot".equals(source)||"nigun".equals(source);
+        return "bot".equals(source)||"nigun".equals(source)||"news".equals(source)||"shmil".equals(source);
     }
     private void loadOne(Result result, String id, String label, boolean enabled, Loader loader, SearchProgress progress, Batch localRows) throws Exception {
         NetClient.checkCancelled(cancelled);
@@ -372,7 +372,7 @@ public final class SourceRepository {
             boolean incremental = (settings.newOnly() || settings.continuousUpdates) && searchKey.isEmpty() && !"drive".equals(id);
             if (incremental) {
                 long last = history == null ? 0 : history.getLong(checkpoint, 0);
-                settings.fetchSince = last > 0 ? Math.max(settings.earliestDate(), last - 86400000L) : 0;
+                settings.fetchSince = last > 0 ? Math.max(settings.earliestDate(), last - java.util.concurrent.TimeUnit.DAYS.toMillis(7)) : 0;
             }
             try {
                 SearchArchive archive = archive(id);
@@ -392,7 +392,7 @@ public final class SourceRepository {
                 // live check for new releases. Use the normal scan interval
                 // only after both feeds have actually been checked.
                 if(name&&requiresRecentNameObservation(id)&&!offline)covered=false;
-                long recentStart = LocalDate.now(PUBLIC_CALENDAR_ZONE).minusDays(3)
+                long recentStart = LocalDate.now(PUBLIC_CALENDAR_ZONE).minusDays(7)
                         .atStartOfDay(PUBLIC_CALENDAR_ZONE).toInstant().toEpochMilli();
                 boolean checkRecent = !name && archive != null && !offline && to >= recentStart;
                 if (checkRecent) covered = false;
@@ -1154,7 +1154,10 @@ public final class SourceRepository {
         song.id = "g:" + id + (song.revision.isEmpty() ? "" : ":" + song.revision);
         song.mime = guessMime(name, mime.startsWith("audio/") ? mime : "audio/mpeg");
         if(CompressedFile.is(name,mime)){song.mime=CompressedFile.guessedMime(name,mime);song.durationMs=0;}
-        song.applyDriveDate(parseDate(value.optString("createdTime", "")));
+        // Preserve the creation date when present. Public listings sometimes expose only modification time.
+        long created = parseDate(value.optString("createdTime", ""));
+        long modifiedDate = parseDate(modified);
+        song.applyDriveDate(created > 0 ? created : modifiedDate);
         song.size = Math.max(0, value.optLong("size", 0));
         song.url = driveDownloadUrl(id, song.resourceKey);
         fillArtist(song);
