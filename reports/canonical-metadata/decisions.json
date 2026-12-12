@@ -171,12 +171,42 @@
   },
   {
     "source": "bot",
+    "id": "s:687",
+    "url": "https://drive.usercontent.google.com/download?id=1L92xcbbAXcdFcmL29ysXqHpL53I5gwin&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - 2 אל עולם",
+    "durationMs": 247000,
+    "durationRule": "within-five-seconds",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
     "id": "s:689",
     "url": "https://drive.usercontent.google.com/download?id=1OxT2vLqsLHFaYShiwFYc0S4KPNaC_aJs&export=download&confirm=t",
     "revision": "",
     "title": "איציק אורלב - אור בליבי",
     "date": "2011-11-20",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:690",
+    "url": "https://drive.usercontent.google.com/download?id=1N4rsEnTA7YPOz1mQCeQlCDLr_0GAz2e2&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - אל עולם",
+    "durationMs": 247000,
+    "durationRule": "within-five-seconds",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:691",
+    "url": "https://drive.usercontent.google.com/download?id=193AHyYZuAGAy7Imco2Er4SUevF8d8wZh&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - אמונה שבלב",
+    "durationMs": 257000,
+    "durationRule": "within-five-seconds",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
@@ -204,6 +234,17 @@
     "revision": "",
     "title": "איציק אורלב - ה' אחד",
     "date": "2016-08-13",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:704",
+    "url": "https://drive.usercontent.google.com/download?id=1vbRjiYmqzLS_Lld14TDutfxysZgznDwf&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - יש מסיבה",
+    "durationMs": 215000,
+    "durationRule": "exact-majority",
+    "date": "2015-08-28",
     "dateRule": "single-release-day"
   },
   {
@@ -758,12 +799,43 @@
   },
   {
     "source": "bot",
+    "id": "s:4946",
+    "url": "https://drive.usercontent.google.com/download?id=1KioCfqvPchWtEB8wbJWqgP2NdJekyDro&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן רזאל - סך הכל",
+    "durationMs": 171000,
+    "durationRule": "exact-majority",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:4947",
+    "url": "https://drive.usercontent.google.com/download?id=1fJf-FDrQwt7SezxwoXOOOazKVEzAl_cj&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן רזאל - עוד ישמע",
+    "durationMs": 184000,
+    "durationRule": "exact-majority",
+    "date": "2012-12-04",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:4951",
     "url": "https://drive.usercontent.google.com/download?id=1w_OG3m-E-gvDLmtXmpEyxfszEYA2E9m1&export=download&confirm=t",
     "revision": "",
     "title": "יונתן רזאל - עשה למען",
     "date": "2017-05-23",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4956",
+    "url": "https://drive.usercontent.google.com/download?id=1PDOFO2c_zvDqigQYLgiPD80j0scOrd8j&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן רזאל - דרור יקרא",
+    "durationMs": 334000,
+    "durationRule": "exact-majority",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",

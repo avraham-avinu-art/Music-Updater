@@ -7460,7 +7460,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1L92xcbbAXcdFcmL29ysXqHpL53I5gwin&export=download&confirm=t",
     "revision": "",
     "title": "איציק אורלב - 2 אל עולם",
-    "durationPending": "no-evidence",
+    "durationMs": 247000,
+    "durationRule": "within-five-seconds",
     "datePending": "no-date-evidence"
   },
   {
@@ -7477,7 +7478,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1N4rsEnTA7YPOz1mQCeQlCDLr_0GAz2e2&export=download&confirm=t",
     "revision": "",
     "title": "איציק אורלב - אל עולם",
-    "durationPending": "no-evidence",
+    "durationMs": 247000,
+    "durationRule": "within-five-seconds",
     "datePending": "no-date-evidence"
   },
   {
@@ -7486,7 +7488,8 @@
     "url": "https://drive.usercontent.google.com/download?id=193AHyYZuAGAy7Imco2Er4SUevF8d8wZh&export=download&confirm=t",
     "revision": "",
     "title": "איציק אורלב - אמונה שבלב",
-    "durationPending": "no-evidence",
+    "durationMs": 257000,
+    "durationRule": "within-five-seconds",
     "datePending": "no-date-evidence"
   },
   {
@@ -7555,15 +7558,6 @@
     "url": "https://drive.usercontent.google.com/download?id=1H_UGgTNbq3kC6L0haRPfQGnBuOwnUPCL&export=download&confirm=t",
     "revision": "",
     "title": "יש מסיבה - רמיקס איציק אורלב",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:704",
-    "url": "https://drive.usercontent.google.com/download?id=1vbRjiYmqzLS_Lld14TDutfxysZgznDwf&export=download&confirm=t",
-    "revision": "",
-    "title": "איציק אורלב - יש מסיבה",
-    "durationPending": "no-evidence",
     "datePending": "no-date-evidence"
   },
   {
@@ -34750,16 +34744,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1KioCfqvPchWtEB8wbJWqgP2NdJekyDro&export=download&confirm=t",
     "revision": "",
     "title": "יונתן רזאל - סך הכל",
-    "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:4947",
-    "url": "https://drive.usercontent.google.com/download?id=1fJf-FDrQwt7SezxwoXOOOazKVEzAl_cj&export=download&confirm=t",
-    "revision": "",
-    "title": "יונתן רזאל - עוד ישמע",
-    "durationPending": "no-evidence",
+    "durationMs": 171000,
+    "durationRule": "exact-majority",
     "datePending": "no-date-evidence"
   },
   {
@@ -34801,7 +34787,8 @@
     "url": "https://drive.usercontent.google.com/download?id=1PDOFO2c_zvDqigQYLgiPD80j0scOrd8j&export=download&confirm=t",
     "revision": "",
     "title": "יונתן רזאל - דרור יקרא",
-    "durationPending": "no-evidence",
+    "durationMs": 334000,
+    "durationRule": "exact-majority",
     "datePending": "no-date-evidence"
   },
   {
