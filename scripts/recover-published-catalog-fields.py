@@ -61,6 +61,12 @@ def reconcile(rows, old, key, now):
             c["recovered_" + f] += 1
     return recovered, counts
 
+def merge_retained(merge, rows, old, observations):
+    # Providers can change download routes. Retain previously measured identities
+    # under their original URLs. Only current rows may supply new observations.
+    identities = rows + old["observations"] + old.get("attempts", [])
+    return merge(identities, [old, {"version": 1, "observations": observations, "attempts": []}])
+
 def main():
     rec = runpy.run_path("scripts/recover-file-inventory.py")
     rows = json.loads(gzip.decompress((ROOT / "verified-live.json.gz").read_bytes()))["items"]
@@ -69,7 +75,7 @@ def main():
     now = int(time.time() * 1000)
     observations, counts = reconcile(rows, old, rec["key"], now)
     if observations:
-        merged = rec["merge"](rows, [old, {"version": 1, "observations": observations, "attempts": []}])
+        merged = merge_retained(rec["merge"], rows, old, observations)
         after = {rec["key"](r): r for r in merged["observations"]}
         for row in old["observations"]:
             if any(row.get(f) and after.get(rec["key"](row), {}).get(f) != row[f] for f in LIMITS):
@@ -96,6 +102,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(out[0]["durationMs"], 123000)
         self.assertEqual(out[0]["size"], 4500000)
         self.assertEqual(out[0]["fieldEvidence"]["durationMs"], [123000, METHOD, 100])
+    def test_changed_route_keeps_old_measurement_separate(self):
+        old = {"version": 1, "observations": [self.row(size=1000, checkedAt=10,
+               method="verified-audio-header")], "attempts": []}
+        rows = [self.row(url="https://example.invalid/dl/a.mp3", durationMs=9000)]
+        additions, _ = reconcile(rows, old, self.key, 100)
+        result = merge_retained(runpy.run_path("scripts/recover-file-inventory.py")["merge"],
+                                rows, old, additions)
+        by_url = {r["url"]: r for r in result["observations"]}
+        self.assertEqual(by_url[self.row()["url"]]["size"], 1000)
+        self.assertFalse(by_url[rows[0]["url"]].get("size"))
+        self.assertEqual(by_url[rows[0]["url"]]["durationMs"], 9000)
     def test_display_size_not_promoted(self):
         out, counts = reconcile([self.row(sizeEstimate=4500000)], {"observations": []}, self.key, 100)
         self.assertFalse(out)
