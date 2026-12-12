@@ -619,12 +619,43 @@ public final class SourceRepository {
     }
 
     private void loadNigun(Batch batch) throws Exception {
-        ZoneId zone = ZoneId.of("Asia/Jerusalem");
-        String filter = nameSearch()&&nameDeltaFrom==0 ? "&q=" + encode(searchKey)
-                : "&from=" + Instant.ofEpochMilli(queryStart("nigun",true)).atZone(zone).toLocalDate()
-                + "&to=" + Instant.ofEpochMilli(queryEnd("nigun")).atZone(zone).toLocalDate();
+        ZoneId zone = PUBLIC_CALENDAR_ZONE;
+        long from=queryStart("nigun",true),to=queryEnd("nigun");
+        boolean literalName=nameSearch()&&nameDeltaFrom==0;
+        String filter = literalName ? "&q=" + encode(searchKey)
+                : "&from=" + Instant.ofEpochMilli(from).atZone(zone).toLocalDate()
+                + "&to=" + Instant.ofEpochMilli(to).atZone(zone).toLocalDate();
+        long today=CoreRules.startOfDay(LocalDate.now(zone).toString(),zone);
+        boolean recent=!literalName&&to>=today-java.util.concurrent.TimeUnit.DAYS.toMillis(7)&&from<=System.currentTimeMillis();
+        try {
+            loadNigunPages(batch,filter,MAX_HISTORY_PAGES,false,from,to);
+        } catch(InterruptedIOException cancelledRequest) {
+            throw cancelledRequest;
+        } catch(Exception failure) {
+            if(!recent)throw failure;
+            batch.warn(friendlyError(failure));
+            batch.recordSuccess=false;
+        }
+        // Independently compare the newest unfiltered page with a recent date-filtered
+        // response. A stale or incomplete server-side date index must not hide fresh rows.
+        if(recent) {
+            try {
+                int before=batch.count();
+                loadNigunPages(batch,"",2,true,from,to);
+                if(batch.count()>before)batch.warn("נמצאו פריטים נוספים בסריקת העדכונים הישירה; כיסוי הטווח המלא טרם אומת.");
+                if(batch.successfulPages>0)batch.recordSuccess=true;
+            } catch(InterruptedIOException cancelledRequest) {
+                throw cancelledRequest;
+            } catch(Exception failure) {
+                if(batch.successfulPages==0)throw failure;
+                batch.warn(friendlyError(failure));
+            }
+        }
+    }
+
+    private void loadNigunPages(Batch batch,String filter,int pageLimit,boolean recentHead,long from,long to) throws Exception {
         int offset = 0;
-        for (int page = 0; page < MAX_HISTORY_PAGES; page++) {
+        for (int page = 0; page < pageLimit; page++) {
             JSONObject result = new JSONObject(fetch(NIGUN + "api/songs?sort=new&f=mp3&offset=" + offset + "&limit=40" + filter, HTML_LIMIT));
             int count = result.getInt("count");
             String cards = result.getString("html");
@@ -633,13 +664,18 @@ public final class SourceRepository {
                 throw new UserMessage.Io(AppText.source_repository_ioexception);
             List<Song> songs=parseNigun(document);
             rememberPage("nigun",songs);
-            for (Song item : songs) batch.add(item);
-            if (result.getBoolean("done")) { batch.successfulPages++; return; }
-            if (batch.songs.size() >= batch.limit) break;
-            if (count == 0) break;
+            long oldest=Long.MAX_VALUE;
+            for (Song item : songs) {
+                if(item.date>0)oldest=Math.min(oldest,item.date);
+                if(!recentHead||CoreRules.inDateRange(item,from,to,false))batch.add(item);
+                else {batch.scanned++;batch.observeLive(item);}
+            }
+            if (result.getBoolean("done")||recentHead&&oldest<from) { batch.successfulPages++; return; }
+            if (batch.songs.size() >= batch.limit || count == 0) break;
             offset += count;
+            if(recentHead&&page+1==pageLimit){batch.successfulPages++;return;}
         }
-        batch.warn(AppText.source_repository_ioexception_4);
+        if(!recentHead)batch.warn(AppText.source_repository_ioexception_4);
     }
 
     public static List<Song> parseNigun(String html, String baseUrl) {
