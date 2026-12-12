@@ -1,0 +1,893 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "size": 10576724,
+      "md5": "8b36ae2f87ec9323e9a0b8b215dcd740",
+      "method": "full-decoded-audio",
+      "durationMs": 259054,
+      "checkedAt": 1797106181292,
+      "source": "bot",
+      "id": "s:396",
+      "revision": "",
+      "title": "אריאל שולדמן - נביעה של ניגונים",
+      "fieldEvidence": {
+        "size": [
+          10576724,
+          "full-file-bytes",
+          1797106181292
+        ],
+        "durationMs": [
+          259054,
+          "full-decoded-audio",
+          1797106181292
+        ]
+      },
+      "catalogUrlSha256": "e62c879d33d729db40f82d4eadb8a9735c7135007050374cdaee8db15ce2aed5"
+    },
+    {
+      "size": 2670460,
+      "md5": "61dd4fe22a9c2a8f472522e85d632fe9",
+      "method": "full-decoded-audio",
+      "durationMs": 149030,
+      "checkedAt": 1797106186089,
+      "source": "bot",
+      "id": "s:397",
+      "revision": "",
+      "title": "דוד הלר - הניגון של הסק מרוז'ין",
+      "fieldEvidence": {
+        "size": [
+          2670460,
+          "full-file-bytes",
+          1797106186089
+        ],
+        "durationMs": [
+          149030,
+          "full-decoded-audio",
+          1797106186089
+        ]
+      },
+      "catalogUrlSha256": "1e072eb96428d4ffe862d117191594bfd60c715f87cfc401052cdb406a67a582"
+    },
+    {
+      "size": 3860098,
+      "md5": "896b32d15e4f3876a64f1c8112f28d60",
+      "method": "full-decoded-audio",
+      "durationMs": 92497,
+      "checkedAt": 1797106190518,
+      "source": "bot",
+      "id": "s:398",
+      "revision": "",
+      "title": "דוד קליגר - אנא השם",
+      "fieldEvidence": {
+        "size": [
+          3860098,
+          "full-file-bytes",
+          1797106190518
+        ],
+        "durationMs": [
+          92497,
+          "full-decoded-audio",
+          1797106190518
+        ]
+      },
+      "catalogUrlSha256": "cfcd08bb5d2112d4edc513aa3a30b761235704641ba0f8e11d24622632bf097f"
+    },
+    {
+      "size": 6848849,
+      "md5": "bcdd266aa09835250e5a7d5962017541",
+      "method": "full-decoded-audio",
+      "durationMs": 242782,
+      "checkedAt": 1797106194912,
+      "source": "bot",
+      "id": "s:402",
+      "revision": "",
+      "title": "דור אסרף - השבעתי",
+      "fieldEvidence": {
+        "size": [
+          6848849,
+          "full-file-bytes",
+          1797106194912
+        ],
+        "durationMs": [
+          242782,
+          "full-decoded-audio",
+          1797106194912
+        ]
+      },
+      "catalogUrlSha256": "71928ecfaf1f9773c4afde025a29c277d2f3684575624f470f6a154f503672cd"
+    },
+    {
+      "size": 9071370,
+      "md5": "129306a081727f1cd78977462fc1afa5",
+      "method": "full-decoded-audio",
+      "durationMs": 226383,
+      "checkedAt": 1797106199748,
+      "source": "bot",
+      "id": "s:404",
+      "revision": "",
+      "title": "דוידי נחשון - כל צמא לכו למים",
+      "fieldEvidence": {
+        "size": [
+          9071370,
+          "full-file-bytes",
+          1797106199748
+        ],
+        "durationMs": [
+          226383,
+          "full-decoded-audio",
+          1797106199748
+        ]
+      },
+      "catalogUrlSha256": "b48c5e4df53fbe73ce837236a3da3a1af6d15e924639f5e15a51b4e7b01488de"
+    },
+    {
+      "size": 9806554,
+      "md5": "91abe8fb0b5cd8ee570f8925dc035719",
+      "method": "full-decoded-audio",
+      "durationMs": 241924,
+      "checkedAt": 1797106204747,
+      "source": "bot",
+      "id": "s:409",
+      "revision": "",
+      "title": "דניאל זמיר - בר יוחאי",
+      "fieldEvidence": {
+        "size": [
+          9806554,
+          "full-file-bytes",
+          1797106204747
+        ],
+        "durationMs": [
+          241924,
+          "full-decoded-audio",
+          1797106204747
+        ]
+      },
+      "catalogUrlSha256": "640bb941a944534cb9574de75b7d8893f85c12dc1bfba27de2307ce80f443547"
+    },
+    {
+      "size": 2891403,
+      "md5": "e931a0999646345bf39890c47c25db65",
+      "method": "full-decoded-audio",
+      "durationMs": 180428,
+      "checkedAt": 1797106209227,
+      "source": "bot",
+      "id": "s:410",
+      "revision": "",
+      "title": "09 - תפוחים ותמרים (2)",
+      "fieldEvidence": {
+        "size": [
+          2891403,
+          "full-file-bytes",
+          1797106209227
+        ],
+        "durationMs": [
+          180428,
+          "full-decoded-audio",
+          1797106209227
+        ]
+      },
+      "catalogUrlSha256": "3eb9f57a9df1f8e3ef93d606724bb3cde57953b966de0c1bca204b6c90bd7472"
+    },
+    {
+      "size": 13036702,
+      "md5": "54775fb7e1a99d289f6b1c2da9e6aa4a",
+      "method": "full-decoded-audio",
+      "durationMs": 543115,
+      "checkedAt": 1797106214447,
+      "source": "bot",
+      "id": "s:415",
+      "revision": "",
+      "title": "יוני אליאב - יוני אליאב מחרוזת",
+      "fieldEvidence": {
+        "size": [
+          13036702,
+          "full-file-bytes",
+          1797106214447
+        ],
+        "durationMs": [
+          543115,
+          "full-decoded-audio",
+          1797106214447
+        ]
+      },
+      "catalogUrlSha256": "7c4fb6e8595f221dd2dd0cacfbe7f4b9a630acb542b3cb14a1fb25b21d96fe61"
+    },
+    {
+      "size": 12038765,
+      "md5": "7c8e6ccffbbca2774789137a11aaa025",
+      "method": "full-decoded-audio",
+      "durationMs": 501603,
+      "checkedAt": 1797106220188,
+      "source": "bot",
+      "id": "s:419",
+      "revision": "",
+      "title": "יוני אליאב - מחרוזת חתונה",
+      "fieldEvidence": {
+        "size": [
+          12038765,
+          "full-file-bytes",
+          1797106220188
+        ],
+        "durationMs": [
+          501603,
+          "full-decoded-audio",
+          1797106220188
+        ]
+      },
+      "catalogUrlSha256": "13087d437c163cefffc2852598b399a07261dabbf79859cebe98d64904e7b1e8"
+    },
+    {
+      "size": 7890496,
+      "md5": "df02eb2273451b1b1e7d5b313e767e7f",
+      "method": "full-decoded-audio",
+      "durationMs": 191818,
+      "checkedAt": 1797106241840,
+      "source": "bot",
+      "id": "s:431",
+      "revision": "",
+      "title": "איתן פרייליך - יבוא שלום",
+      "fieldEvidence": {
+        "size": [
+          7890496,
+          "full-file-bytes",
+          1797106241840
+        ],
+        "durationMs": [
+          191818,
+          "full-decoded-audio",
+          1797106241840
+        ]
+      },
+      "catalogUrlSha256": "8a3ba881881e3e5edf94fe45492e078f452d97b80da239fe198d1472b955154d"
+    },
+    {
+      "size": 12390089,
+      "md5": "78a934bb9fd0cd8d209127af7c7411fa",
+      "method": "full-decoded-audio",
+      "durationMs": 298555,
+      "checkedAt": 1797106246754,
+      "source": "bot",
+      "id": "s:432",
+      "revision": "",
+      "title": "איתן פרייליך - שולם במלואו",
+      "fieldEvidence": {
+        "size": [
+          12390089,
+          "full-file-bytes",
+          1797106246754
+        ],
+        "durationMs": [
+          298555,
+          "full-decoded-audio",
+          1797106246754
+        ]
+      },
+      "catalogUrlSha256": "0d3dc347540f3171ae2c02c196e2a083a2f28dbba69402a5c38954e6e0107ea9"
+    },
+    {
+      "size": 6860007,
+      "md5": "7836457e751634df108d2c9584af6d8b",
+      "method": "full-decoded-audio",
+      "durationMs": 428460,
+      "checkedAt": 1797106251819,
+      "source": "bot",
+      "id": "s:437",
+      "revision": "",
+      "title": "אליהו חיים - שיר חופה",
+      "fieldEvidence": {
+        "size": [
+          6860007,
+          "full-file-bytes",
+          1797106251819
+        ],
+        "durationMs": [
+          428460,
+          "full-decoded-audio",
+          1797106251819
+        ]
+      },
+      "catalogUrlSha256": "669b7b9481598055b8db95dd15aa5b5ac2f1f1c11cf069fa182bd24370c904f1"
+    },
+    {
+      "size": 13465405,
+      "md5": "58012c04fa3172c3b270608e60168ba8",
+      "method": "full-decoded-audio",
+      "durationMs": 417312,
+      "checkedAt": 1797106257444,
+      "source": "bot",
+      "id": "s:439",
+      "revision": "",
+      "title": "מדוע - ווקאלי",
+      "fieldEvidence": {
+        "size": [
+          13465405,
+          "full-file-bytes",
+          1797106257444
+        ],
+        "durationMs": [
+          417312,
+          "full-decoded-audio",
+          1797106257444
+        ]
+      },
+      "catalogUrlSha256": "554b1533dd52296505a49cc996bed6245febe313e76da4d02ff4c368c14c9b10"
+    },
+    {
+      "size": 9810590,
+      "md5": "b0af029ce962012df085d0ce29c687cb",
+      "method": "full-decoded-audio",
+      "durationMs": 245169,
+      "checkedAt": 1797106263570,
+      "source": "bot",
+      "id": "s:448",
+      "revision": "",
+      "title": "בנימין כהן - אם כבנים",
+      "fieldEvidence": {
+        "size": [
+          9810590,
+          "full-file-bytes",
+          1797106263570
+        ],
+        "durationMs": [
+          245169,
+          "full-decoded-audio",
+          1797106263570
+        ]
+      },
+      "catalogUrlSha256": "fa71c28a655d4e7bf02a1f5cf92a8177c7738b88fe9226558c703b409867f1ae"
+    },
+    {
+      "size": 3942123,
+      "md5": "60a2cf314421c9490733e93758714b32",
+      "method": "full-decoded-audio",
+      "durationMs": 232516,
+      "checkedAt": 1797106268380,
+      "source": "bot",
+      "id": "s:450",
+      "revision": "",
+      "title": "בנימין כהן - בשעריך",
+      "fieldEvidence": {
+        "size": [
+          3942123,
+          "full-file-bytes",
+          1797106268380
+        ],
+        "durationMs": [
+          232516,
+          "full-decoded-audio",
+          1797106268380
+        ]
+      },
+      "catalogUrlSha256": "fbdc84566c61aa7fb1a4c85f2e1ef1b4ab66b4e2bedd45bfc5f57f249ac34e12"
+    },
+    {
+      "size": 8968264,
+      "md5": "80739cf14e98b718af375fe7d62d5bf7",
+      "method": "full-decoded-audio",
+      "durationMs": 373448,
+      "checkedAt": 1797106273154,
+      "source": "bot",
+      "id": "s:454",
+      "revision": "",
+      "title": "ילד - הופעה חיה בזאפה ירושלים",
+      "fieldEvidence": {
+        "size": [
+          8968264,
+          "full-file-bytes",
+          1797106273154
+        ],
+        "durationMs": [
+          373448,
+          "full-decoded-audio",
+          1797106273154
+        ]
+      },
+      "catalogUrlSha256": "dd12559a624e6b7553eb0315081790f2e67af73bf4d554456f73a6a460be92b7"
+    },
+    {
+      "size": 8364530,
+      "md5": "c5ffff514e964d1615a90850e0508f19",
+      "method": "full-decoded-audio",
+      "durationMs": 204070,
+      "checkedAt": 1797106278023,
+      "source": "bot",
+      "id": "s:456",
+      "revision": "",
+      "title": "גיל ישראלוב - גיל ישראלוב בסינגל חדש באווירת חודש אלול ואני בחסדך",
+      "fieldEvidence": {
+        "size": [
+          8364530,
+          "full-file-bytes",
+          1797106278023
+        ],
+        "durationMs": [
+          204070,
+          "full-decoded-audio",
+          1797106278023
+        ]
+      },
+      "catalogUrlSha256": "0e0ae2851aceb2010a6a5457061e5e0dbe383f1b33adfa4b2d4f4d6528c75c8e"
+    },
+    {
+      "size": 3465028,
+      "md5": "95bd81ccc2f05b9d2b399c9bec1abb87",
+      "method": "full-decoded-audio",
+      "durationMs": 216503,
+      "checkedAt": 1797106282624,
+      "source": "bot",
+      "id": "s:467",
+      "revision": "",
+      "title": "נהוראי אריאלי - נהוראי אריאלי אתה קדוש",
+      "fieldEvidence": {
+        "size": [
+          3465028,
+          "full-file-bytes",
+          1797106282624
+        ],
+        "durationMs": [
+          216503,
+          "full-decoded-audio",
+          1797106282624
+        ]
+      },
+      "catalogUrlSha256": "dcfa2623db10b2b03ab6bba2696dbdcc44e1e06c8436a4ef6c10e820ce513fc5"
+    },
+    {
+      "size": 10689884,
+      "md5": "8cdd4b8f19f985a881da64f2735e472d",
+      "method": "full-decoded-audio",
+      "durationMs": 266919,
+      "checkedAt": 1797106292516,
+      "source": "bot",
+      "id": "s:473",
+      "revision": "",
+      "title": "נוי לביא - אלי אלי",
+      "fieldEvidence": {
+        "size": [
+          10689884,
+          "full-file-bytes",
+          1797106292516
+        ],
+        "durationMs": [
+          266919,
+          "full-decoded-audio",
+          1797106292516
+        ]
+      },
+      "catalogUrlSha256": "ec8454fdb45b0595b097b7c9eeb3db633bb5dd8086311b65d651eb25a8053c21"
+    },
+    {
+      "size": 9187245,
+      "md5": "582dc5e8349badaf3cdd096d348b6867",
+      "method": "full-decoded-audio",
+      "durationMs": 229016,
+      "checkedAt": 1797106297235,
+      "source": "bot",
+      "id": "s:477",
+      "revision": "",
+      "title": "נוי לביא - לפזר כשושנים",
+      "fieldEvidence": {
+        "size": [
+          9187245,
+          "full-file-bytes",
+          1797106297235
+        ],
+        "durationMs": [
+          229016,
+          "full-decoded-audio",
+          1797106297235
+        ]
+      },
+      "catalogUrlSha256": "ff0e93cc1e069ca9cbe5901bd2d403fc36360348068b1280e14231e762618024"
+    },
+    {
+      "size": 7813833,
+      "md5": "d12f8e639cd6573c932f812252c30123",
+      "method": "full-decoded-audio",
+      "durationMs": 195292,
+      "checkedAt": 1797106302359,
+      "source": "bot",
+      "id": "s:478",
+      "revision": "",
+      "title": "נוי לביא - כולנו אחים",
+      "fieldEvidence": {
+        "size": [
+          7813833,
+          "full-file-bytes",
+          1797106302359
+        ],
+        "durationMs": [
+          195292,
+          "full-decoded-audio",
+          1797106302359
+        ]
+      },
+      "catalogUrlSha256": "ee3a26128471d8b568211e0c221760eea7eb4830cd3b4a24ca12c1bbd5d0a0e5"
+    },
+    {
+      "size": 3335470,
+      "md5": "ba9cbf18f993861ac6eb36a9dead59d0",
+      "method": "full-decoded-audio",
+      "durationMs": 208431,
+      "checkedAt": 1797106306821,
+      "source": "bot",
+      "id": "s:480",
+      "revision": "",
+      "title": "נתנאל ישראל - חמוץ מתוק",
+      "fieldEvidence": {
+        "size": [
+          3335470,
+          "full-file-bytes",
+          1797106306821
+        ],
+        "durationMs": [
+          208431,
+          "full-decoded-audio",
+          1797106306821
+        ]
+      },
+      "catalogUrlSha256": "96213c6c2681dff5ffd85dafe2931a1db3733a59dea4378cb0315fd5e8720726"
+    },
+    {
+      "size": 7775232,
+      "md5": "9c9826f2b97f23ff8ce777a721c3110f",
+      "method": "full-decoded-audio",
+      "durationMs": 190563,
+      "checkedAt": 1797106311711,
+      "source": "bot",
+      "id": "s:483",
+      "revision": "",
+      "title": "נתנאל ישראל - Chozer Elecha",
+      "fieldEvidence": {
+        "size": [
+          7775232,
+          "full-file-bytes",
+          1797106311711
+        ],
+        "durationMs": [
+          190563,
+          "full-decoded-audio",
+          1797106311711
+        ]
+      },
+      "catalogUrlSha256": "a28c85fe065372858939f286d3f9060bd65d926d2435bc3f4263edf5bce4a9b8"
+    },
+    {
+      "size": 4155394,
+      "md5": "d01802795aa1e4cf65f3460be146a4b4",
+      "method": "full-decoded-audio",
+      "durationMs": 259448,
+      "checkedAt": 1797106316284,
+      "source": "bot",
+      "id": "s:484",
+      "revision": "",
+      "title": "נתנאל ישראל - אבא",
+      "fieldEvidence": {
+        "size": [
+          4155394,
+          "full-file-bytes",
+          1797106316284
+        ],
+        "durationMs": [
+          259448,
+          "full-decoded-audio",
+          1797106316284
+        ]
+      },
+      "catalogUrlSha256": "43414311c12c653343728953c2841425260fe5b41a4285ed4ff38db0790f15f0"
+    },
+    {
+      "size": 18193743,
+      "md5": "559e3870d72d08f34a926be3766f21a9",
+      "method": "full-decoded-audio",
+      "durationMs": 430000,
+      "checkedAt": 1797106321741,
+      "source": "bot",
+      "id": "s:494",
+      "revision": "",
+      "title": "נתנאל ישראל - שמחה פרידמן ונתנאל ישראל במחרוזת שירי פסח תשפ''ג",
+      "fieldEvidence": {
+        "size": [
+          18193743,
+          "full-file-bytes",
+          1797106321741
+        ],
+        "durationMs": [
+          430000,
+          "full-decoded-audio",
+          1797106321741
+        ]
+      },
+      "catalogUrlSha256": "02f221445e33a7772185fc243b1f3f63e9d027f2a739150e9886b56d1024e1ae"
+    },
+    {
+      "size": 8194698,
+      "md5": "367e45029dcb1bdcf02d5d705492e317",
+      "method": "full-decoded-audio",
+      "durationMs": 180036,
+      "checkedAt": 1797106327025,
+      "source": "bot",
+      "id": "s:495",
+      "revision": "",
+      "title": "עמרם אדר - דספסיטו",
+      "fieldEvidence": {
+        "size": [
+          8194698,
+          "full-file-bytes",
+          1797106327025
+        ],
+        "durationMs": [
+          180036,
+          "full-decoded-audio",
+          1797106327025
+        ]
+      },
+      "catalogUrlSha256": "0bb29b671244e2f0d95409aa615c9a649ca0575c698f6511af343c0d3f0d3e77"
+    },
+    {
+      "size": 10402059,
+      "md5": "deb3c80a62af4f682cac6f82dddf6f61",
+      "method": "full-decoded-audio",
+      "durationMs": 259239,
+      "checkedAt": 1797106336975,
+      "source": "bot",
+      "id": "s:501",
+      "revision": "",
+      "title": "רועי ידיד - תודה",
+      "fieldEvidence": {
+        "size": [
+          10402059,
+          "full-file-bytes",
+          1797106336975
+        ],
+        "durationMs": [
+          259239,
+          "full-decoded-audio",
+          1797106336975
+        ]
+      },
+      "catalogUrlSha256": "4115659ff7dd6cbba2db9ae20be4c531e179d7acb307e3f0d709298e967ab935"
+    },
+    {
+      "size": 7670356,
+      "md5": "2aed1598e0e9c1b0a9f5a807a71ff71b",
+      "method": "full-decoded-audio",
+      "durationMs": 191869,
+      "checkedAt": 1797106347168,
+      "source": "bot",
+      "id": "s:513",
+      "revision": "",
+      "title": "שמואל יונה - שיר חדש",
+      "fieldEvidence": {
+        "size": [
+          7670356,
+          "full-file-bytes",
+          1797106347168
+        ],
+        "durationMs": [
+          191869,
+          "full-decoded-audio",
+          1797106347168
+        ]
+      },
+      "catalogUrlSha256": "4bdb37a5f5489ef10e0ce0b748a5c20c9aed94e35f3327c9d1cc623039e3bedd"
+    },
+    {
+      "size": 8594077,
+      "md5": "ef88f4f9b634ac4e7006e07cfa313198",
+      "method": "full-decoded-audio",
+      "durationMs": 209607,
+      "checkedAt": 1797106351883,
+      "source": "bot",
+      "id": "s:517",
+      "revision": "",
+      "title": "גלעד בראונשטיין - כנפי השכינה",
+      "fieldEvidence": {
+        "size": [
+          8594077,
+          "full-file-bytes",
+          1797106351883
+        ],
+        "durationMs": [
+          209607,
+          "full-decoded-audio",
+          1797106351883
+        ]
+      },
+      "catalogUrlSha256": "9c8496b9fecf886dad7d1ccaac6e6e6df66ac4ac4aabb5fa859926d0b794f680"
+    },
+    {
+      "size": 8637092,
+      "md5": "79cea63aa1612d7d42ee0d032d2bab46",
+      "method": "full-decoded-audio",
+      "durationMs": 215144,
+      "checkedAt": 1797106357184,
+      "source": "bot",
+      "id": "s:520",
+      "revision": "",
+      "title": "דוד דאור - שלום עליכם",
+      "fieldEvidence": {
+        "size": [
+          8637092,
+          "full-file-bytes",
+          1797106357184
+        ],
+        "durationMs": [
+          215144,
+          "full-decoded-audio",
+          1797106357184
+        ]
+      },
+      "catalogUrlSha256": "1d358d98b103b23424785c3f3e17c0ed4dff79ba656019007dcb1a6adbb29790"
+    },
+    {
+      "size": 7119283,
+      "md5": "1f5ad249c8910820b808bc505bfa8976",
+      "method": "full-decoded-audio",
+      "durationMs": 175804,
+      "checkedAt": 1797106362308,
+      "source": "bot",
+      "id": "s:523",
+      "revision": "",
+      "title": "דוד דאור - לא גבה ליבי",
+      "fieldEvidence": {
+        "size": [
+          7119283,
+          "full-file-bytes",
+          1797106362308
+        ],
+        "durationMs": [
+          175804,
+          "full-decoded-audio",
+          1797106362308
+        ]
+      },
+      "catalogUrlSha256": "abccb0864935022387ad9abcfd30179b23b3d3bf0962aa613a17b0b9cd32219e"
+    },
+    {
+      "size": 8185248,
+      "md5": "913f0cf97196007af3acb0aff7e111e7",
+      "method": "full-decoded-audio",
+      "durationMs": 202424,
+      "checkedAt": 1797106367118,
+      "source": "bot",
+      "id": "s:526",
+      "revision": "",
+      "title": "דוד שפירא - This Is My Home",
+      "fieldEvidence": {
+        "size": [
+          8185248,
+          "full-file-bytes",
+          1797106367118
+        ],
+        "durationMs": [
+          202424,
+          "full-decoded-audio",
+          1797106367118
+        ]
+      },
+      "catalogUrlSha256": "67bccb1088589154fa56498828a7efe5c90719de56085f31740ce777fe2dede9"
+    },
+    {
+      "size": 7914048,
+      "md5": "eba0f25425c26636cd409369667f622b",
+      "method": "full-decoded-audio",
+      "durationMs": 194444,
+      "checkedAt": 1797106371748,
+      "source": "bot",
+      "id": "s:536",
+      "revision": "",
+      "title": "יוני גנוט - וטהר ליבנו",
+      "fieldEvidence": {
+        "size": [
+          7914048,
+          "full-file-bytes",
+          1797106371748
+        ],
+        "durationMs": [
+          194444,
+          "full-decoded-audio",
+          1797106371748
+        ]
+      },
+      "catalogUrlSha256": "c3263003af7c6e7e983233a31a867a132ac9349d94266737bad2908229ed1b7d"
+    },
+    {
+      "size": 3801692,
+      "md5": "d958d17ed05d3967660b63fc647ffd7a",
+      "method": "full-decoded-audio",
+      "durationMs": 190041,
+      "checkedAt": 1797106376747,
+      "source": "bot",
+      "id": "s:540",
+      "revision": "",
+      "title": "יונתן שטרן - אחת שאלתי יונתן שטרן",
+      "fieldEvidence": {
+        "size": [
+          3801692,
+          "full-file-bytes",
+          1797106376747
+        ],
+        "durationMs": [
+          190041,
+          "full-decoded-audio",
+          1797106376747
+        ]
+      },
+      "catalogUrlSha256": "7b8833cb35e3fa2d3cc1cb9628a82b32096ed9706d2e572d281dbdb214b3e129"
+    },
+    {
+      "size": 6636786,
+      "md5": "494fb5ddb6078a550293e11351381180",
+      "method": "full-decoded-audio",
+      "durationMs": 156762,
+      "checkedAt": 1797106381382,
+      "source": "bot",
+      "id": "s:542",
+      "revision": "",
+      "title": "יונתן שטרן - מלך גאות לבש",
+      "fieldEvidence": {
+        "size": [
+          6636786,
+          "full-file-bytes",
+          1797106381382
+        ],
+        "durationMs": [
+          156762,
+          "full-decoded-audio",
+          1797106381382
+        ]
+      },
+      "catalogUrlSha256": "5f01f781fcc6b8f874b8d034d9dfac9b422adb06b9e8da7de671ec47ec8718be"
+    },
+    {
+      "size": 8060232,
+      "md5": "9adea2db771778276e06d1fdbb7dcdfa",
+      "method": "full-decoded-audio",
+      "durationMs": 200622,
+      "checkedAt": 1797106385968,
+      "source": "bot",
+      "id": "s:548",
+      "revision": "",
+      "title": "יוסף נטיב - זה אתה",
+      "fieldEvidence": {
+        "size": [
+          8060232,
+          "full-file-bytes",
+          1797106385968
+        ],
+        "durationMs": [
+          200622,
+          "full-decoded-audio",
+          1797106385968
+        ]
+      },
+      "catalogUrlSha256": "0ec05c6062c3e1987ebb97ae09c5c29c4cf308717e74ab5fe0ae4976ef8c17eb"
+    },
+    {
+      "size": 11249663,
+      "md5": "6d708042e4b740254853bff93b0e58a1",
+      "method": "full-decoded-audio",
+      "durationMs": 280040,
+      "checkedAt": 1797106390980,
+      "source": "bot",
+      "id": "s:552",
+      "revision": "",
+      "title": "יוסף נטיב - א-ל בקצפך יוסף נטיב",
+      "fieldEvidence": {
+        "size": [
+          11249663,
+          "full-file-bytes",
+          1797106390980
+        ],
+        "durationMs": [
+          280040,
+          "full-decoded-audio",
+          1797106390980
+        ]
+      },
+      "catalogUrlSha256": "ceeb172563a7a3507dbf1082be2831b7c0ca65fe92a64dd377af6ddc918337cc"
+    }
+  ]
+}
