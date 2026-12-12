@@ -1,0 +1,780 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "source": "bot",
+      "id": "s:147",
+      "url": "https://drive.usercontent.google.com/download?id=1Ek6xCTU_xtu62-UtmPJHmvLCESm9CF6Z&export=download&confirm=t",
+      "revision": "",
+      "title": "יובל טייב - נחמוני",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%97%D7%9E%D7%95%D7%A0%D7%99/1445620245?i=1445620255&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2012-08-30",
+          "artist": "Yuval Taieb",
+          "title": "נחמוני",
+          "album": "אין עוד מלבדו",
+          "referenceDurationMs": 314358,
+          "catalogDurationMs": 315449,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/274166/nachamoni"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:148",
+      "url": "https://drive.usercontent.google.com/download?id=18UhmZmU9Pak2lAPrRkIbaVqFuxPTzaE1&export=download&confirm=t",
+      "revision": "",
+      "title": "יובל טייב - בן אדם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/ben-adam/1157492845?i=1157494089&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-08-25",
+          "artist": "Yuval Taieb",
+          "title": "Ben Adam",
+          "album": "Osef Shirei Selichot",
+          "referenceDurationMs": 202867,
+          "catalogDurationMs": 202863,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/275230/ben-adam"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:149",
+      "url": "https://drive.usercontent.google.com/download?id=1e6s_qZwe2MjLdf7UXlqSIh46yuxa8gM9&export=download&confirm=t",
+      "revision": "",
+      "title": "יובל טייב - ארצי המובטחת",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/artzi-hamuvtachat/1086666604?i=1086666794&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-02-22",
+          "artist": "Yuval Taieb",
+          "title": "Artzi Hamuvtachat",
+          "album": "Artzi Hamuvtachat - Single",
+          "referenceDurationMs": 183832,
+          "catalogDurationMs": 183876,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/275241/artzi-hamuvtachat"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:155",
+      "url": "https://drive.usercontent.google.com/download?id=1U7OnxpEuWHAaQZkiPj02H66xlxzfoCAN&export=download&confirm=t",
+      "revision": "",
+      "title": "יובל טייב - בן אדם",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/ben-adam/1157492845?i=1157494089&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-08-25",
+          "artist": "Yuval Taieb",
+          "title": "Ben Adam",
+          "album": "Osef Shirei Selichot",
+          "referenceDurationMs": 202867,
+          "catalogDurationMs": 202867,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/275230/ben-adam"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:156",
+      "url": "https://drive.usercontent.google.com/download?id=1qV_Z9oQuZMUtFxjaKCM1bIa0mfks6yX7&export=download&confirm=t",
+      "revision": "",
+      "title": "יובל טייב - נחמוני",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A0%D7%97%D7%9E%D7%95%D7%A0%D7%99/1445620245?i=1445620255&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2012-08-30",
+          "artist": "Yuval Taieb",
+          "title": "נחמוני",
+          "album": "אין עוד מלבדו",
+          "referenceDurationMs": 314358,
+          "catalogDurationMs": 315298,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/274166/nachamoni"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:157",
+      "url": "https://drive.usercontent.google.com/download?id=1wzBrkU1scob1rGsPcI-rQPAjinS8Tfi9&export=download&confirm=t",
+      "revision": "",
+      "title": "יובל טייב - מחרוזת חפלה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%97%D7%A4%D7%9C%D7%94/1046895510?i=1046895556&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2015-06-28",
+          "artist": "Yuval Taieb",
+          "title": "מחרוזת חפלה",
+          "album": "מחרוזת חפלה - EP",
+          "referenceDurationMs": 932519,
+          "catalogDurationMs": 932545,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:158",
+      "url": "https://drive.usercontent.google.com/download?id=11etOeDlmilML-_G0jxsWOOhnzssh57-C&export=download&confirm=t",
+      "revision": "",
+      "title": "יובל טייב - ילד גדול",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%9C%D7%93-%D7%92%D7%93%D7%95%D7%9C/1445620245?i=1445620611&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2014-05-25",
+          "artist": "Yuval Taieb",
+          "title": "ילד גדול",
+          "album": "אין עוד מלבדו",
+          "referenceDurationMs": 324963,
+          "catalogDurationMs": 325056,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/274170/yeled-gadol"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:160",
+      "url": "https://drive.usercontent.google.com/download?id=11Hxo2O_ZenCcLkq2Yht8ha_aieys9IpM&export=download&confirm=t",
+      "revision": "",
+      "title": "יובל טייב - רק תחייך",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A8%D7%A7-%D7%AA%D7%97%D7%99%D7%99%D7%9A/1445620245?i=1445620622&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2014-02-09",
+          "artist": "Yuval Taieb",
+          "title": "רק תחייך",
+          "album": "אין עוד מלבדו",
+          "referenceDurationMs": 222433,
+          "catalogDurationMs": 222447,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/274171/rak-tchayech"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2495",
+      "url": "https://drive.usercontent.google.com/download?id=1Iwq7QgwvAeETl9AFwGGrVJCyK1j_lstA&export=download&confirm=t",
+      "revision": "",
+      "title": "צמד ילד - ילד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%9C%D7%93/1046993043?i=1046993044&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2013-10-01",
+          "artist": "Tzemed Yeled",
+          "title": "ילד",
+          "album": "ילד - Single",
+          "referenceDurationMs": 204570,
+          "catalogDurationMs": 204670,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2500",
+      "url": "https://drive.usercontent.google.com/download?id=1b5h2vjXZ6Ujl19kkO-_tZOo4hkdETubt&export=download&confirm=t",
+      "revision": "",
+      "title": "צמד ילד - אעופה",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%A2%D7%95%D7%A4%D7%94/1151087382?i=1151087409&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2016-09-06",
+          "artist": "Tzemed Yeled",
+          "title": "אעופה",
+          "album": "אעופה - Single",
+          "referenceDurationMs": 216225,
+          "catalogDurationMs": 216451,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2550",
+      "url": "https://drive.usercontent.google.com/download?id=1FNDuTBI_u8VCPaCVh4ipPI-SV5XjVZc6&export=download&confirm=t",
+      "revision": "",
+      "title": "שמחה פרידמן - דאווען מיט א ניגון_1",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%93%D7%90%D7%95%D7%95%D7%A2%D7%9F-%D7%9E%D7%99%D7%98-%D7%90-%D7%A0%D7%99%D7%92%D7%95%D7%9F/1624357562?i=1624358234&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-06-03",
+          "artist": "Simche Friedman",
+          "title": "דאווען מיט א ניגון",
+          "album": "לבדך",
+          "referenceDurationMs": 207088,
+          "catalogDurationMs": 204226,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2561",
+      "url": "https://drive.usercontent.google.com/download?id=1bbAT7BEOEJWR1oRSJqHH0Gz9ctRT3wCl&export=download&confirm=t",
+      "revision": "",
+      "title": "04 ימין השם - שמחה פרידמן",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%99%D7%9E%D7%99%D7%9F-%D7%94%D7%A9%D7%9D-%D7%A9%D7%9E%D7%97%D7%94-%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F/1652071258?i=1652071262&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-11-21",
+          "artist": "Moshe Laufer",
+          "title": "ימין השם (שמחה פרידמן)",
+          "album": "הניגונים",
+          "referenceDurationMs": 164702,
+          "catalogDurationMs": 164699,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2562",
+      "url": "https://drive.usercontent.google.com/download?id=1fqHYJX3xCJCZVi26RclpAJVI840FN2ti&export=download&confirm=t",
+      "revision": "",
+      "title": "08 הוא אלוקינו - שמחה פרידמן, שמיל",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%95%D7%90-%D7%90%D7%9C%D7%95%D7%A7%D7%99%D7%A0%D7%95-%D7%90%D7%AA%D7%94-%D7%91%D7%97%D7%A8%D7%AA%D7%A0%D7%95-%D7%A9%D7%9E%D7%97%D7%94-%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F-%D7%A9%D7%9E%D7%99%D7%9C/1652071258?i=1652071266&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-11-21",
+          "artist": "Moshe Laufer",
+          "title": "הוא אלוקינו, אתה בחרתנו (שמחה פרידמן, שמיל)",
+          "album": "הניגונים",
+          "referenceDurationMs": 220421,
+          "catalogDurationMs": 220417,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2860",
+      "url": "https://drive.usercontent.google.com/download?id=1bkyYEVIKl6duW4TwgONjOQOHvJfDs0Hl&export=download&confirm=t",
+      "revision": "",
+      "title": "רולי דיקמן - מיד נגאלים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%99%D7%93-%D7%94%D7%9D-%D7%A0%D7%92%D7%90%D7%9C%D7%99%D7%9D/1415521341?i=1415521350&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-09-29",
+          "artist": "Ruli Dikman",
+          "title": "מיד הם נגאלים",
+          "album": "Koach Ratson",
+          "referenceDurationMs": 282044,
+          "catalogDurationMs": 286015,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2872",
+      "url": "https://drive.usercontent.google.com/download?id=18lNeDilGCenBMR6MD5qgr4PIC0BS2n0j&export=download&confirm=t",
+      "revision": "",
+      "title": "רולי דיקמן - מרים אותי תמיד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%AA%D7%94-%D7%9E%D7%A8%D7%99%D7%9D-%D7%90%D7%95%D7%AA%D7%99-%D7%AA%D7%9E%D7%99%D7%93/1474281869?i=1474281871&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2019-07-25",
+          "artist": "רולי דיקמן",
+          "title": "אתה מרים אותי תמיד",
+          "album": "אתה מרים אותי תמיד - Single",
+          "referenceDurationMs": 230221,
+          "catalogDurationMs": 230000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2883",
+      "url": "https://drive.usercontent.google.com/download?id=1SKRac4-2kLwD6umE6Bfwpejj6QaoRTsU&export=download&confirm=t",
+      "revision": "",
+      "title": "קינדרלעך - אחד מי יודע",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%97%D7%93-%D7%9E%D7%99-%D7%99%D7%95%D7%93%D7%A2/1813837146?i=1813837157&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2013-03-19",
+          "artist": "Kinderlach",
+          "title": "אחד מי יודע",
+          "album": "אחד מי יודע - Single",
+          "referenceDurationMs": 183763,
+          "catalogDurationMs": 179749,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:2887",
+      "url": "https://drive.usercontent.google.com/download?id=1yghUTQXmXqQuG3WM7sPPIzQYH9EVKHHX&export=download&confirm=t",
+      "revision": "",
+      "title": "קינדרלעך - מחרוזת פורים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%A4%D7%95%D7%A8%D7%99%D7%9D/1746017433?i=1746017435&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2014-02-27",
+          "artist": "Kinderlach",
+          "title": "מחרוזת פורים",
+          "album": "מחרוזת פורים - Single",
+          "referenceDurationMs": 379847,
+          "catalogDurationMs": 379429,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3143",
+      "url": "https://drive.usercontent.google.com/download?id=1AXG8sM5ktMjp7tCysS6WdAUv9Rodk8Mf&export=download&confirm=t",
+      "revision": "",
+      "title": "פיני איינהורן - מתחננים 1",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%AA%D7%97%D7%A0%D7%A0%D7%99%D7%9D/1503325119?i=1503325127&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-03-01",
+          "artist": "Pini Einhorn",
+          "title": "מתחננים",
+          "album": "מתחננים - Single",
+          "referenceDurationMs": 349649,
+          "catalogDurationMs": 349643,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3168",
+      "url": "https://drive.usercontent.google.com/download?id=1fXAxADdbLN8j1OrGdJ8jZeUTJRC0iWaH&export=download&confirm=t",
+      "revision": "",
+      "title": "פיני איינהורן - מתחננים_1",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%AA%D7%97%D7%A0%D7%A0%D7%99%D7%9D/1503325119?i=1503325127&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-03-01",
+          "artist": "Pini Einhorn",
+          "title": "מתחננים",
+          "album": "מתחננים - Single",
+          "referenceDurationMs": 349649,
+          "catalogDurationMs": 349649,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3514",
+      "url": "https://drive.usercontent.google.com/download?id=1OWjaIxDVtnSKOjTQbwK-oDuFeM6nmm8n&export=download&confirm=t",
+      "revision": "",
+      "title": "משה פלד - -פלד מקום לטעויות-",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%A7%D7%95%D7%9D-%D7%9C%D7%98%D7%A2%D7%95%D7%99%D7%95%D7%AA/1600505608?i=1600505924&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-12-26",
+          "artist": "Moshe Feld",
+          "title": "מקום לטעויות",
+          "album": "מקום לטעויות - Single",
+          "referenceDurationMs": 195100,
+          "catalogDurationMs": 195100,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:3527",
+      "url": "https://drive.usercontent.google.com/download?id=1B84RRRftpj-gQLixOB8xxNsWSPpAoK-5&export=download&confirm=t",
+      "revision": "",
+      "title": "משה פלד - -פלד-מקום-לטעויות-",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%A7%D7%95%D7%9D-%D7%9C%D7%98%D7%A2%D7%95%D7%99%D7%95%D7%AA/1600505608?i=1600505924&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2021-12-26",
+          "artist": "Moshe Feld",
+          "title": "מקום לטעויות",
+          "album": "מקום לטעויות - Single",
+          "referenceDurationMs": 195100,
+          "catalogDurationMs": 195000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5451",
+      "url": "https://drive.usercontent.google.com/download?id=1LqKJg5hDYaWUJ-hTQvF72kGBTatQJAEs&export=download&confirm=t",
+      "revision": "",
+      "title": "הראל טל - אל תשכחני_1",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%9C-%D7%AA%D7%A9%D7%9B%D7%97%D7%A0%D7%99/1505593708?i=1505594079&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-04-02",
+          "artist": "הראל טל",
+          "title": "אל תשכחני",
+          "album": "קראתי בכל לב",
+          "referenceDurationMs": 259239,
+          "catalogDurationMs": 259080,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5456",
+      "url": "https://drive.usercontent.google.com/download?id=1oaxNFIRhPL3duGTccNff2VhHPagpotik&export=download&confirm=t",
+      "revision": "",
+      "title": "הראל טל - אל תשכחני",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%90%D7%9C-%D7%AA%D7%A9%D7%9B%D7%97%D7%A0%D7%99/1505593708?i=1505594079&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-04-02",
+          "artist": "הראל טל",
+          "title": "אל תשכחני",
+          "album": "קראתי בכל לב",
+          "referenceDurationMs": 259239,
+          "catalogDurationMs": 259000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5466",
+      "url": "https://drive.usercontent.google.com/download?id=1hjsEj4PoOnu1e52697JmCY9t2NoEPDVJ&export=download&confirm=t",
+      "revision": "",
+      "title": "הראל טל - עת דודים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A2%D7%AA-%D7%93%D7%95%D7%93%D7%99%D7%9D/1505593728?i=1505594072&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-04-02",
+          "artist": "הראל טל",
+          "title": "עת דודים",
+          "album": "נפשי בשאלתי",
+          "referenceDurationMs": 242286,
+          "catalogDurationMs": 239804,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5467",
+      "url": "https://drive.usercontent.google.com/download?id=1Gs4gaKQPgzloAcdiU9nGyqIID930ejpG&export=download&confirm=t",
+      "revision": "",
+      "title": "הראל טל - תעיתי כשה אובד",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%AA%D7%A2%D7%99%D7%AA%D7%99-%D7%9B%D7%A9%D7%94-%D7%90%D7%95%D7%91%D7%93/1505593728?i=1505594365&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-04-02",
+          "artist": "הראל טל",
+          "title": "תעיתי כשה אובד",
+          "album": "נפשי בשאלתי",
+          "referenceDurationMs": 259500,
+          "catalogDurationMs": 259161,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:5471",
+      "url": "https://drive.usercontent.google.com/download?id=17fq6u7qr_U_ZOSylDuWZo3enUm-jKQmK&export=download&confirm=t",
+      "revision": "",
+      "title": "הראל טל - רחמיך רבים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A8%D7%97%D7%9E%D7%99%D7%9A-%D7%A8%D7%91%D7%99%D7%9D-%D7%94/1505593728?i=1505595007&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-04-02",
+          "artist": "הראל טל",
+          "title": "'רחמיך רבים ה",
+          "album": "נפשי בשאלתי",
+          "referenceDurationMs": 296072,
+          "catalogDurationMs": 296073,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6092",
+      "url": "https://drive.usercontent.google.com/download?id=1VRnkUG6M1xdGxe_R46IwmWGhjOio31oS&export=download&confirm=t",
+      "revision": "",
+      "title": "ביני לנדאו - שברי מילים",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A9%D7%91%D7%A8%D7%99-%D7%9E%D7%99%D7%9C%D7%99%D7%9D/1505317700?i=1505317713&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2020-03-29",
+          "artist": "Bini Landau",
+          "title": "שברי מילים",
+          "album": "שברי מילים - Single",
+          "referenceDurationMs": 261272,
+          "catalogDurationMs": 261000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6244",
+      "url": "https://drive.usercontent.google.com/download?id=1GBR9ey4_6swjF6N0TZW_ovNiSsTED52M&export=download&confirm=t",
+      "revision": "",
+      "title": "01 שלש תנועות - אלי מרקוס",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A9%D7%9C%D7%95%D7%A9-%D7%AA%D7%A0%D7%95%D7%A2%D7%95%D7%AA-%D7%90%D7%9C%D7%99-%D7%9E%D7%A8%D7%9B%D7%95%D7%A1/1652071258?i=1652071259&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2017-11-21",
+          "artist": "Moshe Laufer",
+          "title": "שלוש תנועות (אלי מרכוס)",
+          "album": "הניגונים",
+          "referenceDurationMs": 159242,
+          "catalogDurationMs": 159240,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:7002",
+      "url": "https://drive.usercontent.google.com/download?id=1Pd7tmDFhmGEvH1S7BNCzX1ul6eMRli3F&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דוידי - הזמן עכשיו",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%94%D7%96%D7%9E%D7%9F-%D7%A2%D7%9B%D7%A9%D7%99%D7%95/838951168?i=838951236&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2014-03-11",
+          "artist": "Udi Davidi",
+          "title": "הזמן עכשיו",
+          "album": "מחכה לשקט",
+          "referenceDurationMs": 223533,
+          "catalogDurationMs": 220865,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:7003",
+      "url": "https://drive.usercontent.google.com/download?id=1O01dovr_SMcgik1DWhwuU7Xm4BwruNpD&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דוידי - חמש שניות",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%97%D7%9E%D7%A9-%D7%A9%D7%A0%D7%99%D7%95%D7%AA/838951168?i=838951258&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2014-03-11",
+          "artist": "Udi Davidi",
+          "title": "חמש שניות",
+          "album": "מחכה לשקט",
+          "referenceDurationMs": 208387,
+          "catalogDurationMs": 206000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:7006",
+      "url": "https://drive.usercontent.google.com/download?id=1DSHZiCShlIueFDQ_ER9xcUHDcrwiWKPc&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דוידי - מחכה לשקט",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%9E%D7%97%D7%9B%D7%94-%D7%9C%D7%A9%D7%A7%D7%98/838951168?i=838951232&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2014-03-11",
+          "artist": "Udi Davidi",
+          "title": "מחכה לשקט",
+          "album": "מחכה לשקט",
+          "referenceDurationMs": 225013,
+          "catalogDurationMs": 222981,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:7007",
+      "url": "https://drive.usercontent.google.com/download?id=1HoAJVn9sD8KDON6bNIPvw8O4HvviNhBi&export=download&confirm=t",
+      "revision": "",
+      "title": "אודי דוידי - פנס אחד ברחוב",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/%D7%A4%D7%A0%D7%A1-%D7%90%D7%97%D7%93-%D7%91%D7%A8%D7%97%D7%95%D7%91/838951168?i=838951241&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2014-03-11",
+          "artist": "Udi Davidi",
+          "title": "פנס אחד ברחוב",
+          "album": "מחכה לשקט",
+          "referenceDurationMs": 231893,
+          "catalogDurationMs": 230000,
+          "additionalReferences": []
+        }
+      ]
+    },
+    {
+      "source": "bot",
+      "id": "s:6194",
+      "url": "https://drive.usercontent.google.com/download?id=1oSdFYA6yxihfjcWoIzjNldCGdWJE6sFU&export=download&confirm=t",
+      "revision": "",
+      "title": "ארי גולדוואג - רק הוא",
+      "checkedDay": "2026-12-12",
+      "verifiedBy": "web-source-excerpt",
+      "matches": [
+        {
+          "provider": "itunes",
+          "url": "https://music.apple.com/il/album/rak-hu/694969090?i=694969099&uo=4",
+          "kind": "published-audio-track",
+          "audioEditionReleaseDay": "2013-08-30",
+          "artist": "Ari Goldwag",
+          "title": "Rak Hu",
+          "album": "עם אחד (Am Echad)",
+          "referenceDurationMs": 221027,
+          "catalogDurationMs": 219085,
+          "additionalReferences": [
+            "https://24six.app/preview/music/content/46666/rak-hu"
+          ]
+        }
+      ]
+    }
+  ]
+}
