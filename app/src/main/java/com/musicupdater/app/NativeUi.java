@@ -1333,6 +1333,13 @@ final class NativeUi {
             lineGap(entry,heading,4);
             String status=source.optString("message");
             if(!status.isEmpty())help(entry,status);
+            JSONArray folders=source.optJSONArray("folders");
+            if(folders!=null)for(int j=0;j<folders.length();j++){
+                JSONObject folder=folders.optJSONObject(j);
+                if(folder==null||"disabled".equals(folder.optString("status")))continue;
+                help(entry,folder.optString("label")+" — "+folder.optString("message"));
+                String diagnostics=driveScanDiagnostics(folder);if(!diagnostics.isEmpty())help(entry,diagnostics);
+            }
             lineGap(searchSourcePanel,entry,6);
         }
     }
@@ -2824,6 +2831,18 @@ final class NativeUi {
                 rail(parent,tone,AppText.graphic_source_ratio).setProgress(comparison(status.optLong("eligibleCount"),status.optLong("matchingCount")));
         }
     }
+    private String driveScanDiagnostics(JSONObject folder){
+        if(folder==null||!folder.has("returnedRows"))return "";
+        String text="התקבלו "+folder.optInt("returnedRows")+" רשומות ב־"+folder.optInt("pages")+" דפים; קובצי שמע וארכיונים: "+folder.optInt("audioScanned");
+        long observed=folder.optLong("newestObserved"),matched=folder.optLong("newestMatched");
+        java.time.format.DateTimeFormatter format=java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy",Locale.ROOT);
+        if(observed>0)text+="\nהתאריך האחרון שהתקבל: "+ltrToken(Instant.ofEpochMilli(observed).atZone(ZoneId.systemDefault()).format(format));
+        if(matched>0)text+="\nהתאריך האחרון שנכלל בתוצאות: "+ltrToken(Instant.ofEpochMilli(matched).atZone(ZoneId.systemDefault()).format(format));
+        if(folder.optInt("undated")>0)text+="\nללא תאריך: "+folder.optInt("undated");
+        if(folder.optInt("outsideDateRange")>0)text+="; מחוץ לטווח או ללא תאריך: "+folder.optInt("outsideDateRange");
+        if(folder.optBoolean("listingIncomplete"))text+="\nשלמות רשימת הקבצים לא אומתה.";
+        return text;
+    }
     private void driveFolderCard(LinearLayout parent,DriveSource source,int index){
         LinearLayout entry=column();entry.setTag("drive-folder:"+source.id);
         entry.setBackground(cardSurface(raised,surface,12));entry.setPadding(dp(10),dp(10),dp(10),dp(10));
@@ -2843,6 +2862,7 @@ final class NativeUi {
         TextView health=caption(!source.enabled?AppText.sources_drive_folder_disabled:!settings.driveEnabled?AppText.sources_drive_disabled:recordedStatus(status,true));
         health.setTag("drive-folder-health:"+source.id);lineGap(entry,health,5);
         if(source.enabled&&settings.driveEnabled&&status!=null&&status.has("matchingCount"))help(entry,sourceCounts(status));
+        if(source.enabled&&settings.driveEnabled){String diagnostics=driveScanDiagnostics(status);if(!diagnostics.isEmpty())help(entry,diagnostics);}
         Button remove=resultLink(AppText.sources_drive_editor_remove,()->confirm("להסיר את "+label+" מרשימת המקורות?",()->host.nativeCommand("removeDriveFolder",obj("id",source.id))));
         remove.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);remove.setContentDescription(AppText.format(AppText.drive_folder_remove_accessibility,label));lineGap(entry,remove,0);
         lineGap(parent,entry,8);
