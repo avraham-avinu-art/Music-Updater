@@ -3,7 +3,7 @@
 
 An unrelated UI or device regression must not discard verified file headers.
 The archive and the candidate APK still have their own complete QA gates.
-Only current public catalog identities can enter the merged inventory.
+Only current public catalog identities can supply new measurements.
 """
 import argparse
 import collections
@@ -72,11 +72,20 @@ def merge_observation(old,new):
 def merge(catalog,inventories):
     allowed={key(r) for r in catalog if r.get("source") in SOURCES and r.get("url") and r.get("id")}
     obs,attempts={},{}
-    for inventory in inventories:
+    routed={(s,i,rev) for s,i,url,rev in allowed
+            if s=="nigun" and url.startswith("https://nigun.pages.dev/dl/")}
+    for index,inventory in enumerate(inventories):
+        # Preserve earlier public routes in the retained baseline only.
+        # Do not accept any fresh measurements against an obsolete URL.
+        eligible=allowed
+        if index==0 and len(inventories)>1:
+            eligible=allowed | {key(r) for r in inventory.get("observations",[])
+                if (r.get("source"),r.get("id"),r.get("revision","")) in routed
+                and str(r.get("url","")).startswith("https://nigun.pages.dev/d/")}
         if inventory.get("version")!=1:raise ValueError("Invalid inventory version")
         for row in inventory.get("observations",[]):
             k=key(row)
-            if k not in allowed or not valid_time(row) or not valid_observation(row):continue
+            if k not in eligible or not valid_time(row) or not valid_observation(row):continue
             obs[k]=merge_observation(obs.get(k),row)
         for row in inventory.get("attempts",[]):
             k=key(row)
@@ -131,6 +140,12 @@ class Tests(unittest.TestCase):
     def test_wrong_revision_and_invalid_metadata(self):
         result=merge([self.row()],[{"version":1,"observations":[self.row(revision="2"),self.row(size=-1),self.row(durationMs=86400001)]}])
         self.assertEqual(result["observations"],[])
+    def test_previous_route_is_retained_but_not_updated(self):
+        old=self.row(source="nigun",url="https://nigun.pages.dev/d/old/a.mp3")
+        current=dict(old,url="https://nigun.pages.dev/dl/a/0/a.mp3")
+        out=merge([current],[{"version":1,"observations":[old]},
+            {"version":1,"observations":[dict(old,size=5000,checkedAt=20)]}])
+        self.assertEqual(out["observations"][0]["size"],old["size"])
     def test_newest_attempt_is_retained(self):
         data=merge([self.row()],[{"version":1,"attempts":[self.row(checkedAt=30,status="verified"),self.row(checkedAt=20,status="size-only")]}])
         self.assertEqual(data["attempts"][0]["checkedAt"],30)
