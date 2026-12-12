@@ -1,11 +1,45 @@
 [
   {
-    "source": "nigun",
-    "id": "n:1hdhioa",
-    "url": "https://nigun.pages.dev/dl/1hdhioa/0/MECHEL%20-%20Dreidel.mp3",
+    "source": "bot",
+    "id": "s:72805",
+    "url": "https://drive.usercontent.google.com/download?id=1myOYyRP5eH-NRQI5Gy_rmfkTqbP0-bIs&export=download&confirm=t",
     "revision": "",
-    "title": "MECHEL - Dreidel",
-    "durationMs": 186000,
-    "durationRule": "single-audio-source"
+    "title": "אלי לוין - A Little Bit of Light",
+    "durationMs": 152000,
+    "durationRule": "single-audio-source",
+    "date": "2026-12-11",
+    "dateRule": "archive-first-day",
+    "archiveMonth": "טבת תשפז",
+    "archiveStart": "2026-12-11",
+    "archiveEnd": "2027-01-08",
+    "dateCandidates": [
+      {
+        "date": "2026-12-02",
+        "outsideDays": 9,
+        "direction": "before",
+        "adjustedDay": "2026-12-11"
+      }
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:72804",
+    "url": "https://drive.usercontent.google.com/download?id=1v_7CrIVQYJXsOGNqMoh4LqbtRp0lARG6&export=download&confirm=t",
+    "revision": "",
+    "title": "מנדי גולדברג - ניגון כלייזמר סאסוב",
+    "durationPending": "no-evidence",
+    "date": "2026-12-11",
+    "dateRule": "archive-first-day",
+    "archiveMonth": "טבת תשפז",
+    "archiveStart": "2026-12-11",
+    "archiveEnd": "2027-01-08",
+    "dateCandidates": [
+      {
+        "date": "2026-12-10",
+        "outsideDays": 1,
+        "direction": "before",
+        "adjustedDay": "2026-12-11"
+      }
+    ]
   }
 ]

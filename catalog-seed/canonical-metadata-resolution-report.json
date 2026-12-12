@@ -1,19 +1,23 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "5405d084527133bca0a5335397fdde951130ee09d41a177a7d79a9070082c078",
+  "catalogInputSha256": "42ea01eb202c44cc9c1f92336d0757cd8c9f45740a9d5c95ba084cc105725afa",
   "inventorySha256": "e674a1e0719607dae6e28d72ed70beb2cc2432fec85420199827ad9fb3199f97",
-  "snapshotSha256": "05d66bbd25e2a53511904edbc7f707748c9b21803e948acb6c686ebc54f74a1d",
-  "rows": 26112,
+  "snapshotSha256": "e9f124243feeedb0a090955777f28fe23376224857143b8228b821e180e8e550",
+  "rows": 26115,
   "counts": {
     "bot": {
-      "rows": 10312,
-      "beforeMissingDuration": 1409,
-      "beforeMissingExactDate": 6451,
-      "remainingExactDate": 6451,
-      "datePending_no-date-evidence": 6450,
-      "remainingDuration": 1409,
-      "durationPending_no-evidence": 1409,
-      "datePending_date-spread-over-five-days": 1
+      "rows": 10315,
+      "beforeMissingDuration": 1412,
+      "beforeMissingExactDate": 6454,
+      "remainingExactDate": 6452,
+      "datePending_no-date-evidence": 6451,
+      "remainingDuration": 1411,
+      "durationPending_no-evidence": 1411,
+      "datePending_date-spread-over-five-days": 1,
+      "newDuration": 1,
+      "duration_single-audio-source": 1,
+      "newDate": 2,
+      "date_archive-first-day": 2
     },
     "shmil": {
       "rows": 959,
@@ -24,12 +28,10 @@
     },
     "nigun": {
       "rows": 9665,
-      "beforeMissingDuration": 55,
+      "beforeMissingDuration": 54,
       "beforeMissingExactDate": 1,
       "remainingDuration": 54,
       "durationPending_no-evidence": 54,
-      "newDuration": 1,
-      "duration_single-audio-source": 1,
       "remainingExactDate": 1,
       "datePending_no-date-evidence": 1
     },
@@ -40,8 +42,8 @@
       "durationNotApplicable": 24
     }
   },
-  "changedRows": 1,
-  "pendingRows": 6510,
+  "changedRows": 2,
+  "pendingRows": 6512,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -51,6 +53,6 @@
   "datesOnly": false,
   "newExactSizes": 0,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26112,
+  "auditSqliteRows": 26115,
   "appPackageVerified": false
 }
