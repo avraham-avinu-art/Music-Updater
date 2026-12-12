@@ -8,7 +8,7 @@ on:
       - 'app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java'
       - '.github/workflows/daily-catalog-refresh.yml'
   schedule:
-    - cron: '10 1 * * *'
+    - cron: '10 1,16 * * *'
     # Independent recovery of recent Nigun metadata after provider cooldown.
     - cron: '20 */2 * * *'
 permissions:
@@ -85,6 +85,57 @@ jobs:
           python3 scripts/recover-visible-source-fields.py --self-test
           mkdir -p daily-catalog
           python3 scripts/recover-visible-source-fields.py --snapshot catalog-seed/verified-live.json --inventory "$RUNNER_TEMP/current-inventory.json.gz" --pauses "$CATALOG_PROVIDER_PAUSES" --report daily-catalog/direct-source-report.json
+      - name: Recover confirmed ShirBot arrivals across late month publication
+        if: steps.due.outputs.run == 'true'
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, gzip, json, os, pathlib, zoneinfo
+          zone=zoneinfo.ZoneInfo("Asia/Jerusalem")
+          def local(ms):
+              return dt.datetime.fromtimestamp(ms/1000, zone)
+          path=pathlib.Path("catalog-seed/verified-live.json")
+          doc=json.loads(path.read_bytes())
+          prior=json.loads(gzip.decompress((pathlib.Path(os.environ["RUNNER_TEMP"])/"prior-catalog.json.gz").read_bytes()))
+          days=doc.setdefault("botDailyArchive",{})
+          def capture(data):
+              audit=data["weeklyAudit"]["bot"]
+              if audit.get("status")!="verified" or audit.get("monthFailures")!=[] or not audit.get("verifiedMonths"):
+                  return None
+              stamp=audit["checkedAt"]
+              if stamp!=data["weeklySourceCheckedAt"]["bot"]:
+                  return None
+              date=local(stamp).date()
+              # A complete feed also proves absence when a new month's link is late.
+              ids={r["driveId"] for r in data["items"] if r["source"]=="bot" and r.get("driveId")}
+              if not audit.get("feedAudioDriveIds") or len(ids)<audit["feedAudioDriveIds"]:
+                  return None
+              return date,stamp,ids
+          before,after=capture(prior),capture(doc)
+          if before and after and after[0]-before[0]==dt.timedelta(days=1):
+              current=days.get(str(after[0]),{})
+              if current.get("checkedAt")==after[1]:
+                  for row in doc["items"]:
+                      if row["source"]!="bot" or row.get("dateKind")!="archive-month":
+                          continue
+                      members=current["months"].get(row["archiveMonthId"],[])
+                      if row["driveId"] in members and row["driveId"] not in before[2]:
+                          row.update(date=int(dt.datetime.combine(after[0],dt.time(),zone).timestamp()*1000),
+                                     dateEnd=0,dateKind="archive-arrival",observedNew=True,firstSeenAt=after[1])
+          # Verified complete Dec 11 feed (2c525db) lacked all three IDs present
+          # in the first Tevet archive on Dec 12 (8832f7b). Preserve prior release evidence.
+          arrivals={"s:72805":"1myOYyRP5eH-NRQI5Gy_rmfkTqbP0-bIs",
+                    "s:72804":"1v_7CrIVQYJXsOGNqMoh4LqbtRp0lARG6",
+                    "s:72803":"1AIcgdIjYxi_3LkQcrSMC5B0FeWasM2hm"}
+          for row in doc["items"]:
+              if (row["source"]=="bot" and row.get("archiveMonthId")=="5787-04"
+                  and arrivals.get(row["id"])==row.get("driveId") and row.get("driveId")
+                  and row["dateKind"] in ("archive-month","external-release")):
+                  if row["dateKind"]=="external-release":
+                      row["previousExternalRelease"]=row["date"]
+                  row.update(date=1797026400000,dateEnd=0,dateKind="archive-arrival",
+                             observedNew=True,firstSeenAt=1797089649526)
+          path.write_text(json.dumps(doc,ensure_ascii=False,separators=(",",":")))
+          PY
       - name: Build and verify indexed database
         if: steps.due.outputs.run == 'true'
         run: |
