@@ -25660,18 +25660,6 @@
   },
   {
     "source": "bot",
-    "id": "s:3583",
-    "url": "https://drive.usercontent.google.com/download?id=1_sON4TfZVqiRrpnBetobeVyWiTeMaU13&export=download&confirm=t",
-    "revision": "",
-    "title": "מרדכי שפירא - אין עוד מלבדו",
-    "datePending": "date-spread-over-five-days",
-    "dateCandidates": [
-      "2020-09-29",
-      "2020-10-13"
-    ]
-  },
-  {
-    "source": "bot",
     "id": "s:3586",
     "url": "https://drive.usercontent.google.com/download?id=16Tj2dRL_ax8goYbc-yiw8qd9FEeDjESh&export=download&confirm=t",
     "revision": "",
@@ -52449,7 +52437,8 @@
     "revision": "",
     "title": "DJ יצחק כהן - סט חנוכה שמח 2027",
     "durationPending": "no-evidence",
-    "datePending": "no-date-evidence"
+    "date": "2026-12-03",
+    "dateRule": "single-release-day"
   },
   {
     "source": "shmil",

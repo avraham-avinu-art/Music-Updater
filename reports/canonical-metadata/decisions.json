@@ -549,6 +549,15 @@
   },
   {
     "source": "bot",
+    "id": "s:3583",
+    "url": "https://drive.usercontent.google.com/download?id=1_sON4TfZVqiRrpnBetobeVyWiTeMaU13&export=download&confirm=t",
+    "revision": "",
+    "title": "מרדכי שפירא - אין עוד מלבדו",
+    "date": "2020-09-29",
+    "dateRule": "earliest-announced-and-corroborated"
+  },
+  {
+    "source": "bot",
     "id": "s:3704",
     "url": "https://drive.usercontent.google.com/download?id=1ozpA-X9N19ECgR8jZvyrBSNE85Jv0ex4&export=download&confirm=t",
     "revision": "",
@@ -1482,6 +1491,16 @@
     "title": "נגילה",
     "durationMs": 227553,
     "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "nigun",
+    "id": "n:7isqrr",
+    "url": "https://nigun.pages.dev/d/1ulxF0xbToNWWs1jAhGQN2Gy-7FBYq04W/DJ%20%D7%99%D7%A6%D7%97%D7%A7%20%D7%9B%D7%94%D7%9F%20-%20%D7%A1%D7%98%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%A9%D7%9E%D7%97%202027.mp3",
+    "revision": "",
+    "title": "DJ יצחק כהן - סט חנוכה שמח 2027",
+    "durationPending": "no-evidence",
+    "date": "2026-12-03",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
