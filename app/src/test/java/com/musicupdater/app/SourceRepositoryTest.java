@@ -417,6 +417,57 @@ public class SourceRepositoryTest {
         assertEquals(diagnostic.getLong("newestObserved"),diagnostic.getLong("newestMatched"));
     }
 
+    @Test public void dateSearchRecoversFreshNigunRowsOmittedByServerDateFilter() throws Exception {
+        AppSettings settings=new AppSettings();
+        settings.sourceNigun=true;settings.sourceBot=settings.sourceNews=settings.sourceShmil=settings.driveEnabled=false;
+        java.time.LocalDate today=java.time.LocalDate.now();
+        String from=today.minusDays(3).toString();
+        String key=SongSearch.parseRequest(new JSONObject().put("mode","dates").put("dateFrom",from).put("dateTo",today.toString()));
+        String olderDate=today.minusDays(3).atTime(12,0).atZone(java.time.ZoneId.systemDefault()).toInstant().toString();
+        String newerDate=today.minusDays(1).atTime(12,0).atZone(java.time.ZoneId.systemDefault()).toInstant().toString();
+        String older="<article class='song' data-date='"+olderDate+"'><button class='pp' data-pid='old' data-title='Old track'></button><a href='/old.mp3'>Download</a></article>";
+        String newer="<article class='song' data-date='"+newerDate+"'><button class='pp' data-pid='new' data-title='New track'></button><a href='/new.mp3'>Download</a></article>";
+        String filtered=fixtureObject("count",1,"done",true,"html",older).toString();
+        String unfiltered=fixtureObject("count",2,"done",true,"html",newer+older).toString();
+        AtomicInteger requests=new AtomicInteger();
+        SourceRepository.Result result=repository(settings,(url,headers,limit,cancelled)->{
+            requests.incrementAndGet();
+            return SourceRepository.queryValue(url,"from").isEmpty()?unfiltered:filtered;
+        }).search(key);
+        assertEquals(2,requests.get());
+        assertEquals(2,result.songs.size());
+        assertTrue(result.songs.stream().anyMatch(song->"n:new".equals(song.id)));
+        for(int i=0;i<result.statuses.length();i++){
+            JSONObject state=result.statuses.getJSONObject(i);
+            if("nigun".equals(state.getString("id"))){
+                assertEquals("partial",state.getString("status"));
+                assertEquals(SourceRepository.parseDate(newerDate),state.getLong("newestLiveAccepted"));
+            }
+        }
+    }
+
+    @Test public void firstDriveScanWithBothTimestampsRetainsRecentFiles() throws Exception {
+        java.time.LocalDate today=java.time.LocalDate.now();
+        java.time.ZoneId zone=java.time.ZoneId.systemDefault();
+        long earlier=today.minusDays(3).atTime(12,0).atZone(zone).toInstant().toEpochMilli();
+        long later=today.minusDays(1).atTime(12,0).atZone(zone).toInstant().toEpochMilli();
+        String key=SongSearch.parseRequest(new JSONObject().put("mode","dates")
+                .put("dateFrom",today.minusDays(3).toString()).put("dateTo",today.toString()));
+        for(boolean api:new boolean[]{true,false}){
+            AppSettings settings=driveSettings(api,new DriveSource("rootFolder0001","",true));
+            String payload=api?page(audio("oldFile00001").put("createdTime",Instant.ofEpochMilli(earlier).toString()).put("modifiedTime",Instant.ofEpochMilli(earlier).toString()),
+                    audio("newFile00001").put("createdTime",Instant.ofEpochMilli(later).toString()).put("modifiedTime",Instant.ofEpochMilli(later).toString()))
+                    :publicPage(publicRow("oldFile00001","Track One.mp3","audio/mpeg",earlier,earlier),publicRow("newFile00001","Track Two.mp3","audio/mpeg",later,later));
+            SourceRepository.Result result=repository(settings,(url,headers,limit,cancelled)->payload).search(key);
+            assertEquals(2,result.songs.size());
+            assertEquals(later,findSong(result,"newFile00001").date);
+            JSONObject diagnostic=driveStatus(result).getJSONArray("folders").getJSONObject(0);
+            assertEquals(later,diagnostic.getLong("newestCreated"));
+            assertEquals(later,diagnostic.getLong("newestModified"));
+            assertEquals(later,diagnostic.getLong("newestMatched"));
+        }
+    }
+
     @Test public void recentPublicDriveDateSearchUsesModificationWhenCreationMissing() throws Exception {
         AppSettings settings=driveSettings(false,new DriveSource("rootFolder0001","",true));
         java.time.LocalDate today=java.time.LocalDate.now();
