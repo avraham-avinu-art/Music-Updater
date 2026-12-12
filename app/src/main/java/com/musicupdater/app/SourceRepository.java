@@ -107,6 +107,9 @@ public final class SourceRepository {
         boolean recordSuccess = true;
         int successfulPages, failures;
         int scanned;
+        int driveReturnedRows, driveUndated, driveOutsideRange;
+        long driveNewestObserved, driveNewestMatched;
+        boolean driveListingIncomplete;
         final SongSearch.Query query;
         final long earliest, latest;
         final int limit;
@@ -975,6 +978,7 @@ public final class SourceRepository {
             Batch own = newBatch("drive");
             String status = "disabled", message = AppText.source_repository_message_2;
             long lastSuccess = lastSuccess(source.id);
+            String transport = settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty() ? "public" : "api";
             if (source.enabled) {
                 enabled++;
                 if (index >= 20 || !budget.canRequest()) {
@@ -997,7 +1001,12 @@ public final class SourceRepository {
             batch.folders.put(new JSONObject().put("id", source.id)
                     .put("label", source.name.isEmpty() ? AppText.format(AppText.source_drive_indexed_folder, index + 1) : source.name)
                     .put("status", status).put("message", message).put("count", own.songs.size())
-                    .put("lastSuccess", lastSuccess));
+                    .put("lastSuccess", lastSuccess)
+                    .put("transport", transport).put("pages", own.successfulPages)
+                    .put("returnedRows", own.driveReturnedRows).put("audioScanned", own.scanned)
+                    .put("undated", own.driveUndated).put("outsideDateRange", own.driveOutsideRange)
+                    .put("newestObserved", own.driveNewestObserved).put("newestMatched", own.driveNewestMatched)
+                    .put("listingIncomplete", own.driveListingIncomplete || own.partial));
         }
         batch.recordSuccess = usable > 0;
         if (enabled == 0) {
@@ -1036,7 +1045,11 @@ public final class SourceRepository {
         boolean canVisit() { return canRequest() && folders < MAX_DRIVE_FOLDERS; }
         void add(Batch own, Song song) {
             own.scanned++; all.scanned++;
+            if(song.date<=0)own.driveUndated++;
+            else own.driveNewestObserved=Math.max(own.driveNewestObserved,song.date);
+            if(!CoreRules.inDateRange(song,all.earliest,all.latest,false)&&all.earliest>=0){own.driveOutsideRange++;return;}
             if (!all.matches(song)) return;
+            own.driveNewestMatched=Math.max(own.driveNewestMatched,song.date);
             if (!all.songs.containsKey(song.id) && all.songs.size() >= MAX_SOURCE_ITEMS) {
                 own.warn(driveLimitMessage());
                 return;
@@ -1100,7 +1113,7 @@ public final class SourceRepository {
                     NetClient.checkCancelled(cancelled);
                     JSONArray files = response.optJSONArray("files");
                     if (files == null) throw new UserMessage.Io(AppText.source_repository_load_drive_api_3);
-                    batch.successfulPages++;
+                    batch.successfulPages++;batch.driveReturnedRows+=files.length();
                     for (int index = 0; index < files.length(); index++) {
                         if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
                         JSONObject file = files.optJSONObject(index);
@@ -1177,9 +1190,9 @@ public final class SourceRepository {
                 NetClient.checkCancelled(cancelled);
                 JSONArray rows = data.optJSONArray(0);
                 if (rows == null) throw new UserMessage.Io(AppText.source_repository_load_public_drive);
-                batch.successfulPages++;
+                batch.successfulPages++;batch.driveReturnedRows+=rows.length();
                 // Public HTML is not a stable API and may contain just one page.
-                if (rows.length() >= 50 || (data.length() > 1 && !data.isNull(1))) truncated = true;
+                if (rows.length() >= 50 || (data.length() > 1 && !data.isNull(1))) {truncated = true;batch.driveListingIncomplete=true;}
                 for (int index = 0; index < rows.length(); index++) {
                     if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
                     JSONArray row = rows.optJSONArray(index);
