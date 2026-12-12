@@ -71,7 +71,7 @@ jobs:
           PY
           # Include bounded, direct measurements only for unchanged file identities.
           python - <<'PY'
-          import gzip, json, os, pathlib
+          import gzip, hashlib, json, os, pathlib
           tmp=pathlib.Path(os.environ["RUNNER_TEMP"])
           path=tmp/"inventory.json.gz"
           inv=json.loads(gzip.decompress(path.read_bytes()))
@@ -79,10 +79,34 @@ jobs:
               return tuple(x.get(f,"") for f in ("source","id","url","revision"))
           catalog={identity(x):x for x in json.loads(gzip.decompress((tmp/"prior.json.gz").read_bytes()))["items"]}
           seen={identity(x):x for x in inv["observations"]}
+          by_hash={(k[0],k[1],hashlib.sha256(k[2].encode()).hexdigest(),k[3]):k for k in catalog}
+          def hashed(row):
+              return by_hash.get(("bot",row["id"],row["catalogUrlSha256"],row.get("revision","")))
+          def headers():
+              for file in sorted(pathlib.Path("reports").glob("drive-modified*.json")):
+                  for row in json.loads(file.read_bytes())["records"].values():
+                      k=hashed(row)
+                      if not k:continue
+                      size=row["size"];stamp=row["modified"];checked=row["checkedAt"]
+                      assert all(type(v) is int for v in (size,stamp,checked)) and 0<stamp<=checked and 0<size<=1024**3
+                      if any(x.get("size") and x["size"]!=size for x in (catalog[k],seen.get(k,{}))):continue
+                      target=seen.get(k)
+                      if target is None:
+                          target=dict(zip(("source","id","url","revision"),k),checkedAt=checked,method="public-drive-viewer")
+                          seen[k]=target
+                          inv["observations"].append(target)
+                      target["verifiedDriveModified"]=stamp
+                      if not catalog[k].get("size") and not target.get("size"):
+                          target["size"]=size
+                          target.setdefault("fieldEvidence",{})["size"]=[size,"public-drive-header",checked]
           for batch in sorted(pathlib.Path("reports/verified-web-audio").glob("measured-*.json")):
               for row in json.loads(batch.read_bytes())["records"]:
+                  if "catalogUrlSha256" in row:
+                      k=hashed(row)
+                      if k is None:continue
+                      row["url"]=k[2]
                   k=identity(row)
-                  if k not in catalog or k[0] not in ("nigun","shmil"):
+                  if k not in catalog or k[0] not in ("nigun","shmil","bot"):
                       continue
                   existing=seen.get(k,{})
                   size=row["size"]
@@ -108,6 +132,7 @@ jobs:
                           assert proof[1] in ("content-range","full-file-bytes")
                       existing[field]=value
                       existing.setdefault("fieldEvidence",{})[field]=proof
+          headers()
           path.write_bytes(gzip.compress(json.dumps(inv,ensure_ascii=False,separators=(",",":")).encode(),mtime=0))
           PY
           python scripts/resolve-canonical-metadata.py \
@@ -130,7 +155,7 @@ jobs:
           inventory={key(row):row for row in observations}
           assert len(inventory)==len(observations)
           sizes=0
-          methods={"whole-audio-packets","verified-audio-header","full-file-bytes","archive-file-metadata","public-drive-viewer","content-range","audio-header"}
+          methods={"whole-audio-packets","verified-audio-header","full-file-bytes","archive-file-metadata","public-drive-viewer","content-range","audio-header","public-drive-header"}
           for row in after:
               observation=inventory.get(key(row),{})
               proof=observation.get("fieldEvidence",{}).get("size")
