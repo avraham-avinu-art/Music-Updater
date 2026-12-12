@@ -1,0 +1,1244 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "size": 8852142,
+      "md5": "fcd4769d957cca94161bbc99c8975d6a",
+      "method": "full-decoded-audio",
+      "durationMs": 197521,
+      "checkedAt": 1797105275364,
+      "source": "nigun",
+      "id": "n:11arwg6",
+      "url": "https://nigun.pages.dev/dl/11arwg6/0/%D7%9E%D7%99%D7%99%D7%9C%D7%9A%20%D7%94%D7%92%D7%A8%2C%20%D7%A9%D7%A8%D7%95%D7%9C%D7%99%D7%A7%20%D7%9C%D7%93%D7%A8%D7%9E%D7%9F%20%7C%20Srulik%20Lederman%20-%20%D7%9B%D7%99%20%D7%9C%D7%A2%D7%95%D7%9C%D7%9D%20%D7%97%D7%A1%D7%93%D7%95.mp3",
+      "revision": "",
+      "title": "מיילך הגר, שרוליק לדרמן | Srulik Lederman - כי לעולם חסדו",
+      "fieldEvidence": {
+        "size": [
+          8852142,
+          "full-file-bytes",
+          1797105275364
+        ],
+        "durationMs": [
+          197521,
+          "full-decoded-audio",
+          1797105275364
+        ]
+      }
+    },
+    {
+      "size": 6424571,
+      "method": "content-range",
+      "checkedAt": 1797105236201,
+      "source": "nigun",
+      "id": "n:ucly0g",
+      "url": "https://nigun.pages.dev/dl/ucly0g/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%92%D7%95%D7%9C%D7%93%D7%91%D7%A8%D7%92%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%94%D7%AA%D7%A2%D7%95%D7%A8%D7%A8%D7%95%D7%AA.mp3",
+      "revision": "",
+      "title": "מנדי גולדברג - ניגון התעוררות",
+      "fieldEvidence": {
+        "size": [
+          6424571,
+          "content-range",
+          1797105236201
+        ]
+      }
+    },
+    {
+      "size": 13939194,
+      "md5": "f1434edae7c1dfe1cf5e919a9dcf6b40",
+      "method": "full-decoded-audio",
+      "durationMs": 329620,
+      "checkedAt": 1797105281382,
+      "source": "nigun",
+      "id": "n:26jivb",
+      "url": "https://nigun.pages.dev/dl/26jivb/0/%D7%90%D7%95%D7%A9%D7%99%20%D7%A4%D7%A8%D7%95%D7%A9%2C%20%D7%91%D7%9F%20%D7%A6%D7%99%D7%95%D7%9F%20%D7%A9%D7%99%D7%99%D7%A0%D7%A7%D7%A8%2C%20%D7%93%D7%95%D7%93%D7%99%20%D7%90%D7%99%D7%99%D7%96%D7%A0%D7%A9%D7%98%D7%99%D7%99%D7%9F%2C%20%D7%94%D7%A8%D7%91%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%A7%D7%A8%D7%9C%D7%99%D7%91%D7%9A%2C%20%D7%94%D7%A8%D7%A9%D7%99%20%D7%A1%D7%92%D7%9C%2C%20%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%93%D7%95%D7%99%D7%93%D7%95%D7%91%D7%99%D7%A5%2C%20%D7%99%D7%95%D7%A1%D7%9C'%D7%94%20%D7%A8%D7%95%D7%96%D7%A0%D7%91%D7%9C%D7%98%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A7%D7%90%D7%A4%D7%9C%D7%94%20-%20%D7%91%D7%99%D7%9E%D7%99%D7%9D%20%D7%94%D7%94%D7%9D%20%D7%91%D7%96%D7%9E%D7%9F%20%D7%94%D7%96%D7%94.mp3",
+      "revision": "",
+      "title": "אושי פרוש, בן ציון שיינקר, דודי אייזנשטיין, הרב שלמה קרליבך, הרשי סגל, יואלי דוידוביץ, יוסל'ה רוזנבלט, מקהלת קאפלה - בימים ההם בזמן הזה",
+      "fieldEvidence": {
+        "size": [
+          13939194,
+          "full-file-bytes",
+          1797105281382
+        ],
+        "durationMs": [
+          329620,
+          "full-decoded-audio",
+          1797105281382
+        ]
+      }
+    },
+    {
+      "size": 8787892,
+      "md5": "0d4344a05751841db923cbf3f6ef770e",
+      "method": "full-decoded-audio",
+      "durationMs": 189091,
+      "checkedAt": 1797105286534,
+      "source": "nigun",
+      "id": "n:1y7u33t",
+      "url": "https://nigun.pages.dev/dl/1y7u33t/0/%D7%94%D7%A8%D7%A9%D7%99%20%D7%90%D7%99%D7%99%D7%96%D7%A0%D7%91%D7%9A%20-%20%D7%9E%D7%A7%D7%93%D7%99%D7%9D%20%D7%A9%D7%9C%D7%95%D7%9D%20-%20%D7%9C%D7%99%D7%99%D7%91.mp3",
+      "revision": "",
+      "title": "הרשי אייזנבך - מקדים שלום - לייב",
+      "fieldEvidence": {
+        "size": [
+          8787892,
+          "full-file-bytes",
+          1797105286534
+        ],
+        "durationMs": [
+          189091,
+          "full-decoded-audio",
+          1797105286534
+        ]
+      }
+    },
+    {
+      "size": 11622951,
+      "md5": "8d84c54b903d375130fc74f18f28604f",
+      "method": "full-decoded-audio",
+      "durationMs": 249577,
+      "checkedAt": 1797105292244,
+      "source": "nigun",
+      "id": "n:2h1h6o",
+      "url": "https://nigun.pages.dev/dl/2h1h6o/0/%D7%93%D7%95%D7%93%D7%99%20%D7%91%D7%A8%D7%99%D7%9D%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%98%D7%A2%D7%9C%D7%A2%20-%20%D7%9E%D7%96%D7%9E%D7%95%D7%A8%20%D7%A9%D7%99%D7%A8%20-%20%D7%9E%D7%97%D7%95%D7%93%D7%A9.mp3",
+      "revision": "",
+      "title": "דודי ברים, מקהלת שטעלע - מזמור שיר - מחודש",
+      "fieldEvidence": {
+        "size": [
+          11622951,
+          "full-file-bytes",
+          1797105292244
+        ],
+        "durationMs": [
+          249577,
+          "full-decoded-audio",
+          1797105292244
+        ]
+      }
+    },
+    {
+      "size": 10386995,
+      "md5": "b8c337fd375eb0d7846236deba00c6fa",
+      "method": "full-decoded-audio",
+      "durationMs": 253841,
+      "checkedAt": 1797105298242,
+      "source": "nigun",
+      "id": "n:eg9f80",
+      "url": "https://nigun.pages.dev/dl/eg9f80/0/%D7%90%D7%9C%D7%99%D7%94%20%D7%95%D7%94%D7%91%20-%20%D7%A9%D7%95%D7%91%20%D7%94%D7%91%D7%99%D7%AA%D7%94.mp3",
+      "revision": "",
+      "title": "אליה והב - שוב הביתה",
+      "fieldEvidence": {
+        "size": [
+          10386995,
+          "full-file-bytes",
+          1797105298242
+        ],
+        "durationMs": [
+          253841,
+          "full-decoded-audio",
+          1797105298242
+        ]
+      }
+    },
+    {
+      "size": 5981801,
+      "md5": "88a068c60b1d3cfef33d8a22ea0d734a",
+      "method": "full-decoded-audio",
+      "durationMs": 144800,
+      "checkedAt": 1797105306074,
+      "source": "nigun",
+      "id": "n:199tp4f",
+      "url": "https://nigun.pages.dev/dl/199tp4f/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%A2%D7%96%D7%A8%2C%20%D7%9E%D7%95%D7%98%D7%99%20%D7%A2%D7%95%D7%99%D7%96%D7%A8%20-%20%D7%9E%D7%A9%D7%90%D7%A4%20%D7%A0%D7%99%D7%A1%D7%99%D7%9D.mp3",
+      "revision": "",
+      "title": "אברהם עזר, מוטי עויזר - משאפ ניסים",
+      "fieldEvidence": {
+        "size": [
+          5981801,
+          "full-file-bytes",
+          1797105306074
+        ],
+        "durationMs": [
+          144800,
+          "full-decoded-audio",
+          1797105306074
+        ]
+      }
+    },
+    {
+      "size": 15706963,
+      "md5": "07cc6afdd89c1226d0484fcb858a1dbe",
+      "method": "full-decoded-audio",
+      "durationMs": 368065,
+      "checkedAt": 1797105311765,
+      "source": "nigun",
+      "id": "n:lqbvy7",
+      "url": "https://nigun.pages.dev/dl/lqbvy7/0/Levi's%2C%20%D7%96%D7%91%D7%95%D7%9C%D7%95%D7%9F%20%D7%A0%D7%AA%D7%A0%D7%95%D7%91%2C%20%D7%99%D7%95%D7%A1%D7%A3%20%D7%99%D7%A6%D7%97%D7%A7%20%D7%A4%D7%A8%D7%A7%D7%A9%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%94%D7%90%D7%95%D7%A1.mp3",
+      "revision": "",
+      "title": "Levi's, זבולון נתנוב, יוסף יצחק פרקש - מחרוזת חנוכה האוס",
+      "fieldEvidence": {
+        "size": [
+          15706963,
+          "full-file-bytes",
+          1797105311765
+        ],
+        "durationMs": [
+          368065,
+          "full-decoded-audio",
+          1797105311765
+        ]
+      }
+    },
+    {
+      "size": 13563452,
+      "method": "content-range",
+      "checkedAt": 1797105278914,
+      "source": "nigun",
+      "id": "n:1bpwh2g",
+      "url": "https://nigun.pages.dev/dl/1bpwh2g/0/%D7%99%D7%95%D7%A0%D7%99%20Z%20-%20%D7%90%D7%91%D7%A0%D7%94.mp3",
+      "revision": "",
+      "title": "יוני Z - אבנה",
+      "fieldEvidence": {
+        "size": [
+          13563452,
+          "content-range",
+          1797105278914
+        ]
+      }
+    },
+    {
+      "size": 4639950,
+      "md5": "40dbcfd42cbecce36547fa47d0b57447",
+      "method": "full-decoded-audio",
+      "durationMs": 112036,
+      "checkedAt": 1797105268703,
+      "source": "nigun",
+      "id": "n:v3ufei",
+      "url": "https://nigun.pages.dev/dl/v3ufei/0/%D7%90%D7%99%D7%A6'%D7%94%20%D7%92%D7%A8%D7%95%D7%91%D7%99%D7%99%D7%A1%20-%20%D7%99%D7%A9%20%D7%91%D7%95%D7%A8%D7%90%20%D7%9C%D7%A2%D7%95%D7%9C%D7%9D%20-%20%D7%A1'%D7%90%D7%99%D7%96%20%D7%93%D7%90%20%D7%90%20%D7%91%D7%90%D7%A9%D7%A2%D7%A4%D7%A2%D7%A8.mp3",
+      "revision": "",
+      "title": "איצ'ה גרובייס - יש בורא לעולם - ס'איז דא א באשעפער",
+      "fieldEvidence": {
+        "size": [
+          4639950,
+          "full-file-bytes",
+          1797105268703
+        ],
+        "durationMs": [
+          112036,
+          "full-decoded-audio",
+          1797105268703
+        ]
+      }
+    },
+    {
+      "size": 2448239,
+      "md5": "3e48317a76b06bdfafd3fd0db10e7c21",
+      "method": "full-decoded-audio",
+      "durationMs": 101936,
+      "checkedAt": 1797105027424,
+      "source": "nigun",
+      "id": "n:dhldrd",
+      "url": "https://nigun.pages.dev/dl/dhldrd/0/%D7%9E%D7%90%D7%99%D7%A8%20%D7%97%D7%92'%D7%91%D7%99%20-%20%D7%A4%D7%A1%D7%A0%D7%AA%D7%A8%20%D7%A2%D7%9C%20%D7%94%D7%A4%D7%A8%D7%A9%D7%94%20-%20%D7%A4%D7%A8%D7%A9%D7%AA%20%D7%9E%D7%A7%D7%A5%20-%20%D7%95%D7%96%D7%90%D7%AA%20%D7%97%D7%A0%D7%95%D7%9B%D7%94.mp3",
+      "revision": "",
+      "title": "מאיר חג'בי - פסנתר על הפרשה - פרשת מקץ - וזאת חנוכה",
+      "fieldEvidence": {
+        "size": [
+          2448239,
+          "full-file-bytes",
+          1797105027424
+        ],
+        "durationMs": [
+          101936,
+          "full-decoded-audio",
+          1797105027424
+        ]
+      }
+    },
+    {
+      "size": 11373339,
+      "md5": "4328c5dc3fb7e524ffe170938c5bf99f",
+      "method": "full-decoded-audio",
+      "durationMs": 473813,
+      "checkedAt": 1797105034468,
+      "source": "nigun",
+      "id": "n:4etuhe",
+      "url": "https://nigun.pages.dev/dl/4etuhe/0/%D7%9C%D7%94%D7%A7%D7%AA%20%D7%A6%D7%A4%D7%95%D7%A0%D7%90%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%97%D7%AA%D7%95%D7%A0%D7%94.mp3",
+      "revision": "",
+      "title": "להקת צפונא - מחרוזת חתונה",
+      "fieldEvidence": {
+        "size": [
+          11373339,
+          "full-file-bytes",
+          1797105034468
+        ],
+        "durationMs": [
+          473813,
+          "full-decoded-audio",
+          1797105034468
+        ]
+      }
+    },
+    {
+      "size": 5461306,
+      "md5": "92954cce3074df1e88dc2567f16ff598",
+      "method": "full-decoded-audio",
+      "durationMs": 227479,
+      "checkedAt": 1797105039810,
+      "source": "nigun",
+      "id": "n:9i5en5",
+      "url": "https://nigun.pages.dev/dl/9i5en5/0/%D7%93%D7%95%D7%91%D7%99%20%D7%9E%D7%99%D7%99%D7%96%D7%A2%D7%9C%D7%A1%2C%20%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%92%D7%A8%D7%99%D7%9F%20-%20Nagila%20(%D7%A0%D7%92%D7%99%D7%9C%D7%94).mp3",
+      "revision": "",
+      "title": "דובי מייזעלס, יהודה גרין - Nagila (נגילה)",
+      "fieldEvidence": {
+        "size": [
+          5461306,
+          "full-file-bytes",
+          1797105039810
+        ],
+        "durationMs": [
+          227479,
+          "full-decoded-audio",
+          1797105039810
+        ]
+      }
+    },
+    {
+      "size": 7674400,
+      "md5": "edfd767ac075f95a58dbc23238ee8c73",
+      "method": "full-decoded-audio",
+      "durationMs": 319701,
+      "checkedAt": 1797105045747,
+      "source": "nigun",
+      "id": "n:4xt7v8",
+      "url": "https://nigun.pages.dev/dl/4xt7v8/0/%D7%A4%D7%A8%D7%97%D7%99%20%D7%A9%D7%9E%D7%99%D7%9D%20-%20%D7%9E%D7%A9%D7%99%D7%97%20-%20%D7%A7%D7%90%D7%91%D7%A8.mp3",
+      "revision": "",
+      "title": "פרחי שמים - משיח - קאבר",
+      "fieldEvidence": {
+        "size": [
+          7674400,
+          "full-file-bytes",
+          1797105045747
+        ],
+        "durationMs": [
+          319701,
+          "full-decoded-audio",
+          1797105045747
+        ]
+      }
+    },
+    {
+      "size": 6890553,
+      "md5": "08ee330880412d2135aeeba6b6db43cc",
+      "method": "full-decoded-audio",
+      "durationMs": 167927,
+      "checkedAt": 1797105052823,
+      "source": "nigun",
+      "id": "n:m4fn3q",
+      "url": "https://nigun.pages.dev/dl/m4fn3q/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%92%D7%95%D7%9C%D7%93%D7%91%D7%A8%D7%92%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%9B%D7%9C%D7%99%D7%99%D7%96%D7%9E%D7%A8%20%D7%A1%D7%90%D7%A1%D7%95%D7%91.mp3",
+      "revision": "",
+      "title": "מנדי גולדברג - ניגון כלייזמר סאסוב",
+      "fieldEvidence": {
+        "size": [
+          6890553,
+          "full-file-bytes",
+          1797105052823
+        ],
+        "durationMs": [
+          167927,
+          "full-decoded-audio",
+          1797105052823
+        ]
+      }
+    },
+    {
+      "size": 6389803,
+      "md5": "22da5fea6008c616366008e3cc30ad1a",
+      "method": "full-decoded-audio",
+      "durationMs": 266176,
+      "checkedAt": 1797105058108,
+      "source": "nigun",
+      "id": "n:17pklea",
+      "url": "https://nigun.pages.dev/dl/17pklea/0/%D7%A4%D7%A8%D7%97%D7%99%20%D7%9E%D7%99%D7%90%D7%9E%D7%99%20-%20A%20Miracle%20In%20Our%20Day.mp3",
+      "revision": "",
+      "title": "פרחי מיאמי - A Miracle In Our Day",
+      "fieldEvidence": {
+        "size": [
+          6389803,
+          "full-file-bytes",
+          1797105058108
+        ],
+        "durationMs": [
+          266176,
+          "full-decoded-audio",
+          1797105058108
+        ]
+      }
+    },
+    {
+      "size": 4619328,
+      "method": "content-range",
+      "checkedAt": 1797105000619,
+      "source": "nigun",
+      "id": "n:1hdhioa",
+      "url": "https://nigun.pages.dev/dl/1hdhioa/0/MECHEL%20-%20Dreidel.mp3",
+      "revision": "",
+      "title": "MECHEL - Dreidel",
+      "fieldEvidence": {
+        "size": [
+          4619328,
+          "content-range",
+          1797105000619
+        ]
+      }
+    },
+    {
+      "size": 2204661,
+      "md5": "520f3f0d38c82eba0a74a54afaa8b8a0",
+      "method": "full-decoded-audio",
+      "durationMs": 132702,
+      "checkedAt": 1797105063728,
+      "source": "nigun",
+      "id": "n:c3afd7",
+      "url": "https://nigun.pages.dev/d/1HSwxVsQGUMO0itdbdpQU8uK56CqZz3iN/%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98%20%D7%94%D7%99%D7%95%D7%A6%D7%A8%20-%20%D7%9E%D7%A2%D7%95%D7%96%20%D7%A6%D7%95%D7%A8%20-%20%D7%A7%D7%90%D7%91%D7%A8.mp3",
+      "revision": "",
+      "title": "פרויקט היוצר - מעוז צור - קאבר",
+      "fieldEvidence": {
+        "size": [
+          2204661,
+          "full-file-bytes",
+          1797105063728
+        ],
+        "durationMs": [
+          132702,
+          "full-decoded-audio",
+          1797105063728
+        ]
+      }
+    },
+    {
+      "size": 14201830,
+      "method": "content-range",
+      "checkedAt": 1797105011812,
+      "source": "nigun",
+      "id": "n:df8fx8",
+      "url": "https://nigun.pages.dev/dl/df8fx8/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%A9%D7%95%D7%95%D7%90%D7%A8%D7%A5%20-%20%D7%97%D7%A9%D7%95%D7%A3.mp3",
+      "revision": "",
+      "title": "אברהם מרדכי שווארץ - חשוף",
+      "fieldEvidence": {
+        "size": [
+          14201830,
+          "content-range",
+          1797105011812
+        ]
+      }
+    },
+    {
+      "size": 11455229,
+      "md5": "ddb1752d162b66cb221da2c74c887f97",
+      "method": "full-decoded-audio",
+      "durationMs": 280799,
+      "checkedAt": 1797105069761,
+      "source": "nigun",
+      "id": "n:lybuw5",
+      "url": "https://nigun.pages.dev/dl/lybuw5/0/%D7%91%D7%A8%D7%95%D7%9A%20%D7%9C%D7%95%D7%99%D7%9F%20%26%20%D7%90%D7%99%D7%A6%D7%99%20%D7%95%D7%95%D7%9C%D7%93%D7%A0%D7%A8%20-%20%D7%AA%D7%A0%D7%95%20%D7%9B%D7%91%D7%95%D7%93%20%D7%9C%D7%AA%D7%95%D7%A8%D7%94.mp3",
+      "revision": "",
+      "title": "ברוך לוין & איצי וולדנר - תנו כבוד לתורה",
+      "fieldEvidence": {
+        "size": [
+          11455229,
+          "full-file-bytes",
+          1797105069761
+        ],
+        "durationMs": [
+          280799,
+          "full-decoded-audio",
+          1797105069761
+        ]
+      }
+    },
+    {
+      "size": 8259416,
+      "method": "content-range",
+      "checkedAt": 1797105021947,
+      "source": "nigun",
+      "id": "n:10i2q57",
+      "url": "https://nigun.pages.dev/dl/10i2q57/0/%D7%92'%D7%95%D7%90%D7%99%20%D7%A0%D7%99%D7%95%D7%A7%D7%9D%20-%20%D7%94%D7%A0%D7%A8%D7%95%D7%AA%20%D7%94%D7%9C%D7%9C%D7%95.mp3",
+      "revision": "",
+      "title": "ג'ואי ניוקם - הנרות הללו",
+      "fieldEvidence": {
+        "size": [
+          8259416,
+          "content-range",
+          1797105021947
+        ]
+      }
+    },
+    {
+      "size": 11859979,
+      "method": "content-range",
+      "checkedAt": 1797105027282,
+      "source": "nigun",
+      "id": "n:1a67lpq",
+      "url": "https://nigun.pages.dev/dl/1a67lpq/0/%D7%90%D7%91%D7%99%20%D7%A7%D7%A1%D7%98%D7%A0%D7%91%D7%90%D7%95%D7%9D%20-%20A%20Prayer%20in%20My%20Heart.mp3",
+      "revision": "",
+      "title": "אבי קסטנבאום - A Prayer in My Heart",
+      "fieldEvidence": {
+        "size": [
+          11859979,
+          "content-range",
+          1797105027282
+        ]
+      }
+    },
+    {
+      "size": 3619928,
+      "method": "content-range",
+      "checkedAt": 1797105032212,
+      "source": "nigun",
+      "id": "n:xi98e5",
+      "url": "https://nigun.pages.dev/dl/xi98e5/0/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%93%D7%A0%D7%A6%D7%99%D7%92%D7%A8%20-%20%D7%97%D7%A9%D7%95%D7%A3.mp3",
+      "revision": "",
+      "title": "אברומי דנציגר - חשוף",
+      "fieldEvidence": {
+        "size": [
+          3619928,
+          "content-range",
+          1797105032212
+        ]
+      }
+    },
+    {
+      "size": 3839040,
+      "method": "content-range",
+      "checkedAt": 1797105038028,
+      "source": "nigun",
+      "id": "n:5h6mps",
+      "url": "https://nigun.pages.dev/dl/5h6mps/0/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%93%D7%A0%D7%A6%D7%99%D7%92%D7%A8%20-%20%D7%9E%D7%A2%D7%95%D7%96.mp3",
+      "revision": "",
+      "title": "אברומי דנציגר - מעוז",
+      "fieldEvidence": {
+        "size": [
+          3839040,
+          "content-range",
+          1797105038028
+        ]
+      }
+    },
+    {
+      "size": 4337205,
+      "md5": "b250140a424d1850e5be24ebddadc27a",
+      "method": "full-decoded-audio",
+      "durationMs": 180651,
+      "checkedAt": 1797105075712,
+      "source": "nigun",
+      "id": "n:1pf0pdi",
+      "url": "https://nigun.pages.dev/dl/1pf0pdi/0/%D7%90%D7%A8%D7%99%D7%90%D7%9C%20%D7%96%D7%99%D7%9C%D7%91%D7%A8%2C%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%91%D7%A8%20-%20%D7%90%D7%93%D7%95%D7%9F%20%D7%A2%D7%95%D7%9C%D7%9D.mp3",
+      "revision": "",
+      "title": "אריאל זילבר, שלמה בר - אדון עולם",
+      "fieldEvidence": {
+        "size": [
+          4337205,
+          "full-file-bytes",
+          1797105075712
+        ],
+        "durationMs": [
+          180651,
+          "full-decoded-audio",
+          1797105075712
+        ]
+      }
+    },
+    {
+      "size": 15398286,
+      "md5": "34ac5a28a08df6b57e20e5ccff656a67",
+      "method": "full-decoded-audio",
+      "durationMs": 641521,
+      "checkedAt": 1797105084584,
+      "source": "nigun",
+      "id": "n:ely0hn",
+      "url": "https://nigun.pages.dev/dl/ely0hn/0/%D7%9C%D7%94%D7%A7%D7%AA%20%D7%A4%D7%A8%D7%99%D7%99%D7%9C%D7%A2%D7%9A%20-%20The%20Music%20Of%20Zusha.mp3",
+      "revision": "",
+      "title": "להקת פריילעך - The Music Of Zusha",
+      "fieldEvidence": {
+        "size": [
+          15398286,
+          "full-file-bytes",
+          1797105084584
+        ],
+        "durationMs": [
+          641521,
+          "full-decoded-audio",
+          1797105084584
+        ]
+      }
+    },
+    {
+      "size": 6009878,
+      "md5": "27f925d49fb312f91be37d9d19c8228f",
+      "method": "full-decoded-audio",
+      "durationMs": 250347,
+      "checkedAt": 1797105089863,
+      "source": "nigun",
+      "id": "n:a0s7re",
+      "url": "https://nigun.pages.dev/dl/a0s7re/0/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%A8%D7%95%D7%96%D7%A0%D7%91%D7%90%D7%95%D7%9D%2C%20%D7%A2%D7%A7%D7%99%D7%91%D7%90%20%D7%91%D7%A8%D7%93%D7%90%20-%20%D7%97%D7%A9%D7%95%D7%A3%20%E2%80%93%20Cover.mp3",
+      "revision": "",
+      "title": "אברומי רוזנבאום, עקיבא ברדא - חשוף – Cover",
+      "fieldEvidence": {
+        "size": [
+          6009878,
+          "full-file-bytes",
+          1797105089863
+        ],
+        "durationMs": [
+          250347,
+          "full-decoded-audio",
+          1797105089863
+        ]
+      }
+    },
+    {
+      "size": 10389397,
+      "md5": "d45d1b0335d4dacefebcca225928edfa",
+      "method": "full-decoded-audio",
+      "durationMs": 604918,
+      "checkedAt": 1797105095467,
+      "source": "nigun",
+      "id": "n:e9mtbz",
+      "url": "https://nigun.pages.dev/dl/e9mtbz/0/%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%9C%D7%A0%D7%93%D7%90%D7%95%2C%20%D7%A0%D7%A4%D7%AA%D7%9C%D7%99%20%D7%95%D7%99%D7%99%D7%A1%D7%9E%D7%90%D7%A0%D7%93%D7%9C%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%92%D7%95%D7%9C%D7%93%D7%9E%D7%90%D7%9F%20%D7%95%D7%95%D7%A2%D7%91%D7%A2%D7%A8.mp3",
+      "revision": "",
+      "title": "יענקי לנדאו, נפתלי וייסמאנדל - מחרוזת גולדמאן וועבער",
+      "fieldEvidence": {
+        "size": [
+          10389397,
+          "full-file-bytes",
+          1797105095467
+        ],
+        "durationMs": [
+          604918,
+          "full-decoded-audio",
+          1797105095467
+        ]
+      }
+    },
+    {
+      "size": 13784331,
+      "md5": "fa548c982d2f365ef20116fa3ed685e5",
+      "method": "full-decoded-audio",
+      "durationMs": 822776,
+      "checkedAt": 1797105102796,
+      "source": "nigun",
+      "id": "n:x6oyal",
+      "url": "https://nigun.pages.dev/dl/x6oyal/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%96%D7%9C%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%2C%20%D7%A9%D7%99%D7%A2%D7%94%20%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F%20-%20chanukah%20medley%20-%20LIVE.mp3",
+      "revision": "",
+      "title": "מוטי ויזל, מקהלת מלכות, שיעה פרידמן - chanukah medley - LIVE",
+      "fieldEvidence": {
+        "size": [
+          13784331,
+          "full-file-bytes",
+          1797105102796
+        ],
+        "durationMs": [
+          822776,
+          "full-decoded-audio",
+          1797105102796
+        ]
+      }
+    },
+    {
+      "size": 6937239,
+      "method": "content-range",
+      "checkedAt": 1797105079487,
+      "source": "nigun",
+      "id": "n:uqs58w",
+      "url": "https://nigun.pages.dev/dl/uqs58w/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%92%D7%95%D7%9C%D7%93%D7%91%D7%A8%D7%92%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%A4%D7%95%D7%9C%D7%98%D7%95%D7%91%D7%94.mp3",
+      "revision": "",
+      "title": "מנדי גולדברג - ניגון פולטובה",
+      "fieldEvidence": {
+        "size": [
+          6937239,
+          "content-range",
+          1797105079487
+        ]
+      }
+    },
+    {
+      "size": 3995523,
+      "method": "content-range",
+      "checkedAt": 1797105085881,
+      "source": "nigun",
+      "id": "n:gjh47",
+      "url": "https://nigun.pages.dev/dl/gjh47/0/%D7%A0%D7%99%D7%A1%D7%99%D7%9D%20%D7%91%D7%9C%D7%90%D7%A7%20-%20THE%20MACCABEAN%20BEAT.mp3",
+      "revision": "",
+      "title": "ניסים בלאק - THE MACCABEAN BEAT",
+      "fieldEvidence": {
+        "size": [
+          3995523,
+          "content-range",
+          1797105085881
+        ]
+      }
+    },
+    {
+      "size": 5258178,
+      "md5": "21ec72fb1b15363772cd28827e1045f8",
+      "method": "full-decoded-audio",
+      "durationMs": 219034,
+      "checkedAt": 1797105108686,
+      "source": "nigun",
+      "id": "n:1tsddko",
+      "url": "https://nigun.pages.dev/dl/1tsddko/0/%D7%90%D7%95%D7%A8%D7%99%D7%90%D7%9C%20%D7%93%D7%95%D7%99%D7%98%D7%A9%20-%20%D7%96%D7%9B%D7%99%D7%AA%D7%99%20%D7%9C%D7%A9%D7%99%D7%A8%20%D7%A7%D7%A8%D7%99%D7%95%D7%A7%D7%99.mp3",
+      "revision": "",
+      "title": "אוריאל דויטש - זכיתי לשיר קריוקי",
+      "fieldEvidence": {
+        "size": [
+          5258178,
+          "full-file-bytes",
+          1797105108686
+        ],
+        "durationMs": [
+          219034,
+          "full-decoded-audio",
+          1797105108686
+        ]
+      }
+    },
+    {
+      "size": 9561486,
+      "md5": "a256324d20730aec60cd7e0d41a0f13e",
+      "method": "full-decoded-audio",
+      "durationMs": 398336,
+      "checkedAt": 1797105115185,
+      "source": "nigun",
+      "id": "n:inu04p",
+      "url": "https://nigun.pages.dev/dl/inu04p/0/%D7%99%D7%95%D7%90%D7%9C%20%D7%93%D7%99%D7%99%D7%9F%2C%20%D7%90%D7%9C%D7%99%D7%94%D7%95%20%D7%9B%D7%94%D7%9F%20%D7%95%D7%AA%D7%96%D7%9E%D7%95%D7%A8%D7%AA%D7%95%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%97%D7%A0%D7%95%D7%9B%D7%94.mp3",
+      "revision": "",
+      "title": "יואל דיין, אליהו כהן ותזמורתו - מחרוזת חנוכה",
+      "fieldEvidence": {
+        "size": [
+          9561486,
+          "full-file-bytes",
+          1797105115185
+        ],
+        "durationMs": [
+          398336,
+          "full-decoded-audio",
+          1797105115185
+        ]
+      }
+    },
+    {
+      "size": 4779824,
+      "md5": "f6885cf15c35670230e981f2808cc9aa",
+      "method": "full-decoded-audio",
+      "durationMs": 199091,
+      "checkedAt": 1797105120492,
+      "source": "nigun",
+      "id": "n:9b5swu",
+      "url": "https://nigun.pages.dev/dl/9b5swu/0/%D7%99%D7%95%D7%A1%D7%A3%20%D7%92'%D7%95%D7%90%D7%99%20%D7%A0%D7%99%D7%95%D7%A7%D7%95%D7%9E%D7%91%20-%20Haneiros%20Halalu.mp3",
+      "revision": "",
+      "title": "יוסף ג'ואי ניוקומב - Haneiros Halalu",
+      "fieldEvidence": {
+        "size": [
+          4779824,
+          "full-file-bytes",
+          1797105120492
+        ],
+        "durationMs": [
+          199091,
+          "full-decoded-audio",
+          1797105120492
+        ]
+      }
+    },
+    {
+      "size": 5886371,
+      "md5": "ad5789e79e9923419f9a5143ef90f4c9",
+      "method": "full-decoded-audio",
+      "durationMs": 245203,
+      "checkedAt": 1797105126740,
+      "source": "nigun",
+      "id": "n:p5uaxe",
+      "url": "https://nigun.pages.dev/dl/p5uaxe/0/%D7%A4%D7%99%D7%A0%D7%99%20%D7%90%D7%99%D7%99%D7%A0%D7%94%D7%95%D7%A8%D7%9F%20-%20%D7%91%D7%A6%D7%90%D7%AA%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C.mp3",
+      "revision": "",
+      "title": "פיני איינהורן - בצאת ישראל",
+      "fieldEvidence": {
+        "size": [
+          5886371,
+          "full-file-bytes",
+          1797105126740
+        ],
+        "durationMs": [
+          245203,
+          "full-decoded-audio",
+          1797105126740
+        ]
+      }
+    },
+    {
+      "size": 19425741,
+      "md5": "7eecb632f64b01ae5e4e12894b7add65",
+      "method": "full-decoded-audio",
+      "durationMs": 809332,
+      "checkedAt": 1797105133114,
+      "source": "nigun",
+      "id": "n:fp9mv7",
+      "url": "https://nigun.pages.dev/dl/fp9mv7/0/%D7%A9%D7%9E%D7%95%D7%9C%D7%99%D7%A7%20%D7%A1%D7%A4%D7%90%D7%A8%D7%99%D7%9F%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%2C%20%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%9E%D7%9C%D7%A2%D7%9A%2C%20%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%9C%D7%A0%D7%93%D7%90%D7%95%20-%20%D7%9C%D7%A2%D7%9B%D7%98%D7%99%D7%92%D7%A2%20%D7%A0%D7%97%D7%AA.mp3",
+      "revision": "",
+      "title": "שמוליק ספארין, מקהלת מלכות, חסידימלעך, יענקי לנדאו - לעכטיגע נחת",
+      "fieldEvidence": {
+        "size": [
+          19425741,
+          "full-file-bytes",
+          1797105133114
+        ],
+        "durationMs": [
+          809332,
+          "full-decoded-audio",
+          1797105133114
+        ]
+      }
+    },
+    {
+      "size": 9707164,
+      "md5": "944bb4ec961ae84e5c91b55587891bfd",
+      "method": "full-decoded-audio",
+      "durationMs": 239398,
+      "checkedAt": 1797105139491,
+      "source": "nigun",
+      "id": "n:1m3k08w",
+      "url": "https://nigun.pages.dev/dl/1m3k08w/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%94%D7%91%D7%A8%D7%A4%D7%9C%D7%93%2C%20%D7%9E%D7%A2%D7%A0%D7%93%D7%99%20%D7%95%D7%99%D7%96%D7%9C%20-%20%D7%90%D7%99%D7%99%D7%9F%20%D7%A4%D7%99%D7%A0%D7%A7%D7%9C.mp3",
+      "revision": "",
+      "title": "מנדי הברפלד, מענדי ויזל - איין פינקל",
+      "fieldEvidence": {
+        "size": [
+          9707164,
+          "full-file-bytes",
+          1797105139491
+        ],
+        "durationMs": [
+          239398,
+          "full-decoded-audio",
+          1797105139491
+        ]
+      }
+    },
+    {
+      "size": 8641575,
+      "md5": "14927d8cbb45acf665bc6992f7e2c17c",
+      "method": "full-decoded-audio",
+      "durationMs": 248636,
+      "checkedAt": 1797105145079,
+      "source": "nigun",
+      "id": "n:rctg0y",
+      "url": "https://nigun.pages.dev/d/13hkh8Mni3NYqXIFeDqcCpQDIBlpxJpXO/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%A4%D7%A8%D7%99%D7%93%20-%20%D7%97%D7%91%D7%A8%D7%95%D7%AA%D7%90%20-%20Chavrusa.mp3",
+      "revision": "",
+      "title": "אברהם פריד - חברותא - Chavrusa",
+      "fieldEvidence": {
+        "size": [
+          8641575,
+          "full-file-bytes",
+          1797105145079
+        ],
+        "durationMs": [
+          248636,
+          "full-decoded-audio",
+          1797105145079
+        ]
+      }
+    },
+    {
+      "size": 6998436,
+      "method": "content-range",
+      "checkedAt": 1797105143209,
+      "source": "nigun",
+      "id": "n:1x57f7k",
+      "url": "https://nigun.pages.dev/dl/1x57f7k/0/%D7%90%D7%9C%D7%99%D7%99%D7%A6%D7%95%D7%A8%20-%20%D7%9B%D7%9C%20%D7%A2%D7%95%D7%93%20%D7%94%D7%A0%D7%A8%20%D7%93%D7%95%D7%9C%D7%A7.mp3",
+      "revision": "",
+      "title": "אלייצור - כל עוד הנר דולק",
+      "fieldEvidence": {
+        "size": [
+          6998436,
+          "content-range",
+          1797105143209
+        ]
+      }
+    },
+    {
+      "size": 14798629,
+      "method": "content-range",
+      "checkedAt": 1797105149377,
+      "source": "nigun",
+      "id": "n:1rgqh1s",
+      "url": "https://nigun.pages.dev/dl/1rgqh1s/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%A4%D7%A8%D7%99%D7%93%20-%20%D7%AA%D7%A9%D7%A4''%D7%96%20-%20%D7%AA%D7%A7%D7%A6%D7%99%D7%A8%20%D7%94%D7%90%D7%9C%D7%91%D7%95%D7%9D.mp3",
+      "revision": "",
+      "title": "אברהם פריד - תשפ''ז - תקציר האלבום",
+      "fieldEvidence": {
+        "size": [
+          14798629,
+          "content-range",
+          1797105149377
+        ]
+      }
+    },
+    {
+      "size": 7998247,
+      "md5": "1839df30e55a61ac8bb09a663db937df",
+      "method": "full-decoded-audio",
+      "durationMs": 195326,
+      "checkedAt": 1797105169658,
+      "source": "nigun",
+      "id": "n:knpe6e",
+      "url": "https://nigun.pages.dev/dl/knpe6e/0/%D7%94%D7%A8%D7%91%20%D7%99%D7%95%D7%A1%D7%A3%20%D7%91%D7%A8%D7%92%D7%A8%20-%20%D7%9E%D7%90%D7%99%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%93%D7%AA%D7%A0%D7%95%20%D7%A8%D7%91%D7%A0%D7%9F.mp3",
+      "revision": "",
+      "title": "הרב יוסף ברגר - מאי חנוכה דתנו רבנן",
+      "fieldEvidence": {
+        "size": [
+          7998247,
+          "full-file-bytes",
+          1797105169658
+        ],
+        "durationMs": [
+          195326,
+          "full-decoded-audio",
+          1797105169658
+        ]
+      }
+    },
+    {
+      "size": 3776303,
+      "md5": "628e639e4bcb9f3796e3424f2b95ff6f",
+      "method": "full-decoded-audio",
+      "durationMs": 89072,
+      "checkedAt": 1797105176082,
+      "source": "nigun",
+      "id": "n:4tully",
+      "url": "https://nigun.pages.dev/dl/4tully/0/%D7%94%D7%A2%D7%A8%D7%A9%D7%99%20%D7%95%D7%99%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8%20%26%20%D7%9C%D7%99%D7%A4%D7%90%20%D7%91%D7%A8%D7%95%D7%A0%D7%A8%20-%20%D7%A9%D7%9E%D7%A9.mp3",
+      "revision": "",
+      "title": "הערשי ויינברגר & ליפא ברונר - שמש",
+      "fieldEvidence": {
+        "size": [
+          3776303,
+          "full-file-bytes",
+          1797105176082
+        ],
+        "durationMs": [
+          89072,
+          "full-decoded-audio",
+          1797105176082
+        ]
+      }
+    },
+    {
+      "size": 196954114,
+      "md5": "02177aa42006f2c0523091f6151fcc25",
+      "method": "full-decoded-audio",
+      "durationMs": 4908931,
+      "checkedAt": 1797105324291,
+      "source": "nigun",
+      "id": "n:16n0trt",
+      "url": "https://nigun.pages.dev/d/1pfKfL2NUYiwHhGVlms3Sh5r3or4NgwrP/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%A4%D7%99%D7%9C%D7%9E%D7%A8%20-%20%D7%A1%D7%98%20%D7%A9%D7%99%D7%A8%D7%99%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%20%D7%A2%D7%9E%D7%9E%D7%99%20%E2%80%93%20%D7%9E%D7%A8%D7%92%D7%A9%20%D7%95%D7%A9%D7%9E%D7%97%202026.mp3",
+      "revision": "",
+      "title": "נחמן פילמר - סט שירי חנוכה עממי – מרגש ושמח 2026",
+      "fieldEvidence": {
+        "size": [
+          196954114,
+          "full-file-bytes",
+          1797105324291
+        ],
+        "durationMs": [
+          4908931,
+          "full-decoded-audio",
+          1797105324291
+        ]
+      }
+    },
+    {
+      "size": 9579593,
+      "md5": "e3d51cca3d635ce515617ad2658ae56b",
+      "method": "full-decoded-audio",
+      "durationMs": 587651,
+      "checkedAt": 1797105231167,
+      "source": "nigun",
+      "id": "n:t89bae",
+      "url": "https://nigun.pages.dev/dl/t89bae/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%94%D7%A8%D7%A9%D7%A7%D7%95%D7%91%D7%99%D7%A5%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%2C%20%D7%A9%D7%A2%D7%99%D7%94%20%D7%9C%D7%91%D7%A8%D7%95%D7%9F%20-%20%D7%A8%D7%A0%D7%A0%D7%95.mp3",
+      "revision": "",
+      "title": "מנדי הרשקוביץ, מקהלת שירה, שעיה לברון - רננו",
+      "fieldEvidence": {
+        "size": [
+          9579593,
+          "full-file-bytes",
+          1797105231167
+        ],
+        "durationMs": [
+          587651,
+          "full-decoded-audio",
+          1797105231167
+        ]
+      }
+    },
+    {
+      "size": 9408716,
+      "md5": "75dafaa02e602b3ecb8278d118835f9a",
+      "method": "full-decoded-audio",
+      "durationMs": 536424,
+      "checkedAt": 1797105237844,
+      "source": "nigun",
+      "id": "n:o3u2kz",
+      "url": "https://nigun.pages.dev/dl/o3u2kz/0/%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%9C%D7%A0%D7%93%D7%90%D7%95%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A7%D7%90%D7%A4%D7%9C%D7%94%2C%20%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%93%20%D7%95%D7%99%D7%99%D7%A1%D7%9E%D7%90%D7%A0%D7%93%D7%9C%20-%20%D7%9E%D7%99%D7%99%D7%9F%20%D7%A7%D7%99%D7%A0%D7%93%20%D7%98%D7%A8%D7%A2%D7%A3%20%D7%9E%D7%99%D7%9A%20(Live).mp3",
+      "revision": "",
+      "title": "יענקי לנדאו, מקהלת קאפלה, משה דוד וייסמאנדל - מיין קינד טרעף מיך (Live)",
+      "fieldEvidence": {
+        "size": [
+          9408716,
+          "full-file-bytes",
+          1797105237844
+        ],
+        "durationMs": [
+          536424,
+          "full-decoded-audio",
+          1797105237844
+        ]
+      }
+    },
+    {
+      "size": 12346235,
+      "md5": "c46cbcc4b35ac0fcd2abd07506481f20",
+      "method": "full-decoded-audio",
+      "durationMs": 302463,
+      "checkedAt": 1797105245002,
+      "source": "nigun",
+      "id": "n:n2gibi",
+      "url": "https://nigun.pages.dev/dl/n2gibi/0/%D7%9C%D7%99%D7%99%D7%91%D7%9C%20%D7%9C%D7%96%D7%A8%D7%95%D7%A3%20%26%20%D7%90%D7%99%D7%99%D7%91%D7%99%20%D7%A8%D7%95%D7%98%D7%A0%D7%91%D7%A8%D7%92%20-%20%D7%94%D7%91%D7%98.mp3",
+      "revision": "",
+      "title": "לייבל לזרוף & אייבי רוטנברג - הבט",
+      "fieldEvidence": {
+        "size": [
+          12346235,
+          "full-file-bytes",
+          1797105245002
+        ],
+        "durationMs": [
+          302463,
+          "full-decoded-audio",
+          1797105245002
+        ]
+      }
+    },
+    {
+      "size": 11785176,
+      "method": "content-range",
+      "checkedAt": 1797105194654,
+      "source": "nigun",
+      "id": "n:1u8sxxd",
+      "url": "https://nigun.pages.dev/dl/1u8sxxd/0/%D7%90%D7%94%D7%A8%D7%9C'%D7%94%20%D7%95%D7%99%D7%A0%D7%98%D7%A8%D7%95%D7%91%20-%20%D7%9E%D7%92%D7%99%D7%9C%D7%AA%20%D7%90%D7%A0%D7%98%D7%99%D7%95%D7%9B%D7%95%D7%A1.mp3",
+      "revision": "",
+      "title": "אהרל'ה וינטרוב - מגילת אנטיוכוס",
+      "fieldEvidence": {
+        "size": [
+          11785176,
+          "content-range",
+          1797105194654
+        ]
+      }
+    },
+    {
+      "size": 7429677,
+      "method": "content-range",
+      "checkedAt": 1797105200762,
+      "source": "nigun",
+      "id": "n:1bw878k",
+      "url": "https://nigun.pages.dev/dl/1bw878k/0/%D7%91%D7%A2%D7%A8%D7%9C%20%D7%A4%D7%99%D7%99%D7%93%D7%9F%20-%20Spread%20The%20Light.mp3",
+      "revision": "",
+      "title": "בערל פיידן - Spread The Light",
+      "fieldEvidence": {
+        "size": [
+          7429677,
+          "content-range",
+          1797105200762
+        ]
+      }
+    },
+    {
+      "size": 73808918,
+      "md5": "3fd8475657b1f49fd5b93a51b086761b",
+      "method": "full-decoded-audio",
+      "durationMs": 3075307,
+      "checkedAt": 1797105256370,
+      "source": "nigun",
+      "id": "n:6uns1d",
+      "url": "https://nigun.pages.dev/dl/6uns1d/0/%D7%A9%D7%9E%D7%95%D7%9C%D7%99%D7%A7%20%D7%91%D7%A8%D7%92%D7%A8%20-%20%D7%9E%D7%99%D7%A7%D7%A1%20%D7%97%D7%A0%D7%95%D7%9B%D7%94%202026.mp3",
+      "revision": "",
+      "title": "שמוליק ברגר - מיקס חנוכה 2026",
+      "fieldEvidence": {
+        "size": [
+          73808918,
+          "full-file-bytes",
+          1797105256370
+        ],
+        "durationMs": [
+          3075307,
+          "full-decoded-audio",
+          1797105256370
+        ]
+      }
+    },
+    {
+      "size": 15467387,
+      "md5": "5e2832e950bb61f5d589df541cce396e",
+      "method": "full-decoded-audio",
+      "durationMs": 377510,
+      "checkedAt": 1797105262508,
+      "source": "nigun",
+      "id": "n:25p52j",
+      "url": "https://nigun.pages.dev/dl/25p52j/0/%D7%90%D7%9C%D7%99%20%D7%9E%D7%A8%D7%A7%D7%95%D7%A1%20%26%20%D7%9C%D7%99%D7%99%D7%91%D7%9C%20%D7%9C%D7%96%D7%A8%D7%95%D7%A3%20-%20%D7%A0%D7%A9%D7%9E%D7%94%D7%9C%D7%A2.mp3",
+      "revision": "",
+      "title": "אלי מרקוס & לייבל לזרוף - נשמהלע",
+      "fieldEvidence": {
+        "size": [
+          15467387,
+          "full-file-bytes",
+          1797105262508
+        ],
+        "durationMs": [
+          377510,
+          "full-decoded-audio",
+          1797105262508
+        ]
+      }
+    },
+    {
+      "size": 5193603,
+      "method": "content-range",
+      "checkedAt": 1797105218605,
+      "source": "nigun",
+      "id": "n:5rexkm",
+      "url": "https://nigun.pages.dev/dl/5rexkm/0/%D7%A2%D7%9E%D7%99%D7%A8%D7%9F%20%D7%93%D7%91%D7%99%D7%A8%20-%20%D7%90%D7%91%D7%90%D7%9C%D7%B3%D7%94%20%D7%AA%D7%95%D7%93%D7%94.mp3",
+      "revision": "",
+      "title": "עמירן דביר - אבאל׳ה תודה",
+      "fieldEvidence": {
+        "size": [
+          5193603,
+          "content-range",
+          1797105218605
+        ]
+      }
+    },
+    {
+      "size": 8491716,
+      "md5": "3027913e0a66c6a6b5d5c2eeec1c68df",
+      "method": "full-decoded-audio",
+      "durationMs": 189268,
+      "checkedAt": 1797104994916,
+      "source": "shmil",
+      "id": "shmil:1163",
+      "url": "https://music.newsupdates.click/audio/D79ED790D79ED799D79F.mp3",
+      "revision": "",
+      "title": "מאמין",
+      "fieldEvidence": {
+        "size": [
+          8491716,
+          "full-file-bytes",
+          1797104994916
+        ],
+        "durationMs": [
+          189268,
+          "full-decoded-audio",
+          1797104994916
+        ]
+      }
+    },
+    {
+      "size": 8438356,
+      "md5": "a64f1f5e4773bff9eb8359575c7edd64",
+      "method": "full-decoded-audio",
+      "durationMs": 197639,
+      "checkedAt": 1797105004697,
+      "source": "shmil",
+      "id": "shmil:1162",
+      "url": "https://music.newsupdates.click/audio/D79ED799_D79BD79ED795D79A_1.mp3",
+      "revision": "",
+      "title": "מי כמוך",
+      "fieldEvidence": {
+        "size": [
+          8438356,
+          "full-file-bytes",
+          1797105004697
+        ],
+        "durationMs": [
+          197639,
+          "full-decoded-audio",
+          1797105004697
+        ]
+      }
+    },
+    {
+      "size": 9831968,
+      "md5": "dde885dd3386a928555db8668f1878c7",
+      "method": "full-decoded-audio",
+      "durationMs": 232193,
+      "checkedAt": 1797105014539,
+      "source": "shmil",
+      "id": "shmil:1161",
+      "url": "https://music.newsupdates.click/audio/D79CD799_D798D795D791.mp3",
+      "revision": "",
+      "title": "לי טוב",
+      "fieldEvidence": {
+        "size": [
+          9831968,
+          "full-file-bytes",
+          1797105014539
+        ],
+        "durationMs": [
+          232193,
+          "full-decoded-audio",
+          1797105014539
+        ]
+      }
+    },
+    {
+      "size": 9640683,
+      "md5": "727b722408e2e0fcb93a5010b25eac0d",
+      "method": "full-decoded-audio",
+      "durationMs": 232193,
+      "checkedAt": 1797104985235,
+      "source": "nigun",
+      "id": "n:118wclc",
+      "url": "https://nigun.pages.dev/d/1EnvdBVJPgRTB3nUQHjXLQZpH2S6Yaoju/%D7%93%D7%95%D7%93%D7%99%20%D7%9C%D7%99%D7%A0%D7%A7%D7%A8%20-%20%D7%9C%D7%99%20%D7%98%D7%95%D7%91.mp3",
+      "revision": "",
+      "title": "דודי לינקר - לי טוב",
+      "fieldEvidence": {
+        "size": [
+          9640683,
+          "full-file-bytes",
+          1797104985235
+        ],
+        "durationMs": [
+          232193,
+          "full-decoded-audio",
+          1797104985235
+        ]
+      }
+    },
+    {
+      "size": 9187830,
+      "md5": "44a1e38cd16f5bb44da3565701ea636a",
+      "method": "full-decoded-audio",
+      "durationMs": 382763,
+      "checkedAt": 1797105021467,
+      "source": "nigun",
+      "id": "n:2761hd",
+      "url": "https://nigun.pages.dev/dl/2761hd/0/%D7%99%D7%A9%D7%99%D7%91%D7%AA%20%D7%A0%D7%97%D7%9C%D7%AA%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%22%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%9D%20%D7%9C%D7%90%20%D7%A0%D7%A4%D7%A8%D7%93%D7%99%D7%9D%22.mp3",
+      "revision": "",
+      "title": "ישיבת נחלת ישראל - מחרוזת \"חסידים לא נפרדים\"",
+      "fieldEvidence": {
+        "size": [
+          9187830,
+          "full-file-bytes",
+          1797105021467
+        ],
+        "durationMs": [
+          382763,
+          "full-decoded-audio",
+          1797105021467
+        ]
+      }
+    }
+  ]
+}
