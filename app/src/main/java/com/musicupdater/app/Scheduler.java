@@ -63,9 +63,39 @@ public final class Scheduler {
                 .setNextScheduleTimeOverride(AutomaticSchedule.nextAllowedAt(settings, earliest, ZoneId.systemDefault()))
                 .addTag("music-update");
     }
-    /** WorkManager persists work across process death and reboot. Migrate old
-     * scheduling once, without reopening the music database on an idle wake. */
+    // Only a known-empty scheduler can avoid initializing WorkManager.
+    // Never assume that a disabled toggle implies that legacy jobs are absent.
+    static boolean requiresScheduler(boolean enabled, boolean everEnabled, boolean recordedPolicy,
+                                     boolean existingDatabase, boolean uncertain) {
+        return enabled || everEnabled || recordedPolicy || existingDatabase || uncertain;
+    }
+    private static boolean hasSchedulerState(Context context, AppSettings settings) {
+        try {
+            java.io.File legacy = context.getDatabasePath("androidx.work.workdb");
+            java.io.File current = new java.io.File(context.getNoBackupFilesDir(), "androidx.work.workdb");
+            boolean existing = false;
+            for (java.io.File file : new java.io.File[]{legacy,current}) {
+                for (String suffix : new String[]{"","-wal","-shm","-journal"})
+                    existing |= new java.io.File(file.getPath()+suffix).exists();
+            }
+            return requiresScheduler(settings.autoEnabled, settings.autoEverEnabled,
+                    preferences(context).contains("policy"), existing, !settings.repairWarning.isEmpty());
+        } catch (RuntimeException uncertain) {
+            // Storage inspection failure is not evidence that the queue is empty.
+            return true;
+        }
+    }
+    /** Preserve the existing queue/recovery behavior for any installed scheduler.
+     * A genuinely fresh manual-only install does not start the background runtime. */
     static void restore(Context context) {
+        if (!hasSchedulerState(context, AppSettings.load(context))) return;
+        try {
+            // Formerly App Startup did this at every process start. Keep the
+            // ForceStopRunnable/reboot recovery path for existing jobs.
+            WorkManager.getInstance(context.getApplicationContext());
+        } catch (RuntimeException failure) {
+            schedulingFailed(context, failure); return;
+        }
         if (preferences(context).getInt("policy", 0) == SCHEDULE_POLICY) return;
         cancelLegacyManual(context);
         configure(context);
@@ -73,6 +103,9 @@ public final class Scheduler {
     public static void configure(Context context) {
         Context app = context.getApplicationContext();
         AppSettings settings = AppSettings.load(app);
+        if (!enabled(settings) && !hasSchedulerState(app, settings)) {
+            setError(app, ""); return;
+        }
         try {
             WorkManager manager = WorkManager.getInstance(app);
             Operation operation = !enabled(settings) ? manager.cancelUniqueWork(PERIODIC)
@@ -112,6 +145,7 @@ public final class Scheduler {
     }
     /** Remove legacy pending manual WorkManager requests after upgrading. */
     static void cancelLegacyManual(Context context) {
+        if (!hasSchedulerState(context, AppSettings.load(context))) return;
         try { WorkManager.getInstance(context).cancelUniqueWork(MANUAL); }
         catch (RuntimeException unavailable) { android.util.Log.w("MusicUpdater", "Legacy request cleanup unavailable", unavailable); }
     }
@@ -159,6 +193,7 @@ public final class Scheduler {
             SyncSession.writeState(app,"idle",AppText.home_standby,0,false,0,0);
             cancelLegacyManual(app);
             AppSettings settings=AppSettings.load(app);
+            if (!enabled(settings) && !hasSchedulerState(app, settings)) { setError(app, ""); return; }
             // Retain automatic enablement, but replace a queued retry with
             // the next normal allowed interval. A scheduling exception cannot
             // undo the locally completed cancellation or show a download error.

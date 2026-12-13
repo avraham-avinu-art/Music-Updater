@@ -9,6 +9,15 @@ import static org.junit.Assert.*;
 public final class AutomaticScheduleTest {
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private static long at(String time) { return LocalDateTime.parse(time).atZone(ZONE).toInstant().toEpochMilli(); }
+    @Test public void onlyProvablyFreshManualOnlyStateSkipsSchedulerInitialization() {
+        assertFalse(Scheduler.requiresScheduler(false,false,false,false,false));
+        // Every independent sign of historical work or uncertainty must
+        // retain initialization and the existing migration/recovery behavior.
+        for (int mask=1;mask<32;mask++) {
+            assertTrue("scheduler evidence mask "+mask, Scheduler.requiresScheduler(
+                    (mask&1)!=0,(mask&2)!=0,(mask&4)!=0,(mask&8)!=0,(mask&16)!=0));
+        }
+    }
     @Test public void onlyAllowedTimeWindowsAndDaysAreScheduled() {
         AppSettings s = new AppSettings(); s.windowStart = "01:00"; s.windowEnd = "07:00";
         assertEquals(at("2026-12-03T01:00"), AutomaticSchedule.nextAllowedAt(s, at("2026-12-02T07:00"), ZONE));

@@ -6,7 +6,12 @@ import android.app.NotificationManager;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 
-public final class App extends Application {
+public final class App extends Application implements androidx.work.Configuration.Provider {
+    // The AndroidX default provider eagerly starts WorkManager even on a fresh
+    // install with automatic updates off. Use the supported on-demand path.
+    @Override public androidx.work.Configuration getWorkManagerConfiguration() {
+        return new androidx.work.Configuration.Builder().build();
+    }
     public static final String CHANNEL = "music-updates";
     public static final ReentrantLock SYNC_LOCK = new ReentrantLock();
     /** Serializes a settings change with the next session's configuration snapshot. */

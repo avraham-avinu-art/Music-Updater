@@ -5,7 +5,10 @@ param(
     [Parameter(Mandatory=$true)][string] $PreviousApk,
     [Parameter(Mandatory=$true)][string] $EvidenceDirectory,
     [ValidateSet('screens','upgrade','scroll','memory','download')][string] $Mode='screens',
-    [string] $CompatibilityApk
+    [string] $CompatibilityApk,
+    [ValidatePattern("^[0-9a-f]{64}$")][string] $ProductionHash = "4398d49d2f51d5d56a0e97c0eff9e22a460246066a03c06d3d51c337338efd83",
+    [string] $ProductionVersion = "1.0.155-native-preview",
+    [switch] $ExpectLazyScheduler
 )
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
@@ -23,7 +26,7 @@ $runtime=$null
 $gesherProfile=$null
 $script:cliCounter=0
 $script:checks=New-Object 'System.Collections.Generic.List[string]'
-$summary=[ordered]@{status='RUNNING';runtime='Gesher 0.3.5 portable';mode=$Mode;runId=$runId;productionVersion='1.0.155-native-preview';previousVersion='1.0.151-native-preview';productionSha256=(Get-FileHash -LiteralPath $production -Algorithm SHA256).Hash.ToLowerInvariant();checks=@()}
+$summary=[ordered]@{status='RUNNING';runtime='Gesher 0.3.5 portable';mode=$Mode;runId=$runId;productionVersion=$ProductionVersion;previousVersion='1.0.151-native-preview';productionSha256=(Get-FileHash -LiteralPath $production -Algorithm SHA256).Hash.ToLowerInvariant();checks=@()}
 function Save-Summary {
     $summary.checks = @($script:checks.ToArray())
     $summary | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $evidence 'summary.json') -Encoding UTF8
@@ -576,6 +579,13 @@ function Run-Scroll {
     } catch { $failures+=($_.Exception.Message) }
     if ($failures.Count -gt 0) { throw ($failures -join '; ') }
 }
+function Record-SchedulerDatabase {
+    $files=@(Get-ChildItem -LiteralPath (Join-Path $gesherProfile 'data') -Filter 'androidx.work.workdb*' -File -Recurse -ErrorAction SilentlyContinue | Where-Object {$_.FullName -match '[\\/]com\.musicupdater\.app[\\/]'})
+    $state=[ordered]@{present=($files.Count -gt 0); files=@($files|ForEach-Object { $_.FullName.Substring($gesherProfile.Length) })}
+    $state|ConvertTo-Json -Depth 4|Set-Content -LiteralPath (Join-Path $evidence 'scheduler-db.json') -Encoding UTF8
+    Write-Host ("SCHEDULER_DB "+($state|ConvertTo-Json -Compress))
+    if($ExpectLazyScheduler -and $state.present) { throw 'Manual-only candidate initialized WorkManager storage.' }
+}
 function Run-Memory {
     foreach ($size in @(@{w=480;h=640;limit=80},@{w=1200;h=720;limit=120})) {
         $window=Resize-Native $size.w $size.h
@@ -595,6 +605,7 @@ function Run-Memory {
         Observe-Memory "idle-after-navigation-$($size.w)" $size.limit 30
         Capture-Native $window "memory-home-$($size.w)"
     }
+    Record-SchedulerDatabase
     if (@($script:memoryRows.ToArray()|Where-Object {$_.overBudget}).Count -gt 0) { throw 'Windows proportional resident estimate exceeded the 80/120 MiB limits; inspect memory.json. This is not Android PSS.' }
     Passed 'windows_proportional_resident_estimate_within_80_120_mib'
 }
@@ -669,7 +680,7 @@ function Wait-Destination {
     throw 'Actual app did not persist the selected Windows folder.'
 }
 try {
-    if ($summary.productionSha256 -cne '4398d49d2f51d5d56a0e97c0eff9e22a460246066a03c06d3d51c337338efd83' -or (Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash.ToLowerInvariant() -cne '1841882c8b94b9c57c455a4fad1e5f6ef38ddfe34eba837bd3e1d192b04cb9fe') { throw 'Release APK identity mismatch.' }
+    if ($summary.productionSha256 -cne $ProductionHash -or (Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash.ToLowerInvariant() -cne '1841882c8b94b9c57c455a4fad1e5f6ef38ddfe34eba837bd3e1d192b04cb9fe') { throw 'Release APK identity mismatch.' }
     Passed 'exact_published_release_apk_hashes'
     $zip=Join-Path $scratch 'gesher-portable.zip'
     Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/gesher-runtime/gesher/releases/download/v0.3.5/gesher-0.3.5-portable.zip' -OutFile $zip

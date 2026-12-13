@@ -1,0 +1,152 @@
+name: Gesher memory optimization A-B
+on:
+  push:
+    branches: [qa/gesher-memory-fix-20261214]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.role == 'baseline' && '8117c73900f72fa177d6152da9ea041d9934e1d0' || github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Build immutable comparison APK and run unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          export MUSIC_UPDATER_KEYSTORE="$RUNNER_TEMP/ab-preview.p12" MUSIC_UPDATER_KEY_ALIAS=ab
+          export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
+          export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
+          keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias ab -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Isolated QA preview'
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
+          mkdir -p ab
+          git rev-parse HEAD > ab/source-commit.txt
+          # Both builds consume the same checked-in catalog, not moving scan branches.
+          (cd catalog-seed && find . -type f -print0 | sort -z | xargs -0 sha256sum) > ab/catalog-inputs.txt
+          cp app/build/outputs/apk/release/app-release.apk ab/preview.apk
+      - name: Verify and sign with original permanent identity
+        env:
+          MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+        run: |
+          set -euo pipefail
+          python3 scripts/sign-permanent-preview.py ab/preview.apk signed
+          cp signed/*.apk ab/permanent.apk
+          cp signed/signing-verification.txt ab/
+          rm ab/preview.apk
+          (cd ab && sha256sum permanent.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gesher-ab-${{ matrix.role }}
+          path: ab/
+          if-no-files-found: error
+      - name: Assemble candidate instrumentation tests
+        if: matrix.role == 'candidate'
+        run: |
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+          mkdir -p deliver
+          cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
+      - uses: actions/upload-artifact@v4
+        if: matrix.role == 'candidate'
+        with:
+          name: gesher-ab-android-tests
+          path: deliver/
+          if-no-files-found: error
+  memory:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/gesher-native-smoke.ps1
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-ab-baseline
+          path: baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-ab-candidate
+          path: candidate
+      - name: Compare source and catalog input identities
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((Get-Content baseline/source-commit.txt -Raw).Trim() -ne '8117c73900f72fa177d6152da9ea041d9934e1d0') { throw 'Baseline source mismatch.' }
+          if ((Get-Content candidate/source-commit.txt -Raw).Trim() -ne $env:GITHUB_SHA) { throw 'Candidate source mismatch.' }
+          if ((Get-FileHash baseline/catalog-inputs.txt).Hash -ne (Get-FileHash candidate/catalog-inputs.txt).Hash) { throw 'Different catalog inputs would invalidate the A/B.' }
+          foreach ($role in @('baseline','candidate')) {
+            $expected=(Get-Content "$role/SHA256SUMS" -Raw).Trim().Split(' ')[0]
+            if ((Get-FileHash "$role/permanent.apk" -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Artifact mismatch.' }
+            if ((Get-Content "$role/signing-verification.txt" -Raw) -notmatch 'Signer #1 certificate SHA-256 digest:\s*bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4') { throw 'Permanent signer mismatch.' }
+          }
+          Invoke-WebRequest -Uri 'https://github.com/avraham-avinu-art/Music-Updater/releases/download/v1.0.151-native-preview/Music-Updater-1.0.151-native-preview.apk' -OutFile previous.apk
+      - name: Measure without changing original limits
+        shell: powershell
+        env:
+          ROLE: ${{ matrix.role }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $hash=(Get-Content "$env:ROLE/SHA256SUMS" -Raw).Trim().Split(' ')[0]
+          $params=@{ProductionApk="$env:ROLE/permanent.apk";PreviousApk='previous.apk';EvidenceDirectory='evidence';Mode='memory';ProductionHash=$hash;ProductionVersion='1.0.158-native-preview'}
+          if($env:ROLE -eq 'candidate'){$params.ExpectLazyScheduler=$true}
+          & ./scripts/gesher-native-smoke.ps1 @params
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gesher-ab-memory-${{ matrix.role }}
+          path: evidence/
+          if-no-files-found: error
+  android-pipeline:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30,35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-ab-android-tests
+          path: deliver
+      - name: Enable KVM
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/native-regression/online.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gesher-ab-android-pipeline-${{ matrix.api }}
+          path: online/
+          if-no-files-found: warn
