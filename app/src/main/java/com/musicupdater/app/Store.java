@@ -1501,6 +1501,20 @@ public final class Store extends SQLiteOpenHelper {
         return false;
     }
 
+    // Source switches govern discovery and automatic updates, not explicit actions
+    // on a retained search result. A removed Drive root is still unavailable.
+    static boolean retainedSearchSource(AppSettings settings,String source,String driveSourceId) {
+        if ("nigun".equals(source)||"news".equals(source)||"bot".equals(source)||"shmil".equals(source)) return true;
+        if (!"drive".equals(source)) return false;
+        for (DriveSource root:settings.effectiveDriveSources())
+            if (driveSourceId.isEmpty()||root.id.equals(driveSourceId)) return true;
+        return false;
+    }
+    private static boolean searchSelectionEligible(String source,String status,boolean active,String url,String driveSourceId,AppSettings settings) {
+        if(!active||!newStatus(status)||!retainedSearchSource(settings,source,driveSourceId))return false;
+        try { NetClient.validatedUrl(url); return true; }
+        catch(Exception invalidUrl){return false;}
+    }
     private static boolean selectionEligible(String source, String status, boolean active, String url,
                                              String driveSourceId, AppSettings settings) {
         if (!active || !newStatus(status) || !sourceEnabledForSong(settings,source,driveSourceId)) return false;
@@ -1596,11 +1610,16 @@ public final class Store extends SQLiteOpenHelper {
             for (Song raw : songs) {
                 Song song = raw == null ? null : withSourceObservation(db, raw);
                 if (song == null || song.id == null || song.id.isEmpty() || song.id.length() > DownloadSelection.MAX_ID_CHARS) continue;
-                if ((song.size <= 0 || song.durationMs<=0) && !song.url.isEmpty()) {
+                if (!song.url.isEmpty()) {
                     Long length = song.size<=0?cachedProbe(song, System.currentTimeMillis()):null;
                     if (song.size<=0 && length != null && length > 0) song.size = length;
                     Song previous = searchSizeCandidate(validated,song.id);
-                    if(previous==null)previous=song(song.id);
+                    Song stored = song(song.id);
+                    // Date precision must survive live rows and enrichment, even
+                    // when both size and duration are already populated.
+                    if(song.sameFile(previous))song.retainDriveDate(previous);
+                    if(song.sameFile(stored))song.retainDriveDate(stored);
+                    if(previous==null)previous=stored;
                     if (previous != null && previous.source.equals(song.source) && previous.url.equals(song.url) && previous.revision.equals(song.revision)
                             && (song.size<=0||previous.size<=0||song.size==previous.size)
                             && (song.observedMd5.isEmpty()||previous.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(previous.observedMd5))) {
@@ -1765,10 +1784,9 @@ public final class Store extends SQLiteOpenHelper {
                     JSONObject song = new JSONObject(c.getString(1)); String status = c.getString(3);
                     song.put("album",Song.albumLabel(song.optString("album","")));
                     boolean validIdentity = c.getString(0).equals(song.optString("id")) && c.getString(2).equals(song.optString("source"));
-                    boolean canSelect = validIdentity && selectionEligible(c.getString(2), "new", true,
+                    boolean canSelect = validIdentity && searchSelectionEligible(c.getString(2), "new", true,
                             song.optString("url", ""), song.optString("driveSourceId", ""), settings);
-                    String reason = blockedReason(c.getString(2), newStatus(status) ? status : "new", true, song.optString("url", ""), settings);
-                    if (reason.isEmpty() && !canSelect) reason = AppText.store_reason;
+                    String reason = canSelect ? "" : AppText.store_reason;
                     JSONObject analysis=song.optJSONObject("catalogAnalysis");
                     if(analysis!=null)song.put("catalogGroup",analysis.optString("group"))
                             .put("catalogTitle",analysis.optString("title")).put("catalogArtist",analysis.optString("artist"));
@@ -1847,9 +1865,8 @@ public final class Store extends SQLiteOpenHelper {
                 JSONObject song=new JSONObject(c.getString(1));String status=c.getString(3);
                 song.put("album",Song.albumLabel(song.optString("album","")));
                 boolean valid=c.getString(0).equals(song.optString("id"))&&c.getString(2).equals(song.optString("source"));
-                boolean selectable=valid&&selectionEligible(c.getString(2),"new",true,song.optString("url",""),song.optString("driveSourceId",""),settings);
-                String reason=blockedReason(c.getString(2),newStatus(status)?status:"new",true,song.optString("url",""),settings);
-                if(reason.isEmpty()&&!selectable)reason=AppText.store_reason;
+                boolean selectable=valid&&searchSelectionEligible(c.getString(2),"new",true,song.optString("url",""),song.optString("driveSourceId",""),settings);
+                String reason=selectable?"":AppText.store_reason;
                 JSONObject analysis=song.optJSONObject("catalogAnalysis");
                 if(analysis!=null)song.put("catalogGroup",analysis.optString("group")).put("catalogTitle",analysis.optString("title")).put("catalogArtist",analysis.optString("artist"));
                 song.remove("catalogAnalysis");song.remove("url");song.remove("resourceKey");
@@ -1894,7 +1911,7 @@ public final class Store extends SQLiteOpenHelper {
                 new String[]{representative,query})){
             while(c.moveToNext())try{
                 JSONObject item=new JSONObject(c.getString(0));
-                boolean eligible=selectionEligible(item.optString("source"),"new",true,item.optString("url"),item.optString("driveSourceId"),settings)
+                boolean eligible=searchSelectionEligible(item.optString("source"),"new",true,item.optString("url"),item.optString("driveSourceId"),settings)
                         &&!"queued".equals(c.getString(3))&&!"downloading".equals(c.getString(3));
                 item.remove("url");item.remove("resourceKey");item.remove("catalogAnalysis");
                 item.put("sourceLabel",sourceLabel(item.optString("source"))).put("selectionEligible",eligible)
@@ -1931,7 +1948,7 @@ public final class Store extends SQLiteOpenHelper {
                 }
                 Song song=Song.fromJson(new JSONObject(c.getString(1)));
                 if(id.equals(song.id)&&!"queued".equals(c.getString(2))&&!"downloading".equals(c.getString(2))
-                        &&selectionEligible(song.source,"new",true,song.url,song.driveSourceId,settings))ids.add(id);
+                        &&searchSelectionEligible(song.source,"new",true,song.url,song.driveSourceId,settings))ids.add(id);
             }catch(org.json.JSONException malformed){}
         }
         return ids;
@@ -1962,7 +1979,7 @@ public final class Store extends SQLiteOpenHelper {
                     try {
                         Song song = Song.fromJson(new JSONObject(rows.getString(1)));
                         if (!rows.getString(0).equals(song.id) || !rows.getString(2).equals(song.source)) continue;
-                        if (selectionEligible(song.source, reviewCompleted ? "new" : rows.getString(3), true, song.url, song.driveSourceId, settings)) eligible.put(song.id, song);
+                        if (searchSelectionEligible(song.source, reviewCompleted ? "new" : rows.getString(3), true, song.url, song.driveSourceId, settings)) eligible.put(song.id, song);
                     } catch (org.json.JSONException invalid) { /* Never replace an unavailable choice with an ordinary catalog song. */ }
                 }
             }

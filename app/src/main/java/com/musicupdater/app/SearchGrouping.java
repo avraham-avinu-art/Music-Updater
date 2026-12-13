@@ -42,7 +42,7 @@ final class SearchGrouping {
         // Prepared public rows are the only ones with a valid stamp. Drive
         // and any other unresolved rows take the explicit eligibility path.
         List<String> sources=new ArrayList<>();
-        for(String source:new String[]{"nigun","news","bot","shmil"})if(settings.sourceEnabled(source))sources.add("'"+source+"'");
+        for(String source:new String[]{"nigun","news","bot","shmil"})sources.add("'"+source+"'");
         if(sources.isEmpty())return 0;
         String tail="substr(r.group_key,"+(prefix.length()+1)+")";
         String group=exactOnly?"substr("+tail+",instr("+tail+",':')+1)":"substr("+tail+",1,instr("+tail+",':')-1)";
@@ -137,7 +137,7 @@ final class SearchGrouping {
                 while(candidates.moveToNext()){
                     Song song;
                     try{song=Song.fromJson(new JSONObject(candidates.getString(1)));}catch(JSONException malformed){continue;}
-                    if(!candidates.getString(0).equals(song.id)||!Store.sourceEnabledForSong(settings,song.source,song.driveSourceId))continue;
+                    if(!candidates.getString(0).equals(song.id)||!Store.retainedSearchSource(settings,song.source,song.driveSourceId))continue;
                     int order=ordinal++;
                     List<String> exact=UpdateQueue.exactKeys(song);
                     String ready=PreparedDuplicates.groupFromKey(candidates.getString(2),exactOnly);

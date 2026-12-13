@@ -70,11 +70,12 @@ public final class MainActivity extends Activity {
     private InlinePlayer inlinePlayer;
     private boolean duplicateRetryDialogOpen;
     private int pendingBrowse;
+    private volatile boolean pendingLibraryScan;
     @Override protected void onCreate(Bundle state) {
         AppSettings appearance = AppSettings.load(this);
         setTheme(themeResource(appearance.theme));
         super.onCreate(state);
-        if (state != null) pendingBrowse = state.getInt("pendingBrowse", 0);
+        if (state != null) { pendingBrowse = state.getInt("pendingBrowse", 0); pendingLibraryScan=state.getBoolean("pendingLibraryScan"); }
         content = new FrameLayout(this);
         applyNativeTheme(appearance.theme);
         nativeUi = new NativeUi(this, appearance, state);
@@ -152,7 +153,7 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
-        state.putInt("pendingBrowse", pendingBrowse);
+        state.putInt("pendingBrowse", pendingBrowse);state.putBoolean("pendingLibraryScan",pendingLibraryScan);
         if (nativeUi != null) nativeUi.saveState(state);
         super.onSaveInstanceState(state);
     }
@@ -370,17 +371,17 @@ public final class MainActivity extends Activity {
                 if (interrupted) message(AppText.main_activity_publish, false);
                 break;
             }
-            case "pickFolder": runOnUiThread(this::pickFolder); break;
-            case "pickWindowsFolder": runOnUiThread(this::pickFolder); break;
-            case "browseFolders": runOnUiThread(() -> browseFolders(false)); break;
-            case "browseSharedFolders": runOnUiThread(() -> browseFolders(true)); break;
+            case "pickFolder": pendingLibraryScan=false; runOnUiThread(this::pickFolder); break;
+            case "pickWindowsFolder": pendingLibraryScan=false; runOnUiThread(this::pickFolder); break;
+            case "browseFolders": pendingLibraryScan=false; runOnUiThread(() -> browseFolders(false)); break;
+            case "browseSharedFolders": pendingLibraryScan=false; runOnUiThread(() -> browseFolders(true)); break;
             case "requestStorageAccess": runOnUiThread(() -> requestStorageAccess(0)); break;
             case "previewTheme": {
                 String theme = payload.optString("theme");
                 if (!theme.equals("dark") && !theme.equals("dim") && !theme.equals("light")) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_10);
                 runOnUiThread(() -> applyNativeTheme(theme)); break;
             }
-            case "useAppFolder": runOnUiThread(this::showManagedFolderChoice); break;
+            case "useAppFolder": pendingLibraryScan=false; runOnUiThread(this::showManagedFolderChoice); break;
             case "refresh": enqueue("refresh", ""); break;
             case "sync": enqueue("sync", ""); break;
             case "download": {
@@ -480,7 +481,7 @@ public final class MainActivity extends Activity {
             case "previewSong": {
                 String key = SongSearch.validateRequestKey(payload.optString("requestKey"));
                 Song song = store.previewSong(payload.optString("id"), key);
-                if (song == null || !AppSettings.load(this).sourceEnabled(song.source) || song.url.isEmpty())
+                if (song == null || !Store.retainedSearchSource(AppSettings.load(this),song.source,song.driveSourceId) || song.url.isEmpty())
                     throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception_3);
                 NetClient.validatedUrl(song.url);
                 // Prefer a locally saved copy when present, including offline.
@@ -536,7 +537,7 @@ public final class MainActivity extends Activity {
     private interface CheckedAction { void run() throws Exception; }
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
-        if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
+        if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { pendingLibraryScan="index".equals(mode);runOnUiThread(this::pickFolder); return; }
         if("sync".equals(mode)&&ManualUpdateService.requestPreparedDownload()){Store.uiChanged();publish();return;}
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
         if("sync".equals(mode)||"refresh".equals(mode))BotRangePolicy.enforceVerifiedDates(Store.get(this),settings);
@@ -677,7 +678,8 @@ public final class MainActivity extends Activity {
         labels.add(AppText.storage_span_2);actions.add(this::showManagedFolderChoice);
         labels.add(RuntimePlatform.isGesher()?AppText.main_activity_show_picker_alternatives_3:AppText.main_activity_show_picker_alternatives_4);actions.add(this::pickFolder);
         AlertDialog dialog = NativeDialogs.builder(this).setTitle(AppText.main_activity_show_picker_alternatives)
-                .setItems(labels.toArray(new String[0]),(view,which)->actions.get(which).run()).setNegativeButton(AppText.cancel,null).show();
+                .setItems(labels.toArray(new String[0]),(view,which)->actions.get(which).run()).setNegativeButton(AppText.cancel,(d,w)->pendingLibraryScan=false).show();
+        dialog.setOnCancelListener(d->pendingLibraryScan=false);
         if (dialog.getListView() != null) {
             dialog.getListView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             dialog.getListView().setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
@@ -691,7 +693,7 @@ public final class MainActivity extends Activity {
                 .setTitle(AppText.main_activity_show_managed_folder_choice)
                 .setMessage(explanation + AppText.main_activity_show_managed_folder_choice_2)
                 .setPositiveButton(AppText.main_activity_show_managed_folder_choice, (view, which) -> selectManagedFolder())
-                .setNegativeButton(AppText.cancel, null).show();
+                .setNegativeButton(AppText.cancel,(d,w)->pendingLibraryScan=false).setOnCancelListener(d->pendingLibraryScan=false).show();
     }
     private void browseFolders(boolean sharedOnly) {
         if (destroyed || isFinishing()) return;
@@ -779,6 +781,8 @@ public final class MainActivity extends Activity {
         }
         Scheduler.configure(this); publish();
         message(AppText.main_activity_message_16, false);
+        boolean scan=pendingLibraryScan;pendingLibraryScan=false;
+        if(scan)enqueue("index","");
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -793,7 +797,8 @@ public final class MainActivity extends Activity {
             }return;
         }
         // Back/cancel is a normal user decision: keep the previous destination and show no fallback.
-        if (requestCode != PICK_FOLDER || resultCode != RESULT_OK || destroyed) return;
+        if (requestCode != PICK_FOLDER || destroyed) return;
+        if(resultCode!=RESULT_OK){pendingLibraryScan=false;return;}
         if (data == null || data.getData() == null) { showPickerAlternatives(); return; }
         Uri uri = data.getData(); int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         commands.execute(() -> {

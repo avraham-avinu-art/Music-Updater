@@ -1312,7 +1312,7 @@ final class NativeUi {
         ArrayList<JSONObject> visible=new ArrayList<>();
         for(int i=0;i<sourceDetails.length();i++){
             JSONObject source=sourceDetails.optJSONObject(i);
-            if(source!=null&&!"disabled".equals(source.optString("status"))&&settings.sourceEnabled(source.optString("id")))visible.add(source);
+            if(source!=null&&!"disabled".equals(source.optString("status")))visible.add(source);
         }
         sourceDetailsButton.setVisibility(visible.isEmpty()?View.GONE:View.VISIBLE);
         inlineDisclosureState(sourceDetailsButton,searchSourcesExpanded,accent);
@@ -1740,14 +1740,26 @@ final class NativeUi {
                 if(DesktopScrollView.wheelPixels(host,event)!=0)return false;
                 return super.dispatchGenericMotionEvent(event);
             }
+            private int measuredWidth=-1,measuredRevision=-1,measuredPageHeight;
+            private RowAdapter measuredAdapter;
             @Override protected void onMeasure(int width,int height){
-                // The outer ScrollView owns scrolling. Even a bounded parent
-                // must not cap this bounded page midway through its last card.
-                // Row content can wrap differently after a selection, network
-                // change or text-scale change without replacing the adapter.
-                // Measure the complete bounded page, never reuse a stale
-                // exact height that clips the last card.
-                super.onMeasure(width,MeasureSpec.makeMeasureSpec(1000000,MeasureSpec.AT_MOST));
+                // Only one bounded page is measured; the parent owns scrolling.
+                // Use the actual width so wrapping and the final row are counted.
+                RowAdapter current=adapter;
+                int inner=MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight();
+                if(current==null||inner<=0){super.onMeasure(width,height);return;}
+                if(current!=measuredAdapter||inner!=measuredWidth||current.measureRevision!=measuredRevision){
+                    int count=current.getCount(),sum=getPaddingTop()+getPaddingBottom();
+                    View probe=null;
+                    for(int i=0;i<count;i++){
+                        probe=current.getView(i,probe,this);
+                        probe.measure(MeasureSpec.makeMeasureSpec(inner,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+                        sum+=probe.getMeasuredHeight();
+                    }
+                    sum+=Math.max(0,count-1)*getDividerHeight();
+                    measuredAdapter=current;measuredWidth=inner;measuredRevision=current.measureRevision;measuredPageHeight=sum;
+                }
+                super.onMeasure(width,MeasureSpec.makeMeasureSpec(measuredPageHeight,MeasureSpec.EXACTLY));
             }
         };
         list.setTag("bounded-results-list");list.setBackgroundColor(Color.TRANSPARENT);
@@ -1965,10 +1977,16 @@ final class NativeUi {
             int pane=layoutWidth()>=760?layoutWidth()/2-36:layoutWidth();
             if(("library".equals(screen)||"journal".equals(screen))&&!resultGrid())pane=layoutWidth();
             if(resultGrid())pane=Math.min(pane,584);
-            if("library".equals(screen)||pane>=310){
+            if("library".equals(screen)||!compactRow&&pane>=420){
                 LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-2,-2);slot.gravity=Gravity.CENTER_VERTICAL;heading.addView(actions,slot);
+            }else{
+                // The title retains the full text width. Metadata and actions
+                // share one flexible row instead of reserving an empty footer.
+                copy.removeView(meta);LinearLayout detailRow=row();detailRow.setGravity(Gravity.BOTTOM);
+                detailRow.addView(meta,new LinearLayout.LayoutParams(0,-2,1));
+                actions.setTag("compact-result-actions");detailRow.addView(actions,new LinearLayout.LayoutParams(-2,-2));
+                copy.addView(detailRow,new LinearLayout.LayoutParams(-1,-2));
             }
-            else{actions.setTag("compact-result-actions");addView(actions,new LinearLayout.LayoutParams(-1,-2));}
         }
         ImageButton actionIcon(int resource,String label){
             ensureActions();
@@ -2096,13 +2114,9 @@ final class NativeUi {
         else if(item.optLong("sizeEstimate")>0){long estimate=item.optLong("sizeEstimate");parts.add(estimate<1048576?trafficBytes(estimate):bytes(estimate));}
         String kind=item.optString("dateKind"),month=item.optString("archiveMonthLabel");
         if(!month.isEmpty()&&"archive-month".equals(kind))parts.add(month);
-        else if(date>0&&!("local".equalsIgnoreCase(item.optString("source"))&&("unknown".equals(kind)||kind.isEmpty()))){
+        else if(date>0&&!kind.startsWith("drive-modified")&&!("local".equalsIgnoreCase(item.optString("source"))&&("unknown".equals(kind)||kind.isEmpty()))){
             ZoneId zone = Song.ARCHIVE_ARRIVAL.equals(kind) ? ZoneId.of("Asia/Jerusalem") : ZoneId.systemDefault();
             String day=gregorianLabel(Instant.ofEpochMilli(date).atZone(zone).toLocalDate());
-            if ("drive-modified-day".equals(kind) && item.optLong("dateEnd") > date) {
-                String end = gregorianLabel(Instant.ofEpochMilli(item.optLong("dateEnd")).atZone(zone).toLocalDate());
-                if (!day.equals(end)) day += "–" + end;
-            }
             parts.add(day);
         }
         return String.join(" • ",parts);
@@ -2310,7 +2324,7 @@ final class NativeUi {
             int gutter=Math.max(dp(width>=1100?36:width>=760?28:width<=330?10:width<=420?14:16),(available-dp(1600))/2);
             // On very wide desktop windows the form must not grow in proportion
             // to the monitor. Retain the reference at tablet/phone sizes.
-            if(width>=1100)gutter=Math.max(gutter,(available-dp("schedule".equals(settingsPage)?920:1168))/2);
+            if(width>=1100)gutter=Math.max(gutter,(available-dp(1168))/2);
             screenGutter=gutter;
             content.setPadding(gutter,content.getPaddingTop(),gutter,content.getPaddingBottom());
             detailsPanel.setTag("settings-content-width");
@@ -2503,7 +2517,7 @@ final class NativeUi {
 
         // The original 1.0.38 schedule page uses full-width automatic and date
         // groups even at desktop widths. Other settings retain their grid.
-        if(!"schedule".equals(settingsPage))arrangeCards(detailsPanel);
+        if(!"schedule".equals(settingsPage)||layoutWidth()>=1100)arrangeCards(detailsPanel);
     }
     private static String displayIsoDate(String value){try{return gregorianLabel(LocalDate.parse(value));}catch(Exception ignored){return value;}}
     private void trafficReport(LinearLayout panel){
@@ -2593,6 +2607,19 @@ final class NativeUi {
         // On a desktop the tall preferences/access card previously left a
         // full row of unused space beside it. Keep logical column groups
         // without stretching short cards or hiding explanatory text.
+        if(layoutWidth()>=1100&&"schedule".equals(settingsPage)){
+            ArrayList<View> items=new ArrayList<>();while(parent.getChildCount()>0){items.add(parent.getChildAt(0));parent.removeViewAt(0);}
+            LinearLayout columns=row(),right=column(),left=column();columns.setTag("desktop-schedule-columns");columns.setGravity(Gravity.TOP);
+            for(int i=0;i<items.size();i++)lineGap(i%2==0?right:left,items.get(i),12);
+            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);slot.setMarginEnd(wideGap());columns.addView(right,slot);columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));lineGap(parent,columns,12);return;
+        }
+        if(layoutWidth()>=1100&&"filter".equals(settingsPage)&&parent.getChildCount()==6){
+            ArrayList<View> items=new ArrayList<>();while(parent.getChildCount()>0){items.add(parent.getChildAt(0));parent.removeViewAt(0);}
+            LinearLayout columns=row(),right=column(),left=column();columns.setTag("desktop-filter-columns");columns.setGravity(Gravity.TOP);
+            lineGap(right,items.get(0),12);lineGap(right,items.get(2),12);lineGap(right,items.get(4),0);
+            lineGap(left,items.get(1),12);lineGap(left,items.get(3),0);
+            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);slot.setMarginEnd(wideGap());columns.addView(right,slot);columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));lineGap(parent,columns,12);lineGap(parent,items.get(5),12);return;
+        }
         if(layoutWidth()>=1100&&"filter".equals(settingsPage)&&parent.getChildCount()==7){
             ArrayList<View> items=new ArrayList<>();while(parent.getChildCount()>0){items.add(parent.getChildAt(0));parent.removeViewAt(0);}
             LinearLayout columns=row(),right=column(),left=column();columns.setTag("desktop-filter-columns");columns.setGravity(Gravity.TOP);
@@ -3242,9 +3269,10 @@ final class NativeUi {
             LinearLayout unitGroup=row();unitGroup.setTag("numeric-value-unit");unitGroup.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);input.setTypeface(Typeface.DEFAULT);
             input.setPadding(dp(2),dp(7),dp(2),dp(7));input.setEms(Math.max(3,Math.min(7,shown.length()+1)));
-            String[] unitParts=unit.split(" ",2);if(unitParts.length==2){TextView period=caption(unitParts[1]);period.setGravity(Gravity.CENTER);unitGroup.addView(period,new LinearLayout.LayoutParams(-2,-2));}
+            String[] unitParts=unit.split(" ",2);
             LinearLayout amount=row();amount.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);amount.addView(input,new LinearLayout.LayoutParams(-2,-2));
             TextView suffix=caption(unitParts[0]);suffix.setTextDirection(View.TEXT_DIRECTION_LTR);suffix.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);suffix.setTag("numeric-unit");amount.addView(suffix,new LinearLayout.LayoutParams(-2,-2));unitGroup.addView(amount,new LinearLayout.LayoutParams(-2,-2));
+            if(unitParts.length==2){TextView period=caption(unitParts[1]);period.setGravity(Gravity.CENTER);LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-2,-2);slot.setMarginStart(dp(5));unitGroup.addView(period,slot);}
             field.setGravity(Gravity.CENTER);
             field.addView(unitGroup,new LinearLayout.LayoutParams(-2,-2));
             field.setOnClickListener(v->{input.requestFocus();((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});

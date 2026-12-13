@@ -327,7 +327,7 @@ public final class SyncSession {
                             precheckDuplicates(storage,detector,store.candidates(settings,""));
                         });
                         int count=store.catalogSummary(settings).optInt("eligibleCount");
-                        state("catalog",AppText.format(AppText.sync_local_catalog_progress,count),0,true);
+                        state("catalog","נמצאו "+count+" שירים מוכנים להורדה. בודק אם יש עדכונים נוספים.",0,true);
                         localPublished[0]=true;
                     }
                 }):repository.load();
@@ -383,7 +383,7 @@ public final class SyncSession {
                     check();
                     int matching = store.catalogSummary(settings).optInt("eligibleCount");
                     if(matching>0)markPreparedCatalog(catalog.networkAttempted&&sourceErrors==0);
-                    String result = AppText.format(AppText.sync_refresh_complete, matching);
+                    String result = matching==0?"הרענון הסתיים. לא נמצאו שירים חדשים להורדה.":"הרענון הסתיים. "+matching+" שירים מוכנים להורדה.";
                     synchronized(this){preparedMetadata=false;if(preparedDownload&&matching>0){mode="sync";reusePrepared=true;}}
                     if(!"sync".equals(mode)){
                         state(sourceErrors > 0 ? "partial" : "done", result

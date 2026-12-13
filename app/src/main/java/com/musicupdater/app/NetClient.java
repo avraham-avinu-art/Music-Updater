@@ -304,6 +304,14 @@ public final class NetClient {
             }
             long size=audioLength(response,code);
             if(size<=0)return new HeaderDetails(0,0);
+            // Some audio hosts ignore Range and return the entire resource.
+            // Read only a quota-accounted prefix, then disconnect; never fetch
+            // a full file or invent a duration from a size alone.
+            int length;
+            if(code==200){
+                if(size<=limit)return new HeaderDetails(size,0);
+                length=limit;
+            }else{
             if(code!=206)return new HeaderDetails(size,0);
             String range=response.getHeaderField("Content-Range");
             java.util.regex.Matcher match=java.util.regex.Pattern.compile("(?i)^bytes\\s+0-([0-9]+)/([0-9]+)$").matcher(range==null?"":range.trim());
@@ -311,11 +319,12 @@ public final class NetClient {
             long last;
             try{last=Long.parseLong(match.group(1));}catch(NumberFormatException bad){return new HeaderDetails(size,0);}
             if(last<0||last>=limit||last>=size)return new HeaderDetails(size,0);
-            int length=(int)last+1;
+            length=(int)last+1;
             // Even an unusually small audio file must not be fully fetched
             // just to enrich a search result.
             if(length>=size)return new HeaderDetails(size,0);
             if(response.getContentLengthLong()>=0&&response.getContentLengthLong()!=length)return new HeaderDetails(size,0);
+            }
             byte[] prefix=new byte[length];int used=0;
             try(InputStream input=responseBody(response);
                 TransferReader reader=new TransferReader(input,BUDGET.get(),length,AppText.net_client_check_cancelled)){

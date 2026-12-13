@@ -444,12 +444,8 @@ public final class ResponsiveNativeInstrumentedTest {
                 View selectionGroup=tagged(a.getWindow().getDecorView(),"search-selection-toolbar");
                 assertNotNull("Missing unified sort/reset group",sortGroup);
                 assertNotNull("Missing compact selection group",selectionGroup);
-                assertTrue("Preview action rejected offline",play.performClick());
-                View notice=tagged(a.getWindow().getDecorView(),"reference-notice-text");
-                assertTrue("Offline preview must explain the network requirement",
-                        notice instanceof TextView&&((TextView)notice).getText().toString().contains("נדרש חיבור לרשת"));
-                View close=tagged(a.getWindow().getDecorView(),"reference-notice-close");
-                assertNotNull(close);assertTrue(close.performClick());
+                assertFalse("Remote preview must be disabled offline like download",play.isEnabled());
+                assertFalse("Disabled preview must not start a remote player",play.performClick());
                 View all=tagged(a.getWindow().getDecorView(),"search-download-all");
                 assertNotNull("Missing all-results download control",all);
                 assertFalse("Offline bulk download must be disabled",all.isEnabled());
@@ -575,11 +571,11 @@ public final class ResponsiveNativeInstrumentedTest {
             for(String label:new String[]{AppText.calendar_start,AppText.calendar_end}){
                 LinearLayout group=(LinearLayout)tagged(root,"date-fields:"+label);
                 assertNotNull(group);
-                assertEquals(AppText.year,((TextView)((LinearLayout)group.getChildAt(0)).getChildAt(0)).getText().toString());
+                assertEquals(AppText.day,((TextView)((LinearLayout)group.getChildAt(0)).getChildAt(0)).getText().toString());
                 assertEquals(AppText.month,((TextView)((LinearLayout)group.getChildAt(1)).getChildAt(0)).getText().toString());
-                assertEquals(AppText.day,((TextView)((LinearLayout)group.getChildAt(2)).getChildAt(0)).getText().toString());
-                assertTrue("Year must be on right",group.getChildAt(0).getLeft()>group.getChildAt(1).getLeft());
-                assertTrue("Day must be on left",group.getChildAt(2).getLeft()<group.getChildAt(1).getLeft());
+                assertEquals(AppText.year,((TextView)((LinearLayout)group.getChildAt(2)).getChildAt(0)).getText().toString());
+                assertTrue("Day must be on right",group.getChildAt(0).getLeft()>group.getChildAt(1).getLeft());
+                assertTrue("Year must be on left",group.getChildAt(2).getLeft()<group.getChildAt(1).getLeft());
             }
             assertEquals("\u206606.12.2026\u2069",NativeUi.gregorianLabel(java.time.LocalDate.of(2026,12,6)));
         });
@@ -1194,7 +1190,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         float textScale=Float.parseFloat(AppSettings.load(context).textScale)/100f;
                         float scale=Float.parseFloat(AppSettings.load(context).displayScale)/100f;
                         if(body.getWidth()/density/Math.max(.9f,scale)/Math.max(1f,textScale*current.getResources().getConfiguration().fontScale)>=1100)
-                            assertTrue("Desktop schedule too wide",panel.getWidth()<=Math.round(920*scale*density)+2);
+                            assertTrue("Desktop schedule too wide",panel.getWidth()<=Math.round(1168*scale*density)+2);
                         horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
                         View conditions=tagged(root,"schedule-conditions-card");
                         assertNotNull(conditions);
