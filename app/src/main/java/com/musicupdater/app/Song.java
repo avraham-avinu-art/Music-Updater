@@ -17,6 +17,7 @@ public final class Song {
     public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
     /** Verified file upload date, independent of publication date. */
     public long driveUploadDate;
+    public long driveModifiedDate;
     public String driveUploadDatePrecision="";
     public boolean driveUploadDateNeedsReview;
     // The legacy sizeEstimate column contains the size explicitly published by the source.
@@ -173,6 +174,7 @@ public final class Song {
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
+            if (driveModifiedDate > 0) value.put("driveModifiedDate", driveModifiedDate);
             if(fileEvidence!=null){
                 JSONObject evidence=new JSONObject(fileEvidence.toString());
                 org.json.JSONArray d=evidence.optJSONArray("date");
@@ -199,6 +201,7 @@ public final class Song {
         song.dateEnd = song.date > 0 ? Math.max(0, value.optLong("dateEnd", 0)) : 0;
         if (song.dateEnd < song.date) song.dateEnd = 0;
         song.archiveMonthId = text(value, "archiveMonthId"); song.archiveMonthLabel = text(value, "archiveMonthLabel");
+        song.driveModifiedDate = value.optLong("driveModifiedDate", 0);
         song.driveUploadDate=Math.max(0,value.optLong("driveUploadDate",0));
         if(song.driveUploadDate==0&&"drive-created".equals(song.dateKind))song.driveUploadDate=song.date;
         song.driveUploadDatePrecision=text(value,"driveUploadDatePrecision");

@@ -215,14 +215,14 @@ public final class BotArchiveTest {
         assertThrows(InterruptedIOException.class, repository::load);
     }
 
-    @Test public void aCappedMonthIsExplicitlyPartialAndNeverAdvancesTheCompleteSnapshot() throws Exception {
+    @Test public void largeMonthIsFullyScannedBeforeAdvancingSnapshot() throws Exception {
         StringBuilder rows = new StringBuilder();
         for (int i = 0; i < 5001; i++) rows.append(row(i + 1, "fixtureDriveId" + i, "Track " + i, KISLEV));
         String body = page(KISLEV, rows.toString());
         SourceRepository.Result result = repository(settings("2026-11-30", "2026-11-30"), (url, headers, limit, cancel) ->
                 url.equals(BotArchive.INDEX_URL) ? index(KISLEV) : body).load();
-        assertEquals(5000, result.songs.size()); assertTrue(result.botArchiveSnapshots.isEmpty());
-        assertEquals("partial", status(result).getString("status"));
+        assertEquals(5001, result.songs.size()); assertEquals(1, result.botArchiveSnapshots.size());
+        assertEquals("ok", status(result).getString("status"));
     }
 
     static String index(String... months) {

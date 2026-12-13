@@ -23,7 +23,6 @@ import java.util.regex.Pattern;
 final class MusicShmil {
     static final String URL = "https://music.newsupdates.click/";
     private static final int MAX_HTML_CHARS = 6 * 1024 * 1024;
-    private static final int MAX_RECORDS = 20_000;
     private static final Pattern DECLARATION = Pattern.compile("(?m)^[\\t ]*(?:let|const|var)\\s+songsData\\s*=\\s*");
     private static final Pattern ID = Pattern.compile("[0-9]{1,20}");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.ROOT)
@@ -50,7 +49,6 @@ final class MusicShmil {
                 if (next >= source.length() || source.charAt(next) != ';') throw schemaError(null);
                 try { result = new JSONArray(source.substring(start, end)); }
                 catch (JSONException invalid) { throw schemaError(invalid); }
-                if (result.length() > MAX_RECORDS) throw new UserMessage.Io(AppText.music_shmil_parse_catalog);
             }
         }
         if (result == null) throw schemaError(null);

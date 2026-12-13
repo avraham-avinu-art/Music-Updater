@@ -2087,6 +2087,10 @@ final class NativeUi {
         else if(date>0&&!("local".equalsIgnoreCase(item.optString("source"))&&("unknown".equals(kind)||kind.isEmpty()))){
             ZoneId zone = Song.ARCHIVE_ARRIVAL.equals(kind) ? ZoneId.of("Asia/Jerusalem") : ZoneId.systemDefault();
             String day=gregorianLabel(Instant.ofEpochMilli(date).atZone(zone).toLocalDate());
+            if ("drive-modified-day".equals(kind) && item.optLong("dateEnd") > date) {
+                String end = gregorianLabel(Instant.ofEpochMilli(item.optLong("dateEnd")).atZone(zone).toLocalDate());
+                if (!day.equals(end)) day += "–" + end;
+            }
             parts.add(kind.startsWith("drive-")?"תאריך קובץ "+day:day);
         }
         return String.join(" • ",parts);

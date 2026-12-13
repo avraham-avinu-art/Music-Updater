@@ -371,6 +371,36 @@ public final class NetClient {
             this.cacheable = cacheable;
         }
     }
+    interface CatalogReader { void read(java.io.Reader input) throws Exception; }
+
+    // Streaming lists still use the same transfer accounting and cancellation as paged catalogs.
+    static void streamCatalog(String url, BooleanSupplier cancelled, CatalogReader consumer) throws Exception {
+        checkCancelled(cancelled);
+        HttpURLConnection connection = open(url, Collections.emptyMap(), cancelled);
+        try {
+            int status = responseCode(connection);
+            if (status != 200) throw new HttpFailure(status);
+            long expected = connection.getContentLengthLong();
+            try (TransferReader input = new TransferReader(responseBody(connection), BUDGET.get(), expected,
+                    AppText.net_client_check_cancelled);
+                 java.io.Reader text = new java.io.InputStreamReader(input, StandardCharsets.UTF_8) {
+                     @Override public int read(char[] buffer, int offset, int length) throws IOException {
+                         UpdatePause.await(cancelled);
+                         checkCancelled(cancelled);
+                         return super.read(buffer, offset, length);
+                     }
+                 }) {
+                consumer.read(text);
+                checkCancelled(cancelled);
+                if (expected >= 0 && input.received() != expected)
+                    throw new EOFException("Incomplete catalog response");
+            }
+        } finally {
+            connection.disconnect();
+            if (currentConnection == connection) currentConnection = null;
+        }
+    }
+
     static CatalogResponse getCatalog(String address, Map<String, String> headers, int maxBytes,
                                       BooleanSupplier cancelled, boolean compress) throws IOException {
         if (maxBytes <= 0) throw new IllegalArgumentException("maxBytes must be positive");

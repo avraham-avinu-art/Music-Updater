@@ -92,6 +92,19 @@ public final class SourceSearchTest {
         assertEquals(1, result.songs.size()); assertEquals(Instant.parse("2010-01-05T12:00:00Z").toEpochMilli(), result.songs.get(0).date);
     }
 
+    @Test public void nigunSearchFollowsMoreThanSixteenPagesAndStopsAtRepeatedContent() throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        SourceRepository.Result result = repository(only("nigun"), (url, headers, limit, cancel) -> {
+            int page = calls.incrementAndGet();
+            assertTrue(page <= 21);
+            int id = Math.min(page, 20);
+            return nigunPage("entry" + id, "Quiet track " + id, "01/01/2025", false);
+        }).search("quiet");
+        assertEquals(21, calls.get());
+        assertEquals(20, result.songs.size());
+        assertEquals("partial", status(result, "nigun").getString("status"));
+    }
+
     @Test public void nigunNameSearchDoesNotStopAtTheAutomaticDateBoundary() throws Exception {
         AtomicInteger calls = new AtomicInteger();
         SourceRepository.Result result = repository(only("nigun"), (url, headers, limit, cancel) -> {
