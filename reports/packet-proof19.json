@@ -1,0 +1,30 @@
+{
+ "records": [
+  {
+   "id": "s:4849",
+   "size": 6144650,
+   "sha256": "b91976a6b7bb78ef25434fdbb46a88a865f80f3587c72214e91f1eaae2755346",
+   "type": "audio/mpeg",
+   "checkedAt": 1797186270042,
+   "catalogUrlSha256": "fcea9ff980f043e03d9e111b94cd7b9b542003e633651fcdc6e13a0c6fe63bf4",
+   "revision": "",
+   "packetMs": 153545,
+   "decoded": 153523,
+   "container": 344451,
+   "source": "bot",
+   "method": "whole-audio-packets",
+   "durationMs": 153545,
+   "fieldEvidence": {
+    "durationMs": [
+     153545,
+     "whole-audio-packets",
+     1797186270042
+    ]
+   },
+   "ffmpegSampleMs": 153523,
+   "libsndfileSampleMs": 153484,
+   "packetCount": 5878,
+   "warning": "invalid new backstep; container duration inconsistent with both independent decodes"
+  }
+ ]
+}
