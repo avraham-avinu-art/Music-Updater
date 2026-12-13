@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "id": "h:a01f2f7f49deb56d607282be",
+      "source": "news",
+      "url": "https://archive.org/compress/hadshotmusic_20180710/formats=VBR%20MP3&file=/hadshotmusic_20180710.zip",
+      "revision": "",
+      "method": "full-file-bytes",
+      "size": 67616595,
+      "checkedAt": 1797142331238,
+      "archiveSha256": "1a162e167fbf5dc534b086be0096e9461964ef84514b03a1eff225a650fee641",
+      "verifiedZipEntries": 7,
+      "fieldEvidence": {
+        "size": [
+          67616595,
+          "full-file-bytes",
+          1797142331238
+        ]
+      }
+    }
+  ]
+}
