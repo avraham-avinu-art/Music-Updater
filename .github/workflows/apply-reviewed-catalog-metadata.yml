@@ -83,11 +83,15 @@ jobs:
           def hashed(row):
               return by_hash.get(("bot",row["id"],row["catalogUrlSha256"],row.get("revision","")))
           def headers():
-              for file in sorted(pathlib.Path("reports").glob("drive-modified*.json")):
+              files=sorted(pathlib.Path("reports").glob("drive-modified*.json"))
+              api=pathlib.Path("reports/drive-public-api.json")
+              if api.exists():files.append(api)
+              for file in files:
                   for row in json.loads(file.read_bytes())["records"].values():
                       k=hashed(row)
                       if not k:continue
-                      size=row["size"];stamp=row["modified"];checked=row["checkedAt"]
+                      size=row["size"];stamp=row.get("createdTime") or row.get("modifiedTime") or row.get("modified",0);checked=row["checkedAt"]
+                      if not stamp:continue
                       assert all(type(v) is int for v in (size,stamp,checked)) and 0<stamp<=checked and 0<size<=1024**3
                       if any(x.get("size") and x["size"]!=size for x in (catalog[k],seen.get(k,{}))):continue
                       target=seen.get(k)
@@ -95,10 +99,13 @@ jobs:
                           target=dict(zip(("source","id","url","revision"),k),checkedAt=checked,method="public-drive-viewer")
                           seen[k]=target
                           inv["observations"].append(target)
-                      target["verifiedDriveModified"]=stamp
+                      if file==api and row.get("createdTime"):
+                          target["driveUploadDate"]=stamp
+                      else:
+                          target["verifiedDriveModified"]=stamp
                       if not catalog[k].get("size") and not target.get("size"):
                           target["size"]=size
-                          target.setdefault("fieldEvidence",{})["size"]=[size,"public-drive-header",checked]
+                          target.setdefault("fieldEvidence",{})["size"]=[size,"public-drive-api" if file==api else "public-drive-header",checked]
           for batch in sorted(pathlib.Path("reports/verified-web-audio").glob("measured-*.json")):
               for row in json.loads(batch.read_bytes())["records"]:
                   if "catalogUrlSha256" in row:
@@ -164,7 +171,7 @@ jobs:
           inventory={key(row):row for row in observations}
           assert len(inventory)==len(observations)
           sizes=0
-          methods={"whole-audio-packets","verified-audio-header","full-file-bytes","archive-file-metadata","public-drive-viewer","content-range","audio-header","public-drive-header"}
+          methods={"whole-audio-packets","verified-audio-header","full-file-bytes","archive-file-metadata","public-drive-viewer","content-range","audio-header","public-drive-header","public-drive-api"}
           for row in after:
               observation=inventory.get(key(row),{})
               proof=observation.get("fieldEvidence",{}).get("size")

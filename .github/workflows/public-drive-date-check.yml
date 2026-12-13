@@ -112,47 +112,35 @@ jobs:
           if __name__=='__main__':main()
           PY
   metadata:
-    if: github.event_name == 'workflow_dispatch'
-    permissions:
-      contents: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: catalog-data
           persist-credentials: false
-          sparse-checkout: catalog-seed/verified-live.json.gz
-          sparse-checkout-cone-mode: false
-      - name: Confirm public file identity and explicit creation field
+          sparse-checkout: scripts
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/youtube-metadata-20261209
+          path: observations
+      - name: Load current catalog
+        working-directory: observations
+        run: |
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > input.json.gz
+      - name: Read public Drive dates and sizes without media transfers
+        working-directory: observations
         env:
           DRIVE_KEY: ${{ secrets.DRIVE_METADATA_API_KEY || secrets.GOOGLE_API_KEY }}
+        run: python3 -I ../scripts/read-public-drive-metadata.py
+      - name: Save validated metadata
+        working-directory: observations
         run: |
-          python3 -I - <<'PY'
-          import os,gzip,json,re,http.client,datetime
-          key=os.environ.get("DRIVE_KEY")
-          if not key:
-              print("No Drive or Google API key configured")
-              raise SystemExit(0)
-          with gzip.open("catalog-seed/verified-live.json.gz") as f:
-              rows=json.load(f)["items"]
-          count=0
-          for x in rows:
-              i=x.get("driveId","")
-              if x.get("source")!="bot" or x.get("dateKind")!="unknown" or not re.fullmatch("[a-zA-Z0-9_-]{15,100}",i):continue
-              c=http.client.HTTPSConnection("www.googleapis.com",timeout=15)
-              c.request("GET","/drive/v3/files/"+i+"?fields=id,createdTime,size,mimeType",headers={"X-Goog-Api-Key":key})
-              r=c.getresponse()
-              data=json.loads(r.read(16384))
-              c.close()
-              if r.status!=200:
-                  error=data.get("error",{})
-                  reason=next((d.get("reason") for d in error.get("details",[]) if d.get("reason")),"")
-                  print("HTTP",r.status,reason if re.fullmatch("[A-Z_]{1,80}",reason) else "unknown")
-                  if r.status!=404:break
-              elif data.get("id")==i and data.get("createdTime"):
-                  day=datetime.datetime.fromisoformat(data["createdTime"]).date()
-                  print("Verified creation timestamp for matching public ID. Year",day.year)
-              count+=1
-              if count>=3:break
-          PY
+          test -f reports/drive-public-api.json || exit 0
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add reports/drive-public-api.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Retain verified Drive file sizes and timestamps"
+          git pull --rebase origin scan/youtube-metadata-20261209
+          git push origin HEAD:scan/youtube-metadata-20261209
