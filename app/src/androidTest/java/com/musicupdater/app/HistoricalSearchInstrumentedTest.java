@@ -106,39 +106,63 @@ public final class HistoricalSearchInstrumentedTest {
     @Test public void botPromptOnlyForActualOverlappingPartialMonth() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         Store store=Store.get(ctx); SearchArchive archive=SearchArchive.get(ctx);
-        long start,end;
-        try(android.database.Cursor c=archive.getReadableDatabase().rawQuery("SELECT start,end FROM items WHERE source='bot' AND start>0 AND end>start ORDER BY start LIMIT 1",null)) {
-            assertTrue(c.moveToFirst()); start=c.getLong(0);end=c.getLong(1);
-        }
-        java.time.ZoneId zone=java.time.ZoneId.systemDefault();
-        assertFalse(archive.hasUncertainBotMonth(store,start-86400000L*60,start-86400000L*59,zone));
-        assertFalse(archive.hasUncertainBotMonth(store,start,end,zone));
-        assertTrue(archive.hasUncertainBotMonth(store,start+86400000L,start+86400000L*2-1,zone));
-        AppSettings range=new AppSettings();range.sourceBot=true;range.continuousUpdates=false;range.dateMode="range";
+        // The real catalog may now contain zero month-only records. Exercise the
+        // same SQL and UI policy with a self-contained, temporary archive row.
         java.time.ZoneId sourceZone=java.time.ZoneId.of("Asia/Jerusalem");
-        java.time.LocalDate firstDay=java.time.Instant.ofEpochMilli(start).atZone(sourceZone).toLocalDate();
-        java.time.LocalDate lastDay=java.time.Instant.ofEpochMilli(end).atZone(sourceZone).toLocalDate();
-        range.dateFrom=firstDay.toString();range.dateTo=lastDay.toString();
-        String fullKey=BotRangePolicy.manualKey(range),fullPrevious=store.readState(fullKey,BotRangePolicy.ASK);
+        java.time.LocalDate firstDay=java.time.LocalDate.of(1971,3,1);
+        java.time.LocalDate lastDay=firstDay.plusMonths(1).minusDays(1);
+        long start=firstDay.atStartOfDay(sourceZone).toInstant().toEpochMilli();
+        long end=lastDay.plusDays(1).atStartOfDay(sourceZone).toInstant().toEpochMilli()-1;
+        Song fixture=new Song();
+        fixture.source="bot";fixture.id="qa:isolated-month-precision";
+        fixture.title="QA month precision";fixture.driveId="qaMonthPrecisionFixture";
+        fixture.date=start;fixture.dateEnd=end;fixture.dateKind="archive-month";
+        android.database.sqlite.SQLiteDatabase db=archive.getWritableDatabase();
+        String[] key={fixture.source,fixture.id};
         try {
-            store.state(fullKey,BotRangePolicy.ASK);
-            assertFalse("A full source month must never require a choice because the device timezone differs",BotRangePolicy.requiresChoiceForDateSearch(store,range));
-            range.dateTo=firstDay.plusDays(1).toString();
-            String manual=BotRangePolicy.manualKey(range),automatic=BotRangePolicy.key(range);
-            String previous=store.readState(manual,BotRangePolicy.ASK),autoPrevious=store.readState(automatic,BotRangePolicy.ASK);
-            try{
-                store.state(manual,BotRangePolicy.ASK);store.state(automatic,BotRangePolicy.INCLUDE);
-                assertTrue("A genuine partial month still requires an inline choice",BotRangePolicy.requiresChoiceForDateSearch(store,range));
-                store.state(manual,BotRangePolicy.EXCLUDE);
-                assertTrue(BotRangePolicy.hasUncertainDateSearch(store,range));
-                assertFalse(BotRangePolicy.requiresChoiceForDateSearch(store,range));
-                assertEquals("Manual choice leaked into automatic updates",BotRangePolicy.INCLUDE,BotRangePolicy.choice(store,range));
-                store.state(manual,BotRangePolicy.INCLUDE);
-                assertEquals(BotRangePolicy.INCLUDE,BotRangePolicy.manualChoice(store,range));
-                range.dateTo=lastDay.minusDays(1).toString();
-                assertTrue("Partial source month silently treated as full",BotRangePolicy.hasUncertainDateSearch(store,range));
-            }finally{store.state(manual,previous);store.state(automatic,autoPrevious);}
-        } finally {store.state(fullKey,fullPrevious);}
+            assertFalse("No uncertainty without an overlapping month-only record",
+                    archive.hasUncertainBotMonth(store,start+86400000L,start+86400000L*2-1,sourceZone));
+            // This policy queries the items table directly; do not mutate the
+            // real catalog's duplicate index, metadata, or coverage counters.
+            db.execSQL("INSERT INTO items(source,id,start,end,item,words) VALUES(?,?,?,?,?,?)",
+                    new Object[]{fixture.source,fixture.id,start,end,fixture.toJson().toString(),"qa month precision"});
+            assertFalse(archive.hasUncertainBotMonth(store,start-86400000L*60,start-86400000L*59,sourceZone));
+            assertFalse(archive.hasUncertainBotMonth(store,start,end,sourceZone));
+            assertTrue(archive.hasUncertainBotMonth(store,start+86400000L,start+86400000L*2-1,sourceZone));
+            AppSettings range=new AppSettings();range.sourceBot=true;range.continuousUpdates=false;range.dateMode="range";
+            range.dateFrom=firstDay.toString();range.dateTo=lastDay.toString();
+            String fullKey=BotRangePolicy.manualKey(range),fullPrevious=store.readState(fullKey,BotRangePolicy.ASK);
+            try {
+                store.state(fullKey,BotRangePolicy.ASK);
+                assertFalse("A full source month must never require a choice because the device timezone differs",BotRangePolicy.requiresChoiceForDateSearch(store,range));
+                range.dateTo=firstDay.plusDays(1).toString();
+                String manual=BotRangePolicy.manualKey(range),automatic=BotRangePolicy.key(range);
+                String previous=store.readState(manual,BotRangePolicy.ASK),autoPrevious=store.readState(automatic,BotRangePolicy.ASK);
+                try {
+                    store.state(manual,BotRangePolicy.ASK);store.state(automatic,BotRangePolicy.INCLUDE);
+                    assertTrue("A genuine partial month still requires an inline choice",BotRangePolicy.requiresChoiceForDateSearch(store,range));
+                    store.state(manual,BotRangePolicy.EXCLUDE);
+                    assertTrue(BotRangePolicy.hasUncertainDateSearch(store,range));
+                    assertFalse(BotRangePolicy.requiresChoiceForDateSearch(store,range));
+                    assertEquals("Manual choice leaked into automatic updates",BotRangePolicy.INCLUDE,BotRangePolicy.choice(store,range));
+                    store.state(manual,BotRangePolicy.INCLUDE);
+                    assertEquals(BotRangePolicy.INCLUDE,BotRangePolicy.manualChoice(store,range));
+                    range.dateTo=lastDay.minusDays(1).toString();
+                    assertTrue("Partial source month silently treated as full",BotRangePolicy.hasUncertainDateSearch(store,range));
+                    // Completing the publication day must remove the prompt
+                    // without requiring an empty catalog or changing its rows.
+                    fixture.date=firstDay.plusDays(1).atStartOfDay(sourceZone).toInstant().toEpochMilli();
+                    fixture.dateEnd=0;fixture.dateKind="external-release";
+                    db.execSQL("UPDATE items SET start=?,end=?,item=? WHERE source=? AND id=?",
+                            new Object[]{fixture.date,fixture.date,fixture.toJson().toString(),fixture.source,fixture.id});
+                    range.dateTo=firstDay.plusDays(1).toString();
+                    store.state(manual,BotRangePolicy.ASK);
+                    assertFalse("Exact dates must not require a month-only choice",BotRangePolicy.requiresChoiceForDateSearch(store,range));
+                }finally{store.state(manual,previous);store.state(automatic,autoPrevious);}
+            }finally{store.state(fullKey,fullPrevious);}
+        }finally{
+            db.delete("items","source=? AND id=?",key);
+        }
     }
     @Test public void updateDetailsAreOptionalAndPersistAcrossUnrelatedEdits() throws Exception {
         AppSettings settings=new AppSettings();
