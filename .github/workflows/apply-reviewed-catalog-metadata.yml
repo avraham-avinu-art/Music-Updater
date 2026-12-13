@@ -106,6 +106,19 @@ jobs:
                       if not catalog[k].get("size") and not target.get("size"):
                           target["size"]=size
                           target.setdefault("fieldEvidence",{})["size"]=[size,"public-drive-api" if file==api else "public-drive-header",checked]
+          audit=pathlib.Path("reports/drive-size-audit.json")
+          if audit.exists():
+              for row in json.loads(audit.read_bytes())["records"].values():
+                  if row["status"]!="missing":continue
+                  k=hashed(row)
+                  if not k or catalog[k].get("size") or seen.get(k,{}).get("size"):continue
+                  size=row["viewerSize"]; checked=row["checkedAt"]
+                  assert type(size) is int and 0<size<=1024**3 and type(checked) is int and checked>0
+                  if k not in seen:
+                      seen[k]=dict(zip(("source","id","url","revision"),k),checkedAt=checked,method="public-drive-viewer")
+                      inv["observations"].append(seen[k])
+                  seen[k]["size"]=size
+                  seen[k].setdefault("fieldEvidence",{})["size"]=[size,"public-drive-viewer",checked]
           for batch in sorted(pathlib.Path("reports/verified-web-audio").glob("measured-*.json")):
               for row in json.loads(batch.read_bytes())["records"]:
                   if "catalogUrlSha256" in row:

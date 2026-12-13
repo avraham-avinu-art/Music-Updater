@@ -133,13 +133,17 @@ jobs:
         env:
           DRIVE_KEY: ${{ secrets.DRIVE_METADATA_API_KEY || secrets.GOOGLE_API_KEY }}
         run: python3 -I ../scripts/read-public-drive-metadata.py
+      - name: Resume public viewer size checks after cooldown
+        run: |
+          cp observations/input.json.gz input.json.gz
+          python3 -I scripts/audit-drive-sizes.py
       - name: Save validated metadata
         working-directory: observations
         run: |
-          test -f reports/drive-public-api.json || exit 0
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add reports/drive-public-api.json
+          git add reports/drive-size-audit.json
+          if test -f reports/drive-public-api.json; then git add reports/drive-public-api.json; fi
           git diff --cached --quiet && exit 0
           git commit -m "Retain verified Drive file sizes and timestamps"
           git pull --rebase origin scan/youtube-metadata-20261209
