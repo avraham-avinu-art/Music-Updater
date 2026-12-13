@@ -56,7 +56,8 @@ public final class Song {
     }
     // Exact source day > explicit adjudication > public file upload > external fallback.
     int canonicalDateRank(){
-        if(date<=0||"archive-month".equals(dateKind)||"unknown".equals(dateKind))return 0;
+        // Modification time is an observation, not a verified creation/publication date.
+        if(date<=0||"archive-month".equals(dateKind)||"unknown".equals(dateKind)||"drive-modified".equals(dateKind)||"drive-modified-day".equals(dateKind))return 0;
         if(dateEnd>0&&!day(date).equals(day(dateEnd)))return 0;
         if("external-release".equals(dateKind))return 1;
         if("drive-created".equals(dateKind)||ARCHIVE_ARRIVAL.equals(dateKind))return 2;
