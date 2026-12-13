@@ -1,369 +1,127 @@
 [
   {
     "source": "bot",
-    "id": "s:63",
-    "title": "אליקם בוטה - חוזר הביתה ווקאלי",
+    "id": "s:515",
+    "title": "שמואל יונה - שמואל יונה זה רק הלב שלי",
     "field": "date",
-    "value": 1462093200000,
+    "value": 1714813200000,
     "rule": "reviewed-external-publication",
     "observations": [
       {
-        "id": "s:5409",
-        "title": "אליקם בוטה חוזר הביתה - ווקאלי",
-        "size": 3705432,
-        "durationMs": 231549,
-        "date": "2016-05-01",
+        "id": "s:512",
+        "title": "שמואל יונה - זה רק הלב שלי",
+        "size": 5404049,
+        "durationMs": 214000,
+        "date": "2024-05-04",
         "dateKind": "external-release"
       }
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2016-05-01"
+    "date": "2024-05-04"
   },
   {
     "source": "bot",
-    "id": "s:2566",
-    "title": "שמחה פרידמן - שמחה פרידמן -בקרוב",
+    "id": "s:581",
+    "title": "יצחק מאיר - 11 י-ה אכסוף",
     "field": "date",
-    "value": 1465549200000,
+    "value": 1422612000000,
     "rule": "reviewed-external-publication",
     "observations": [
       {
-        "id": "s:2554",
-        "title": "שמחה פרידמן - בקרוב",
-        "size": 3931520,
-        "durationMs": 241536,
-        "date": "2016-06-10",
+        "id": "s:584",
+        "title": "יצחק מאיר - י-ה אכסוף",
+        "size": 4043628,
+        "durationMs": 505408,
+        "date": "2015-01-30",
         "dateKind": "external-release"
       }
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2016-06-10"
+    "date": "2015-01-30"
   },
   {
     "source": "bot",
-    "id": "s:3271",
-    "title": "עדי רן - ושמרו- אלי הרצליך ועדי רן",
+    "id": "s:2797",
+    "title": "שלוימי גרטנר - בית בישראל",
     "field": "date",
-    "value": 1590310800000,
+    "value": 1534842000000,
     "rule": "reviewed-external-publication",
     "observations": [
       {
-        "id": "s:3262",
-        "title": "עדי רן - ושמרו אלי הרצליך ועדי רן",
-        "size": 13796095,
-        "durationMs": 337632,
-        "date": "2020-05-24",
+        "id": "s:2801",
+        "title": "דדי גראוכר ושלומי גרטנר - בית בישראל",
+        "size": 8008184,
+        "durationMs": 333578,
+        "date": "2018-08-21",
         "dateKind": "external-release"
       }
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2020-05-24"
+    "date": "2018-08-21"
   },
   {
     "source": "bot",
-    "id": "s:5069",
-    "title": "יואלי דיקמן - יואלי דיקמן ואפיל תחינתי",
+    "id": "s:4187",
+    "title": "מוטי שטיינמץ - זכור ברית מוטי שטיינמץ",
     "field": "date",
-    "value": 1554886800000,
+    "value": 1556442000000,
     "rule": "reviewed-external-publication",
     "observations": [
       {
-        "id": "s:5091",
-        "title": "יואלי דיקמן - ואפיל תחינתי",
-        "size": 8802699,
-        "durationMs": 366576,
-        "date": "2019-04-10",
+        "id": "s:4224",
+        "title": "מוטי שטיינמץ - זכור ברית",
+        "size": 5430857,
+        "durationMs": 323423,
+        "date": "2019-04-28",
         "dateKind": "external-release"
       }
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2019-04-10"
+    "date": "2019-04-28"
   },
   {
     "source": "bot",
-    "id": "s:5085",
-    "title": "יואלי דיקמן - יואלי-דיקמן-ואפיל-תחינתי",
+    "id": "s:4599",
+    "title": "09 דרכך - ישי ריבו",
     "field": "date",
-    "value": 1554886800000,
+    "value": 1425981600000,
     "rule": "reviewed-external-publication",
     "observations": [
       {
-        "id": "s:5091",
-        "title": "יואלי דיקמן - ואפיל תחינתי",
-        "size": 8802699,
-        "durationMs": 366576,
-        "date": "2019-04-10",
+        "id": "s:4536",
+        "title": "ישי ריבו - דרכך",
+        "size": 7370527,
+        "durationMs": 185000,
+        "date": "2015-03-10",
         "dateKind": "external-release"
       }
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2019-04-10"
-  },
-  {
-    "source": "bot",
-    "id": "s:5678",
-    "title": "דוד שמחה - דוד שמחה עוד ישמע",
-    "field": "date",
-    "value": 1438506000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:5683",
-        "title": "דוד שמחה - עוד ישמע",
-        "size": 7723202,
-        "durationMs": 312372,
-        "date": "2015-08-02",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-08-02"
-  },
-  {
-    "source": "bot",
-    "id": "s:7020",
-    "title": "אודי אולמן - אודי אולמן מה טוב",
-    "field": "date",
-    "value": 1391421600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:7026",
-        "title": "אודי אולמן - מה טוב",
-        "size": 4236536,
-        "durationMs": 264490,
-        "date": "2014-02-03",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-02-03"
-  },
-  {
-    "source": "bot",
-    "id": "s:7022",
-    "title": "אודי אולמן - אודי אולמן-מה טוב",
-    "field": "date",
-    "value": 1391421600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:7026",
-        "title": "אודי אולמן - מה טוב",
-        "size": 4236536,
-        "durationMs": 264490,
-        "date": "2014-02-03",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-02-03"
-  },
-  {
-    "source": "bot",
-    "id": "s:6248",
-    "title": "אלי מרכוס - מלך העולם",
-    "field": "date",
-    "value": 1488016800000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:6242",
-        "title": "אלי מרכוס - אלי מרקוס מלך העולם",
-        "size": 8992920,
-        "durationMs": 207513,
-        "date": "2017-02-25",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-02-25"
-  },
-  {
-    "source": "bot",
-    "id": "s:3289",
-    "title": "סינגלים מצויינים - אייל טויטו בבלדה מרגשת ילדיי היקרים",
-    "field": "date",
-    "value": 1540285200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:389",
-        "title": "אייל טויטו - ילדי היקרים",
-        "size": 9536134,
-        "durationMs": 237427,
-        "date": "2018-10-23",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-10-23"
-  },
-  {
-    "source": "bot",
-    "id": "s:7450",
-    "title": "דוד חכם הרסון - אם אשכחך (בנגינת שופר)",
-    "field": "date",
-    "value": 1549188000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
+    "date": "2015-03-10",
     "references": [
-      "https://samech1.blogspot.com/2019/02/blog-post_55.html"
+      "https://samech1.blogspot.com/2015/03/blog-post_49.html"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-02-03",
-    "publicationTitle": "דוד חכם הרסון - אם אשכחך (בנגינת שופר)",
-    "publishedAt": "2019-02-03T12:26:00.001-08:00",
-    "sourceSite": "אך שמח"
+    "publicationTitle": "ישי ריבו - דרכך",
+    "publishedAt": "2015-03-10T12:37:00.001-07:00"
   },
   {
     "source": "bot",
-    "id": "s:4819",
-    "title": "יוסף חיים שוואקי - עשה למענך",
+    "id": "s:6262",
+    "title": "אלי מרכוס - אלי מרכוס יגעתי",
     "field": "date",
-    "value": 1317636000000,
+    "value": 1554022800000,
     "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2011/10/blog-post_03.html"
+    "observations": [
+      {
+        "id": "n:u08gj0",
+        "title": "אלי מרקוס - יגעתי",
+        "size": 3988721,
+        "durationMs": 249260,
+        "date": "2019-03-31",
+        "dateKind": "publication"
+      }
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2011-10-03",
-    "publicationTitle": "יוסף חיים שוואקי - עשה למענך",
-    "publishedAt": "2011-10-03T14:27:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:4059",
-    "title": "מידד טסה - ואפילו בהסתרה",
-    "field": "date",
-    "value": 1409562000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/09/blog-post_71.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-09-01",
-    "publicationTitle": "מידד טסה - ואפילו בהסתרה",
-    "publishedAt": "2014-09-01T06:36:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:4103",
-    "title": "מידד טסה - ואפילו בהסתרה",
-    "field": "date",
-    "value": 1409562000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/09/blog-post_71.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-09-01",
-    "publicationTitle": "מידד טסה - ואפילו בהסתרה",
-    "publishedAt": "2014-09-01T06:36:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3274",
-    "title": "עדי רן - צב",
-    "field": "date",
-    "value": 1333015200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.youtube.com/watch?v=zCs6Xs4u6Fg",
-      "https://netube.co.il/video/vJWRW1"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-03-29",
-    "publicationTitle": "עדי רן - צב - הקליפ הרשמי",
-    "uniqueVideos": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:5871",
-    "title": "ברוך לוין - Umacha ומחה ה דמעה Baruch Levine ברוך לוין",
-    "field": "date",
-    "value": 1588237200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.youtube.com/watch?v=_-umILisNLs",
-      "https://netube.co.il/video/dOJlyD"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-04-30",
-    "publicationTitle": "Umacha  ומחה ה' דמעה  Baruch Levine ברוך לוין",
-    "uniqueVideos": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:5663",
-    "title": "- דודי קאליש מוטי קוביץ ומקהלת נשמה - יזכרם - חסידי",
-    "field": "date",
-    "value": 1622278800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.youtube.com/watch?v=jkbnkm1zUgw",
-      "https://netube.co.il/video/QqgXXd"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-05-29",
-    "publicationTitle": "Dudi Kalish, Moti Kovitz, Neshama Choir | יזכרם - דודי קאליש, מוטי קוביץ, מקהלת נשמה",
-    "uniqueVideos": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:2489",
-    "title": "צמד ילד - מתנות קטנות",
-    "field": "durationMs",
-    "value": 231000,
-    "rule": "external-audio-exact-majority",
-    "observations": [],
-    "references": [
-      "https://f2h.io/nv13blttw8n6",
-      "https://music.apple.com/il/album/%D7%9E%D7%AA%D7%A0%D7%95%D7%AA-%D7%A7%D7%98%D7%A0%D7%95%D7%AA/1046990421?i=1046990428&uo=4",
-      "https://hngn.co.il/songs/11845/%D7%9E%D7%AA%D7%A0%D7%95%D7%AA-%D7%A7%D7%98%D7%A0%D7%95%D7%AA"
-    ],
-    "valuesMs": [
-      231445,
-      231381,
-      240000
-    ],
-    "externalAudioSha256": "03599bbf085b094c7c06352890509e4cab1a1ae04a26e8c93a5e7669adf3891d",
-    "externalBytes": 9252016,
-    "artist": "Tzemed Yeled",
-    "track": "מתנות קטנות",
-    "durationRule": "external-audio-exact-majority",
-    "durationMs": 231000
-  },
-  {
-    "source": "bot",
-    "id": "s:7394",
-    "title": "בן סנוף - בואי בשלום",
-    "field": "durationMs",
-    "value": 239000,
-    "rule": "external-audio-exact-majority",
-    "observations": [],
-    "references": [
-      "https://f2h.io/l13fo5gic51a",
-      "https://music.apple.com/il/album/boey-beshalom/1319178227?i=1319178588&uo=4"
-    ],
-    "valuesMs": [
-      238994,
-      238994
-    ],
-    "externalAudioSha256": "f18734f8b88cc580b99044fecc1da245f0400dad16625b497fad1126395248a7",
-    "externalBytes": 3826463,
-    "artist": "Ben Snof",
-    "track": "Boey Be'Shalom",
-    "durationRule": "external-audio-exact-majority",
-    "durationMs": 239000
+    "date": "2019-03-31"
   }
 ]
