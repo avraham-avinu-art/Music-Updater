@@ -1,0 +1,151 @@
+{
+  "commit": "5edf814",
+  "decisions": [
+    {
+      "source": "bot",
+      "id": "s:515",
+      "title": "שמואל יונה - שמואל יונה זה רק הלב שלי",
+      "field": "date",
+      "value": 1714813200000,
+      "rule": "reviewed-external-publication",
+      "observations": [
+        {
+          "id": "s:512",
+          "title": "שמואל יונה - זה רק הלב שלי",
+          "size": 5404049,
+          "durationMs": 214000,
+          "date": "2024-05-04",
+          "dateKind": "external-release"
+        }
+      ],
+      "dateRule": "reviewed-external-publication",
+      "date": "2024-05-04"
+    },
+    {
+      "source": "bot",
+      "id": "s:581",
+      "title": "יצחק מאיר - 11 י-ה אכסוף",
+      "field": "date",
+      "value": 1422612000000,
+      "rule": "reviewed-external-publication",
+      "observations": [
+        {
+          "id": "s:584",
+          "title": "יצחק מאיר - י-ה אכסוף",
+          "size": 4043628,
+          "durationMs": 505408,
+          "date": "2015-01-30",
+          "dateKind": "external-release"
+        }
+      ],
+      "dateRule": "reviewed-external-publication",
+      "date": "2015-01-30"
+    },
+    {
+      "source": "bot",
+      "id": "s:2797",
+      "title": "שלוימי גרטנר - בית בישראל",
+      "field": "date",
+      "value": 1534842000000,
+      "rule": "reviewed-external-publication",
+      "observations": [
+        {
+          "id": "s:2801",
+          "title": "דדי גראוכר ושלומי גרטנר - בית בישראל",
+          "size": 8008184,
+          "durationMs": 333578,
+          "date": "2018-08-21",
+          "dateKind": "external-release"
+        }
+      ],
+      "dateRule": "reviewed-external-publication",
+      "date": "2018-08-21"
+    },
+    {
+      "source": "bot",
+      "id": "s:4187",
+      "title": "מוטי שטיינמץ - זכור ברית מוטי שטיינמץ",
+      "field": "date",
+      "value": 1556442000000,
+      "rule": "reviewed-external-publication",
+      "observations": [
+        {
+          "id": "s:4224",
+          "title": "מוטי שטיינמץ - זכור ברית",
+          "size": 5430857,
+          "durationMs": 323423,
+          "date": "2019-04-28",
+          "dateKind": "external-release"
+        }
+      ],
+      "dateRule": "reviewed-external-publication",
+      "date": "2019-04-28"
+    },
+    {
+      "source": "bot",
+      "id": "s:4599",
+      "title": "09 דרכך - ישי ריבו",
+      "field": "date",
+      "value": 1425981600000,
+      "rule": "reviewed-external-publication",
+      "observations": [
+        {
+          "id": "s:4536",
+          "title": "ישי ריבו - דרכך",
+          "size": 7370527,
+          "durationMs": 185000,
+          "date": "2015-03-10",
+          "dateKind": "external-release"
+        }
+      ],
+      "dateRule": "reviewed-external-publication",
+      "date": "2015-03-10",
+      "references": [
+        "https://samech1.blogspot.com/2015/03/blog-post_49.html"
+      ],
+      "publicationTitle": "ישי ריבו - דרכך",
+      "publishedAt": "2015-03-10T12:37:00.001-07:00"
+    },
+    {
+      "source": "bot",
+      "id": "s:6262",
+      "title": "אלי מרכוס - אלי מרכוס יגעתי",
+      "field": "date",
+      "value": 1554022800000,
+      "rule": "reviewed-external-publication",
+      "observations": [
+        {
+          "id": "n:u08gj0",
+          "title": "אלי מרקוס - יגעתי",
+          "size": 3988721,
+          "durationMs": 249260,
+          "date": "2019-03-31",
+          "dateKind": "publication"
+        }
+      ],
+      "dateRule": "reviewed-external-publication",
+      "date": "2019-03-31"
+    }
+  ],
+  "nigunResponses": [
+    "n:26zmk9 502 6439",
+    "n:1k3ag2a 502 6439",
+    "n:a7pqie 502 6439",
+    "n:ajryqv 502 6439",
+    "n:1x6hc36 502 6439",
+    "n:h5w51f 502 6439",
+    "n:14n0mqm 502 6439",
+    "n:1v47yyy 502 6439"
+  ],
+  "held": [
+    {
+      "id": "s:5837",
+      "size": 65524,
+      "appleTrack": 1151087954,
+      "appleMs": 206176,
+      "hngn": 2360,
+      "hngnSeconds": 206,
+      "reason": "original-file-length-inconsistent"
+    }
+  ]
+}
