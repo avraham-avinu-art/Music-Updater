@@ -1,0 +1,42 @@
+name: Measure public Drive audio players
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/drive-player.py', '.github/workflows/drive-player.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: drive-player
+  cancel-in-progress: false
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/checkout@v4
+        with:
+          ref: scan/youtube-metadata-20261209
+          path: observations
+      - run: |
+          git -C observations fetch --depth=1 origin refs/heads/catalog-data
+          git -C observations show FETCH_HEAD:catalog-seed/verified-live.json.gz > input.json.gz
+          python -m pip install playwright==1.55.0
+          python scripts/drive-player.py
+      - name: Retain verified player readings
+        if: always()
+        working-directory: observations
+        run: |
+          file=reports/verified-web-audio/measured-drive-player.json
+          test -s "$file" || exit 0
+          git add "$file"
+          git diff --cached --quiet && exit 0
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git commit -m "Retain public Drive player times verified against file identity and size"
+          git pull --rebase origin scan/youtube-metadata-20261209
+          git push origin HEAD:scan/youtube-metadata-20261209
