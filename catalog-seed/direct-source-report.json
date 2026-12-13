@@ -1,12 +1,24 @@
 {
   "sources": {
+    "shmil": {
+      "rows": 963,
+      "publicPages": 1,
+      "missingDuration": 1,
+      "publishedSizeKnown": 1
+    },
     "nigun": {
       "rows": 9671,
-      "publicPages": 24,
+      "liveCooldown": 1,
       "duplicateCandidates": 19,
-      "missingAnySize": 48,
-      "missingDuration": 12,
+      "missingAnySize": 44,
+      "missingDuration": 8,
       "publishedSizeKnown": 2
+    },
+    "news": {
+      "rows": 5177,
+      "publicPages": 3,
+      "missingDuration": 1,
+      "missingAnySize": 1
     }
   },
   "nigunUnresolved": [
@@ -429,46 +441,6 @@
       "missing": [
         "durationMs"
       ]
-    },
-    {
-      "id": "n:2q3f4a",
-      "title": "שי וינר - Believer",
-      "url": "https://nigun.pages.dev/dl/2q3f4a/0/%D7%A9%D7%99%20%D7%95%D7%99%D7%A0%D7%A8%20-%20Believer.mp3",
-      "date": 1797160150000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
-    },
-    {
-      "id": "n:1tetwl5",
-      "title": "יהודה גרין & דובי מייזעלס - נגילה",
-      "url": "https://nigun.pages.dev/dl/1tetwl5/0/%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%92%D7%A8%D7%99%D7%9F%20%26%20%D7%93%D7%95%D7%91%D7%99%20%D7%9E%D7%99%D7%99%D7%96%D7%A2%D7%9C%D7%A1%20-%20%D7%A0%D7%92%D7%99%D7%9C%D7%94.mp3",
-      "date": 1797159589000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
-    },
-    {
-      "id": "n:v1mqk3",
-      "title": "חילי וגשל - איך בין דוד",
-      "url": "https://nigun.pages.dev/dl/v1mqk3/0/%D7%97%D7%99%D7%9C%D7%99%20%D7%95%D7%92%D7%A9%D7%9C%20-%20%D7%90%D7%99%D7%9A%20%D7%91%D7%99%D7%9F%20%D7%93%D7%95%D7%93.mp3",
-      "date": 1797159173000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
-    },
-    {
-      "id": "n:3627cz",
-      "title": "עקיבא קלר & שמעון קריימר - ישימך אלקים",
-      "url": "https://nigun.pages.dev/dl/3627cz/0/%D7%A2%D7%A7%D7%99%D7%91%D7%90%20%D7%A7%D7%9C%D7%A8%20%26%20%D7%A9%D7%9E%D7%A2%D7%95%D7%9F%20%D7%A7%D7%A8%D7%99%D7%99%D7%9E%D7%A8%20-%20%D7%99%D7%A9%D7%99%D7%9E%D7%9A%20%D7%90%D7%9C%D7%A7%D7%99%D7%9D.mp3",
-      "date": 1797158969000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
     }
   ],
   "duplicateCandidates": [
@@ -664,5 +636,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797168822547
+  "checkedAt": 1797171926804
 }
