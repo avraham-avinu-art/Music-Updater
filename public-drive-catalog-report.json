@@ -7,7 +7,7 @@
       "dateVerifiedInPass": 0,
       "deferredFirstPass": 6,
       "knownDriveDate": 2,
-      "knownDurationUnchanged": 9509,
+      "knownDurationUnchanged": 10042,
       "knownSize": 10294,
       "missingDriveDate": 10313,
       "missingRequiredDate": 8760,
@@ -79,10 +79,10 @@
   "requests": 0,
   "reviewedFirstPassTotal": 2628,
   "skippedMetadataComplete": 1573,
-  "startedAt": 1797142975212,
+  "startedAt": 1797168990398,
   "status": "list-evidence-imported",
   "totalIdentities": 10544,
-  "updatedAt": 1797142975624,
+  "updatedAt": 1797168990646,
   "verifiedDatesInPass": 0,
   "verifiedSizesInPass": 2409
 }
