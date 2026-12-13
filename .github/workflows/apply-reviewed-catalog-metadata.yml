@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: '41 * * * *'
   workflow_run:
-    workflows: ['Continue official audio metadata search', 'Official audio catalog metadata scan', 'Fresh missing audio file measurements', 'Build and verify native runtime']
+    workflows: ['Continue official audio metadata search', 'Official audio catalog metadata scan', 'Fresh missing audio file measurements', 'Check public Drive file dates', 'Build and verify native runtime']
     types: [completed]
 permissions:
   contents: write
@@ -106,7 +106,16 @@ jobs:
                       if k is None:continue
                       row["url"]=k[2]
                   k=identity(row)
-                  if k not in catalog or k[0] not in ("nigun","shmil","bot"):
+                  if k not in catalog or k[0] not in ("nigun","shmil","bot","news"):
+                      continue
+                  if k[0]=="news" and not (
+                      k[2].startswith("https://archive.org/compress/")
+                      and catalog[k].get("mime")=="application/zip"
+                      and row.get("method")=="full-file-bytes"
+                      and not row.get("durationMs")
+                      and type(row.get("verifiedZipEntries")) is int and row["verifiedZipEntries"]>0
+                      and len(row.get("archiveSha256",""))==64
+                      and all(c in "0123456789abcdef" for c in row["archiveSha256"])):
                       continue
                   existing=seen.get(k,{})
                   size=row["size"]
