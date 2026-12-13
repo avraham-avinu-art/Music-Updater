@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory=$true)][string] $ProductionApk,
     [Parameter(Mandatory=$true)][string] $PreviousApk,
     [Parameter(Mandatory=$true)][string] $EvidenceDirectory,
-    [ValidateSet('screens','upgrade')][string] $Mode='screens'
+    [ValidateSet('screens','upgrade','scroll','memory','download')][string] $Mode='screens',
+    [string] $CompatibilityApk
 )
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
@@ -134,6 +135,46 @@ public static class MusicUpdaterSmokeWindow {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr window, uint message, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32.dll")] private static extern uint SendInput(uint count, ref Input input, int size);
+    [StructLayout(LayoutKind.Sequential)] private struct MouseInput { public int dx, dy; public uint data, flags, time; public UIntPtr extra; }
+    [StructLayout(LayoutKind.Sequential)] private struct Input { public uint type; public MouseInput mouse; }
+    public static bool OwnedWheel(IntPtr window,int x,int y,int delta) {
+        if (!IsWindow(window) || GetForegroundWindow()!=window) return false;
+        Point p=new Point(); p.X=x;p.Y=y;
+        IntPtr hit=WindowFromPoint(p);
+        if (hit==IntPtr.Zero || ProcessId(hit)!=ProcessId(window) || !SetCursorPos(x,y)) return false;
+        Input i=new Input(); i.type=0;i.mouse.data=unchecked((uint)delta);i.mouse.flags=0x0800;
+        return SendInput(1,ref i,Marshal.SizeOf(typeof(Input)))==1;
+    }
+    [DllImport("psapi.dll",SetLastError=true)] private static extern bool QueryWorkingSet(IntPtr process,IntPtr buffer,uint size);
+    public static double[] ResidentPages(IntPtr process) {
+        int word=IntPtr.Size;
+        int bytes=1024*1024;
+        for(int tries=0;tries<8;tries++,bytes*=2) {
+            IntPtr buffer=Marshal.AllocHGlobal(bytes);
+            try {
+                if(!QueryWorkingSet(process,buffer,(uint)bytes)) {
+                    int error=Marshal.GetLastWin32Error();
+                    if(error==24 || error==122) continue;
+                    throw new System.ComponentModel.Win32Exception(error);
+                }
+                long count=Marshal.ReadIntPtr(buffer).ToInt64();
+                if(count<=0 || count>(bytes/word)-1) throw new InvalidOperationException("Invalid working set page count.");
+                long privatePages=0; double proportional=0;
+                for(int p=1;p<=count;p++) {
+                    ulong flags=unchecked((ulong)Marshal.ReadIntPtr(buffer,p*word).ToInt64());
+                    bool shareable=(flags&256)!=0;
+                    int shares=(int)((flags>>5)&7);
+                    if(!shareable) privatePages++;
+                    proportional+=1.0/(shareable?Math.Max(1,shares):1);
+                }
+                return new double[]{count*Environment.SystemPageSize,privatePages*Environment.SystemPageSize,proportional*Environment.SystemPageSize};
+            } finally { Marshal.FreeHGlobal(buffer); }
+        }
+        throw new InvalidOperationException("Working set changed too much to measure.");
+    }
 }
 '@
 function Capture-Window([IntPtr] $Window, [string] $Name) {
@@ -423,6 +464,188 @@ function Click-Nav([IntPtr] $Window,[int] $Index) {
     Start-Sleep -Milliseconds 400
     return (Find-AppWindow 'com.musicupdater.app')
 }
+
+$script:memoryRows=New-Object 'System.Collections.Generic.List[object]'
+$script:scrollRows=New-Object 'System.Collections.Generic.List[object]'
+function Save-Memory {
+    @($script:memoryRows.ToArray()) | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $evidence 'memory.json') -Encoding UTF8
+}
+function Sample-Memory([IntPtr] $Window,[string] $Stage,[int] $Limit) {
+    $appProcessId=[MusicUpdaterSmokeWindow]::ProcessId($Window)
+    $p=Get-Process -Id $appProcessId -ErrorAction Stop
+    try {
+        $exe=[IO.Path]::GetFullPath((Join-Path $runtime 'dalvikvm.exe'))
+        if (-not [string]::Equals([IO.Path]::GetFullPath($p.Path),$exe,[StringComparison]::OrdinalIgnoreCase)) { throw 'Memory sample is not from the owned Gesher app process.' }
+        $pages=[MusicUpdaterSmokeWindow]::ResidentPages($p.Handle)
+        $row=[ordered]@{utc=[DateTime]::UtcNow.ToString('o');stage=$Stage;pid=$appProcessId;rssMiB=[Math]::Round($pages[0]/1MB,2);privateResidentMiB=[Math]::Round($pages[1]/1MB,2);proportionalResidentEstimateMiB=[Math]::Round($pages[2]/1MB,2);privateCommitMiB=[Math]::Round($p.PrivateMemorySize64/1MB,2);cpuSeconds=$p.TotalProcessorTime.TotalSeconds;limitMiB=$Limit;metric='Windows resident share-count estimate; not Android dumpsys PSS'}
+        $row.overBudget=$Limit -gt 0 -and $pages[2] -gt ($Limit*1MB)
+        $script:memoryRows.Add($row)
+        Save-Memory
+        Write-Host ("MEMORY "+($row|ConvertTo-Json -Compress))
+    } finally { $p.Dispose() }
+}
+function Observe-Memory([string] $Stage,[int] $Limit,[int] $Seconds) {
+    $deadline=[DateTime]::UtcNow.AddSeconds($Seconds)
+    do {
+        Sample-Memory (Find-AppWindow 'com.musicupdater.app') $Stage $Limit
+        Start-Sleep -Seconds 2
+    } while ([DateTime]::UtcNow -lt $deadline)
+}
+function Scroll-Snapshot([IntPtr] $Window) {
+    $root=[Windows.Automation.AutomationElement]::FromHandle($Window)
+    $client=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+    $result=@{}
+    foreach ($node in $root.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)) {
+        try {
+            $name=$node.Current.Name
+            $rect=$node.Current.BoundingRectangle
+            if ($node.Current.IsOffscreen -or [string]::IsNullOrWhiteSpace($name) -or $navLabels -contains $name -or $rect.Height -lt 8 -or $rect.Top -lt $client.Top -or $rect.Bottom -gt $client.Bottom-65) { continue }
+            # Ignore duplicate labels, which cannot establish a unique moving anchor.
+            if ($result.ContainsKey($name)) { $result[$name]=$null } else { $result[$name]=[double]$rect.Top }
+        } catch {}
+    }
+    return $result
+}
+function Send-WheelSeries([IntPtr] $Window,[int] $Delta,[int] $Count,[double] $XFraction=0.5) {
+    $null=[MusicUpdaterSmokeWindow]::SetForegroundWindow($Window)
+    Start-Sleep -Milliseconds 200
+    $rect=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+    $x=[int]($rect.Left+($rect.Right-$rect.Left)*$XFraction)
+    $y=[int]($rect.Top+($rect.Bottom-$rect.Top)*0.37)
+    for ($i=0;$i -lt $Count;$i++) {
+        if (-not [MusicUpdaterSmokeWindow]::OwnedWheel($Window,$x,$y,$Delta)) { throw 'Windows refused the wheel input or the target lost ownership.' }
+        Start-Sleep -Milliseconds 15
+    }
+    Start-Sleep -Milliseconds 500
+}
+function Assert-Scroll([IntPtr] $Window,[string] $Label,[int] $Delta,[int] $Count,[double] $XFraction=0.5) {
+    $before=Scroll-Snapshot $Window
+    Send-WheelSeries $Window $Delta $Count $XFraction
+    $after=Scroll-Snapshot $Window
+    $direction=if($Delta -lt 0){-1}else{1}
+    $moved=@()
+    foreach ($name in $before.Keys) {
+        if ($null -eq $before[$name] -or -not $after.ContainsKey($name) -or $null -eq $after[$name]) { continue }
+        $distance=$after[$name]-$before[$name]
+        if ($distance*$direction -ge 3) { $moved += [ordered]@{label=$name;beforeY=$before[$name];afterY=$after[$name];deltaY=$distance} }
+    }
+    $row=[ordered]@{label=$Label;delta=$Delta;count=$Count;pointFraction=$XFraction;movedAnchors=$moved;pass=($moved.Count -gt 0)}
+    $script:scrollRows.Add($row)
+    @($script:scrollRows.ToArray()) | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $evidence 'scroll.json') -Encoding UTF8
+    Capture-Native $Window $Label
+    if (-not $row.pass) { throw "No real content anchor moved in the expected direction: $Label" }
+    Passed $Label
+}
+function Run-Scroll {
+    $failures=@()
+    foreach ($size in @(@{w=480;h=640},@{w=800;h=600},@{w=1200;h=720})) {
+        $window=Resize-Native $size.w $size.h
+        foreach ($screen in @(0,4,5)) {
+            # Sources is deliberately long. Home and settings may fit wide
+            # layouts, so test those in the compact viewport only.
+            if ($screen -ne 4 -and $size.w -ne 480) { continue }
+            foreach ($delta in @(120,40,1)) {
+                $label="wheel-$($size.w)-screen$screen-delta$delta"
+                try {
+                    $window=Click-Nav $window 1
+                    $window=Click-Nav $window $screen
+                    $x=if($size.w -ge 760 -and $screen -eq 4){0.7}else{0.5}
+                    $count=[int](120/$delta)
+                    Assert-Scroll $window ($label+'-down') (-$delta) $count $x
+                    Assert-Scroll $window ($label+'-up') $delta $count $x
+                } catch {
+                    $failures+=("$label : "+$_.Exception.Message)
+                    Write-Warning $failures[-1]
+                }
+            }
+        }
+    }
+    # A touchpad driver may emit momentum sequences of shrinking deltas. Test
+    # the same Win32 path, not a claimed physical gesture/HID injection.
+    $window=Resize-Native 480 640
+    $window=Click-Nav $window 1
+    $window=Click-Nav $window 4
+    try {
+        $before=Scroll-Snapshot $window
+        foreach ($delta in @(40,30,20,15,10,5,3,2,1)) { Send-WheelSeries $window (-$delta) 1 }
+        $after=Scroll-Snapshot $window
+        $anchors=@($before.Keys | Where-Object { $null -ne $before[$_] -and $after.ContainsKey($_) -and $null -ne $after[$_] -and $after[$_] -lt $before[$_]-3 })
+        if ($anchors.Count -eq 0) { throw 'Momentum-style sequence did not move visible content.' }
+        Capture-Native $window 'wheel-momentum-sequence'
+        Passed 'wheel_momentum_decreasing_delta_sequence'
+    } catch { $failures+=($_.Exception.Message) }
+    if ($failures.Count -gt 0) { throw ($failures -join '; ') }
+}
+function Run-Memory {
+    foreach ($size in @(@{w=480;h=640;limit=80},@{w=1200;h=720;limit=120})) {
+        $window=Resize-Native $size.w $size.h
+        $window=Click-Nav $window 0
+        Observe-Memory "idle-$($size.w)" $size.limit 30
+        for($i=1;$i -lt $navLabels.Count;$i++) {
+            $window=Click-Nav $window $i
+            Sample-Memory $window "navigation-$($size.w)-$i" $size.limit
+        }
+        $window=Click-Nav $window 4
+        for($i=0;$i -lt 5;$i++) {
+            $x=if($size.w -gt 760){0.7}else{0.5}
+            Send-WheelSeries $window -40 3 $x
+            Sample-Memory $window "scroll-$($size.w)" $size.limit
+        }
+        $window=Click-Nav $window 0
+        Observe-Memory "idle-after-navigation-$($size.w)" $size.limit 30
+        Capture-Native $window "memory-home-$($size.w)"
+    }
+    if (@($script:memoryRows.ToArray()|Where-Object {$_.overBudget}).Count -gt 0) { throw 'Windows proportional resident estimate exceeded the 80/120 MiB limits; inspect memory.json. This is not Android PSS.' }
+    Passed 'windows_proportional_resident_estimate_within_80_120_mib'
+}
+
+function Wait-Report([string] $Stage, [int] $Seconds = 120) {
+    $until = [DateTime]::UtcNow.AddSeconds($Seconds)
+    $log = Join-Path $gesherProfile 'logs\com.musicupdater.app.compat.log'
+    while ([DateTime]::UtcNow -lt $until) {
+        $text = Read-Text $log
+        foreach ($match in [regex]::Matches($text, 'MU_COMPAT (\{[^\r\n]*\})')) {
+            try { $report = $match.Groups[1].Value | ConvertFrom-Json } catch { continue }
+            if ($report.result -eq 'FAIL') {
+                $report | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $evidence 'fixture-failure.json') -Encoding UTF8
+                throw "Compatibility fixture failed: $($report.error)"
+            }
+            if ($report.stage -eq $Stage) {
+                $report | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $evidence ($Stage + '.json')) -Encoding UTF8
+                return $report
+            }
+        }
+        Start-Sleep -Milliseconds 400
+    }
+    throw "No compatibility report '$Stage' within $Seconds seconds. See runtime logs."
+}
+function Wait-DurableTreeGrant([string] $TreeUri) {
+    # Gesher 0.3.0 batches URI-grant persistence. Observe its committed file;
+    # never inject or flush permission state on behalf of the application.
+    $stateFile = Join-Path $gesherProfile 'data\system\urigrants.xml'
+    $until = [DateTime]::UtcNow.AddSeconds(45)
+    while ([DateTime]::UtcNow -lt $until) {
+        try {
+            $document = New-Object Xml.XmlDocument
+            $document.XmlResolver = $null
+            $document.LoadXml((Read-Text $stateFile))
+            foreach ($entry in $document.SelectNodes('/uri-grants/uri-grant')) {
+                if ($entry.GetAttribute('targetPkg') -eq 'com.musicupdater.app.compat' -and
+                    $entry.GetAttribute('uri') -ceq $TreeUri -and
+                    $entry.GetAttribute('prefix') -eq 'true' -and
+                    (([int]$entry.GetAttribute('mode') -band 3) -eq 3)) {
+                    Copy-Item -LiteralPath $stateFile -Destination (Join-Path $evidence 'persisted-uri-grants.xml')
+                    Passed 'runtime_committed_exact_persisted_read_write_tree_grant'
+                    return
+                }
+            }
+        } catch { } # An atomic replacement or partial read is retried within the bound.
+        Start-Sleep -Milliseconds 400
+    }
+    throw 'The runtime did not commit the exact persisted read/write tree grant within 45 seconds.'
+}
+
+
 function Wait-Destination {
     $deadline=[DateTime]::UtcNow.AddSeconds(35)
     do {
@@ -464,7 +687,45 @@ try {
     $previousLocal=Join-Path $scratch 'previous.apk'
     Copy-Item -LiteralPath $production -Destination $currentLocal
     Copy-Item -LiteralPath $previous -Destination $previousLocal
-    if ($Mode -eq 'upgrade') {
+    if ($Mode -eq 'download') {
+
+        if ([string]::IsNullOrWhiteSpace($CompatibilityApk)) { throw 'Missing isolated compatibility APK.' }
+        $compat=Join-Path $scratch 'compatibility.apk'
+        Copy-Item -LiteralPath (Resolve-Path -LiteralPath $CompatibilityApk).Path -Destination $compat
+        $summary.compatibilitySha256=(Get-FileHash -LiteralPath $compat -Algorithm SHA256).Hash.ToLowerInvariant()
+        Invoke-Gesher @('install',$compat) 'compat-install'
+        Invoke-Gesher @('launch','com.musicupdater.app.compat','--activity','com.musicupdater.app.CompatibilityActivity','--window','--detach') 'compat-launch'
+        $null=Wait-Report 'awaiting_cancel'
+        $window=Find-AppWindow 'com.musicupdater.app.compat'
+        $dialog=Find-Dialog $window
+        $null=Capture-Window ([IntPtr]$dialog.Handle) 'download-folder-cancel'
+        Invoke-DialogButton $dialog 2
+        $null=Wait-Report 'awaiting_selection'
+        Select-FixtureFolder (Find-Dialog $window)
+        $deadline=[DateTime]::UtcNow.AddSeconds(240)
+        do {
+            $window=Find-AppWindow 'com.musicupdater.app.compat'
+            Sample-Memory $window 'compat-transfer-and-storage' 0
+            $log=Read-Text (Join-Path $gesherProfile 'logs\com.musicupdater.app.compat.log')
+            if($log -match 'MU_COMPAT (\{[^\r\n]*"result":"FAIL"[^\r\n]*\})'){throw ('Compatibility fixture failed: '+$Matches[1])}
+            if($log -match 'MU_COMPAT (\{[^\r\n]*"stage":"stage1_pass"[^\r\n]*\})'){break}
+            Start-Sleep -Milliseconds 350
+        } while ([DateTime]::UtcNow -lt $deadline)
+        $stage1=Wait-Report 'stage1_pass' 15
+        if($stage1.manualUpdate.status -ne 'PASS' -or $stage1.manualUpdate.catalogRequests -ne 2 -or $stage1.manualUpdate.audioRequests -ne 1 -or $stage1.manualUpdate.audioBytesWritten -ne $stage1.manualUpdate.expectedAudioBytes -or $stage1.manualUpdate.audioBytesWritten -le 0 -or -not $stage1.manualUpdate.verifiedReadback -or -not $stage1.manualUpdate.secondRunAvoidsDuplicate -or -not $stage1.manualUpdate.hostnameVerificationRetained -or -not $stage1.manualUpdate.interruptedStagingRecovered -or -not $stage1.manualUpdate.unrelatedCacheFileRetained -or $stage1.manualUpdate.lastAttempt -le 0 -or $stage1.manualUpdate.lastSync -le 0) { throw 'Actual TLS/download/save verification did not pass.' }
+        $summary.stage1=$stage1
+        $null=Capture-Window $window 'download-stage1'
+        Passed 'actual_https_audio_transfer_exact_bytes_readback_and_duplicate_prevention'
+        Wait-DurableTreeGrant $stage1.treeUri
+        Invoke-Gesher @('shutdown') 'download-restart' 60
+        Invoke-Gesher @('launch','com.musicupdater.app.compat','--activity','com.musicupdater.app.CompatibilityActivity','--ez','verify','true','--window','--detach') 'download-relaunch'
+        $stage2=Wait-Report 'stage2_pass' 120
+        if($stage2.checks -notcontains 'manual_update_timestamp_survives_runtime_restart' -or $stage2.manualUpdate.lastSync -ne $stage1.manualUpdate.lastSync) { throw 'Actual completed download state did not survive restart.' }
+        $summary.stage2=$stage2
+        $null=Capture-Window (Find-AppWindow 'com.musicupdater.app.compat') 'download-stage2'
+        if (@(Get-ChildItem -LiteralPath $fixture -Recurse -File).Count -ne 0) { throw 'Generated fixture files were not cleaned.' }
+        Passed 'downloaded_files_hashes_database_and_grants_survive_full_restart'
+    } elseif ($Mode -eq 'upgrade') {
         Invoke-Gesher @('install',$previousLocal) 'previous-install'
         Assert-InstalledProduction '1841882c8b94b9c57c455a4fad1e5f6ef38ddfe34eba837bd3e1d192b04cb9fe'
         Invoke-Gesher @('launch','com.musicupdater.app','--window','--detach') 'previous-launch'
@@ -501,11 +762,12 @@ try {
         Capture-Native $window 'first-frame'
         $null=Wait-Node $window $navLabels[0] -Button
         Passed 'real_native_window_launch_and_accessibility'
+        if ($Mode -eq 'scroll') { Run-Scroll } elseif ($Mode -eq 'memory') { Run-Memory } else {
         $markers=@((-join ([char[]](0x5e2,0x5d3,0x5db,0x5d5,0x5df,0x20,0x5e2,0x5db,0x5e9,0x5d9,0x5d5))),
             (-join ([char[]](0x5dc,0x5e4,0x5d9,0x20,0x5e9,0x5dd))),
             (-join ([char[]](0x5e9,0x5d9,0x5e8,0x5d9,0x5dd,0x20,0x5d1,0x5e1,0x5e4,0x5e8,0x5d9,0x5d9,0x5d4))),
             (-join ([char[]](0x5db,0x5e4,0x5d9,0x5dc,0x5d5,0x5d9,0x5d5,0x5ea))),
-            (-join ([char[]](0x5e1,0x5d3,0x5e8,0x20,0x5d4,0x5de,0x5e7,0x5d5,0x5e8,0x5d5,0x5ea))),
+            (-join ([char[]](0x5d0,0x5ea,0x5e8,0x5d9,0x20,0x5de,0x5d5,0x5d6,0x5d9,0x5e7,0x5d4))),
             (-join ([char[]](0x5e2,0x5d3,0x5db,0x5d5,0x5e0,0x5d9,0x5dd,0x20,0x5d5,0x5ea,0x5d6,0x5de,0x5d5,0x5df))))
         $names=@('home','search','library','journal','sources','settings')
         foreach ($size in @(@{w=480;h=640},@{w=800;h=600},@{w=1200;h=720})) {
@@ -548,6 +810,7 @@ try {
         if ([MusicUpdaterSmokeWindow]::IsWindow($dialog.Handle)) { throw 'Folder cancel failed.' }
         $null=Wait-Node $window $folderLabel -Button
         Passed 'real_windows_folder_picker_cancel'
+        }
     }
     $summary.status='PASS'
 } catch {
