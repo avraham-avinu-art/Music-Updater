@@ -1,0 +1,3 @@
+# Gesher Native QA (2026-12-13)
+
+The legacy android.yml Windows gate assumes WebView and must not be enabled as a replacement for Native UI verification. This separate Windows workflow uses official Gesher 0.3.5 (pinned SHA-256), the exact published permanent-signed 1.0.155 and 1.0.151 APKs, and isolated profiles. It uses Windows UI Automation for actual Android Views via GESHER_ACCESSIBILITY, and no production APK test hook. It records screenshot and accessibility evidence for each size/screen and exercises a real Windows folder selection and an in-place upgrade. It is intentionally not described as full parity, network download, touchpad, or memory verification. Those need additional native Windows gates. A workflow run must finish before claiming any test passed.

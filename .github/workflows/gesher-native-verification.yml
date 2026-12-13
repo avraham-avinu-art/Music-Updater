@@ -1,0 +1,71 @@
+name: Gesher native release verification
+on:
+  push:
+    branches: [qa/gesher-native-20261213]
+    paths:
+      - 'scripts/gesher-native-smoke.ps1'
+      - '.github/workflows/gesher-native-verification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gesher:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [screens, upgrade]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/gesher-native-smoke.ps1
+          sparse-checkout-cone-mode: false
+      - name: Fetch exact released APKs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $null = New-Item -ItemType Directory -Force qa-apks
+          Invoke-WebRequest -Uri 'https://github.com/avraham-avinu-art/Music-Updater/releases/download/v1.0.155-native-preview/Music-Updater-1.0.155-native-preview.apk' -OutFile qa-apks/current.apk
+          Invoke-WebRequest -Uri 'https://github.com/avraham-avinu-art/Music-Updater/releases/download/v1.0.151-native-preview/Music-Updater-1.0.151-native-preview.apk' -OutFile qa-apks/previous.apk
+          if ((Get-FileHash qa-apks/current.apk -Algorithm SHA256).Hash.ToLowerInvariant() -ne '4398d49d2f51d5d56a0e97c0eff9e22a460246066a03c06d3d51c337338efd83') { throw 'Unexpected release bytes.' }
+          if ((Get-FileHash qa-apks/previous.apk -Algorithm SHA256).Hash.ToLowerInvariant() -ne '1841882c8b94b9c57c455a4fad1e5f6ef38ddfe34eba837bd3e1d192b04cb9fe') { throw 'Unexpected previous release bytes.' }
+      - name: Verify original signing certificate and package identity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tools = Join-Path $env:ANDROID_HOME 'build-tools/35.0.0'
+          if (-not (Test-Path (Join-Path $tools 'apksigner.bat'))) {
+            & (Join-Path $env:ANDROID_HOME 'cmdline-tools/latest/bin/sdkmanager.bat') 'build-tools;35.0.0'
+            if ($LASTEXITCODE -ne 0) { throw 'Android signing tools unavailable.' }
+          }
+          foreach ($apk in @('current','previous')) {
+            $out = & (Join-Path $tools 'apksigner.bat') verify --min-sdk-version 23 --verbose --print-certs "qa-apks/$apk.apk"
+            if ($LASTEXITCODE -ne 0) { throw "APK verification failed: $apk" }
+            $text = $out -join "`n"
+            $out | Set-Content "qa-apks/$apk-signature.txt"
+            if ($text -notmatch 'Signer #1 certificate SHA-256 digest:\s*bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4' -or $text -match 'Signer #2 certificate') { throw 'Permanent signer mismatch.' }
+            foreach ($scheme in @('v1','v2','v3')) {
+              if ($text -notmatch "Verified using $scheme scheme.*: true") { throw "Missing signing scheme $scheme" }
+            }
+            $badging = & (Join-Path $tools 'aapt.exe') dump badging "qa-apks/$apk.apk"
+            if ($LASTEXITCODE -ne 0 -or ($badging -join "`n") -notmatch "package: name='com.musicupdater.app'" -or ($badging -join "`n") -match 'application-debuggable') { throw 'Wrong production package.' }
+          }
+      - name: Execute actual Gesher Windows native app
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tokens=$null
+          $errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/gesher-native-smoke.ps1'),[ref]$tokens,[ref]$errors)
+          if ($errors.Count -ne 0) { $errors | Format-List; throw 'Invalid test script syntax.' }
+          & ./scripts/gesher-native-smoke.ps1 -ProductionApk qa-apks/current.apk -PreviousApk qa-apks/previous.apk -EvidenceDirectory evidence -Mode ${{ matrix.mode }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gesher-native-${{ matrix.mode }}
+          path: |
+            evidence/
+            qa-apks/*-signature.txt
+          if-no-files-found: warn
