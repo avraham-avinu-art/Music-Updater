@@ -1,0 +1,892 @@
+{
+ "version": 1,
+ "records": [
+  {
+   "source": "bot",
+   "id": "s:457",
+   "title": "- גיל ישראלוב - נעים לי מאוד - מזרחי",
+   "catalogUrlSha256": "fcc1619b735cce6242b566ee2313466350166f0b6b1aa8b2bec05dceca023117",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:xxiysb",
+     "sourceTitle": "גיל ישראלוב - נעים לי מאוד",
+     "audioFirstReleaseDay": "2021-02-03",
+     "durationDeltaMs": 27
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:00452748517a035e59fd0687",
+     "sourceTitle": "גיל ישראלוב - נעים לי מאוד",
+     "audioFirstReleaseDay": "2021-02-02",
+     "durationDeltaMs": 154
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:461",
+   "title": "גיל ישראלוב - -ישראלוב-על-גגות-העיר",
+   "catalogUrlSha256": "75f0b68aede1833274109c6cb069557f6ab240701cd65dd051b012093662cb32",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:lmkfqs",
+     "sourceTitle": "גיל ישראלוב - על גגות העיר",
+     "audioFirstReleaseDay": "2023-03-19",
+     "durationDeltaMs": 26
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:3625f767d4e32aed73bed91f",
+     "sourceTitle": "גיל ישראלוב - על גגות העיר",
+     "audioFirstReleaseDay": "2023-03-18",
+     "durationDeltaMs": 214
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:790",
+   "title": "ישי שין _ שמוליק - האור שלך  Ishai Shin _ Shmulik - Ha_or Shelcha",
+   "catalogUrlSha256": "e0a3f66bc032ff096acf9b3fa518292fd16a36ce8d085669c3f5223719da92d6",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1toy8y7",
+     "sourceTitle": "ישי שין & שמוליק - האור שלך",
+     "audioFirstReleaseDay": "2023-05-14",
+     "durationDeltaMs": 364
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:1e1ba8cd3e9af847982f07f7",
+     "sourceTitle": "ישי שין & שמוליק - האור שלך",
+     "audioFirstReleaseDay": "2023-05-12",
+     "durationDeltaMs": 230
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2653",
+   "title": "שלמה כהן - די גאולה טאנץ שלמה כהן ומשה וינטרוב",
+   "catalogUrlSha256": "fdcb508f3a3496ec251a34af87f25a6d4bdd0b4da189f15851986e72da8c150a",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:h0l7a8",
+     "sourceTitle": "שלמה כהן & משה וינטרוב - די גאולה טאנץ",
+     "audioFirstReleaseDay": "2019-12-01",
+     "durationDeltaMs": 3762
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:05d4b9b38c47df9c9051bbc0",
+     "sourceTitle": "שלמה כהן & משה וינטרוב - די גאולה טאנץ",
+     "audioFirstReleaseDay": "2019-12-02",
+     "durationDeltaMs": 199
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2657",
+   "title": "שלמה כהן & משה וינטרוב - די גאולה טאנץ_1",
+   "catalogUrlSha256": "dbc215ce3b052c472f86643c4522bb5c803a9e83f75182c6c190da2c49115149",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:h0l7a8",
+     "sourceTitle": "שלמה כהן & משה וינטרוב - די גאולה טאנץ",
+     "audioFirstReleaseDay": "2019-12-01",
+     "durationDeltaMs": 129
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:05d4b9b38c47df9c9051bbc0",
+     "sourceTitle": "שלמה כהן & משה וינטרוב - די גאולה טאנץ",
+     "audioFirstReleaseDay": "2019-12-02",
+     "durationDeltaMs": 4090
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2705",
+   "title": "שלמה כהן - די-גאולה-טאנץ-שלמה-כהן-ומשה-וינטרוב",
+   "catalogUrlSha256": "404c3c4a67155403cea72ce6348bc99645e295e074b02a4cead5681e14cbf5dd",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:h0l7a8",
+     "sourceTitle": "שלמה כהן & משה וינטרוב - די גאולה טאנץ",
+     "audioFirstReleaseDay": "2019-12-01",
+     "durationDeltaMs": 3871
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:05d4b9b38c47df9c9051bbc0",
+     "sourceTitle": "שלמה כהן & משה וינטרוב - די גאולה טאנץ",
+     "audioFirstReleaseDay": "2019-12-02",
+     "durationDeltaMs": 90
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2799",
+   "title": "- שלומי גרטנר - ותתן לנו - חסידי (1)",
+   "catalogUrlSha256": "3815068c18eea3780d59944aea0576843dcec2381db921d1e836fedc31ab6c98",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1ixhw83",
+     "sourceTitle": "שלומי גרטנר - ותתן לנו",
+     "audioFirstReleaseDay": "2021-02-25",
+     "durationDeltaMs": 31
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:3a886c6e762be399ad741b92",
+     "sourceTitle": "שלומי גרטנר - ותתן לנו",
+     "audioFirstReleaseDay": "2021-02-28",
+     "durationDeltaMs": 52
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2853",
+   "title": "שוקי סלומון - שלומי שבת ושוקי סלומון בסינגל חדש ''שיר הרפואה''",
+   "catalogUrlSha256": "a9c820d1593527294c3d0ecdbce0e7c9c8d5bba8bbfbe4ca20b23e6039917ebc",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:tlttl7",
+     "sourceTitle": "שלומי שבת & שוקי סלומון - שיר הרפואה",
+     "audioFirstReleaseDay": "2022-09-18",
+     "durationDeltaMs": 3
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:dac8baeffe737dfe736d7fea",
+     "sourceTitle": "שוקי סלומון & שלומי שבת - שיר הרפואה",
+     "audioFirstReleaseDay": "2022-09-19",
+     "durationDeltaMs": 3539
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2975",
+   "title": "קובי ברומר - בני הורביץ וקובי ברומר בשיר מחזק ''אזעקות של אמונה''",
+   "catalogUrlSha256": "0d039bcc306088fbeaae110680073a43ce101074c5797c3ee048282ad8976177",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:18c6yr8",
+     "sourceTitle": "בני הורביץ & קובי ברומר - אזעקות של אמונה",
+     "audioFirstReleaseDay": "2023-11-18",
+     "durationDeltaMs": 0
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:d51e8095145d2c6886eac041",
+     "sourceTitle": "בני הורביץ & קובי ברומר - אזעקות של אמונה",
+     "audioFirstReleaseDay": "2023-11-19",
+     "durationDeltaMs": 152
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3258",
+   "title": "עמירן דביר - שוקי סלומון ועמירן דביר לקראת פורים והשנה ''שיר הביטחון''",
+   "catalogUrlSha256": "f91fac83d0649506747e659862cbde9a310e4cdb44c1980f1cd53449b409bf96",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:l72oo6",
+     "sourceTitle": "שוקי סלומון & עמירן דביר - שיר הביטחון",
+     "audioFirstReleaseDay": "2023-02-18",
+     "durationDeltaMs": 0
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:1953f69739209246986b1efa",
+     "sourceTitle": "שוקי סלומון & עמירן דביר - שיר הבטחון",
+     "audioFirstReleaseDay": "2023-02-19",
+     "durationDeltaMs": 1518
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3498",
+   "title": "- משה קליין - תאיר את דרכי - מזרחי",
+   "catalogUrlSha256": "a645aed87164bea01b93e4f718b6121dad3d4dac7973e9fba7c78c7f749b8459",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:17v70a8",
+     "sourceTitle": "משה קליין - תאיר את דרכי",
+     "audioFirstReleaseDay": "2021-09-18",
+     "durationDeltaMs": 20
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:0d10877791b217803c10c094",
+     "sourceTitle": "משה קליין - תאיר את דרכי",
+     "audioFirstReleaseDay": "2021-09-20",
+     "durationDeltaMs": 138
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3836",
+   "title": "לראות בנים - הלהיט החדש של יעקב יהודה דסקל ומקהלת מלכות",
+   "catalogUrlSha256": "7dc271af6408c00a7c9e5b637ce4854d39a2522be5ff685822b57a77d48657a8",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1nfykl0",
+     "sourceTitle": "יעקב יהודה דסקל - לראות בנים",
+     "audioFirstReleaseDay": "2019-06-05",
+     "durationDeltaMs": 0
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:314a96e00a1173e3b3e056da",
+     "sourceTitle": "יעקב יהודה דסקל - לראות בנים",
+     "audioFirstReleaseDay": "2019-06-03",
+     "durationDeltaMs": 372
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3876",
+   "title": "לראות בנים - הלהיט החדש של יעקב יהודה דסקל ומקהלת מלכות",
+   "catalogUrlSha256": "2ce7bfe2e491dfdc35f9caaa7a78f36596185cf03dbc695d5eda9a000ea0e997",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1nfykl0",
+     "sourceTitle": "יעקב יהודה דסקל - לראות בנים",
+     "audioFirstReleaseDay": "2019-06-05",
+     "durationDeltaMs": 182
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:314a96e00a1173e3b3e056da",
+     "sourceTitle": "יעקב יהודה דסקל - לראות בנים",
+     "audioFirstReleaseDay": "2019-06-03",
+     "durationDeltaMs": 190
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4036",
+   "title": "מיילך קאהן - מיילך קאהן חוזרבסינגל חדש ''אש תמיד''",
+   "catalogUrlSha256": "c43c162946002bc270e3c5ea3be4bab18159a45c90b0b827a2f04d5bf2fc7f63",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:c5xnvn",
+     "sourceTitle": "מיילך קאהן - אש תמיד",
+     "audioFirstReleaseDay": "2022-12-25",
+     "durationDeltaMs": 22
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:a465eab5df231c7e1f4c6a15",
+     "sourceTitle": "מיילך קאהן - אש תמיד",
+     "audioFirstReleaseDay": "2022-12-27",
+     "durationDeltaMs": 202
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4050",
+   "title": "מידד טסה - והריני עבד_1",
+   "catalogUrlSha256": "d72cafb41250f79195e07fc26eadd5d0183beca6a02aa57cf5d8847f060d1d55",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:16sxvgj",
+     "sourceTitle": "מידד טסה - והריני עבד",
+     "audioFirstReleaseDay": "2019-10-12",
+     "durationDeltaMs": 485
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:5cdd0899c35c891168931ac3",
+     "sourceTitle": "מידד טסה - והריני עבד",
+     "audioFirstReleaseDay": "2019-10-13",
+     "durationDeltaMs": 2970
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4525",
+   "title": "ישי ריבו - ישי ריבו ומרדכי בן דוד אתה זוכר",
+   "catalogUrlSha256": "bd8b4d19b29bb32b2ba0f0b776488e38a9f58d40245cd6c7fa6c37c25ffa2b5a",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1sl2qlk",
+     "sourceTitle": "ישי ריבו & מרדכי בן דוד - אתה זוכר",
+     "audioFirstReleaseDay": "2023-09-13",
+     "durationDeltaMs": 26
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:325ae8759670c26e9603f2b0",
+     "sourceTitle": "ישי ריבו & מרדכי בן דוד - אתה זוכר",
+     "audioFirstReleaseDay": "2023-09-14",
+     "durationDeltaMs": 2
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4621",
+   "title": "ישי ריבו - ישי-ריבו-ומרדכי-בן-דוד-אתה-זוכר",
+   "catalogUrlSha256": "5a01ce0373230a07435f0e9525cc76591f62b63007f8dcb8059d53e838086f9c",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1sl2qlk",
+     "sourceTitle": "ישי ריבו & מרדכי בן דוד - אתה זוכר",
+     "audioFirstReleaseDay": "2023-09-13",
+     "durationDeltaMs": 178
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:325ae8759670c26e9603f2b0",
+     "sourceTitle": "ישי ריבו & מרדכי בן דוד - אתה זוכר",
+     "audioFirstReleaseDay": "2023-09-14",
+     "durationDeltaMs": 150
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4887",
+   "title": "יונתן שיינפלד - אהבת חינם I יונתן שינפלד Ahavat Chinam I Yonatan Shainfeld.135",
+   "catalogUrlSha256": "a5dfde478de7b0c36403ae9787df1402ccc36399da832f32f8cabad8e2f8bfa5",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:19wx6or",
+     "sourceTitle": "יונתן שינפלד - אהבת חינם",
+     "audioFirstReleaseDay": "2019-10-10",
+     "durationDeltaMs": 3322
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:3f50ef820ff4cd45f52eb4bc",
+     "sourceTitle": "יונתן שינפלד - אהבת חינם",
+     "audioFirstReleaseDay": "2019-10-11",
+     "durationDeltaMs": 3915
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5093",
+   "title": "יואלי דיקמן - יואלי דיקמן בסינגל שני – ישתבח שמך",
+   "catalogUrlSha256": "e00b371e81279db79848456775789d9da2e57d7d6bcb3035e68b3a374a3614b0",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:9bmhgj",
+     "sourceTitle": "יואלי דיקמן - ישתבח שמך",
+     "audioFirstReleaseDay": "2019-05-22",
+     "durationDeltaMs": 0
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:a930a17c0dba17ef3662ad4a",
+     "sourceTitle": "יואלי דיקמן - ישתבח שמך",
+     "audioFirstReleaseDay": "2019-05-23",
+     "durationDeltaMs": 30
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5103",
+   "title": "יואלי דיקמן - יואלי דיקמן למצוא חן Yoeli Dikman Limtzoh Chen.136",
+   "catalogUrlSha256": "66550c2328d34f9237439138049fecd1af901f9e8aef40516eecd7c367d83104",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:yzwq88",
+     "sourceTitle": "יואלי דיקמן - למצוא חן",
+     "audioFirstReleaseDay": "2019-07-13",
+     "durationDeltaMs": 0
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:189c94ced0c9739ba8b8ffb5",
+     "sourceTitle": "יואלי דיקמן - למצוא חן",
+     "audioFirstReleaseDay": "2019-07-14",
+     "durationDeltaMs": 2898
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:6131",
+   "title": "ארי היל - אם תעירו נפתלי קמפה וארי היל Im Tairu Naftali Kempeh Ar.134",
+   "catalogUrlSha256": "c8efc9b96947458f97e763655014fab88a80358b26f9f284a578000d59ac7b72",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1e9xqsd",
+     "sourceTitle": "נפתלי קמפה & ארי היל - אם תעירו",
+     "audioFirstReleaseDay": "2021-01-26",
+     "durationDeltaMs": 4
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:aeb3fe289f06a93557ec7a2e",
+     "sourceTitle": "נפתלי קמפה & ארי היל - אם תעירו",
+     "audioFirstReleaseDay": "2021-01-27",
+     "durationDeltaMs": 1949
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:6732",
+   "title": "- איציק אשל ומיכאל הדר - מזמור לתודה - מזרחי",
+   "catalogUrlSha256": "57267c990436f94dbb63b91050db4f80a9ad587d53edb04e5e79a281d2b20de4",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1rut6e4",
+     "sourceTitle": "איציק אשל & מיכאל הדר - מזמור לתודה",
+     "audioFirstReleaseDay": "2021-01-31",
+     "durationDeltaMs": 1641
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:1bf151d97345bd20171ce573",
+     "sourceTitle": "איציק אשל & מיכאל הדר - מזמור לתודה",
+     "audioFirstReleaseDay": "2021-01-30",
+     "durationDeltaMs": 5
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:6983",
+   "title": "- אודי דמארי - שמש רוח וקפה - מזרחי",
+   "catalogUrlSha256": "8ec573d0637c5f478920952691604fe00f9228b6d240e89c15228662bfd2cb1c",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:19kopwv",
+     "sourceTitle": "אודי דמארי - שמש רוח וקפה",
+     "audioFirstReleaseDay": "2021-08-08",
+     "durationDeltaMs": 4
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:7de270eebd369acaa797098a",
+     "sourceTitle": "אודי דמארי - שמש רוח וקפה",
+     "audioFirstReleaseDay": "2021-08-09",
+     "durationDeltaMs": 4
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:7030",
+   "title": "אהרן רזאל - -רזאל אבא מתי נגיע",
+   "catalogUrlSha256": "ecdb02527c343186cf9d8ce69e313a23c239d279fa63851a1e62cac173f367e8",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:y1bme1",
+     "sourceTitle": "אהרן רזאל - אבא מתי נגיע",
+     "audioFirstReleaseDay": "2022-08-17",
+     "durationDeltaMs": 38
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:6e3714aae312cdfc9eb60a28",
+     "sourceTitle": "אהרן רזאל - אבא מתי נגיע",
+     "audioFirstReleaseDay": "2022-08-16",
+     "durationDeltaMs": 94
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:7129",
+   "title": "אהרן רזאל - -רזאל-אבא-מתי-נגיע",
+   "catalogUrlSha256": "ee703afc11700dce422dde09c8f5b5e350b218bb779e48615d77d0c99cd54425",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:y1bme1",
+     "sourceTitle": "אהרן רזאל - אבא מתי נגיע",
+     "audioFirstReleaseDay": "2022-08-17",
+     "durationDeltaMs": 38
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:6e3714aae312cdfc9eb60a28",
+     "sourceTitle": "אהרן רזאל - אבא מתי נגיע",
+     "audioFirstReleaseDay": "2022-08-16",
+     "durationDeltaMs": 94
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5455",
+   "title": "הראל טל - אנא אלך",
+   "catalogUrlSha256": "fdd6d79da16619b63c20d7a6d74496b6e69ce3f0a890079ff6b64e8a241da954",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "24six",
+     "url": "https://24six.app/preview/music/collection/11174/karati-bechol-lev",
+     "kind": "published-audio-track",
+     "audioDurationMs": 265000
+    },
+    {
+     "provider": "hamichlol",
+     "url": "https://www.hamichlol.org.il/הראל_טל",
+     "kind": "published-audio-track",
+     "audioDurationMs": 264000
+    },
+    {
+     "provider": "itunes",
+     "url": "https://music.apple.com/us/album/קראתי-בכל-לב/1505593708",
+     "kind": "published-audio-track",
+     "audioEditionReleaseDay": "2020-04-02"
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5457",
+   "title": "הראל טל - הראל_טל_-_אל_תשכחני",
+   "catalogUrlSha256": "0de23514a2f7c656bd1a156ee7490c930ddbef93133b9402e8610e0bbed42953",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "24six",
+     "url": "https://24six.app/preview/music/collection/11174/karati-bechol-lev",
+     "kind": "published-audio-track",
+     "audioDurationMs": 259000
+    },
+    {
+     "provider": "hamichlol",
+     "url": "https://www.hamichlol.org.il/הראל_טל",
+     "kind": "published-audio-track",
+     "audioDurationMs": 259000
+    },
+    {
+     "provider": "itunes",
+     "url": "https://music.apple.com/us/album/קראתי-בכל-לב/1505593708",
+     "kind": "published-audio-track",
+     "audioEditionReleaseDay": "2020-04-02"
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5458",
+   "title": "- הראל טל - הנה הגאולה - מקורי",
+   "catalogUrlSha256": "54674fd0b37f1c7209870798a983317a45a6520f8278e98e6cb945398d1ff4db",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "24six",
+     "url": "https://24six.app/preview/music/collection/11174/karati-bechol-lev",
+     "kind": "published-audio-track",
+     "audioDurationMs": 272000
+    },
+    {
+     "provider": "hamichlol",
+     "url": "https://www.hamichlol.org.il/הראל_טל",
+     "kind": "published-audio-track",
+     "audioDurationMs": 271000
+    },
+    {
+     "provider": "itunes",
+     "url": "https://music.apple.com/us/album/קראתי-בכל-לב/1505593708",
+     "kind": "published-audio-track",
+     "audioEditionReleaseDay": "2020-04-02"
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5460",
+   "title": "הראל טל - אין קדוש כהשם",
+   "catalogUrlSha256": "df49739e2708233b8a87b12ebc0d5b11711561f0f6e360b9f0f9c6fcc168f094",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "24six",
+     "url": "https://24six.app/preview/music/collection/11174/karati-bechol-lev",
+     "kind": "published-audio-track",
+     "audioDurationMs": 243000
+    },
+    {
+     "provider": "hamichlol",
+     "url": "https://www.hamichlol.org.il/הראל_טל",
+     "kind": "published-audio-track",
+     "audioDurationMs": 243000
+    },
+    {
+     "provider": "itunes",
+     "url": "https://music.apple.com/us/album/קראתי-בכל-לב/1505593708",
+     "kind": "published-audio-track",
+     "audioEditionReleaseDay": "2020-04-02"
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5463",
+   "title": "הראל טל - טוב ה' לכל",
+   "catalogUrlSha256": "d049a8712e4a6db167f90b828ab13b63b7a8047e8c2868c22006af4164bee93d",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "24six",
+     "url": "https://24six.app/preview/music/collection/11174/karati-bechol-lev",
+     "kind": "published-audio-track",
+     "audioDurationMs": 229000
+    },
+    {
+     "provider": "hamichlol",
+     "url": "https://www.hamichlol.org.il/הראל_טל",
+     "kind": "published-audio-track",
+     "audioDurationMs": 228000
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5464",
+   "title": "הראל טל - טוב ה לכל",
+   "catalogUrlSha256": "72e3adac93c2c328d3504dab90c7fc0f4f10cbc01ed021c2da110ce295893d7d",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "24six",
+     "url": "https://24six.app/preview/music/collection/11174/karati-bechol-lev",
+     "kind": "published-audio-track",
+     "audioDurationMs": 229000
+    },
+    {
+     "provider": "hamichlol",
+     "url": "https://www.hamichlol.org.il/הראל_טל",
+     "kind": "published-audio-track",
+     "audioDurationMs": 228000
+    }
+   ]
+  }
+ ]
+}
