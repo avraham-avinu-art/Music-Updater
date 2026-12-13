@@ -1,22 +1,19 @@
 {
-  "attempted": 177,
-  "batches": 5,
+  "attempted": 178,
+  "batches": 6,
   "downloadActions": 0,
   "lastBatchStatus": "provider-denied-or-preview-stopped",
-  "lastLoadingWithoutPlayer": 5,
+  "lastLoadingWithoutPlayer": 0,
   "lastStatusCounts": {
-    "identity-not-verified": 1,
-    "no-new-fields": 5,
-    "provider-denied": 1,
-    "retained": 10
+    "provider-denied": 1
   },
   "localYieldRetryAt": 0,
   "methodRevision": "bounded-visible-details-v3",
   "newDates": 0,
   "newDurations": 115,
   "newSizes": 0,
-  "nextEligibleAt": 1797174062682,
-  "providerPauses": 1,
+  "nextEligibleAt": 1797177664911,
+  "providerPauses": 2,
   "remainingBySource": {
     "bot": {
       "assignedRows": 2804,
@@ -46,7 +43,7 @@
   },
   "savedMediaFiles": 0,
   "startedAt": 1797168994350,
-  "status": "waiting-for-provider",
-  "updatedAt": 1797170469552,
-  "zeroYieldBatches": 0
+  "status": "deferred-to-schedule",
+  "updatedAt": 1797174071755,
+  "zeroYieldBatches": 1
 }
