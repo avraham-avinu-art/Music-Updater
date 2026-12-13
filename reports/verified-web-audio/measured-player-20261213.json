@@ -1,0 +1,21 @@
+{
+  "records": [
+    {
+      "id": "s:71112",
+      "source": "bot",
+      "catalogUrlSha256": "06e1f3d43b1fd45ba79ebd4706a87abd4615f14fd4e07f15b33dfda9ea0fe88d",
+      "revision": "",
+      "size": 411807691,
+      "durationMs": 10230000,
+      "checkedAt": 1797144654024,
+      "method": "public-drive-viewer",
+      "fieldEvidence": {
+        "durationMs": [
+          10230000,
+          "public-drive-viewer",
+          1797144654024
+        ]
+      }
+    }
+  ]
+}
