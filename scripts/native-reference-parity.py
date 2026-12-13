@@ -34,26 +34,50 @@ CURRENT_TAB="ראשי"
 NAV_LABELS={"ראשי","חיפוש","ספרייה","יומן","מקורות","הגדרות"}
 
 def adb(*args,check=True,**kwargs):
-    return subprocess.run(["adb",*map(str,args)],capture_output=True,check=check,**kwargs).stdout
-def shell(*args,check=True):
-    return adb("shell",*args,check=check).decode("utf-8","replace").replace("\r","")
+    # Preserve stderr; a failed transport and a failed remote command need
+    # different diagnoses. Never repeat a tap/swipe or installation blindly.
+    kwargs.setdefault("timeout",120)
+    try:
+        result=subprocess.run(["adb",*map(str,args)],capture_output=True,check=check,**kwargs)
+        if result.returncode and not check:
+            print("ADB diagnostic:",result.stderr.decode("utf-8","replace").strip(),flush=True)
+        return result.stdout
+    except subprocess.CalledProcessError as error:
+        print("ADB failed:",str(error),error.stderr.decode("utf-8","replace").strip(),flush=True)
+        raise
+    except subprocess.TimeoutExpired as error:
+        print("ADB timeout:",str(error),flush=True)
+        if check:raise
+        return b""
+def shell(*args,check=True,timeout=120):
+    return adb("shell",*args,check=check,timeout=timeout).decode("utf-8","replace").replace("\r","")
 def hierarchy():
     last_error=None
-    for _ in range(8):
+    for attempt in range(10):
+        # The shell-owned directory is independent of emulated external
+        # storage. Unique names prevent reuse of stale XML after a failed dump.
+        remote=f"/data/local/tmp/parity-window-{os.getpid()}-{time.monotonic_ns()}.xml"
         try:
-            shell("rm","-f","/sdcard/parity-window.xml")
-            result=shell("uiautomator","dump","/sdcard/parity-window.xml")
+            if attempt:
+                adb("wait-for-device",timeout=20)
+                if adb("get-state",timeout=10).strip()!=b"device":
+                    raise ValueError("ADB device not ready")
+                if shell("getprop","sys.boot_completed",timeout=10).strip()!="1":
+                    raise ValueError("Android not ready for fresh UI hierarchy")
+            result=shell("uiautomator","dump",remote,timeout=35)
             if "ERROR" in result.upper():raise ValueError(result)
-            return ET.fromstring(shell("cat","/sdcard/parity-window.xml"))
-        except (ET.ParseError,ValueError,subprocess.CalledProcessError) as error:
+            tree=ET.fromstring(shell("cat",remote,timeout=15))
+            if tree.tag!="hierarchy" or not list(tree.iter("node")):
+                raise ValueError("Empty or invalid fresh Android hierarchy")
+            return tree
+        except (ET.ParseError,ValueError,subprocess.CalledProcessError,subprocess.TimeoutExpired) as error:
             last_error=error
-            # AVD adbd can disconnect during long screenshot runs. Wait for
-            # the same device to recover, then require a new real hierarchy.
-            if isinstance(error,subprocess.CalledProcessError):
-                try:subprocess.run(["adb","wait-for-device"],check=True,timeout=15,capture_output=True)
-                except (subprocess.CalledProcessError,subprocess.TimeoutExpired):pass
-            time.sleep(1)
-    (OUT/"hierarchy-failed.png").write_bytes(adb("exec-out","screencap","-p",check=False))
+            print(f"Hierarchy retry {attempt+1}/10: {error}",flush=True)
+            if attempt<9:time.sleep(min(8,1+attempt))
+        finally:
+            # This cleanup is not a prerequisite for the next unique dump.
+            shell("rm","-f",remote,check=False,timeout=5)
+    (OUT/"hierarchy-failed.png").write_bytes(adb("exec-out","screencap","-p",check=False,timeout=10))
     raise RuntimeError("Could not obtain fresh Android UI hierarchy") from last_error
 def bounds(node):
     values=re.findall(r"-?\d+",node.get("bounds",""))
