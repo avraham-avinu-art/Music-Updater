@@ -200,6 +200,16 @@ def deny_drive_media(row,url):
         error.metadata_url="https://drive.google.com/file/d/"+fid+"/view"+("?resourcekey="+urllib.parse.quote(key,safe="") if key else "")
     raise error
 
+def modified_header(row,url,raw):
+    try:
+        ident=DRIVE_META["identity"](row)
+        if not ident or DRIVE_META["identity"]({**row,"url":url})!=ident:return 0
+        dt=email.utils.parsedate_to_datetime(raw)
+        if dt.tzinfo is None:return 0
+        stamp=int(dt.timestamp()*1000)
+        return stamp if 0<stamp<=time.time()*1000 else 0
+    except (ValueError,TypeError,OverflowError,OSError):return 0
+
 def download(row,path,limiter):
     url=row["url"]
     deadline=min(limiter.end,time.monotonic()+180)
@@ -257,7 +267,7 @@ def download(row,path,limiter):
                     out.write(block)
                     digest.update(block)
             if length<=0 or (declared and length!=int(declared)):raise Unavailable("incomplete-file")
-            return length,digest.hexdigest()
+            return length,digest.hexdigest(),modified_header(row,url,res.headers.get("Last-Modified",""))
     raise Unavailable("redirect-limit")
 
 def archive_listing_size(row, limiter):
@@ -397,10 +407,13 @@ def frame_duration(frames,default_rate):
 def measure(row,limiter):
     with tempfile.TemporaryDirectory() as td:
         path=pathlib.Path(td)/"audio.bin"
-        size,md5=download(row,path,limiter)
+        size,md5,modified=download(row,path,limiter)
         if (row.get("size") and size!=row["size"]) or (row.get("md5") and row["md5"].lower()!=md5):
             raise Unavailable("different-file-identity")
-        return audio_measure(path,size,md5)
+        result=audio_measure(path,size,md5)
+        if modified and result.get("method")=="full-decoded-audio":
+            result["verifiedDriveModified"]=modified
+        return result
 
 def write(path,data):
     tmp=path.with_suffix(".incoming")
@@ -583,6 +596,14 @@ def run(args):
         with lock:checkpoint(final=True)
 
 class Tests(unittest.TestCase):
+    def test_modified_identity(self):
+        url="https://drive.usercontent.google.com/download?id=abcdefghij"
+        row={"url":url}
+        raw="Wed, 03 Dec 2025 12:00:00 GMT"
+        self.assertEqual(modified_header(row,url,raw),1764763200000)
+        self.assertFalse(modified_header(row,url+"z",raw))
+        self.assertFalse(modified_header(row,url,"bad"))
+        self.assertFalse(modified_header(row,url,raw.replace("2025","2099")))
     def test_published_size_satisfies_catalog(self):
         self.assertTrue(known_size({"sizeEstimate":123},{}))
         self.assertFalse(needs_media_fields({"sizeEstimate":123,"durationMs":4000},{}))
