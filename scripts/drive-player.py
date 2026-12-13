@@ -78,7 +78,7 @@ async def main():
                 if data[16] != url or not data[11].startswith("audio/") or int(data[25][2]) != row["size"]:
                     return 0
                 clock = page.get_by_text(CLOCK)
-                await clock.wait_for(state="visible",timeout=60000)
+                await clock.wait_for(state="visible",timeout=30000)
                 return duration(await clock.inner_text()) if page.url == url else 0
             except (Error,ValueError,TypeError,IndexError,AttributeError):
                 return 0
@@ -101,8 +101,8 @@ async def main():
             raise ValueError("Insufficient public player controls")
         started = time.monotonic()
         empty = 0
-        for idx in range(0,min(len(pending),40),2):
-            if stop.is_set() or empty>=16 or time.monotonic()-started>5400:
+        for idx in range(0,len(pending),2):
+            if stop.is_set() or empty>=6 or time.monotonic()-started>5400:
                 break
             batch = pending[idx:idx+2]
             values = await asyncio.gather(*(measure(row) for row in batch))
@@ -118,8 +118,9 @@ async def main():
                                   size=row["size"],durationMs=ms,checkedAt=checked,
                                   method="public-drive-viewer",
                                   fieldEvidence={"durationMs":[ms,"public-drive-viewer",checked]}))
-            if stop.is_set() or empty>=16:
-                state["resume"] = int(time.time())+86400
+            if stop.is_set() or empty>=6:
+                print("Provider stop" if stop.is_set() else "Player clocks unavailable")
+                state["resume"] = int(time.time())+(86400 if stop.is_set() else 1800)
             checkpoint()
             await asyncio.sleep(4)
             print("Checked",idx+len(batch),"retained",len(saved),flush=True)
