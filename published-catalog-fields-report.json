@@ -1,13 +1,12 @@
 {
-  "checkedAt": 1797120775048,
+  "checkedAt": 1797141506849,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
-  "recoveredObservations": 262,
+  "recoveredObservations": 0,
   "sources": {
     "bot": {
       "conflictingIdentityFields": 18,
       "displaySizeOnly": 6,
-      "recovered_durationMs": 256,
       "rows": 10315
     },
     "news": {
@@ -17,9 +16,7 @@
     },
     "nigun": {
       "conflictingIdentityFields": 20,
-      "displaySizeOnly": 5,
-      "recovered_durationMs": 6,
-      "recovered_size": 1,
+      "displaySizeOnly": 4,
       "rows": 9667
     },
     "shmil": {
