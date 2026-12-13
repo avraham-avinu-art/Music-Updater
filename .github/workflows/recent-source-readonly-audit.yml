@@ -1,0 +1,93 @@
+name: Audit recent source responses (read only)
+on:
+  push:
+    branches: [fix/recent-source-discovery-20261213]
+    paths: ['.github/workflows/recent-source-readonly-audit.yml', 'app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: recent-source-readonly-audit
+  cancel-in-progress: true
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/fix/recent-source-discovery-20261213'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CATALOG_RECENT_AUDIT_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Load verified baseline and provider cooldowns without publishing
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/catalog-before.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/catalog-report.json"
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git show FETCH_HEAD:fresh-scan-report.json > "$RUNNER_TEMP/fresh-scan-report.json"
+          python3 - <<'PY'
+          import gzip, hashlib, json, os, pathlib
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          raw=(temp/'catalog-before.json.gz').read_bytes()
+          report=json.loads((temp/'catalog-report.json').read_text())
+          assert hashlib.sha256(raw).hexdigest()==report['snapshotSha256']
+          pathlib.Path('catalog-seed/verified-live.json').write_bytes(gzip.decompress(raw))
+          scan=json.loads((temp/'fresh-scan-report.json').read_text())
+          pauses={s:v for s,v in scan.get('retry_at_ms',{}).items() if s in ('news','nigun','shmil','bot')}
+          for s,value in report.get('bySource',{}).items():
+              pauses[s]=max(int(pauses.get(s,0)),int(value.get('retryAt',0)))
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('CATALOG_PROVIDER_PAUSES='+json.dumps(pauses,separators=(',',':'))+'\n')
+          PY
+      - name: Run targeted regression tests and current public metadata scan
+        run: |
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests '*SourceRepositoryTest' --tests '*NetClientTest' --tests '*BotArchiveTest' --tests '*WeeklyCatalogRefreshTest'
+          ./gradlew --no-daemon :app:refreshDailyCatalog
+      - name: Report aggregate recent-date counts only
+        if: success()
+        run: |
+          python3 - <<'PY'
+          import gzip,json,pathlib,os,datetime,collections,zoneinfo
+          zone=zoneinfo.ZoneInfo('Asia/Jerusalem')
+          today=datetime.datetime.now(zone).date()
+          start=today-datetime.timedelta(days=7)
+          def summary(rows):
+              out={}
+              for row in rows:
+                  s=row['source']; v=out.setdefault(s,{'datedDays':{},'monthOnly':0,'arrivalOnly':0,'undated':0,'total':0})
+                  v['total']+=1
+                  stamp=row.get('date',0)
+                  kind=row.get('dateKind','unknown')
+                  if not stamp:v['undated']+=1;continue
+                  if kind=='archive-month':v['monthOnly']+=1;continue
+                  if kind=='archive-arrival':v['arrivalOnly']+=1;continue
+                  day=datetime.datetime.fromtimestamp(stamp/1000,zone).date()
+                  if day>=start:
+                      day=day.isoformat();v['datedDays'][day]=v['datedDays'].get(day,0)+1
+              return out
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          before=json.loads(gzip.decompress((temp/'catalog-before.json.gz').read_bytes()))
+          after=json.loads(pathlib.Path('catalog-seed/verified-live.json').read_text())
+          audit={}
+          for source, value in after.get('weeklyAudit',{}).items():
+              audit[source]={k:value[k] for k in ('status','attemptedAt','checkedAt','requests','rowsObserved','newRows','retryAt','recentComplete','headRows','headVerified','observedDateSummary') if k in value}
+          report={'checkedAt':after.get('weeklyCheckedAt'),'before':summary(before['items']),'after':summary(after['items']),'sourceObservations':audit}
+          pathlib.Path('recent-source-audit.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recent-source-audit
+          path: |
+            recent-source-audit.json
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn

@@ -865,7 +865,7 @@ final class SearchArchive extends SQLiteOpenHelper {
             if(full<=0||full>now)return 0;
             long previous=nameObservation(db,source,"");
             long since=previous>0&&previous<=now?Math.max(full,previous):full;
-            return java.time.Instant.ofEpochMilli(since).atZone(zone).toLocalDate().minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+            return java.time.Instant.ofEpochMilli(since).atZone(zone).toLocalDate().minusDays(7).atStartOfDay(zone).toInstant().toEpochMilli();
         }finally{access.readLock().unlock();}
     }
     void markNameObservation(String source,String query,long at){

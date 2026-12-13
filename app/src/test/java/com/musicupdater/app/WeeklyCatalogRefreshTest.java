@@ -78,6 +78,18 @@ public final class WeeklyCatalogRefreshTest {
         s.date=0;
         assertFalse(RefreshHistoricalCatalog.nigunDateInMonth(s,java.time.YearMonth.of(2026,12)));
     }
+    @Test public void recentDateAuditDoesNotCountMonthOrArrivalAsAnExactReleaseDay() throws Exception {
+        long now=java.time.Instant.parse("2026-12-13T12:00:00Z").toEpochMilli();
+        Song exact=new Song();exact.date=java.time.Instant.parse("2026-12-12T12:00:00Z").toEpochMilli();exact.dateKind="publication";
+        Song month=new Song();month.date=now;month.dateKind="archive-month";
+        Song arrival=new Song();arrival.date=now;arrival.dateKind=Song.ARCHIVE_ARRIVAL;
+        Song unknown=new Song();
+        JSONObject summary=RefreshHistoricalCatalog.dateSummary(java.util.List.of(exact,month,arrival,unknown),now);
+        assertEquals(exact.date,summary.getLong("newestDated"));
+        assertEquals(1,summary.getJSONObject("recentDays").getInt("2026-12-12"));
+        assertFalse(summary.getJSONObject("recentDays").has("2026-12-13"));
+        assertEquals(1,summary.getInt("monthOnly"));assertEquals(1,summary.getInt("arrivalOnly"));assertEquals(1,summary.getInt("undated"));
+    }
     @Test public void incompleteRecentScanNeverRenewsSourceCoverage() throws Exception {
         assertTrue(RefreshHistoricalCatalog.recentComplete(new JSONObject()));
         assertFalse(RefreshHistoricalCatalog.recentComplete(new JSONObject().put("recentComplete",false)));

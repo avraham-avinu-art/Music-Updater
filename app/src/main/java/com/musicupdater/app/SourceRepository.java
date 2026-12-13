@@ -107,6 +107,11 @@ public final class SourceRepository {
         boolean recordSuccess = true;
         int successfulPages, failures;
         int scanned;
+        int driveReturnedRows, driveUndated, driveOutsideRange;
+        long driveNewestObserved, driveNewestMatched, driveNewestCreated, driveNewestModified;
+        long newestLiveParsed, newestLiveAccepted;
+        int liveParsed, liveUndated;
+        boolean driveListingIncomplete;
         final SongSearch.Query query;
         final long earliest, latest;
         final int limit;
@@ -119,9 +124,16 @@ public final class SourceRepository {
             return (earliest < 0 || CoreRules.inDateRange(song, earliest, latest, false))
                     && (query == null || query.matches(song));
         }
+        void observeLive(Song song) {
+            liveParsed++;
+            if(song.date<=0)liveUndated++;
+            else newestLiveParsed=Math.max(newestLiveParsed,song.date);
+        }
         boolean add(Song song) {
             scanned++;
+            observeLive(song);
             if (!matches(song)) return false;
+            newestLiveAccepted=Math.max(newestLiveAccepted,song.date);
             if (count() >= limit) { partial = true; return false; }
             return insert(song);
         }
@@ -350,7 +362,7 @@ public final class SourceRepository {
 
     static boolean requiresRecentNameObservation(String source){
         // A complete historical name index is not an observation of today's releases.
-        return "bot".equals(source)||"nigun".equals(source);
+        return "bot".equals(source)||"nigun".equals(source)||"news".equals(source)||"shmil".equals(source);
     }
     private void loadOne(Result result, String id, String label, boolean enabled, Loader loader, SearchProgress progress, Batch localRows) throws Exception {
         NetClient.checkCancelled(cancelled);
@@ -366,13 +378,15 @@ public final class SourceRepository {
         String message = enabled ? AppText.sources_available : AppText.sources_disabled;
         long lastSuccess = lastSuccess(id);
         boolean attemptedLive=false;
+        long requestedFrom=0,requestedTo=0;
         if (enabled) {
-            String checkpoint = "continuous-scan:" + settings.newSince + ":" + settings.dateMode + ":"
+            String checkpoint = "continuous-scan-v2:" + settings.newSince + ":" + settings.dateMode + ":"
                     + settings.dateFrom + ":" + settings.dateTo + ":" + settings.lookbackDays + ":" + id;
             boolean incremental = (settings.newOnly() || settings.continuousUpdates) && searchKey.isEmpty() && !"drive".equals(id);
             if (incremental) {
                 long last = history == null ? 0 : history.getLong(checkpoint, 0);
-                settings.fetchSince = last > 0 ? Math.max(settings.earliestDate(), last - 86400000L) : 0;
+                if(last>System.currentTimeMillis())last=0;
+                settings.fetchSince = last > 0 ? Math.max(settings.earliestDate(), last - java.util.concurrent.TimeUnit.DAYS.toMillis(7)) : 0;
             }
             try {
                 SearchArchive archive = archive(id);
@@ -387,12 +401,10 @@ public final class SourceRepository {
                 boolean covered = archive != null && (search || localHistory) && !local.partial
                         && (name ? archive.coversName(id, searchKey, !offline)
                         : archive.covers(id, from, to, false));
-                // ShirBot changes throughout the current month. The old
-                // seven-day full-catalog/name marker must not suppress a
-                // live check for new releases. Use the normal scan interval
-                // only after both feeds have actually been checked.
+                // A historical name index does not establish current source coverage.
+                // An explicitly submitted name search revalidates each enabled public source.
                 if(name&&requiresRecentNameObservation(id)&&!offline)covered=false;
-                long recentStart = LocalDate.now(PUBLIC_CALENDAR_ZONE).minusDays(3)
+                long recentStart = LocalDate.now(PUBLIC_CALENDAR_ZONE).minusDays(7)
                         .atStartOfDay(PUBLIC_CALENDAR_ZONE).toInstant().toEpochMilli();
                 boolean checkRecent = !name && archive != null && !offline && to >= recentStart;
                 if (checkRecent) covered = false;
@@ -401,21 +413,19 @@ public final class SourceRepository {
                 if(!search && (settings.newOnly() || settings.includeUndated && !settings.continuousUpdates))
                     covered=false;
                 long observationTime=System.currentTimeMillis();
-                boolean recentName=name&&archive!=null&&!offline&&!covered&&!local.partial
-                        &&archive.recentNameObservation(id,searchKey,observationTime,settings.scanIntervalMillis());
+
                 if (offline && archive == null) {
                     // Private Drive sources have no packaged public catalog.
                     // Report that this source was not checked; never cancel other sources.
                     batch.recordSuccess = false;
                     batch.statusOverride = "error";
                     batch.note = AppText.format(AppText.search_online_skipped,onlineBlock);
-                } else if ((search || localHistory) && (covered || offline || recentName) && archive != null) {
+                } else if ((search || localHistory) && (covered || offline) && archive != null) {
                     for (Song saved : local.songs.values()) batch.insert(saved,false);
                     batch.recordSuccess = false;
                     if (!covered || local.partial) batch.partial = true;
                     if(local.partial) batch.note = local.note.isEmpty()?AppText.search_local_archive_unavailable:local.note;
                     else if(offline && (!covered || !search)) batch.note = AppText.format(AppText.search_local_archive_only,onlineBlock);
-                    else if(recentName)batch.note=AppText.search_recent_observation;
                     else batch.note = AppText.search_local_archive;
                     if(offline&&!search)batch.partial=true;
                 } else {
@@ -434,6 +444,7 @@ public final class SourceRepository {
                         if (checkRecent) activeSearchFrom=Math.min(activeSearchFrom,Math.max(from,recentStart));
                         from=queryStart(id,true);
                     }
+                    requestedFrom=queryStart(id,true);requestedTo=queryEnd(id);
                     result.networkAttempted=true;attemptedLive=true;
                     loader.load(batch);
                     if (archive != null) {
@@ -457,7 +468,9 @@ public final class SourceRepository {
                     }
                 }
                 NetClient.checkCancelled(cancelled);
-                if (batch.recordSuccess) lastSuccess = recordSuccess(id);
+                // Record a genuinely successful observation even if another page failed.
+                // Only a complete scan may advance the durable incremental checkpoint below.
+                if (attemptedLive && batch.recordSuccess) lastSuccess = recordSuccess(id);
                 status = batch.statusOverride.isEmpty() ? batch.partial ? "partial" : "ok" : batch.statusOverride;
                 if (!batch.note.isEmpty()) message = batch.note;
                 if (incremental && batch.recordSuccess && "ok".equals(status) && history != null && !batch.partial && batch.songs.size() < batch.limit) result.checkpoints.put(checkpoint, System.currentTimeMillis());
@@ -496,6 +509,11 @@ public final class SourceRepository {
         state.put("id", id).put("label", label).put("status", status).put("message", message)
                 .put("count", batch.songs.size()).put("lastSuccess", lastSuccess);
         if (!searchKey.isEmpty()) state.put("scanned", batch.scanned);
+        state.put("liveAttempted",attemptedLive);
+        if(attemptedLive)state.put("requestedFrom",requestedFrom).put("requestedTo",requestedTo)
+                .put("liveParsed",batch.liveParsed).put("liveUndated",batch.liveUndated)
+                .put("newestLiveParsed",batch.newestLiveParsed).put("newestLiveAccepted",batch.newestLiveAccepted)
+                .put("deviceClock",System.currentTimeMillis());
         if ("drive".equals(id)) state.put("folders", batch.folders);
         result.statuses.put(state);
     }
@@ -601,12 +619,43 @@ public final class SourceRepository {
     }
 
     private void loadNigun(Batch batch) throws Exception {
-        ZoneId zone = ZoneId.of("Asia/Jerusalem");
-        String filter = nameSearch()&&nameDeltaFrom==0 ? "&q=" + encode(searchKey)
-                : "&from=" + Instant.ofEpochMilli(queryStart("nigun",true)).atZone(zone).toLocalDate()
-                + "&to=" + Instant.ofEpochMilli(queryEnd("nigun")).atZone(zone).toLocalDate();
+        ZoneId zone = PUBLIC_CALENDAR_ZONE;
+        long from=queryStart("nigun",true),to=queryEnd("nigun");
+        boolean literalName=nameSearch()&&nameDeltaFrom==0;
+        String filter = literalName ? "&q=" + encode(searchKey)
+                : "&from=" + Instant.ofEpochMilli(from).atZone(zone).toLocalDate()
+                + "&to=" + Instant.ofEpochMilli(to).atZone(zone).toLocalDate();
+        long today=CoreRules.startOfDay(LocalDate.now(zone).toString(),zone);
+        boolean recent=!literalName&&to>=today-java.util.concurrent.TimeUnit.DAYS.toMillis(7)&&from<=System.currentTimeMillis();
+        try {
+            loadNigunPages(batch,filter,MAX_HISTORY_PAGES,false,from,to);
+        } catch(InterruptedIOException cancelledRequest) {
+            throw cancelledRequest;
+        } catch(Exception failure) {
+            if(!recent)throw failure;
+            batch.warn(friendlyError(failure));
+            batch.recordSuccess=false;
+        }
+        // Independently compare the newest unfiltered page with a recent date-filtered
+        // response. A stale or incomplete server-side date index must not hide fresh rows.
+        if(recent) {
+            try {
+                int before=batch.count();
+                loadNigunPages(batch,"",2,true,from,to);
+                if(batch.count()>before)batch.warn("נמצאו פריטים נוספים בסריקת העדכונים הישירה; כיסוי הטווח המלא טרם אומת.");
+                if(batch.successfulPages>0)batch.recordSuccess=true;
+            } catch(InterruptedIOException cancelledRequest) {
+                throw cancelledRequest;
+            } catch(Exception failure) {
+                if(batch.successfulPages==0)throw failure;
+                batch.warn(friendlyError(failure));
+            }
+        }
+    }
+
+    private void loadNigunPages(Batch batch,String filter,int pageLimit,boolean recentHead,long from,long to) throws Exception {
         int offset = 0;
-        for (int page = 0; page < MAX_HISTORY_PAGES; page++) {
+        for (int page = 0; page < pageLimit; page++) {
             JSONObject result = new JSONObject(fetch(NIGUN + "api/songs?sort=new&f=mp3&offset=" + offset + "&limit=40" + filter, HTML_LIMIT));
             int count = result.getInt("count");
             String cards = result.getString("html");
@@ -615,13 +664,18 @@ public final class SourceRepository {
                 throw new UserMessage.Io(AppText.source_repository_ioexception);
             List<Song> songs=parseNigun(document);
             rememberPage("nigun",songs);
-            for (Song item : songs) batch.add(item);
-            if (result.getBoolean("done")) { batch.successfulPages++; return; }
-            if (batch.songs.size() >= batch.limit) break;
-            if (count == 0) break;
+            long oldest=Long.MAX_VALUE;
+            for (Song item : songs) {
+                if(item.date>0)oldest=Math.min(oldest,item.date);
+                if(!recentHead||CoreRules.inDateRange(item,from,to,false))batch.add(item);
+                else {batch.scanned++;batch.observeLive(item);}
+            }
+            if (result.getBoolean("done")||recentHead&&oldest<from) { batch.successfulPages++; return; }
+            if (batch.songs.size() >= batch.limit || count == 0) break;
             offset += count;
+            if(recentHead&&page+1==pageLimit){batch.successfulPages++;return;}
         }
-        batch.warn(AppText.source_repository_ioexception_4);
+        if(!recentHead)batch.warn(AppText.source_repository_ioexception_4);
     }
 
     public static List<Song> parseNigun(String html, String baseUrl) {
@@ -836,6 +890,14 @@ public final class SourceRepository {
         for (BotArchive.Month month : archive)
             if (month.overlaps(from, to)) wanted.add(month);
         if (wanted.isEmpty()) {
+            // A historical empty range can be valid. An archive ending before
+            // a requested recent range cannot establish that there are no new files.
+            long newestMonthEnd=0;
+            for(BotArchive.Month month:archive)newestMonthEnd=Math.max(newestMonthEnd,month.end);
+            long recentStart=LocalDate.now(PUBLIC_CALENDAR_ZONE).minusDays(7).atStartOfDay(PUBLIC_CALENDAR_ZONE).toInstant().toEpochMilli();
+            if(to>=recentStart&&from>newestMonthEnd){
+                batch.recordSuccess=false;batch.warn(AppText.source_repository_note_3);return;
+            }
             batch.recordSuccess = true;
             batch.note = AppText.source_repository_note_3;
             return;
@@ -871,7 +933,7 @@ public final class SourceRepository {
                     // imprecise rows are excluded from the visible results.
                     if (manualDate && "archive-month".equals(song.dateKind)
                             && (excludeMonthDates || precision == BotRangePolicy.OBSERVED
-                            && !BotRangePolicy.observedWithin(song, queryStart("bot",false), to))) continue;
+                            && !BotRangePolicy.observedWithin(song, queryStart("bot",false), to))) {batch.observeLive(song);continue;}
                     if (files.contains(song.driveId)) continue;
                     if (batch.songs.size() >= batch.limit) { complete = false; capped = true; continue; }
                     if (batch.add(song)) files.add(song.driveId);
@@ -959,7 +1021,7 @@ public final class SourceRepository {
         for(Song song:observations) {
             NetClient.checkCancelled(cancelled);
             if (!nameSearch() && !CoreRules.inDateRange(song, queryStart("shmil",true), queryEnd("shmil"),
-                    searchKey.isEmpty() && settings.includeUndated && !settings.continuousUpdates)) { batch.scanned++; continue; }
+                    searchKey.isEmpty() && settings.includeUndated && !settings.continuousUpdates)) { batch.scanned++; batch.observeLive(song); continue; }
             String identity = MusicShmil.fileIdentity(song);
             if (files.contains(identity)) { batch.scanned++; continue; }
             if (batch.add(song)) files.add(identity);
@@ -978,6 +1040,7 @@ public final class SourceRepository {
             Batch own = newBatch("drive");
             String status = "disabled", message = AppText.source_repository_message_2;
             long lastSuccess = lastSuccess(source.id);
+            String transport = settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty() ? "public" : "api";
             if (source.enabled) {
                 enabled++;
                 if (index >= 20 || !budget.canRequest()) {
@@ -1000,7 +1063,13 @@ public final class SourceRepository {
             batch.folders.put(new JSONObject().put("id", source.id)
                     .put("label", source.name.isEmpty() ? AppText.format(AppText.source_drive_indexed_folder, index + 1) : source.name)
                     .put("status", status).put("message", message).put("count", own.songs.size())
-                    .put("lastSuccess", lastSuccess));
+                    .put("lastSuccess", lastSuccess)
+                    .put("transport", transport).put("pages", own.successfulPages)
+                    .put("returnedRows", own.driveReturnedRows).put("audioScanned", own.scanned)
+                    .put("undated", own.driveUndated).put("outsideDateRange", own.driveOutsideRange)
+                    .put("newestObserved", own.driveNewestObserved).put("newestMatched", own.driveNewestMatched)
+                    .put("newestCreated",own.driveNewestCreated).put("newestModified",own.driveNewestModified)
+                    .put("listingIncomplete", own.driveListingIncomplete || own.partial));
         }
         batch.recordSuccess = usable > 0;
         if (enabled == 0) {
@@ -1037,9 +1106,17 @@ public final class SourceRepository {
         DriveBudget(Batch all) { this.all = all; }
         boolean canRequest() { return requests < MAX_DRIVE_REQUESTS && all.songs.size() < MAX_SOURCE_ITEMS; }
         boolean canVisit() { return canRequest() && folders < MAX_DRIVE_FOLDERS; }
-        void add(Batch own, Song song) {
+        void add(Batch own, Song song, JSONObject rawFile) {
             own.scanned++; all.scanned++;
+            own.driveNewestCreated=Math.max(own.driveNewestCreated,parseDate(rawFile.optString("createdTime","")));
+            own.driveNewestModified=Math.max(own.driveNewestModified,parseDate(rawFile.optString("modifiedTime","")));
+            all.observeLive(song);
+            if(song.date<=0)own.driveUndated++;
+            else own.driveNewestObserved=Math.max(own.driveNewestObserved,song.date);
+            if(!CoreRules.inDateRange(song,all.earliest,all.latest,false)&&all.earliest>=0){own.driveOutsideRange++;return;}
             if (!all.matches(song)) return;
+            own.driveNewestMatched=Math.max(own.driveNewestMatched,song.date);
+            all.newestLiveAccepted=Math.max(all.newestLiveAccepted,song.date);
             if (!all.songs.containsKey(song.id) && all.songs.size() >= MAX_SOURCE_ITEMS) {
                 own.warn(driveLimitMessage());
                 return;
@@ -1103,7 +1180,7 @@ public final class SourceRepository {
                     NetClient.checkCancelled(cancelled);
                     JSONArray files = response.optJSONArray("files");
                     if (files == null) throw new UserMessage.Io(AppText.source_repository_load_drive_api_3);
-                    batch.successfulPages++;
+                    batch.successfulPages++;batch.driveReturnedRows+=files.length();
                     for (int index = 0; index < files.length(); index++) {
                         if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
                         JSONObject file = files.optJSONObject(index);
@@ -1116,7 +1193,7 @@ public final class SourceRepository {
                             Song song = driveSong(file);
                             if (song != null) {
                                 attachDriveContext(song, source, folder);
-                                budget.add(batch, song);
+                                budget.add(batch, song, file);
                             }
                         }
                         if (budget.all.songs.size() >= MAX_SOURCE_ITEMS) { batch.warn(driveLimitMessage()); return; }
@@ -1154,7 +1231,10 @@ public final class SourceRepository {
         song.id = "g:" + id + (song.revision.isEmpty() ? "" : ":" + song.revision);
         song.mime = guessMime(name, mime.startsWith("audio/") ? mime : "audio/mpeg");
         if(CompressedFile.is(name,mime)){song.mime=CompressedFile.guessedMime(name,mime);song.durationMs=0;}
-        song.applyDriveDate(parseDate(value.optString("createdTime", "")));
+        // Preserve the creation date when present. Public listings sometimes expose only modification time.
+        long created = parseDate(value.optString("createdTime", ""));
+        long modifiedDate = parseDate(modified);
+        song.applyDriveDate(created > 0 ? created : modifiedDate);
         song.size = Math.max(0, value.optLong("size", 0));
         song.url = driveDownloadUrl(id, song.resourceKey);
         fillArtist(song);
@@ -1177,9 +1257,9 @@ public final class SourceRepository {
                 NetClient.checkCancelled(cancelled);
                 JSONArray rows = data.optJSONArray(0);
                 if (rows == null) throw new UserMessage.Io(AppText.source_repository_load_public_drive);
-                batch.successfulPages++;
+                batch.successfulPages++;batch.driveReturnedRows+=rows.length();
                 // Public HTML is not a stable API and may contain just one page.
-                if (rows.length() >= 50 || (data.length() > 1 && !data.isNull(1))) truncated = true;
+                if (rows.length() >= 50 || (data.length() > 1 && !data.isNull(1))) {truncated = true;batch.driveListingIncomplete=true;}
                 for (int index = 0; index < rows.length(); index++) {
                     if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
                     JSONArray row = rows.optJSONArray(index);
@@ -1201,7 +1281,7 @@ public final class SourceRepository {
                     Song song = driveSong(file);
                     if (song != null) {
                         attachDriveContext(song, source, folder);
-                        budget.add(batch, song);
+                        budget.add(batch, song, file);
                     }
                     if (budget.all.songs.size() >= MAX_SOURCE_ITEMS) { batch.warn(driveLimitMessage()); return; }
                 }

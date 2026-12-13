@@ -19,6 +19,7 @@ import java.util.function.BooleanSupplier;
 /** Keeps a bounded disk copy of a catalog so a validated unchanged response needs no body. */
 final class CatalogCache {
     private static final long MAX_CACHE_BYTES = 16L * 1024 * 1024;
+    private static final long MAX_VALIDATOR_AGE_MS = java.util.concurrent.TimeUnit.HOURS.toMillis(12);
     private final File directory;
 
     CatalogCache(File directory) { this.directory = directory; }
@@ -26,7 +27,13 @@ final class CatalogCache {
     String get(String url, Map<String, String> headers, int limit, BooleanSupplier cancelled) throws IOException {
         File entry = new File(directory, key(url, headers));
         Map<String, String> conditional = new HashMap<>(headers);
-        try (DataInputStream input = new DataInputStream(new FileInputStream(entry))) {
+        // A live scan must revalidate at the origin, not accept a fresh-looking intermediary copy.
+        conditional.put("Cache-Control", "no-cache, max-age=0");
+        conditional.put("Pragma", "no-cache");
+        long age = System.currentTimeMillis() - entry.lastModified();
+        boolean driveListing = url.startsWith("https://drive.google.com/drive/folders/")
+                || url.startsWith("https://www.googleapis.com/drive/v3/files?");
+        if (!driveListing && age >= 0 && age < MAX_VALIDATOR_AGE_MS) try (DataInputStream input = new DataInputStream(new FileInputStream(entry))) {
             String tag = input.readUTF(), modified = input.readUTF();
             if (!tag.isEmpty()) conditional.put("If-None-Match", tag);
             if (!modified.isEmpty()) conditional.put("If-Modified-Since", modified);
@@ -42,10 +49,11 @@ final class CatalogCache {
                 input.readFully(bytes);
                 return new String(bytes, StandardCharsets.UTF_8);
             } catch (IOException invalid) {
-                response = NetClient.getCatalog(url, headers, limit, cancelled, true);
+                conditional.remove("If-None-Match"); conditional.remove("If-Modified-Since");
+                response = NetClient.getCatalog(url, conditional, limit, cancelled, true);
             }
         }
-        if (response.cacheable && (!response.tag.isEmpty() || !response.modified.isEmpty())) save(entry, response);
+        if (!driveListing && response.cacheable && (!response.tag.isEmpty() || !response.modified.isEmpty())) save(entry, response);
         else if (entry.isFile()) entry.delete();
         return response.text;
     }
