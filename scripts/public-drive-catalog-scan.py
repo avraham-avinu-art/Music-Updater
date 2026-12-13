@@ -50,8 +50,8 @@ def date_value(value):
     return {}
 
 def explicit_date(body,ident):
-    """Only named public creation/upload fields associated with this exact file.
-    No inference from modified time, archive month or positional JSON."""
+    """Named fields for an identity-verified file. Keep modification separate.
+    Creation and upload take priority over modification."""
     soup=BeautifulSoup(body,"html.parser")
     hits=[]
     for tag in soup.select('script[type="application/ld+json"]'):
@@ -66,7 +66,7 @@ def explicit_date(body,ident):
             kinds=node.get("@type",[])
             if isinstance(kinds,str):kinds=[kinds]
             if not any(str(x).rsplit("/",1)[-1] in ("AudioObject","MediaObject","DigitalDocument") for x in kinds):continue
-            for field in ("dateCreated","uploadDate"):
+            for field in ("dateCreated","uploadDate","dateModified"):
                 value=date_value(node.get(field))
                 if value:hits.append({**value,"dateMethod":"public-labelled-"+field})
         # JSON-LD graph traversal is deliberately limited to named file objects.
@@ -76,20 +76,25 @@ def explicit_date(body,ident):
             kinds=node.get("@type",[])
             if isinstance(kinds,str):kinds=[kinds]
             if not any(str(x).rsplit("/",1)[-1] in ("AudioObject","MediaObject","DigitalDocument") for x in kinds):continue
-            for field in ("dateCreated","uploadDate"):
+            for field in ("dateCreated","uploadDate","dateModified"):
                 val=date_value(node.get(field))
                 if val:hits.append({**val,"dateMethod":"public-labelled-"+field})
     # Plain HTML pairs are scoped to an identity-verified preview document.
     for label in soup.select("dt"):
-        if not re.fullmatch(UI["LABELS"]["created"],label.get_text(" ",strip=True)):continue
+        text=label.get_text(" ",strip=True)
+        modified=bool(re.fullmatch(r"(?i)(?:modified|last modified|date modified|תאריך שינוי|שונה לאחרונה|תאריך שינוי אחרון)",text))
+        if not modified and not re.fullmatch(UI["LABELS"]["created"],text):continue
         dd=label.find_next_sibling()
         if dd is not None and dd.name=="dd":
             val=date_value(dd.get_text(" ",strip=True))
-            if val:hits.append({**val,"dateMethod":"public-visible-details"})
+            if val:hits.append({**val,"dateMethod":"public-labelled-dateModified" if modified else "public-visible-details"})
+    primary=[h for h in hits if h["dateMethod"]!="public-labelled-dateModified"]
+    if primary:hits=primary
     if not hits:return {}
     days={datetime.datetime.fromtimestamp(h["date"]/1000,ZoneInfo("Asia/Jerusalem")).date() for h in hits}
     times={h["date"] for h in hits if h["datePrecision"]=="timestamp"}
     if len(days)!=1 or len(times)>1:return {}
+    if not primary:return {"verifiedDriveModified":hits[0]["date"]}
     return next((h for h in hits if h["datePrecision"]=="timestamp"),hits[0])
 
 def fetch(client,ident):
@@ -150,7 +155,9 @@ def retain(k,ident,old,data,checked):
     if type(size) is not int or not 0<=size<=64*1024**3:return None,"invalid-size"
     if type(date) is not int or not 0<=date<=checked+300000:return None,"invalid-date"
     if size and old.get("size") and old["size"]!=size:return None,"size-conflict"
-    if not size and not date:return None,"no-fields"
+    modified=data.get("verifiedDriveModified",0)
+    if type(modified) is not int or not 0<=modified<=checked:return None,"invalid-modification"
+    if not size and not date and not modified:return None,"no-fields"
     if date and data.get("datePrecision") not in ("day","timestamp"):return None,"invalid-date-precision"
     obs={**dict(zip(FIELDS,k)),**old,"checkedAt":max(checked,old.get("checkedAt",0))}
     obs.setdefault("method","public-drive-viewer");obs.setdefault("md5","")
@@ -169,6 +176,8 @@ def retain(k,ident,old,data,checked):
                 return None,"date-conflict"
             obs.update(date=date,dateKind="drive-created",datePrecision=data["datePrecision"],driveFileId=ident[0])
             evidence["date"]=[date,"provider-catalog-metadata",checked]
+    if modified and not date and not old.get("date") and (obs.get("size") or obs.get("durationMs")):
+        obs["verifiedDriveModified"]=modified
     obs["fieldEvidence"]=evidence
     return (obs,"retained") if REC["valid_observation"](obs) and REC["valid_time"](obs) else (None,"invalid-observation")
 
@@ -291,14 +300,14 @@ def main(limit,seconds,retry_missing,git_checkpoint,list_only=False):
                 prior_obs=obs.get(k,{})
                 needs=MISSING["missing"](row,prior_obs)
                 # Never write a known value again, even if it was incidentally displayed.
-                data={field:data[field] for field in ("size","date","datePrecision") if field in data and (field in needs or field=="datePrecision" and "date" in needs)}
+                data={field:data[field] for field in ("size","date","datePrecision","verifiedDriveModified") if field in data and (field in needs or field in ("datePrecision","verifiedDriveModified") and "date" in needs)}
                 value,retained=retain(k,ident,prior_obs,data,checked)
                 if value:
                     report["newSizes"]+=int(not prior_obs.get("size") and bool(value.get("size")))
                     report["newDates"]+=int(not MISSING["known_date"](row,prior_obs) and MISSING["known_date"](row,value))
                     obs[k]=value
                 size_verified=bool(data.get("size") and value and value.get("size")==data["size"])
-                date_verified=bool(data.get("date") and value and value.get("dateKind")=="drive-created")
+                date_verified=bool(value and (value.get("dateKind")=="drive-created" or value.get("verifiedDriveModified")))
                 previous_record=past.get(k,{})
                 record={**dict(zip(FIELDS,k)),"driveFileId":ident[0],"checkedAt":checked,
                         "status":retained if retained.endswith("conflict") else status,
@@ -347,7 +356,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(retain(k,("abcdefghij",""),old,{"size":1235},20)[1],"size-conflict")
     def test_date_fields(self):
         ident=("abcdefghij","")
-        self.assertEqual(explicit_date(b'<dl><dt>Modified</dt><dd>Dec 3, 2025</dd></dl>',ident),{})
+        mod=b'<dl><dt>Modified</dt><dd>Dec 3, 2025</dd></dl>'
+        fallback=explicit_date(mod,ident)
+        self.assertIn("verifiedDriveModified",fallback)
+        self.assertNotIn("date",fallback)
+        self.assertEqual(explicit_date(mod+b'<dl><dt>Created</dt><dd>Dec 1, 2025</dd></dl>',ident)["createdDayISO"],"2025-12-01")
+        self.assertFalse(explicit_date(mod+mod.replace(b"Dec 3",b"Dec 4"),ident))
         d=explicit_date(b'<dl><dt>Created</dt><dd>Dec 3, 2025</dd></dl>',ident)
         self.assertEqual(d["createdDayISO"],"2025-12-03")
         self.assertEqual(d["datePrecision"],"day")
