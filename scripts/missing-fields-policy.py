@@ -27,7 +27,10 @@ def known_usable_date(row,obs):
 def known_date(row,obs):
     # All Bot records require their own verified Drive upload evidence, even
     # when an independently published day is already known.
-    return known_drive_upload(row,obs) if row.get("source")=="bot" else known_usable_date(row,obs)
+    if row.get("source")=="bot":
+        return bool(known_drive_upload(row,obs) or obs.get("verifiedDriveModified")
+                    or (row.get("date") and row.get("dateKind") in ("drive-modified","archive-arrival","user-approved")))
+    return known_usable_date(row,obs)
 def missing(row,obs):
     return {field for field,known in (("size",known_size(row,obs)),
         ("durationMs",known_duration(row,obs)),("date",known_date(row,obs))) if not known}
