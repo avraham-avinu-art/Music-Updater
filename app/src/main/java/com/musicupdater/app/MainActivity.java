@@ -488,7 +488,18 @@ public final class MainActivity extends Activity {
                 String savedUri=store.uriForSong(song.id);
                 Storage storage=new Storage(this,store,AppSettings.load(this));
                 Uri local=!savedUri.isEmpty()&&storage.exists(savedUri)?storage.playbackUri(savedUri):null;
-                runOnUiThread(() -> playInline(song.title, local, local==null?song.url:null)); break;
+                runOnUiThread(() -> playInline(song.title, local, local==null?song.url:null,
+                        local==null?(length,duration)->{
+                            if(destroyed||length<=0||duration<=0)return;
+                            try{commands.execute(()->{
+                                try{
+                                    Store db=Store.get(this);long checked=System.currentTimeMillis();
+                                    db.applySearchDetails(key,song,length,duration,checked,()->!destroyed);
+                                    db.recordProbedDetails(song,length,duration,checked);
+                                    SearchArchive.rememberHeaderDetails(this,song,length,duration);
+                                }catch(RuntimeException failure){android.util.Log.w("MusicUpdater","Could not retain verified preview details",failure);}
+                            });}catch(java.util.concurrent.RejectedExecutionException ignored){}
+                        }:null)); break;
             }
             case "openBatterySettings": runOnUiThread(() -> {
                 try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
@@ -529,10 +540,11 @@ public final class MainActivity extends Activity {
                     finally { App.SYNC_LOCK.unlock(); }
                 })).show();
     }
-    private void playInline(String title, Uri local, String url) {
+    private void playInline(String title, Uri local, String url) {playInline(title,local,url,null);}
+    private void playInline(String title, Uri local, String url, java.util.function.BiConsumer<Long,Long> metadata) {
         if (destroyed) return;
         if (inlinePlayer != null) inlinePlayer.close();
-        inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url);
+        inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url, metadata);
     }
     private interface CheckedAction { void run() throws Exception; }
     private void enqueue(String mode, String id) throws Exception {

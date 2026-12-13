@@ -103,6 +103,15 @@ public final class StoreSelectionInstrumentedTest {
         }
     }
 
+    @Test public void repeatedArtistCreditsAreNotDuplicatedInDisplay() throws Exception {
+        org.json.JSONObject item=new org.json.JSONObject().put("artist","Fixture Artist").put("title","Fixture Artist - Fixture Song - Fixture Artist");
+        assertEquals("Fixture Artist - Fixture Song",NativeUi.originalResultTitle(item));
+        item.put("title","Fixture Song");
+        assertEquals("Fixture Artist - Fixture Song",NativeUi.originalResultTitle(item));
+        item.put("title","Fixture Song - Fixture Artist");
+        assertEquals("Fixture Song - Fixture Artist",NativeUi.originalResultTitle(item));
+    }
+
     @Test public void retainedSearchRemainsActionableWhenSourceIsDisabled() throws Exception {
         try(StoreTestFixture fixture=new StoreTestFixture("retained-disabled")){
             Store store=fixture.open();AppSettings settings=settings();

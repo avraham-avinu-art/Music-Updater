@@ -1035,6 +1035,7 @@ public final class Store extends SQLiteOpenHelper {
         if(current==null||!current.source.equals(probed.source)||!current.url.equals(probed.url)||!current.revision.equals(probed.revision))return;
         if(size>0&&current.size>0&&current.size!=size)return;
         if(checkedAt<=current.durationCheckedAt&&(size<=0||current.size>0)&&(duration<=0||current.durationMs>0))return;
+        boolean visibleChange=(size>0&&current.size<=0)||(size>0&&duration>0&&current.durationMs<=0);
         current.durationCheckedAt=Math.max(current.durationCheckedAt,checkedAt);
         if(size>0&&current.size<=0){
             current.size=size;current.sizeCheckedAt=checkedAt;
@@ -1045,7 +1046,7 @@ public final class Store extends SQLiteOpenHelper {
             current.recordEvidence("durationMs",duration,"audio-container-header",checkedAt);
         }
         ContentValues values=new ContentValues();values.put("json",current.toJson().toString());
-        if(getWritableDatabase().update("songs",values,"id=?",new String[]{current.id})>0)songsChanged();
+        if(getWritableDatabase().update("songs",values,"id=?",new String[]{current.id})>0&&visibleChange)songsChanged();
     }
     public synchronized String uriForSong(String id) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT local_uri FROM songs WHERE id=?", new String[]{id})) { return c.moveToFirst() ? c.getString(0) : ""; }
@@ -1600,11 +1601,12 @@ public final class Store extends SQLiteOpenHelper {
         String validated = SongSearch.validateRequestKey(query);
         JSONObject current = currentSearchState();
         if (!validated.equals(current.optString("query")) || !"running".equals(current.optString("status"))) return;
+        if(!finalResult&&songs.isEmpty()&&statuses==null)return;
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
             if (finalResult) db.delete("search_results", null, null);
             int position = 0;
-            if (!finalResult) try (Cursor last = db.rawQuery("SELECT COALESCE(MAX(position),-1)+1 FROM search_results WHERE query=?", new String[]{validated})) {
+            if (!finalResult&&!songs.isEmpty()) try (Cursor last = db.rawQuery("SELECT COALESCE(MAX(position),-1)+1 FROM search_results WHERE query=?", new String[]{validated})) {
                 if (last.moveToFirst()) position = last.getInt(0);
             }
             for (Song raw : songs) {
@@ -1668,7 +1670,9 @@ public final class Store extends SQLiteOpenHelper {
             }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
-        searchMembershipRevision++;
+        // A source-status notification is not a membership change.
+        // Keep the duplicate index intact while the source reports progress.
+        if(finalResult||!songs.isEmpty())searchMembershipRevision++;
         // Search writes add only inactive placeholders and search membership.
         // They cannot invalidate the prepared Home list or visible history.
         searchPageCache=null;uiChanged();
@@ -1703,10 +1707,12 @@ public final class Store extends SQLiteOpenHelper {
         if(length>0&&duration>0&&member.durationMs<=0){
             member.durationMs=duration;member.recordEvidence("durationMs",duration,"audio-container-header",now);changed=true;
         }
+        boolean visibleChange=changed;
         if(durationChecked>member.durationCheckedAt){member.durationCheckedAt=durationChecked;changed=true;}
         if(changed&&current.getAsBoolean()){
-            ContentValues value=new ContentValues();value.put("json",member.toJson().toString());searchSortValues(value,member);
-            if(getWritableDatabase().update("search_results",value,"query=? AND id=?",new String[]{query,member.id})>0){
+            ContentValues value=new ContentValues();value.put("json",member.toJson().toString());
+            if(visibleChange)searchSortValues(value,member);
+            if(getWritableDatabase().update("search_results",value,"query=? AND id=?",new String[]{query,member.id})>0&&visibleChange){
                 searchMembershipRevision++;searchPageCache=null;uiChanged();
             }
         }

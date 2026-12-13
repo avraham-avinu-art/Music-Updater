@@ -1868,7 +1868,7 @@ final class NativeUi {
 
     /** Only animate values actually committed by the scan. SQLite writes
      * remain batched; no extra disk transaction or polling per result. */
-    private boolean countAnimating(){return active&&scanCounting&&!awaitingPage;}
+    private boolean countAnimating(){return active&&scanCounting&&!awaitingPage&&!"search".equals(screen);}
     private void updateResultCount(){
         handler.removeCallbacks(countTick);if(screenCount==null)return;
         screenCount.setVisibility(awaitingPage?View.INVISIBLE:View.VISIBLE);if(awaitingPage)return;
@@ -2100,10 +2100,22 @@ final class NativeUi {
         if(artist.isEmpty()||MusicIdentity.websiteCredit(artist))return title;
         if(title.isEmpty())return artist;
         String normalizedArtist=MusicIdentity.normalize(artist),normalizedTitle=MusicIdentity.normalize(title);
-        if(!normalizedArtist.isEmpty()&&(" "+normalizedTitle+" ").contains(" "+normalizedArtist+" "))return title;
-        for(String separator:new String[]{" - "," – "," — "," | "," : "}){
-            for(String part:title.split(java.util.regex.Pattern.quote(separator)))
-                if(MusicIdentity.normalize(part).equals(normalizedArtist))return title;
+        // Retain the original credit once, including when a source includes
+        // the same artist in more than one delimited title segment.
+        if(!normalizedArtist.isEmpty()){
+            java.util.regex.Matcher sep=java.util.regex.Pattern.compile("\\s+(?:-|–|—|\\||:)\\s+").matcher(title);
+            int start=0;String delimiter="";boolean found=false;
+            StringBuilder display=new StringBuilder();
+            while(true){
+                boolean more=sep.find();String part=title.substring(start,more?sep.start():title.length());
+                boolean credit=normalizedArtist.equals(MusicIdentity.normalize(part));
+                if(!credit||!found){if(display.length()>0)display.append(delimiter);display.append(part);}
+                if(credit)found=true;
+                if(!more)break;
+                delimiter=sep.group();start=sep.end();
+            }
+            if(found)return display.toString();
+            if((" "+normalizedTitle+" ").contains(" "+normalizedArtist+" "))return title;
         }
         return artist+" - "+title;
     }

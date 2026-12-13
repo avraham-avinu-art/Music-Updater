@@ -101,6 +101,10 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs deliver/Music-Updater-native-preview.apk > deliver/signing.txt
+          for apk in deliver/*.apk; do
+            unzip -tq "$apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          done
           python3 scripts/packaged-coverage.py deliver/Music-Updater-native-preview.apk > deliver/catalog-coverage.json
           python3 scripts/native-runtime/select-query.py deliver/Music-Updater-native-preview.apk > deliver/query.txt
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
