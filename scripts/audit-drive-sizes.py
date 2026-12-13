@@ -1,4 +1,4 @@
-"""Resume size checks for Shir Bot, starting with missing fields."""
+"""Resume size checks for public Drive files, starting with missing fields."""
 import collections
 import gzip
 import hashlib
@@ -18,6 +18,9 @@ def digest(row):
 
 def inspect(row):
     i = row.get("driveId","")
+    url = urllib.parse.urlsplit(row["url"])
+    if url.scheme!="https" or url.hostname!="drive.usercontent.google.com" or url.path!="/download":
+        return "invalid-id",0
     if not re.fullmatch("[a-zA-Z0-9_-]{15,100}",i) or urllib.parse.parse_qs(urllib.parse.urlsplit(row["url"]).query).get("id") != [i]:
         return "invalid-id",0
     c = http.client.HTTPSConnection("drive.google.com",timeout=15)
@@ -33,7 +36,9 @@ def inspect(row):
         if "recaptcha/api2/anchor" in page or "itemJson: " not in page:
             return "pause",0
         data = json.JSONDecoder().raw_decode(page.split("itemJson: ",1)[1])[0]
-        if data[16] != "https://drive.google.com"+path or not data[11].startswith("audio/"):
+        if data[16] != "https://drive.google.com"+path or not (
+                data[11] in ("application/zip","application/x-zip-compressed")
+                if row.get("mime")=="application/zip" else data[11].startswith("audio/")):
             return "identity-or-type",0
         size = int(data[25][2])
         if not 0 < size <= 1024**3:
@@ -48,7 +53,8 @@ def inspect(row):
 
 
 def run(rows,state,limit):
-    rows = sorted((x for x in rows if x["source"]=="bot"),
+    rows = sorted((x for x in rows if x["source"]=="bot" or (
+                      x["source"] in ("shmil","news") and not x["size"] and x.get("driveId"))),
                   key=lambda x:(bool(x["size"]),bool(x["durationMs"]),bool(x["date"])))
     records = state["records"]
     count = 0
@@ -65,7 +71,7 @@ def run(rows,state,limit):
         if status=="pause":
             state["resume"] = int(time.time())+86400
             break
-        records[row["id"]] = dict(id=row["id"],revision=row.get("revision",""),
+        records[row["id"]] = dict(id=row["id"],source=row["source"],revision=row.get("revision",""),
             catalogUrlSha256=digest(row),catalogSize=row["size"],viewerSize=size,
             checkedAt=int(time.time()*1000),status=status)
         time.sleep(3)

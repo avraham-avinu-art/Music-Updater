@@ -110,7 +110,9 @@ jobs:
           if audit.exists():
               for row in json.loads(audit.read_bytes())["records"].values():
                   if row["status"]!="missing":continue
-                  k=hashed(row)
+                  source=row.get("source","bot")
+                  if source not in ("bot","news","shmil"):continue
+                  k=by_hash.get((source,row["id"],row["catalogUrlSha256"],row.get("revision","")))
                   if not k or catalog[k].get("size") or seen.get(k,{}).get("size"):continue
                   size=row["viewerSize"]; checked=row["checkedAt"]
                   assert type(size) is int and 0<size<=1024**3 and type(checked) is int and checked>0
