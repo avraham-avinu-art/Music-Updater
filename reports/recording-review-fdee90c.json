@@ -1,0 +1,126 @@
+{
+ "decisions": [
+  {
+   "source": "bot",
+   "id": "s:5587",
+   "title": "06 - סיום האסק 22",
+   "field": "durationMs",
+   "value": 782000,
+   "rule": "external-audio-exact-majority",
+   "observations": [],
+   "references": [
+    "https://music.apple.com/il/album/finale/1549387129?i=1549387145&uo=4"
+   ],
+   "valuesMs": [
+    782040,
+    782080
+   ],
+   "cdTable": "440D1606+251434+6+150+25972+73694+120006+169796+192781",
+   "sourceSamples": 34487964,
+   "sha256": "c53a324c7cefab2c58286464d2fd54aadec17b94d0bb41e2df33702082f1c116",
+   "edition": "HASC 22 disc 2 track 6, Finale",
+   "note": "Recording runtime only. Original download is truncated to ID3 metadata and cannot play the full recording.",
+   "durationRule": "external-audio-exact-majority",
+   "durationMs": 782000
+  }
+ ],
+ "apple": {
+  "artistName": "HASC",
+  "trackName": "Finale",
+  "collectionName": "A Time for Music 22",
+  "trackTimeMillis": 782080,
+  "trackViewUrl": "https://music.apple.com/il/album/finale/1549387129?i=1549387145&uo=4"
+ },
+ "queries": [
+  {
+   "query": "HASC 22",
+   "resultsSaved": [
+    "a",
+    "l",
+    "n",
+    "h"
+   ]
+  },
+  {
+   "query": "דבר אל הסלע עובדיה חממה",
+   "resultsSaved": [
+    "a",
+    "l",
+    "n",
+    "h"
+   ]
+  },
+  {
+   "query": "Ovadia Hamama Midrashir",
+   "resultsSaved": [
+    "a",
+    "l",
+    "n",
+    "h"
+   ]
+  },
+  {
+   "query": "Jtalent Just A Prayer",
+   "resultsSaved": [
+    "a",
+    "l",
+    "n",
+    "h"
+   ]
+  },
+  {
+   "query": "Benzion Cohen Shabbat",
+   "resultsSaved": [
+    "a",
+    "l",
+    "n",
+    "h"
+   ]
+  },
+  {
+   "query": "Abraham David Bela",
+   "resultsSaved": [
+    "a",
+    "l",
+    "n",
+    "h"
+   ]
+  },
+  {
+   "query": "Avraham David Bella",
+   "resultsSaved": [
+    "a",
+    "l",
+    "n",
+    "h"
+   ]
+  },
+  {
+   "query": "Yehuda Bir",
+   "resultsSaved": [
+    "a",
+    "l",
+    "n",
+    "h"
+   ]
+  },
+  {
+   "query": "אבישי אשל חצי יובל",
+   "resultsSaved": [
+    "a",
+    "l",
+    "n",
+    "h"
+   ]
+  },
+  {
+   "query": "בריו חקשור וכל מי שעוסקים",
+   "resultsSaved": [
+    "a",
+    "l",
+    "n",
+    "h"
+   ]
+  }
+ ]
+}
