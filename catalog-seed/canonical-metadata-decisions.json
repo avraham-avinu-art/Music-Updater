@@ -1,2048 +1,348 @@
 [
   {
     "source": "bot",
-    "id": "s:6696",
-    "title": "איציק דדיה - ימים טובים",
+    "id": "s:626",
+    "title": "חיים גולד - ואהבתך",
     "field": "date",
-    "value": 1383213600000,
-    "rule": "reviewed-external-publication",
+    "value": 1429693200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2013/10/blog-post_1390.html"
+      "https://music.apple.com/il/album/%D7%95%D7%90%D7%94%D7%91%D7%AA%D7%9A/1881125869?i=1881125884&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-10-31",
-    "publicationTitle": "איציק דדיה - ימים טובים",
-    "publishedAt": "2013-10-31T11:32:00.000-07:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-04-22",
+    "artist": "Chaim Gold",
+    "track": "ואהבתך",
+    "durationMatchMs": [
+      252000,
+      252006
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4809",
-    "title": "יוסף חיים שוואקי - השיבנו",
-    "field": "date",
-    "value": 1378630800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/09/blog-post_2890.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-09-08",
-    "publicationTitle": "יוסף חיים שוואקי - השיבנו",
-    "publishedAt": "2013-09-08T11:21:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:2857",
-    "title": "רולי דיקמן - קולנו תשמע",
-    "field": "date",
-    "value": 1378198800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/09/blog-post_2966.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-09-03",
-    "publicationTitle": "רולי דיקמן - קולנו תשמע",
-    "publishedAt": "2013-09-03T11:48:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:991",
-    "title": "בריו חקשור - להיות בשמחה",
-    "field": "date",
-    "value": 1376384400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/08/blog-post_8421.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-08-13",
-    "publicationTitle": "בריו חקשור - להיות בשמחה",
-    "publishedAt": "2013-08-13T12:27:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:667",
-    "title": "אוריאל מאור - בדרך אליך",
-    "field": "date",
-    "value": 1309424400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2011/06/blog-post_5209.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-06-30",
-    "publicationTitle": "אוריאל מאור - בדרך אליך",
-    "publishedAt": "2011-06-30T05:39:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:388",
-    "title": "אייל טויטו - הכל כתוב למעלה",
-    "field": "date",
-    "value": 1308560400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2011/06/blog-post_1979.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-06-20",
-    "publicationTitle": "אייל טויטו - הכל כתוב למעלה",
-    "publishedAt": "2011-06-20T13:30:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3203",
-    "title": "עמירן דביר - תרקדו",
-    "field": "date",
-    "value": 1306227600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2011/05/blog-post_5036.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-05-24",
-    "publicationTitle": "עמירן דביר - תרקדו",
-    "publishedAt": "2011-05-24T14:33:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:983",
-    "title": "בריו חקשור - אור הלבנה",
-    "field": "date",
-    "value": 1290333600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2010/11/blog-post_21.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-11-21",
-    "publicationTitle": "בריו חקשור - אור הלבנה",
-    "publishedAt": "2010-11-21T01:28:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:492",
-    "title": "נתנאל ישראל - הלב שלי איתך",
-    "field": "date",
-    "value": 1287136800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2010/10/blog-post_15.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-10-15",
-    "publicationTitle": "נתנאל ישראל - הלב שלי איתך",
-    "publishedAt": "2010-10-15T04:38:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5229",
-    "title": "חיים ישראל - ראש בני ישראל",
-    "field": "date",
-    "value": 1283245200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2010/08/blog-post_31.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-08-31",
-    "publicationTitle": "חיים ישראל - ראש בני ישראל",
-    "publishedAt": "2010-08-31T02:38:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5800",
-    "title": "גד אלבז - מה נשתנה",
-    "field": "date",
-    "value": 1427965200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/04/blog-post_99.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-04-02",
-    "publicationTitle": "גד אלבז - מה נשתנה",
-    "publishedAt": "2015-04-02T07:03:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5138",
-    "title": "יהודה דים - החיים האלה",
-    "field": "date",
-    "value": 1427706000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_75.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-30",
-    "publicationTitle": "יהודה דים - החיים האלה",
-    "publishedAt": "2015-03-30T10:55:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:485",
-    "title": "נתנאל ישראל - ארוץ אליך",
-    "field": "date",
-    "value": 1427706000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_78.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-30",
-    "publicationTitle": "נתנאל ישראל - ארוץ אליך",
-    "publishedAt": "2015-03-30T10:53:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:640",
-    "title": "מתי שריקי - אני קם",
-    "field": "date",
-    "value": 1427191200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_25.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-24",
-    "publicationTitle": "מתי שריקי - אני קם",
-    "publishedAt": "2015-03-24T13:00:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6820",
-    "title": "אייזיק האניג - תנא דבי אליהו",
-    "field": "date",
-    "value": 1427191200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_31.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-24",
-    "publicationTitle": "אייזיק האניג - תנא דבי אליהו",
-    "publishedAt": "2015-03-24T12:54:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6268",
-    "title": "אלי הרצליך - שערי ציון",
-    "field": "date",
-    "value": 1427191200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_14.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-24",
-    "publicationTitle": "אלי הרצליך - שערי ציון",
-    "publishedAt": "2015-03-24T12:47:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:652",
-    "title": "אברומי ויינברג - כי אין ייאוש",
-    "field": "date",
-    "value": 1426154400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_12.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-12",
-    "publicationTitle": "אברומי וינברג - כי אין ייאוש",
-    "publishedAt": "2015-03-12T13:07:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7228",
-    "title": "אברומי ויינברג - כי אין ייאוש",
-    "field": "date",
-    "value": 1426154400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_12.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-12",
-    "publicationTitle": "אברומי וינברג - כי אין ייאוש",
-    "publishedAt": "2015-03-12T13:07:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:4536",
-    "title": "ישי ריבו - דרכך",
-    "field": "date",
-    "value": 1425981600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_49.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-10",
-    "publicationTitle": "ישי ריבו - דרכך",
-    "publishedAt": "2015-03-10T12:37:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7407",
-    "title": "מנחם אסף - וניגש חורש בקצר",
-    "field": "date",
-    "value": 1425808800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_8.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-08",
-    "publicationTitle": "מנחם אסף - וניגש חורש בקצר",
-    "publishedAt": "2015-03-08T12:52:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3015",
-    "title": "פרחי ניו יורק - ונהפוך הוא",
-    "field": "date",
-    "value": 1425463200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_13.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-04",
-    "publicationTitle": "פרחי ניו יורק - ונהפוך הוא",
-    "publishedAt": "2015-03-04T01:06:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7464",
-    "title": "יהודה ברוך - שיר למעלות",
-    "field": "date",
-    "value": 1425290400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_2.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-02",
-    "publicationTitle": "יהודה ברוך - שיר למעלות",
-    "publishedAt": "2015-03-02T05:15:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:608",
-    "title": "מאיר גרין - האושר הבא",
-    "field": "date",
-    "value": 1424512800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/02/httpwwwcmusiccoilimagesupload00971mediu.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-02-21",
-    "publicationTitle": "מאיר גרין - האושר הבא",
-    "publishedAt": "2015-02-21T12:33:00.003-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6769",
-    "title": "איציק אשל - קירות ליבי",
-    "field": "date",
-    "value": 1423044000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/02/blog-post_23.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-02-04",
-    "publicationTitle": "איציק אשל - קירות ליבי",
-    "publishedAt": "2015-02-04T12:25:00.004-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:737",
-    "title": "אלי דן - אושר",
-    "field": "date",
-    "value": 1422957600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/02/blog-post_3.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-02-03",
-    "publicationTitle": "אלי דן - אושר",
-    "publishedAt": "2015-02-03T08:16:00.004-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:584",
-    "title": "יצחק מאיר - י-ה אכסוף",
-    "field": "date",
-    "value": 1422612000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/01/blog-post_30.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-01-30",
-    "publicationTitle": "יצחק מאיר - י-ה אכסוף",
-    "publishedAt": "2015-01-30T06:04:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7405",
-    "title": "גבריאל חסון - השמיים מספרים",
-    "field": "date",
-    "value": 1422439200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/01/blog-post_54.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-01-28",
-    "publicationTitle": "גבריאל חסון - השמיים מספרים",
-    "publishedAt": "2015-01-28T09:53:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3953",
-    "title": "מנדי ג'רופי - הפכת",
-    "field": "date",
-    "value": 1421920800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/01/blog-post_41.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-01-22",
-    "publicationTitle": "מנדי ג'רופי - הפכת",
-    "publishedAt": "2015-01-22T10:20:00.003-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7408",
-    "title": "מנחם אסף - קץ הימים",
-    "field": "date",
-    "value": 1421920800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/01/blog-post_10.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-01-22",
-    "publicationTitle": "מנחם אסף - קץ הימים",
-    "publishedAt": "2015-01-22T10:06:00.001-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3266",
-    "title": "עדי רן - אל יתהלל",
-    "field": "date",
-    "value": 1420624800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/01/blog-post_42.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-01-07",
-    "publicationTitle": "עדי רן - אל יתהלל",
-    "publishedAt": "2015-01-07T11:56:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5159",
-    "title": "יהודה גרין - מה אשיב",
-    "field": "date",
-    "value": 1420624800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/01/blog-post_40.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-01-07",
-    "publicationTitle": "יהודה גרין - מה אשיב",
-    "publishedAt": "2015-01-07T11:55:00.004-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5240",
-    "title": "חיים ישראל - נער המדבר",
-    "field": "date",
-    "value": 1485770400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/01/blog-post_77.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-01-30",
-    "publicationTitle": "חיים ישראל - נער המדבר",
-    "publishedAt": "2017-01-30T03:27:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3927",
-    "title": "מנדי וייס - ושב השם",
-    "field": "date",
-    "value": 1483869600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/01/blog-post_39.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-01-08",
-    "publicationTitle": "מנדי וויס - ושב השם",
-    "publishedAt": "2017-01-08T01:05:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3012",
-    "title": "פרחי ניו יורק - Light Up!",
-    "field": "date",
-    "value": 1482660000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2016/12/light-up.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-12-25",
-    "publicationTitle": "פרחי ניו יורק - Light Up!",
-    "publishedAt": "2016-12-25T00:09:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:31",
-    "title": "אופיר סלומון - ברכת הכהנים",
+    "id": "s:638",
+    "title": "חיים גולד - איש כשר",
     "field": "date",
     "value": 1468400400000,
-    "rule": "reviewed-external-publication",
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2016/07/blog-post_48.html"
+      "https://music.apple.com/il/album/%D7%90%D7%99%D7%A9-%D7%9B%D7%A9%D7%A8/1881125869?i=1881125876&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
+    "dateRule": "reviewed-apple-release",
     "date": "2016-07-13",
-    "publicationTitle": "אופיר סלומון - ברכת הכהנים",
-    "publishedAt": "2016-07-13T12:29:00.001-07:00",
-    "sourceSite": "אך שמח"
+    "artist": "Chaim Gold",
+    "track": "איש כשר",
+    "durationMatchMs": [
+      280112,
+      280056
+    ]
   },
   {
     "source": "bot",
-    "id": "s:9",
-    "title": "אביב צורף - משה",
+    "id": "s:2744",
+    "title": "שלוימי טויסיג - לקראת שבת",
     "field": "date",
-    "value": 1468400400000,
-    "rule": "reviewed-external-publication",
+    "value": 1456999200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2016/07/blog-post_71.html"
+      "https://music.apple.com/il/album/likras-shabbos/1090630917?i=1090630922&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-07-13",
-    "publicationTitle": "אביב צורף - משה",
-    "publishedAt": "2016-07-13T12:12:00.003-07:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-03-03",
+    "artist": "Shloime Taussig",
+    "track": "Likras Shabbos",
+    "durationMatchMs": [
+      303224,
+      304483
+    ]
   },
   {
     "source": "bot",
-    "id": "s:28",
-    "title": "אדיר גץ - להיות בשמחה תמיד",
+    "id": "s:3700",
+    "title": "מרדכי בן דוד - ירושלים אנגלית",
     "field": "date",
-    "value": 1467709200000,
-    "rule": "reviewed-external-publication",
+    "value": 757504800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2016/07/blog-post_51.html"
+      "https://music.apple.com/il/album/yerushalayim-engl/1867047027?i=1867047038&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-07-05",
-    "publicationTitle": "אדיר גץ - להיות בשמחה תמיד",
-    "publishedAt": "2016-07-05T01:36:00.000-07:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "1994-01-02",
+    "artist": "Mordechai Ben David",
+    "track": "Yerushalayim (Engl.)",
+    "durationMatchMs": [
+      267000,
+      267442
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4247",
-    "title": "מוטי רוטמן - תורה הרבה",
+    "id": "s:3701",
+    "title": "מרדכי בן דוד - ירושלים (אנגלית)",
     "field": "date",
-    "value": 1465808400000,
-    "rule": "reviewed-external-publication",
+    "value": 757504800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2016/06/blog-post_13.html"
+      "https://music.apple.com/il/album/yerushalayim-engl/1867047027?i=1867047038&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-06-13",
-    "publicationTitle": "מוטי רוטמן - תורה הרבה",
-    "publishedAt": "2016-06-13T07:49:00.003-07:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "1994-01-02",
+    "artist": "Mordechai Ben David",
+    "track": "Yerushalayim (Engl.)",
+    "durationMatchMs": [
+      267000,
+      267442
+    ]
   },
   {
     "source": "bot",
-    "id": "s:61",
-    "title": "אליקם בוטה - הלילה",
+    "id": "s:3728",
+    "title": "מרדכי בן דוד - הנה ימים באים",
     "field": "date",
-    "value": 1464512400000,
-    "rule": "reviewed-external-publication",
+    "value": 378036000000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2016/05/blog-post_14.html"
+      "https://music.apple.com/il/album/hine-yomim-boeim/1860988617?i=1860989106&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-05-29",
-    "publicationTitle": "אליקם בוטה - הלילה",
-    "publishedAt": "2016-05-29T06:03:00.002-07:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "1981-12-24",
+    "artist": "Mordechai Ben David",
+    "track": "Hine Yomim Boeim",
+    "durationMatchMs": [
+      248081,
+      248711
+    ]
   },
   {
     "source": "bot",
-    "id": "s:6967",
-    "title": "אודי דמארי - מי שמאמין אוכל חמין",
+    "id": "s:3797",
+    "title": "מרדכי בן דוד - ירושלים- אנגלית",
     "field": "date",
-    "value": 1298196000000,
-    "rule": "reviewed-external-publication",
+    "value": 757504800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2011/02/blog-post_8175.html"
+      "https://music.apple.com/il/album/yerushalayim-engl/1867047027?i=1867047038&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-02-20",
-    "publicationTitle": "אודי דמארי - מי שמאמין אוכל חמין",
-    "publishedAt": "2011-02-20T08:54:00.000-08:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "1994-01-02",
+    "artist": "Mordechai Ben David",
+    "track": "Yerushalayim (Engl.)",
+    "durationMatchMs": [
+      267285,
+      267442
+    ]
   },
   {
     "source": "bot",
-    "id": "s:394",
-    "title": "אייל טויטו - שמור נא לי",
+    "id": "s:4423",
+    "title": "ליפא שמעלצר - לא ישא גוי",
     "field": "date",
-    "value": 1298023200000,
-    "rule": "reviewed-external-publication",
+    "value": 1444467600000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2011/02/blog-post_7606.html"
+      "https://music.apple.com/il/album/%D7%9C%D7%90-%D7%99%D7%A9%D7%90-%D7%92%D7%95%D7%99/1804352777?i=1804352907&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-02-18",
-    "publicationTitle": "אייל טויטו - שמור נא לי",
-    "publishedAt": "2011-02-18T06:03:00.000-08:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-10-10",
+    "artist": "Lipa Schmeltzer",
+    "track": "לא ישא גוי",
+    "durationMatchMs": [
+      258142,
+      258482
+    ]
   },
   {
     "source": "bot",
-    "id": "s:994",
-    "title": "בריו חקשור - שיבת ציון",
+    "id": "s:4516",
+    "title": "ישיבה בויס - ישיבה בויס ואהבת",
     "field": "date",
-    "value": 1295690400000,
-    "rule": "reviewed-external-publication",
+    "value": 1109671200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2011/01/blog-post_22.html"
+      "https://music.apple.com/il/album/vohavta/1606067100?i=1606067102&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-01-22",
-    "publicationTitle": "בריו חקשור - שיבת ציון",
-    "publishedAt": "2011-01-22T13:45:00.000-08:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2005-03-01",
+    "artist": "The Yeshiva Boys Choir",
+    "track": "V'ohavta",
+    "durationMatchMs": [
+      351974,
+      351720
+    ]
   },
   {
     "source": "bot",
-    "id": "s:680",
-    "title": "איציק אורלב - בוא תרקוד",
+    "id": "s:4753",
+    "title": "יידל ורדיגר - שירו למלך",
     "field": "date",
-    "value": 1294826400000,
-    "rule": "reviewed-external-publication",
+    "value": 1334739600000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2011/01/blog-post_12.html"
+      "https://music.apple.com/il/album/%D7%A9%D7%99%D7%A8%D7%95-%D7%9C%D7%9E%D7%9C%D7%9A/523203622?i=523203745&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-01-12",
-    "publicationTitle": "איציק אורלב - בוא תרקוד",
-    "publishedAt": "2011-01-12T13:21:00.000-08:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2012-04-18",
+    "artist": "Yeedle",
+    "track": "שירו למלך",
+    "durationMatchMs": [
+      379000,
+      379067
+    ]
   },
   {
     "source": "bot",
-    "id": "s:694",
-    "title": "איציק אורלב - בוא תרקוד",
+    "id": "s:4754",
+    "title": "יידל ורדיגר - על אחת כמה וכמה",
     "field": "date",
-    "value": 1294826400000,
-    "rule": "reviewed-external-publication",
+    "value": 1359712800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2011/01/blog-post_12.html"
+      "https://music.apple.com/il/album/al-achas-kama-vkama/607193779?i=607194141&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-01-12",
-    "publicationTitle": "איציק אורלב - בוא תרקוד",
-    "publishedAt": "2011-01-12T13:21:00.000-08:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2013-02-01",
+    "artist": "Yeedle",
+    "track": "Al Achas Kama V'kama",
+    "durationMatchMs": [
+      254186,
+      254212
+    ]
   },
   {
     "source": "bot",
-    "id": "s:6762",
-    "title": "איציק אשל - השם רק תודה",
+    "id": "s:4975",
+    "title": "יוני זי - לנצח",
     "field": "date",
-    "value": 1292407200000,
-    "rule": "reviewed-external-publication",
+    "value": 1583056800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2010/12/blog-post_15.html"
+      "https://music.apple.com/il/album/lanetzach/1501186445?i=1501187080&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-12-15",
-    "publicationTitle": "איציק אשל - השם רק תודה",
-    "publishedAt": "2010-12-15T14:32:00.001-08:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-03-01",
+    "artist": "Yoni Z",
+    "track": "Lanetzach",
+    "durationMatchMs": [
+      228097,
+      228109
+    ]
   },
   {
     "source": "bot",
-    "id": "s:785",
-    "title": "בני אלבז - אל תתיאש",
+    "id": "s:5157",
+    "title": "יהודה גרין - אנא בכח",
     "field": "date",
-    "value": 1291111200000,
-    "rule": "reviewed-external-publication",
+    "value": 1538384400000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2010/11/blog-post_9897.html"
+      "https://music.apple.com/il/album/ana-bechoach/1452883383?i=1452883400&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-11-30",
-    "publicationTitle": "בני אלבז - אל תתייאש",
-    "publishedAt": "2010-11-30T14:36:00.001-08:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2018-10-01",
+    "artist": "Yehuda Green",
+    "track": "Ana Bechoach",
+    "durationMatchMs": [
+      306698,
+      306704
+    ]
   },
   {
     "source": "bot",
-    "id": "s:938",
-    "title": "אלי לאופר - תחי נפשי",
+    "id": "s:5842",
+    "title": "ברוך שלום - לא ימלט ברוך שלום",
     "field": "date",
-    "value": 1291111200000,
-    "rule": "reviewed-external-publication",
+    "value": 1433494800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2010/11/blog-post_30.html"
+      "https://music.apple.com/il/album/lo-yemalet/1006003695?i=1006003706&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-11-30",
-    "publicationTitle": "אלי לאופר - תחי נפשי",
-    "publishedAt": "2010-11-30T14:34:00.001-08:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-06-05",
+    "artist": "Boruch Sholom",
+    "track": "Lo Yemalet",
+    "durationMatchMs": [
+      237344,
+      237349
+    ]
   },
   {
     "source": "bot",
-    "id": "s:429",
-    "title": "איתן פרייליך - לא אירא",
+    "id": "s:5844",
+    "title": "ברוך שלום - ברוך שלום ואנחנו",
     "field": "date",
-    "value": 1554195600000,
-    "rule": "reviewed-external-publication",
+    "value": 1539075600000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2019/04/blog-post_39.html"
+      "https://music.apple.com/il/album/vaanachnu/1438347654?i=1438347663&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-04-02",
-    "publicationTitle": "איתן פרייליך - לא אירא",
-    "publishedAt": "2019-04-02T11:56:00.000-07:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2018-10-09",
+    "artist": "Boruch Sholom",
+    "track": "Vaanachnu",
+    "durationMatchMs": [
+      269866,
+      269320
+    ]
   },
   {
     "source": "bot",
-    "id": "s:248",
-    "title": "להקת חסידיזיץ - שיר הפרטיזנים",
+    "id": "s:5845",
+    "title": "ברוך שלום - לא ימלט-ברוך שלום",
     "field": "date",
-    "value": 1554195600000,
-    "rule": "reviewed-external-publication",
+    "value": 1433494800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2019/04/blog-post_17.html"
+      "https://music.apple.com/il/album/lo-yemalet/1006003695?i=1006003706&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-04-02",
-    "publicationTitle": "להקת חסידיזיץ - שיר הפרטיזנים",
-    "publishedAt": "2019-04-02T09:48:00.005-07:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-06-05",
+    "artist": "Boruch Sholom",
+    "track": "Lo Yemalet",
+    "durationMatchMs": [
+      237344,
+      237349
+    ]
   },
   {
     "source": "bot",
-    "id": "s:242",
-    "title": "ישראל צוברי - החפלה של המדינה",
+    "id": "s:6251",
+    "title": "אלי מרכוס - כל המשמח",
     "field": "date",
-    "value": 1552212000000,
-    "rule": "reviewed-external-publication",
+    "value": 1465376400000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2019/03/blog-post_2.html"
+      "https://music.apple.com/il/album/kol-hamesameach/1124209324?i=1124209719&uo=4"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-03-10",
-    "publicationTitle": "ישראל צוברי - החפלה של המדינה",
-    "publishedAt": "2019-03-10T13:37:00.003-07:00",
-    "sourceSite": "אך שמח"
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-06-08",
+    "artist": "Eli Marcus",
+    "track": "Kol Hamesameach",
+    "durationMatchMs": [
+      228441,
+      229413
+    ]
   },
   {
     "source": "bot",
-    "id": "s:47",
-    "title": "אייל ימין - אתה בני",
-    "field": "date",
-    "value": 1552212000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2019/03/blog-post_54.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-03-10",
-    "publicationTitle": "אייל ימין - אתה בני",
-    "publishedAt": "2019-03-10T13:19:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:769",
-    "title": "סנדי שמואלי - אני שר",
-    "field": "date",
-    "value": 1494666000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/05/blog-post_23.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-05-13",
-    "publicationTitle": "סנדי שמואלי - אני שר",
-    "publishedAt": "2017-05-13T15:26:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5719",
-    "title": "דדי גראוכר - בואו נשמח",
-    "field": "date",
-    "value": 1490090400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/03/blog-post_91.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-03-21",
-    "publicationTitle": "דדי גראוכר - בואו נשמח",
-    "publishedAt": "2017-03-21T00:55:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6",
-    "title": "אבי לנקרי - גשם גשם מטפטף",
-    "field": "date",
-    "value": 1489658400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/03/blog-post_44.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-03-16",
-    "publicationTitle": "אבי לנקרי - גשם גשם מטפטף",
-    "publishedAt": "2017-03-16T04:17:00.004-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:39",
-    "title": "אופיר סלומון - רגעים של אושר",
-    "field": "date",
-    "value": 1488708000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/03/blog-post_75.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-03-05",
-    "publicationTitle": "אופיר סלומון - רגעים של אושר",
-    "publishedAt": "2017-03-05T07:48:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:625",
-    "title": "חיים גולד - א יוד",
-    "field": "date",
-    "value": 1435482000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/06/blog-post_28.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-06-28",
-    "publicationTitle": "חיים גולד - א יוד",
-    "publishedAt": "2015-06-28T09:53:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:478",
-    "title": "נוי לביא - כולנו אחים",
-    "field": "date",
-    "value": 1435136400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/06/blog-post_35.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-06-24",
-    "publicationTitle": "נוי לביא - כולנו אחים",
-    "publishedAt": "2015-06-24T10:24:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:2602",
-    "title": "שמחה ליינר - לכה דודי",
-    "field": "date",
-    "value": 1434877200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/06/blog-post_48.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-06-21",
-    "publicationTitle": "שמחה ליינר - לכה דודי",
-    "publishedAt": "2015-06-21T22:21:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7382",
-    "title": "אפי גרין - נחמו נחמו עמי",
-    "field": "date",
-    "value": 1434877200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/06/blog-post_90.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-06-21",
-    "publicationTitle": "אפי גרין - נחמו נחמו עמי",
-    "publishedAt": "2015-06-21T22:15:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6593",
-    "title": "ליאור מיארה - גיבור של אמא",
-    "field": "date",
-    "value": 1434531600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/06/blog-post_78.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-06-17",
-    "publicationTitle": "ליאור מיארה - גיבור של אמא",
-    "publishedAt": "2015-06-17T23:37:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3995",
-    "title": "מיכה גמרמן - רק שמחה",
-    "field": "date",
-    "value": 1434531600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/06/blog-post_98.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-06-17",
-    "publicationTitle": "מיכה גמרמן - רק שמחה",
-    "publishedAt": "2015-06-17T11:36:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3009",
-    "title": "פרחי שיר ושבח - Camp Song",
-    "field": "date",
-    "value": 1434099600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/06/camp-song.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-06-12",
-    "publicationTitle": "פרחי שיר ושבח - Camp Song",
-    "publishedAt": "2015-06-12T02:24:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7292",
-    "title": "אבי מילר - חיים טובים",
-    "field": "date",
-    "value": 1433149200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/06/blog-post_23.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-06-01",
-    "publicationTitle": "אבי מילר - חיים טובים",
-    "publishedAt": "2015-06-01T10:35:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7461",
-    "title": "יהודה ברוך - יוצר הכל",
-    "field": "date",
-    "value": 1433149200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/06/blog-post.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-06-01",
-    "publicationTitle": "יהודה ברוך - יוצר הכל",
-    "publishedAt": "2015-06-01T10:33:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7406",
-    "title": "מנחם אסף - בורא נפשות",
-    "field": "date",
-    "value": 1432717200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_47.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-27",
-    "publicationTitle": "מנחם אסף - בורא נפשות",
-    "publishedAt": "2015-05-27T10:41:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7008",
-    "title": "אודי דוידי - ראו באורי",
-    "field": "date",
-    "value": 1432544400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_26.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-25",
-    "publicationTitle": "אודי דוידי - ראו באורי",
-    "publishedAt": "2015-05-25T10:09:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:390",
-    "title": "אייל טויטו - מחרוזת חסידית",
-    "field": "date",
-    "value": 1432285200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_39.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-22",
-    "publicationTitle": "אייל טויטו - מחרוזת חסידית",
-    "publishedAt": "2015-05-22T00:13:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:629",
-    "title": "חיים גולד - מי שהיינו",
-    "field": "date",
-    "value": 1432026000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_82.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-19",
-    "publicationTitle": "חיים גולד - מי שהיינו",
-    "publishedAt": "2015-05-19T23:35:00.004-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7373",
-    "title": "אהרן דנין - קריה נאמנה",
-    "field": "date",
-    "value": 1432026000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_19.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-19",
-    "publicationTitle": "אהרן דנין - קריה נאמנה",
-    "publishedAt": "2015-05-19T23:34:00.004-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6549",
-    "title": "דניאל אדמון - יום יבוא",
-    "field": "date",
-    "value": 1431853200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_17.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-17",
-    "publicationTitle": "דניאל אדמון - יום יבוא",
-    "publishedAt": "2015-05-17T13:00:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7457",
-    "title": "דניאל אדמון - יום יבוא",
-    "field": "date",
-    "value": 1431853200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_17.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-17",
-    "publicationTitle": "דניאל אדמון - יום יבוא",
-    "publishedAt": "2015-05-17T13:00:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6536",
-    "title": "בר צברי - עוד יהיה לנו טוב",
-    "field": "date",
-    "value": 1431766800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_67.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-16",
-    "publicationTitle": "בר צברי - עוד יהיה לנו טוב",
-    "publishedAt": "2015-05-16T11:34:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6499",
-    "title": "אביעד דרף - אין לי מילים",
-    "field": "date",
-    "value": 1431766800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_87.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-16",
-    "publicationTitle": "אביעד דרף - אין לי מילים",
-    "publishedAt": "2015-05-16T11:29:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3940",
-    "title": "מנדי וייס - לזכר בעל אהבת ישראל",
-    "field": "date",
-    "value": 1431766800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_50.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-16",
-    "publicationTitle": "מנדי וייס - לזכר בעל אהבת ישראל",
-    "publishedAt": "2015-05-16T11:28:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7422",
-    "title": "שלמה מינס - דמעה של אמא",
-    "field": "date",
-    "value": 1431334800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_16.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-11",
-    "publicationTitle": "שלמה מינס - דמעה של אמא",
-    "publishedAt": "2015-05-11T10:08:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:2704",
-    "title": "שלמה כהן - דע לך בני",
-    "field": "date",
-    "value": 1431162000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_66.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-09",
-    "publicationTitle": "שלמה כהן - דע לך בני",
-    "publishedAt": "2015-05-09T15:19:00.005-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:990",
-    "title": "בריו חקשור - לא נפסיק את השמחה",
-    "field": "date",
-    "value": 1430989200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/blog-post_78.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-07",
-    "publicationTitle": "בריו חקשור - לא נפסיק את השמחה",
-    "publishedAt": "2015-05-07T05:03:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5568",
-    "title": "היום השמיני - Celebrate",
-    "field": "date",
-    "value": 1430989200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/05/celebrate.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-05-07",
-    "publicationTitle": "היום השמיני - Celebrate",
-    "publishedAt": "2015-05-07T05:01:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6596",
-    "title": "ליאור מיארה - אבא",
-    "field": "date",
-    "value": 1429866000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/04/blog-post_83.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-04-24",
-    "publicationTitle": "ליאור מיארה - אבא",
-    "publishedAt": "2015-04-24T04:24:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6576",
-    "title": "יהודה מימרן - ניצן שלא פרח",
-    "field": "date",
-    "value": 1429866000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/04/blog-post_24.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-04-24",
-    "publicationTitle": "יהודה מימרן - ניצן שלא פרח",
-    "publishedAt": "2015-04-24T04:23:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6917",
-    "title": "אוהד מושקוביץ - ונזכה ונחיה",
-    "field": "date",
-    "value": 1329386400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/02/blog-post_4343.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-02-16",
-    "publicationTitle": "אוהד מושקוביץ - ונזכה ונחיה",
-    "publishedAt": "2012-02-16T11:05:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:71",
-    "title": "אליקם בוטה - מדבר שקר תרחק",
-    "field": "date",
-    "value": 1328436000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/02/blog-post_05.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-02-05",
-    "publicationTitle": "אליקם בוטה - מדבר שקר תרחק",
-    "publishedAt": "2012-02-05T14:06:00.001-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:472",
-    "title": "נוי לביא - מלך המלכים",
-    "field": "date",
-    "value": 1327312800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/01/blog-post_9051.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-01-23",
-    "publicationTitle": "נוי לביא - מלך המלכים",
-    "publishedAt": "2012-01-23T12:12:00.001-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:484",
-    "title": "נתנאל ישראל - אבא",
-    "field": "date",
-    "value": 1324202400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2011/12/blog-post_18.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-12-18",
-    "publicationTitle": "נתנאל ישראל - אבא",
-    "publishedAt": "2011-12-18T13:53:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:989",
-    "title": "בריו חקשור - כי המלכות",
-    "field": "date",
-    "value": 1337936400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/05/blog-post_5053.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-05-25",
-    "publicationTitle": "בריו חקשור - כי המלכות",
-    "publishedAt": "2012-05-25T06:59:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3997",
-    "title": "מיכה גמרמן - שלום עליכם",
-    "field": "date",
-    "value": 1337072400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/05/blog-post_15.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-05-15",
-    "publicationTitle": "מיכה גמרמן - שלום עליכם",
-    "publishedAt": "2012-05-15T09:48:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6685",
-    "title": "איציק דדיה - בר יוחאי",
-    "field": "date",
-    "value": 1336986000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/05/blog-post_8224.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-05-14",
-    "publicationTitle": "איציק דדיה - בר יוחאי",
-    "publishedAt": "2012-05-14T14:04:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3964",
-    "title": "מנדי ג'רופי - ואתם רוקדים",
-    "field": "date",
-    "value": 1516788000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2018/01/blog-post_90.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-01-24",
-    "publicationTitle": "מנדי ג'רופי - ואתם רוקדים",
-    "publishedAt": "2018-01-24T11:34:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:612",
-    "title": "מאיר גרין - חופה לבנה",
-    "field": "date",
-    "value": 1515664800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2018/01/blog-post_79.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-01-11",
-    "publicationTitle": "מאיר גרין - חופה לבנה",
-    "publishedAt": "2018-01-11T10:40:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:628",
-    "title": "חיים גולד - בין יום ובין לילה",
-    "field": "date",
-    "value": 1514196000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/12/blog-post_69.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-12-25",
-    "publicationTitle": "חיים גולד - בין יום ובין לילה",
-    "publishedAt": "2017-12-25T13:01:00.001-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7467",
-    "title": "יוסף בן הטוב - שיר המבשר",
-    "field": "date",
-    "value": 1449396000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/12/blog-post_23.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-12-06",
-    "publicationTitle": "יוסף בן הטוב - שיר המבשר",
-    "publishedAt": "2015-12-06T13:09:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7466",
-    "title": "יוסף בן הטוב - ויהי אור",
-    "field": "date",
-    "value": 1448964000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/12/blog-post_69.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-12-01",
-    "publicationTitle": "יוסף בן הטוב - ויהי אור",
-    "publishedAt": "2015-12-01T21:31:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:890",
-    "title": "אברימי גולדשטיין - וחיי עולם",
-    "field": "date",
-    "value": 1448877600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/11/blog-post_80.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-30",
-    "publicationTitle": "אברימי גולדשטיין - וחיי עולם",
-    "publishedAt": "2015-11-30T07:44:00.001-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:977",
-    "title": "ברוך ויזל - במרום",
-    "field": "date",
-    "value": 1448186400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/11/blog-post_82.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-22",
-    "publicationTitle": "ברוך ויזל - במרום",
-    "publishedAt": "2015-11-22T21:10:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:240",
-    "title": "מאור אשואל - זועק אליך",
-    "field": "date",
-    "value": 1448186400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/11/blog-post_42.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-22",
-    "publicationTitle": "מאור אשואל - זועק אליך",
-    "publishedAt": "2015-11-22T05:38:00.003-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3479",
-    "title": "משולם גרינברגר - עלינו לשבח",
-    "field": "date",
-    "value": 1447754400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/11/blog-post_14.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-17",
-    "publicationTitle": "משולם גרינברגר - עלינו לשבח",
-    "publishedAt": "2015-11-17T21:09:00.001-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:531",
-    "title": "ידידיה חייט - לאורך כל חיי",
-    "field": "date",
-    "value": 1447408800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/11/blog-post_58.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-13",
-    "publicationTitle": "ידידיה חייט - לאורך כל חיי",
-    "publishedAt": "2015-11-13T00:42:00.001-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6575",
-    "title": "ידידיה חייט - לאורך כל חיי",
-    "field": "date",
-    "value": 1447408800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/11/blog-post_58.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-13",
-    "publicationTitle": "ידידיה חייט - לאורך כל חיי",
-    "publishedAt": "2015-11-13T00:42:00.001-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6586",
-    "title": "ישראל אליאס - דמעות",
-    "field": "date",
-    "value": 1447408800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/11/blog-post_55.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-13",
-    "publicationTitle": "ישראל אליאס - דמעות",
-    "publishedAt": "2015-11-13T00:26:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6120",
-    "title": "ארי רייך - נכספה",
-    "field": "date",
-    "value": 1447322400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/11/blog-post_68.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-12",
-    "publicationTitle": "ארי רייך - נכספה",
-    "publishedAt": "2015-11-12T02:05:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:663",
-    "title": "אוצר - ליבי בוער",
-    "field": "date",
-    "value": 1446458400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/11/blog-post_2.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-02",
-    "publicationTitle": "אוצר - ליבי בוער",
-    "publishedAt": "2015-11-02T04:29:00.001-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6176",
-    "title": "ארי גולדוואג - אליהו",
-    "field": "date",
-    "value": 1446199200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/10/blog-post_62.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-10-30",
-    "publicationTitle": "ארי גולדוואג - אליהו",
-    "publishedAt": "2015-10-30T01:43:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6187",
-    "title": "ארי גולדוואג - אליהו",
-    "field": "date",
-    "value": 1446199200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/10/blog-post_62.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-10-30",
-    "publicationTitle": "ארי גולדוואג - אליהו",
-    "publishedAt": "2015-10-30T01:43:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:4407",
-    "title": "ליפא שמעלצר - Yossi's Night",
-    "field": "date",
-    "value": 1445940000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/10/yossis-night.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-10-27",
-    "publicationTitle": "ליפא שמעלצר - Yossi's Night",
-    "publishedAt": "2015-10-27T23:54:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:669",
-    "title": "אייל כהן - אשא מבטי",
-    "field": "date",
-    "value": 1445767200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/10/blog-post_25.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-10-25",
-    "publicationTitle": "איל כהן - אשא מבטי",
-    "publishedAt": "2015-10-25T05:58:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5369",
-    "title": "זאנוויל וינברגר - למדני",
-    "field": "date",
-    "value": 1445331600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/10/blog-post_35.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-10-20",
-    "publicationTitle": "זאנוויל ויינברגר - למדני",
-    "publishedAt": "2015-10-20T12:00:00.004-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:2935",
-    "title": "קובי ברומר - מזמור לאסף",
-    "field": "date",
-    "value": 1445245200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/10/blog-post_19.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-10-19",
-    "publicationTitle": "קובי ברומר – מזמור לאסף",
-    "publishedAt": "2015-10-19T08:19:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5305",
-    "title": "חיים ישראל - יונת שלום",
-    "field": "date",
-    "value": 1445158800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/10/blog-post_18.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-10-18",
-    "publicationTitle": "חיים ישראל - יונת שלום",
-    "publishedAt": "2015-10-18T02:37:00.004-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:660",
-    "title": "אוהד כהן - רגעים אחרונים לפני זריחה",
-    "field": "date",
-    "value": 1444899600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/10/blog-post_30.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-10-15",
-    "publicationTitle": "אוהד כהן – רגעים אחרונים לפני זריחה",
-    "publishedAt": "2015-10-15T05:38:00.004-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7288",
-    "title": "אבי מילר מחרוזת - ושמחת",
-    "field": "date",
-    "value": 1443258000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/09/blog-post_14.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-09-26",
-    "publicationTitle": "אבי מילר - מחרוזת ושמחת",
-    "publishedAt": "2015-09-26T12:33:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:909",
-    "title": "אלי קליין - מחרוזת להיטים",
-    "field": "date",
-    "value": 1443258000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/09/blog-post_60.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-09-26",
-    "publicationTitle": "אלי קליין - מחרוזת להיטים",
-    "publishedAt": "2015-09-26T12:16:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:931",
-    "title": "אלי וייס - רבי שמעון לכל",
-    "field": "date",
-    "value": 1464253200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2016/05/blog-post_40.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-05-26",
-    "publicationTitle": "אלי ווייס - רבי שמעון לכל",
-    "publishedAt": "2016-05-26T02:21:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5400",
-    "title": "שלשלת ג'וניור - אתה אחד - ווקאלי",
-    "field": "date",
-    "value": 1463302800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2016/05/blog-post_35.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-05-15",
-    "publicationTitle": "שלשלת ג'וניור - אתה אחד (ווקאלי)",
-    "publishedAt": "2016-05-15T22:39:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5413",
-    "title": "מאיר גרין - נקודה של אור - ווקאלי",
-    "field": "date",
-    "value": 1463302800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2016/05/blog-post_89.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-05-15",
-    "publicationTitle": "מאיר גרין - נקודה של אור (ווקאלי)",
-    "publishedAt": "2016-05-15T22:37:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6089",
-    "title": "ביני לנדאו - ייבנה המקדש",
-    "field": "date",
-    "value": 1461056400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2016/04/blog-post_72.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-04-19",
-    "publicationTitle": "ביני לנדאו - יבנה המקדש",
-    "publishedAt": "2016-04-19T06:43:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6948",
-    "title": "אוהד מושקוביץ - שמחה לארצנו",
-    "field": "date",
-    "value": 1458468000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2016/03/blog-post_29.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-03-20",
-    "publicationTitle": "אוהד מושקוביץ - שמחה לארצנו",
-    "publishedAt": "2016-03-20T22:28:00.004-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:657",
-    "title": "אברומי ויינברג - עם סגולה",
-    "field": "date",
-    "value": 1410944400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/09/blog-post_67.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-09-17",
-    "publicationTitle": "אברומי וינברג - עם סגולה",
-    "publishedAt": "2014-09-17T12:55:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7234",
-    "title": "אברומי ויינברג - עם סגולה",
-    "field": "date",
-    "value": 1410944400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/09/blog-post_67.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-09-17",
-    "publicationTitle": "אברומי וינברג - עם סגולה",
-    "publishedAt": "2014-09-17T12:55:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5303",
-    "title": "חיים ישראל - מתוך ההסתרה",
-    "field": "date",
-    "value": 1408957200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/08/blog-post_88.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-08-25",
-    "publicationTitle": "חיים ישראל - מתוך ההסתרה",
-    "publishedAt": "2014-08-25T07:18:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:2856",
-    "title": "רולי דיקמן - רבות בנות",
-    "field": "date",
-    "value": 1407661200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/08/blog-post_87.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-08-10",
-    "publicationTitle": "רולי דיקמן - רבות בנות",
-    "publishedAt": "2014-08-10T13:47:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:714",
-    "title": "איציק אורלב - עם ישראל חי",
+    "id": "s:681",
+    "title": "איציק אורלב - איציק אורלב עם ישראל חי",
     "field": "date",
     "value": 1407488400000,
     "rule": "reviewed-external-publication",
@@ -2058,1349 +358,427 @@
   },
   {
     "source": "bot",
-    "id": "s:741",
-    "title": "אלימלך כהן - עובר ושב",
+    "id": "s:713",
+    "title": "עם ישראל חי - איציק אורלב",
     "field": "date",
-    "value": 1528275600000,
+    "value": 1407488400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2018/06/blog-post_6.html"
+      "https://samech1.blogspot.com/2014/08/blog-post_5.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2018-06-06",
-    "publicationTitle": "אלימלך כהן - עובר ושב",
-    "publishedAt": "2018-06-06T09:24:00.004-07:00",
+    "date": "2014-08-08",
+    "publicationTitle": "איציק אורלב - עם ישראל חי",
+    "publishedAt": "2014-08-08T01:59:00.002-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:7283",
-    "title": "אבי מילר - בואי בשלום",
+    "id": "s:988",
+    "title": "בריו חקשור - וכל מי שעוסקים",
     "field": "date",
-    "value": 1527843600000,
+    "value": 1385546400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2018/06/blog-post_1.html"
+      "https://samech1.blogspot.com/2013/11/blog-post_417.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2018-06-01",
-    "publicationTitle": "אבי מילר - בואי בשלום",
-    "publishedAt": "2018-06-01T00:34:00.000-07:00",
+    "date": "2013-11-27",
+    "publicationTitle": "בריו חקשור - כל מי שעוסקים",
+    "publishedAt": "2013-11-27T11:54:00.001-08:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:7290",
-    "title": "אבי מילר - בואי בשלום",
+    "id": "s:2563",
+    "title": "ישי לפידות, משה קליין & שמחה פרידמן - יאללה להרים",
     "field": "date",
-    "value": 1527843600000,
+    "value": 1529398800000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2018/06/blog-post_1.html"
+      "https://samech1.blogspot.com/2018/06/blog-post_96.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2018-06-01",
-    "publicationTitle": "אבי מילר - בואי בשלום",
-    "publishedAt": "2018-06-01T00:34:00.000-07:00",
+    "date": "2018-06-19",
+    "publicationTitle": "ישי לפידות, משה קליין ושמחה פרידמן - יאללה להרים",
+    "publishedAt": "2018-06-19T10:27:00.003-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:3442",
-    "title": "נחת - מג'יק באויר",
+    "id": "s:2712",
+    "title": "שלמה כהן - אלי לאופר ושלמה כהן מעוז צור",
     "field": "date",
-    "value": 1526806800000,
+    "value": 1385546400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2018/05/blog-post_0.html"
+      "https://samech1.blogspot.com/2013/11/blog-post_2552.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2018-05-20",
-    "publicationTitle": "נחת - מג'יק באויר",
-    "publishedAt": "2018-05-20T14:33:00.000-07:00",
+    "date": "2013-11-27",
+    "publicationTitle": "אלי לאופר ושלמה כהן - מעוז צור",
+    "publishedAt": "2013-11-27T11:56:00.001-08:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:731",
-    "title": "איציק כהן - מרבים שלום",
+    "id": "s:2984",
+    "title": "צמאה - מוישי ניילנדר צמאה",
     "field": "date",
-    "value": 1318500000000,
+    "value": 1439802000000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2011/10/blog-post_4025.html"
+      "https://samech1.blogspot.com/2015/08/blog-post_86.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2011-10-13",
-    "publicationTitle": "איציק כהן - מרבים שלום",
-    "publishedAt": "2011-10-13T15:18:00.000-07:00",
+    "date": "2015-08-17",
+    "publicationTitle": "מוישי ניילנדר – צמאה",
+    "publishedAt": "2015-08-17T23:00:00.002-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:5549",
-    "title": "הלל פלאי - קדושה אני מבקש",
-    "field": "date",
-    "value": 1316509200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2011/09/blog-post_7403.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-09-20",
-    "publicationTitle": "הלל פלאי - קדושה אני מבקש",
-    "publishedAt": "2011-09-20T11:45:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:4093",
-    "title": "מידד טסה - אוי נא לנו",
-    "field": "date",
-    "value": 1315731600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2011/09/blog-post_11.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-09-11",
-    "publicationTitle": "מידד טסה - אוי נא לנו",
-    "publishedAt": "2011-09-11T00:01:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:436",
-    "title": "אליהו חיים - ירושלים",
-    "field": "date",
-    "value": 1315386000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2011/09/blog-post_07.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-09-07",
-    "publicationTitle": "אליהו חיים - ירושלים",
-    "publishedAt": "2011-09-07T15:25:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6090",
-    "title": "ביני לנדאו - ופדויי ה' ישובון",
-    "field": "date",
-    "value": 1403514000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/06/blog-post_3457.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-06-23",
-    "publicationTitle": "ביני לנדאו – ופדויי ה' ישובון",
-    "publishedAt": "2014-06-23T12:26:00.004-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5124",
-    "title": "יואלי גרינפלד - ותמיד נספר",
-    "field": "date",
-    "value": 1397379600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/04/blog-post_3506.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-04-13",
-    "publicationTitle": "יואלי גרינפלד - ותמיד נספר",
-    "publishedAt": "2014-04-13T12:35:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6680",
-    "title": "איציק דדיה - אם אשכחך ירושלים",
-    "field": "date",
-    "value": 1396774800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/04/blog-post_1757.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-04-06",
-    "publicationTitle": "איציק דדיה - אם אשכחך ירושלים",
-    "publishedAt": "2014-04-06T12:44:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:352",
-    "title": "מקהלת שיר הלל - טעם וריח",
-    "field": "date",
-    "value": 1549188000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2019/02/blog-post_3.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-02-03",
-    "publicationTitle": "מקהלת שיר הלל - טעם וריח",
-    "publishedAt": "2019-02-03T12:22:00.003-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:78",
-    "title": "אלנתן אברג'ל - בורא עולם",
-    "field": "date",
-    "value": 1545386400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2018/12/blog-post_21.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-12-21",
-    "publicationTitle": "אלנתן אברג'ל - בורא עולם",
-    "publishedAt": "2018-12-21T03:32:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7413",
-    "title": "נריה אנג'ל - והאר עינינו",
-    "field": "date",
-    "value": 1543831200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2018/12/blog-post_72.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-12-03",
-    "publicationTitle": "נריה אנג'ל - והאר עינינו",
-    "publishedAt": "2018-12-03T11:03:00.005-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:57",
-    "title": "אליה והב - בטבעת זו",
-    "field": "date",
-    "value": 1543744800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2018/12/blog-post_50.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-12-02",
-    "publicationTitle": "אליה והב - בטבעת זו",
-    "publishedAt": "2018-12-02T11:05:00.004-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:740",
-    "title": "אלימלך כהן - אמא תודה",
-    "field": "date",
-    "value": 1541844000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2018/11/blog-post_83.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-11-10",
-    "publicationTitle": "אלימלך כהן - אמא תודה",
-    "publishedAt": "2018-11-10T10:17:00.001-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:4756",
-    "title": "יידל ורדיגר - אגדלך",
-    "field": "date",
-    "value": 1502182800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/08/blog-post_16.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-08-08",
-    "publicationTitle": "יידל ורדיגר - אגדלך",
-    "publishedAt": "2017-08-08T10:53:00.005-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:892",
-    "title": "אברימי גולדשטיין - פרק שירה",
-    "field": "date",
-    "value": 1502096400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/08/blog-post_74.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-08-07",
-    "publicationTitle": "אברימי גולדשטיין - פרק שירה",
-    "publishedAt": "2017-08-07T08:38:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:671",
-    "title": "אייל עובד - Hey Dj",
-    "field": "date",
-    "value": 1499418000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/07/hey-dj.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-07-07",
-    "publicationTitle": "אייל עובד - Hey Dj",
-    "publishedAt": "2017-07-07T04:40:00.004-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7420",
-    "title": "שלמה מינס - מה קיבלת בן אדם",
-    "field": "date",
-    "value": 1497171600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/06/blog-post_40.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-06-11",
-    "publicationTitle": "שלמה מינס - מה קיבלת בן אדם",
-    "publishedAt": "2017-06-11T11:33:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3443",
-    "title": "נחת - עם סגולה",
-    "field": "date",
-    "value": 1496739600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/06/blog-post_36.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-06-06",
-    "publicationTitle": "נחת - עם סגולה",
-    "publishedAt": "2017-06-06T10:39:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7293",
-    "title": "אבי מילר - ליבי שם",
-    "field": "date",
-    "value": 1495616400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/05/blog-post_73.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-05-24",
-    "publicationTitle": "אבי מילר - ליבי שם",
-    "publishedAt": "2017-05-24T10:51:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7077",
-    "title": "אהרן רזאל - דעתי עליה",
-    "field": "date",
-    "value": 1351418400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/10/blog-post_3935.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-10-28",
-    "publicationTitle": "אהרן רזאל - דעתי עליה",
-    "publishedAt": "2012-10-28T14:26:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7024",
-    "title": "אודי אולמן - ברכת החתן",
-    "field": "date",
-    "value": 1351418400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/10/blog-post_8253.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-10-28",
-    "publicationTitle": "אודי אולמן - ברכת החתן",
-    "publishedAt": "2012-10-28T14:23:00.004-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:786",
-    "title": "בני אלבז - צו 8",
-    "field": "date",
-    "value": 1351072800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/10/8.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-10-24",
-    "publicationTitle": "בני אלבז - צו 8",
-    "publishedAt": "2012-10-24T13:02:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:151",
-    "title": "יובל טייב - אם אין אני לי",
-    "field": "date",
-    "value": 1350208800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/10/blog-post_9017.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-10-14",
-    "publicationTitle": "יובל טייב - אם אין אני לי",
-    "publishedAt": "2012-10-14T13:40:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7114",
-    "title": "אהרן רזאל - על ידי ניגון",
-    "field": "date",
-    "value": 1349258400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/10/blog-post_3.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-10-03",
-    "publicationTitle": "אהרן רזאל - על ידי ניגון",
-    "publishedAt": "2012-10-03T14:43:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5281",
-    "title": "חיים ישראל - באים לאומן",
-    "field": "date",
-    "value": 1347440400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2012/09/blog-post_1896.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-09-12",
-    "publicationTitle": "חיים ישראל - באים לאומן",
-    "publishedAt": "2012-09-12T13:13:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:93",
-    "title": "אלעד שער - רבי נחמן",
-    "field": "date",
-    "value": 1376211600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/08/blog-post_4005.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-08-11",
-    "publicationTitle": "אלעד שער - רבי נחמן",
-    "publishedAt": "2013-08-11T13:15:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7379",
-    "title": "אלי ציון - אשר ברא",
-    "field": "date",
-    "value": 1374656400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/07/blog-post_24.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-07-24",
-    "publicationTitle": "אלי ציון - אשר ברא",
-    "publishedAt": "2013-07-24T10:51:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:641",
-    "title": "מתי שריקי - אור חדש",
-    "field": "date",
-    "value": 1374483600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/07/blog-post_2138.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-07-22",
-    "publicationTitle": "מתי שריקי - אור חדש",
-    "publishedAt": "2013-07-22T11:14:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:6196",
-    "title": "ארי גולדוואג - עם אחד",
-    "field": "date",
-    "value": 1369040400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/05/blog-post_20.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-05-20",
-    "publicationTitle": "ארי גולדוואג - עם אחד",
-    "publishedAt": "2013-05-20T08:33:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7380",
-    "title": "אלי ציון - ששון ושמחה",
-    "field": "date",
-    "value": 1367485200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/05/blog-post_7771.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-05-02",
-    "publicationTitle": "אלי ציון - ששון ושמחה",
-    "publishedAt": "2013-05-02T12:04:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5788",
-    "title": "גד אלבז - חלק ממני",
-    "field": "date",
-    "value": 1279616400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2010/07/blog-post_20.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-07-20",
-    "publicationTitle": "גד אלבז - חלק ממני",
-    "publishedAt": "2010-07-20T04:32:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:4118",
-    "title": "מידד טסה - קול דודי",
-    "field": "date",
-    "value": 1269511200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2010/03/blog-post_5136.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-03-25",
-    "publicationTitle": "מידד טסה - קול דודי",
-    "publishedAt": "2010-03-25T10:50:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:784",
-    "title": "בני אלבז - מי שמאמין",
-    "field": "date",
-    "value": 1269511200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2010/03/blog-post_25.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-03-25",
-    "publicationTitle": "בני אלבז - מי שמאמין",
-    "publishedAt": "2010-03-25T07:00:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:448",
-    "title": "בנימין כהן - אם כבנים",
-    "field": "date",
-    "value": 1474880400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2016/09/blog-post_61.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-09-26",
-    "publicationTitle": "בנימין כהן - אם כבנים",
-    "publishedAt": "2016-09-26T22:47:00.003-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5611",
-    "title": "דודי קנופלר - ענני",
-    "field": "date",
-    "value": 1393927200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/03/blog-post_4.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-03-04",
-    "publicationTitle": "דודי קנופלר - ענני",
-    "publishedAt": "2014-03-04T11:55:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3690",
-    "title": "מרדכי בן דוד - לנו ולכל ישראל",
-    "field": "date",
-    "value": 1391853600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/02/blog-post_7694.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-02-08",
-    "publicationTitle": "מרדכי בן דוד - לנו ולכל ישראל",
-    "publishedAt": "2014-02-08T12:22:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:2487",
-    "title": "צמד ילד - מחרוזת שמחה",
-    "field": "date",
-    "value": 1391421600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/02/blog-post_3377.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-02-03",
-    "publicationTitle": "צמד ילד - מחרוזת שמחה",
-    "publishedAt": "2014-02-03T13:50:00.003-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:244",
-    "title": "לירון דקל - לפעמים",
-    "field": "date",
-    "value": 1387274400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/12/blog-post_17.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-12-17",
-    "publicationTitle": "לירון דקל - לפעמים",
-    "publishedAt": "2013-12-17T10:08:00.004-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3107",
-    "title": "בן אל תבורי ופרחי ירושלים - אשת חיל",
-    "field": "date",
-    "value": 1300615200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2011/03/blog-post_5092.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-03-20",
-    "publicationTitle": "בן אל תבורי ופרחי ירושלים - אשת חיל",
-    "publishedAt": "2011-03-20T13:23:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:4817",
-    "title": "יוסף חיים שוואקי - משיח",
-    "field": "date",
-    "value": 1298887200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2011/02/blog-post_9860.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-02-28",
-    "publicationTitle": "יוסף חיים שוואקי - משיח",
-    "publishedAt": "2011-02-28T13:19:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:656",
-    "title": "אברומי ויינברג - עבדו את ה'",
-    "field": "date",
-    "value": 1420365600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/01/blog-post_29.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-01-04",
-    "publicationTitle": "אברומי ויינברג - עבדו את ה'",
-    "publishedAt": "2015-01-04T13:30:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7233",
-    "title": "אברומי ויינברג - עבדו את ה'",
-    "field": "date",
-    "value": 1420365600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/01/blog-post_29.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-01-04",
-    "publicationTitle": "אברומי ויינברג - עבדו את ה'",
-    "publishedAt": "2015-01-04T13:30:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7418",
-    "title": "שלמה מינס - אש של אמונה",
-    "field": "date",
-    "value": 1418810400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/12/blog-post_17.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-12-17",
-    "publicationTitle": "שלמה מינס - אש של אמונה",
-    "publishedAt": "2014-12-17T10:50:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3906",
-    "title": "מענדל ראטה - וחיכיתי לד' וקויתי לו",
-    "field": "date",
-    "value": 1416736800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/11/blog-post_23.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-11-23",
-    "publicationTitle": "מענדל ראטה - וחיכיתי לד' וקויתי לו",
-    "publishedAt": "2014-11-23T13:06:00.000-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7012",
-    "title": "אודי דוידי - אם אמרתי",
-    "field": "date",
-    "value": 1414576800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2014/10/blog-post_29.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-10-29",
-    "publicationTitle": "אודי דוידי - אם אמרתי",
-    "publishedAt": "2014-10-29T13:32:00.002-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:4719",
-    "title": "יעקב שוואקי - ותשובה ותפילה וצדקה",
-    "field": "date",
-    "value": 1505293200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2017/09/blog-post_92.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-09-13",
-    "publicationTitle": "יעקב שוואקי - ותשובה ותפילה וצדקה",
-    "publishedAt": "2017-09-13T10:29:00.005-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:451",
-    "title": "ברק קרמר - אליך לב ונפש",
+    "id": "s:3517",
+    "title": "משה פלד - משה פלד קרב יום",
     "field": "date",
     "value": 1503997200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2017/08/blog-post_99.html"
+      "https://samech1.blogspot.com/2017/08/blog-post_95.html"
     ],
     "dateRule": "reviewed-external-publication",
     "date": "2017-08-29",
-    "publicationTitle": "ברק קרמר - אליך לב ונפש",
-    "publishedAt": "2017-08-29T09:50:00.001-07:00",
+    "publicationTitle": "משה פלד - קרב יום",
+    "publishedAt": "2017-08-29T02:45:00.000-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:4859",
-    "title": "יוסי גרין - משנכנס אדר",
+    "id": "s:3534",
+    "title": "משה פלד - משה-פלד-קרב-יום",
     "field": "date",
-    "value": 1519207200000,
+    "value": 1503997200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2018/02/blog-post_36.html"
+      "https://samech1.blogspot.com/2017/08/blog-post_95.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2018-02-21",
-    "publicationTitle": "יוסי גרין - משנכנס אדר",
-    "publishedAt": "2018-02-21T13:26:00.002-08:00",
+    "date": "2017-08-29",
+    "publicationTitle": "משה פלד - קרב יום",
+    "publishedAt": "2017-08-29T02:45:00.000-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:7",
-    "title": "אבי לנקרי - אל תדאג בן אדם",
+    "id": "s:3567",
+    "title": "מרדכי שפירא - מרדכי שפירא לך",
     "field": "date",
-    "value": 1537088400000,
+    "value": 1506848400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2018/09/blog-post_71.html"
+      "https://samech1.blogspot.com/2017/10/blog-post_32.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2018-09-16",
-    "publicationTitle": "אבי לנקרי - אל תדאג בן אדם",
-    "publishedAt": "2018-09-16T13:37:00.004-07:00",
+    "date": "2017-10-01",
+    "publicationTitle": "מרדכי שפירא - לך",
+    "publishedAt": "2017-10-01T09:42:00.000-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:5310",
-    "title": "חיים ישראל ויואלי קליין - תקע בשופר",
+    "id": "s:3596",
+    "title": "מרדכי שפירא - מרדכי  שפירא לך",
     "field": "date",
-    "value": 1536310800000,
+    "value": 1506848400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2018/09/blog-post_4.html"
+      "https://samech1.blogspot.com/2017/10/blog-post_32.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2018-09-07",
-    "publicationTitle": "חיים ישראל ויואלי קליין - תקע בשופר",
-    "publishedAt": "2018-09-07T06:05:00.004-07:00",
+    "date": "2017-10-01",
+    "publicationTitle": "מרדכי שפירא - לך",
+    "publishedAt": "2017-10-01T09:42:00.000-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:624",
-    "title": "חיים גולד - אמת בליבי",
+    "id": "s:3603",
+    "title": "מרדכי שפירא - מרדכי שפירא מחר",
     "field": "date",
-    "value": 1533459600000,
+    "value": 1503997200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2018/08/blog-post_40.html"
+      "https://samech1.blogspot.com/2017/08/blog-post_98.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2018-08-05",
-    "publicationTitle": "חיים גולד - אמת בליבי",
-    "publishedAt": "2018-08-05T11:09:00.003-07:00",
+    "date": "2017-08-29",
+    "publicationTitle": "מרדכי שפירא - מחר",
+    "publishedAt": "2017-08-29T09:49:00.000-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:6117",
-    "title": "ארי רייך - טוב להודות",
+    "id": "s:4522",
+    "title": "ישי ריבו - והאמת שלמה ארצי וישי ריבו",
     "field": "date",
-    "value": 1456740000000,
+    "value": 1460365200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2016/02/blog-post_55.html"
+      "https://samech1.blogspot.com/2016/04/blog-post_54.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2016-02-29",
-    "publicationTitle": "ארי רייך - טוב להודות",
-    "publishedAt": "2016-02-29T21:54:00.001-08:00",
+    "date": "2016-04-11",
+    "publicationTitle": "שלמה ארצי וישי ריבו - והאמת",
+    "publishedAt": "2016-04-11T06:55:00.000-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:732",
-    "title": "איציק ליפסקר - אמונה",
+    "id": "s:4618",
+    "title": "ישי ריבו - והאמת-שלמה ארצי וישי ריבו",
     "field": "date",
-    "value": 1456135200000,
+    "value": 1460365200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2016/02/blog-post_46.html"
+      "https://samech1.blogspot.com/2016/04/blog-post_54.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2016-02-22",
-    "publicationTitle": "איציק ליפסקר - אמונה",
-    "publishedAt": "2016-02-22T21:20:00.000-08:00",
+    "date": "2016-04-11",
+    "publicationTitle": "שלמה ארצי וישי ריבו - והאמת",
+    "publishedAt": "2016-04-11T06:55:00.000-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:630",
-    "title": "חיים גולד - ווי נאר איך שטיי",
+    "id": "s:4891",
+    "title": "יונתן שיינפלד - באתי לגני יונתן שינפלד",
     "field": "date",
-    "value": 1452506400000,
+    "value": 1554195600000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2016/01/blog-post_11.html"
+      "https://samech1.blogspot.com/2019/04/blog-post_97.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2016-01-11",
-    "publicationTitle": "חיים גולד - ווי נאר איך שטיי",
-    "publishedAt": "2016-01-11T21:22:00.003-08:00",
+    "date": "2019-04-02",
+    "publicationTitle": "יונתן שינפלד - באתי לגני",
+    "publishedAt": "2019-04-02T11:59:00.003-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:449",
-    "title": "בנימין כהן - קולי נדם",
+    "id": "s:5342",
+    "title": "זאנוויל וינברגר - ומקהלת מלכות אמונה",
     "field": "date",
-    "value": 1451296800000,
+    "value": 1438074000000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/12/blog-post_28.html"
+      "https://samech1.blogspot.com/2015/07/blog-post_28.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-12-28",
-    "publicationTitle": "בנימין כהן - קולי נדם",
-    "publishedAt": "2015-12-28T04:50:00.000-08:00",
+    "date": "2015-07-28",
+    "publicationTitle": "מקהלת מלכות וזאנוויל ויינברגר - אמונה",
+    "publishedAt": "2015-07-28T03:23:00.001-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:7449",
-    "title": "דוד אשר - ועל הניסים",
+    "id": "s:5355",
+    "title": "זאנוויל וינברגר - ומקהלת מלכות  אמונה",
     "field": "date",
-    "value": 1449568800000,
+    "value": 1438074000000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/12/blog-post_71.html"
+      "https://samech1.blogspot.com/2015/07/blog-post_28.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-12-08",
-    "publicationTitle": "דוד אשר - ועל הניסים",
-    "publishedAt": "2015-12-08T22:40:00.001-08:00",
+    "date": "2015-07-28",
+    "publicationTitle": "מקהלת מלכות וזאנוויל ויינברגר - אמונה",
+    "publishedAt": "2015-07-28T03:23:00.001-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:3018",
-    "title": "פרחי ניו יורק - נס גדול",
+    "id": "s:5762",
+    "title": "סאבלימינל מארח את גד אלבז - הכל מלמעלה",
     "field": "date",
-    "value": 1449568800000,
+    "value": 1301565600000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/12/blog-post_11.html"
+      "https://samech1.blogspot.com/2011/03/blog-post_4933.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-12-08",
-    "publicationTitle": "פרחי ניו יורק - נס גדול",
-    "publishedAt": "2015-12-08T22:35:00.002-08:00",
+    "date": "2011-03-31",
+    "publicationTitle": "סאבלימינל וגד אלבז - הכל מלמעלה",
+    "publishedAt": "2011-03-31T09:08:00.000-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:4479",
-    "title": "ישראל ורדיגר - אקוד",
+    "id": "s:6001",
+    "title": "בני פרידמן - תודה בני פרידמן",
     "field": "date",
-    "value": 1442826000000,
+    "value": 1418205600000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/09/blog-post_21.html"
+      "https://samech1.blogspot.com/2014/12/blog-post_37.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-09-21",
-    "publicationTitle": "ישראל ורדיגר - אקוד",
-    "publishedAt": "2015-09-21T00:53:00.002-07:00",
+    "date": "2014-12-10",
+    "publicationTitle": "בני פרידמן - תודה",
+    "publishedAt": "2014-12-10T10:04:00.002-08:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:487",
-    "title": "נתנאל ישראל - הקשיבה",
+    "id": "s:6078",
+    "title": "בני פרידמן - תודה    בני פרידמן",
     "field": "date",
-    "value": 1442394000000,
+    "value": 1418205600000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/09/blog-post_30.html"
+      "https://samech1.blogspot.com/2014/12/blog-post_37.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-09-16",
-    "publicationTitle": "נתנאל ישראל - הקשיבה",
-    "publishedAt": "2015-09-16T01:37:00.002-07:00",
+    "date": "2014-12-10",
+    "publicationTitle": "בני פרידמן - תודה",
+    "publishedAt": "2014-12-10T10:04:00.002-08:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:6526",
-    "title": "אריק זנתי - הבטחת הצדיק מיבנאל",
+    "id": "s:6112",
+    "title": "ארי רייך - ארי רייך -נכספה",
     "field": "date",
-    "value": 1441530000000,
+    "value": 1447322400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/09/blog-post_53.html"
+      "https://samech1.blogspot.com/2015/11/blog-post_68.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-09-06",
-    "publicationTitle": "אריק זנתי - הבטחת הצדיק מיבנאל",
-    "publishedAt": "2015-09-06T12:41:00.003-07:00",
+    "date": "2015-11-12",
+    "publicationTitle": "ארי רייך - נכספה",
+    "publishedAt": "2015-11-12T02:05:00.000-08:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:7013",
-    "title": "אודי דוידי - היום הרת עולם",
+    "id": "s:6744",
+    "title": "איציק אשל - איציק אשל קירות ליבי",
     "field": "date",
-    "value": 1441443600000,
+    "value": 1423044000000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/09/blog-post_5.html"
+      "https://samech1.blogspot.com/2015/02/blog-post_23.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-09-05",
-    "publicationTitle": "אודי דוידי - היום הרת עולם",
-    "publishedAt": "2015-09-05T11:09:00.001-07:00",
+    "date": "2015-02-04",
+    "publicationTitle": "איציק אשל - קירות ליבי",
+    "publishedAt": "2015-02-04T12:25:00.004-08:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:4957",
-    "title": "יונתן רזאל - כאייל תערוג",
+    "id": "s:6891",
+    "title": "אוהד מושקוביץ - נזכה ונחיה",
     "field": "date",
-    "value": 1441011600000,
+    "value": 1329386400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/08/blog-post_31.html"
+      "https://samech1.blogspot.com/2012/02/blog-post_4343.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-08-31",
-    "publicationTitle": "יונתן רזאל - כאיל תערוג",
-    "publishedAt": "2015-08-31T23:18:00.003-07:00",
+    "date": "2012-02-16",
+    "publicationTitle": "אוהד מושקוביץ - ונזכה ונחיה",
+    "publishedAt": "2012-02-16T11:05:00.000-08:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:246",
-    "title": "מאור נוף - קראתי בכל לב",
+    "id": "s:6920",
+    "title": "אוהד מושקוביץ - יעלה ויבוא אוהד מושקוביץ",
     "field": "date",
-    "value": 1440579600000,
+    "value": 1370941200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/08/blog-post_1.html"
+      "https://samech1.blogspot.com/2013/06/blog-post_11.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-08-26",
-    "publicationTitle": "מאור נוף - קראתי בכל לב",
-    "publishedAt": "2015-08-26T14:01:00.004-07:00",
+    "date": "2013-06-11",
+    "publicationTitle": "אוהד מושקוביץ - יעלה ויבוא",
+    "publishedAt": "2013-06-11T13:02:00.000-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:6118",
-    "title": "ארי רייך - יהיו לרצון",
+    "id": "s:6935",
+    "title": "אוהד מושקוביץ - נזכה ונחיה",
     "field": "date",
-    "value": 1440579600000,
+    "value": 1329386400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/08/blog-post_50.html"
+      "https://samech1.blogspot.com/2012/02/blog-post_4343.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-08-26",
-    "publicationTitle": "ארי רייך - יהיו לרצון",
-    "publishedAt": "2015-08-26T03:31:00.000-07:00",
+    "date": "2012-02-16",
+    "publicationTitle": "אוהד מושקוביץ - ונזכה ונחיה",
+    "publishedAt": "2012-02-16T11:05:00.000-08:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:7462",
-    "title": "יהודה ברוך - מצווה גדולה להיות רק בשמחה",
+    "id": "s:7287",
+    "title": "אבי מילר - אבי מילר חיים טובים",
     "field": "date",
-    "value": 1439197200000,
+    "value": 1433149200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/08/blog-post_10.html"
+      "https://samech1.blogspot.com/2015/06/blog-post_23.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-08-10",
-    "publicationTitle": "יהודה ברוך - מצוה גדולה להיות רק בשמחה",
-    "publishedAt": "2015-08-10T00:14:00.000-07:00",
+    "date": "2015-06-01",
+    "publicationTitle": "אבי מילר - חיים טובים",
+    "publishedAt": "2015-06-01T10:35:00.003-07:00",
     "sourceSite": "אך שמח"
   },
   {
     "source": "bot",
-    "id": "s:241",
-    "title": "מאור אשואל - תמיד לשמוח",
+    "id": "s:7298",
+    "title": "אבי הס - אבי הס השבת",
     "field": "date",
-    "value": 1438851600000,
+    "value": 1488276000000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/08/blog-post_6.html"
+      "https://samech1.blogspot.com/2017/02/blog-post_10.html"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-08-06",
-    "publicationTitle": "מאור אשואל - תמיד לשמוח",
-    "publishedAt": "2015-08-06T11:40:00.000-07:00",
+    "date": "2017-02-28",
+    "publicationTitle": "אבי הס - השבת",
+    "publishedAt": "2017-02-28T23:33:00.005-08:00",
     "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7419",
-    "title": "שלמה מינס - להתעורר",
-    "field": "date",
-    "value": 1438678800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/08/blog-post_98.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-08-04",
-    "publicationTitle": "שלמה מינס - להתעורר",
-    "publishedAt": "2015-08-04T11:29:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3119",
-    "title": "פרחי ירושלים - שמחה לנשמה",
-    "field": "date",
-    "value": 1438678800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/08/blog-post_42.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-08-04",
-    "publicationTitle": "פרחי ירושלים - שמחה לנשמה",
-    "publishedAt": "2015-08-04T11:27:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7460",
-    "title": "יהודה ברוך - ניגון החוזר בתשובה",
-    "field": "date",
-    "value": 1438592400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2015/08/blog-post_3.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-08-03",
-    "publicationTitle": "יהודה ברוך - ניגון החוזר בתשובה",
-    "publishedAt": "2015-08-03T13:52:00.000-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:654",
-    "title": "אברומי ויינברג - לנגן ולנגן",
-    "field": "date",
-    "value": 1360836000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/02/blog-post_14.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-02-14",
-    "publicationTitle": "אברומי ויינברג - לנגן ולנגן",
-    "publishedAt": "2013-02-14T14:09:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:7229",
-    "title": "אברומי ויינברג - לנגן ולנגן",
-    "field": "date",
-    "value": 1360836000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/02/blog-post_14.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-02-14",
-    "publicationTitle": "אברומי ויינברג - לנגן ולנגן",
-    "publishedAt": "2013-02-14T14:09:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:5758",
-    "title": "בני וגד אלבז - ה' מלך",
-    "field": "date",
-    "value": 1359367200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/01/blog-post_7095.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-01-28",
-    "publicationTitle": "בני וגד אלבז - ה' מלך",
-    "publishedAt": "2013-01-28T12:58:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:4113",
-    "title": "מידד טסה - מלמעלה",
-    "field": "date",
-    "value": 1359021600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/01/blog-post_6248.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-01-24",
-    "publicationTitle": "מידד טסה - מלמעלה",
-    "publishedAt": "2013-01-24T13:21:00.002-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:3951",
-    "title": "מנדי ג'רופי - אעופה אשכונה",
-    "field": "date",
-    "value": 1358762400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2013/01/blog-post_1447.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-01-21",
-    "publicationTitle": "מנדי ג'רופי - אעופה אשכונה",
-    "publishedAt": "2013-01-21T13:10:00.004-08:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:2530",
-    "title": "שמילי אונגר - אליהו",
-    "field": "date",
-    "value": 1561107600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://samech1.blogspot.com/2019/06/blog-post_22.html"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-06-21",
-    "publicationTitle": "שמילי אונגר - אליהו",
-    "publishedAt": "2019-06-21T04:23:00.001-07:00",
-    "sourceSite": "אך שמח"
-  },
-  {
-    "source": "bot",
-    "id": "s:938",
-    "title": "אלי לאופר - תחי נפשי",
-    "field": "durationMs",
-    "value": 271000,
-    "rule": "external-audio-within-five-seconds",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/1757/%D7%AA%D7%97%D7%99-%D7%A0%D7%A4%D7%A9%D7%99",
-      "https://samech1.blogspot.com/2010/11/blog-post_30.html",
-      "https://www.mediafire.com/?zazuqyr5r1gntm7"
-    ],
-    "valuesMs": [
-      270472,
-      272000
-    ],
-    "externalAudioSha256": "cefcecbbac135188c83b3d2361567f787ca782fda837736d59e06e35ccdbb835",
-    "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 271000
   }
 ]
