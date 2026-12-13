@@ -291,7 +291,7 @@ public final class SyncSession {
                 }
                 if (enabled == 0) throw new UserMessage.Io(AppText.sync_session_state_8);
                 if (usable == 0) throw new UserMessage.Io(AppText.sync_session_state_9);
-                int found = store.searchResultCount();
+                int found = store.nativeSearchPage(settings,0,"relevance",1).info.optInt("total");
                 String summary = found > 0 ? AppText.format(AppText.sync_search_found, found)
                         : AppText.sync_session_state_12;
                 if (sourceErrors > 0) summary += AppText.sync_session_state_13;

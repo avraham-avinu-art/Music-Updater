@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -24,15 +26,18 @@ jobs:
       - name: Import verified metadata from the approved daily scan branch
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf 'Pinned source revision: %s\n' "$GITHUB_SHA"
           python3 scripts/recover-file-inventory.py --self-test
           python3 scripts/recover-published-catalog-fields.py --self-test
           python3 scripts/import-scan-inventory.py --self-test
           mkdir -p deliver/catalog-inputs
           git fetch --depth=1 origin refs/heads/catalog-data
-          git rev-parse FETCH_HEAD > deliver/catalog-inputs/catalog-commit.txt
-          if git cat-file -e FETCH_HEAD:catalog-seed/catalog-refresh-report.json 2>/dev/null; then
-            git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > deliver/catalog-inputs/catalog-refresh-report.json
-            git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
+          catalog_commit=$(git rev-parse FETCH_HEAD)
+          printf '%s\n' "$catalog_commit" > deliver/catalog-inputs/catalog-commit.txt
+          if git cat-file -e "$catalog_commit:catalog-seed/catalog-refresh-report.json" 2>/dev/null; then
+            git show "$catalog_commit:catalog-seed/catalog-refresh-report.json" > deliver/catalog-inputs/catalog-refresh-report.json
+            git show "$catalog_commit:catalog-seed/verified-live.json.gz" > "$RUNNER_TEMP/latest-catalog.json.gz"
             python3 - <<'PY'
           import gzip, hashlib, json, os, pathlib
           path=pathlib.Path(os.environ["RUNNER_TEMP"],"latest-catalog.json.gz")
@@ -47,14 +52,26 @@ jobs:
           PY
           else
             echo 'No validated refresh published yet; using committed baseline.'
+            printf '%s\n' "$GITHUB_SHA" > deliver/catalog-inputs/catalog-commit.txt
+            python3 - <<'PY'
+          import collections,gzip,hashlib,json,pathlib
+          raw=pathlib.Path("catalog-seed/verified-live.json.gz").read_bytes()
+          items=json.loads(gzip.decompress(raw))["items"]
+          ids={(row["source"],row["id"]) for row in items}
+          if len(ids)!=len(items):raise ValueError("Duplicate baseline identity")
+          counts=collections.Counter(source for source,_ in ids)
+          report={"rows":len(ids),"snapshotSha256":hashlib.sha256(raw).hexdigest(),"allSourcesVerified":False,"bySource":{s:{"rows":n,"refresh":"committed-baseline"} for s,n in counts.items()}}
+          pathlib.Path("deliver/catalog-inputs/catalog-refresh-report.json").write_text(json.dumps(report))
+          PY
           fi
           cp catalog-seed/verified-live.json.gz deliver/catalog-inputs/
           git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
-          git rev-parse FETCH_HEAD > deliver/catalog-inputs/scan-commit.txt
-          git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/daily-file-details.json.gz"
-          git show FETCH_HEAD:fresh-scan-report.json > deliver/catalog-inputs/scan-report.json
-          if git cat-file -e FETCH_HEAD:catalog-seed/drive-metadata-rescan.json.gz 2>/dev/null; then
-            git show FETCH_HEAD:catalog-seed/drive-metadata-rescan.json.gz > deliver/catalog-inputs/drive-metadata-rescan.json.gz
+          scan_commit=$(git rev-parse FETCH_HEAD)
+          printf '%s\n' "$scan_commit" > deliver/catalog-inputs/scan-commit.txt
+          git show "$scan_commit:catalog-seed/file-details-20261203.json.gz" > "$RUNNER_TEMP/daily-file-details.json.gz"
+          git show "$scan_commit:fresh-scan-report.json" > deliver/catalog-inputs/scan-report.json
+          if git cat-file -e "$scan_commit:catalog-seed/drive-metadata-rescan.json.gz" 2>/dev/null; then
+            git show "$scan_commit:catalog-seed/drive-metadata-rescan.json.gz" > deliver/catalog-inputs/drive-metadata-rescan.json.gz
           fi
           python3 scripts/import-scan-inventory.py --snapshot catalog-seed/verified-live.json.gz --inventory catalog-seed/file-details-20261203.json.gz --scan "$RUNNER_TEMP/daily-file-details.json.gz" --drive-metadata deliver/catalog-inputs/drive-metadata-rescan.json.gz --report deliver/catalog-inputs/merge-report.json
           cp catalog-seed/file-details-20261203.json.gz deliver/catalog-inputs/
@@ -86,9 +103,13 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs deliver/Music-Updater-native-preview.apk > deliver/signing.txt
           python3 scripts/packaged-coverage.py deliver/Music-Updater-native-preview.apk > deliver/catalog-coverage.json
           python3 scripts/native-runtime/select-query.py deliver/Music-Updater-native-preview.apk > deliver/query.txt
-          git rev-parse HEAD > deliver/commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf '%s\n' "$GITHUB_SHA" > deliver/commit.txt
+          printf 'Built artifact revision: '; cat deliver/commit.txt
           python3 scripts/release-catalog-coverage.py --self-test
-          sha256sum deliver/*.apk deliver/catalog-coverage.json > deliver/sha256.txt
+          python3 scripts/verify-catalog-publication.py --self-test
+          python3 scripts/verify-catalog-publication.py --snapshot deliver/catalog-inputs/verified-live.json.gz --report deliver/catalog-inputs/catalog-refresh-report.json
+          sha256sum deliver/*.apk deliver/catalog-coverage.json deliver/commit.txt deliver/query.txt > deliver/sha256.txt
       - uses: actions/upload-artifact@v4
         with:
           name: native-preview-apks
@@ -110,6 +131,8 @@ jobs:
         api: [30, 35]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: native-preview-apks
@@ -161,12 +184,14 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: native-preview-apks
           path: deliver
       - run: |
-          test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
           sha256sum -c deliver/sha256.txt
           sudo chmod 666 /dev/kvm
       - name: Validate the same SDK image as the passing desktop responsive test
@@ -191,6 +216,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -208,7 +235,10 @@ jobs:
       - name: Sign the old and new APKs with a shared disposable QA identity
         run: |
           set -euo pipefail
-          test "$(cat current/commit.txt)" = "$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat current/commit.txt)"
+          test "$(cat current/commit.txt)" = "$GITHUB_SHA"
+          sed 's#  deliver/#  current/#' current/sha256.txt | sha256sum -c -
           mkdir deliver
           export QA_PASS="$(openssl rand -hex 20)"
           keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/pair.p12" -alias pair -storepass:env QA_PASS -keypass:env QA_PASS -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Upgrade QA'
@@ -234,6 +264,8 @@ jobs:
         api: [30, 35]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: native-upgrade-pair
@@ -264,11 +296,13 @@ jobs:
         suite: [store, archive, storage]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: native-preview-apks
           path: deliver
-      - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
       - run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -300,11 +334,13 @@ jobs:
           - {api: 30, image: 'google_apis', case: desktop-1366, pixels: '1366x728', density: '160', width: '1366', landscape: 'true', theme: 'dark', font: '1.0', text: '100', scale: '100'}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: native-preview-apks
           path: deliver
-      - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
       - run: sudo chmod 666 /dev/kvm
       - name: Validate SDK platform and image before responsive tests
         run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
@@ -349,11 +385,13 @@ jobs:
           - {api: 36, image: 'google_apis', case: modern-narrow, pixels: '720x1440', density: '320', width: '360', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: native-preview-apks
           path: deliver
-      - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
       - run: sudo chmod 666 /dev/kvm
       - name: Validate SDK platform and image before responsive tests
         run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
@@ -391,11 +429,13 @@ jobs:
         api: [30, 35]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: native-preview-apks
           path: deliver
-      - run: test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
       - run: sudo chmod 666 /dev/kvm
       - name: Validate exact system image before QA
         run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} google_apis
@@ -449,6 +489,8 @@ jobs:
         case: [phone-dark, phone-dim, phone-light, wide-dark, tablet-light, narrow-stress, desktop-1366]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: exact-reference-1.0.38
@@ -459,7 +501,7 @@ jobs:
           path: deliver
       - name: Verify the candidate's commit and prepare actual screenshot comparison
         run: |
-          test "$(cat deliver/commit.txt)" = "$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
           sha256sum -c deliver/sha256.txt
           sudo apt-get update -qq
           sudo apt-get install -y python3-pil

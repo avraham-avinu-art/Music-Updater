@@ -39,7 +39,7 @@ def news_targets(rows,known,limit=12):
     # Search by the actual unresolved row, not a fixed list of examples.
     # Exact media identity is still required before accepting any field.
     urls=[]
-    for row in rows:
+    for row in sorted(rows,key=lambda r:(-int(r.get("date") or 0),str(r.get("id","")))):
         if not missing_fields(row,known.get(key(row),{})):continue
         title=str(row.get("title") or row.get("fileName") or "").strip()
         if title:
@@ -255,7 +255,7 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
         if only in ("","nigun") and int(pauses.get("nigun",0))<=int(time.time()*1000):
             attempts=doc.setdefault("nigunPublishedMetadataAttempts",{})
             now=int(time.time()*1000)
-            pending=sorted(missing["nigun"],key=lambda r:("durationMs" not in missing_fields(r,known.get(key(r),{})),r.get("date",0),r["id"]))
+            pending=sorted(missing["nigun"],key=lambda r:(-(int(r.get("date") or 0)>=now-14*86400000),"durationMs" not in missing_fields(r,known.get(key(r),{})),-int(r.get("date") or 0),r["id"]))
             budget=24
             for r in pending:
                 if not missing_fields(r,known.get(key(r),{})) or budget<=0:continue
@@ -322,7 +322,11 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
             else:c["missingAnySize"]+=1
     snapshot.write_text(json.dumps(doc,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     unresolved=[{"id":r["id"],"title":r.get("title",""),"url":r["url"],"date":r.get("date",0),"missing":sorted(missing_fields(r,known.get(key(r),{})))} for r in missing["nigun"] if missing_fields(r,known.get(key(r),{}))]
-    out={"sources":counts,"nigunUnresolved":unresolved,"duplicateCandidates":candidates,"mediaDownloads":0,"checkedAt":int(time.time()*1000)}
+    cutoff=int(time.time()*1000)-14*86400000
+    recent={}
+    for source,group in missing.items():
+        recent[source]=[{"id":r["id"],"date":r.get("date",0),"missing":sorted(missing_fields(r,known.get(key(r),{})))} for r in group if int(r.get("date") or 0)>=cutoff and missing_fields(r,known.get(key(r),{}))]
+    out={"sources":counts,"nigunUnresolved":unresolved,"recentUnresolved":recent,"duplicateCandidates":candidates,"mediaDownloads":0,"checkedAt":int(time.time()*1000)}
     report.write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"sources":counts,"mediaDownloads":0},ensure_ascii=False))
 class Tests(unittest.TestCase):
