@@ -20,13 +20,13 @@ class DesktopScrollView extends ScrollView {
     }
     // Explicit scroll axes are accepted even on MOVE/HOVER_MOVE from a bridge.
     // Gesture distance (Android axis 51) is already in display pixels.
-    static int wheelPixels(Context context,MotionEvent event){
+    static float wheelDistance(Context context,MotionEvent event){
         int action=event.getActionMasked();
         if(action!=MotionEvent.ACTION_SCROLL&&action!=MotionEvent.ACTION_MOVE&&action!=MotionEvent.ACTION_HOVER_MOVE)return 0;
         float pixels=event.getAxisValue(MotionEvent.AXIS_GESTURE_SCROLL_Y_DISTANCE);
         for(int i=0;i<event.getHistorySize();i++)pixels+=event.getHistoricalAxisValue(MotionEvent.AXIS_GESTURE_SCROLL_Y_DISTANCE,0,i);
         if(Float.isFinite(pixels)&&pixels!=0){
-            return boundedPixels(pixels);
+            return pixels;
         }
         float vertical=event.getAxisValue(MotionEvent.AXIS_VSCROLL);
         for(int i=0;i<event.getHistorySize();i++)vertical+=event.getHistoricalAxisValue(MotionEvent.AXIS_VSCROLL,0,i);
@@ -34,12 +34,7 @@ class DesktopScrollView extends ScrollView {
         if(!Float.isFinite(vertical)||vertical==0)return 0;
         float factor=ViewConfiguration.get(context).getScaledVerticalScrollFactor();
         if(!Float.isFinite(factor)||factor<=0)factor=48*context.getResources().getDisplayMetrics().density;
-        return boundedPixels(-vertical*factor);
-    }
-    private static int boundedPixels(float value){
-        if(!Float.isFinite(value)||value==0)return 0;
-        int delta=Math.round(Math.max(-10000f,Math.min(10000f,value)));
-        return delta!=0?delta:value>0?1:-1;
+        return -vertical*factor;
     }
     /** Some Windows bridges expose raw parallel two-finger POSITION motion,
      * not ACTION_SCROLL. Never treat single-finger mouse movement, pinch, or
@@ -54,14 +49,29 @@ class DesktopScrollView extends ScrollView {
                 ||event.getSource()==android.view.InputDevice.SOURCE_UNKNOWN);
     }
     static final class ScrollMotion {
-        private int device=-1,id0=-1,id1=-1;
+        private int device=-1,id0=-1,id1=-1,streamDevice=-1,streamSource;
         private float x0,y0,x1,y1;
-        void reset(){device=id0=id1=-1;}
+        private boolean recognized;
+        private final ScrollDeltaAccumulator fraction=new ScrollDeltaAccumulator();
+        private void resetPair(){device=id0=id1=-1;}
+        void clearFraction(){fraction.reset();}
+        void reset(){resetPair();streamDevice=-1;streamSource=0;recognized=false;clearFraction();}
+        boolean recognized(){return recognized;}
+        private int accept(float delta){
+            recognized=Float.isFinite(delta)&&delta!=0;
+            return recognized?fraction.add(delta):0;
+        }
         int pixels(Context context,MotionEvent event){
-            int action=event.getActionMasked(),direct=wheelPixels(context,event);
-            if(direct!=0){reset();return direct;}
+            recognized=false;
+            int source=event.getSource(),currentDevice=event.getDeviceId();
+            if(streamDevice!=currentDevice||streamSource!=source){
+                resetPair();clearFraction();streamDevice=currentDevice;streamSource=source;
+            }
+            int action=event.getActionMasked();
+            float direct=wheelDistance(context,event);
+            if(Float.isFinite(direct)&&direct!=0){resetPair();return accept(direct);}
             if(!rawTwoFingerSource(event,RuntimePlatform.isDesktopRuntime())||event.getPointerCount()!=2
-                    ||action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){reset();return 0;}
+                    ||action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){resetPair();if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP)clearFraction();return 0;}
             int first=event.getPointerId(0),second=event.getPointerId(1),dev=event.getDeviceId();
             float a=event.getX(0),b=event.getY(0),c=event.getX(1),d=event.getY(1);
             boolean prior=device==dev&&id0==first&&id1==second;
@@ -73,15 +83,17 @@ class DesktopScrollView extends ScrollView {
             device=dev;id0=first;id1=second;x0=a;y0=b;x1=c;y1=d;
             if(!prior||(action!=MotionEvent.ACTION_MOVE&&action!=MotionEvent.ACTION_HOVER_MOVE)||dy0*dy1<=0||Math.abs(dy)<Math.abs(dx)
                     ||Math.abs(dy0-dy1)>Math.abs(dy))return 0;
-            return boundedPixels(-dy);
+            return accept(-dy);
         }
     }
     static void installListWheel(android.widget.ListView list){
         ScrollMotion motion=new ScrollMotion();
         list.setOnGenericMotionListener((v,event)->{
             int delta=motion.pixels(list.getContext(),event);
-            if(delta==0||!list.canScrollVertically(delta>0?1:-1))return false;
-            list.scrollListBy(delta);return true;
+            if(!motion.recognized())return false;
+            if(delta!=0&&list.canScrollVertically(delta>0?1:-1))list.scrollListBy(delta);
+            // Do not pass fractional or edge events to a second rounding path.
+            return true;
         });
     }
     static boolean move(View view,int delta){
@@ -104,6 +116,7 @@ class DesktopScrollView extends ScrollView {
     }
     @Override public boolean onGenericMotionEvent(MotionEvent event){
         int delta=motion.pixels(getContext(),event);
-        return delta!=0&&move(this,delta)||super.onGenericMotionEvent(event);
+        if(motion.recognized()){if(delta!=0)move(this,delta);return true;}
+        return super.onGenericMotionEvent(event);
     }
 }

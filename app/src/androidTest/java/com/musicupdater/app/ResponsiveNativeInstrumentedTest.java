@@ -212,6 +212,24 @@ public final class ResponsiveNativeInstrumentedTest {
                 sendMotionAxis(a,0,0,120f,android.view.InputDevice.SOURCE_TOUCHPAD,android.view.MotionEvent.AXIS_GESTURE_SCROLL_Y_DISTANCE,android.view.MotionEvent.ACTION_MOVE,false);
                 assertTrue("Pixel-distance trackpad scroll did not reach viewport",scroll.getScrollY()>0);
                 scroll.scrollTo(0,0);
+                // 120 fine deltas must travel the same distance as one notch
+                // (up to one pixel of rounding), not 120 separately rounded steps.
+                int factor=Math.round(android.view.ViewConfiguration.get(a).getScaledVerticalScrollFactor());
+                if(factor>0&&scroll.getChildAt(0).getHeight()-scroll.getHeight()>factor+3){
+                    sendWheel(a,x,y,-1f,android.view.InputDevice.SOURCE_MOUSE);
+                    int coarse=scroll.getScrollY();
+                    scroll.scrollTo(0,0);
+                    // New screen motion stream: use the same source and reset
+                    // the fractional state via a different device/source.
+                    sendWheel(a,x,y,1f,android.view.InputDevice.SOURCE_TOUCHPAD);
+                    for(int step=0;step<120;step++)
+                        sendWheel(a,x,y,-1f/120f,android.view.InputDevice.SOURCE_MOUSE);
+                    assertEquals("Fine wheel packets must match one full notch",coarse,scroll.getScrollY(),1);
+                    for(int step=0;step<120;step++)
+                        sendWheel(a,x,y,1f/120f,android.view.InputDevice.SOURCE_MOUSE);
+                    assertTrue("Fine reverse wheel must return to top",scroll.getScrollY()<=1);
+                    scroll.scrollTo(0,0);
+                }
                 // Real Activity dispatch, not just a synthetic wheel axis.
                 if(RuntimePlatform.isDesktopRuntime()){
                     sendRawPair(a,x,y,android.view.InputDevice.SOURCE_TOUCHSCREEN,false);

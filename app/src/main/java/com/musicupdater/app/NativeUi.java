@@ -1566,33 +1566,62 @@ final class NativeUi {
         boolean rawPair=event.getPointerCount()==2&&DesktopScrollView.rawTwoFingerSource(event,RuntimePlatform.isDesktopRuntime());
         int x=Math.round(event.getX()),y=Math.round(event.getY());
         boolean usable=Float.isFinite(event.getX())&&Float.isFinite(event.getY())&&(x!=0||y!=0)&&pointInside(frame,x,y);
-        if((action==android.view.MotionEvent.ACTION_HOVER_MOVE||action==android.view.MotionEvent.ACTION_HOVER_ENTER
-                ||action==android.view.MotionEvent.ACTION_DOWN||action==android.view.MotionEvent.ACTION_MOVE)
-                &&pointer&&!pad&&usable){lastPointerX=x;lastPointerY=y;}
-        if(modalShowing()){touchpadMotion.reset();return false;}
-        int delta=touchpadMotion.pixels(host,event);
-        if(delta==0){if(RuntimePlatform.isGesher()&&gesherScrollDiagnostics<40&&(rawPair||pad||action==android.view.MotionEvent.ACTION_SCROLL)){gesherScrollDiagnostics++;android.util.Log.d("MusicUpdaterInput","unhandled source="+event.getSource()+" action="+action+" pointers="+event.getPointerCount()+" axisV="+event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL)+" axisS="+event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL));}return false;}
-        boolean consumed=false;
-        // POSITION sources may report pad coordinates, not window coordinates;
-        // zero/unknown mouse coordinates must not be mistaken for a real pointer.
-        if(usable&&(pointer||rawPair)&&!pad&&pointInside(body,x,y)){
-            if(pointer&&!pad){lastPointerX=x;lastPointerY=y;}
-            consumed=scrollWheel(frame,x,y,delta);
+        if(modalShowing()){touchpadMotion.reset();lastWheelTarget.clear();return false;}
+        boolean positionEvent=usable&&(pointer||rawPair)&&!pad;
+        if(positionEvent&&pointer&&(action==android.view.MotionEvent.ACTION_HOVER_MOVE
+                ||action==android.view.MotionEvent.ACTION_HOVER_ENTER||action==android.view.MotionEvent.ACTION_DOWN
+                ||action==android.view.MotionEvent.ACTION_MOVE||action==android.view.MotionEvent.ACTION_SCROLL)){
+            if(pointInside(body,x,y)){lastPointerX=x;lastPointerY=y;}
+            else{lastPointerX=lastPointerY=Integer.MIN_VALUE;lastWheelTarget.clear();touchpadMotion.reset();}
         }
-        if(!consumed&&(!usable||pad||rawPair||!pointer||RuntimePlatform.isDesktopRuntime())){
-            // Coordinate-free continuation belongs to the actual last scroller,
-            // rather than an unrelated child which moved under an old pointer.
-            ScrollView previous=lastWheelTarget.get();
-            if(previous!=null&&previous.isAttachedToWindow()&&previous.isShown()){
-                for(View v=previous;v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)
-                    if(v instanceof ScrollView&&moveWheelTarget(v,delta)){consumed=true;break;}
+        // A real pointer chooses exactly one innermost scroll surface.
+        // At its edge, only an enclosing surface may continue the scroll;
+        // never move the sibling pane that received a previous gesture.
+        ScrollView target=null;
+        if(positionEvent){
+            if(!pointInside(body,x,y))return false;
+            target=wheelTargetAt(frame,x,y);
+        }else{
+            // Precision/position bridges can report pad-local or no coordinates.
+            if(pointInside(body,lastPointerX,lastPointerY))target=wheelTargetAt(frame,lastPointerX,lastPointerY);
+            if(target==null){
+                ScrollView previous=lastWheelTarget.get();
+                if(previous!=null&&previous.isAttachedToWindow()&&previous.isShown())target=previous;
             }
-            if(!consumed&&pointInside(body,lastPointerX,lastPointerY))consumed=scrollWheel(frame,lastPointerX,lastPointerY,delta);
-            if(!consumed)consumed=scrollFocusedOrPrimary(delta);
+            if(target==null){
+                for(View v=host.getCurrentFocus();v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)
+                    if(v instanceof ScrollView&&v.isAttachedToWindow()&&v.isShown()){target=(ScrollView)v;break;}
+            }
+            if(target==null)target=screenScroll;
         }
-        if(RuntimePlatform.isGesher()&&gesherScrollDiagnostics++<40)
-            android.util.Log.d("MusicUpdaterInput","scroll source="+event.getSource()+" action="+action+" pointers="+event.getPointerCount()+" delta="+delta+" handled="+consumed);
-        return consumed;
+        if(target==null)return false;
+        ScrollView previous=lastWheelTarget.get();
+        if(previous!=target)touchpadMotion.clearFraction();
+        int delta=touchpadMotion.pixels(host,event);
+        if(!touchpadMotion.recognized())return false;
+        lastWheelTarget=new java.lang.ref.WeakReference<>(target);
+        boolean moved=false;
+        if(delta!=0){
+            for(View v=target;v!=null;v=v.getParent() instanceof View?(View)v.getParent():null){
+                if(v instanceof ScrollView&&DesktopScrollView.move(v,delta)){moved=true;break;}
+            }
+        }
+        if(RuntimePlatform.isGesher()&&gesherScrollDiagnostics++<80)
+            android.util.Log.d("MusicUpdaterInput","scroll source="+event.getSource()+" action="+action+" pointers="+event.getPointerCount()+" delta="+delta+" handled="+moved);
+        // Consume subpixel and clamped events too. The same event must not be
+        // rounded or routed again by ViewGroup or a different scrolling pane.
+        return true;
+    }
+    private ScrollView wheelTargetAt(View view,int x,int y){
+        if(!pointInside(view,x,y))return null;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=group.getChildCount()-1;i>=0;i--){
+                ScrollView found=wheelTargetAt(group.getChildAt(i),x,y);
+                if(found!=null)return found;
+            }
+        }
+        return view instanceof ScrollView?(ScrollView)view:null;
     }
     private boolean modalShowing(){
         return referenceChoice!=null&&referenceChoice.isShowing()
@@ -1634,15 +1663,6 @@ final class NativeUi {
         if(view==null||!view.isShown())return false;
         android.graphics.Rect visible=new android.graphics.Rect();
         return view.getGlobalVisibleRect(visible)&&visible.contains(x,y);
-    }
-    private boolean scrollWheel(View view,int x,int y,int delta){
-        if(!pointInside(view,x,y))return false;
-        if(view instanceof ViewGroup){
-            ViewGroup group=(ViewGroup)view;
-            for(int i=group.getChildCount()-1;i>=0;i--)
-                if(scrollWheel(group.getChildAt(i),x,y,delta))return true;
-        }
-        return moveWheelTarget(view,delta);
     }
     private void scrollTo(View target){
         if(target==null)return;
@@ -1748,7 +1768,7 @@ final class NativeUi {
         // No database materialization beyond the existing bounded page.
         list=new ListView(host){
             @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){
-                if(DesktopScrollView.wheelPixels(host,event)!=0)return false;
+                if(DesktopScrollView.wheelDistance(host,event)!=0)return false;
                 return super.dispatchGenericMotionEvent(event);
             }
             private int measuredWidth=-1,measuredRevision=-1,measuredPageHeight;
@@ -2285,11 +2305,6 @@ final class NativeUi {
                             int available=View.MeasureSpec.getMode(height)==View.MeasureSpec.UNSPECIFIED?maximumHeight:
                                     Math.min(maximumHeight,View.MeasureSpec.getSize(height));
                             super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(available,View.MeasureSpec.AT_MOST));
-                        }
-                        @Override public boolean onGenericMotionEvent(android.view.MotionEvent event){
-                            int delta=DesktopScrollView.wheelPixels(host,event);
-                            if(delta!=0&&canScrollVertically(delta>0?1:-1)){scrollListBy(delta);return true;}
-                            return super.onGenericMotionEvent(event);
                         }
                     };
                     alternatives.setTag("alternatives-list");DesktopScrollView.installListWheel(alternatives);
