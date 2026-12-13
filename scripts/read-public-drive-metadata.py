@@ -60,7 +60,14 @@ def main():
             r = c.getresponse()
             count += 1
             if r.status not in (200,404):
-                print("Stopped on HTTP",r.status)
+                error = json.loads(r.read(16384)).get("error",{})
+                reasons = [item.get("reason","") for group in ("details","errors")
+                           for item in error.get(group,[]) if isinstance(item,dict)]
+                known = {"SERVICE_DISABLED","API_KEY_SERVICE_BLOCKED","API_KEY_INVALID",
+                         "API_KEY_IP_ADDRESS_BLOCKED","API_KEY_HTTP_REFERRER_BLOCKED",
+                         "accessNotConfigured","dailyLimitExceeded","rateLimitExceeded",
+                         "userRateLimitExceeded","forbidden","insufficientFilePermissions"}
+                print("Stopped on HTTP",r.status,sorted(known.intersection(reasons)))
                 break
             value = parse(row,json.loads(r.read(16384))) if r.status==200 else None
             if value:

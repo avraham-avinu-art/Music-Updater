@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/public-drive-date-check.yml']
+    paths: ['.github/workflows/public-drive-date-check.yml', 'scripts/read-public-drive-metadata.py']
 permissions:
   contents: write
 concurrency:
