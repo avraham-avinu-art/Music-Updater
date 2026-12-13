@@ -50,9 +50,13 @@ adb shell am instrument -w -r -e class "$pkg.ResponsiveNativeInstrumentedTest" \
   -e textScale "$TEXT_SCALE" -e displayScale "$DISPLAY_SCALE" \
   "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee responsive/result.txt
 adb exec-out run-as "$pkg" tar -C files/responsive-evidence -cf - . > responsive/screens.tar || true
-# The instrumented class now contains three tests. Require all of them,
-# including the actual viewport and the two focused regressions.
-grep -Eq '^OK \(3 tests\)[[:space:]]*$' responsive/result.txt
+# Require all four regressions and a successful summary matching the runner's total.
+total=$(sed -n 's/^INSTRUMENTATION_STATUS: numtests=\([0-9]*\)[[:space:]]*$/\1/p' responsive/result.txt | sort -u)
+[[ "$total" =~ ^[0-9]+$ && "$total" -ge 4 ]]
+grep -Eq "^OK [(]${total} tests[)][[:space:]]*$" responsive/result.txt
+for method in resultMetadataOmitsUnknownAndApproximateMarkers nearlyCompleteSizeSummaryOmitsOnlyOneMissingFromLargeList compactDialogAndDropdownWidthRules nativeScreensAdaptToRealWindowAndTextScale; do
+  grep -Eq "^INSTRUMENTATION_STATUS: test=${method}[[:space:]]*$" responsive/result.txt
+done
 grep -Eq '^INSTRUMENTATION_CODE: -1[[:space:]]*$' responsive/result.txt
 if grep -Eq '^INSTRUMENTATION_STATUS_CODE: -(1|2)[[:space:]]*$|^FAILURES!!!' responsive/result.txt; then
   echo "Instrumentation reported a failed test" >&2
