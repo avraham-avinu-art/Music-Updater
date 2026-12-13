@@ -1,12 +1,6 @@
 name: Daily YouTube audio discovery
 on:
-  # Allow a deliberate scanner update to start immediately. The scanner's
-  # persistent Pacific-day quota checkpoint still controls every search.
-  push:
-    branches: [main]
-    paths: ['.github/workflows/daily-youtube-audio-discovery.yml']
-  schedule:
-    - cron: '27 10 * * *'
+  # Manual only until Google API access is explicitly enabled.
   workflow_dispatch:
 permissions:
   contents: write
