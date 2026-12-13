@@ -1,48 +1,43 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "801a69306b088293663b97b14d0b7be1f7a786a36c234259b3bc655e01ccf0cc",
-  "inventorySha256": "2a96cadaabcfa0038d6da3899a1f1ac7c5d40c1d31588c63d45a3f682b3beb33",
-  "snapshotSha256": "d22d264b2d929f65782d522bc13bbd4ab23a20d8252345c6f95684b6521189ca",
+  "catalogInputSha256": "d22d264b2d929f65782d522bc13bbd4ab23a20d8252345c6f95684b6521189ca",
+  "inventorySha256": "ac571304f8934e72460542f03ca4c1a65e550d981a2bab48b1109c332efb1235",
+  "snapshotSha256": "ee39fdeb80808c61c2ea61ed15384bd0bb577f7f8d8438a3eab704040c0dfe11",
   "rows": 26126,
   "counts": {
     "bot": {
       "rows": 10315,
-      "beforeMissingDuration": 158,
+      "beforeMissingDuration": 159,
       "beforeMissingExactDate": 3583,
-      "remainingExactDate": 3583,
-      "datePending_no-date-evidence": 3583,
-      "newDuration": 115,
-      "directDurationPromoted": 115,
+      "remainingExactDate": 3571,
+      "datePending_no-date-evidence": 3571,
       "remainingDuration": 158,
-      "durationPending_no-evidence": 158
+      "durationPending_no-evidence": 157,
+      "durationPending_needs-independent-audio-source": 1,
+      "newDuration": 1,
+      "newDate": 12
     },
     "shmil": {
       "rows": 963,
       "beforeMissingDuration": 0,
-      "beforeMissingExactDate": 0,
-      "newDuration": 1,
-      "directDurationPromoted": 1
+      "beforeMissingExactDate": 0
     },
     "nigun": {
       "rows": 9671,
       "beforeMissingDuration": 8,
       "beforeMissingExactDate": 0,
       "remainingDuration": 8,
-      "durationPending_no-evidence": 8,
-      "newDuration": 4,
-      "directDurationPromoted": 4
+      "durationPending_no-evidence": 8
     },
     "news": {
       "rows": 5177,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
-      "durationNotApplicable": 24,
-      "newDuration": 1,
-      "directDurationPromoted": 1
+      "durationNotApplicable": 24
     }
   },
-  "changedRows": 121,
-  "pendingRows": 3618,
+  "changedRows": 13,
+  "pendingRows": 3606,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -50,7 +45,7 @@
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 6,
+  "newExactSizes": 0,
   "auditSqliteValidated": true,
   "auditSqliteRows": 26126,
   "appPackageVerified": false
