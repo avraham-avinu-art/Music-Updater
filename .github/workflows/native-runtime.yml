@@ -302,7 +302,9 @@ jobs:
         with:
           name: native-preview-apks
           path: deliver
-      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+      - run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          sha256sum -c deliver/sha256.txt
       - run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -340,7 +342,9 @@ jobs:
         with:
           name: native-preview-apks
           path: deliver
-      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+      - run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          sha256sum -c deliver/sha256.txt
       - run: sudo chmod 666 /dev/kvm
       - name: Validate SDK platform and image before responsive tests
         run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
@@ -391,7 +395,9 @@ jobs:
         with:
           name: native-preview-apks
           path: deliver
-      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+      - run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          sha256sum -c deliver/sha256.txt
       - run: sudo chmod 666 /dev/kvm
       - name: Validate SDK platform and image before responsive tests
         run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
@@ -435,7 +441,9 @@ jobs:
         with:
           name: native-preview-apks
           path: deliver
-      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+      - run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          sha256sum -c deliver/sha256.txt
       - run: sudo chmod 666 /dev/kvm
       - name: Validate exact system image before QA
         run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} google_apis
