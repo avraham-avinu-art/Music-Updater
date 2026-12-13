@@ -9,8 +9,8 @@
   "downloadActions": 0,
   "eligibleBatchRows": 40,
   "loadingWithoutPlayer": 0,
-  "metadataFallbackCandidates": 8283,
-  "metadataRetryAt": 1797181268742,
+  "metadataFallbackCandidates": 8282,
+  "metadataRetryAt": 1797184870831,
   "methodRevision": "bounded-visible-details-v3",
   "newDates": 0,
   "newDurations": 0,
@@ -31,14 +31,9 @@
           "count": 1,
           "host": "www.gstatic.com",
           "kind": "image"
-        },
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
         }
       ],
-      "checkedAt": 1797177668491,
+      "checkedAt": 1797181270610,
       "control": false,
       "denials": [
         {
@@ -49,15 +44,15 @@
         }
       ],
       "downloadCancelled": false,
-      "driveFileId": "1gpNQHyHK6eGLNEYVoilKH0kwJ4fLgRgz",
+      "driveFileId": "1GGxi7E_cxfwUBW2qjHbFHgFWfDnn1SIj",
       "httpStatus": 403,
-      "id": "s:3159",
+      "id": "s:3160",
       "previewBytesObserved": 0,
-      "retryAt": 1797264070270,
+      "retryAt": 1797267672354,
       "revision": "",
       "source": "bot",
       "status": "provider-denied",
-      "url": "https://drive.usercontent.google.com/download?id=1gpNQHyHK6eGLNEYVoilKH0kwJ4fLgRgz&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1GGxi7E_cxfwUBW2qjHbFHgFWfDnn1SIj&export=download&confirm=t"
     }
   ],
   "remainingBySource": {
@@ -88,12 +83,12 @@
     }
   },
   "savedMediaFiles": 0,
-  "startedAt": 1797177665919,
+  "startedAt": 1797181269791,
   "status": "provider-denied-or-preview-stopped",
   "statusCounts": {
     "provider-denied": 1
   },
   "unassignedBotDatesPending": 6260,
-  "updatedAt": 1797177673929,
+  "updatedAt": 1797181276009,
   "visibleDetailsAttempts": 0
 }
