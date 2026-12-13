@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Do not publish a newly built APK after the validated public catalog changed."""
+"""Verify the immutable catalog of a tested APK; optionally compare two snapshots for audit."""
 import argparse,collections,gzip,hashlib,json,pathlib,sys,unittest
 
 def identities(raw):
@@ -8,12 +8,18 @@ def identities(raw):
     if len(keys)!=len(rows):raise ValueError("Duplicate catalog identity")
     return keys
 
+def verify_snapshot(snapshot,report):
+    digest=hashlib.sha256(snapshot).hexdigest()
+    if digest!=report["snapshotSha256"]:raise ValueError("Catalog snapshot provenance mismatch")
+    keys=identities(snapshot)
+    if len(keys)!=report["rows"]:raise ValueError("Catalog snapshot row count mismatch")
+    return {"rows":len(keys),"snapshotSha256":digest,
+            "bySource":dict(collections.Counter(s for s,i in keys))}
+
 def verify(built,latest,report):
-    digest=hashlib.sha256(latest).hexdigest()
-    if digest!=report["snapshotSha256"]:raise ValueError("Latest catalog provenance mismatch")
+    result=verify_snapshot(latest,report)
     current=identities(latest)
     previous=identities(built)
-    if len(current)!=report["rows"]:raise ValueError("Latest catalog row count mismatch")
     if built!=latest:
         # Compare decoded documents, not gzip headers or JSON key ordering.
         # Any substantive change, including a filled duration/date or changed
@@ -38,10 +44,18 @@ def verify(built,latest,report):
                              f"removed identities={dict(missing)}, modified rows={dict(modified)}, "
                              f"changed fields={dict(fields)}, changed document fields={changed_top}. "
                              "Build again using the verified latest snapshot.")
-    return {"rows":len(current),"snapshotSha256":digest,
-            "bySource":dict(collections.Counter(s for s,i in current))}
+    return result
 
 class Tests(unittest.TestCase):
+    def test_publication_uses_its_own_snapshot_after_live_catalog_advances(self):
+        original=gzip.compress(json.dumps({"items":[{"source":"bot","id":"1","durationMs":0}]}).encode(),mtime=0)
+        newer=gzip.compress(json.dumps({"items":[{"source":"bot","id":"1","durationMs":120000},{"source":"news","id":"2"}]}).encode(),mtime=0)
+        frozen_report={"snapshotSha256":hashlib.sha256(original).hexdigest(),"rows":1}
+        self.assertEqual(verify_snapshot(original,frozen_report)["rows"],1)
+        with self.assertRaisesRegex(ValueError,"provenance"):verify_snapshot(newer,frozen_report)
+        # A newer live catalog cannot invalidate the exact original tested snapshot.
+        self.assertEqual(verify_snapshot(original,frozen_report)["snapshotSha256"],frozen_report["snapshotSha256"])
+
     def test_current_and_stale(self):
         def data(ids):
             return gzip.compress(json.dumps({"items":[{"source":"shmil","id":i} for i in ids]}).encode(),mtime=0)
@@ -71,12 +85,16 @@ class Tests(unittest.TestCase):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--self-test",action="store_true")
+    p.add_argument("--snapshot",type=pathlib.Path)
     p.add_argument("--built",type=pathlib.Path)
     p.add_argument("--latest",type=pathlib.Path)
     p.add_argument("--report",type=pathlib.Path)
     a=p.parse_args()
     if a.self_test:unittest.main(argv=["verify-catalog-publication"])
     else:
-        try:print(json.dumps(verify(a.built.read_bytes(),a.latest.read_bytes(),json.loads(a.report.read_text())),sort_keys=True))
+        try:
+            report=json.loads(a.report.read_text())
+            result=verify_snapshot(a.snapshot.read_bytes(),report) if a.snapshot else verify(a.built.read_bytes(),a.latest.read_bytes(),report)
+            print(json.dumps(result,sort_keys=True))
         except ValueError as exc:
             print("::error::"+str(exc),file=sys.stderr);raise SystemExit(1)

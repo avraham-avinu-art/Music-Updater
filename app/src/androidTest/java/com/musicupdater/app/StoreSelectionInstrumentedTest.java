@@ -103,6 +103,39 @@ public final class StoreSelectionInstrumentedTest {
         }
     }
 
+    @Test public void retainedSearchRemainsActionableWhenSourceIsDisabled() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("retained-disabled")){
+            Store store=fixture.open();AppSettings settings=settings();
+            Song song=song("retained-result",CoreRules.startOfDay("2026-11-15",ZoneId.systemDefault()));
+            store.merge(Collections.singletonList(song));String query="retained fixture";
+            store.beginSearch(query);
+            org.json.JSONArray statuses=new org.json.JSONArray().put(new org.json.JSONObject().put("id","nigun").put("status","ok"));
+            store.mergeSearchResults(query,Collections.singletonList(song),statuses);
+            settings.sourceNigun=false;
+            assertEquals(Collections.singletonList(song.id),ids(store.searchReviewCandidates(settings,Collections.singletonList(song.id))));
+            assertEquals(Collections.singletonList(song.id),store.nativeAllSearchIds(settings,query,null));
+            assertTrue(store.nativeSearchPage(settings,0,"relevance").rows.getJSONObject(0).getBoolean("selectionEligible"));
+            assertTrue(store.selectedCandidates(settings,Collections.singletonList(song.id)).isEmpty());
+            assertTrue(Store.retainedSearchSource(settings,"nigun",""));
+            assertFalse(Store.retainedSearchSource(settings,"drive","removed-root"));
+        }
+    }
+
+    @Test public void preciseDateSurvivesCompleteLiveMetadata() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("retained-date")){
+            Store store=fixture.open();
+            long exact=CoreRules.startOfDay("2026-11-15",ZoneId.systemDefault());
+            Song saved=song("precise",exact);saved.source="bot";saved.dateKind="publication";saved.size=2000000;saved.durationMs=90000;
+            String query="precise date fixture";
+            store.beginSearch(query);
+            store.appendSearchResults(query,Collections.singletonList(saved),null,"");
+            Song live=Song.fromJson(saved.toJson());live.date=CoreRules.startOfDay("2026-11-01",ZoneId.systemDefault());live.dateEnd=CoreRules.startOfDay("2026-11-30",ZoneId.systemDefault());live.dateKind="archive-month";
+            store.appendSearchResults(query,Collections.singletonList(live),null,"");
+            Song retained=store.previewSong(saved.id,query);
+            assertNotNull(retained);assertEquals(exact,retained.date);assertEquals("publication",retained.dateKind);
+        }
+    }
+
     @Test public void fullSearchSelectionIsIndependentOfTheVisiblePage() throws Exception {
         try (StoreTestFixture fixture = new StoreTestFixture("search-all")) {
             Store store=fixture.open(); AppSettings settings=settings();

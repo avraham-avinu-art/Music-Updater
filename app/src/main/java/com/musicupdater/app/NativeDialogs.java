@@ -14,14 +14,15 @@ import android.widget.ListView;
  * platform's accessibility, focus, scrolling, keyboard and cancel semantics. */
 final class NativeDialogs {
     private NativeDialogs(){}
-    static AlertDialog.Builder builder(Context context){
+    static AlertDialog.Builder builder(Context context){return builder(context,true);}
+    static AlertDialog.Builder builder(Context context,boolean deferredStyle){
         String theme=AppSettings.load(context).theme;
         int resource="light".equals(theme)?R.style.AppDialogThemeLight:"dim".equals(theme)?R.style.AppDialogThemeDim:R.style.AppDialogTheme;
         return new AlertDialog.Builder(context,resource){
             @Override public AlertDialog create(){
                 AlertDialog dialog=super.create();
                 Window window=dialog.getWindow();
-                if(window!=null){
+                if(window!=null&&deferredStyle){
                     View decor=window.getDecorView();
                     decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
                         @Override public void onViewAttachedToWindow(View v){v.post(()->style(dialog,theme));}

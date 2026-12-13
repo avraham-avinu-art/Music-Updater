@@ -106,7 +106,7 @@ final class NativeUi {
     private View pageAnchor;
     private boolean scrollPageAfterLoad;
     private int screenGutter;
-    private LinearLayout searchResultsPanel;
+    private LinearLayout searchResultsPanel,searchFormFields,searchFormMode;
     private Button homePickDestination;
     private boolean clearingSearch;
     private static final int[] NAV_ICONS = {R.drawable.nav_home, R.drawable.nav_search,
@@ -885,7 +885,7 @@ final class NativeUi {
         if(list!=null)list.setAdapter(null);
         searchSelection=null;searchScroll=null;resultsPaneScroll=null;controlsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;searchCatalogSize=null;searchTransferStatus=null;searchTransferPanel=null;searchTransferProgress=null;searchTransferStop=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;downloadAllResults=null;
-        searchResultSummary=null;searchSourcePanel=null;shownSearchSources="";
+        searchResultSummary=null;searchSourcePanel=null;searchFormFields=null;searchFormMode=null;shownSearchSources="";
         int available=windowPixels();renderedWindowWidth=available;
         int width=layoutWidth();
         int gutter=Math.max(dp(width>=1100?36:width>=760?28:width<=330?10:width<=420?14:16),(available-dp(1600))/2);
@@ -1057,7 +1057,7 @@ final class NativeUi {
         if(compact)panel.setPadding(dp(16),dp(16),dp(16),dp(16));
         line(body,panel);
         panelTitle(panel,AppText.search_form_title,R.drawable.nav_search);
-        LinearLayout mode=row();
+        LinearLayout mode=row();searchFormMode=mode;
         mode.setBackground(gradient(control,control,controlLine,12));
         mode.setTag("reference-search-mode");
         mode.setContentDescription(AppText.search_mode);mode.setPadding(dp(4),dp(4),dp(4),dp(4));
@@ -1076,45 +1076,8 @@ final class NativeUi {
             command("stopSearch");
         });
         searchStop.setVisibility(View.GONE);
-        if(!dateMode){
-            EditText q=edit(searchText,false);
-            queryField=q;
-            q.setHint(AppText.search_query_placeholder);
-            q.setSingleLine(true);
-            q.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(256)});
-            q.setMinHeight(dp(48));
-            q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
-            q.addTextChangedListener(new android.text.TextWatcher(){
-                public void beforeTextChanged(CharSequence s,int start,int count,int after){}
-                public void onTextChanged(CharSequence s,int start,int before,int count){searchText=s.toString();}
-                public void afterTextChanged(android.text.Editable e){}
-            });
-            q.setOnEditorActionListener((v,id,event)->{
-                boolean enter=event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER;
-                if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH&&!enter)return false;
-                if(!enter||event.getAction()==android.view.KeyEvent.ACTION_DOWN)startSearch();
-                return true;
-            });
-            line(panel,text(AppText.search_query_label,16,false));
-            LinearLayout query=row();
-            query.setBackground(bg(control,true));
-            q.setOnFocusChangeListener((v,focused)->query.setBackground(gradient(control,control,focused?accent:controlLine,12)));
-            q.setBackgroundColor(Color.TRANSPARENT);
-            q.setCompoundDrawablesRelative(tintedIcon(R.drawable.nav_search,muted,17),null,null,null);
-            q.setCompoundDrawablePadding(dp(8));
-            query.addView(q,new LinearLayout.LayoutParams(0,-2,1));
-            clearTextButton(query,q,this::clearNameSearch);
-            lineGap(panel,query,12);
-            line(panel,searchStart);
-        }else{
-            calendarChoice(panel,hebrew,AppText.search_date_fields_aria_label,useHebrew->{
-                if(hebrew!=useHebrew){hebrew=useHebrew;rebuildPreservingScroll();applyRows();refresh();}
-            });
-            dateEndpoint(panel,true);
-            dateEndpoint(panel,false);
-            // Exact dates are the default; no permanent month-only warning.
-            lineGap(panel,searchStart,compact?4:8);
-        }
+        searchFormFields=column();line(panel,searchFormFields);renderSearchFormFields();
+        lineGap(panel,searchStart,compact?4:8);
         divider(panel,compact?5:shortPhone()?6:10,compact||shortPhone()?8:16);
         searchStatus=caption("");searchStatus.setMaxLines(4);searchStatus.setVisibility(View.GONE);
         searchStatus.setGravity(Gravity.RIGHT);searchStatus.setPadding(dp(4),dp(6),dp(4),dp(8));
@@ -1178,10 +1141,57 @@ final class NativeUi {
         buildList(resultPanel);
         applyRows();
     }
+    // Rebuild only the editable inputs; the previous results, status, scroll,
+    // summary, counts and selection remain intact until the next real search.
+    private void renderSearchFormFields(){
+        if(searchFormFields==null)return;
+        LinearLayout panel=searchFormFields;panel.removeAllViews();queryField=null;
+        if(searchFormMode!=null&&searchFormMode.getChildCount()==2){
+            segment((Button)searchFormMode.getChildAt(0),!dateMode);
+            segment((Button)searchFormMode.getChildAt(1),dateMode);
+        }
+        if(!dateMode){
+            EditText q=edit(searchText,false);
+            queryField=q;
+            q.setHint(AppText.search_query_placeholder);
+            q.setSingleLine(true);
+            q.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(256)});
+            q.setMinHeight(dp(48));
+            q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+            q.addTextChangedListener(new android.text.TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                public void onTextChanged(CharSequence s,int start,int before,int count){searchText=s.toString();}
+                public void afterTextChanged(android.text.Editable e){}
+            });
+            q.setOnEditorActionListener((v,id,event)->{
+                boolean enter=event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER;
+                if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH&&!enter)return false;
+                if(!enter||event.getAction()==android.view.KeyEvent.ACTION_DOWN)startSearch();
+                return true;
+            });
+            line(panel,text(AppText.search_query_label,16,false));
+            LinearLayout query=row();
+            query.setBackground(bg(control,true));
+            q.setOnFocusChangeListener((v,focused)->query.setBackground(gradient(control,control,focused?accent:controlLine,12)));
+            q.setBackgroundColor(Color.TRANSPARENT);
+            q.setCompoundDrawablesRelative(tintedIcon(R.drawable.nav_search,muted,17),null,null,null);
+            q.setCompoundDrawablePadding(dp(8));
+            query.addView(q,new LinearLayout.LayoutParams(0,-2,1));
+            clearTextButton(query,q,null);
+            lineGap(panel,query,12);
+        }else{
+            calendarChoice(panel,hebrew,AppText.search_date_fields_aria_label,useHebrew->{
+                if(hebrew!=useHebrew){hebrew=useHebrew;renderSearchFormFields();}
+            });
+            dateEndpoint(panel,true);
+            dateEndpoint(panel,false);
+            // Exact dates are the default; no permanent month-only warning.
+        }
+    }
     private void dateEndpoint(LinearLayout panel,boolean start){
         dateEndpoint(panel,start?AppText.calendar_start:AppText.calendar_end,start?dateFrom:dateTo,hebrew,chosen->{
             if(start)dateFrom=chosen;else dateTo=chosen;
-            epoch++;rebuildPreservingScroll();applyRows();refresh();
+            renderSearchFormFields();
         });
     }
     private void calendarChoice(LinearLayout panel,boolean heb,String description,Consumer<Boolean> change){
@@ -1256,10 +1266,8 @@ final class NativeUi {
     }
     private void switchDateMode(boolean dates){
         if(dateMode==dates)return;
-        dateMode=dates;epoch++;
-        rebuildPreservingScroll();
-        applyRows();
-        refresh();
+        dateMode=dates;
+        renderSearchFormFields();
     }
     private void selectSearchSort(int index){
         if(index<0||index>=SORTS.length||SORTS[index].equals(sort))return;
@@ -1505,9 +1513,9 @@ final class NativeUi {
             if(!enter||event.getAction()==android.view.KeyEvent.ACTION_DOWN)apply.run();
             return true;
         });
-        Button run=iconButton(R.drawable.nav_search,"סנן",apply);
-        styleButton(run,control,muted,false);run.setGravity(Gravity.CENTER);run.setPadding(0,dp(14),0,dp(14));run.setCompoundDrawables(null,tintedIcon(R.drawable.nav_search,muted,20),null,null);run.setIncludeFontPadding(false);
-        run.setBackgroundColor(Color.TRANSPARENT);
+        ImageButton run=new ImageButton(host);run.setContentDescription("סנן");run.setImageDrawable(tintedIcon(R.drawable.nav_search,muted,20));
+        run.setScaleType(ImageView.ScaleType.CENTER);run.setPadding(0,0,0,0);
+        run.setOnClickListener(v->apply.run());run.setBackgroundColor(Color.TRANSPARENT);
         controls.addView(run,new LinearLayout.LayoutParams(dp(44),dp(48)));controls.addView(input,new LinearLayout.LayoutParams(0,-2,1));
         clearTextButton(controls,input,apply);lineGap(parent,controls,12);
     }

@@ -141,7 +141,12 @@ final class SearchGrouping {
                     int order=ordinal++;
                     List<String> exact=UpdateQueue.exactKeys(song);
                     String ready=PreparedDuplicates.groupFromKey(candidates.getString(2),exactOnly);
-                    String anchor=ready.isEmpty()?exactAnchor(db,exact):preparedAnchors.getOrDefault(ready,"");
+                    String anchor=ready.isEmpty()?"":preparedAnchors.getOrDefault(ready,"");
+                    // The exact same file can arrive under a new source identity
+                    // after the packaged index was prepared. Exact evidence
+                    // remains authoritative even for a previously stamped row.
+                    if(anchor.isEmpty())anchor=exactAnchor(db,exact);
+                    if(!ready.isEmpty()&&!anchor.isEmpty())preparedAnchors.put(ready,anchor);
                     MusicIdentity.Profile profile=null;Set<String> artistKeys=Collections.emptySet(),titleKeys=Collections.emptySet();
                     if(anchor.isEmpty()&&!exactOnly&&!CompressedFile.is(song)){
                         profile=CatalogAnalysis.profile(song);artistKeys=MusicIdentity.candidateArtistKeys(profile);

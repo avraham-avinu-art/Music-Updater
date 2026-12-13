@@ -1614,7 +1614,7 @@ public final class Store extends SQLiteOpenHelper {
                     Long length = song.size<=0?cachedProbe(song, System.currentTimeMillis()):null;
                     if (song.size<=0 && length != null && length > 0) song.size = length;
                     Song previous = searchSizeCandidate(validated,song.id);
-                    Song stored = song(song.id);
+                    Song stored = previous==null||"bot".equals(song.source)?song(song.id):null;
                     // Date precision must survive live rows and enrichment, even
                     // when both size and duration are already populated.
                     if(song.sameFile(previous))song.retainDriveDate(previous);
@@ -1784,7 +1784,7 @@ public final class Store extends SQLiteOpenHelper {
                     JSONObject song = new JSONObject(c.getString(1)); String status = c.getString(3);
                     song.put("album",Song.albumLabel(song.optString("album","")));
                     boolean validIdentity = c.getString(0).equals(song.optString("id")) && c.getString(2).equals(song.optString("source"));
-                    boolean canSelect = validIdentity && searchSelectionEligible(c.getString(2), "new", true,
+                    boolean canSelect = validIdentity && !"queued".equals(status) && !"downloading".equals(status) && searchSelectionEligible(c.getString(2), "new", true,
                             song.optString("url", ""), song.optString("driveSourceId", ""), settings);
                     String reason = canSelect ? "" : AppText.store_reason;
                     JSONObject analysis=song.optJSONObject("catalogAnalysis");
@@ -1865,7 +1865,7 @@ public final class Store extends SQLiteOpenHelper {
                 JSONObject song=new JSONObject(c.getString(1));String status=c.getString(3);
                 song.put("album",Song.albumLabel(song.optString("album","")));
                 boolean valid=c.getString(0).equals(song.optString("id"))&&c.getString(2).equals(song.optString("source"));
-                boolean selectable=valid&&searchSelectionEligible(c.getString(2),"new",true,song.optString("url",""),song.optString("driveSourceId",""),settings);
+                boolean selectable=valid&&!"queued".equals(status)&&!"downloading".equals(status)&&searchSelectionEligible(c.getString(2),"new",true,song.optString("url",""),song.optString("driveSourceId",""),settings);
                 String reason=selectable?"":AppText.store_reason;
                 JSONObject analysis=song.optJSONObject("catalogAnalysis");
                 if(analysis!=null)song.put("catalogGroup",analysis.optString("group")).put("catalogTitle",analysis.optString("title")).put("catalogArtist",analysis.optString("artist"));

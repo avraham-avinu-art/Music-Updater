@@ -30,7 +30,7 @@ final class InlinePlayer implements AutoCloseable {
     InlinePlayer(Activity activity) { this.activity = activity; }
     void show(String title, Uri local, String url) {
         thread.start(); player = new Handler(thread.getLooper());
-        AlertDialog.Builder builder=NativeDialogs.builder(activity);
+        AlertDialog.Builder builder=NativeDialogs.builder(activity,false);
         android.content.Context themed=builder.getContext();
         String theme=AppSettings.load(activity).theme;
         boolean light="light".equals(theme),dim="dim".equals(theme);
@@ -64,11 +64,14 @@ final class InlinePlayer implements AutoCloseable {
         LinearLayout.LayoutParams playSlot=new LinearLayout.LayoutParams(-1,-2);playSlot.topMargin=Math.round(6*density);layout.addView(toggle,playSlot);
         dialog=builder.setTitle(NativeUi.displayAudioTitle(title)).setView(layout).setNegativeButton(AppText.close,null).create();
         dialog.setOnDismissListener(d -> close()); dialog.show();
-        // Keep the initial player dimensions stable as metadata and the
-        // play/pause label arrive; long error messages may still expand.
+        // Apply final styling synchronously before the first frame, instead
+        // of posting a second layout after the platform dialog is displayed.
+        NativeDialogs.style(dialog,theme);
         if(dialog.getWindow()!=null){
-            int width=dialog.getWindow().getDecorView().getWidth();
-            if(width>0)dialog.getWindow().setLayout(width,android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            int available=activity.getWindow().getDecorView().getWidth();
+            if(available<=0)available=activity.getResources().getDisplayMetrics().widthPixels;
+            int width=Math.max(1,Math.min(Math.round(560*density),available-Math.round(24*density)));
+            dialog.getWindow().setLayout(width,android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         toggle.setOnClickListener(v -> player.post(() -> {
             if (closed || !ready) return;
