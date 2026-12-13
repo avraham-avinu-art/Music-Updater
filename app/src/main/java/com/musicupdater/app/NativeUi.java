@@ -2510,7 +2510,15 @@ final class NativeUi {
         // A single authoritative summary: settings above define the quota;
         // this card alone displays measured consumption for the chosen period.
         boolean cycle="cycle".equals(trafficPeriod);
-        LinearLayout usage=quotaPanel(panel,"מצב השימוש הכללי",R.drawable.entry_usage_overview);usage.setTag("general-usage-card");LinearLayout usageTitle=(LinearLayout)usage.getChildAt(0);((TextView)usageTitle.getChildAt(1)).setGravity(Gravity.CENTER);((TextView)usageTitle.getChildAt(1)).setTextAlignment(View.TEXT_ALIGNMENT_CENTER);View emblem=usageTitle.getChildAt(0);usageTitle.addView(new Space(host),new LinearLayout.LayoutParams(emblem.getLayoutParams().width,1));
+        LinearLayout usage=quotaPanel(panel,"מצב השימוש הכללי",R.drawable.entry_usage_overview);
+        usage.setTag("general-usage-card");
+        LinearLayout usageTitle=(LinearLayout)usage.getChildAt(0);
+        TextView usageLabel=(TextView)usageTitle.getChildAt(1);
+        usageLabel.setGravity(Gravity.CENTER);
+        usageLabel.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        // Balance the leading icon and its gap without adding a third heading child.
+        LinearLayout.LayoutParams emblem=(LinearLayout.LayoutParams)usageTitle.getChildAt(0).getLayoutParams();
+        usageTitle.setPaddingRelative(0,0,emblem.width+emblem.getMarginEnd(),0);
         TextView periodDates=caption(cycle&&!traffic.optString("from").isEmpty()&&!traffic.optString("through").isEmpty()?AppText.format(AppText.traffic_cycle_dates,displayIsoDate(traffic.optString("from")),displayIsoDate(traffic.optString("through"))):"היום");periodDates.setGravity(Gravity.CENTER);lineGap(usage,periodDates,6);
         if(use!=null){
             long totalBytes=use.optLong("total");
