@@ -46,6 +46,24 @@
   },
   {
     "source": "bot",
+    "id": "s:354",
+    "url": "https://drive.usercontent.google.com/download?id=1MUMBRoaFWE2oxjUO-sZ4mL4bqdUJPNi2&export=download&confirm=t",
+    "revision": "",
+    "title": "מקהלת שיר הלל - להתפלל",
+    "date": "2019-02-17",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:408",
+    "url": "https://drive.usercontent.google.com/download?id=10dHWdG9iCtttO0NPHsDK8jmLIbxsid-G&export=download&confirm=t",
+    "revision": "",
+    "title": "מחרוזת ל''ג בעומר - גירסת ה'פאנק'",
+    "date": "2020-05-12",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:433",
     "url": "https://drive.usercontent.google.com/download?id=1fKXiov2fAxCKf6029fW2gl8C7PvGcl4X&export=download&confirm=t",
     "revision": "",
@@ -100,6 +118,24 @@
   },
   {
     "source": "bot",
+    "id": "s:497",
+    "url": "https://drive.usercontent.google.com/download?id=1v81C4FRM5acZpfNDf9FjB50lDBA3szAU&export=download&confirm=t",
+    "revision": "",
+    "title": "עמרם אדר - דספסיטו ווקאלי",
+    "date": "2018-04-16",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:539",
+    "url": "https://drive.usercontent.google.com/download?id=1kI_3Q2tjm8D4sy9s2JAerfepu_UK0miG&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן שטרן & פנחס כהן - לאבא שלי יש סולם - ווקאלי",
+    "date": "2025-07-13",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:541",
     "url": "https://drive.usercontent.google.com/download?id=1aWxVmcBvGxzAN744mBEjsOA-ZbiM9B8s&export=download&confirm=t",
     "revision": "",
@@ -123,6 +159,15 @@
     "revision": "",
     "title": "יוסף נטיב - מעוז צור  ברסלב יוסף נטיב",
     "date": "2022-12-17",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:556",
+    "url": "https://drive.usercontent.google.com/download?id=1Z0PPWtH3HE1FHnMDsgX_hODuFEVM6wqM&export=download&confirm=t",
+    "revision": "",
+    "title": "יוסף נטיב ומקהלת משאלות - אני היהלום (ווקאלי)",
+    "date": "2023-07-18",
     "dateRule": "single-release-day"
   },
   {
@@ -154,11 +199,29 @@
   },
   {
     "source": "bot",
+    "id": "s:613",
+    "url": "https://drive.usercontent.google.com/download?id=1iFCw7t3bGCk4hJfMJoMQemUCSGK2TCw2&export=download&confirm=t",
+    "revision": "",
+    "title": "מאיר גרין - לב שבור",
+    "date": "2016-06-24",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:648",
     "url": "https://drive.usercontent.google.com/download?id=1aN6uqgYsX1Xd531djYtuptgqoqnYTDj4&export=download&confirm=t",
     "revision": "",
     "title": "אברומי ויינברג - שרולי ברונכר אברומי וינברג שובו אלי",
     "date": "2021-01-24",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:659",
+    "url": "https://drive.usercontent.google.com/download?id=1m4zbNTtMnzx4kTSpLwOoSQQ7ovQ30eiT&export=download&confirm=t",
+    "revision": "",
+    "title": "אהרן סיטבון - שהחינו",
+    "date": "2016-06-13",
     "dateRule": "single-release-day"
   },
   {
@@ -271,6 +334,24 @@
   },
   {
     "source": "bot",
+    "id": "s:816",
+    "url": "https://drive.usercontent.google.com/download?id=1pPupuS4v0OPKJ3AVY9u-W4nb8Woi7HWM&export=download&confirm=t",
+    "revision": "",
+    "title": "רמיקס תודה מכל הלב - בני לוי",
+    "date": "2023-06-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:818",
+    "url": "https://drive.usercontent.google.com/download?id=1D1D7tS4dHNxs12UL2A3ZrY84v4gOF_S8&export=download&confirm=t",
+    "revision": "",
+    "title": "משה פפירוב מגיש _איתן כהן - מנגינה_ - גרסת רמיקס",
+    "date": "2023-03-28",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:822",
     "url": "https://drive.usercontent.google.com/download?id=1sXgLrbC2DuhoRfVBGIsk14v8BZBcLaPq&export=download&confirm=t",
     "revision": "",
@@ -307,6 +388,33 @@
   },
   {
     "source": "bot",
+    "id": "s:839",
+    "url": "https://drive.usercontent.google.com/download?id=1YkZriVRKGsWJ3bSVWLAaf8jqitb7P04h&export=download&confirm=t",
+    "revision": "",
+    "title": "שמואל פרדניק - שמואל-פרדניק-תעצרו-תעולם",
+    "date": "2022-05-30",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:856",
+    "url": "https://drive.usercontent.google.com/download?id=1E634MQ--GPL3KL55hL3hs987PRkoQwb_&export=download&confirm=t",
+    "revision": "",
+    "title": "משה טישלר - רמיקס ל'בשבילי'",
+    "date": "2018-12-30",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:878",
+    "url": "https://drive.usercontent.google.com/download?id=15i-NAmFMf5F50Q2QXxYkPMSu69uPbCF7&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם דוד - מלך חי",
+    "date": "2018-06-10",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:904",
     "url": "https://drive.usercontent.google.com/download?id=18vLfXhVAt8-aYVYHzAuU-DABjC_gc44_&export=download&confirm=t",
     "revision": "",
@@ -331,6 +439,15 @@
     "title": "אליקים ביננשטוק - רפאנו",
     "date": "2020-03-29",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:978",
+    "url": "https://drive.usercontent.google.com/download?id=1BtAmBsTyXIT2I1NNn0ybdG8DpEn4tzOO&export=download&confirm=t",
+    "revision": "",
+    "title": "ברוך כהן - אדיר במרום",
+    "date": "2019-02-22",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -424,11 +541,29 @@
   },
   {
     "source": "bot",
+    "id": "s:2508",
+    "url": "https://drive.usercontent.google.com/download?id=14FxWvByr7U4uBv18B5m0BQ7bWgBXNbs5&export=download&confirm=t",
+    "revision": "",
+    "title": "א ל מסתתר ומקהלת מלכות - ווקאלי",
+    "date": "2018-07-11",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:2525",
     "url": "https://drive.usercontent.google.com/download?id=1m9TUnTujsboTwbg7tgxpwRHKLIBIDBye&export=download&confirm=t",
     "revision": "",
     "title": "שמילי אונגר - בר אלעאי",
     "date": "2020-10-31",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2531",
+    "url": "https://drive.usercontent.google.com/download?id=1mFnGTPlaLsGeOgYh73AC9zLFVJ4PruJO&export=download&confirm=t",
+    "revision": "",
+    "title": "א-ל מסתתר  ומקהלת מלכות - ווקאלי",
+    "date": "2018-07-11",
     "dateRule": "single-release-day"
   },
   {
@@ -559,6 +694,15 @@
   },
   {
     "source": "bot",
+    "id": "s:2735",
+    "url": "https://drive.usercontent.google.com/download?id=1UuJwM26jC-Jwz_HpE1Cgm5mnkOadmzD0&export=download&confirm=t",
+    "revision": "",
+    "title": "סינגלים, שלמה טויסיג - נאך אביסל",
+    "date": "2019-08-13",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:2799",
     "url": "https://drive.usercontent.google.com/download?id=1fPZnp5t_lLCq-Z2kYgyxrSy8LE3aLUFh&export=download&confirm=t",
     "revision": "",
@@ -637,6 +781,24 @@
     "title": "שוקי סלומון - שלומי שבת ושוקי סלומון בסינגל חדש ''שיר הרפואה''",
     "date": "2022-09-18",
     "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
+    "id": "s:2915",
+    "url": "https://drive.usercontent.google.com/download?id=1-ks72XAcq3ObETbDf7uYTdsRQOCCUtSR&export=download&confirm=t",
+    "revision": "",
+    "title": "קובי גרינבוים - עור חדש הגיע",
+    "date": "2021-12-08",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2920",
+    "url": "https://drive.usercontent.google.com/download?id=1jPYTawVQjEJ1brnK6FMThHDaEB98f_md&export=download&confirm=t",
+    "revision": "",
+    "title": "קובי גרינבוים - קובי גרינבוים מאסטרו יהודה גלילי",
+    "date": "2019-06-07",
+    "dateRule": "single-release-day"
   },
   {
     "source": "bot",
@@ -757,6 +919,15 @@
   },
   {
     "source": "bot",
+    "id": "s:3222",
+    "url": "https://drive.usercontent.google.com/download?id=1xEh_phly43NBeY-LEXRxxMmGPD_ZHsfk&export=download&confirm=t",
+    "revision": "",
+    "title": "הפרטיזנים - רימיקס",
+    "date": "2018-11-08",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:3225",
     "url": "https://drive.usercontent.google.com/download?id=1MeZ6v7SqV7FSbAi9Fg3aZ0cSrTTixITz&export=download&confirm=t",
     "revision": "",
@@ -802,6 +973,24 @@
   },
   {
     "source": "bot",
+    "id": "s:3262",
+    "url": "https://drive.usercontent.google.com/download?id=1t_a8tNpHbud29CyQWeedEIsligNouX28&export=download&confirm=t",
+    "revision": "",
+    "title": "עדי רן - ושמרו אלי הרצליך ועדי רן",
+    "date": "2020-05-24",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3270",
+    "url": "https://drive.usercontent.google.com/download?id=1VXA-j1bOK1BjmfwTnenzl0UCA79SNYXM&export=download&confirm=t",
+    "revision": "",
+    "title": "עדי רן - ושמרו-אלי הרצליך ועדי רן",
+    "date": "2020-05-24",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:3272",
     "url": "https://drive.usercontent.google.com/download?id=1sDdZ097NnlIc8hmxQ4a7RagqLxUscKzi&export=download&confirm=t",
     "revision": "",
@@ -820,11 +1009,29 @@
   },
   {
     "source": "bot",
+    "id": "s:3387",
+    "url": "https://drive.usercontent.google.com/download?id=1b7HfagkOwf86yrpg1zgURZf82NClcGbY&export=download&confirm=t",
+    "revision": "",
+    "title": "סינגלים - געגועים",
+    "date": "2024-05-26",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:3394",
     "url": "https://drive.usercontent.google.com/download?id=1PFtlYtWLM3fxQrClhWDn7OWoy_uuuaM7&export=download&confirm=t",
     "revision": "",
     "title": "אחותינו - דוד ושמעון קליין",
     "date": "2025-01-12",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3412",
+    "url": "https://drive.usercontent.google.com/download?id=1GzQxZ2Hy2rPWwQkklJphY3y3TKLGMOl_&export=download&confirm=t",
+    "revision": "",
+    "title": "ניסים בלאק ונתנאל ישראל - תגיד תודה",
+    "date": "2016-09-20",
     "dateRule": "single-release-day"
   },
   {
@@ -973,6 +1180,15 @@
   },
   {
     "source": "bot",
+    "id": "s:3571",
+    "url": "https://drive.usercontent.google.com/download?id=1YTBHmWEhG39R0uxlLTCdXsM4oOCMOnMq&export=download&confirm=t",
+    "revision": "",
+    "title": "מרדכי שפירא - כל הדרך",
+    "date": "2016-03-14",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:3589",
     "url": "https://drive.usercontent.google.com/download?id=1AIugbpsjkIXP9hpu_91SjFbTrQsAmGcf&export=download&confirm=t",
     "revision": "",
@@ -1000,11 +1216,29 @@
   },
   {
     "source": "bot",
+    "id": "s:3609",
+    "url": "https://drive.usercontent.google.com/download?id=1HWm8A4ntp8t16Sb23BQuiI7WTIpdgn7u&export=download&confirm=t",
+    "revision": "",
+    "title": "מרדכי שפירא & עקב (גבריאל רייכמן) - אלול",
+    "date": "2024-09-06",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:3617",
     "url": "https://drive.usercontent.google.com/download?id=1_g_Txg4m0kjtVrBFXK_0Fh0HbkM5TYlh&export=download&confirm=t",
     "revision": "",
     "title": "מרדכי גוטליב - ר מרדכי גוטליב ואני תפילתי R Mordechai Gottlieb Va Ani Tefilati.136",
     "date": "2019-09-14",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3618",
+    "url": "https://drive.usercontent.google.com/download?id=1c0X5hV5zc0L2dzhxLGt_OQOmYJAjlNAX&export=download&confirm=t",
+    "revision": "",
+    "title": "מרדכי גוטליב - דוגמה לאלבום גלוי וידוע",
+    "date": "2019-02-14",
     "dateRule": "single-release-day"
   },
   {
@@ -1270,6 +1504,24 @@
   },
   {
     "source": "bot",
+    "id": "s:4162",
+    "url": "https://drive.usercontent.google.com/download?id=1BnLPco51d0WRbyPX8jl_I77KF8QiaLID&export=download&confirm=t",
+    "revision": "",
+    "title": "מוטי שטיינמץ - מוטי שטיינמץ באותו הזמן",
+    "date": "2017-03-05",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4166",
+    "url": "https://drive.usercontent.google.com/download?id=1Unt6Xl-9pzxnZc74yvBdxd8neDkR27Fr&export=download&confirm=t",
+    "revision": "",
+    "title": "מוטי שטיינמץ - אמונה ובטחון - תקציר האלבום",
+    "date": "2025-08-09",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:4168",
     "url": "https://drive.usercontent.google.com/download?id=1z3CvN2U2UiCOv3d98SLeSNWWed4rdTYg&export=download&confirm=t",
     "revision": "",
@@ -1297,6 +1549,15 @@
   },
   {
     "source": "bot",
+    "id": "s:4200",
+    "url": "https://drive.usercontent.google.com/download?id=12Bf41PYgAt1VcUESlSxQ5mYD3fkYFdQ8&export=download&confirm=t",
+    "revision": "",
+    "title": "מוטי שטיינמץ - מוטי שטיינמץ-באותו הזמן",
+    "date": "2017-03-05",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:4207",
     "url": "https://drive.usercontent.google.com/download?id=1qY_kFIn7u7pJsKbqUQMRdP3wu0xZdz3V&export=download&confirm=t",
     "revision": "",
@@ -1311,6 +1572,15 @@
     "revision": "",
     "title": "מוטי רוטמן - עשה למענך",
     "date": "2016-09-06",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4283",
+    "url": "https://drive.usercontent.google.com/download?id=1K7vsYcbmkuKjjvvraQvh3vuCYCgz9jnr&export=download&confirm=t",
+    "revision": "",
+    "title": "מוטי אילוביץ - א שטיקעלע תוספות",
+    "date": "2019-06-24",
     "dateRule": "single-release-day"
   },
   {
@@ -1360,11 +1630,38 @@
   },
   {
     "source": "bot",
+    "id": "s:4533",
+    "url": "https://drive.usercontent.google.com/download?id=1YZEB-tyd4MJA1XNtgBc1GatmbG_j_s8n&export=download&confirm=t",
+    "revision": "",
+    "title": "קול פעמונים - רמיקס",
+    "date": "2017-08-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:4561",
     "url": "https://drive.usercontent.google.com/download?id=1u5SNSahSdMSRr4pbdHpXVi3D9g2LFgXa&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - דואט השנה עומר אדם וישי ריבו – הלב שלי (1)",
     "date": "2019-09-26",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4593",
+    "url": "https://drive.usercontent.google.com/download?id=1UMelgBkmmbhHK4mDirOxgFaCPXxbUFxV&export=download&confirm=t",
+    "revision": "",
+    "title": "ישי ריבו - ישי-ריבו-זוכר-אני-Live-המחדש",
+    "date": "2020-08-31",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4619",
+    "url": "https://drive.usercontent.google.com/download?id=1GkhNB8bKAMh1ThTdYEUlIZh0ANahxDIh&export=download&confirm=t",
+    "revision": "",
+    "title": "ישי ריבו - ישי ריבו מפתיע בשיר חדש מלהיב ומרגש ''אני שייך לעם''",
+    "date": "2023-04-02",
     "dateRule": "single-release-day"
   },
   {
@@ -1405,6 +1702,15 @@
   },
   {
     "source": "bot",
+    "id": "s:4658",
+    "url": "https://drive.usercontent.google.com/download?id=1BSuSCO4CPOhUEnJ3LomJAkf4WESTzRAj&export=download&confirm=t",
+    "revision": "",
+    "title": "יעקב שוואקי & מכביט'ס - קדיש - ווקאלי",
+    "date": "2025-07-19",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:4680",
     "url": "https://drive.usercontent.google.com/download?id=1L-8P0QJ41Q7pVAO3rpGl7UqhbJ8-CaXt&export=download&confirm=t",
     "revision": "",
@@ -1419,6 +1725,42 @@
     "revision": "",
     "title": "יעקב שוואקי - יעקב שוואקי וקובי פרץ ואפילו בהסתרה",
     "date": "2018-09-06",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4687",
+    "url": "https://drive.usercontent.google.com/download?id=1D8zcdbPgplBcTffjhEREh3_xKWpDdPAS&export=download&confirm=t",
+    "revision": "",
+    "title": "יעקב שוואקי - יעקב שוואקי תדליק את האש",
+    "date": "2018-05-31",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4703",
+    "url": "https://drive.usercontent.google.com/download?id=1n-56usDcRqtYUiY0QDLqv3x6TldEkz2W&export=download&confirm=t",
+    "revision": "",
+    "title": "יעקב שוואקי - ותשובה ותפילה וצדקה",
+    "date": "2017-09-13",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4751",
+    "url": "https://drive.usercontent.google.com/download?id=1T2lYZwLa-C47d4FIYjnI0mMaEpNgxHNY&export=download&confirm=t",
+    "revision": "",
+    "title": "יידל ורדיגר - הוא ולא אחר - תקציר האלבום",
+    "date": "2025-06-12",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4765",
+    "url": "https://drive.usercontent.google.com/download?id=1P6J8dB0kPYBectPpeQHeUI-2jk8ZNGQV&export=download&confirm=t",
+    "revision": "",
+    "title": "יידל ורדיגר ומרדכי בן דוד - הכל כאן",
+    "date": "2023-10-18",
     "dateRule": "single-release-day"
   },
   {
@@ -1554,6 +1896,15 @@
     "revision": "",
     "title": "יוני זי - Home",
     "date": "2019-01-27",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4979",
+    "url": "https://drive.usercontent.google.com/download?id=1ZcwzW_dNJxbBv1nEcBStkL5AJXkGKeO2&export=download&confirm=t",
+    "revision": "",
+    "title": "F96F0200 יונגערליך, מקהלת שירה, תזמורת פריילאך - מחרוזת ר' משה",
+    "date": "2021-01-24",
     "dateRule": "single-release-day"
   },
   {
@@ -1886,6 +2237,15 @@
   },
   {
     "source": "bot",
+    "id": "s:5580",
+    "url": "https://drive.usercontent.google.com/download?id=1KW86ZdhOKJPLlbKnYx-ZnU6w6kI0w44u&export=download&confirm=t",
+    "revision": "",
+    "title": "היום השמיני - שמע ישראל",
+    "date": "2019-08-12",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:5591",
     "url": "https://drive.usercontent.google.com/download?id=1sP-3AaAEFNL0dubc26thCEi-dVnAV_oS&export=download&confirm=t",
     "revision": "",
@@ -1949,11 +2309,38 @@
   },
   {
     "source": "bot",
+    "id": "s:5669",
+    "url": "https://drive.usercontent.google.com/download?id=1AAMVN1YD0nyoAXPs0dd2YQdFtuDCWS0m&export=download&confirm=t",
+    "revision": "",
+    "title": "שושנת יעקב - דודי קאליש ומוטי פיקסלר",
+    "date": "2024-03-10",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:5732",
     "url": "https://drive.usercontent.google.com/download?id=1E5TyoentEUaUhTFDpREsM25PFpbQuGM9&export=download&confirm=t",
     "revision": "",
     "title": "דדי גראוכר - בית בישראל",
     "date": "2018-08-21",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5739",
+    "url": "https://drive.usercontent.google.com/download?id=1URPrAvxz7dM3stnOoFPEylFG02ixUdp0&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - אבא גד אלבז",
+    "date": "2019-06-26",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5740",
+    "url": "https://drive.usercontent.google.com/download?id=1P_qQ9f9xbgft68Vw2kKsAfsWsdhX9I0n&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - אמונה 1",
+    "date": "2016-04-17",
     "dateRule": "single-release-day"
   },
   {
@@ -1985,11 +2372,38 @@
   },
   {
     "source": "bot",
+    "id": "s:5773",
+    "url": "https://drive.usercontent.google.com/download?id=1zPMqMgMkdn__1r-W0HauSQnHLgCS3FCz&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - אבא-גד אלבז",
+    "date": "2019-06-26",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5809",
+    "url": "https://drive.usercontent.google.com/download?id=1SVTrwq4O3lF28EojGmqnoUfQiGvcR1Tz&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - שירת המלאכים",
+    "date": "2016-06-08",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:5819",
     "url": "https://drive.usercontent.google.com/download?id=1WMhQNvmYeniI5dBcjWuIxVupONuYFdPr&export=download&confirm=t",
     "revision": "",
     "title": "גד אלבז - לחיים",
     "date": "2017-01-08",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5831",
+    "url": "https://drive.usercontent.google.com/download?id=1-REQnZusi6yYmP2ios7y-vhznnXN5I2P&export=download&confirm=t",
+    "revision": "",
+    "title": "גד אלבז - אמונה_1",
+    "date": "2016-04-17",
     "dateRule": "single-release-day"
   },
   {
@@ -2012,11 +2426,30 @@
   },
   {
     "source": "bot",
+    "id": "s:5894",
+    "url": "https://drive.usercontent.google.com/download?id=1GA98i-gjvo0qEJEYo2tSV0KpAP-_44Ow&export=download&confirm=t",
+    "revision": "",
+    "title": "ברוך לוין - לב חדש - תקציר האלבום",
+    "durationPending": "no-evidence",
+    "date": "2023-03-03",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:5912",
     "url": "https://drive.usercontent.google.com/download?id=1KJKuGTIzbiXm8cnUOqBTdc1jgyf5h13a&export=download&confirm=t",
     "revision": "",
     "title": "בערי וועבר - Lev Nishbar לב נשבר Beri Weber בערי וובר Official Audio Clip.136",
     "date": "2019-08-31",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5927",
+    "url": "https://drive.usercontent.google.com/download?id=1aqmOj4lnHGqCgun8eKzdNcDwuMQm2krj&export=download&confirm=t",
+    "revision": "",
+    "title": "יחד - רמיקס",
+    "date": "2016-08-28",
     "dateRule": "single-release-day"
   },
   {
@@ -2247,6 +2680,15 @@
   },
   {
     "source": "bot",
+    "id": "s:6205",
+    "url": "https://drive.usercontent.google.com/download?id=1ywtg6SyD6bKtW2ymPleKUUO0A0htjG63&export=download&confirm=t",
+    "revision": "",
+    "title": "שלמה זמיק & ארי גולדוואג - לשוב הביתה - ווקאלי",
+    "date": "2025-04-22",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:6241",
     "url": "https://drive.usercontent.google.com/download?id=105tBP0TqHvq-znh0k9pEPb6ZjHRggEY2&export=download&confirm=t",
     "revision": "",
@@ -2292,11 +2734,29 @@
   },
   {
     "source": "bot",
+    "id": "s:6334",
+    "url": "https://drive.usercontent.google.com/download?id=1LqqvJ-EltsK0-F58VDMmYjB4Mrl23Swb&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - אבא שבשמיים SBC Abba Shebashamayim",
+    "date": "2019-06-17",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:6338",
     "url": "https://drive.usercontent.google.com/download?id=1kvDLFmIgv56_kn-ThD9b3NB7U5OnU4C9&export=download&confirm=t",
     "revision": "",
     "title": "אנא בחסדך - רפאל אוזן Ana Bechasdecha - Raphael Uzan",
     "date": "2022-05-22",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6373",
+    "url": "https://drive.usercontent.google.com/download?id=13fms70kTPDi0DFHLnPuccrJfubmLoEnC&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - Dovid Chaskelson Adir Bamorom",
+    "date": "2019-03-24",
     "dateRule": "single-release-day"
   },
   {
@@ -2324,6 +2784,15 @@
     "revision": "",
     "title": "- שמוואל הוניג - פריילעך - חסידי",
     "date": "2021-05-24",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:6406",
+    "url": "https://drive.usercontent.google.com/download?id=1DdapZ3YobgLJRkpNhWlKgSyOpDgFvtdv&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - אבא-שבשמיים-SBC-Abba-Shebashamayim",
+    "date": "2019-06-17",
     "dateRule": "single-release-day"
   },
   {
@@ -2517,6 +2986,15 @@
   },
   {
     "source": "bot",
+    "id": "s:7132",
+    "url": "https://drive.usercontent.google.com/download?id=1dobn1tE-fnfv03nj32fKQzJpH9atpRcB&export=download&confirm=t",
+    "revision": "",
+    "title": "זאנוויל וויינברגר, נפתלי קמפה, לוי פאלקאוויטש, דובי מייזעלס, אהרן רזאל, מקהלת מלכות - לכה דודי - קבלת שבת בצפת",
+    "date": "2023-02-15",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
     "id": "s:7134",
     "url": "https://drive.usercontent.google.com/download?id=19oErYyLvYr_tgC_TFbP9WRs5yIJ0bXno&export=download&confirm=t",
     "revision": "",
@@ -2549,6 +3027,15 @@
     "revision": "",
     "title": "אהרל'ה סמט - והרוח לנו",
     "date": "2020-08-28",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:7202",
+    "url": "https://drive.usercontent.google.com/download?id=1AR4X1SHalHVNDIk7jryf3Tf8wAMEXy68&export=download&confirm=t",
+    "revision": "",
+    "title": "אהרל'ה סמט - אהרלה סמט ובנצי קלצקין בביצוע נוסטלגי ''רצה הקב''ה''",
+    "date": "2023-05-24",
     "dateRule": "single-release-day"
   },
   {
