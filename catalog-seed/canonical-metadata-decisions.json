@@ -1,127 +1,138 @@
 [
   {
     "source": "bot",
-    "id": "s:515",
-    "title": "שמואל יונה - שמואל יונה זה רק הלב שלי",
+    "id": "s:70406",
+    "title": "אברומי ברקו & מנחם מושקוביץ - זרעא חיא וקימא - ווקאלי",
     "field": "date",
-    "value": 1714813200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:512",
-        "title": "שמואל יונה - זה רק הלב שלי",
-        "size": 5404049,
-        "durationMs": 214000,
-        "date": "2024-05-04",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2024-05-04"
-  },
-  {
-    "source": "bot",
-    "id": "s:581",
-    "title": "יצחק מאיר - 11 י-ה אכסוף",
-    "field": "date",
-    "value": 1422612000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:584",
-        "title": "יצחק מאיר - י-ה אכסוף",
-        "size": 4043628,
-        "durationMs": 505408,
-        "date": "2015-01-30",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-01-30"
-  },
-  {
-    "source": "bot",
-    "id": "s:2797",
-    "title": "שלוימי גרטנר - בית בישראל",
-    "field": "date",
-    "value": 1534842000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:2801",
-        "title": "דדי גראוכר ושלומי גרטנר - בית בישראל",
-        "size": 8008184,
-        "durationMs": 333578,
-        "date": "2018-08-21",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-08-21"
-  },
-  {
-    "source": "bot",
-    "id": "s:4187",
-    "title": "מוטי שטיינמץ - זכור ברית מוטי שטיינמץ",
-    "field": "date",
-    "value": 1556442000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:4224",
-        "title": "מוטי שטיינמץ - זכור ברית",
-        "size": 5430857,
-        "durationMs": 323423,
-        "date": "2019-04-28",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-04-28"
-  },
-  {
-    "source": "bot",
-    "id": "s:4599",
-    "title": "09 דרכך - ישי ריבו",
-    "field": "date",
-    "value": 1425981600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:4536",
-        "title": "ישי ריבו - דרכך",
-        "size": 7370527,
-        "durationMs": 185000,
-        "date": "2015-03-10",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-03-10",
+    "value": 1746003600000,
+    "rule": "external-publication-in-archive-month",
+    "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2015/03/blog-post_49.html"
+      "https://www.prog.co.il/posts/15018781/"
     ],
-    "publicationTitle": "ישי ריבו - דרכך",
-    "publishedAt": "2015-03-10T12:37:00.001-07:00"
+    "dateRule": "external-publication-in-archive-month",
+    "date": "2025-04-30",
+    "publicationTitle": "אברומי ברקו & מנחם מושקוביץ - זרעא חיא וקימא - ווקאלי",
+    "archiveMonthStart": "2025-04-29",
+    "postId": 15018781
   },
   {
     "source": "bot",
-    "id": "s:6262",
-    "title": "אלי מרכוס - אלי מרכוס יגעתי",
+    "id": "s:70405",
+    "title": "אלייצור - תמיד אוהב אותי - ווקאלי",
     "field": "date",
-    "value": 1554022800000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:u08gj0",
-        "title": "אלי מרקוס - יגעתי",
-        "size": 3988721,
-        "durationMs": 249260,
-        "date": "2019-03-31",
-        "dateKind": "publication"
-      }
+    "value": 1746003600000,
+    "rule": "external-publication-in-archive-month",
+    "observations": [],
+    "references": [
+      "https://www.prog.co.il/posts/15018772/"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-03-31"
+    "dateRule": "external-publication-in-archive-month",
+    "date": "2025-04-30",
+    "publicationTitle": "אלייצור - תמיד אוהב אותי - ווקאלי",
+    "archiveMonthStart": "2025-04-29",
+    "postId": 15018772
+  },
+  {
+    "source": "bot",
+    "id": "s:70401",
+    "title": "יחיאל גיניגר - עמדי - ווקאלי",
+    "field": "date",
+    "value": 1746003600000,
+    "rule": "external-publication-in-archive-month",
+    "observations": [],
+    "references": [
+      "https://www.prog.co.il/posts/15018743/"
+    ],
+    "dateRule": "external-publication-in-archive-month",
+    "date": "2025-04-30",
+    "publicationTitle": "יחיאל גיניגר - עמדי - ווקאלי",
+    "archiveMonthStart": "2025-04-29",
+    "postId": 15018743
+  },
+  {
+    "source": "bot",
+    "id": "s:70400",
+    "title": "מיילך ברוינשטיין & יענקי שטיינמץ - יודע תעלומות - ווקאלי",
+    "field": "date",
+    "value": 1746003600000,
+    "rule": "external-publication-in-archive-month",
+    "observations": [],
+    "references": [
+      "https://www.prog.co.il/posts/15018739/"
+    ],
+    "dateRule": "external-publication-in-archive-month",
+    "date": "2025-04-30",
+    "publicationTitle": "מיילך ברוינשטיין & יענקי שטיינמץ - יודע תעלומות - ווקאלי",
+    "archiveMonthStart": "2025-04-29",
+    "postId": 15018739
+  },
+  {
+    "source": "bot",
+    "id": "s:70214",
+    "title": "DJ שמילי ווגעל - פורים מיקס 2025",
+    "field": "date",
+    "value": 1741773600000,
+    "rule": "external-publication-in-archive-month",
+    "observations": [],
+    "references": [
+      "https://www.prog.co.il/posts/14850709/"
+    ],
+    "dateRule": "external-publication-in-archive-month",
+    "date": "2025-03-12",
+    "publicationTitle": "DJ שמילי ווגעל - פורים מיקס 2025",
+    "archiveMonthStart": "2025-03-01",
+    "postId": 14850709
+  },
+  {
+    "source": "bot",
+    "id": "s:70202",
+    "title": "יואלי פאלקאוויטש, עמרם גרינוואלד, שלמה זלמן פערל - א טאנץ אין גינת ביתן המלך",
+    "field": "date",
+    "value": 1741600800000,
+    "rule": "external-publication-in-archive-month",
+    "observations": [],
+    "references": [
+      "https://www.prog.co.il/posts/14842497/"
+    ],
+    "dateRule": "external-publication-in-archive-month",
+    "date": "2025-03-10",
+    "publicationTitle": "יואלי פאלקאוויטש, עמרם גרינוואלד, שלמה זלמן פערל - א טאנץ אין גינת ביתן המלך",
+    "archiveMonthStart": "2025-03-01",
+    "postId": 14842497
+  },
+  {
+    "source": "bot",
+    "id": "s:70196",
+    "title": "זרילי ווערצבערגער - Track 3",
+    "field": "date",
+    "value": 1741514400000,
+    "rule": "external-publication-in-archive-month",
+    "observations": [],
+    "references": [
+      "https://www.prog.co.il/posts/14840378/"
+    ],
+    "dateRule": "external-publication-in-archive-month",
+    "date": "2025-03-09",
+    "publicationTitle": "זרילי ווערצבערגער - Track 3",
+    "archiveMonthStart": "2025-03-01",
+    "postId": 14840378
+  },
+  {
+    "source": "bot",
+    "id": "s:70123",
+    "title": "שמואל הערש מילר & מנחם מאשקאוויטש - פורים 2025 Shmash",
+    "field": "date",
+    "value": 1740909600000,
+    "rule": "external-publication-in-archive-month",
+    "observations": [],
+    "references": [
+      "https://www.prog.co.il/posts/14813156/"
+    ],
+    "dateRule": "external-publication-in-archive-month",
+    "date": "2025-03-02",
+    "publicationTitle": "שמואל הערש מילר & מנחם מאשקאוויטש - פורים 2025 Shmash",
+    "archiveMonthStart": "2025-03-01",
+    "postId": 14813156
   }
 ]
