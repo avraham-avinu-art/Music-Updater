@@ -104,6 +104,10 @@ def strip_decorations(s):
     s=re.sub(r"\s*[\(\[]\s*(?:official (?:song )?audio|audio only|אודיו רשמי|שמע בלבד)\s*[\)\]]\s*$","",s,flags=re.I)
     s=re.sub(r"\s*(?:[-–—|:]\s*|\s+)(?:official (?:song )?audio|audio only|אודיו רשמי|שמע בלבד)\s*$","",s,flags=re.I)
     return norm(s)
+def edition_label(label):
+    # Keep all other words, including event names, years and remix credits.
+    label=re.sub(r"\b(?:קולו(?:לו)*לם|קולולם|שירת המונים|בהופעה חיה|הופעה חיה|בהופעה|הופעה|לייב|live in concert|in concert)\b","live",label)
+    return re.sub(r"\b(?:ווקאלי|ווקלי|וקאלי|אקפלה|א קפלה|a capella|acapella|a cappella)\b","vocal",label)
 def match(p,title,owner):
     a,t=p
     title=html.unescape(title)
@@ -111,7 +115,7 @@ def match(p,title,owner):
     n=strip_decorations(title)
     channel=norm(re.sub(r"\s*-\s*Topic\s*$","",owner or "",flags=re.I))
     def exact(label):
-        return label in (a+" "+t,t+" "+a) or (label==t and channel==a)
+        return any(edition_label(label)==edition_label(x) for x in (a+" "+t,t+" "+a)) or (edition_label(label)==edition_label(t) and channel==a)
     if exact(n):return True
     # Bilingual titles must include a complete Hebrew identity and an
     # English credit with no alternate edition markers.
@@ -120,7 +124,7 @@ def match(p,title,owner):
     for label,translation in (parts,parts[::-1]):
         if (exact(strip_decorations(label)) and re.search("[a-z]",translation,re.I)
                 and not re.search("[א-ת]",translation)
-                and not re.search(r"\b(live|cover|version|edit|remix|mix|acoustic|karaoke|instrumental|sped|slowed|medley|preview|demo)\b",translation,re.I)):
+                and not re.search(r"\b(live|concert|acapella|cappella|capella|vocal|vocals|unplugged|cover|version|edit|remix|mix|acoustic|karaoke|instrumental|sped|slowed|medley|preview|demo)\b",translation,re.I)):
             return True
     return False
 def walk(x):
@@ -410,6 +414,14 @@ class Tests(unittest.TestCase):
         self.assertTrue(match(("artist","song"),"Artist - Song (Official Audio)","other"))
         self.assertFalse(match(("artist","song"),"Artist - Song (Live)","artist"))
         self.assertFalse(match(("artist","song"),"Song","other"))
+    def test_editions(self):
+        p=("אמן","שיר קולולם")
+        for label in ("הופעה","לייב","קולולולם","שירת המונים","Live"):
+            self.assertTrue(match(p,"אמן שיר "+label,""))
+        for label in ("","רמיקס","ווקאלי","הופעה בקיסריה","לייב 2025"):
+            self.assertFalse(match(p,"אמן שיר "+label,""))
+        self.assertFalse(match(("אמן","שיר"),"אמן שיר | Artist Song A Cappella",""))
+        self.assertTrue(match(("אמן","שיר ווקאלי"),"אמן שיר אקפלה",""))
     def test_hebrew(self):
         p=pair({"artist":"אבי כהן","title":"02 אבי כהן & דוד – שיר.mp3"})
         self.assertEqual(p,("אבי כהן דוד","שיר"))
