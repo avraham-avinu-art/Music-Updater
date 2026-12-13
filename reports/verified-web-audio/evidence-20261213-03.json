@@ -1,0 +1,1169 @@
+{
+ "version": 1,
+ "records": [
+  {
+   "source": "bot",
+   "id": "s:354",
+   "title": "מקהלת שיר הלל - להתפלל",
+   "catalogUrlSha256": "bf46ad9f5ccac5fc69b85d39f23bc6286e853110eb618e6be3ef18935656e7e6",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:f970300a4c5e713cada18a69",
+     "sourceTitle": "מקהלות הילדים שיר הלל ופרחי הראם - להתפלל",
+     "audioFirstReleaseDay": "2019-02-17",
+     "matchingBytes": 13178226,
+     "durationDeltaMs": 5
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:408",
+   "title": "מחרוזת ל''ג בעומר - גירסת ה'פאנק'",
+   "catalogUrlSha256": "8189975fb34192c84b742f8dff04e47d0aff2ac1893b39110486be7bb4d2799d",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:kzz2cj",
+     "sourceTitle": "דוידי נחשון - מחרוזת ל''ג בעומר",
+     "audioFirstReleaseDay": "2020-05-12",
+     "matchingBytes": 3842980,
+     "durationDeltaMs": 43
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:497",
+   "title": "עמרם אדר - דספסיטו ווקאלי",
+   "catalogUrlSha256": "a702f9f29d70878e119bd5769b484b3e1c02bba32553babd29ba9569a9005847",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:8bafa4360606e50260eb8363",
+     "sourceTitle": "עמרם אדר - איציק שמלי - המכביטס - דספסיטו - ווקאלי",
+     "audioFirstReleaseDay": "2018-04-16",
+     "matchingBytes": 8922101,
+     "durationDeltaMs": 580
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:539",
+   "title": "יונתן שטרן & פנחס כהן - לאבא שלי יש סולם - ווקאלי",
+   "catalogUrlSha256": "ce94dc6ba31c32781a804d367401e7338c689564e275a92ed1f72412032af15a",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:pv5kdj",
+     "sourceTitle": "יונתן שטרן & פנחס כהן - לאבא שלי יש סולם",
+     "audioFirstReleaseDay": "2025-07-13",
+     "matchingBytes": 9785714,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:556",
+   "title": "יוסף נטיב ומקהלת משאלות - אני היהלום (ווקאלי)",
+   "catalogUrlSha256": "2a01584666a9ea8c592c91834342e3c5046b5690e340051516f9a7914fdd73cf",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:w7kd9w",
+     "sourceTitle": "יוסף נטיב & מקהלת משאלות - אני היהלום",
+     "audioFirstReleaseDay": "2023-07-18",
+     "matchingBytes": 7082339,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:613",
+   "title": "מאיר גרין - לב שבור",
+   "catalogUrlSha256": "a155607c5f9ed76a15764898ae482924cdda3e9c998f4e8694c0ff324429f3a1",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:a88b4634178534051a39b892",
+     "sourceTitle": "מאיר גרין - לב שבור | Meir Green - Lev Shavur",
+     "audioFirstReleaseDay": "2016-06-24",
+     "matchingBytes": 8888351,
+     "durationDeltaMs": 2
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:659",
+   "title": "אהרן סיטבון - שהחינו",
+   "catalogUrlSha256": "5e61a3d2ac403aa4ba534a90276ebdc4640980d14836b46974b45c56741de1ee",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:ce10244dc0dcd9539ed0c14c",
+     "sourceTitle": "אהרון סיטבון - שהחיינו | Aharon Sitbon - SheHecheyanu",
+     "audioFirstReleaseDay": "2016-06-13",
+     "matchingBytes": 4191937,
+     "durationDeltaMs": 4
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:816",
+   "title": "רמיקס תודה מכל הלב - בני לוי",
+   "catalogUrlSha256": "7370d65950643de75cddf354868171df1edf81a52b9ffc521a2a101af364a1c5",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:14kvdvw",
+     "sourceTitle": "בני לוי - תודה מכל הלב - רמיקס",
+     "audioFirstReleaseDay": "2023-06-03",
+     "matchingBytes": 5937293,
+     "durationDeltaMs": 2
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:818",
+   "title": "משה פפירוב מגיש _איתן כהן - מנגינה_ - גרסת רמיקס",
+   "catalogUrlSha256": "160251ce16411e80cfeba7c27f605409ddd5ce26c8e7216fd79a22307615aa48",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1qf9cta",
+     "sourceTitle": "איתן כהן - מנגינה - רמיקס",
+     "audioFirstReleaseDay": "2023-03-28",
+     "matchingBytes": 7809492,
+     "durationDeltaMs": 2
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:839",
+   "title": "שמואל פרדניק - שמואל-פרדניק-תעצרו-תעולם",
+   "catalogUrlSha256": "db72d623b788d4e5b60e7dc54d685a35254913834a44a6e5266efe2014aa611e",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:11i386z",
+     "sourceTitle": "שמואל פרדניק - תעצרו את העולם",
+     "audioFirstReleaseDay": "2022-05-30",
+     "matchingBytes": 8203612,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:856",
+   "title": "משה טישלר - רמיקס ל'בשבילי'",
+   "catalogUrlSha256": "e01021abbfae6a8ae239065ae13541a6a3ef32d8cdc8a426c1638a7ea67c274b",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1sv5rrx",
+     "sourceTitle": "משה טישלר - בשבילי (רמיקס)",
+     "audioFirstReleaseDay": "2018-12-30",
+     "matchingBytes": 11280239,
+     "durationDeltaMs": 21
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:878",
+   "title": "אברהם דוד - מלך חי",
+   "catalogUrlSha256": "b46af3be1ada0e2566fa55097b00a065ab045464a5258c0eda38aca95bc91951",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:f140dc2e0ae9bf8d695499ec",
+     "sourceTitle": "אברהם דוד - מלך חי (Bella Ciao Cover)",
+     "audioFirstReleaseDay": "2018-06-10",
+     "matchingBytes": 9642404,
+     "durationDeltaMs": 2
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:978",
+   "title": "ברוך כהן - אדיר במרום",
+   "catalogUrlSha256": "2af55bdc389fe8424dc2942b68060f43b68db9fa9350b46d70dbf1e8d12d6f89",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:o6eyvp",
+     "sourceTitle": "ברוך כהן - אדיר",
+     "audioFirstReleaseDay": "2019-02-23",
+     "matchingBytes": 11674697,
+     "durationDeltaMs": 500
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:8d4e2d2471e10a10531f133f",
+     "sourceTitle": "ברוך כהן - אדיר",
+     "audioFirstReleaseDay": "2019-02-22",
+     "matchingBytes": 11674697,
+     "durationDeltaMs": 500
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2508",
+   "title": "א ל מסתתר ומקהלת מלכות - ווקאלי",
+   "catalogUrlSha256": "6eb8e3080e5689b08537110a366cee87b425d39c2df8003fca63509caf3c0cd2",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:872c732fd61be4d67a5306a2",
+     "sourceTitle": "שמילי אונגר ומקהלת מלכות - א-ל מסתתר - ווקאלי",
+     "audioFirstReleaseDay": "2018-07-11",
+     "matchingBytes": 15377960,
+     "durationDeltaMs": 320
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2531",
+   "title": "א-ל מסתתר  ומקהלת מלכות - ווקאלי",
+   "catalogUrlSha256": "248480b8f9135b10d9c82b6f74d4a6a5ebdb56a7e2a2d1b87e7552863b345609",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:872c732fd61be4d67a5306a2",
+     "sourceTitle": "שמילי אונגר ומקהלת מלכות - א-ל מסתתר - ווקאלי",
+     "audioFirstReleaseDay": "2018-07-11",
+     "matchingBytes": 15377960,
+     "durationDeltaMs": 700
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2735",
+   "title": "סינגלים, שלמה טויסיג - נאך אביסל",
+   "catalogUrlSha256": "6c38ee728a01dfc35cfa361e67b7b99a64c4e40017d72a2603d9287c5c23e9fb",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1lfhp65",
+     "sourceTitle": "ר' שלמה טויסיג - נאך אביסל",
+     "audioFirstReleaseDay": "2019-08-13",
+     "matchingBytes": 4430641,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2915",
+   "title": "קובי גרינבוים - עור חדש הגיע",
+   "catalogUrlSha256": "0abf867feb6dd54864b3966da34ae28e762b2bd9b52c210fba372316a694989e",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:097b95ffa5e903811024df6f",
+     "sourceTitle": "קובי גרינבוים - עור חדש הגיע (קאבר לעמותה קומי עורי)",
+     "audioFirstReleaseDay": "2021-12-08",
+     "matchingBytes": 5336893,
+     "durationDeltaMs": 1
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2920",
+   "title": "קובי גרינבוים - קובי גרינבוים מאסטרו יהודה גלילי",
+   "catalogUrlSha256": "4b59fd46116bdc2e75b73d9185a6fa979d827f5f2e4ef3e6ca978ec86aac3744",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:u18nun",
+     "sourceTitle": "קובי גרינבוים & מאסטרו יהודה גלילי - ישמח משה",
+     "audioFirstReleaseDay": "2019-06-07",
+     "matchingBytes": 6598677,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3222",
+   "title": "הפרטיזנים - רימיקס",
+   "catalogUrlSha256": "630adb5c23289f2c497c9d8393493bca3b6d32f9c63c48cebe9efa8cfe5d1657",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:lvrxwr",
+     "sourceTitle": "עמירן דביר - הפרטיזנים (רמיקס)",
+     "audioFirstReleaseDay": "2018-11-08",
+     "matchingBytes": 9110706,
+     "durationDeltaMs": 78
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3262",
+   "title": "עדי רן - ושמרו אלי הרצליך ועדי רן",
+   "catalogUrlSha256": "bf89d7f3d59f085e025d515be5f3b480e517359ba1646a797c341f4c25c813cf",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:zum3p6",
+     "sourceTitle": "אלי הרצליך & עדי רן - ושמרו - לייב",
+     "audioFirstReleaseDay": "2020-05-24",
+     "matchingBytes": 13796095,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3270",
+   "title": "עדי רן - ושמרו-אלי הרצליך ועדי רן",
+   "catalogUrlSha256": "1ffec67f446ecffeeaa54f309337156d99174799973b97431e999674803c6115",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:zum3p6",
+     "sourceTitle": "אלי הרצליך & עדי רן - ושמרו - לייב",
+     "audioFirstReleaseDay": "2020-05-24",
+     "matchingBytes": 13796095,
+     "durationDeltaMs": 47
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3387",
+   "title": "סינגלים - געגועים",
+   "catalogUrlSha256": "00316e01e51de96071368ef25558025a064b8d9212d8e7a329ddeb3d92d5ab03",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1focvxt",
+     "sourceTitle": "שמואל פרידמן - געגועים",
+     "audioFirstReleaseDay": "2024-05-26",
+     "matchingBytes": 22313615,
+     "durationDeltaMs": 20
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3412",
+   "title": "ניסים בלאק ונתנאל ישראל - תגיד תודה",
+   "catalogUrlSha256": "4f6041fbba4f8d00bb8fc25c780ffd69fa8b5d366fffed3cbbbf9fa583f9df57",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:f9abdbe84227ebc3dca99aa1",
+     "sourceTitle": "ניסים בלאק ונתנאל ישראל - תגיד תודה (אין שום יאוש).",
+     "audioFirstReleaseDay": "2016-09-20",
+     "matchingBytes": 10780718,
+     "durationDeltaMs": 290
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3571",
+   "title": "מרדכי שפירא - כל הדרך",
+   "catalogUrlSha256": "4471c871c56c8aac300a3d95599ef78f1790bbc4c7a1c82f9600ea225e184f8e",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:31d79b33b5511ee23f221227",
+     "sourceTitle": "מרדכי שפירא - כל הדרך | Mordechai Shapiro - Kol Haderech",
+     "audioFirstReleaseDay": "2016-03-14",
+     "matchingBytes": 11344756,
+     "durationDeltaMs": 480
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3609",
+   "title": "מרדכי שפירא & עקב (גבריאל רייכמן) - אלול",
+   "catalogUrlSha256": "0b627dc2608218d84922b0855a124a9ea10a12c984aa08ba69423eff1f11ff08",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:1137fbcb3515ba06337f8027",
+     "sourceTitle": "מרדכי שפירא & עקב - אלול",
+     "audioFirstReleaseDay": "2024-09-06",
+     "matchingBytes": 7131925,
+     "durationDeltaMs": 2
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:3618",
+   "title": "מרדכי גוטליב - דוגמה לאלבום גלוי וידוע",
+   "catalogUrlSha256": "43939579f91272f9e96266bbd77438179e60a62912eba556c6b3b73dc8160b85",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:10w2urn",
+     "sourceTitle": "ר' מרדכי גוטליב - גלוי וידוע",
+     "audioFirstReleaseDay": "2019-02-14",
+     "matchingBytes": 16183357,
+     "durationDeltaMs": 10
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4162",
+   "title": "מוטי שטיינמץ - מוטי שטיינמץ באותו הזמן",
+   "catalogUrlSha256": "8aa69b067295df1d40342486570311716fa8558b8a74b16d86935a5f99be26d8",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:7d19b8c7c72292b7b1af5431",
+     "sourceTitle": "מוטי שטיינמץ - לאותו הזמן",
+     "audioFirstReleaseDay": "2017-03-05",
+     "matchingBytes": 13806874,
+     "durationDeltaMs": 276
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4166",
+   "title": "מוטי שטיינמץ - אמונה ובטחון - תקציר האלבום",
+   "catalogUrlSha256": "19e86cb01428ef29b23ae86051116d3a7a967ce6d7a07e667adef96423972cfc",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:15v2t77",
+     "sourceTitle": "מוטי שטיינמץ - אמונה ובטחון",
+     "audioFirstReleaseDay": "2025-08-09",
+     "matchingBytes": 17729086,
+     "durationDeltaMs": 19
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4200",
+   "title": "מוטי שטיינמץ - מוטי שטיינמץ-באותו הזמן",
+   "catalogUrlSha256": "8893346dc8ba88b52188fb554ccffab415f7be73f3380c8743f5d1f07f038d7a",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:7d19b8c7c72292b7b1af5431",
+     "sourceTitle": "מוטי שטיינמץ - לאותו הזמן",
+     "audioFirstReleaseDay": "2017-03-05",
+     "matchingBytes": 13806874,
+     "durationDeltaMs": 276
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4283",
+   "title": "מוטי אילוביץ - א שטיקעלע תוספות",
+   "catalogUrlSha256": "8bbc97176434536371111b3b2a43055ebe730412d1ea368329597f9775e5419e",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1pkbmbc",
+     "sourceTitle": "מאטי אילאוויטש - א שטיקעלע תוספות",
+     "audioFirstReleaseDay": "2019-06-24",
+     "matchingBytes": 6161273,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4533",
+   "title": "קול פעמונים - רמיקס",
+   "catalogUrlSha256": "7ecc46fb7877a16afd390202972b33b8de6ced4081c3c6ebf07449907153ae97",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:ab7b3ed5a96f9125016c12ed",
+     "sourceTitle": "ישי ריבו - קול פעמונים - רמיקס (dj yoni music)",
+     "audioFirstReleaseDay": "2017-08-03",
+     "matchingBytes": 5214928,
+     "durationDeltaMs": 5
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4593",
+   "title": "ישי ריבו - ישי-ריבו-זוכר-אני-Live-המחדש",
+   "catalogUrlSha256": "2a7889b5eceadac7556842da53050764bf1a8eff53e8101ce64b8a775069c227",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1wcwh8f",
+     "sourceTitle": "ישי ריבו - זוכר אני - Live",
+     "audioFirstReleaseDay": "2020-08-31",
+     "matchingBytes": 12115477,
+     "durationDeltaMs": 26
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4619",
+   "title": "ישי ריבו - ישי ריבו מפתיע בשיר חדש מלהיב ומרגש ''אני שייך לעם''",
+   "catalogUrlSha256": "452e9fe712a11fa8f35eac243b39b5777f1f6004aa639c09fdcbab877b192e7f",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:44rt5o",
+     "sourceTitle": "ישי ריבו - אני שייך לעם",
+     "audioFirstReleaseDay": "2023-04-02",
+     "matchingBytes": 7178530,
+     "durationDeltaMs": 38
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4658",
+   "title": "יעקב שוואקי & מכביט'ס - קדיש - ווקאלי",
+   "catalogUrlSha256": "11ba58f4c11f1c80e7d60bff3eeeace40656600d5a99da742874df5c7061037a",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:dca42t",
+     "sourceTitle": "יעקב שוואקי & מכביט'ס - קדיש",
+     "audioFirstReleaseDay": "2025-07-19",
+     "matchingBytes": 8113268,
+     "durationDeltaMs": 34
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4687",
+   "title": "יעקב שוואקי - יעקב שוואקי תדליק את האש",
+   "catalogUrlSha256": "aa1961363b4a5bf50a3ea732e10a4a7e91cb81ebbdfdb16321462590d99f5f7d",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:d9ecf917142b5f8243685770",
+     "sourceTitle": "יעקב שוואקי - אש",
+     "audioFirstReleaseDay": "2018-05-31",
+     "matchingBytes": 9789633,
+     "durationDeltaMs": 7
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4703",
+   "title": "יעקב שוואקי - ותשובה ותפילה וצדקה",
+   "catalogUrlSha256": "e7d1e8722eb92ec8199077e143fa29cea9f02b2a315d43d88748916083b9feaf",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:3157688c3c40b509194ca0e6",
+     "sourceTitle": "יעקב שוואקי - ותשובה ותפילה וצדקה (מתוך מונה 7)",
+     "audioFirstReleaseDay": "2017-09-13",
+     "matchingBytes": 15146975,
+     "durationDeltaMs": 6
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4751",
+   "title": "יידל ורדיגר - הוא ולא אחר - תקציר האלבום",
+   "catalogUrlSha256": "bbde3b191f4002cce66e54bf3d2c979a5e542fb137ee9f56558220f8ca08f3b9",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1661i9t",
+     "sourceTitle": "יידל ורדיגר - הוא ולא אחר",
+     "audioFirstReleaseDay": "2025-06-12",
+     "matchingBytes": 16259267,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4765",
+   "title": "יידל ורדיגר ומרדכי בן דוד - הכל כאן",
+   "catalogUrlSha256": "84c8a69c1945bb2b23e30137933662738774ff97780590bb1ea31d7035d5b346",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:jmkkur",
+     "sourceTitle": "Yeedle Werdyger & Mordechai Ben David - Hakol Kahn",
+     "audioFirstReleaseDay": "2023-10-18",
+     "matchingBytes": 8095511,
+     "durationDeltaMs": 25
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:4979",
+   "title": "F96F0200 יונגערליך, מקהלת שירה, תזמורת פריילאך - מחרוזת ר' משה",
+   "catalogUrlSha256": "6215b5c1ffd05df7e622ce9f22423ca009bb897c33fc2adc839b1a95aa9621b0",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:m0z3ea",
+     "sourceTitle": "יונגערליך, מקהלת שירה, תזמורת פריילאך - מחרוזת ר' משה גולדמאן",
+     "audioFirstReleaseDay": "2021-01-24",
+     "matchingBytes": 10627886,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5580",
+   "title": "היום השמיני - שמע ישראל",
+   "catalogUrlSha256": "9b4ffe0d7424fa8b754e38641b43479cd9d1c9fbc0c46dc44d07976a10ce9fa5",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:27gs45",
+     "sourceTitle": "8th Day - Sh'ma Yisrael שמע ישראל",
+     "audioFirstReleaseDay": "2019-08-12",
+     "matchingBytes": 4832591,
+     "durationDeltaMs": 326
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5669",
+   "title": "שושנת יעקב - דודי קאליש ומוטי פיקסלר",
+   "catalogUrlSha256": "77a314bcc1970724064738f18997f292ecce18c0a2b6e7d64b49f98605b0703a",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:14qlf75",
+     "sourceTitle": "מוטי פיקסלר & דודי קאליש - שושנת יעקב",
+     "audioFirstReleaseDay": "2024-03-10",
+     "matchingBytes": 17046845,
+     "durationDeltaMs": 0
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:6b99934244a977250a0ded5b",
+     "sourceTitle": "מוטי פיקסלר & דודי קאליש ומקהלת מלכות - שושנת יעקב",
+     "audioFirstReleaseDay": "2024-03-10",
+     "matchingBytes": 17046845,
+     "durationDeltaMs": 352
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5739",
+   "title": "גד אלבז - אבא גד אלבז",
+   "catalogUrlSha256": "6b951a49f75e51992627c8f6dd22d2434c136de21f5f5e247fc389fbc003961d",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1fy3yej",
+     "sourceTitle": "גד אלבז - אבא'לה",
+     "audioFirstReleaseDay": "2019-06-26",
+     "matchingBytes": 4481913,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5740",
+   "title": "גד אלבז - אמונה 1",
+   "catalogUrlSha256": "14624f23bf62b32061a8ca339a2260f118a9e7e1a9b3f30460056df28d8257af",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:d47982b76eb8f17cca002347",
+     "sourceTitle": "טל ועקנין וגד אלבז - אמונה - Tal Vaknin & Gad Elbaz - Emunah",
+     "audioFirstReleaseDay": "2016-04-17",
+     "matchingBytes": 9353139,
+     "durationDeltaMs": 24
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5773",
+   "title": "גד אלבז - אבא-גד אלבז",
+   "catalogUrlSha256": "6e0dc02b602c687f23ed586b1c85d8e05b5936aa4ee41b3e29e1f08bd329e371",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1fy3yej",
+     "sourceTitle": "גד אלבז - אבא'לה",
+     "audioFirstReleaseDay": "2019-06-26",
+     "matchingBytes": 4481913,
+     "durationDeltaMs": 85
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5809",
+   "title": "גד אלבז - שירת המלאכים",
+   "catalogUrlSha256": "0700dc5beb79a07121bf0dc0269bdf350d7bd97037501ba718cab47b0e6d3d2b",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:a222af6c659fe0fac4ebf4d7",
+     "sourceTitle": "גד אלבז - שירת המלאכים - Gad Elbaz - Shirat Hamalachim",
+     "audioFirstReleaseDay": "2016-06-08",
+     "matchingBytes": 10791776,
+     "durationDeltaMs": 340
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5831",
+   "title": "גד אלבז - אמונה_1",
+   "catalogUrlSha256": "e066dbba40a43cba162e9861ce29d307f2c1e92a02263f35a9c6208499f5fc4d",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:d47982b76eb8f17cca002347",
+     "sourceTitle": "טל ועקנין וגד אלבז - אמונה - Tal Vaknin & Gad Elbaz - Emunah",
+     "audioFirstReleaseDay": "2016-04-17",
+     "matchingBytes": 9353139,
+     "durationDeltaMs": 310
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5894",
+   "title": "ברוך לוין - לב חדש - תקציר האלבום",
+   "catalogUrlSha256": "d28b5c0f69acb18a3c99b287f95e763d77096e5cad3e795e58ef8539f5db422e",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:4v64zc",
+     "sourceTitle": "ברוך לוין - לב חדש",
+     "audioFirstReleaseDay": "2023-03-03",
+     "matchingBytes": 15038809,
+     "durationDeltaMs": null
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:5927",
+   "title": "יחד - רמיקס",
+   "catalogUrlSha256": "dcfa0b4beb54d7c99299f03d008383c83318deb50faa14c81ebba94a1e5a6000",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:ae1a04e24ab017363af0095f",
+     "sourceTitle": "בערי וובר - יחד - דני טריסמן ~ רמיקס (DJ TRE Remix)",
+     "audioFirstReleaseDay": "2016-08-28",
+     "matchingBytes": 9168048,
+     "durationDeltaMs": 70
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:6205",
+   "title": "שלמה זמיק & ארי גולדוואג - לשוב הביתה - ווקאלי",
+   "catalogUrlSha256": "fdc7d6c38ebfb2a054e8dff2ebaf320a37dcb88aa8c39293b13035dc59dcaa2b",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:vxpngf",
+     "sourceTitle": "שלמה זמיק & ארי גולדוואג - לשוב הביתה",
+     "audioFirstReleaseDay": "2025-04-22",
+     "matchingBytes": 8190314,
+     "durationDeltaMs": 449
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:6334",
+   "title": "איתן כץ - אבא שבשמיים SBC Abba Shebashamayim",
+   "catalogUrlSha256": "58be4b397e16d27f7f0a9f98c1586e63b7dd0fe3760de960cd4703f9982c9391",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1driuno",
+     "sourceTitle": "SBC - אבא שבשמיים",
+     "audioFirstReleaseDay": "2019-06-17",
+     "matchingBytes": 3477975,
+     "durationDeltaMs": 339
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:6373",
+   "title": "איתן כץ - Dovid Chaskelson Adir Bamorom",
+   "catalogUrlSha256": "b4a8ffdb1b447ee43547db34fd2627fa740669ce403bbef20d819ae99b1cb505",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1wbfti6",
+     "sourceTitle": "דוד חסקלסון - אדיר במרום",
+     "audioFirstReleaseDay": "2019-03-24",
+     "matchingBytes": 13569494,
+     "durationDeltaMs": 351
+    },
+    {
+     "provider": "news",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "h:9fdbf5ba059dbbcbecc097b3",
+     "sourceTitle": "דוד חסקלסון - אדיר במרום",
+     "audioFirstReleaseDay": "2019-03-24",
+     "matchingBytes": 13569494,
+     "durationDeltaMs": 350
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:6406",
+   "title": "איתן כץ - אבא-שבשמיים-SBC-Abba-Shebashamayim",
+   "catalogUrlSha256": "3883052a2825c51b5c5abf59553f703afd617c2da6f2830c4e2975fe1711117e",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1driuno",
+     "sourceTitle": "SBC - אבא שבשמיים",
+     "audioFirstReleaseDay": "2019-06-17",
+     "matchingBytes": 3477975,
+     "durationDeltaMs": 47
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:7132",
+   "title": "זאנוויל וויינברגר, נפתלי קמפה, לוי פאלקאוויטש, דובי מייזעלס, אהרן רזאל, מקהלת מלכות - לכה דודי - קבלת שבת בצפת",
+   "catalogUrlSha256": "b47378f97aa19f908bed1a89a272a78682077182f2c8f16b93c3fb74352db311",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:ci3xgz",
+     "sourceTitle": "זאנוויל וינברגר & נפתלי קמפה & לוי פאלקאוויטש & דובי מייזעלס & אהרן רזאל & יהודה גלילי & מקהלת מלכות - לכה דודי",
+     "audioFirstReleaseDay": "2023-02-15",
+     "matchingBytes": 13927217,
+     "durationDeltaMs": 0
+    }
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:7202",
+   "title": "אהרל'ה סמט - אהרלה סמט ובנצי קלצקין בביצוע נוסטלגי ''רצה הקב''ה''",
+   "catalogUrlSha256": "6f241488be3727afcb7f70bbb184ee69cbfbacb6e833a33dda0ee142d9c2e523",
+   "revision": "",
+   "checkedDay": "2026-12-13",
+   "verifiedBy": "web-source-excerpt",
+   "matches": [
+    {
+     "provider": "nigun",
+     "url": "https://github.com/avraham-avinu-art/Music-Updater/blob/b491927a72100279803532d827f606966576e959/catalog-seed/verified-live.json.gz",
+     "kind": "catalog-publication",
+     "sourceId": "n:1gpq8o6",
+     "sourceTitle": "אהר'לע סאמעט & בנצי קלצקין - רצה הקב''ה",
+     "audioFirstReleaseDay": "2023-05-24",
+     "matchingBytes": 15561489,
+     "durationDeltaMs": 167
+    }
+   ]
+  }
+ ]
+}
