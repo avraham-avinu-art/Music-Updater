@@ -46,7 +46,7 @@ final class InlinePlayer implements AutoCloseable {
         layout.setTag("inline-preview-content");layout.setDefaultFocusHighlightEnabled(false);
         status=new TextView(themed);status.setText(AppText.inline_player_show);status.setTextColor(muted);
         status.setTextSize(15);status.setGravity(Gravity.CENTER);status.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
-        status.setTag("inline-preview-time");layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
+        status.setTag("inline-preview-time");status.setMinLines(2);layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
         seek=new SeekBar(themed);seek.setEnabled(false);seek.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         seek.setProgressTintList(ColorStateList.valueOf(accent));seek.setThumbTintList(ColorStateList.valueOf(accent));
         seek.setTag("inline-preview-seek");layout.addView(seek,new LinearLayout.LayoutParams(-1,Math.round(44*density)));
@@ -64,6 +64,12 @@ final class InlinePlayer implements AutoCloseable {
         LinearLayout.LayoutParams playSlot=new LinearLayout.LayoutParams(-1,-2);playSlot.topMargin=Math.round(6*density);layout.addView(toggle,playSlot);
         dialog=builder.setTitle(NativeUi.displayAudioTitle(title)).setView(layout).setNegativeButton(AppText.close,null).create();
         dialog.setOnDismissListener(d -> close()); dialog.show();
+        // Keep the initial player dimensions stable as metadata and the
+        // play/pause label arrive; long error messages may still expand.
+        if(dialog.getWindow()!=null){
+            int width=dialog.getWindow().getDecorView().getWidth();
+            if(width>0)dialog.getWindow().setLayout(width,android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
         toggle.setOnClickListener(v -> player.post(() -> {
             if (closed || !ready) return;
             try { if (media.isPlaying()) media.pause(); else media.start(); publish(); }

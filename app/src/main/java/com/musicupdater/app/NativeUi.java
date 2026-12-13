@@ -115,6 +115,7 @@ final class NativeUi {
     private AppSettings settings;
     private String screen="home", journal="duplicates", sort="relevance", filter="", requestKey="", settingsPage="";
     private String searchText="", dateFrom, dateTo, reviewToken="";
+    private boolean resultHebrew=true;
     private boolean dateMode, hebrew=true, active, destroyed, reading, pending, busy, connected, restoredSearch, pageLoading;
     private int epoch, offset, total;
     // Reader-thread only: do not trim on every UI revision.
@@ -175,7 +176,7 @@ final class NativeUi {
             journal=saved.getString("nativeJournal","duplicates"); sort=saved.getString("nativeSort","relevance");settingsPage=saved.getString("nativeSettingsPage","");
             filter=saved.getString("nativeFilter","");searchText=saved.getString("nativeSearchText","");
             dateFrom=saved.getString("nativeFrom",dateFrom);dateTo=saved.getString("nativeTo",dateTo);
-            dateMode=saved.getBoolean("nativeDateMode");hebrew=saved.getBoolean("nativeHebrew",true);
+            dateMode=saved.getBoolean("nativeDateMode");hebrew=saved.getBoolean("nativeHebrew",true);resultHebrew=saved.getBoolean("nativeResultHebrew",hebrew);
             offset=Math.max(0,saved.getInt("nativeOffset",0));requestKey=saved.getString("nativeRequestKey","");
         }
         colors();
@@ -734,7 +735,7 @@ final class NativeUi {
     void saveState(Bundle b){
         b.putString("nativeScreen",screen);b.putString("nativeJournal",journal);b.putString("nativeSort",sort);b.putString("nativeSettingsPage",settingsPage);
         b.putString("nativeFilter",filter);b.putString("nativeSearchText",searchText);b.putString("nativeFrom",dateFrom);b.putString("nativeTo",dateTo);
-        b.putBoolean("nativeDateMode",dateMode);b.putBoolean("nativeHebrew",hebrew);b.putInt("nativeOffset",offset);b.putString("nativeRequestKey",requestKey);
+        b.putBoolean("nativeDateMode",dateMode);b.putBoolean("nativeHebrew",hebrew);b.putBoolean("nativeResultHebrew",resultHebrew);b.putInt("nativeOffset",offset);b.putString("nativeRequestKey",requestKey);
     }
     private void reflowWindowIfNeeded(){
         if(active&&!destroyed&&frame.getWidth()>0&&frame.getWidth()!=renderedWindowWidth)configurationChanged();
@@ -915,7 +916,7 @@ final class NativeUi {
         int vertical=compactDesktopHome()?9:14;
         tile.setPadding(dp(inset),dp(vertical),dp(inset),dp(vertical));
         int tone=usage?accent:mint;
-        TextView label=text(usage?AppText.home_quota_downloads:AppText.home_span,14,true);
+        TextView label=text(usage?AppText.home_quota_downloads:AppText.home_span,16,true);
         label.setTextColor(tone);label.setCompoundDrawablePadding(dp(4));
         label.setCompoundDrawablesRelative(null,null,tintedIcon(usage?R.drawable.entry_download:R.drawable.track_note,tone,16),null);
         lineGap(tile,label,compactDesktopHome()?4:8);
@@ -947,7 +948,7 @@ final class NativeUi {
         body.setContentDescription(AppText.home_title);
         if(!horizontalBrand)addBrand(body);
         if(horizontalBrand){
-            LinearLayout topbar=row();topbar.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            LinearLayout topbar=row();topbar.setGravity(Gravity.CENTER);
             topbar.addView(brandBanner(),new LinearLayout.LayoutParams(dp(layoutWidth()>=1100?400:340),-2));
             lineGap(body,topbar,0);
         }
@@ -1111,7 +1112,7 @@ final class NativeUi {
             });
             dateEndpoint(panel,true);
             dateEndpoint(panel,false);
-            help(panel,AppText.search_date_fields);
+            // Exact dates are the default; no permanent month-only warning.
             lineGap(panel,searchStart,compact?4:8);
         }
         divider(panel,compact?5:shortPhone()?6:10,compact||shortPhone()?8:16);
@@ -1144,7 +1145,6 @@ final class NativeUi {
         searchResultSummary.setVisibility(View.GONE);lineGap(resultPanel,searchResultSummary,6);
         searchCatalogSize=caption("");searchCatalogSize.setTag("search-catalog-size");searchCatalogSize.setVisibility(View.GONE);lineGap(resultPanel,searchCatalogSize,8);
         searchResultActions=column();searchResultActions.setTag("search-result-actions");
-        lineGap(searchResultActions,text("מיון תוצאות החיפוש",15,true),5);
         searchSortButton=settingButton(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))],()->{});
         searchSortButton.setOnClickListener(v->openReferenceChoice(v,SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),this::selectSearchSort));
         searchSortButton.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
@@ -1155,21 +1155,26 @@ final class NativeUi {
         }));
         styleButton(clearResults,Color.TRANSPARENT,accent,false);clearResults.setGravity(Gravity.CENTER);
         clearResults.setTag("search-reset-action");
-        lineAtStart(searchResultActions,adaptivePair(searchSortButton,clearResults,true,180,440,"search-sort-reset-group"),4);
-        lineGap(resultPanel,searchResultActions,compact?3:6);
+        clearResults.setGravity(Gravity.END);
+        lineAtStart(resultPanel,clearResults,4);
+        LinearLayout sortRow=row();sortRow.setTag("search-sort-reset-group");
+        TextView sortLabel=text("מיון תוצאות",15,true);
+        LinearLayout.LayoutParams labelSlot=new LinearLayout.LayoutParams(-2,-2);labelSlot.setMarginEnd(dp(8));sortRow.addView(sortLabel,labelSlot);
+        sortRow.addView(searchSortButton,new LinearLayout.LayoutParams(0,-2,1));
+        lineGap(searchResultActions,sortRow,4);
         searchSelection=column();searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(compact?3:8),dp(10),dp(compact?3:8));
         selectedLabel=caption(AppText.search_selection);selectedLabel.setTag("search-selection-label");
-        selectVisible=button(AppText.search_select_visible,this::selectDisplayedResults);selectVisible.setTag("search-select-visible");
+        selectVisible=button(AppText.search_select_visible,()->{if(selected.isEmpty())selectDisplayedResults();else clearSearchSelection();});selectVisible.setTag("search-select-visible");
         styleButton(selectVisible,Color.TRANSPARENT,accent,false);
         LinearLayout selectionToolbar=adaptivePair(selectedLabel,selectVisible,false,0,440,"search-selection-toolbar");
-        clearSelection=button(AppText.search_clear_selection,()->{clearSearchSelection();});styleButton(clearSelection,Color.TRANSPARENT,accent,false);
-        lineAtStart(searchSelection,selectionToolbar,2);lineAtStart(searchSelection,clearSelection,2);
+        lineAtStart(searchSelection,selectionToolbar,2);
         searchDownloadArea=column();searchDownload=button("הורדת הפריטים שנבחרו",this::downloadSelected);
         styleButton(searchDownload,accent,primaryInk,false);searchDownload.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_download,primaryInk,18),null,null,null);searchDownload.setCompoundDrawablePadding(dp(8));centerCompoundButton(searchDownload,18,8);
         lineGap(searchDownloadArea,searchDownload,2);searchSelection.addView(searchDownloadArea);
         downloadAllResults=button("הורדת כל תוצאות החיפוש",this::downloadAllSearch);
         downloadAllResults.setTag("search-download-all");styleButton(downloadAllResults,control,accent,true);
         lineGap(searchSelection,downloadAllResults,2);lineGap(resultPanel,searchSelection,8);
+        lineGap(resultPanel,searchResultActions,compact?3:6);
         buildList(resultPanel);
         applyRows();
     }
@@ -1181,8 +1186,13 @@ final class NativeUi {
     }
     private void calendarChoice(LinearLayout panel,boolean heb,String description,Consumer<Boolean> change){
         LinearLayout group=row();group.setTag("calendar-choice");group.setContentDescription(description);
-        group.setBackground(gradient(control,control,controlLine,12));group.setPadding(dp(4),dp(4),dp(4),dp(4));
-        for(boolean choice:new boolean[]{true,false}){Button option=button(choice?AppText.calendar_hebrew:AppText.calendar_gregorian,()->change.accept(choice));segment(option,choice==heb);segmentItem(group,option);}
+        group.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+        for(boolean choice:new boolean[]{true,false}){
+            Button option=button(choice?AppText.calendar_hebrew:AppText.calendar_gregorian,()->change.accept(choice));
+            option.setTextSize(sp(14));option.setMinHeight(dp(36));option.setMinimumHeight(dp(36));option.setPadding(dp(12),dp(2),dp(12),dp(2));
+            styleButton(option,choice==heb?accentSoft:Color.TRANSPARENT,choice==heb?accent:muted,choice==heb);
+            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-2,dp(36));slot.setMarginEnd(dp(6));group.addView(option,slot);
+        }
         lineGap(panel,group,compactDesktopSearch()?6:12);
     }
     private void dateEndpoint(LinearLayout panel,String label,String iso,boolean useHebrew,Consumer<String> chosen){
@@ -1201,9 +1211,9 @@ final class NativeUi {
                 ?new String[]{HebrewYearFormatter.format(parts.optInt("day")),parts.optString("monthLabel"),parts.optString("yearLabel")}
                 :new String[]{String.valueOf(date.getDayOfMonth()),date.getMonth().getDisplayName(java.time.format.TextStyle.FULL,new Locale("he")),String.valueOf(date.getYear())};
         boolean narrow=layoutWidth()<=430;fields.setTag("date-fields:"+label);
-        // RTL order: Hebrew day/month/year; Gregorian year/month/day.
+        // Both calendars: day/month/year in RTL order.
         for(int visual=0;visual<names.length;visual++){
-            final int i=useHebrew?visual:2-visual;
+            final int i=visual;
             final int part=i;
             LinearLayout field=column();
             lineGap(field,caption(names[i]),compact?2:6);
@@ -1217,7 +1227,7 @@ final class NativeUi {
             LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(0,-2,i==1?1.35f:i==2?1.15f:0.8f);if(visual>0)fp.setMarginStart(dp(narrow?4:8));fields.addView(field,fp);
         }
         lineGap(box,fields,compact?2:6);
-        box.addView(caption(useHebrew?date.format(java.time.format.DateTimeFormatter.ofPattern("d בMMM yyyy",new Locale("he"))):gregorianLabel(date)));
+        box.addView(caption(useHebrew?date.format(java.time.format.DateTimeFormatter.ofPattern("d בMMM yyyy",new Locale("he"))):parts.optString("label",iso)));
         lineGap(panel,box,compact?8:18);
     }
     private void pickDatePart(View anchor,String iso,boolean useHebrew,int part,Consumer<String> result){
@@ -1318,7 +1328,7 @@ final class NativeUi {
             heading.addView(text(source.optString("label",sourceLabel(source.optString("id"))),15,true),new LinearLayout.LayoutParams(0,-2,1));
             if(source.has("count"))heading.addView(caption(source.optInt("count")+" שירים"));
             lineGap(entry,heading,4);
-            String status=source.optString("message");
+            String status=recordedStatus(source,false);
             if(!status.isEmpty())help(entry,status);
             lineGap(searchSourcePanel,entry,6);
         }
@@ -1328,7 +1338,7 @@ final class NativeUi {
         try{
             JSONObject payload=dateMode?obj("mode","dates","dateFrom",dateFrom,"dateTo",dateTo,
                     "includeUncertainBotMonths",false):obj("mode","name","query",searchText);
-            SongSearch.parseRequest(payload);clearingSearch=false;loadingReplacementPage=false;restoredSearch=true;offset=0;epoch++;selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();rows=new JSONArray();total=0;displayedResultCount=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
+            SongSearch.parseRequest(payload);resultHebrew=hebrew;clearingSearch=false;loadingReplacementPage=false;restoredSearch=true;offset=0;epoch++;selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();rows=new JSONArray();total=0;displayedResultCount=0;busy=true;applyRows();searchStart.setEnabled(false);searchStop.setVisibility(View.VISIBLE);searchStop.setEnabled(true);
             if(searchStatus!=null){searchStatus.setText(AppText.search_music_search_notice);searchStatus.setVisibility(View.VISIBLE);}
             ((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
             if(queryField!=null)queryField.clearFocus();
@@ -1375,7 +1385,7 @@ final class NativeUi {
         TextView libraryTitle=text(AppText.library_files_panel,15,false);lineGap(copy,libraryTitle,10);
         allSongsBar=rail(copy,mint,AppText.graphic_song_comparison);
         LinearLayout month=row();libraryMonth=caption(AppText.home_span_3);libraryMonthValue=text("0",13,true);
-        month.addView(libraryMonth,new LinearLayout.LayoutParams(0,-2,1));month.addView(libraryMonthValue);
+        month.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);month.addView(libraryMonth,new LinearLayout.LayoutParams(-2,-2));LinearLayout.LayoutParams monthSlot=new LinearLayout.LayoutParams(-2,-2);monthSlot.setMarginStart(dp(8));month.addView(libraryMonthValue,monthSlot);
         copy.addView(month);libraryComparison=rail(copy,mint,AppText.graphic_song_comparison);
         hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         hero.addView(stateArt(R.drawable.nav_library,layoutWidth()<=390?64:80,68,muted,36));
@@ -1496,7 +1506,7 @@ final class NativeUi {
             return true;
         });
         Button run=iconButton(R.drawable.nav_search,"סנן",apply);
-        styleButton(run,control,muted,false);run.setGravity(Gravity.CENTER);run.setPadding(0,dp(14),0,dp(14));run.setCompoundDrawables(null,tintedIcon(R.drawable.nav_search,muted,20),null,null);
+        styleButton(run,control,muted,false);run.setGravity(Gravity.CENTER);run.setPadding(0,dp(14),0,dp(14));run.setCompoundDrawables(null,tintedIcon(R.drawable.nav_search,muted,20),null,null);run.setIncludeFontPadding(false);
         run.setBackgroundColor(Color.TRANSPARENT);
         controls.addView(run,new LinearLayout.LayoutParams(dp(44),dp(48)));controls.addView(input,new LinearLayout.LayoutParams(0,-2,1));
         clearTextButton(controls,input,apply);lineGap(parent,controls,12);
@@ -1798,7 +1808,7 @@ final class NativeUi {
         clearResults.setVisibility(requestKey.isEmpty()?View.GONE:View.VISIBLE);
         searchSelection.setVisibility(total>0?View.VISIBLE:View.GONE);
         textIfChanged(selectedLabel,selected.isEmpty()?AppText.search_selection:selected.size()==1?AppText.search_selection_controls_count_text:"נבחרו "+selected.size()+" שירים");
-        selectVisible.setEnabled(rows.length()>0);clearSelection.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);
+        selectVisible.setEnabled(rows.length()>0||!selected.isEmpty());textIfChanged(selectVisible,selected.isEmpty()?AppText.search_select_visible:AppText.search_clear_selection);
         searchDownloadArea.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);
         textIfChanged(searchDownload,"הורדת הפריטים שנבחרו");
         searchDownload.setEnabled(connected&&!selected.isEmpty()&&!busy);
@@ -1955,7 +1965,7 @@ final class NativeUi {
             int pane=layoutWidth()>=760?layoutWidth()/2-36:layoutWidth();
             if(("library".equals(screen)||"journal".equals(screen))&&!resultGrid())pane=layoutWidth();
             if(resultGrid())pane=Math.min(pane,584);
-            if("library".equals(screen)||!compactRow&&pane>=420){
+            if("library".equals(screen)||pane>=310){
                 LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-2,-2);slot.gravity=Gravity.CENTER_VERTICAL;heading.addView(actions,slot);
             }
             else{actions.setTag("compact-result-actions");addView(actions,new LinearLayout.LayoutParams(-1,-2));}
@@ -1984,9 +1994,9 @@ final class NativeUi {
             LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(dp(44),dp(44));slot.setMarginStart(dp(3));actions.addView(action,slot);
             return action;
         }
-        void showPlay(boolean visible,Runnable action){
+        void showPlay(boolean visible,boolean enabled,Runnable action){
             if(visible&&play==null)play=actionIcon(R.drawable.action_play,"השמע");
-            if(play!=null){play.setVisibility(visible?View.VISIBLE:View.GONE);play.setOnClickListener(visible?v->action.run():null);}
+            if(play!=null){play.setVisibility(visible?View.VISIBLE:View.GONE);play.setEnabled(enabled);play.setAlpha(enabled?1f:.45f);play.setOnClickListener(visible&&enabled?v->action.run():null);}
         }
         void showDownload(boolean visible,boolean enabled,Runnable action){
             if(visible&&download==null){download=actionIcon(R.drawable.entry_download,"הורד");download.setTag("result-download-action");}
@@ -2063,9 +2073,11 @@ final class NativeUi {
         String artist=item.optString("artist").trim();
         if(artist.isEmpty()||MusicIdentity.websiteCredit(artist))return title;
         if(title.isEmpty())return artist;
-        for(String separator:new String[]{" - "," – "," — "}){
-            int end=title.indexOf(separator);
-            if(end>0&&MusicIdentity.normalize(title.substring(0,end)).equals(MusicIdentity.normalize(artist)))return title;
+        String normalizedArtist=MusicIdentity.normalize(artist),normalizedTitle=MusicIdentity.normalize(title);
+        if(!normalizedArtist.isEmpty()&&(" "+normalizedTitle+" ").contains(" "+normalizedArtist+" "))return title;
+        for(String separator:new String[]{" - "," – "," — "," | "," : "}){
+            for(String part:title.split(java.util.regex.Pattern.quote(separator)))
+                if(MusicIdentity.normalize(part).equals(normalizedArtist))return title;
         }
         return artist+" - "+title;
     }
@@ -2091,7 +2103,7 @@ final class NativeUi {
                 String end = gregorianLabel(Instant.ofEpochMilli(item.optLong("dateEnd")).atZone(zone).toLocalDate());
                 if (!day.equals(end)) day += "–" + end;
             }
-            parts.add(kind.startsWith("drive-")?"תאריך קובץ "+day:day);
+            parts.add(day);
         }
         return String.join(" • ",parts);
     }
@@ -2099,7 +2111,7 @@ final class NativeUi {
         android.text.SpannableStringBuilder value=new android.text.SpannableStringBuilder(resultDetails(item));
         String source=resultSourceLabel(item);
         if(!source.isEmpty()){
-            if(value.length()>0)value.append("   ");int start=value.length();
+            if(value.length()>0)value.append(" ");int start=value.length();
             if(compactPhone())value.append("מקור:\u00a0").append(source.replace(' ','\u00a0'));
             else value.append("מקור: ").append(source);
             value.setSpan(new android.text.style.ForegroundColorSpan(mint),start,value.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -2172,7 +2184,7 @@ final class NativeUi {
         boolean local=library||((alternate||!alternateChoices.containsKey(id))&&!item.optString("localUri").isEmpty());
         // The preview affordance remains visible even when offline. The
         // click explains unavailable playback instead of silently hiding it.
-        row.showPlay(local||search,()->{
+        row.showPlay(local||search,local||connected,()->{
             boolean fromLocal=library||((alternate||!alternateChoices.containsKey(id))&&!item.optString("localUri").isEmpty());if(!fromLocal&&!connected){message("להשמעה מהמקור נדרש חיבור לרשת.",true);return;}
             host.nativeCommand(fromLocal?"openFile":"previewSong",fromLocal?obj("id",id):obj("id",alternate?id:alternateChoices.getOrDefault(id,id),"requestKey",key));
         });
@@ -2793,11 +2805,11 @@ final class NativeUi {
         String phase=status.optString("status"),message=status.optString("message"),error=status.optString("error");
         if("error".equals(phase)||"failed".equals(phase)||!error.isEmpty())
             return !message.isEmpty()?message:!error.isEmpty()?error:folder?AppText.sources_drive_source_health_2:AppText.sources_sources_2;
-        if("partial".equals(phase))return message.isEmpty()?(folder?AppText.sources_drive_source_health_3:AppText.sources_sources_3):message;
+        if("partial".equals(phase))return "לא הושלמה הבדיקה במקור";
         if("disabled".equals(phase))return "המקור מופעל; טרם נבדק מאז ההפעלה." ;
         // A stored local count is not a live provider check. Never call a
         // previously untested source available just because its catalog exists.
-        if("ok".equals(phase)||"success".equals(phase))return message.isEmpty()?(folder?AppText.sources_drive_available:AppText.sources_available):message;
+        if("ok".equals(phase)||"success".equals(phase))return folder?AppText.sources_drive_available:AppText.sources_available;
         return message.isEmpty()?(folder?AppText.sources_drive_unchecked:AppText.home_never_updated):message;
     }
     private void statusForSource(LinearLayout parent,String source){
@@ -3100,7 +3112,13 @@ final class NativeUi {
         int margin=dp(12),maxWidth=Math.max(1,visible.width()-2*margin);
         // Keep a wide form field from stretching a short option list across
         // the entire desktop. Preserve right-edge anchoring and text wrapping.
-        int popupWidth=referencePopupWidth(anchor.getWidth(),maxWidth,0,maxWidth);
+        int desiredWidth=anchor.getWidth();
+        final float optionTextSize=anchor instanceof TextView?((TextView)anchor).getTextSize():sp(16)*host.getResources().getDisplayMetrics().scaledDensity;
+        if("search-sort-field".equals(anchor.getTag())){
+            android.graphics.Paint paint=new android.graphics.Paint();paint.setTextSize(optionTextSize);paint.setTypeface(Typeface.DEFAULT_BOLD);
+            for(String label:labels)desiredWidth=Math.max(desiredWidth,(int)Math.ceil(paint.measureText(label))+dp(64));
+        }
+        int popupWidth=referencePopupWidth(desiredWidth,maxWidth,0,maxWidth);
         int left=Math.max(visible.left+margin,Math.min(pos[0]+anchor.getWidth()-popupWidth,visible.right-margin-popupWidth));
         int available=Math.max(visible.bottom-pos[1]-anchor.getHeight(),pos[1]-visible.top)-dp(8);
         // Let the system place the popup above/below the anchor as necessary.
@@ -3120,6 +3138,8 @@ final class NativeUi {
                 LinearLayout entry=row();entry.setPadding(dp(popupWidth<dp(118)?2:7),dp(8),dp(popupWidth<dp(118)?2:7),dp(8));entry.setMinimumHeight(dp(44));
                 boolean checked=i==selected;
                 TextView caption=text(labels[i],compactPhone()?14:16,checked);caption.setId(R.id.reference_choice_option);caption.setGravity(Gravity.CENTER);caption.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);if("date-part-choice".equals(anchor.getTag())||"compact-choice".equals(anchor.getTag())){caption.setMaxLines(1);caption.setAutoSizeTextTypeUniformWithConfiguration(10,Math.max(10,(int)sp(compactPhone()?14:16)),1,android.util.TypedValue.COMPLEX_UNIT_SP);}
+                caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,optionTextSize);
+                if("search-sort-field".equals(anchor.getTag())){caption.setMaxLines(1);caption.setAutoSizeTextTypeUniformWithConfiguration(10,Math.max(10,Math.round(optionTextSize/host.getResources().getDisplayMetrics().scaledDensity)),1,android.util.TypedValue.COMPLEX_UNIT_SP);}
                 caption.setTextColor(checked?accent:foreground);caption.setSelected(checked);
                 caption.setLineSpacing(dp(2),1.15f);
                 int checkWidth=dp(popupWidth<dp(118)?10:16);entry.addView(new Space(host),new LinearLayout.LayoutParams(checkWidth,1));
@@ -3324,9 +3344,8 @@ final class NativeUi {
                 }else if("search".equals(tab)){
                     JSONObject state=store.nativeSearchState();out.info=state;
                     String key=state.optString("query");out.sizes=SearchSizeResolver.info(key);out.sources=store.searchSourceStates();out.sync=new JSONObject(store.readState("searchDownloadSync","{}"));
-                    if(!out.searching&&!"running".equals(state.optString("status"))){
-                        Store.SongPage p=store.nativeSearchPage(out.settings,at,order,requestedPageSize);out.rows=p.rows;out.info=p.info;
-                    }else{out.info.put("requestKey",key).put("total",store.searchResultCount());}
+                    // Count and page use the same grouped membership even during discovery.
+                    Store.SongPage p=store.nativeSearchPage(out.settings,at,order,requestedPageSize);out.rows=p.rows;out.info=p.info;
                     if(!selection.isEmpty()){out.selectionBaseline=selection;out.handled=store.nativeHandledSelections(key,selection); }
                 }else if("library".equals(tab)){
                     out.sync=new JSONObject(store.readState("libraryIndexSync","{}"));
@@ -3401,8 +3420,8 @@ final class NativeUi {
             monthlyLimitNote.setText(monthNote.trim());monthlyLimitNote.setVisibility(monthNote.isEmpty()?View.GONE:View.VISIBLE);
             homeLibrary.setText(d.library+"\u00a0"+AppText.home_span);
             libraryDetail.setText(d.monthCount+"\u00a0"+AppText.home_span);
-            if(catalogSize!=null){long size=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");String sizeText=unknown>0?(size>0?AppText.format(AppText.home_catalog_size_measured,homeBytes(size)):"")+(showUnknownSizeCount(unknown,total,size)?(size>0?"\n":"")+AppText.format(AppText.home_catalog_size_unknown,unknown):""):AppText.format(AppText.home_catalog_size,homeBytes(size));if(d.metadata||"sizes".equals(d.sync.optString("phase"))&&d.homeRunning)sizeText+="\nבדיקת נפח ומשך מתבצעת — הסכום טרם סופי";textIfChanged(catalogSize,sizeText);}
-            if(catalogRange!=null){String range;if(settings.newOnly())range=AppText.home_catalog_range_2;else if("recent".equals(settings.dateMode))range=AppText.format(AppText.home_update_range_recent,settings.lookbackDays);else{boolean heb="hebrew".equals(settings.dateCalendar);LocalDate start="hebrewMonth".equals(settings.dateMode)?NativeCalendar.monthStart(LocalDate.now(),ZoneId.systemDefault()):LocalDate.parse(settings.dateFrom);range=settings.continuousUpdates?AppText.format(AppText.home_update_range_since,dateLabel(start.toString(),heb)):AppText.format(AppText.home_update_range_dates,dateLabel(start.toString(),heb),dateLabel(settings.dateTo,heb));}catalogRange.setText(range);}
+            if(catalogSize!=null){long size=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");String sizeText=unknown>0?(size>0?AppText.format(AppText.home_catalog_size_measured,homeBytes(size)):"")+(showUnknownSizeCount(unknown,total,size)?(size>0?"\n":"")+AppText.format(AppText.home_catalog_size_unknown,unknown):""):AppText.format(AppText.home_catalog_size,homeBytes(size));if(d.metadata||"sizes".equals(d.sync.optString("phase"))&&d.homeRunning)sizeText+="\nבדיקת נפח ומשך מתבצעת — הסכום טרם סופי";textIfChanged(catalogSize,sizeText);catalogSize.setVisibility(size>0||unknown>0||d.metadata?View.VISIBLE:View.GONE);}
+            if(catalogRange!=null){String range;if(settings.newOnly())range=AppText.home_catalog_range_2;else if("recent".equals(settings.dateMode))range=AppText.format(AppText.home_update_range_recent,settings.lookbackDays);else{boolean heb="hebrew".equals(settings.dateCalendar);LocalDate start="hebrewMonth".equals(settings.dateMode)?NativeCalendar.monthStart(LocalDate.now(),ZoneId.systemDefault()):LocalDate.parse(settings.dateFrom);range=settings.continuousUpdates?AppText.format(AppText.home_update_range_since,dateLabel(start.toString(),heb)):AppText.format(AppText.home_update_range_dates,dateLabel(start.toString(),heb),dateLabel(settings.dateTo,heb));}catalogRange.setText(total==0?"טווח הבדיקה: "+range:range);}
             usageComparison.setProgress(comparison(d.today,dayNote.isEmpty()?d.month:daily));
             monthUsageBar.setProgress(comparison(d.month,monthNote.isEmpty()?d.month:monthly));
             allSongsBar.setProgress(comparison(d.library,d.library));
@@ -3415,10 +3434,10 @@ final class NativeUi {
             textIfChanged(summary,status);summary.setVisibility(status.isEmpty()?View.GONE:View.VISIBLE);
             String phase=d.sync.optString("phase");
             boolean running=d.homeRunning;
-            heroTitle.setText(running?("starting".equals(phase)?AppText.home_summary_9:AppText.home_summary_11):
+            heroTitle.setText(running?(ManualUpdateService.isRefreshRequested()?"רענון רשימת השירים":("starting".equals(phase)?AppText.home_summary_9:AppText.home_summary_11)):
                     "waiting".equals(phase)?AppText.home_waiting_title:"error".equals(phase)?AppText.home_error_title:
                     settings.treeUri.isEmpty()?AppText.home_folder_required:AppText.home_updates_check);
-            String operation=running?AppText.home_summary_8:("waiting".equals(phase)||"quota".equals(phase)||"queued".equals(phase))?"ממתין":"error".equals(phase)?AppText.home_status_stopped:AppText.home_standby;
+            String operation=running?(ManualUpdateService.isRefreshRequested()?"מרענן רשימת שירים":AppText.home_summary_8):("waiting".equals(phase)||"quota".equals(phase)||"queued".equals(phase))?"ממתין":"error".equals(phase)?AppText.home_status_stopped:AppText.home_standby;
             homeMode.setText((settings.autoEnabled?AppText.home_update_auto_on:AppText.home_update_manual)+" • "+operation);
             updateConnectionDescription();
             homePickDestination.setVisibility(settings.treeUri.isEmpty()?View.VISIBLE:View.GONE);
@@ -3441,7 +3460,13 @@ final class NativeUi {
                 else if(searchText.isEmpty()){searchText=requestKey;if(queryField!=null)queryField.setText(searchText);}
             }
             for(String id:d.handled)if(Objects.equals(selected.get(id),d.selectionBaseline.get(id))){selected.remove(id);String representative=null;for(Map.Entry<String,String> choice:alternateChoices.entrySet())if(id.equals(choice.getValue())){representative=choice.getKey();break;}if(representative!=null){alternateChoices.remove(representative);alternateLabels.remove(representative);alternateSequences.remove(representative);}}
-            String status=d.info.optString("message","");if(status.isEmpty()&&!requestKey.isEmpty())status="חיפוש במאגר המקומי";
+            String status=d.info.optString("message","");
+            if(!requestKey.isEmpty()){
+                if(d.searching)status="מחפש במקורות… "+songCount(total)+" נמצאו עד כה.";
+                else if("partial".equals(d.info.optString("status")))status="נמצאו "+songCount(total)+". לא ניתן היה להשלים את הבדיקה בכל המקורות.";
+                else if("complete".equals(d.info.optString("status")))status="נמצאו "+songCount(total)+". אפשר לבחור מה להוריד.";
+                else if(status.isEmpty())status="תוצאות החיפוש השמורות במכשיר";
+            }
             if(d.sizes.optBoolean("active"))status+="\nבדיקת נפח ומשך מתבצעת: "+d.sizes.optInt("checked")+" / "+d.sizes.optInt("total");
             if(searchCatalogSize!=null){long known=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");boolean checking=d.searching||d.sizes.optBoolean("active");String sizeText=d.info.has("eligibleBytes")?(unknown>0?"נפח ידוע: ":"נפח תוצאות החיפוש: ")+homeBytes(known):"נפח תוצאות החיפוש: בבדיקה";if(showUnknownSizeCount(unknown,total,known))sizeText+="\n"+AppText.format(AppText.home_catalog_size_unknown,unknown);if(checking)sizeText+="\nבדיקה מתבצעת — הסכום טרם סופי";textIfChanged(searchCatalogSize,sizeText);searchCatalogSize.setVisibility(!requestKey.isEmpty()&&(total>0||checking)?View.VISIBLE:View.GONE);}
             if(searchTransferPanel!=null){boolean matches=d.searchDownloading||!requestKey.isEmpty()&&requestKey.equals(d.sync.optString("requestKey"));searchTransferPanel.setVisibility(matches?View.VISIBLE:View.GONE);if(matches){boolean transferring=d.searchDownloading;String transfer=d.sync.optString("message");if(d.sync.optBoolean("running")&&!transferring)transfer="ההורדה הופסקה";if(d.sync.optInt("total")>0)transfer+="\n"+d.sync.optInt("done")+" / "+d.sync.optInt("total");textIfChanged(searchTransferStatus,transfer);searchTransferProgress.setProgress(Math.max(0,Math.min(100,d.sync.optInt("progress")))*10);searchTransferProgress.setVisibility(transferring?View.VISIBLE:View.GONE);searchTransferStop.setVisibility(transferring?View.VISIBLE:View.GONE);if(startedTransfer){if(alternativesDialog!=null&&alternativesDialog.isShowing())alternativesDialog.dismiss();scrollTo(searchTransferPanel);}}}
@@ -3450,7 +3475,7 @@ final class NativeUi {
                 String result="";
                 if(!requestKey.isEmpty()){
                     if(SongSearch.isDateRequest(requestKey))result=AppText.format(AppText.search_result_dates,
-                            dateLabel(SongSearch.dateFrom(requestKey),hebrew),dateLabel(SongSearch.dateTo(requestKey),hebrew));
+                            dateLabel(SongSearch.dateFrom(requestKey),resultHebrew),dateLabel(SongSearch.dateTo(requestKey),resultHebrew));
                     else result=AppText.format(AppText.search_result_name,SongSearch.displayQuery(requestKey));
                 }
                 searchResultSummary.setText(result);searchResultSummary.setVisibility(result.isEmpty()?View.GONE:View.VISIBLE);
