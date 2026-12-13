@@ -1,20 +1,20 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "a7943e9329b556dff12e22b0495346a05d905493b95831bd205722a80ec26526",
-  "inventorySha256": "86670e1011eeeee97097b4c416271582e12d5ec37b3ff194da0e7477108fb904",
-  "snapshotSha256": "d192679a565842233594912c53a2b874ba112f79189177e1b43bac43b9e14da0",
-  "rows": 26126,
+  "catalogInputSha256": "a7218c8636b344116f716e3272c0bc8d8256d9f2b795daab1ca27f0b3b5a44f5",
+  "inventorySha256": "c9e9410a6975941382933d9dd84fd59de5bb06f2117cdac2a77dc67f5f239f97",
+  "snapshotSha256": "97a6a602e5a88758558b70370808d7a14f89a3b7c35a9408eec8350fcd7edb3d",
+  "rows": 26133,
   "counts": {
     "bot": {
       "rows": 10315,
-      "beforeMissingDuration": 25,
+      "beforeMissingDuration": 23,
       "beforeMissingExactDate": 1,
-      "remainingDuration": 25,
-      "durationPending_no-evidence": 25,
+      "remainingDuration": 23,
+      "durationPending_no-evidence": 23,
       "remainingExactDate": 1,
       "datePending_no-date-evidence": 1,
-      "newDuration": 1,
-      "directDurationPromoted": 1
+      "newDuration": 2,
+      "directDurationPromoted": 2
     },
     "shmil": {
       "rows": 963,
@@ -22,21 +22,25 @@
       "beforeMissingExactDate": 0
     },
     "nigun": {
-      "rows": 9671,
+      "rows": 9677,
       "beforeMissingDuration": 8,
       "beforeMissingExactDate": 0,
       "remainingDuration": 8,
-      "durationPending_no-evidence": 8
+      "durationPending_no-evidence": 8,
+      "newDuration": 6,
+      "directDurationPromoted": 6
     },
     "news": {
-      "rows": 5177,
+      "rows": 5178,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
-      "durationNotApplicable": 24
+      "durationNotApplicable": 24,
+      "newDuration": 1,
+      "directDurationPromoted": 1
     }
   },
-  "changedRows": 1,
-  "pendingRows": 33,
+  "changedRows": 9,
+  "pendingRows": 31,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -44,8 +48,8 @@
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 0,
+  "newExactSizes": 7,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26126,
+  "auditSqliteRows": 26133,
   "appPackageVerified": false
 }

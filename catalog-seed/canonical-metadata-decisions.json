@@ -1,11 +1,83 @@
 [
   {
     "source": "bot",
-    "id": "s:4849",
-    "url": "https://drive.usercontent.google.com/download?id=1b18RPDo1yGsO8LbIUMO3NIhEpjuBUeNk&export=download&confirm=t",
+    "id": "s:2265",
+    "url": "https://drive.usercontent.google.com/download?id=1_50HP6a9neyd0kLd2gWvwBYc6MXKeHsu&export=download&confirm=t",
     "revision": "",
-    "title": "יוסי גרין ושרגי גשטטנר - כרחם אב - חמול",
-    "durationMs": 153545,
-    "durationRule": "whole-audio-packets"
+    "title": "עוזיה צדוק - מיקס משירי האלבום",
+    "durationMs": 326000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:6472",
+    "url": "https://drive.usercontent.google.com/download?id=1WeEZx9xjVa6Y86y-dlRq7PILqzTrGK-i&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - AUD-20180630-WA0017",
+    "durationMs": 241000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "nigun",
+    "id": "n:1lri8wg",
+    "url": "https://nigun.pages.dev/dl/1lri8wg/0/%D7%A9%D7%99%20%D7%95%D7%99%D7%A0%D7%A8%20-%20%D7%9E%D7%90%D7%9E%D7%99%D7%9F%20(%D7%90%D7%A0%D7%92%D7%9C%D7%99%D7%AA)%20%D7%A7%D7%A8%D7%99%D7%95%D7%A7%D7%99.mp3",
+    "revision": "",
+    "title": "שי וינר - מאמין (אנגלית) קריוקי",
+    "durationMs": 189057,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "nigun",
+    "id": "n:1eiuc3l",
+    "url": "https://nigun.pages.dev/dl/1eiuc3l/0/%D7%A9%D7%9E%D7%95%D7%90%D7%9C%20-%20%D7%99%D7%A9%20%D7%A2%D7%95%D7%93%20%D7%A2%D7%95%D7%9C%D7%9D%20(Live).mp3",
+    "revision": "",
+    "title": "שמואל - יש עוד עולם (Live)",
+    "durationMs": 236501,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "nigun",
+    "id": "n:5ngbau",
+    "url": "https://nigun.pages.dev/dl/5ngbau/0/%D7%A9%D7%9E%D7%95%D7%90%D7%9C%20-%20%D7%AA%D7%9F%20%D7%9C%D7%99%20%D7%AA%D7%A4%D7%99%D7%9C%D7%94%20(Live).mp3",
+    "revision": "",
+    "title": "שמואל - תן לי תפילה (Live)",
+    "durationMs": 251136,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "nigun",
+    "id": "n:k8lolw",
+    "url": "https://nigun.pages.dev/dl/k8lolw/0/%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%A9%D7%A2%20%D7%9E%D7%99%D7%95%D7%96%D7%99%D7%A7%20-%20%D7%93%D7%99%D7%93%D7%9F%20%D7%A0%D7%A6%D7%97.mp3",
+    "revision": "",
+    "title": "חסידישע מיוזיק - דידן נצח",
+    "durationMs": 219392,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "nigun",
+    "id": "n:1o0pla",
+    "url": "https://nigun.pages.dev/dl/1o0pla/0/%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%2C%20%D7%91%D7%A2%D7%A8%D7%99%20%D7%94%D7%99%D7%A8%D7%A9%D7%9E%D7%9F%20-%20%D7%9E%D7%99%20%D7%9B%D7%9E%D7%95%D7%9A.mp3",
+    "revision": "",
+    "title": "אהר'לע סאמעט, בערי הירשמן - מי כמוך",
+    "durationMs": 205440,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "nigun",
+    "id": "n:1h191he",
+    "url": "https://nigun.pages.dev/dl/1h191he/0/%D7%A9%D7%9E%D7%95%D7%90%D7%9C%2C%20%D7%91%D7%9F%20%D7%97%D7%96%D7%95%D7%AA%20-%20%D7%9C%D7%A2%D7%95%D7%9C%D7%9D%20%D7%9C%D7%90%20%D7%9C%D7%A2%D7%A6%D7%95%D7%A8.mp3",
+    "revision": "",
+    "title": "שמואל, בן חזות - לעולם לא לעצור",
+    "durationMs": 221530,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "news",
+    "id": "h:3885a027f4aeb21e3995f021",
+    "url": "https://archive.org/download/hadshotmusic_20261213_1811/%D7%93%D7%95%D7%93%D7%99%20%D7%9C%D7%99%D7%A0%D7%A7%D7%A8%20-%20%D7%9C%D7%99%20%D7%98%D7%95%D7%91.mp3",
+    "revision": "",
+    "title": "דודי לינקר - לי טוב",
+    "durationMs": 232193,
+    "durationRule": "full-decoded-audio"
   }
 ]
