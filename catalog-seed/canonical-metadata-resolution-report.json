@@ -1,25 +1,24 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "119d3dccb19578216d620a2fd4ddd1b35118a9ca4b97881e39bfaaad388236cb",
-  "inventorySha256": "627bdd003d73e1cdd112115c4c7e4cb907c046ffc309c23bb82e25bff35099ec",
-  "snapshotSha256": "231d10e2f20d3bce9157ea18410693d94380036e736ad46e028863fa56b68ce7",
+  "catalogInputSha256": "231d10e2f20d3bce9157ea18410693d94380036e736ad46e028863fa56b68ce7",
+  "inventorySha256": "10fb18ec9674a82b95a877e497bfadbb287b2de8d6d1670460ec639e06b3965f",
+  "snapshotSha256": "b3ab08752c8ef1e0fb4826e70969a824b4c664d200bc099ec25f28be8aaafa5f",
   "rows": 26120,
   "counts": {
     "bot": {
       "rows": 10315,
-      "beforeMissingDuration": 806,
-      "beforeMissingExactDate": 4711,
-      "remainingDuration": 802,
-      "durationPending_no-evidence": 802,
-      "remainingExactDate": 4354,
+      "beforeMissingDuration": 801,
+      "beforeMissingExactDate": 4354,
+      "newDuration": 1,
+      "directDurationPromoted": 1,
+      "remainingExactDate": 4353,
       "datePending_outside-archive-over-30-days": 57,
-      "datePending_no-date-evidence": 4297,
-      "newDate": 357,
-      "date_single-release-day": 331,
-      "date_earliest-within-five-days": 26,
-      "newDuration": 4,
-      "duration_within-five-seconds": 1,
-      "duration_exact-majority": 3
+      "remainingDuration": 801,
+      "durationPending_no-evidence": 800,
+      "datePending_no-date-evidence": 4296,
+      "durationPending_needs-independent-audio-source": 1,
+      "newDate": 1,
+      "date_single-release-day": 1
     },
     "shmil": {
       "rows": 962,
@@ -31,9 +30,7 @@
       "beforeMissingDuration": 9,
       "beforeMissingExactDate": 0,
       "remainingDuration": 9,
-      "durationPending_no-evidence": 9,
-      "newDuration": 1,
-      "directDurationPromoted": 1
+      "durationPending_no-evidence": 9
     },
     "news": {
       "rows": 5176,
@@ -42,8 +39,8 @@
       "durationNotApplicable": 24
     }
   },
-  "changedRows": 360,
-  "pendingRows": 4420,
+  "changedRows": 2,
+  "pendingRows": 4419,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -51,7 +48,7 @@
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 9,
+  "newExactSizes": 0,
   "auditSqliteValidated": true,
   "auditSqliteRows": 26120,
   "appPackageVerified": false
