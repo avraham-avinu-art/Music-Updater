@@ -73,6 +73,24 @@
   },
   {
     "source": "bot",
+    "id": "s:457",
+    "url": "https://drive.usercontent.google.com/download?id=1ndOPtz4YxvFWrbwUBYq73s3bPYN4cuTe&export=download&confirm=t",
+    "revision": "",
+    "title": "- גיל ישראלוב - נעים לי מאוד - מזרחי",
+    "date": "2021-02-02",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
+    "id": "s:461",
+    "url": "https://drive.usercontent.google.com/download?id=1M8RFwfukLzLPrP9_3bSAe_KNNiveaDw7&export=download&confirm=t",
+    "revision": "",
+    "title": "גיל ישראלוב - -ישראלוב-על-גגות-העיר",
+    "date": "2023-03-18",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:488",
     "url": "https://drive.usercontent.google.com/download?id=1RES2z_ruNcjCY8gHtf4thVZ7bCc6BiMv&export=download&confirm=t",
     "revision": "",
@@ -223,6 +241,15 @@
     "title": "אבי פדולינסקי - חייב לשרוד אבי פודולינסקי",
     "date": "2023-01-10",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:790",
+    "url": "https://drive.usercontent.google.com/download?id=1eCKjKKU_UjC_AJzO-c7qhnb8LY-L_sJ5&export=download&confirm=t",
+    "revision": "",
+    "title": "ישי שין _ שמוליק - האור שלך  Ishai Shin _ Shmulik - Ha_or Shelcha",
+    "date": "2023-05-12",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -478,12 +505,39 @@
   },
   {
     "source": "bot",
+    "id": "s:2653",
+    "url": "https://drive.usercontent.google.com/download?id=1HxcdCKkHTLptJhFtqEHy5Bei5dn5hqIl&export=download&confirm=t",
+    "revision": "",
+    "title": "שלמה כהן - די גאולה טאנץ שלמה כהן ומשה וינטרוב",
+    "date": "2019-12-01",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
+    "id": "s:2657",
+    "url": "https://drive.usercontent.google.com/download?id=1ktQZzN_SZGmbNKncru71QGtBw2nlZJHD&export=download&confirm=t",
+    "revision": "",
+    "title": "שלמה כהן & משה וינטרוב - די גאולה טאנץ_1",
+    "date": "2019-12-01",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:2684",
     "url": "https://drive.usercontent.google.com/download?id=1YJtPZBMH-s6MQ0tD71BOPsrV9QCwMt6R&export=download&confirm=t",
     "revision": "",
     "title": "שלמה כהן - ריבון",
     "date": "2018-06-20",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2705",
+    "url": "https://drive.usercontent.google.com/download?id=1ImQ6zVxHbRpLVm2R03RqtyoSekGsvvlU&export=download&confirm=t",
+    "revision": "",
+    "title": "שלמה כהן - די-גאולה-טאנץ-שלמה-כהן-ומשה-וינטרוב",
+    "date": "2019-12-01",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -502,6 +556,15 @@
     "title": "- שלמה כהן - לב טהור - חסידי",
     "date": "2020-12-09",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2799",
+    "url": "https://drive.usercontent.google.com/download?id=1fPZnp5t_lLCq-Z2kYgyxrSy8LE3aLUFh&export=download&confirm=t",
+    "revision": "",
+    "title": "- שלומי גרטנר - ותתן לנו - חסידי (1)",
+    "date": "2021-02-25",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -568,6 +631,15 @@
   },
   {
     "source": "bot",
+    "id": "s:2853",
+    "url": "https://drive.usercontent.google.com/download?id=1Am3zpQX6ljgK7r10lqvvUbJanDTC6bAK&export=download&confirm=t",
+    "revision": "",
+    "title": "שוקי סלומון - שלומי שבת ושוקי סלומון בסינגל חדש ''שיר הרפואה''",
+    "date": "2022-09-18",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:2923",
     "url": "https://drive.usercontent.google.com/download?id=1UPnASUfJIxJXE7IJkYEd49aO-9TGmi27&export=download&confirm=t",
     "revision": "",
@@ -619,6 +691,15 @@
     "title": "קובי ברומר - שומר-עלינו-יונתן-שינפלד-קובי-ברומר",
     "date": "2019-12-25",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:2975",
+    "url": "https://drive.usercontent.google.com/download?id=1Sguvl1BFtYWFi7z1gdKH7nHFTZDdep9r&export=download&confirm=t",
+    "revision": "",
+    "title": "קובי ברומר - בני הורביץ וקובי ברומר בשיר מחזק ''אזעקות של אמונה''",
+    "date": "2023-11-18",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -709,6 +790,15 @@
     "title": "עמירן דביר - אריק ועמירן דביר ומקהלת נרננה קומזיץ אלול תש פ Arik Ami.134",
     "date": "2020-09-08",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3258",
+    "url": "https://drive.usercontent.google.com/download?id=1_L5-6DizlhLNMJs1LQWt9XLNz_uw5SRE&export=download&confirm=t",
+    "revision": "",
+    "title": "עמירן דביר - שוקי סלומון ועמירן דביר לקראת פורים והשנה ''שיר הביטחון''",
+    "date": "2023-02-18",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -847,6 +937,15 @@
   },
   {
     "source": "bot",
+    "id": "s:3498",
+    "url": "https://drive.usercontent.google.com/download?id=1N6M6INzCNIfSK93JWC4rhLmNUqwhAsPA&export=download&confirm=t",
+    "revision": "",
+    "title": "- משה קליין - תאיר את דרכי - מזרחי",
+    "date": "2021-09-18",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:3523",
     "url": "https://drive.usercontent.google.com/download?id=1-sLxWT23whrPajUaPOVUH5FGGK6bZPNz&export=download&confirm=t",
     "revision": "",
@@ -964,6 +1063,15 @@
   },
   {
     "source": "bot",
+    "id": "s:3836",
+    "url": "https://drive.usercontent.google.com/download?id=1wPOWZpM5nBbmRjEJJ8hotduoAssn3ztM&export=download&confirm=t",
+    "revision": "",
+    "title": "לראות בנים - הלהיט החדש של יעקב יהודה דסקל ומקהלת מלכות",
+    "date": "2019-06-03",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:3837",
     "url": "https://drive.usercontent.google.com/download?id=1J47X_GBGfLS89djsXmhP_Di8_qUxBXK0&export=download&confirm=t",
     "revision": "",
@@ -979,6 +1087,15 @@
     "title": "מקהלת מלכות - זאנוויל ויינברגר מקהלת מלכות תקע בשופר Zanvil Weinberger Malchus Choir Teka Beshofar.135",
     "date": "2019-09-25",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:3876",
+    "url": "https://drive.usercontent.google.com/download?id=1U81Oq-SJkw2D6fAoYXw2tU1rz-0EJo4c&export=download&confirm=t",
+    "revision": "",
+    "title": "לראות בנים - הלהיט החדש של יעקב יהודה דסקל ומקהלת מלכות",
+    "date": "2019-06-03",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -1108,12 +1225,30 @@
   },
   {
     "source": "bot",
+    "id": "s:4036",
+    "url": "https://drive.usercontent.google.com/download?id=18_LJeYhbpKjVx35RMcV5nYZ-6I3oSuuO&export=download&confirm=t",
+    "revision": "",
+    "title": "מיילך קאהן - מיילך קאהן חוזרבסינגל חדש ''אש תמיד''",
+    "date": "2022-12-25",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:4037",
     "url": "https://drive.usercontent.google.com/download?id=1A_1QbJuJQPJ_jEXjV652HmAWnvH8F4_7&export=download&confirm=t",
     "revision": "",
     "title": "מיילך קאהן - מיילך קאהן נחמו עמי   Meilech Kohn Nachmu Ami",
     "date": "2020-08-01",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4050",
+    "url": "https://drive.usercontent.google.com/download?id=1mMmOgN9jBDnsoeoOvTWn8jhlEIAnPOa-&export=download&confirm=t",
+    "revision": "",
+    "title": "מידד טסה - והריני עבד_1",
+    "date": "2019-10-12",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -1216,12 +1351,30 @@
   },
   {
     "source": "bot",
+    "id": "s:4525",
+    "url": "https://drive.usercontent.google.com/download?id=12-UdqRvkc2xu5Rw-mpJDEBgnKZM2V1RC&export=download&confirm=t",
+    "revision": "",
+    "title": "ישי ריבו - ישי ריבו ומרדכי בן דוד אתה זוכר",
+    "date": "2023-09-13",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:4561",
     "url": "https://drive.usercontent.google.com/download?id=1u5SNSahSdMSRr4pbdHpXVi3D9g2LFgXa&export=download&confirm=t",
     "revision": "",
     "title": "ישי ריבו - דואט השנה עומר אדם וישי ריבו – הלב שלי (1)",
     "date": "2019-09-26",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4621",
+    "url": "https://drive.usercontent.google.com/download?id=1bf8tYgx3HK3abHUjQHTwInYLlebgRx0j&export=download&confirm=t",
+    "revision": "",
+    "title": "ישי ריבו - ישי-ריבו-ומרדכי-בן-דוד-אתה-זוכר",
+    "date": "2023-09-13",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -1330,6 +1483,15 @@
     "title": "יונתן שיינפלד - יונתן שינפלד מחכה בבית MP3",
     "date": "2023-06-04",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:4887",
+    "url": "https://drive.usercontent.google.com/download?id=14FWOHoTSDs223FuWSJl06X7x_KoQBpdv&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן שיינפלד - אהבת חינם I יונתן שינפלד Ahavat Chinam I Yonatan Shainfeld.135",
+    "date": "2019-10-10",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -1450,6 +1612,15 @@
   },
   {
     "source": "bot",
+    "id": "s:5093",
+    "url": "https://drive.usercontent.google.com/download?id=10hK3mXSC4CIS-vkw-Skavk2jgwWEP6nJ&export=download&confirm=t",
+    "revision": "",
+    "title": "יואלי דיקמן - יואלי דיקמן בסינגל שני – ישתבח שמך",
+    "date": "2019-05-22",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:5100",
     "url": "https://drive.usercontent.google.com/download?id=1_2E-GMLhOfJMrtQ_8d5dIdwHSzTTOzzV&export=download&confirm=t",
     "revision": "",
@@ -1474,6 +1645,15 @@
     "title": "יואלי דיקמן - יואלי דיקמן נושם שלמות Yoeli Dikman Noshem Shlemut.133",
     "date": "2020-08-13",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5103",
+    "url": "https://drive.usercontent.google.com/download?id=1dBogdhwwIymgMDLYQ53hI6q0WTwIOyBH&export=download&confirm=t",
+    "revision": "",
+    "title": "יואלי דיקמן - יואלי דיקמן למצוא חן Yoeli Dikman Limtzoh Chen.136",
+    "date": "2019-07-13",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
@@ -1636,6 +1816,64 @@
     "title": "זאנוויל וינברגר - אהר לע סאמט מלכות אורך ימים Zanvil Samet Malchus Orech Yomim Dirshu.136",
     "date": "2019-10-15",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5455",
+    "url": "https://drive.usercontent.google.com/download?id=1FnRlSxt37OZXMg6IsrdoI_s7BRhpSyTz&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - אנא אלך",
+    "durationMs": 265000,
+    "durationRule": "within-five-seconds",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5457",
+    "url": "https://drive.usercontent.google.com/download?id=1m6MhlEqG4WZwOoo3E9Mki_Yq8VR98g_o&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - הראל_טל_-_אל_תשכחני",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5458",
+    "url": "https://drive.usercontent.google.com/download?id=1kTqXYZhDJTlqYF1ghJRxrx3aMVV0LxtP&export=download&confirm=t",
+    "revision": "",
+    "title": "- הראל טל - הנה הגאולה - מקורי",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5460",
+    "url": "https://drive.usercontent.google.com/download?id=1UtnldsHDSSwkxtAz7wCq1CJB59Sn6SF8&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - אין קדוש כהשם",
+    "durationMs": 243000,
+    "durationRule": "exact-majority",
+    "date": "2020-04-02",
+    "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:5463",
+    "url": "https://drive.usercontent.google.com/download?id=1uwHARkrYgPcSe47sP2gn3mkEfFNlUA_8&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - טוב ה' לכל",
+    "durationMs": 229000,
+    "durationRule": "exact-majority"
+  },
+  {
+    "source": "bot",
+    "id": "s:5464",
+    "url": "https://drive.usercontent.google.com/download?id=1q88Y7HF1cHv2zQOGYPFSGHci8ZwrKfcQ&export=download&confirm=t",
+    "revision": "",
+    "title": "הראל טל - טוב ה לכל",
+    "durationMs": 229000,
+    "durationRule": "exact-majority"
   },
   {
     "source": "bot",
@@ -1946,6 +2184,15 @@
   },
   {
     "source": "bot",
+    "id": "s:6131",
+    "url": "https://drive.usercontent.google.com/download?id=1Al89T3TDH3BQSqRI0GLchfpmB5JFjWVz&export=download&confirm=t",
+    "revision": "",
+    "title": "ארי היל - אם תעירו נפתלי קמפה וארי היל Im Tairu Naftali Kempeh Ar.134",
+    "date": "2021-01-26",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:6133",
     "url": "https://drive.usercontent.google.com/download?id=179SVeqqJv8QEZUz6Lb13tz2u1Z4rAPeU&export=download&confirm=t",
     "revision": "",
@@ -2126,6 +2373,15 @@
   },
   {
     "source": "bot",
+    "id": "s:6732",
+    "url": "https://drive.usercontent.google.com/download?id=1DJjb8lsQe38S0t6WhpXXPeM22cdPYozM&export=download&confirm=t",
+    "revision": "",
+    "title": "- איציק אשל ומיכאל הדר - מזמור לתודה - מזרחי",
+    "date": "2021-01-30",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:6844",
     "url": "https://drive.usercontent.google.com/download?id=1JuRVbJd8T545EkM-LSyqkEJoaNeVjVOj&export=download&confirm=t",
     "revision": "",
@@ -2189,6 +2445,15 @@
   },
   {
     "source": "bot",
+    "id": "s:6983",
+    "url": "https://drive.usercontent.google.com/download?id=1SYRzpkK47fPiGCVGawm3_-NndGtf5CMm&export=download&confirm=t",
+    "revision": "",
+    "title": "- אודי דמארי - שמש רוח וקפה - מזרחי",
+    "date": "2021-08-08",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:6988",
     "url": "https://drive.usercontent.google.com/download?id=1MqABsI_2kFi7XjFX05Rn-uqTNnwc7jLG&export=download&confirm=t",
     "revision": "",
@@ -2216,6 +2481,15 @@
   },
   {
     "source": "bot",
+    "id": "s:7030",
+    "url": "https://drive.usercontent.google.com/download?id=1EpAcgMm3mERQHDvhsAZjrG9VeVHaoI8P&export=download&confirm=t",
+    "revision": "",
+    "title": "אהרן רזאל - -רזאל אבא מתי נגיע",
+    "date": "2022-08-16",
+    "dateRule": "earliest-within-five-days"
+  },
+  {
+    "source": "bot",
     "id": "s:7039",
     "url": "https://drive.usercontent.google.com/download?id=1tXnB-yA52dz9UT9AVQESqRyhQZJknswg&export=download&confirm=t",
     "revision": "",
@@ -2231,6 +2505,15 @@
     "title": "אהרן רזאל - שיר על ״רחמים ניסן״ מנחלאות",
     "date": "2019-02-13",
     "dateRule": "single-release-day"
+  },
+  {
+    "source": "bot",
+    "id": "s:7129",
+    "url": "https://drive.usercontent.google.com/download?id=1PHWax_6l1EVtdOKwqD2xTZ6W-OZp5dEa&export=download&confirm=t",
+    "revision": "",
+    "title": "אהרן רזאל - -רזאל-אבא-מתי-נגיע",
+    "date": "2022-08-16",
+    "dateRule": "earliest-within-five-days"
   },
   {
     "source": "bot",
