@@ -1592,7 +1592,13 @@ final class NativeUi {
                 for(View v=host.getCurrentFocus();v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)
                     if(v instanceof ScrollView&&v.isAttachedToWindow()&&v.isShown()){target=(ScrollView)v;break;}
             }
-            if(target==null)target=screenScroll;
+            if(target==null||target==screenScroll&&!screenScroll.canScrollVertically(1)&&!screenScroll.canScrollVertically(-1)){
+                // With no usable pointer or prior target, a split screen can
+                // have a fixed outer viewport but independently scrollable panes.
+                if(resultsPaneScroll!=null&&resultsPaneScroll.isShown()&&(resultsPaneScroll.canScrollVertically(1)||resultsPaneScroll.canScrollVertically(-1)))target=resultsPaneScroll;
+                else if(controlsPaneScroll!=null&&controlsPaneScroll.isShown()&&(controlsPaneScroll.canScrollVertically(1)||controlsPaneScroll.canScrollVertically(-1)))target=controlsPaneScroll;
+                else target=screenScroll;
+            }
         }
         if(target==null)return false;
         ScrollView previous=lastWheelTarget.get();
