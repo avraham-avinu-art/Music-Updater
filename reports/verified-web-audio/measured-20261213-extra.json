@@ -1,0 +1,86 @@
+{
+  "records": [
+    {
+      "id": "n:941rys",
+      "source": "nigun",
+      "revision": "",
+      "size": 10545244,
+      "checkedAt": 1797143814771,
+      "method": "full-decoded-audio",
+      "fieldEvidence": {
+        "size": [
+          10545244,
+          "full-file-bytes",
+          1797143814771
+        ],
+        "durationMs": [
+          252735,
+          "full-decoded-audio",
+          1797143814771
+        ]
+      },
+      "md5": "d132fbe29cbce7e4e74cb659ad9539fa",
+      "durationMs": 252735,
+      "url": "https://nigun.pages.dev/dl/941rys/0/%D7%A4%D7%A8%D7%A5%20%D7%A9%D7%99%D7%99%D7%9F%20-%20%D7%91%D7%A8%D7%95%D7%9A%20%D7%94%D7%A9%D7%9D.mp3"
+    },
+    {
+      "id": "n:1c7yy2s",
+      "source": "nigun",
+      "revision": "",
+      "size": 9805290,
+      "checkedAt": 1797143815362,
+      "method": "full-decoded-audio",
+      "fieldEvidence": {
+        "size": [
+          9805290,
+          "full-file-bytes",
+          1797143815362
+        ],
+        "durationMs": [
+          196164,
+          "full-decoded-audio",
+          1797143815362
+        ]
+      },
+      "md5": "4f617080e32f928d0225b60061b6e107",
+      "durationMs": 196164,
+      "url": "https://nigun.pages.dev/dl/1c7yy2s/0/%D7%A9%D7%99%D7%9E%D7%99%20%D7%95%D7%99%D7%99%D7%A1%20-%20%D7%97%D7%93%D7%A9%20%D7%91%D7%A7%D7%A8%D7%91%D7%99.mp3"
+    },
+    {
+      "id": "h:a01f2f7f49deb56d607282be",
+      "source": "news",
+      "revision": "",
+      "size": 67616595,
+      "checkedAt": 1797143818536,
+      "method": "full-file-bytes",
+      "fieldEvidence": {
+        "size": [
+          67616595,
+          "full-file-bytes",
+          1797143818536
+        ]
+      },
+      "verifiedZipEntries": 7,
+      "archiveSha256": "8411919f8f24beb6e44b0da5aec23f4952c33202c7c4f8f0f9fa145d16ab9149",
+      "url": "https://archive.org/compress/hadshotmusic_20180710/formats=VBR%20MP3&file=/hadshotmusic_20180710.zip"
+    },
+    {
+      "id": "h:d4e8e8b86da40c795fac445d",
+      "source": "news",
+      "revision": "",
+      "size": 93863152,
+      "checkedAt": 1797143823131,
+      "method": "full-file-bytes",
+      "fieldEvidence": {
+        "size": [
+          93863152,
+          "full-file-bytes",
+          1797143823131
+        ]
+      },
+      "verifiedZipEntries": 14,
+      "archiveSha256": "267a4501950b68eadec07148625ded941afff318856d9148379119645b131571",
+      "url": "https://archive.org/download/hadshotmusic_20210812_2148/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%AA%D7%95%D7%A8%D7%92%27%D7%9E%D7%9F%20-%20%D7%9C%D7%A9%D7%99%D7%A8%20%D7%A8%D7%A7%20%D7%9C%D7%9B%D7%91%D7%95%D7%93%D7%9A.zip"
+    }
+  ]
+}

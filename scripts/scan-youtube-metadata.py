@@ -17,7 +17,7 @@ EXT=re.compile(r"\.(mp3|m4a|aac|flac|ogg|opus|wav|wma|aiff|alac)$",re.I)
 ARCHIVE=re.compile(r"\.(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|cab|arj|lzma|lz4|tbz2|txz|tzst)$",re.I)
 ID=re.compile(r"[A-Za-z0-9_-]{11}")
 LIMIT=15*1024*1024
-SCANNER_REVISION=3
+SCANNER_REVISION=4
 DAILY_SEARCH_LIMIT=85
 AUDIO_MARKER=re.compile(r"\b(?:official audio|audio only|official song audio)\b|אודיו רשמי|שמע בלבד",re.I)
 VIDEO_MARKER=re.compile(r"\b(?:official (?:music )?video|music video|lyric video|visualizer|music clip)\b|קליפ|וידאו",re.I)
@@ -42,6 +42,15 @@ def norm(s):
 def pair(r):
     title=EXT.sub("",str(r.get("title") or r.get("fileName") or "").strip())
     artist=str(r.get("artist") or "").strip()
+    title=re.sub(r"\s+[–—־]\s+", " - ",title)
+    title=re.sub(r"(?i)\s+windos\.co(?:\.il)?$", "",title)
+    if artist and " - " in title:
+        prefix,rest=title.split(" - ",1)
+        clean=re.sub(r"^\d{1,3}[. )_-]+","",prefix)
+        if norm(clean)==norm(artist) or norm(clean).startswith(norm(artist)+" "):
+            # Preserve the full credit for collaborations.
+            if norm(clean)==norm(artist) or re.search(r"[&,]|\sעם\s",clean):
+                artist,title=clean,rest
     if " - " in title:
         a,t=title.split(" - ",1)
         if not artist or norm(a)==norm(artist): artist,title=a,t
@@ -92,13 +101,28 @@ def text(o):
     return o.get("simpleText") or "".join(x.get("text","") for x in o.get("runs",[]))
 def strip_decorations(s):
     # Strip ONLY presentation labels, not live/remix/acoustic/version/cover labels.
-    s=re.sub(r"\s*[\(\[]\s*(?:official (?:audio|music video|video|lyric video)|audio only|lyric video|קליפ רשמי|אודיו רשמי)\s*[\)\]]\s*$","",s,flags=re.I)
+    s=re.sub(r"\s*[\(\[]\s*(?:official (?:song )?audio|audio only|אודיו רשמי|שמע בלבד)\s*[\)\]]\s*$","",s,flags=re.I)
+    s=re.sub(r"\s*(?:[-–—|:]\s*|\s+)(?:official (?:song )?audio|audio only|אודיו רשמי|שמע בלבד)\s*$","",s,flags=re.I)
     return norm(s)
 def match(p,title,owner):
     a,t=p
+    title=html.unescape(title)
+    if VIDEO_MARKER.search(title):return False
     n=strip_decorations(title)
     channel=norm(re.sub(r"\s*-\s*Topic\s*$","",owner or "",flags=re.I))
-    return n in (a+" "+t,t+" "+a) or (n==t and channel==a)
+    def exact(label):
+        return label in (a+" "+t,t+" "+a) or (label==t and channel==a)
+    if exact(n):return True
+    # Bilingual titles must include a complete Hebrew identity and an
+    # English credit with no alternate edition markers.
+    parts=re.split(r"\s*[|｜]\s*",title)
+    if len(parts)!=2 or not re.search("[א-ת]",a+t):return False
+    for label,translation in (parts,parts[::-1]):
+        if (exact(strip_decorations(label)) and re.search("[a-z]",translation,re.I)
+                and not re.search("[א-ת]",translation)
+                and not re.search(r"\b(live|cover|version|edit|remix|mix|acoustic|karaoke|instrumental|sped|slowed|medley|preview|demo)\b",translation,re.I)):
+            return True
+    return False
 def walk(x):
     if isinstance(x,dict):
         if isinstance(x.get("videoRenderer"),dict): yield x["videoRenderer"]
@@ -194,11 +218,16 @@ class Client:
         if self.api:
             self.search_calls+=1
             r=self.request_api("search",{"part":"snippet","type":"video","q":q,"maxResults":50,"safeSearch":"strict","relevanceLanguage":"he","videoCategoryId":"10"})
+            self.diagnostics["searchQueries"]+=1
+            self.diagnostics["searchVideoResults"]+=len(r.get("items",[]))
             hits=[]
             for x in r.get("items",[]):
                 s=x["snippet"];v=x["id"].get("videoId","")
-                if ID.fullmatch(v) and s.get("liveBroadcastContent")=="none" and match(p,s.get("title",""),s.get("channelTitle","")):hits.append(v)
-            if not hits:return []
+                if ID.fullmatch(v) and s.get("liveBroadcastContent","none")=="none" and match(p,s.get("title",""),s.get("channelTitle","")):hits.append(v)
+            self.diagnostics["exactTitleCandidates"]+=len(hits)
+            if not hits:
+                self.diagnostics["noTitleMatch"]+=1
+                return []
             videos=self.request_api("videos",{"part":"snippet,contentDetails","id":",".join(dict.fromkeys(hits))})
             result=[]
             for v in videos.get("items",[]):
@@ -277,7 +306,8 @@ def main():
     usage=prior.get("searchUsage",{}) if same_mode else {}
     progress_path=pathlib.Path(os.environ.get("YOUTUBE_PROGRESS_PATH","youtube-search-progress.json"))
     progress=json.loads(progress_path.read_text()) if progress_path.exists() else {}
-    attempted=set(progress.get("attemptedQueryHashes",[]))
+    # Retry old misses once after matching changes. Keep today's quota and cooldown.
+    attempted=set(progress.get("attemptedQueryHashes",[])) if progress.get("scannerRevision")==SCANNER_REVISION else set()
     if progress.get("day")==pacific_day():usage={"day":progress["day"],"calls":max(int(usage.get("calls",0)),int(progress.get("calls",0)))}
     today=pacific_day()
     used=int(usage.get("calls",0)) if usage.get("day")==today else 0
@@ -329,7 +359,7 @@ def main():
                 "mediaDownloads":0,"sourceDatesOverwritten":0,"sourceDurationsOverwritten":0,
                 "policy":"Video metadata is separately labelled, not a verified measurement of source file bytes or upload day."}
         REPORT.write_text(json.dumps(report,ensure_ascii=False,indent=2,sort_keys=True)+"\n",encoding="utf-8")
-        progress_path.write_text(json.dumps({"version":1,"day":today,"calls":used+client.search_calls,"retryAt":retry_at,"attemptedQueryHashes":sorted(attempted)},indent=2)+"\n")
+        progress_path.write_text(json.dumps({"version":1,"scannerRevision":SCANNER_REVISION,"day":today,"calls":used+client.search_calls,"retryAt":retry_at,"attemptedQueryHashes":sorted(attempted)},indent=2)+"\n")
         print(json.dumps(report,ensure_ascii=False,sort_keys=True),flush=True)
     if retry_at>int(time.time()*1000):
         status="provider-cooldown";checkpoint();return
@@ -380,6 +410,20 @@ class Tests(unittest.TestCase):
         self.assertTrue(match(("artist","song"),"Artist - Song (Official Audio)","other"))
         self.assertFalse(match(("artist","song"),"Artist - Song (Live)","artist"))
         self.assertFalse(match(("artist","song"),"Song","other"))
+    def test_hebrew(self):
+        p=pair({"artist":"אבי כהן","title":"02 אבי כהן & דוד – שיר.mp3"})
+        self.assertEqual(p,("אבי כהן דוד","שיר"))
+        self.assertTrue(match(p,"אבי כהן &amp; דוד - שיר | Avi and David - Song (Official Audio)",""))
+        self.assertTrue(match(p,"שיר - שמע בלבד","אבי כהן דוד - Topic"))
+        self.assertFalse(match(p,"אבי כהן דוד - שיר | Live",""))
+        self.assertFalse(match(p,"אבי כהן דוד - שיר רמיקס",""))
+    def test_api(self):
+        client=Client()
+        client.api="fixture"
+        sn={"title":"Artist - Song | Official Audio","channelTitle":"Artist"}
+        client.request_api=lambda route,params:{"items":[{"id":{"videoId":"abcdefghijk"},"snippet":sn} if route=="search" else {"id":"abcdefghijk","snippet":sn,"contentDetails":{"duration":"PT3M12S"}}]}
+        self.assertEqual(client.search(("artist","song"))[0]["durationMs"],192000)
+        self.assertEqual(client.search_calls,1)
     def test_dates(self):
         self.assertEqual(iso_day("2026-01-03T01:00:00Z"),"2026-01-03")
         self.assertEqual(upload_day({"date":1700000000000,"dateKind":"publication"},{}),"")
