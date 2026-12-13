@@ -1,806 +1,263 @@
 [
   {
     "source": "bot",
-    "id": "s:3739",
-    "title": "מרדכי בן דוד - דייייי-",
+    "id": "s:4435",
+    "title": "ליפא שמעלצר - אחד מי יודע",
     "field": "durationMs",
-    "value": 227000,
+    "value": 184000,
     "rule": "external-audio-exact-majority",
     "observations": [],
-    "references": [
-      "https://www.chasidinews.com/25903/",
-      "https://www.chasidinews.com/wp-content/uploads/2020/05/די-מבד.mp3",
-      "https://hngn.co.il/songs/962/%D7%93%D7%99"
-    ],
     "valuesMs": [
-      226769,
-      227000
+      183536,
+      184000
     ],
-    "externalAudioSha256": "cf90cd80c8dc88b0fd98ed9f38e04a68eb8bb5ad34bc8a626a48c97dde71e719",
-    "externalBytes": 9062964,
-    "publicationTitle": "\"דייייי\" – מרדכי בן דוד בסינגל חדש לכבוד ל\"ג בעומר תש\"פ",
+    "references": [
+      "https://www.prog.co.il/posts/6372464/",
+      "https://www.prog.co.il/attachments/%D7%9C%D7%99%D7%A4%D7%90-%D7%A9%D7%9E%D7%A2%D7%9C%D7%A6%D7%A8-%D7%95%D7%94%D7%A7%D7%99%D7%A0%D7%93%D7%A2%D7%A8%D7%9C%D7%9A-%D7%90%D7%97%D7%93-%D7%9E%D7%99-%D7%99%D7%95%D7%93%D7%A2-mp3.468737/",
+      "https://hngn.co.il/songs/13478/%D7%90%D7%97%D7%93-%D7%9E%D7%99-%D7%99%D7%95%D7%93%D7%A2"
+    ],
+    "publicationTitle": "ליפא שמעלצר והקינדערלך-אחד מי יודע.mp3",
+    "externalBytes": 4814848,
+    "externalAudioSha256": "e04aaee9db888896d99d447561ca047000b2ee659fbaf1d5c42bf24dea63785e",
+    "decodedMs": 183536,
+    "postedDate": "2019-04-13",
     "durationRule": "external-audio-exact-majority",
-    "durationMs": 227000
+    "durationMs": 184000
   },
   {
     "source": "bot",
-    "id": "s:3987",
-    "title": "מיכה גמרמן - מחר יהיה האות הזה",
+    "id": "s:6147",
+    "title": "ארי היל - אני מאמין",
     "field": "durationMs",
-    "value": 260000,
+    "value": 284000,
     "rule": "external-audio-exact-majority",
     "observations": [],
-    "references": [
-      "https://www.chasidinews.com/23854/",
-      "https://www.chasidinews.com/wp-content/uploads/2018/09/Micha-Gamerman-Machar-Yihiyeh-Haot-Hazeh.mp3",
-      "https://music.apple.com/il/album/machar-yihiyeh-haot-hazeh-feat-elie-schwab/1435236772?i=1435236776&uo=4"
-    ],
     "valuesMs": [
-      259892,
-      259831
+      284468,
+      284000
     ],
-    "externalAudioSha256": "ec18fd8b86d6d685f4b185e9b2a1d216b956bb700fa92c0ca927090db06d0a9c",
-    "externalBytes": 10824159,
-    "publicationTitle": "מיכה גמרמן בסינגל חדש: מחר יהיה האות הזה",
-    "durationRule": "external-audio-exact-majority",
-    "durationMs": 260000
-  },
-  {
-    "source": "bot",
-    "id": "s:3987",
-    "title": "מיכה גמרמן - מחר יהיה האות הזה",
-    "field": "date",
-    "value": 1536051600000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
     "references": [
-      "https://music.apple.com/il/album/machar-yihiyeh-haot-hazeh-feat-elie-schwab/1435236772?i=1435236776&uo=4"
+      "https://www.prog.co.il/posts/6199547/",
+      "https://www.prog.co.il/attachments/%D7%90%D7%A8%D7%99-%D7%94%D7%99%D7%9C-%D7%A0%D7%A9%D7%9E%D7%94-%D7%A4%D7%99%D7%99%D7%A2%D7%A8-%D7%90%D7%A0%D7%99-%D7%9E%D7%90%D7%9E%D7%99%D7%9F-mp3.442398/",
+      "https://hngn.co.il/songs/3521/%D7%90%D7%A0%D7%99-%D7%9E%D7%90%D7%9E%D7%99%D7%9F-%D7%90%D7%99%D7%9A-%D7%95%D7%95%D7%90%D7%A8%D7%98"
     ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2018-09-04",
-    "artist": "Micha Gamerman",
-    "track": "Machar Yihiyeh Haot Hazeh (feat. Elie Schwab)",
-    "durationMatchMs": [
-      259892,
-      259831
-    ]
+    "publicationTitle": "ארי היל,  נשמה, פייער - אני מאמין.mp3",
+    "externalBytes": 6828764,
+    "externalAudioSha256": "fcde0c55c76f94c0a8613e1dfb67128676af70c63a61406476a83d04c000a1ed",
+    "decodedMs": 284468,
+    "postedDate": "2019-02-12",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 284000
   },
   {
     "source": "bot",
-    "id": "s:4734",
-    "title": "יעקב שוואקי - ואפילו בהסתרה",
+    "id": "s:1367",
+    "title": "חיים גרין - לחרותנו",
     "field": "durationMs",
-    "value": 285000,
+    "value": 251000,
     "rule": "external-audio-exact-majority",
     "observations": [],
-    "references": [
-      "https://www.chasidinews.com/23838/",
-      "https://www.chasidinews.com/wp-content/uploads/2018/09/Veafilu-Behastara-Kobi-Peretz-Yaakov-Shwekey.mp3",
-      "https://music.apple.com/il/album/%D7%95%D7%90%D7%A4%D7%99%D7%9C%D7%95-%D7%91%D7%94%D7%A1%D7%AA%D7%A8%D7%94/1883505262?i=1883505263&uo=4"
-    ],
     "valuesMs": [
-      284918,
-      284883
+      250880,
+      250880
     ],
-    "externalAudioSha256": "ffbf135ecee36904d8cee93754a6277b710352a784845457df6b8adf26064a48",
-    "externalBytes": 11411218,
-    "publicationTitle": "קובי פרץ & יעקב שוואקי בדואט: ואפילו בהסתרה",
+    "references": [
+      "https://www.nigunmusic.com/lecheiriseini-free.html",
+      "https://www.nigunmusic.com/mpattachment/file/download/id/74/",
+      "https://f2h.io/0sknuq9k6s8a"
+    ],
+    "sha256s": [
+      "130fe762da32913450c36acb2db8a9143e9e99b4eb0f0d08fe19712b8eb95db2",
+      "ef0002cd401538d088092bb854132af089720417c426597b157db2ffa995ac02"
+    ],
     "durationRule": "external-audio-exact-majority",
-    "durationMs": 285000
+    "durationMs": 251000
   },
   {
     "source": "bot",
-    "id": "s:4734",
-    "title": "יעקב שוואקי - ואפילו בהסתרה",
+    "id": "s:549",
+    "title": "יוסף נטיב - באמת",
     "field": "date",
-    "value": 1536310800000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://music.apple.com/il/album/%D7%95%D7%90%D7%A4%D7%99%D7%9C%D7%95-%D7%91%D7%94%D7%A1%D7%AA%D7%A8%D7%94/1883505262?i=1883505263&uo=4"
+    "value": 1549188000000,
+    "rule": "reviewed-external-publication",
+    "observations": [
+      {
+        "id": "n:2bae0u",
+        "title": "יוסף & יונתן רזאל - באמת",
+        "size": 3235141,
+        "durationMs": 202162,
+        "date": "2019-02-03",
+        "dateKind": "publication"
+      }
     ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2018-09-07",
-    "artist": "Kobi Peretz & Yaakov Shwekey",
-    "track": "ואפילו בהסתרה",
-    "durationMatchMs": [
-      284918,
-      284883
-    ]
+    "dateRule": "reviewed-external-publication",
+    "date": "2019-02-03",
+    "references": [
+      "https://www.prog.co.il/posts/6181939/",
+      "https://www.prog.co.il/attachments/yossi-mp3.439658/"
+    ],
+    "publicationTitle": "יוסף נטיב ויונתן רזאל באמת",
+    "externalBytes": 3235141,
+    "externalAudioSha256": "31ca64d02ad1c4118cfd22735bb87dc1690fb2b605dc1a309c7a8d1be11d7014",
+    "decodedMs": 202137,
+    "postedDate": "2019-02-06"
   },
   {
     "source": "bot",
-    "id": "s:355",
-    "title": "שלשלת ג'וניור - על הניסים",
+    "id": "s:6147",
+    "title": "ארי היל - אני מאמין",
     "field": "date",
-    "value": 1449136800000,
+    "value": 1549965600000,
+    "rule": "reviewed-external-publication",
+    "observations": [
+      {
+        "id": "n:1rdw9i6",
+        "title": "ארי היל & נשמה & פייער - אני מאמין",
+        "size": 6828764,
+        "durationMs": 284500,
+        "date": "2019-02-12",
+        "dateKind": "publication"
+      }
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2019-02-12",
+    "references": [
+      "https://www.prog.co.il/posts/6199547/",
+      "https://www.prog.co.il/attachments/%D7%90%D7%A8%D7%99-%D7%94%D7%99%D7%9C-%D7%A0%D7%A9%D7%9E%D7%94-%D7%A4%D7%99%D7%99%D7%A2%D7%A8-%D7%90%D7%A0%D7%99-%D7%9E%D7%90%D7%9E%D7%99%D7%9F-mp3.442398/"
+    ],
+    "publicationTitle": "ארי היל,  נשמה, פייער - אני מאמין.mp3",
+    "externalBytes": 6828764,
+    "externalAudioSha256": "fcde0c55c76f94c0a8613e1dfb67128676af70c63a61406476a83d04c000a1ed",
+    "decodedMs": 284468,
+    "postedDate": "2019-02-12"
+  },
+  {
+    "source": "bot",
+    "id": "s:637",
+    "title": "חיים גולד - מי שהיינו באידיש",
+    "field": "date",
+    "value": 1551002400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.chasidinews.com/19499/"
+      "https://www.prog.co.il/posts/6229286/",
+      "https://www.prog.co.il/attachments/%D7%97%D7%99%D7%99%D7%9D-%D7%92%D7%95%D7%9C%D7%93-%D7%9E%D7%90%D7%A8%D7%97-%D7%90%D7%AA-%D7%90%D7%91%D7%A8%D7%99%D7%9E%D7%99-%D7%9C%D7%95%D7%A0%D7%92%D7%A8-%D7%91%D7%A9%D7%99%D7%A8-%D7%9E%D7%99-%D7%A9%D7%94%D7%99%D7%99%D7%A0%D7%95-%D7%91%D7%99%D7%99%D7%93%D7%99%D7%A9-mp3.447217/"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-12-03",
-    "publicationTitle": "שלשלת ג'וניור חוזרים בסינגל חדש לחנוכה: על הניסים",
-    "sourceSite": "חסידיניוז"
+    "date": "2019-02-24",
+    "publicationTitle": "בבקשה חיים גולד מארח את אברימי לונגר: 'מי שהיינו' באידיש הזמר והיוצר חיים גולד מארח את הזמר אברימי לונגר ",
+    "externalBytes": 4488182,
+    "externalAudioSha256": "1570277aba0125af4d1e002e241a8a481bd36c225828d76dfe3bc557b28c5b34",
+    "decodedMs": 280452,
+    "postedDate": "2019-02-24"
   },
   {
     "source": "bot",
-    "id": "s:491",
-    "title": "נתנאל ישראל - תן לי סימן",
+    "id": "s:3849",
+    "title": "מקהלת מלכות - אהר'לע סאמט, יענקי דסקל, מקהלת מלכות",
     "field": "date",
-    "value": 1260698400000,
+    "value": 1543917600000,
     "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/1788/"
+    "observations": [
+      {
+        "id": "n:7k6sck",
+        "title": "אהר'לע סאמט & יענקי דסקל & מקהלת מלכות & יהודה גלילי - חשוף",
+        "size": 7821835,
+        "durationMs": 488829,
+        "date": "2018-12-04",
+        "dateKind": "publication"
+      }
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2009-12-13",
-    "publicationTitle": "נער הפלא נתנאל ישראל בסינגל חדש: 'תן לי סימן'",
-    "sourceSite": "חסידיניוז"
+    "date": "2018-12-04",
+    "references": [
+      "https://www.prog.co.il/posts/6002913/",
+      "https://www.prog.co.il/attachments/%D7%90%D7%94%D7%A8%D7%9C%D7%A2-%D7%A1%D7%90%D7%9E%D7%98-%D7%99%D7%A2%D7%A0%D7%A7%D7%99-%D7%93%D7%A1%D7%A7%D7%9C-%D7%9E%D7%A7%D7%94%D7%9C%D7%AA-%D7%9E%D7%9C%D7%9B%D7%95%D7%AA-%D7%99%D7%94%D7%95%D7%93%D7%94-%D7%92%D7%9C%D7%99%D7%9C%D7%99-%D7%97%D7%A9%D7%95%D7%A3-mp3.414367/"
+    ],
+    "publicationTitle": "אהר'לע סאמט, יענקי דסקל, מקהלת מלכות, יהודה גלילי - חשוף .mp3",
+    "externalBytes": 7821835,
+    "externalAudioSha256": "71107f2d1444a31aa9e1396f3532178f007461613d834413a66c7178f078b3b5",
+    "decodedMs": 488804,
+    "postedDate": "2018-12-04"
   },
   {
     "source": "bot",
-    "id": "s:496",
-    "title": "עמרם אדר - הלילה",
+    "id": "s:4381",
+    "title": "ליפא שמעלצר - ליפא שמעלצר ומקהלת שירה במחרוזת ריקודים חדשה",
     "field": "date",
-    "value": 1323511200000,
+    "value": 1543831200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.chasidinews.com/9308/"
+      "https://www.prog.co.il/posts/5999710/",
+      "https://www.prog.co.il/attachments/%D7%9C%D7%99%D7%A4%D7%90-%D7%A9%D7%9E%D7%A2%D7%9C%D7%A6%D7%A8-%D7%95%D7%9E%D7%A7%D7%94%D7%9C%D7%AA-%D7%A9%D7%99%D7%A8%D7%94-%D7%91%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%A8%D7%99%D7%A7%D7%95%D7%93%D7%99%D7%9D-%D7%97%D7%93%D7%A9%D7%94-mp3.414056/"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2011-12-10",
-    "publicationTitle": "הלילה / עמרם אדר",
-    "sourceSite": "חסידיניוז"
+    "date": "2018-12-03",
+    "publicationTitle": "ליפא שמעלצר ומקהלת שירה במחרוזת ריקודים חדשה.mp3",
+    "externalBytes": 16548405,
+    "externalAudioSha256": "6a31f4637833fce23cf82cee8b637d2fad236419102a81c1418ce0a25288d587",
+    "decodedMs": 1034215,
+    "postedDate": "2018-12-03"
   },
   {
     "source": "bot",
-    "id": "s:500",
-    "title": "רועי ידיד - הללוי-ה",
+    "id": "s:4580",
+    "title": "מארח את עמיר בניון ואמיר דדון בבריכת הסולטן - ניצחת איתי הכל",
     "field": "date",
-    "value": 1401613200000,
+    "value": 1568365200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.chasidinews.com/16526/"
+      "https://www.prog.co.il/posts/6864607/",
+      "https://www.prog.co.il/attachments/%D7%99%D7%A9%D7%99-%D7%A8%D7%99%D7%91%D7%95-%D7%9E%D7%90%D7%A8%D7%97-%D7%90%D7%AA-%D7%A2%D7%9E%D7%99%D7%A8-%D7%91%D7%A0%D7%99%D7%95%D7%9F-%D7%95%D7%90%D7%9E%D7%99%D7%A8-%D7%93%D7%93%D7%95%D7%9F-%D7%91%D7%91%D7%A8%D7%99%D7%9B%D7%AA-%D7%94%D7%A1%D7%95%D7%9C%D7%98%D7%9F-%D7%A0%D7%99%D7%A6%D7%97%D7%AA-%D7%90%D7%99%D7%AA%D7%99-%D7%94%D7%9B%D7%9C-mp3.539610/"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2014-06-01",
-    "publicationTitle": "רועי ידיד בסינגל חדש, יהודי וקצבי: הללוי-ה",
-    "sourceSite": "חסידיניוז"
+    "date": "2019-09-13",
+    "publicationTitle": "ישי ריבו מארח את עמיר בניון ואמיר דדון בבריכת הסולטן - ניצחת איתי הכל.mp3",
+    "externalBytes": 6969815,
+    "externalAudioSha256": "09a15e2e3391e5fd1784170a34543fd6a9236c2084ff8bbf315389acb4513f22",
+    "decodedMs": 290342,
+    "postedDate": "2019-09-13"
   },
   {
     "source": "bot",
-    "id": "s:684",
-    "title": "איציק אורלב - ברכת המלאכים",
+    "id": "s:5907",
+    "title": "בערי וועבר - בערי וועבר ברמיקס של הניגון קרעסטיר",
     "field": "date",
-    "value": 1440320400000,
+    "value": 1537520400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.chasidinews.com/18810/"
+      "https://www.prog.co.il/posts/5819355/",
+      "https://www.prog.co.il/attachments/%D7%91%D7%A2%D7%A8%D7%99-%D7%95%D7%95%D7%A2%D7%91%D7%A8-%D7%91%D7%A8%D7%9E%D7%99%D7%A7%D7%A1-%D7%A9%D7%9C-%D7%94%D7%A0%D7%99%D7%92%D7%95%D7%9F-%D7%A7%D7%A8%D7%A2%D7%A1%D7%98%D7%99%D7%A8-1-mp3.389780/"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-08-23",
-    "publicationTitle": "איציק אורלב בבלדה מרגשת סוחפת: ברכת המלאכים",
-    "sourceSite": "חסידיניוז"
+    "date": "2018-09-21",
+    "publicationTitle": "בערי וועבר ברמיקס של הניגון קרעסטיר ~1.mp3",
+    "externalBytes": 4393172,
+    "externalAudioSha256": "74fbf1df6f39afc9ec2b867011503be3e184a7f6f20df8792a648bb30996c758",
+    "decodedMs": 202920,
+    "postedDate": "2018-09-21"
   },
   {
     "source": "bot",
-    "id": "s:699",
-    "title": "איציק אורלב - ברכת המלאכים",
+    "id": "s:6826",
+    "title": "אייזיק האניג - אם אשכחך",
     "field": "date",
-    "value": 1440320400000,
+    "value": 1548151200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.chasidinews.com/18810/"
+      "https://www.prog.co.il/posts/6139402/",
+      "https://www.prog.co.il/attachments/%D7%91%D7%95%D7%90%D7%99-%D7%9B%D7%9C%D7%94-%D7%90%D7%99%D7%99%D7%96%D7%99%D7%A7-%D7%94%D7%90%D7%A0%D7%99%D7%92-%D7%95%D7%A9%D7%9C%D7%95%D7%9D-%D7%91%D7%A8%D7%90%D7%93%D7%98-mp3.432875/"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-08-23",
-    "publicationTitle": "איציק אורלב בבלדה מרגשת סוחפת: ברכת המלאכים",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:2029",
-    "title": "נריה עוקבי - 01 הקשיבו אלי",
-    "field": "date",
-    "value": 1288778400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/3955/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-11-03",
-    "publicationTitle": "הקשיבו אליי: ילד הפלא נריה עוקבי עם סינגל בכורה",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:2030",
-    "title": "נריה עוקבי - 02 תפילת הגשם",
-    "field": "date",
-    "value": 1292320800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/4350/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-12-14",
-    "publicationTitle": "החורף הגיע: ילד הפלא נריה עוקבי עם תפילת הגשם",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:2855",
-    "title": "רולי דיקמן - 06 רבות בנות רולי דיקמן",
-    "field": "date",
-    "value": 1407747600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/16759/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-08-11",
-    "publicationTitle": "רבות בנות: רולי דיקמן בלהיט חתונות חדש",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:2867",
-    "title": "רולי דיקמן - 06-רבות בנות-רולי דיקמן",
-    "field": "date",
-    "value": 1407747600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/16759/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-08-11",
-    "publicationTitle": "רבות בנות: רולי דיקמן בלהיט חתונות חדש",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:3202",
-    "title": "עמירן דביר - החתול והעכבר",
-    "field": "date",
-    "value": 1290592800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/4161/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-11-24",
-    "publicationTitle": "עמירן דביר בסינגל סאטירי חדש – 'החתול והעכבר'",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:3612",
-    "title": "מרדכי גוטליב - זכרנו",
-    "field": "date",
-    "value": 1474534800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/21269/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-09-22",
-    "publicationTitle": "מרדכי גוטליב והחברים נחשפים בשיר ׳זכרנו לחיים'",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:3739",
-    "title": "מרדכי בן דוד - דייייי-",
-    "field": "date",
-    "value": 1589274000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/25903/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-05-12",
-    "publicationTitle": "\"דייייי\" – מרדכי בן דוד בסינגל חדש לכבוד ל\"ג בעומר תש\"פ",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:4088",
-    "title": "מידד טסה - על נהרות בבל",
-    "field": "date",
-    "value": 1270371600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/65/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-04-04",
-    "publicationTitle": "על נהרות בבל / מידד טסה",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:4310",
-    "title": "מאיר אדלר - מי כעמך ישראל",
-    "field": "date",
-    "value": 1407315600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/16728/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-08-06",
-    "publicationTitle": "מאיר אדלר מגיש שיר חדש: מי כעמך ישראל",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:4343",
-    "title": "מאיר אדלר - מי  כעמך ישראל",
-    "field": "date",
-    "value": 1407315600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/16728/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-08-06",
-    "publicationTitle": "מאיר אדלר מגיש שיר חדש: מי כעמך ישראל",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:4946",
-    "title": "יונתן רזאל - סך הכל",
-    "field": "date",
-    "value": 1304931600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/6265/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-05-09",
-    "publicationTitle": "סך הכל / יונתן רזאל",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:4988",
-    "title": "יומי לואי - מי שברך לחולים",
-    "field": "date",
-    "value": 1585558800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/25746/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-03-30",
-    "publicationTitle": "יומי לואי בסינגל חדש ברוח התקופה: מי שברך לחולים",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:5119",
-    "title": "יואלי גרינפלד - רחמנא ליבא בעי",
-    "field": "date",
-    "value": 1447236000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/19382/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-11",
-    "publicationTitle": "יואלי גרינפלד משחרר מהאלבום החדש \"רחמנא ליבא בעי\"",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:5560",
-    "title": "14 יאלילי - היום השמיני",
-    "field": "date",
-    "value": 1304931600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/6229/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-05-09",
-    "publicationTitle": "יאלילי / היום השמיני",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:5688",
-    "title": "דוד לואי - יום יום",
-    "field": "date",
-    "value": 1533200400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/23702/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-08-02",
-    "publicationTitle": "דוד לואי בסינגל קליפ בלחנו של פנחס וולף: יום יום",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:6634",
-    "title": "איציק דדיה - השבעתי איציק דדיה",
-    "field": "date",
-    "value": 1362909600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/13920/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-03-10",
-    "publicationTitle": "איציק דדיה בטוויסט מזרחי לשיר החסידי: השבעתי",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:6691",
-    "title": "איציק דדיה - השבעתי",
-    "field": "date",
-    "value": 1362909600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/13920/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-03-10",
-    "publicationTitle": "איציק דדיה בטוויסט מזרחי לשיר החסידי: השבעתי",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:6692",
-    "title": "איציק דדיה - השבעתי  איציק דדיה",
-    "field": "date",
-    "value": 1362909600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/13920/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-03-10",
-    "publicationTitle": "איציק דדיה בטוויסט מזרחי לשיר החסידי: השבעתי",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:6694",
-    "title": "איציק דדיה - והעיקר שנהנה",
-    "field": "date",
-    "value": 1275814800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/816/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-06-06",
-    "publicationTitle": "\"והעיקר שנהנה\" – איציק דדיה, התגלית המזרחית של FDD בסינגל בכורה",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:6763",
-    "title": "איציק אשל - ועד שתישאני",
-    "field": "date",
-    "value": 1337072400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/11475/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-05-15",
-    "publicationTitle": "איציק אשל בבלדת תפילה מרגשת: ועד שתישאני",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:6811",
-    "title": "ועד שתישאני - איציק אשל",
-    "field": "date",
-    "value": 1337072400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/11475/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2012-05-15",
-    "publicationTitle": "איציק אשל בבלדת תפילה מרגשת: ועד שתישאני",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:7016",
-    "title": "אודי דוידי - מביטה בחלון",
-    "field": "date",
-    "value": 1266573600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.chasidinews.com/530/"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-02-19",
-    "publicationTitle": "מביטה בחלון / אודי דוידי",
-    "sourceSite": "חסידיניוז"
-  },
-  {
-    "source": "bot",
-    "id": "s:4867",
-    "title": "יוסי גרין - יופי של ירושלים",
-    "field": "date",
-    "value": 1638439200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/73320679-0a55-4776-adfd-d033208ca3b9"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-12-02",
-    "artist": "יוסי גרין",
-    "track": "יופי של ירושלים",
-    "album": "יופי של ירושלים",
-    "trackId": "7d62406e-fa75-4072-b1ca-9b7195abb94f",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:6197",
-    "title": "ארי גולדוואג - שיר ושבחה",
-    "field": "date",
-    "value": 1448791200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/5a21e32d-ce80-40d0-9dd8-68be8ba16622"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-29",
-    "artist": "ארי גולדוואג",
-    "track": "שיר ושבחה",
-    "album": "שיר ושבחה",
-    "trackId": "32a0886b-e35f-4a40-a118-afa32c24f0a1",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:3647",
-    "title": "מרדכי בן דוד - שיר השלום",
-    "field": "date",
-    "value": 173178000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/e8816750-8490-40ae-a2f8-d990f3560ae0"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "1975-06-28",
-    "artist": "מרדכי בן דוד",
-    "track": "שיר השלום",
-    "album": "Neshama - Soul - נשמה",
-    "trackId": "7579fe24-ce02-4ae1-8f02-203848c5af4d",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:3662",
-    "title": "מרדכי בן דוד - על נהרות בבל",
-    "field": "date",
-    "value": 378036000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/4708ff15-a9b4-4493-b7c6-58134dd4983b"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "1981-12-24",
-    "artist": "מרדכי בן דוד",
-    "track": "על נהרות בבל",
-    "album": "Memories",
-    "trackId": "d9dc071f-c664-497e-9ed5-8cb55efef169",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:3713",
-    "title": "מרדכי בן דוד - זה היום",
-    "field": "date",
-    "value": 378036000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/4708ff15-a9b4-4493-b7c6-58134dd4983b"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "1981-12-24",
-    "artist": "מרדכי בן דוד",
-    "track": "זה היום",
-    "album": "Memories",
-    "trackId": "550a21aa-7c8b-4d43-8375-e7c48e280c71",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:6052",
-    "title": "בני פרידמן - בשיר",
-    "field": "date",
-    "value": 1583748000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/189fccfb-af62-410d-891c-e89a14cdbc84"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-03-09",
-    "artist": "בני פרידמן",
-    "track": "בשיר",
-    "album": "בשיר",
-    "trackId": "a0ccbafe-1d16-4d6e-85a9-dee39f39fd1a",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:3666",
-    "title": "מרדכי בן דוד - סימן טוב",
-    "field": "date",
-    "value": 504180000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/0a1e78f1-9b87-4f3a-873f-1da35bf8e5c5"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "1985-12-23",
-    "artist": "מרדכי בן דוד",
-    "track": "סימן טוב",
-    "album": "Let My People Go",
-    "trackId": "8ae9e08c-fe22-4df5-985f-403e6fc21ccb",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:6195",
-    "title": "ארי גולדוואג - פיה פתחה",
-    "field": "date",
-    "value": 1509271200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/458e3b8c-3bd4-447d-aa73-7c90abda8f2b"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-10-29",
-    "artist": "ארי גולדוואג",
-    "track": "פיה פתחה",
-    "album": "פיה פתחה",
-    "trackId": "a54a8081-d975-47ed-907f-fbabf20c7acd",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:3652",
-    "title": "מרדכי בן דוד - רחם()",
-    "field": "date",
-    "value": 323604000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/89891972-34e2-4628-b6f3-edce2757b722"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "1980-04-03",
-    "artist": "מרדכי בן דוד",
-    "track": "רחם",
-    "album": "Moshiach Is Coming Soon",
-    "trackId": "a9c9b966-9703-4763-a646-0a95c75d328d",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:4868",
-    "title": "יוסי גרין - שפכי כמים ליבך",
-    "field": "date",
-    "value": 1637834400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/0d3a164e-de01-4653-b72a-4053f45d88ec"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-11-25",
-    "artist": "יוסי גרין",
-    "track": "שפכי כמים ליבך",
-    "album": "שפכי כמים ליבך",
-    "trackId": "9d8a5ff0-f8fd-4810-847c-2679563b8660",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:4239",
-    "title": "מוטי שטיינמץ - הודו לה מוטי שטיינמץ",
-    "field": "date",
-    "value": 1671098400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/413259e6-84eb-4867-ac46-3cda3ec9bebe"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2022-12-15",
-    "artist": "מוטי שטיינמץ",
-    "track": "הודו לה",
-    "album": "הודו לה",
-    "trackId": "940eadd6-53d4-48e0-8e2d-b759a47b9ba7",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:4841",
-    "title": "יוסי גרין - את צמח דוד",
-    "field": "date",
-    "value": 1581328800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/0c56aa94-b17b-4b8c-bc71-89fcc68cd3d9"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-02-10",
-    "artist": "יוסי גרין",
-    "track": "את צמח דוד",
-    "album": "את צמח דוד",
-    "trackId": "b75239e3-c265-4e28-ab8e-66af7cbe913d",
-    "sourceSite": "שירו לו"
-  },
-  {
-    "source": "bot",
-    "id": "s:2418",
-    "title": "אברהם פריד - ובעת ההיא",
-    "field": "date",
-    "value": 1592902800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://shirulo.co.il/album/b9e49641-a813-48f8-97aa-f8ac4d40de08"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-06-23",
-    "artist": "אברהם פריד",
-    "track": "ובעת ההיא",
-    "album": "ובעת ההיא",
-    "trackId": "f81cdc72-c35f-474c-b6d4-40076894362e",
-    "sourceSite": "שירו לו"
+    "date": "2019-01-22",
+    "publicationTitle": "לפני כולם :\"אם אשכחך\" אייזיק האניג , ילד הפלא שלום בראדט ומקהלת ידידים עם תזמורתו של אברומי ברקו { \"light",
+    "externalBytes": 2783327,
+    "externalAudioSha256": "6c6ca2d09cacbabdc6010a2715b1753d86b6b29c079351ec7195088292dc103a",
+    "decodedMs": 173898,
+    "postedDate": "2019-01-22"
   }
 ]
