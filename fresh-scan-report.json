@@ -5,21 +5,21 @@
   ],
   "by_source": {
     "bot": {
-      "after_both": 10027,
-      "after_durationMs": 10042,
+      "after_both": 10142,
+      "after_durationMs": 10157,
       "after_size": 10294,
-      "before_durationMs": 10042,
+      "before_durationMs": 10157,
       "before_size": 10294,
       "cooldown": 16,
       "duration_not_applicable": 0,
       "exact_size": 10294,
-      "missing_at_start": 288,
-      "missing_durationMs": 273,
-      "missing_either": 288,
+      "missing_at_start": 173,
+      "missing_durationMs": 158,
+      "missing_either": 173,
       "missing_size": 21,
       "new_durationMs": 0,
       "new_size": 0,
-      "provider_cooldown": 272,
+      "provider_cooldown": 157,
       "published_size_only": 0,
       "rows": 10315
     },
@@ -43,22 +43,20 @@
       "after_both": 9625,
       "after_durationMs": 9663,
       "after_size": 9627,
-      "attempted": 5,
-      "before_durationMs": 9659,
-      "before_size": 9623,
+      "before_durationMs": 9663,
+      "before_size": 9627,
+      "cooldown": 1,
       "duration_not_applicable": 0,
-      "eligible": 50,
+      "eligible": 45,
       "exact_size": 9624,
-      "missing_at_start": 50,
+      "missing_at_start": 46,
       "missing_durationMs": 8,
       "missing_either": 46,
       "missing_size": 44,
-      "new_durationMs": 4,
-      "new_size": 4,
+      "new_durationMs": 0,
+      "new_size": 0,
       "published_size_only": 3,
-      "rows": 9671,
-      "status_http-502": 1,
-      "status_verified": 4
+      "rows": 9671
     },
     "shmil": {
       "after_both": 962,
@@ -81,7 +79,7 @@
   "fresh_pass": false,
   "missing_by_source_and_provider": {
     "bot": {
-      "drive": 288
+      "drive": 173
     },
     "nigun": {
       "nigun": 46
@@ -93,11 +91,10 @@
   ],
   "next_eligible_at_ms": {
     "drive": 1797186157768,
-    "nigun": 1797172582300
+    "nigun": 1797174079887
   },
   "paused_families": {
-    "drive": "consecutive-file-quota",
-    "nigun": "provider-retry-after"
+    "drive": "consecutive-file-quota"
   },
   "priority_policy": "ordered-within-provider",
   "provider_failure_counts": {
@@ -107,14 +104,11 @@
     "shmil": 0
   },
   "published_metadata_only_sources": [],
-  "requests": {
-    "nigun": 9
-  },
+  "requests": {},
   "retry_at_ms": {
-    "drive": 1797186157768,
-    "nigun": 1797172582300
+    "drive": 1797186157768
   },
-  "started_at_ms": 1797168963289,
+  "started_at_ms": 1797174078183,
   "unattempted": {
     "archive": 0,
     "drive": 0,
