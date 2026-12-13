@@ -180,6 +180,21 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Enable bounded temporary audio measurements for eligible public files"
             python3 scripts/push-scan-checkpoint.py
           fi
+      - name: Retain modification evidence under the shared scan lock
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          if ! grep -q 'def modified_header(' scripts/fresh-missing-inventory.py; then
+            base=a30df9f2175be32a7bc5635de16104d568cf9dbf
+            patch=5bb46502365ecacdf97046008f610892ec2bdccc
+            git fetch --depth=1 origin "$base" "$patch"
+            git diff "$base" "$patch" -- scripts/fresh-missing-inventory.py scripts/missing-fields-policy.py scripts/public-drive-player-scan.py scripts/public-drive-catalog-scan.py | git apply --index
+            for scan in fresh-missing-inventory public-drive-catalog-scan public-drive-player-scan public-drive-folder public-drive-details resume-public-drive-player; do
+              python "scripts/$scan.py" --self-test
+            done
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Use verified modification as a separate fallback when upload is unavailable"
+            python3 scripts/push-scan-checkpoint.py
+          fi
       - name: Measure eligible missing public media before the metadata pass
         if: steps.due.outputs.run == 'true'
         env:
