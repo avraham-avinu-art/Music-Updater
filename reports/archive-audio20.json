@@ -1,0 +1,30 @@
+{
+ "records": [
+  {
+   "id": "h:3885a027f4aeb21e3995f021",
+   "size": 9377695,
+   "sha256": "26a321b56793af0396350f8d77864d917dfd7f8ff6d71a8c2bbef3e12941ec0a",
+   "type": "audio/mpeg",
+   "checkedAt": 1797196945492,
+   "revision": "",
+   "decoded": 232193,
+   "container": 232229,
+   "source": "news",
+   "url": "https://archive.org/download/hadshotmusic_20261213_1811/%D7%93%D7%95%D7%93%D7%99%20%D7%9C%D7%99%D7%A0%D7%A7%D7%A8%20-%20%D7%9C%D7%99%20%D7%98%D7%95%D7%91.mp3",
+   "method": "full-decoded-audio",
+   "durationMs": 232193,
+   "fieldEvidence": {
+    "size": [
+     9377695,
+     "full-file-bytes",
+     1797196945492
+    ],
+    "durationMs": [
+     232193,
+     "full-decoded-audio",
+     1797196945492
+    ]
+   }
+  }
+ ]
+}
