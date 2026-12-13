@@ -1,178 +1,56 @@
 [
   {
     "source": "bot",
-    "id": "s:70260",
-    "title": "איתן כץ - ונחה - רגעי חופה",
+    "id": "s:721",
+    "title": "איציק אורלב - זה הזמן  רמיקס איציק אורלב ודי ג י יוסי מימון",
     "field": "date",
-    "value": 1742724000000,
+    "value": 1670666400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://netube.co.il/video/70zJxN",
-      "https://lobbytube.co.il/search?q=Chuppah+Moments%3A+V%27nacha+%E2%80%A2+Eitan+Katz+%7C+%D7%A8%D7%92%D7%A2%D7%99+%D7%97%D7%95%D7%A4%D7%94%3A+%D7%95%D7%A0%D7%97%D7%94+%E2%80%A2+%D7%90%D7%99%D7%AA%D7%9F+%D7%9B%22%D7%A5"
+      "https://netube.co.il/video/9ly1PV",
+      "https://lobbytube.co.il/search?q=Itzik+Orlev+Yossi+Maimon"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2025-03-23",
-    "videoId": "CzEMS9YGVQw",
-    "videoTitle": "Chuppah Moments: V'nacha • Eitan Katz | רגעי חופה: ונחה • איתן כ\"ץ",
-    "videoClock": "3:08"
+    "date": "2022-12-10",
+    "publicationTitle": "איציק אורלב & יוסי מימון - רמיקס זה הזמן Itzik Orlev & DJ Yossi Maimon - REMIX Ze Hazman",
+    "videoClock": "3:41",
+    "independentVideoCount": 1
   },
   {
     "source": "bot",
-    "id": "s:70205",
-    "title": "שמוליק ברגר - פורים מיקס 2025",
+    "id": "s:4564",
+    "title": "ישי ריבו - שיר החופש הגדול",
     "field": "date",
-    "value": 1741600800000,
+    "value": 1532941200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://netube.co.il/video/dopnOV",
-      "https://lobbytube.co.il/search?q=%D7%A9%D7%9E%D7%95%D7%9C%D7%99%D7%A7+%D7%91%D7%A8%D7%92%D7%A8+-+%D7%A4%D7%95%D7%A8%D7%99%D7%9D+%D7%9E%D7%99%D7%A7%D7%A1+2025+%7C+Shmulik+Berger+-+Purim+mix+-+Party+DJ+Set"
+      "https://netube.co.il/video/9lym20",
+      "https://hngn.co.il/songs/11026/%D7%A9%D7%99%D7%A8-%D7%94%D7%97%D7%95%D7%A4%D7%A9-%D7%94%D7%92%D7%93%D7%95%D7%9C"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2025-03-10",
-    "videoId": "q7J5O_6TL9Y",
-    "videoTitle": "שמוליק ברגר - פורים מיקס 2025 | Shmulik Berger - Purim mix - Party DJ Set",
-    "videoClock": "39:49"
+    "date": "2018-07-30",
+    "publicationTitle": "ישי ריבו - שיר החופש הגדול (להורים השבוזים)",
+    "videoClock": "3:27",
+    "independentVideoCount": 1
   },
   {
     "source": "bot",
-    "id": "s:70028",
-    "title": "עמרם אקער - רבי'שע מאמענטן - ואילו פינו",
+    "id": "s:6095",
+    "title": "ביני לנדאו - כנפי רוח",
     "field": "date",
-    "value": 1739095200000,
+    "value": 1425204000000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://netube.co.il/video/dBw8K7",
-      "https://lobbytube.co.il/search?q=Rebishe+Momenten%3A+V%27ilu+Finu+-+Amrom+Aker%2C+Shea+Kaller+%7C+%D7%A8%D7%91%D7%99%D7%B3%D7%A9%D7%A2+%D7%9E%D7%90%D7%9E%D7%A2%D7%A0%D7%98%D7%9F%3A+%D7%95%D7%90%D7%99%D7%9C%D7%95+%D7%A4%D7%99%D7%A0%D7%95+-+%D7%A2%D7%9E%D7%A8%D7%9D+%D7%90%D7%A7%D7%A2%D7%A8"
+      "https://netube.co.il/video/daOag1",
+      "https://hngn.co.il/songs/531/%D7%9B%D7%A0%D7%A4%D7%99-%D7%A8%D7%95%D7%97"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2025-02-09",
-    "videoId": "sOB_MjbOq78",
-    "videoTitle": "Rebishe Momenten: V'ilu Finu - Amrom Aker, Shea Kaller | רבי׳שע מאמענטן: ואילו פינו - עמרם אקער",
-    "videoClock": "7:47"
-  },
-  {
-    "source": "bot",
-    "id": "s:70226",
-    "title": "שרולי גרין, ביני מאנדל, חזקי שווארץ, קלמי שווארץ - א אידיש טאנץ 2",
-    "field": "date",
-    "value": 1741860000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://netube.co.il/video/7z8r3n",
-      "https://lobbytube.co.il/search?q=A+Yiddish+Tantz+2"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-13",
-    "videoId": "h0YAVIzjogA",
-    "videoTitle": "סרולי גרין • קלמי שוורץ • צ'סקי שוורץ • א יידיש טאַנץ \"2\"",
-    "videoClock": "38:16"
-  },
-  {
-    "source": "bot",
-    "id": "s:3525",
-    "title": "משה פלד - משה פלד אותו היום סינגל רשמי Moshe Feld Oto Hayom Offic.137",
-    "field": "date",
-    "value": 1610359200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://netube.co.il/video/dNAz69",
-      "https://lobbytube.co.il/search?q=%D7%9E%D7%A9%D7%94+%D7%A4%D7%9C%D7%93+-+%D7%90%D7%95%D7%AA%D7%95+%D7%94%D7%99%D7%95%D7%9D+%7C+Moshe+Feld+-+Oto+Hayom",
-      "https://itunes.apple.com/lookup?country=IL&id=1547996680"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-01-11",
-    "videoId": "TosmJR0dAKw",
-    "videoTitle": "משה פלד - אותו היום | Moshe Feld - Oto Hayom",
-    "videoClock": "3:50"
-  },
-  {
-    "source": "bot",
-    "id": "s:6636",
-    "title": "- איציק דדיה - כיסא המלך - מזרחי",
-    "field": "date",
-    "value": 1610272800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://netube.co.il/video/9lvgP0",
-      "https://lobbytube.co.il/search?q=%D7%90%D7%99%D7%A6%D7%99%D7%A7+%D7%93%D7%93%D7%99%D7%94+-+%D7%9B%D7%99%D7%A1%D7%90+%D7%94%D7%9E%D7%9C%D7%9A+%7C+Itzik+Dadya+-+Kisei+Hamelech+%7C+Official+Music+Video",
-      "https://itunes.apple.com/lookup?country=IL&id=1613834693"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-01-10",
-    "videoId": "RHSm1xol6ZA",
-    "videoTitle": "איציק דדיה - כיסא המלך | Itzik Dadya - Kisei Hamelech | Official Music Video",
-    "videoClock": "4:25"
-  },
-  {
-    "source": "bot",
-    "id": "s:3965",
-    "title": "מנדי ג'רופי - גאולה",
-    "field": "date",
-    "value": 1525251600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://netube.co.il/video/7062gO",
-      "https://lobbytube.co.il/search?q=%D7%9E%D7%A0%D7%93%D7%99+%D7%92%27%D7%A8%D7%95%D7%A4%D7%99+-+%D7%92%D7%90%D7%95%D7%9C%D7%94+%7C+Mendi+Jerufi+-+Geulah"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-05-02",
-    "videoId": "c4AEhRrmI3c",
-    "videoTitle": "מנדי ג'רופי - גאולה | Mendi Jerufi - Geulah",
-    "videoClock": "3:21"
-  },
-  {
-    "source": "bot",
-    "id": "s:4843",
-    "title": "יוסי גרין - ועל הניסים",
-    "field": "date",
-    "value": 1519639200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://netube.co.il/video/r7zwmQ",
-      "https://lobbytube.co.il/search?q=%D7%99%D7%95%D7%A1%D7%99+%D7%92%D7%A8%D7%99%D7%9F+%7C+%D7%95%D7%A2%D7%9C+%D7%94%D7%A0%D7%99%D7%A1%D7%99%D7%9D+%7C+YG+%7C+Yossi+Green"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-02-26",
-    "videoId": "V1gw1pm_y4E",
-    "videoTitle": "יוסי גרין | ועל הניסים | YG | Yossi Green",
-    "videoClock": "6:29"
-  },
-  {
-    "source": "bot",
-    "id": "s:4949",
-    "title": "יונתן רזאל - עם אהרון רזאל אשירה",
-    "field": "durationMs",
-    "value": 261000,
-    "rule": "external-audio-exact-majority",
-    "observations": [
-      {
-        "id": "s:7070",
-        "title": "אהרן רזאל - אשירה",
-        "size": 10640985,
-        "durationMs": 261121,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=583839811",
-      "https://hngn.co.il/songs/6987/%D7%90%D7%A9%D7%99%D7%A8%D7%94",
-      "https://netube.co.il/video/B2XYnX"
-    ],
-    "valuesMs": [
-      261000,
-      261121
-    ],
-    "creditCheck": "יונתן רזאל ואהרון רזאל",
-    "durationRule": "external-audio-exact-majority",
-    "durationMs": 261000
+    "date": "2015-03-01",
+    "publicationTitle": "כנפי רוח - ביני לנדאו ותלמידי הישיבה לצעירים",
+    "videoClock": "4:36",
+    "independentVideoCount": 1
   }
 ]
