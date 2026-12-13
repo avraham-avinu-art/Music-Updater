@@ -31,7 +31,14 @@ async def main():
     from playwright.async_api import async_playwright, Error
     with gzip.open("input.json.gz") as f:
         rows = json.load(f)["items"]
-    saved = json.loads(OUT.read_text())["records"] if OUT.exists() else []
+    state = json.loads(OUT.read_text()) if OUT.exists() else {"records":[]}
+    if time.time() < state.get("resume",0):
+        print("Waiting for public viewer cooldown")
+        return
+    saved = state["records"]
+    attempted = state.setdefault("attempted",{})
+    def checkpoint():
+        OUT.write_text(json.dumps(state,indent=1,sort_keys=True)+"\n")
     known = {(x["id"],x["revision"],x["catalogUrlSha256"]) for x in saved}
     pending = []
     controls = []
@@ -47,6 +54,8 @@ async def main():
             pending.append(x)
         if x.get("fileEvidence",{}).get("durationMs",[None,None])[1] == "full-decoded-audio":
             controls.append(x)
+    pending.sort(key=lambda row:attempted.get(identity(row)[2],0))
+    pending = [row for row in pending if attempted.get(identity(row)[2],0)<time.time()-86400]
     print("Pending with known size",len(pending),flush=True)
     if not pending:
         return
@@ -59,7 +68,7 @@ async def main():
             page = await context.new_page()
             try:
                 response = await page.goto(url,wait_until="domcontentloaded",timeout=35000)
-                if response.status in (429,403,503):
+                if response.status in (429,403,503) or page.url.startswith("https://www.google.com/sorry/"):
                     stop.set()
                     return 0
                 if response.status != 200 or page.url != url:
@@ -79,6 +88,8 @@ async def main():
         for x in controls[:5]:
             ms = await measure(x)
             if stop.is_set():
+                state["resume"] = int(time.time())+86400
+                checkpoint()
                 return
             if ms:
                 if abs(ms-x["durationMs"])>1500:
@@ -90,12 +101,13 @@ async def main():
             raise ValueError("Insufficient public player controls")
         started = time.monotonic()
         empty = 0
-        for idx in range(0,len(pending),4):
+        for idx in range(0,min(len(pending),40),2):
             if stop.is_set() or empty>=16 or time.monotonic()-started>5400:
                 break
-            batch = pending[idx:idx+4]
+            batch = pending[idx:idx+2]
             values = await asyncio.gather(*(measure(row) for row in batch))
             for row,ms in zip(batch,values):
+                attempted[identity(row)[2]] = int(time.time())
                 if not ms:
                     empty += 1
                     continue
@@ -106,8 +118,10 @@ async def main():
                                   size=row["size"],durationMs=ms,checkedAt=checked,
                                   method="public-drive-viewer",
                                   fieldEvidence={"durationMs":[ms,"public-drive-viewer",checked]}))
-            if saved:
-                OUT.write_text(json.dumps({"records":saved},indent=1)+"\n")
+            if stop.is_set() or empty>=16:
+                state["resume"] = int(time.time())+86400
+            checkpoint()
+            await asyncio.sleep(4)
             print("Checked",idx+len(batch),"retained",len(saved),flush=True)
         await browser.close()
 

@@ -1,8 +1,7 @@
 name: Measure public Drive audio players
 on:
-  push:
-    branches: [main]
-    paths: ['scripts/drive-player.py', '.github/workflows/drive-player.yml']
+  schedule:
+    - cron: '35 1,7,13,19 * * *'
   workflow_dispatch:
 permissions:
   contents: write
