@@ -1,0 +1,32 @@
+{
+ "records": [
+  {
+   "id": "s:6602",
+   "size": 8435760,
+   "sha256": "635c677fbd306db515725580e8920cedf4147508b23c677b45796bc33aa51f57",
+   "type": "audio/wav",
+   "checkedAt": 1797186797938,
+   "catalogUrlSha256": "a2cab7521375992fc617c6fe74c985e4852df54ec40e7b5ff93bf31e95b81d38",
+   "revision": "",
+   "source": "bot",
+   "method": "full-decoded-audio",
+   "durationMs": 175143,
+   "fieldEvidence": {
+    "durationMs": [
+     175143,
+     "full-decoded-audio",
+     1797186797938
+    ]
+   },
+   "format": "IMA ADPCM stereo 48000 Hz",
+   "blocks": 4119,
+   "blockBytes": 2048,
+   "framesPerBlock": 2041,
+   "ffmpegFrames": 8406879,
+   "libsndfileFrames": 8406879,
+   "declaredDataBytes": 8406879,
+   "actualDataBytes": 8435712,
+   "verification": "FFmpeg ignore_length on original. libsndfile on local copy with only RIFF and data lengths corrected. All block headers validated and every sample frame accounted for."
+  }
+ ]
+}
