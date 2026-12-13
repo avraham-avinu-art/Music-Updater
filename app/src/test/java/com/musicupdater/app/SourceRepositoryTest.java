@@ -139,8 +139,8 @@ public class SourceRepositoryTest {
                 .put("mimeType", "audio/flac").put("createdTime", "2026-11-20T00:00:00Z");
         assertEquals("drive-created", SourceRepository.driveSong(value).dateKind);
         value.remove("createdTime");value.put("modifiedTime","2026-11-29T10:00:00Z");
-        assertEquals(0,SourceRepository.driveSong(value).date);
-        assertEquals("unknown",SourceRepository.driveSong(value).dateKind);
+        assertEquals(Instant.parse("2026-11-29T10:00:00Z").toEpochMilli(), SourceRepository.driveSong(value).date);
+        assertEquals("drive-modified", SourceRepository.driveSong(value).dateKind);
         value.put("capabilities", new JSONObject().put("canDownload", false));
         assertNull(SourceRepository.driveSong(value));
     }
@@ -350,6 +350,72 @@ public class SourceRepositoryTest {
         }
     }
 
+    private static String embeddedRow(String id, String name) {
+        return "<div class='flip-entry' id='entry-" + id + "'><a href='https://drive.google.com/file/d/"
+                + id + "/view'><div class='flip-entry-title'>" + name + "</div></a>"
+                + "<div class='flip-entry-last-modified'>Dec 10, 2025</div></div>";
+    }
+
+    @Test public void publicListExtendsPreviewWithoutKeyAndPreservesExactRows() throws Exception {
+        AppSettings settings = driveSettings(false, new DriveSource("rootFolder0001", "Music", true));
+        JSONArray[] first = new JSONArray[50];
+        StringBuilder full = new StringBuilder();
+        for (int i = 0; i < first.length; i++) {
+            first[i] = publicRow("previewFile" + i, "Song" + i + ".mp3", "audio/mpeg", 1735689600000L, 0);
+            full.append(embeddedRow("previewFile" + i, "Song" + i + ".mp3"));
+        }
+        full.append(embeddedRow("extraFile001", "New.mp3")).append(embeddedRow("extraFile001", "New.mp3"))
+                .append(embeddedRow("extraFile002", "Clip.mp4"));
+        SourceRepository repo = repository(settings, (url, headers, limit, cancelled) -> {
+            assertTrue(headers.isEmpty());
+            if (!url.contains("embeddedfolderview")) return publicPage(first);
+            assertEquals("rootFolder0001", SourceRepository.queryValue(url, "id"));
+            return full.toString();
+        });
+        SourceRepository.Result result = repo.load();
+        assertEquals(51, result.songs.size());
+        assertEquals(1735689600000L, findSong(result, "previewFile1").date);
+        Song extra = Song.fromJson(findSong(result, "extraFile001").toJson());
+        assertEquals("drive-modified-day", extra.dateKind);
+        assertEquals("rootFolder0001", extra.parentFolderId);
+        long next = Instant.parse("2025-12-11T00:00:00Z").toEpochMilli();
+        assertTrue(CoreRules.inDateRange(extra, next, next, false));
+        assertFalse(CoreRules.inDateRange(extra, next + 86400000L, next + 86400000L, false));
+    }
+
+    @Test public void failedExtendedListRetainsPreviewAndReportsPartial() throws Exception {
+        AppSettings settings = driveSettings(false, new DriveSource("rootFolder0001", "Music", true));
+        JSONArray[] first = new JSONArray[50];
+        for (int i = 0; i < first.length; i++)
+            first[i] = publicRow("previewFile" + i, "Song" + i + ".mp3", "audio/mpeg", 1735689600000L, 0);
+        SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
+            if (url.contains("embeddedfolderview")) throw new IOException("unavailable");
+            return publicPage(first);
+        }).load();
+        assertEquals(50, result.songs.size());
+        assertEquals("partial", driveStatus(result).getString("status"));
+    }
+
+    @Test public void driveSearchMatchesOnlyActualEventDays() throws Exception {
+        long created = Instant.parse("2026-12-10T10:00:00Z").toEpochMilli();
+        long changed = Instant.parse("2026-12-12T10:00:00Z").toEpochMilli();
+        AppSettings settings = driveSettings(false, new DriveSource("rootFolder0001", "Music", true));
+        SourceRepository repo = repository(settings, (url, headers, limit, cancelled) ->
+                publicPage(publicRow("publicFile001", "Track.mp3", "audio/mpeg", created, changed)));
+        for (String day : Arrays.asList("2026-12-10", "2026-12-11", "2026-12-12")) {
+            String key = SongSearch.parseRequest(fixtureObject("mode", "dates", "dateFrom", day, "dateTo", day));
+            SourceRepository.Result result = repo.search(key);
+            boolean included = !day.equals("2026-12-11");
+            assertEquals(day, included ? 1 : 0, result.songs.size());
+            if (!included) continue;
+            Song saved = Song.fromJson(result.songs.get(0).toJson());
+            assertEquals(created, saved.date);
+            assertEquals(changed, saved.driveModifiedDate);
+            assertTrue(CoreRules.inDateRange(saved, changed, changed, false));
+            assertFalse(CoreRules.inDateRange(saved, created + 1, changed - 1, false));
+        }
+    }
+
     @Test public void publicFallbackKeepsActualChildNamesAndDriveDatesAcrossRoots() throws Exception {
         AppSettings settings = driveSettings(false,
                 new DriveSource("rootFolder0001", "Public collection", true),
@@ -391,11 +457,11 @@ public class SourceRepositoryTest {
         assertEquals("partial", driveStatus(result).getString("status"));
     }
 
-    @Test public void requestsAreGloballyBoundedAcrossAllConfiguredFolders() throws Exception {
+    @Test public void allRootsAreScannedBeyondSixtyFourPages() throws Exception {
         AppSettings settings = driveSettings(true,
                 new DriveSource("rootFolder0001", "First", true),
                 new DriveSource("rootFolder0002", "Second", true),
-                new DriveSource("rootFolder0003", "Skipped at limit", true));
+                new DriveSource("rootFolder0003", "Third", true));
         AtomicInteger requests = new AtomicInteger();
         Map<String, Integer> perRoot = new HashMap<>();
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
@@ -405,17 +471,17 @@ public class SourceRepositoryTest {
             String token = pageIndex < (root.equals("rootFolder0001") ? 32 : 50) ? "page-" + pageIndex : "";
             return pageWithToken(token, audio(root + "File" + pageIndex));
         }).load();
-        assertEquals(64, requests.get());
-        assertEquals(64, result.songs.size());
-        assertFalse(perRoot.containsKey("rootFolder0003"));
+        assertEquals(132, requests.get());
+        assertEquals(132, result.songs.size());
+        assertTrue(perRoot.containsKey("rootFolder0003"));
         JSONArray states = driveStatus(result).getJSONArray("folders");
         assertEquals("ok", states.getJSONObject(0).getString("status"));
-        assertEquals("partial", states.getJSONObject(1).getString("status"));
-        assertEquals("partial", states.getJSONObject(2).getString("status"));
-        assertEquals(0, states.getJSONObject(2).getLong("lastSuccess"));
+        assertEquals("ok", states.getJSONObject(1).getString("status"));
+        assertEquals("ok", states.getJSONObject(2).getString("status"));
+        assertEquals(50, states.getJSONObject(2).getInt("count"));
     }
 
-    @Test public void fiveThousandItemLimitIsSharedRatherThanPerFolder() throws Exception {
+    @Test public void allSixThousandFilesAcrossRootsAreIncluded() throws Exception {
         AppSettings settings = driveSettings(true,
                 new DriveSource("rootFolder0001", "First", true),
                 new DriveSource("rootFolder0002", "Second", true));
@@ -429,13 +495,13 @@ public class SourceRepositoryTest {
             for (int i = 0; i < 1000; i++) rows.put(audio(root + "File" + (page * 1000 + i)));
             return pageWithToken(page < 2 ? Integer.toString(page + 1) : "", rows);
         }).load();
-        assertEquals(5, requests.get());
-        assertEquals(5000, result.songs.size());
+        assertEquals(6, requests.get());
+        assertEquals(6000, result.songs.size());
         JSONObject state = driveStatus(result);
-        assertEquals("partial", state.getString("status"));
+        assertEquals("ok", state.getString("status"));
         assertEquals(3000, state.getJSONArray("folders").getJSONObject(0).getInt("count"));
-        assertEquals(2000, state.getJSONArray("folders").getJSONObject(1).getInt("count"));
-        assertEquals("partial", state.getJSONArray("folders").getJSONObject(1).getString("status"));
+        assertEquals(3000, state.getJSONArray("folders").getJSONObject(1).getInt("count"));
+        assertEquals("ok", state.getJSONArray("folders").getJSONObject(1).getString("status"));
     }
 
     @Test public void apiHeadersCarryKeysWithoutLeakingThemToUrlsOrStatus() throws Exception {

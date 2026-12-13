@@ -139,11 +139,11 @@ public final class MusicShmilTest {
         assertEquals(1, repository.search("unknown").songs.size());
     }
 
-    @Test public void resultCapIsVisibleAndDisabledSourceNeverRequestsTheSite() throws Exception {
+    @Test public void largeCatalogIsCompleteAndDisabledSourceNeverRequestsTheSite() throws Exception {
         JSONArray input = new JSONArray();
         for (int index = 1; index <= 5001; index++) input.put(record(index, "Track", "2026-11-29 10:00:00"));
         SourceRepository.Result capped = repository(settings(), (url, headers, limit, cancel) -> html(input)).load();
-        assertEquals(5000, capped.songs.size()); assertEquals("partial", status(capped, "shmil").getString("status"));
+        assertEquals(5001, capped.songs.size()); assertEquals("ok", status(capped, "shmil").getString("status"));
         AppSettings disabled = settings(); disabled.sourceShmil = false;
         SourceRepository.Result result = repository(disabled, (url, headers, limit, cancel) -> { throw new AssertionError("Disabled source requested the network"); }).load();
         assertEquals("disabled", status(result, "shmil").getString("status"));

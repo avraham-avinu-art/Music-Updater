@@ -32,6 +32,9 @@ public final class CoreRules {
     /** A monthly archive overlaps the requested range; unknown Bot rows never widen it. */
     public static boolean inDateRange(Song song, long earliest, long latest, boolean includeUnknown) {
         if (song == null || earliest > latest) return false;
+        // Drive creation and modification are separate events, never a continuous interval.
+        if ("drive".equals(song.source) && song.driveModifiedDate > 0
+                && inDateRange(song.driveModifiedDate, earliest, latest, false)) return true;
         if (song.date <= 0) return includeUnknown && !"bot".equals(song.source);
         return song.date <= latest && Math.max(song.date, song.dateEnd) >= earliest;
     }
