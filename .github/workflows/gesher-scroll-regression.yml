@@ -1,0 +1,304 @@
+name: Gesher full input and native presentation verification
+on:
+  push:
+    branches: [qa/gesher-scroll-regression-20261214]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Build exact source, unit tests and all QA APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          export MUSIC_UPDATER_KEYSTORE="$RUNNER_TEMP/scroll-preview.p12" MUSIC_UPDATER_KEY_ALIAS=native
+          export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
+          export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
+          keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias native -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater isolated preview'
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease assembleCompatibility > "$RUNNER_TEMP/gesher-build.log" 2>&1; then
+              cat "$RUNNER_TEMP/gesher-build.log"
+              break
+            fi
+            cat "$RUNNER_TEMP/gesher-build.log"
+            if [ "$attempt" = 3 ] || ! grep -Eq 'Received status code (429|502|503|504) from server' "$RUNNER_TEMP/gesher-build.log"; then exit 1; fi
+            sleep $((60 * attempt))
+          done
+          mkdir -p deliver
+          cp app/build/outputs/apk/release/app-release.apk deliver/preview.apk
+          cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
+          cp app/build/outputs/apk/compatibility/app-compatibility.apk deliver/compatibility.apk
+          python3 scripts/native-runtime/select-query.py deliver/preview.apk > deliver/query.txt
+          python3 scripts/packaged-coverage.py deliver/preview.apk > deliver/catalog-coverage.json
+          git rev-parse HEAD > deliver/commit.txt
+      - name: Original permanent signer, verified unchanged APK payload
+        env:
+          MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+          EXPECTED_VERSION: 1.0.159-native-preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/sign-permanent-preview.py deliver/preview.apk signed
+          cp signed/Music-Updater-1.0.159-native-preview.apk deliver/Music-Updater-native-preview.apk
+          cp signed/signing-verification.txt deliver/
+          rm deliver/preview.apk
+          (cd deliver && sha256sum *.apk *.txt *.json > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gesher-scroll-candidate
+          path: deliver/
+          if-no-files-found: error
+  reference-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 83349146436c04779ebde601cae9a8c5558e27d8
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build isolated exact 1.0.38 reference
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 83349146436c04779ebde601cae9a8c5558e27d8
+          ./gradlew --no-daemon assembleDebug
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "versionName='1.0.38'"
+          mkdir -p reference
+          cp app/build/outputs/apk/debug/app-debug.apk reference/
+          git rev-parse HEAD > reference/commit.txt
+          (cd reference && sha256sum app-debug.apk commit.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gesher-exact-reference-1.0.38
+          path: reference/
+          if-no-files-found: error
+  gesher:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [screens, scroll, interactive, upgrade, download, memory]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/gesher-native-smoke.ps1
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-scroll-candidate
+          path: deliver
+      - name: Verify exact candidate and previous published signed APK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-Content deliver/commit.txt -Raw).Trim() -cne $env:GITHUB_SHA){throw 'Wrong source commit.'}
+          foreach($line in Get-Content deliver/SHA256SUMS){
+            if($line -notmatch '^([0-9a-f]{64})  ([A-Za-z0-9_.-]+)$'){throw 'Malformed artifact manifest.'}
+            $expected=$Matches[1];$file=$Matches[2]
+            if((Get-FileHash "deliver/$file" -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected){throw "Wrong artifact: $file"}
+          }
+          Invoke-WebRequest -Uri 'https://github.com/avraham-avinu-art/Music-Updater/releases/download/v1.0.155-native-preview/Music-Updater-1.0.155-native-preview.apk' -OutFile previous.apk
+          if((Get-FileHash previous.apk -Algorithm SHA256).Hash.ToLowerInvariant() -cne '4398d49d2f51d5d56a0e97c0eff9e22a460246066a03c06d3d51c337338efd83'){throw 'Previous APK hash mismatch.'}
+          $tools=Join-Path $env:ANDROID_HOME 'build-tools/35.0.0'
+          if(-not(Test-Path (Join-Path $tools 'apksigner.bat'))){
+            & (Join-Path $env:ANDROID_HOME 'cmdline-tools/latest/bin/sdkmanager.bat') 'build-tools;35.0.0'
+            if($LASTEXITCODE -ne 0){throw 'SDK signing tools unavailable.'}
+          }
+          foreach($apk in @('deliver/Music-Updater-native-preview.apk','previous.apk')){
+            $out=& (Join-Path $tools 'apksigner.bat') verify --min-sdk-version 23 --verbose --print-certs $apk
+            if($LASTEXITCODE -ne 0){throw 'Invalid APK signature.'}
+            $out | Set-Content ($apk+'.signing.txt')
+            $txt=$out -join "`n"
+            if($txt -notmatch 'Signer #1 certificate SHA-256 digest:\s*bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4' -or $txt -match 'Signer #2 certificate'){throw 'Wrong permanent signer.'}
+            foreach($scheme in @('v1','v2','v3')){if($txt -notmatch "Verified using $scheme scheme.*: true"){throw "Missing $scheme signature"}}
+          }
+      - name: Execute real Windows Gesher
+        shell: powershell
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $tokens=$null;$errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/gesher-native-smoke.ps1'),[ref]$tokens,[ref]$errors)
+          if($errors.Count -ne 0){$errors|Format-List;throw 'Invalid PowerShell script.'}
+          $hash=(Get-FileHash deliver/Music-Updater-native-preview.apk -Algorithm SHA256).Hash.ToLowerInvariant()
+          $query=(Get-Content deliver/query.txt -Raw).Trim()
+          & ./scripts/gesher-native-smoke.ps1 -ProductionApk deliver/Music-Updater-native-preview.apk -PreviousApk previous.apk -EvidenceDirectory evidence -Mode $env:MODE -CompatibilityApk deliver/compatibility.apk -ProductionHash $hash -PreviousHash '4398d49d2f51d5d56a0e97c0eff9e22a460246066a03c06d3d51c337338efd83' -ProductionVersion '1.0.159-native-preview' -PreviousVersion '1.0.155-native-preview' -CatalogQuery $query
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gesher-scroll-${{ matrix.mode }}
+          path: |
+            evidence/
+            deliver/*.signing.txt
+            previous.apk.signing.txt
+          if-no-files-found: warn
+  gesher-reference:
+    needs: reference-build
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/gesher-native-smoke.ps1
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-exact-reference-1.0.38
+          path: reference
+      - name: Capture exact old reference and Win32 scroll travel
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-Content reference/commit.txt -Raw).Trim() -cne '83349146436c04779ebde601cae9a8c5558e27d8'){throw 'Wrong reference source.'}
+          $expected=(Get-Content reference/SHA256SUMS|Select-Object -First 1).Split(' ')[0]
+          if((Get-FileHash reference/app-debug.apk -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected){throw 'Reference APK hash mismatch.'}
+          & ./scripts/gesher-native-smoke.ps1 -ProductionApk reference/app-debug.apk -PreviousApk reference/app-debug.apk -EvidenceDirectory evidence -Mode reference -ProductionHash $expected -PreviousHash $expected -ProductionVersion '1.0.38' -PreviousVersion '1.0.38'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gesher-old-reference
+          path: evidence/
+          if-no-files-found: warn
+  android-responsive:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: 30, case: compact, pixels: '480x640', density: '240', width: '320', landscape: 'false', theme: dark, text: '100', scale: '100'}
+          - {api: 35, case: desktop, pixels: '1366x728', density: '160', width: '1366', landscape: 'true', theme: light, text: '110', scale: '110'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-scroll-candidate
+          path: deliver
+      - run: |
+          test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          (cd deliver && sha256sum -c SHA256SUMS)
+          sudo chmod 666 /dev/kvm
+          bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} google_apis
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PIXELS: ${{ matrix.pixels }}
+          DENSITY: ${{ matrix.density }}
+          WIDTH_DP: ${{ matrix.width }}
+          LANDSCAPE: ${{ matrix.landscape }}
+          THEME: ${{ matrix.theme }}
+          SYSTEM_FONT: '1.0'
+          TEXT_SCALE: ${{ matrix.text }}
+          DISPLAY_SCALE: ${{ matrix.scale }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/qa/run-responsive.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scroll-responsive-${{ matrix.case }}
+          path: responsive/
+          if-no-files-found: warn
+  android-reference-parity:
+    needs: [build, reference-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [phone-dark, wide-dark]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-scroll-candidate
+          path: deliver
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-exact-reference-1.0.38
+          path: reference
+      - run: |
+          test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          (cd deliver && sha256sum -c SHA256SUMS)
+          (cd reference && sha256sum -c SHA256SUMS)
+          sudo apt-get update -qq && sudo apt-get install -y python3-pil
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PARITY_CASE: ${{ matrix.case }}
+        with:
+          api-level: 30
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: /usr/bin/python3 scripts/native-reference-parity.py reference/app-debug.apk deliver/native-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scroll-reference-parity-${{ matrix.case }}
+          path: parity-evidence/
+          if-no-files-found: warn
+  android-offline:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30,35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-scroll-candidate
+          path: deliver
+      - run: |
+          test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          (cd deliver && sha256sum -c SHA256SUMS)
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/native-runtime/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scroll-offline-android-${{ matrix.api }}
+          path: metrics/
+          if-no-files-found: warn

@@ -146,7 +146,7 @@ public static class MusicUpdaterSmokeWindow {
     [StructLayout(LayoutKind.Sequential)] private struct MouseInput { public int dx, dy; public uint data, flags, time; public UIntPtr extra; }
     [StructLayout(LayoutKind.Sequential)] private struct Input { public uint type; public MouseInput mouse; }
     public static bool OwnedClick(IntPtr window,int x,int y) {
-        if (!IsWindow(window) || GetForegroundWindow()!=window) return false;
+        if (!IsWindow(window) || ProcessId(GetForegroundWindow())!=ProcessId(window)) return false;
         Point p=new Point();p.X=x;p.Y=y;
         IntPtr hit=WindowFromPoint(p);
         if(hit==IntPtr.Zero||ProcessId(hit)!=ProcessId(window)||!SetCursorPos(x,y))return false;
@@ -156,7 +156,7 @@ public static class MusicUpdaterSmokeWindow {
         return SendInput(1,ref i,Marshal.SizeOf(typeof(Input)))==1;
     }
     public static bool OwnedWheel(IntPtr window,int x,int y,int delta) {
-        if (!IsWindow(window) || GetForegroundWindow()!=window) return false;
+        if (!IsWindow(window) || ProcessId(GetForegroundWindow())!=ProcessId(window)) return false;
         Point p=new Point(); p.X=x;p.Y=y;
         IntPtr hit=WindowFromPoint(p);
         if (hit==IntPtr.Zero || ProcessId(hit)!=ProcessId(window) || !SetCursorPos(x,y)) return false;
@@ -604,7 +604,7 @@ function Visible-Nodes([IntPtr] $Window) {
 }
 function Click-Element([IntPtr] $Window,$Node){
     $rect=$Node.Current.BoundingRectangle
-    $null=[MusicUpdaterSmokeWindow]::SetForegroundWindow($Window)
+    if([MusicUpdaterSmokeWindow]::ProcessId([MusicUpdaterSmokeWindow]::GetForegroundWindow()) -ne [MusicUpdaterSmokeWindow]::ProcessId($Window)){$null=[MusicUpdaterSmokeWindow]::SetForegroundWindow($Window)}
     Start-Sleep -Milliseconds 100
     if(-not [MusicUpdaterSmokeWindow]::OwnedClick($Window,[int]($rect.Left+$rect.Width/2),[int]($rect.Top+$rect.Height/2))){throw ('Cannot click owned native element: '+$Node.Current.Name)}
     Start-Sleep -Milliseconds 350
@@ -725,7 +725,8 @@ function Run-Interactive {
     $deadline=[DateTime]::UtcNow.AddSeconds(180);$row=$null
     do{
         $window=Find-AppWindow 'com.musicupdater.app'
-        $row=Find-VisiblePrefix $window ((-join ([char[]](0x5d1,0x5d7,0x5d9,0x5e8,0x5ea)))+' ')
+        $row=@(Visible-Nodes $window|Where-Object{$_.Current.ControlType -eq [Windows.Automation.ControlType]::CheckBox -and $_.Current.Name.StartsWith(((-join ([char[]](0x5d1,0x5d7,0x5d9,0x5e8,0x5ea)))+' '),[StringComparison]::Ordinal)}|Select-Object -First 1)
+        if($row.Count -eq 0){$row=$null}else{$row=$row[0]}
         if($null -eq $row){Send-WheelSeries $window -120 1 0.25;Start-Sleep -Milliseconds 700}
     }while($null -eq $row -and [DateTime]::UtcNow -lt $deadline)
     if($null -eq $row){Capture-Native $window 'catalog-search-failed';throw 'No actual catalog result row under isolated unavailable proxy.'}
@@ -973,7 +974,7 @@ try {
     } else {
         Invoke-Gesher @('install',$currentLocal) 'clean-install'
         Assert-InstalledProduction $summary.productionSha256
-        Passed 'gesher_admitted_and_installed_exact_permanent_signed_apk'
+        if($Mode -eq 'reference'){Passed 'gesher_installed_exact_source_built_reference_apk'}else{Passed 'gesher_admitted_and_installed_exact_permanent_signed_apk'}
         $launchArgs=@('launch','com.musicupdater.app','--window','--detach')
         if($Mode -eq 'interactive'){$launchArgs+=@('--proxy','127.0.0.1:1')}
         Invoke-Gesher $launchArgs 'launch'
