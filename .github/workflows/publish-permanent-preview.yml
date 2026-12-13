@@ -50,12 +50,12 @@ jobs:
           # Backfill and direct callers must satisfy the same QA gate as the native workflow.
           python3 scripts/verify-native-qa-gate.py --self-test
           python3 scripts/verify-native-qa-gate.py jobs.json
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-preview-apks
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.source_run }}
-          path: deliver
+      - name: Download and verify the exact tested artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: python3 scripts/qa/download-verified-artifact.py --run "$SOURCE_RUN" --name native-preview-apks --destination deliver --source "$SOURCE_SHA"
       - name: Verify source provenance and artifact checksums
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}

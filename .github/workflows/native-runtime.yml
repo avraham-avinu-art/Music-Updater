@@ -108,12 +108,15 @@ jobs:
           printf 'Built artifact revision: '; cat deliver/commit.txt
           python3 scripts/release-catalog-coverage.py --self-test
           python3 scripts/verify-catalog-publication.py --self-test
+          python3 scripts/qa/download-verified-artifact.py --self-test
           python3 scripts/verify-catalog-publication.py --snapshot deliver/catalog-inputs/verified-live.json.gz --report deliver/catalog-inputs/catalog-refresh-report.json
           sha256sum deliver/*.apk deliver/catalog-coverage.json deliver/commit.txt deliver/query.txt > deliver/sha256.txt
       - uses: actions/upload-artifact@v4
         with:
           name: native-preview-apks
           path: deliver
+          if-no-files-found: error
+          compression-level: 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -133,10 +136,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-preview-apks
-          path: deliver
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
       - run: sudo chmod 666 /dev/kvm
       - name: Install the exact SDK image with bounded retry on transient corruption
         env:
@@ -186,10 +189,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-preview-apks
-          path: deliver
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
       - run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
           sha256sum -c deliver/sha256.txt
@@ -228,10 +231,10 @@ jobs:
           run-id: 47550931128
           github-token: ${{ github.token }}
           path: old
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-preview-apks
-          path: current
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination current --source "$GITHUB_SHA"
       - name: Sign the old and new APKs with a shared disposable QA identity
         run: |
           set -euo pipefail
@@ -266,10 +269,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-upgrade-pair
-          path: deliver
+      - name: Download and verify native-upgrade-pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-upgrade-pair --destination deliver
       - run: sudo chmod 666 /dev/kvm
       - name: Validate exact system image before QA
         run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} default
@@ -298,10 +301,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-preview-apks
-          path: deliver
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
       - run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
           sha256sum -c deliver/sha256.txt
@@ -338,10 +341,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-preview-apks
-          path: deliver
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
       - run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
           sha256sum -c deliver/sha256.txt
@@ -391,10 +394,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-preview-apks
-          path: deliver
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
       - run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
           sha256sum -c deliver/sha256.txt
@@ -437,10 +440,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-preview-apks
-          path: deliver
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
       - run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
           sha256sum -c deliver/sha256.txt
@@ -499,14 +502,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: exact-reference-1.0.38
-          path: reference
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-preview-apks
-          path: deliver
+      - name: Download and verify exact-reference-1.0.38
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name exact-reference-1.0.38 --destination reference
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
       - name: Verify the candidate's commit and prepare actual screenshot comparison
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
