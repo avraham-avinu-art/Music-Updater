@@ -1,2403 +1,1151 @@
 [
   {
     "source": "bot",
-    "id": "s:70434",
-    "title": "יניב בן משיח - רבי שמעון - רמיקס",
+    "id": "s:565",
+    "title": "29 - יצחק מאיר וחברים - מנוחה ושמחה",
     "field": "date",
-    "value": 1747299600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:wmdknb",
-        "title": "יניב בן משיח - רבי שמעון",
-        "size": 8871256,
-        "durationMs": 219089,
-        "date": "2025-05-15",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-15"
-  },
-  {
-    "source": "bot",
-    "id": "s:70431",
-    "title": "DJ יהודה מור & DJ אבישי אהרוני - סיני סיני - רמיקס",
-    "field": "date",
-    "value": 1747299600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1uj5cb4",
-        "title": "DJ יהודה מור & DJ אבישי אהרוני - סיני סיני",
-        "size": 9121401,
-        "durationMs": 225123,
-        "date": "2025-05-15",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-15"
-  },
-  {
-    "source": "bot",
-    "id": "s:70428",
-    "title": "מאטי אילאוויטש & מקהלת תנועה - רבי עקיבא - ווקאלי",
-    "field": "date",
-    "value": 1747299600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:13vogs6",
-        "title": "מאטי אילאוויטש & מקהלת תנועה - רבי עקיבא",
-        "size": 18411326,
-        "durationMs": 450108,
-        "date": "2025-05-15",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-15"
-  },
-  {
-    "source": "bot",
-    "id": "s:70427",
-    "title": "שרולי ברונכר & מענדי טווערסקי - א נייע טאג - ווקאלי",
-    "field": "date",
-    "value": 1747299600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:523qr4",
-        "title": "שרולי ברונכר & מענדי טווערסקי - א נייע טאג",
-        "size": 6326235,
-        "durationMs": 156445,
-        "date": "2025-05-15",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-15"
-  },
-  {
-    "source": "bot",
-    "id": "s:70424",
-    "title": "מקהלת ידידים & אלייצור - תמיד אוהב אותי - ווקאלי",
-    "field": "date",
-    "value": 1746522000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:lndtbw",
-        "title": "מקהלת ידידים & אלייצור - תמיד אוהב אותי",
-        "size": 9489607,
-        "durationMs": 231310,
-        "date": "2025-05-06",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-06"
-  },
-  {
-    "source": "bot",
-    "id": "s:70419",
-    "title": "אברהם פריד, עמיר בניון, כיפה לייב - שמחות קטנות - ווקאלי",
-    "field": "date",
-    "value": 1746349200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:rcymnc",
-        "title": "אברהם פריד, עמיר בניון, כיפה לייב - שמחות קטנות",
-        "size": 8595309,
-        "durationMs": 211931,
-        "date": "2025-05-04",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-04"
-  },
-  {
-    "source": "bot",
-    "id": "s:70418",
-    "title": "מעכי רוזנברג - זה קלי - ווקאלי",
-    "field": "date",
-    "value": 1746349200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:7ve940",
-        "title": "מעכי רוזנברג - זה קלי",
-        "size": 11036586,
-        "durationMs": 272322,
-        "date": "2025-05-04",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-04"
-  },
-  {
-    "source": "bot",
-    "id": "s:70417",
-    "title": "שלומי קאופמן - Even Then - ווקאלי",
-    "field": "date",
-    "value": 1746349200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:95iya7",
-        "title": "שלומי קאופמן - Even Then",
-        "size": 7996991,
-        "durationMs": 195837,
-        "date": "2025-05-04",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-04"
-  },
-  {
-    "source": "bot",
-    "id": "s:70416",
-    "title": "יהושע העשיל שארף - רבי ישעי'לעס השגות - ווקאלי",
-    "field": "date",
-    "value": 1746349200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1mfx3t3",
-        "title": "יהושע העשיל שארף - רבי ישעי'לעס השגות",
-        "size": 11973736,
-        "durationMs": 294134,
-        "date": "2025-05-04",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-04"
-  },
-  {
-    "source": "bot",
-    "id": "s:70415",
-    "title": "זאנוויל ויינברגר, מקהלת מלכות, מקהלת חסידימלעך - שיבנה - ווקאלי",
-    "field": "date",
-    "value": 1746090000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1aa5dx9",
-        "title": "זאנוויל ויינברגר, מקהלת מלכות, מקהלת חסידימלעך - שיבנה",
-        "size": 14800643,
-        "durationMs": 366570,
-        "date": "2025-05-01",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-01"
-  },
-  {
-    "source": "bot",
-    "id": "s:70413",
-    "title": "ג'ואי ניוקומב & נפתלי קמפה - ניגון סלבודקא - ווקאלי",
-    "field": "date",
-    "value": 1746003600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:b2znu8",
-        "title": "ג'ואי ניוקומב & נפתלי קמפה - ניגון סלבודקא",
-        "size": 15317271,
-        "durationMs": 343530,
-        "date": "2025-04-30",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-04-30"
-  },
-  {
-    "source": "bot",
-    "id": "s:70407",
-    "title": "אלייצור & בן צור - טאטע תטהר & סיפורי צדיקים - ווקאלי",
-    "field": "date",
-    "value": 1746003600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1o2beto",
-        "title": "אלייצור & בן צור - טאטע תטהר & סיפורי צדיקים",
-        "size": 9085217,
-        "durationMs": 221227,
-        "date": "2025-04-30",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-04-30"
-  },
-  {
-    "source": "bot",
-    "id": "s:70404",
-    "title": "ליפא שמעלצר - שלם ישלם - ווקאלי",
-    "field": "date",
-    "value": 1746003600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:bar27",
-        "title": "ליפא שמעלצר - שלם ישלם",
-        "size": 10672575,
-        "durationMs": 258085,
-        "date": "2025-04-30",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-04-30"
-  },
-  {
-    "source": "bot",
-    "id": "s:70403",
-    "title": "יחיאל גיניגר & ארי גולדוואג - I Need You Now - ווקאלי",
-    "field": "date",
-    "value": 1746003600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:14a455w",
-        "title": "יחיאל גיניגר & ארי גולדוואג - I Need You Now",
-        "size": 9115673,
-        "durationMs": 224440,
-        "date": "2025-04-30",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-04-30"
-  },
-  {
-    "source": "bot",
-    "id": "s:70402",
-    "title": "בערי וועבער - דוד המלך - ווקאלי",
-    "field": "date",
-    "value": 1746003600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1n7bvtm",
-        "title": "בערי וועבער - דוד המלך",
-        "size": 9280514,
-        "durationMs": 222168,
-        "date": "2025-04-30",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-04-30"
-  },
-  {
-    "source": "bot",
-    "id": "s:70399",
-    "title": "יוסף הלפרן & ארי גולדוואג - Don't Leave Me On My Own - ווקאלי",
-    "field": "date",
-    "value": 1746003600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1caz9n0",
-        "title": "יוסף הלפרן & ארי גולדוואג - Don't Leave Me On My Own",
-        "size": 8057824,
-        "durationMs": 189045,
-        "date": "2025-04-30",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-04-30"
-  },
-  {
-    "source": "bot",
-    "id": "s:70398",
-    "title": "מרדכי בן דוד - כרך נחמד - ווקאלי",
-    "field": "date",
-    "value": 1746003600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:h7l9bp",
-        "title": "מרדכי בן דוד - כרך נחמד",
-        "size": 8191040,
-        "durationMs": 196046,
-        "date": "2025-04-30",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-04-30"
-  },
-  {
-    "source": "bot",
-    "id": "s:70246",
-    "title": "שמואל יפת & ישיבת יקירי ירושלים - אבא טוב - שירשרים",
-    "field": "date",
-    "value": 1742464800000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:ehk2xw",
-        "title": "שמואל יפת & ישיבת יקירי ירושלים - אבא טוב",
-        "size": 9032541,
-        "durationMs": 222824,
-        "date": "2025-03-20",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-20"
-  },
-  {
-    "source": "bot",
-    "id": "s:70171",
-    "title": "יששכר דרור - קודש לה' - תקציר האלבום",
-    "field": "date",
-    "value": 1741428000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:8np1re",
-        "title": "יששכר דרור - קודש לה'",
-        "size": 6362182,
-        "durationMs": 147067,
-        "date": "2025-03-08",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-08"
-  },
-  {
-    "source": "bot",
-    "id": "s:70166",
-    "title": "אלי וייס - קריאת המגילה - פורים",
-    "field": "date",
-    "value": 1741428000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1iya64k",
-        "title": "אלי וייס - קריאת המגילה",
-        "size": 8536490,
-        "durationMs": 206730,
-        "date": "2025-03-08",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-08"
-  },
-  {
-    "source": "bot",
-    "id": "s:70144",
-    "title": "ישראל סוסנה & אברומי וינברג - ידיד נפש - שירושיר",
-    "field": "date",
-    "value": 1741082400000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:6meae0",
-        "title": "ישראל סוסנה & אברומי וינברג - ידיד נפש",
-        "size": 13380138,
-        "durationMs": 331833,
-        "date": "2025-03-04",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-04"
-  },
-  {
-    "source": "bot",
-    "id": "s:70027",
-    "title": "עמרם אקער - רבי'שע מאמענטן - זה היום",
-    "field": "date",
-    "value": 1739095200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1thg9m8",
-        "title": "עמרם אקער - רבי'שע מאמענטן",
-        "size": 10317357,
-        "durationMs": 254668,
-        "date": "2025-02-09",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-02-09"
-  },
-  {
-    "source": "bot",
-    "id": "s:70011",
-    "title": "ישראל סוסנה וישיבת ירוחם - התנערי - שאבעס שיר",
-    "field": "date",
-    "value": 1738922400000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:emyphb",
-        "title": "ישראל סוסנה & ישיבת ירוחם - התנערי",
-        "size": 11467760,
-        "durationMs": 284029,
-        "date": "2025-02-07",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-02-07"
-  },
-  {
-    "source": "bot",
-    "id": "s:70429",
-    "title": "ארי סאמעט - וידם אהרן - תקציר האלבום",
-    "field": "date",
-    "value": 1747299600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:4e4num",
-        "title": "ארי סאמעט - וידם אהרן",
-        "size": 16173917,
-        "durationMs": 839770,
-        "date": "2025-05-15",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-05-15"
-  },
-  {
-    "source": "bot",
-    "id": "s:70270",
-    "title": "ליפא שמעלצר - אלעזר ליפא'לע הגירסה באנגלית - תקציר האלבום",
-    "field": "date",
-    "value": 1743069600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:vydk4z",
-        "title": "ליפא שמעלצר - אלעזר ליפא'לע הגירסה באנגלית",
-        "size": 14914504,
-        "durationMs": 455489,
-        "date": "2025-03-27",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-27"
-  },
-  {
-    "source": "bot",
-    "id": "s:70232",
-    "title": "ג'ואי ניוקומב - Freilach All The Time - תקציר האלבום",
-    "field": "date",
-    "value": 1742205600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:8j28hg",
-        "title": "ג'ואי ניוקומב - Freilach All The Time",
-        "size": 14698155,
-        "durationMs": 1199679,
-        "date": "2025-03-17",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-17"
-  },
-  {
-    "source": "bot",
-    "id": "s:70211",
-    "title": "מאיר סטאריק -  פורים אין תולדות אהרן - תקציר האלבום",
-    "field": "date",
-    "value": 1741687200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:ooi0i4",
-        "title": "מאיר סטאריק - פורים אין תולדות אהרן",
-        "size": 14790987,
-        "durationMs": 524251,
-        "date": "2025-03-11",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-11"
-  },
-  {
-    "source": "bot",
-    "id": "s:70200",
-    "title": "שמילי אונגר & תזמורת זאלץ - הורה רבותי - מחרוזת ריקודים",
-    "field": "date",
-    "value": 1741514400000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1915x0p",
-        "title": "שמילי אונגר & תזמורת זאלץ - הורה רבותי",
-        "size": 15064051,
-        "durationMs": 532732,
-        "date": "2025-03-09",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-09"
-  },
-  {
-    "source": "bot",
-    "id": "s:70176",
-    "title": "יואלי קליין, יהודה מנהיים, אושי פרוש, יואלי דוידוביץ, שוכי גולדשטיין, יוסל לייפער - יום טוב טאנץ 2",
-    "field": "date",
-    "value": 1741428000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:11b699c",
-        "title": "יואלי קליין, יהודה מנהיים, אושי פרוש, יואלי דוידוביץ, שוכי גולדשטיין, יוסל לייפער - יום טוב טא..",
-        "size": 15523306,
-        "durationMs": 1277976,
-        "date": "2025-03-08",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-08"
-  },
-  {
-    "source": "bot",
-    "id": "s:70175",
-    "title": "ברוך לוין - #TheDanceAlbum - תקציר האלבום",
-    "field": "date",
-    "value": 1741428000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1cwi41k",
-        "title": "ברוך לוין - TheDanceAlbum",
-        "size": 16749268,
-        "durationMs": 991539,
-        "date": "2025-03-08",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-03-08"
-  },
-  {
-    "source": "bot",
-    "id": "s:70111",
-    "title": "אהר'לע סאמעט - פונעם בורא אליין - תקציר האלבום",
-    "field": "date",
-    "value": 1740477600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1uimtav",
-        "title": "אהר'לע סאמעט - פונעם בורא אליין",
-        "size": 16227553,
-        "durationMs": 495639,
-        "date": "2025-02-25",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-02-25"
-  },
-  {
-    "source": "bot",
-    "id": "s:70060",
-    "title": "דייויד טויב ומשה שניידר - חברותא - פתחו לי",
-    "field": "date",
-    "value": 1738663200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1d8xjp1",
-        "title": "דייויד טויב & משה שניידר - חברותא",
-        "size": 8821072,
-        "durationMs": 210778,
-        "date": "2025-02-04",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-02-04"
-  },
-  {
-    "source": "bot",
-    "id": "s:70018",
-    "title": "מקהלת קאפלה - הארציג - זינג מיט קאפלה 1",
-    "field": "date",
-    "value": 1738231200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:y3dcu2",
-        "title": "מקהלת קאפלה - הארציג",
-        "size": 15273734,
-        "durationMs": 472756,
-        "date": "2025-01-30",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-01-30"
-  },
-  {
-    "source": "bot",
-    "id": "s:70006",
-    "title": "יוסל לייפער ויונתן בלוי - אילן",
-    "field": "date",
-    "value": 1739181600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1yr1o77",
-        "title": "יוסל לייפער & יונתן בלוי - אילן",
-        "size": 9248452,
-        "durationMs": 225955,
-        "date": "2025-02-10",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-02-10"
-  },
-  {
-    "source": "bot",
-    "id": "s:2427",
-    "title": "אברהם פריד - ניגון התעוררות",
-    "field": "date",
-    "value": 1597914000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:3zjxjr",
-        "title": "אברהם פריד - ניגון התעוררות מר' מיכל מזלוטשוב",
-        "size": 10311475,
-        "durationMs": 256052,
-        "date": "2020-08-20",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-08-20"
-  },
-  {
-    "source": "bot",
-    "id": "s:2655",
-    "title": "שלמה כהן - בקש Shlomo Cohen - BAKESH(MP3 128K)",
-    "field": "date",
-    "value": 1599555600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1p8q2yt",
-        "title": "שלמה כהן - בקש",
-        "size": 13751004,
-        "durationMs": 343745,
-        "date": "2020-09-08",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-09-08"
-  },
-  {
-    "source": "bot",
-    "id": "s:2669",
-    "title": "שלמה כהן - שלמה כהן בקש Shlomo Cohen BAKESH.134",
-    "field": "date",
-    "value": 1599555600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1p8q2yt",
-        "title": "שלמה כהן - בקש",
-        "size": 13751004,
-        "durationMs": 343745,
-        "date": "2020-09-08",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-09-08"
-  },
-  {
-    "source": "bot",
-    "id": "s:2683",
-    "title": "שלמה כהן  -  בקש        Shlomo Cohen -  BAKESH(MP3 128K)",
-    "field": "date",
-    "value": 1599555600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1p8q2yt",
-        "title": "שלמה כהן - בקש",
-        "size": 13751004,
-        "durationMs": 343745,
-        "date": "2020-09-08",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-09-08"
-  },
-  {
-    "source": "bot",
-    "id": "s:2921",
-    "title": "קובי גרינבוים - קובי גרינבוים ויקבץ הקליפ הרשמי Kobi Grinboim Vikabetz .134",
-    "field": "date",
-    "value": 1605434400000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:s0zabn",
-        "title": "קובי גרינבוים - ויקבץ",
-        "size": 3576366,
-        "durationMs": 218096,
-        "date": "2020-11-15",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-11-15"
-  },
-  {
-    "source": "bot",
-    "id": "s:2922",
-    "title": "- קובי גרינבוים - שכוייח - חסידי",
-    "field": "date",
-    "value": 1626944400000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:an9vv3",
-        "title": "קובי גרינבוים - שכוייח",
-        "size": 9325102,
-        "durationMs": 230217,
-        "date": "2021-07-22",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-07-22"
-  },
-  {
-    "source": "bot",
-    "id": "s:3109",
-    "title": "פרחי ירושלים - הביצוע המרגש של להקת הילדים פרחי ירושלים הלב שלי",
-    "field": "date",
-    "value": 1573984800000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1opw7s1",
-        "title": "פרחי ירושלים - הלב שלי",
-        "size": 9806292,
-        "durationMs": 245364,
-        "date": "2019-11-17",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-11-17"
-  },
-  {
-    "source": "bot",
-    "id": "s:4269",
-    "title": "מוטי וייס באתי לדבר - הקליפ",
-    "field": "date",
-    "value": 1709114400000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:z6rbkz",
-        "title": "מוטי וייס - באתי לדבר",
-        "size": 7744375,
-        "durationMs": 186537,
-        "date": "2024-02-28",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2024-02-28"
-  },
-  {
-    "source": "bot",
-    "id": "s:4936",
-    "title": "יונתן רזאל - יונתן רזאל צייר Yonatan Razel Painter.136",
-    "field": "date",
-    "value": 1568019600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:18wakpk",
-        "title": "יונתן רזאל - צייר",
-        "size": 4506572,
-        "durationMs": 281626,
-        "date": "2019-09-09",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-09-09"
-  },
-  {
-    "source": "bot",
-    "id": "s:5769",
-    "title": "- גד אלבז - הללו - מזרחי",
-    "field": "date",
-    "value": 1613469600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:7sapv4",
-        "title": "גד אלבז - הללו",
-        "size": 9189964,
-        "durationMs": 227239,
-        "date": "2021-02-16",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-02-16"
-  },
-  {
-    "source": "bot",
-    "id": "s:6275",
-    "title": "אלי הרצליך - אלי הרצליך נשמת הקליפ הרשמי Eli Herzlich Nishmat Official Music Video.135",
-    "field": "date",
-    "value": 1573898400000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:rxr9p0",
-        "title": "אלי הרצליך - נשמת",
-        "size": 7953492,
-        "durationMs": 331358,
-        "date": "2019-11-16",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-11-16"
-  },
-  {
-    "source": "bot",
-    "id": "s:6360",
-    "title": "Unknown Shlomo Swinkin - Ribono - Simcha Leiner Cover(360P)(mp3)",
-    "field": "date",
-    "value": 1554886800000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1m7ankd",
-        "title": "Shlomo Swinkin - Ribono - Simcha Leiner Cover",
-        "size": 10321649,
-        "durationMs": 258011,
-        "date": "2019-04-10",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-04-10"
-  },
-  {
-    "source": "bot",
-    "id": "s:6677",
-    "title": "איציק דדיה - איציק דדיה כוכבים Itzik Dadya Kochavim.134",
-    "field": "date",
-    "value": 1598173200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:11mhite",
-        "title": "איציק דדיה - כוכבים",
-        "size": 8077000,
-        "durationMs": 199340,
-        "date": "2020-08-23",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-08-23"
-  },
-  {
-    "source": "bot",
-    "id": "s:6678",
-    "title": "איציק דדיה - איציק-דדיה-כוכבים-המחדש",
-    "field": "date",
-    "value": 1598173200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:11mhite",
-        "title": "איציק דדיה - כוכבים",
-        "size": 8077000,
-        "durationMs": 199340,
-        "date": "2020-08-23",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-08-23"
-  },
-  {
-    "source": "bot",
-    "id": "s:6734",
-    "title": "- איציק אשל - מחרוזת פורים - עממי",
-    "field": "date",
-    "value": 1613383200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1w1oxdx",
-        "title": "איציק אשל - מחרוזת פורים",
-        "size": 15647696,
-        "durationMs": 551723,
-        "date": "2021-02-15",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-02-15"
-  },
-  {
-    "source": "bot",
-    "id": "s:6815",
-    "title": "- איציק אשל - מחרוזת פסח - עממי",
-    "field": "date",
-    "value": 1616320800000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:ih0g4j",
-        "title": "איציק אשל - מחרוזת פסח",
-        "size": 14490795,
-        "durationMs": 511103,
-        "date": "2021-03-21",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-03-21"
-  },
-  {
-    "source": "bot",
-    "id": "s:6856",
-    "title": "- אורי דוידי - Jump - אנגלית",
-    "field": "date",
-    "value": 1612087200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:10jk1w5",
-        "title": "אורי דוידי - Jump",
-        "size": 9215545,
-        "durationMs": 227944,
-        "date": "2021-01-31",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-01-31"
-  },
-  {
-    "source": "bot",
-    "id": "s:7484",
-    "title": "מאט דאב - Matt Dubb Olam Chesed מאט דאב עולם חסד Official Audio .135",
-    "field": "date",
-    "value": 1574157600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1xo7em3",
-        "title": "מאט דאב - עולם חסד",
-        "size": 5969858,
-        "durationMs": 248712,
-        "date": "2019-11-19",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-11-19"
-  },
-  {
-    "source": "bot",
-    "id": "s:5691",
-    "title": "דוד בן ארזה - שים שלום",
-    "field": "date",
-    "value": 1621328400000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:5694",
-        "title": "דוד בן ארזה - שים-שלום",
-        "size": 8313500,
-        "durationMs": 205000,
-        "date": "2021-05-18",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-05-18"
-  },
-  {
-    "source": "bot",
-    "id": "s:4986",
-    "title": "יונגערליך - קלאנגען און געזאנגען - תקציר האלבום",
-    "field": "date",
-    "value": 1745830800000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:70382",
-        "title": "יונגערליך - קלאנגען און געזאנגען - תקציר האלבום",
-        "size": 19161824,
-        "durationMs": 475000,
-        "date": "2025-04-28",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2025-04-28"
-  },
-  {
-    "source": "bot",
-    "id": "s:656",
-    "title": "אברומי ויינברג - עבדו את ה'",
-    "field": "durationMs",
-    "value": 226090,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:7233",
-        "title": "אברומי ויינברג - עבדו את ה'",
-        "size": 5430379,
-        "durationMs": 226090,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 226090
-  },
-  {
-    "source": "bot",
-    "id": "s:3624",
-    "title": "מרדכי בן דוד - אני מאמין שקט",
-    "field": "durationMs",
-    "value": 322769,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:3674",
-        "title": "מרדכי בן-דוד - אני מאמין שקט",
-        "size": 5154728,
-        "durationMs": 322769,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 322769
-  },
-  {
-    "source": "bot",
-    "id": "s:4147",
-    "title": "7-06 אלה ברכב ואלה בסוסים - מונה + מ",
-    "field": "durationMs",
-    "value": 245917,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:4131",
-        "title": "7 06 אלה ברכב ואלה בסוסים - מונה + מ",
-        "size": 4920693,
-        "durationMs": 245917,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 245917
-  },
-  {
-    "source": "bot",
-    "id": "s:4159",
-    "title": "מוטי שטיינמץ - אלוקים אל דמי לך",
-    "field": "durationMs",
-    "value": 408137,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:4213",
-        "title": "מוטי שטיינמץ - אלוקים  אל דמי לך",
-        "size": 6530770,
-        "durationMs": 408137,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 408137
-  },
-  {
-    "source": "bot",
-    "id": "s:4273",
-    "title": "מוטי אילוביץ - מוטי אילאוויטש בריוואלע",
-    "field": "durationMs",
-    "value": 561760,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:4278",
-        "title": "מוטי אילוביץ - מוטי אילאוויטש  בריוואלע",
-        "size": 22499427,
-        "durationMs": 561760,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 561760
-  },
-  {
-    "source": "bot",
-    "id": "s:4305",
-    "title": "מאיר אדלר - 11 ומשפע",
-    "field": "durationMs",
-    "value": 276193,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:4324",
-        "title": "מאיר אדלר - 11-ומשפע",
-        "size": 6328000,
-        "durationMs": 276193,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 276193
-  },
-  {
-    "source": "bot",
-    "id": "s:4327",
-    "title": "מאיר אדלר - 11-נאר אמונה",
-    "field": "durationMs",
-    "value": 84349,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:4306",
-        "title": "מאיר אדלר - 11 נאר אמונה",
-        "size": 1531476,
-        "durationMs": 84349,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 84349
-  },
-  {
-    "source": "bot",
-    "id": "s:4452",
-    "title": "לוי פלקוביץ - שלום למר ולוי פולקוביץ א יידישע מאמע [איכות גבוהה]",
-    "field": "durationMs",
-    "value": 261800,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:4453",
-        "title": "לוי פלקוביץ - שלום למר ולוי פולקוביץ א יידישע מאמע  [איכות גבוהה]",
-        "size": 4189759,
-        "durationMs": 261800,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 261800
-  },
-  {
-    "source": "bot",
-    "id": "s:5169",
-    "title": "חיים שלמה מאייעס - חיים שלמה מאיעס בס קול Bass kol",
-    "field": "durationMs",
-    "value": 217000,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:5177",
-        "title": "חיים שלמה מאייעס - חיים שלמה מאיעס  בס קול  Bass kol",
-        "size": 3478393,
-        "durationMs": 217000,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 217000
-  },
-  {
-    "source": "bot",
-    "id": "s:5251",
-    "title": "חיים ישראל - בזכותיה דמרן עננו",
-    "field": "durationMs",
-    "value": 203977,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:5247",
-        "title": "חיים ישראל - חיים ישראל, ישי לפידות, ליאור אלמליח, יובל טייב, עוזיה צדוק, מידד טסה, שלמה כהן, משה לוק, & משה דואק-בזכותיה דמרן עננו",
-        "size": 8384639,
-        "durationMs": 203977,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 203977
-  },
-  {
-    "source": "bot",
-    "id": "s:5691",
-    "title": "דוד בן ארזה - שים שלום",
-    "field": "durationMs",
-    "value": 205000,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:5694",
-        "title": "דוד בן ארזה - שים-שלום",
-        "size": 8313500,
-        "durationMs": 205000,
-        "date": "2021-05-18",
-        "dateKind": "external-release"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 205000
-  },
-  {
-    "source": "bot",
-    "id": "s:5894",
-    "title": "ברוך לוין - לב חדש - תקציר האלבום",
-    "field": "durationMs",
-    "value": 365499,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "n:4v64zc",
-        "title": "ברוך לוין - לב חדש",
-        "size": 15038809,
-        "durationMs": 365499,
-        "date": "2023-03-03",
-        "dateKind": "publication"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 365499
-  },
-  {
-    "source": "bot",
-    "id": "s:6094",
-    "title": "ביני לנדאו - ניגון לשבת קודש",
-    "field": "durationMs",
-    "value": 248582,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:2986",
-        "title": "צמאה - ביני לנדאו בשיר 'ניגון לשבת קודש' מתוך צמאה 5",
-        "size": 10822691,
-        "durationMs": 248582,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 248582
-  },
-  {
-    "source": "bot",
-    "id": "s:6721",
-    "title": "איציק אשל - איציק אשל, חיים אביטל מחרוזת שירי אמונה",
-    "field": "durationMs",
-    "value": 446957,
-    "rule": "external-audio-reviewed-title-and-byte-count",
-    "observations": [
-      {
-        "id": "s:6816",
-        "title": "איציק אשל - איציק_אשל,_חיים_אביטל_מחרוזת_שירי_אמונה",
-        "size": 18107011,
-        "durationMs": 446957,
-        "date": "1970-01-01",
-        "dateKind": "unknown"
-      }
-    ],
-    "durationRule": "external-audio-reviewed-title-and-byte-count",
-    "durationMs": 446957
-  },
-  {
-    "source": "nigun",
-    "id": "n:1ez67y5",
-    "title": "אמיר דדון & שולי רנד - בין קודש לחול - ווקאלי",
-    "field": "durationMs",
-    "value": 196139,
-    "rule": "full-decoded-audio",
-    "observations": [],
-    "sha256": "44eac9b76316f5bfe289ef2bbf2ac086cc6be24ecfa31cc7c8f16e12f98e885d",
-    "id3PrefixBytes": 2099,
-    "durationRule": "full-decoded-audio",
-    "durationMs": 196139
-  },
-  {
-    "source": "bot",
-    "id": "s:814",
-    "title": "כמו ילד - ווקאלי",
-    "field": "durationMs",
-    "value": 121000,
-    "rule": "external-audio-within-five-seconds",
+    "value": 1265018400000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/5274/%D7%9B%D7%9E%D7%95-%D7%99%D7%9C%D7%93-%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99",
-      "https://itunes.apple.com/lookup?id=1746065354"
+      "https://itunes.apple.com/lookup?country=IL&id=1452257208"
     ],
-    "valuesMs": [
-      121000,
-      120876
-    ],
-    "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 121000
+    "dateRule": "reviewed-apple-release",
+    "date": "2010-02-01",
+    "track": "מנוחה ושמחה",
+    "artist": "Yitzchak Meir",
+    "durationMatchMs": [
+      167863,
+      167933
+    ]
   },
   {
     "source": "bot",
-    "id": "s:70152",
-    "title": "מוישי בלוך - סט שירי התעוררות חסידי לפורים",
+    "id": "s:696",
+    "title": "איציק אורלב - בואי בשלום",
     "field": "date",
-    "value": 1741082400000,
-    "rule": "external-publication-in-archive-month",
+    "value": 1444467600000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/5874/%D7%A1%D7%98-%D7%A9%D7%99%D7%A8%D7%99-%D7%94%D7%AA%D7%A2%D7%95%D7%A8%D7%A8%D7%95%D7%AA-%D7%97%D7%A1%D7%99%D7%93%D7%99-%D7%9C%D7%A4%D7%95%D7%A8%D7%99%D7%9D"
+      "https://itunes.apple.com/lookup?country=IL&id=1448921218"
     ],
-    "dateRule": "external-publication-in-archive-month",
-    "date": "2025-03-04"
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-10-10",
+    "track": "בואי בשלום",
+    "artist": "Itzik Orlev",
+    "durationMatchMs": [
+      233000,
+      232585
+    ]
   },
   {
     "source": "bot",
-    "id": "s:70147",
-    "title": "משה קליין - ככה יעשה - רמיקס",
+    "id": "s:3107",
+    "title": "בן אל תבורי ופרחי ירושלים - אשת חיל",
     "field": "date",
-    "value": 1740996000000,
-    "rule": "external-publication-in-archive-month",
+    "value": 1392112800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/5110/%D7%9B%D7%9B%D7%94-%D7%99%D7%A2%D7%A9%D7%94-%D7%A8%D7%9E%D7%99%D7%A7%D7%A1"
+      "https://itunes.apple.com/lookup?country=IL&id=1831832613"
     ],
-    "dateRule": "external-publication-in-archive-month",
-    "date": "2025-03-03"
+    "dateRule": "reviewed-apple-release",
+    "date": "2014-02-11",
+    "track": "אשת חיל",
+    "artist": "פרחי ירושלים",
+    "durationMatchMs": [
+      300094,
+      299166
+    ]
   },
   {
     "source": "bot",
-    "id": "s:70267",
-    "title": "נהוראי אריאלי - קווה אל השם - רמיקס",
+    "id": "s:3112",
+    "title": "- פרחי ירושלים - על אלה אני בוכיה - מקורי",
     "field": "date",
-    "value": 1742983200000,
-    "rule": "external-publication-in-archive-month",
+    "value": 1620205200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/5724/%D7%A7%D7%95%D7%95%D7%94-%D7%90%D7%9C-%D7%94-dj-s-nishmat-kol-hai-%D7%A8%D7%9E%D7%99%D7%A7%D7%A1"
+      "https://itunes.apple.com/lookup?country=IL&id=1566089524"
     ],
-    "dateRule": "external-publication-in-archive-month",
-    "date": "2025-03-26"
+    "dateRule": "reviewed-apple-release",
+    "date": "2021-05-05",
+    "track": "על אלה אני בוכיה",
+    "artist": "פרחי ירושלים",
+    "durationMatchMs": [
+      253755,
+      253649
+    ]
   },
   {
     "source": "bot",
-    "id": "s:471",
-    "title": "נהוראי אריאלי - לא מאה אחוז",
+    "id": "s:3196",
+    "title": "גאולה - עמירן דביר Redemption Amiran Dvir",
     "field": "date",
-    "value": 1732960800000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1586077200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/6199/%D7%9C%D7%90-%D7%9E%D7%90%D7%94-%D7%90%D7%97%D7%95%D7%96"
+      "https://itunes.apple.com/lookup?country=IL&id=1506022724"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2024-11-30"
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-04-05",
+    "track": "גאולה",
+    "artist": "Amiran Dvir",
+    "durationMatchMs": [
+      162299,
+      162273
+    ]
   },
   {
     "source": "bot",
-    "id": "s:5291",
-    "title": "חיים ישראל, נתנאל ישראל - תהיה שמח",
+    "id": "s:3228",
+    "title": "גאולה - עמירן דביר   Redemption Amiran Dvir",
     "field": "date",
-    "value": 1660035600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1586077200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/2746/%D7%AA%D7%94%D7%99%D7%94-%D7%A9%D7%9E%D7%97"
+      "https://itunes.apple.com/lookup?country=IL&id=1506022724"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2022-08-09"
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-04-05",
+    "track": "גאולה",
+    "artist": "Amiran Dvir",
+    "durationMatchMs": [
+      162261,
+      162273
+    ]
   },
   {
     "source": "bot",
-    "id": "s:3724",
-    "title": "מרדכי בן דוד - השתא הכא",
+    "id": "s:3237",
+    "title": "עמירן דביר - עמירן דביר לרגל בר המצווה ברכת האב",
     "field": "date",
-    "value": 1616234400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1532422800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/5161/%D7%94%D7%A9%D7%AA%D7%90-%D7%94%D7%9B%D7%90"
+      "https://itunes.apple.com/lookup?country=IL&id=1417289214"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2021-03-20"
+    "dateRule": "reviewed-apple-release",
+    "date": "2018-07-24",
+    "track": "ברכת האב",
+    "artist": "Amiran Dvir",
+    "durationMatchMs": [
+      243226,
+      243158
+    ]
   },
   {
     "source": "bot",
-    "id": "s:5275",
-    "title": "חיים ישראל & שוקי סלומון - שירת הבקשות",
+    "id": "s:3249",
+    "title": "עמירן דביר - שנה ראשונה עמירן דביר הקליפ הרשמי.136",
     "field": "date",
-    "value": 1605952800000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1550743200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/1391/%D7%A9%D7%99%D7%A8%D7%AA-%D7%94%D7%91%D7%A7%D7%A9%D7%95%D7%AA"
+      "https://itunes.apple.com/lookup?country=IL&id=1453838037"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2020-11-21"
+    "dateRule": "reviewed-apple-release",
+    "date": "2019-02-21",
+    "track": "שנה ראשונה",
+    "artist": "Amiran Dvir",
+    "durationMatchMs": [
+      173531,
+      173400
+    ]
   },
   {
     "source": "bot",
-    "id": "s:7082",
-    "title": "אהרן רזאל - הולך ללמוד",
+    "id": "s:4584",
+    "title": "ישי ריבו - &quot;השבעתי אתכם&quot; -ישי ריבו",
     "field": "date",
-    "value": 1583661600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1439542800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/712/%D7%94%D7%95%D7%9C%D7%9A-%D7%9C%D7%9C%D7%9E%D7%95%D7%93"
+      "https://itunes.apple.com/lookup?country=IL&id=1017166859"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2020-03-08"
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-08-14",
+    "track": "השבעתי",
+    "artist": "Ishay Ribo",
+    "durationMatchMs": [
+      293982,
+      294036
+    ]
   },
   {
     "source": "bot",
-    "id": "s:925",
-    "title": "אלחנן ענבל - באתי לגני",
+    "id": "s:4589",
+    "title": "ישי ריבו - השבעתי אתכם",
     "field": "date",
-    "value": 1580378400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1439542800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/8063/%D7%91%D7%90%D7%AA%D7%99-%D7%9C%D7%92%D7%A0%D7%99"
+      "https://itunes.apple.com/lookup?country=IL&id=1017166859"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2020-01-30"
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-08-14",
+    "track": "השבעתי",
+    "artist": "Ishay Ribo",
+    "durationMatchMs": [
+      293982,
+      294036
+    ]
   },
   {
     "source": "bot",
-    "id": "s:2793",
-    "title": "שלוימי גרטנר - יא יא",
+    "id": "s:4606",
+    "title": "ישי ריבו - ישי ריבו בסינגל חדש ''לא נפסיק לחלום''",
     "field": "date",
-    "value": 1543485600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1646992800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/1795/%D7%99%D7%90-%D7%99%D7%90"
+      "https://itunes.apple.com/lookup?country=IL&id=1613377102"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2018-11-29"
+    "dateRule": "reviewed-apple-release",
+    "date": "2022-03-11",
+    "track": "לא נפסיק לחלום",
+    "artist": "Ishay Ribo",
+    "durationMatchMs": [
+      208000,
+      208430
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4115",
-    "title": "מידד טסה - רבי נחמן",
+    "id": "s:4927",
+    "title": "יהונתן רזאל - לגעת בסוד",
     "field": "date",
-    "value": 1535360400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1523782800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/3041/%D7%A8%D7%91%D7%99-%D7%A0%D7%97%D7%9E%D7%9F"
+      "https://itunes.apple.com/lookup?country=IL&id=1372540016"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2018-08-27"
+    "dateRule": "reviewed-apple-release",
+    "date": "2018-04-15",
+    "track": "לגעת בסוד",
+    "artist": "Yonatan Razel",
+    "durationMatchMs": [
+      199732,
+      199640
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4640",
-    "title": "ישי לפידות - השידוך שלי",
+    "id": "s:5287",
+    "title": "חיים ישראל - חיים ישראל שפיות.134",
     "field": "date",
-    "value": 1533632400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1605002400000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/3841/%D7%94%D7%A9%D7%99%D7%93%D7%95%D7%9A-%D7%A9%D7%9C%D7%99"
+      "https://itunes.apple.com/lookup?country=IL&id=1538010178"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2018-08-07"
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-11-10",
+    "track": "שפיות",
+    "artist": "Haim Israel",
+    "durationMatchMs": [
+      283771,
+      284509
+    ]
   },
   {
     "source": "bot",
-    "id": "s:5570",
-    "title": "היום השמיני - Miracle Of Light",
+    "id": "s:6107",
+    "title": "- ביני לנדאו - בעיירה נידחת - אלטרנטיבי",
     "field": "date",
-    "value": 1512813600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1560157200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/10035/miracle-of-light"
+      "https://itunes.apple.com/lookup?country=IL&id=1471213158"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2017-12-09"
+    "dateRule": "reviewed-apple-release",
+    "date": "2019-06-10",
+    "track": "בעיירה נידחת",
+    "artist": "Bini Landau",
+    "durationMatchMs": [
+      239701,
+      239687
+    ]
   },
   {
     "source": "bot",
-    "id": "s:3520",
-    "title": "משה פלד - קרב יום",
+    "id": "s:6649",
+    "title": "איציק דדיה - אלוקים שבשמיים (איכות רגילה)",
     "field": "date",
-    "value": 1510653600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1320919200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/1196/%D7%A7%D7%A8%D7%91-%D7%99%D7%95%D7%9D"
+      "https://itunes.apple.com/lookup?country=IL&id=1804048994"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2017-11-14"
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-10",
+    "track": "אלוקים שבשמים",
+    "artist": "Itzik Dadya",
+    "durationMatchMs": [
+      234079,
+      234109
+    ]
   },
   {
     "source": "bot",
-    "id": "s:2859",
-    "title": "רולי דיקמן - תן לי יד",
+    "id": "s:6652",
+    "title": "איציק דדיה - הכל זה משמיים (איכות רגילה)",
     "field": "date",
-    "value": 1506243600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1320919200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/9692/%D7%AA%D7%9F-%D7%9C%D7%99-%D7%99%D7%93"
+      "https://itunes.apple.com/lookup?country=IL&id=1804048998"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2017-09-24"
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-10",
+    "track": "הכל זה משמים",
+    "artist": "Itzik Dadya",
+    "durationMatchMs": [
+      236169,
+      236199
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4634",
-    "title": "ישי לפידות - בקש עבדך",
+    "id": "s:6655",
+    "title": "איציק דדיה - מה נעשה (איכות רגילה)",
     "field": "date",
-    "value": 1506243600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1320919200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/976/%D7%91%D7%A7%D7%A9-%D7%A2%D7%91%D7%93%D7%9A"
+      "https://itunes.apple.com/lookup?country=IL&id=1804048992"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2017-09-24"
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-10",
+    "track": "מה נעשה",
+    "artist": "Itzik Dadya",
+    "durationMatchMs": [
+      196986,
+      197016
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4639",
-    "title": "ישי לפידות - בקש עבדך",
+    "id": "s:6656",
+    "title": "איציק דדיה - מלאכים (איכות רגילה)",
     "field": "date",
-    "value": 1506243600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1320919200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/976/%D7%91%D7%A7%D7%A9-%D7%A2%D7%91%D7%93%D7%9A"
+      "https://itunes.apple.com/lookup?country=IL&id=1804048997"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2017-09-24"
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-10",
+    "track": "מלאכים",
+    "artist": "Itzik Dadya",
+    "durationMatchMs": [
+      240244,
+      240274
+    ]
   },
   {
     "source": "bot",
-    "id": "s:3907",
-    "title": "מענדל ראטה - מנחה",
+    "id": "s:6718",
+    "title": "איציק אשל - עולה על הכל רבי נחמן 6 ראש השנה שלי",
     "field": "date",
     "value": 1482832800000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/13494/%D7%9E%D7%A0%D7%97%D7%94"
+      "https://itunes.apple.com/lookup?country=IL&id=1191634075"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2016-12-27"
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-12-27",
+    "track": "עולה על הכל",
+    "artist": "Itsik Eshel",
+    "durationMatchMs": [
+      265000,
+      265300
+    ]
   },
   {
     "source": "bot",
-    "id": "s:2512",
-    "title": "שמילי אונגר - ישמע",
+    "id": "s:6725",
+    "title": "איציק אשל - עולה על הכל ר' נחמן",
     "field": "date",
-    "value": 1465808400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1482832800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/281/%D7%99%D7%A9%D7%9E%D7%A2"
+      "https://itunes.apple.com/lookup?country=IL&id=1191634075"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2016-06-13"
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-12-27",
+    "track": "עולה על הכל",
+    "artist": "Itsik Eshel",
+    "durationMatchMs": [
+      266000,
+      265300
+    ]
   },
   {
     "source": "bot",
-    "id": "s:3990",
-    "title": "מיכה גמרמן - יהיה בסדר",
+    "id": "s:6727",
+    "title": "איציק אשל - עולה על הכל   רבי נחמן 6   ראש השנה שלי",
     "field": "date",
-    "value": 1464512400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1482832800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/1116/%D7%99%D7%94%D7%99%D7%94-%D7%91%D7%A1%D7%93%D7%A8"
+      "https://itunes.apple.com/lookup?country=IL&id=1191634075"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2016-05-29"
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-12-27",
+    "track": "עולה על הכל",
+    "artist": "Itsik Eshel",
+    "durationMatchMs": [
+      264935,
+      265300
+    ]
   },
   {
     "source": "bot",
-    "id": "s:3743",
-    "title": "מרדכי בן דוד - בשיר וקול תודה",
+    "id": "s:6767",
+    "title": "איציק אשל - עולה על הכל-ר' נחמן",
     "field": "date",
-    "value": 1448272800000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1482832800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/5151/%D7%91%D7%A9%D7%99%D7%A8-%D7%95%D7%A7%D7%95%D7%9C-%D7%AA%D7%95%D7%93%D7%94"
+      "https://itunes.apple.com/lookup?country=IL&id=1191634075"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2015-11-23"
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-12-27",
+    "track": "עולה על הכל",
+    "artist": "Itsik Eshel",
+    "durationMatchMs": [
+      265530,
+      265300
+    ]
   },
   {
     "source": "bot",
-    "id": "s:3721",
-    "title": "מרדכי בן דוד - ובמקהלות",
+    "id": "s:6976",
+    "title": "אודי דמארי - שדי",
     "field": "date",
-    "value": 1448272800000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1584612000000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/624/%D7%95%D7%91%D7%9E%D7%A7%D7%94%D7%9C%D7%95%D7%AA"
+      "https://itunes.apple.com/lookup?country=IL&id=1503577776"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2015-11-23"
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-03-19",
+    "track": "שדי",
+    "artist": "Udi Damari",
+    "durationMatchMs": [
+      213793,
+      213750
+    ]
   },
   {
     "source": "bot",
-    "id": "s:3722",
-    "title": "מרדכי בן דוד - ובמקהלות",
+    "id": "s:6987",
+    "title": "אודי דמארי - אודי דמארי שישי בצהריים",
     "field": "date",
-    "value": 1448272800000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1489917600000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/624/%D7%95%D7%91%D7%9E%D7%A7%D7%94%D7%9C%D7%95%D7%AA"
+      "https://itunes.apple.com/lookup?country=IL&id=1218059252"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2015-11-23"
+    "dateRule": "reviewed-apple-release",
+    "date": "2017-03-19",
+    "track": "שישי בצהריים",
+    "artist": "Udi Damari",
+    "durationMatchMs": [
+      218035,
+      217907
+    ]
   },
   {
     "source": "bot",
-    "id": "s:633",
-    "title": "חיים גולד - מעט זה הרבה",
+    "id": "s:6994",
+    "title": "אודי דמארי - אודי דמארי בביצוע לפיוט המרטיט ''אחות קטנה''",
     "field": "date",
-    "value": 1447927200000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1662627600000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/10192/%D7%9E%D7%A2%D7%98-%D7%96%D7%94-%D7%94%D7%A8%D7%91%D7%94"
+      "https://itunes.apple.com/lookup?country=IL&id=1644163001"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2015-11-19"
+    "dateRule": "reviewed-apple-release",
+    "date": "2022-09-08",
+    "track": "אחות קטנה",
+    "artist": "Udi Damari",
+    "durationMatchMs": [
+      236927,
+      236842
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4806",
-    "title": "יוסף חיים שוואקי - אין עוד",
+    "id": "s:7312",
+    "title": "אבי הס - וטהר 2",
     "field": "date",
-    "value": 1438938000000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1605607200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/6064/%D7%90%D7%99%D7%9F-%D7%A2%D7%95%D7%93"
+      "https://itunes.apple.com/lookup?country=IL&id=1579680363"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2015-08-07"
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-11-17",
+    "track": "וטהר",
+    "artist": "אבי הס",
+    "durationMatchMs": [
+      270023,
+      270000
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4807",
-    "title": "יוסף חיים שוואקי - בנים אתם",
+    "id": "s:7393",
+    "title": "בן סנוף - הרגע שלנו",
     "field": "date",
-    "value": 1438938000000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1490518800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/6063/%D7%91%D7%A0%D7%99%D7%9D-%D7%90%D7%AA%D7%9D"
+      "https://itunes.apple.com/lookup?country=IL&id=1220010137"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2015-08-07"
+    "dateRule": "reviewed-apple-release",
+    "date": "2017-03-26",
+    "track": "הרגע שלנו",
+    "artist": "Ben Snof",
+    "durationMatchMs": [
+      208431,
+      208376
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4810",
-    "title": "יוסף חיים שוואקי - ותן בנו",
+    "id": "s:7395",
+    "title": "בן סנוף - חמסה",
     "field": "date",
-    "value": 1438938000000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1357639200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/6062/%D7%95%D7%AA%D7%9F-%D7%91%D7%A0%D7%95"
+      "https://itunes.apple.com/lookup?country=IL&id=1319412573"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2015-08-07"
+    "dateRule": "reviewed-apple-release",
+    "date": "2013-01-08",
+    "track": "חמסה",
+    "artist": "Ben Snof",
+    "durationMatchMs": [
+      197381,
+      197277
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4808",
-    "title": "יוסף חיים שוואקי - הכל לטובה",
+    "id": "s:70478",
+    "title": "אייל צרפתי - הכותל",
     "field": "date",
-    "value": 1438938000000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1748163600000,
+    "rule": "reviewed-performance-publication",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/6060/%D7%94%D7%9B%D7%9C-%D7%9C%D7%98%D7%95%D7%91%D7%94"
+      "https://www.thejewishinsights.com/wp/in-honor-of-yom-yerushalayim-eyal-tzarfati-with-hakotel/"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2015-08-07"
+    "dateRule": "reviewed-performance-publication",
+    "date": "2025-05-25"
   },
   {
     "source": "bot",
-    "id": "s:879",
-    "title": "אברהם דוד - שמעו לי",
+    "id": "s:70493",
+    "title": "שמוליק סוכות - התעוררי - קולולם",
     "field": "date",
-    "value": 1433667600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
+    "value": 1748336400000,
+    "rule": "reviewed-performance-publication",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/565/%D7%A9%D7%9E%D7%A2%D7%95-%D7%9C%D7%99"
+      "https://www.thejewishinsights.com/wp/shmulik-sukkot-malchut-choir-ami-cohen-in-a-sweeping-performance-of-hitoreri/"
     ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2015-06-07"
+    "dateRule": "reviewed-performance-publication",
+    "date": "2025-05-27"
   },
   {
     "source": "bot",
-    "id": "s:2765",
-    "title": "שלוימי גרטנר - יעלה ויבוא",
-    "field": "date",
-    "value": 1412499600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/462/%D7%99%D7%A2%D7%9C%D7%94-%D7%95%D7%99%D7%91%D7%95%D7%90"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2014-10-05"
-  },
-  {
-    "source": "bot",
-    "id": "s:2583",
-    "title": "שמחה ליינר - פתחי לי",
-    "field": "date",
-    "value": 1410080400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/6166/%D7%A4%D7%AA%D7%97%D7%99-%D7%9C%D7%99"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2014-09-07"
-  },
-  {
-    "source": "bot",
-    "id": "s:5260",
-    "title": "חיים ישראל - מנורה",
-    "field": "date",
-    "value": 1402218000000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/1500/%D7%9E%D7%A0%D7%95%D7%A8%D7%94"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2014-06-08"
-  },
-  {
-    "source": "bot",
-    "id": "s:5302",
-    "title": "חיים ישראל - מנורה",
-    "field": "date",
-    "value": 1402218000000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/1500/%D7%9E%D7%A0%D7%95%D7%A8%D7%94"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2014-06-08"
-  },
-  {
-    "source": "bot",
-    "id": "s:5244",
-    "title": "חיים ישראל - שמח",
-    "field": "date",
-    "value": 1400749200000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/1496/%D7%A9%D7%9E%D7%97"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2014-05-22"
-  },
-  {
-    "source": "bot",
-    "id": "s:2708",
-    "title": "שלמה כהן - אנו משכימים",
-    "field": "date",
-    "value": 1393668000000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/2348/%D7%90%D7%A0%D7%95-%D7%9E%D7%A9%D7%9B%D7%99%D7%9E%D7%99%D7%9D"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2014-03-01"
-  },
-  {
-    "source": "bot",
-    "id": "s:6735",
-    "title": "איציק אשל - אבא",
-    "field": "date",
-    "value": 1390730400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/861/%D7%90%D7%91%D7%90"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2014-01-26"
-  },
-  {
-    "source": "bot",
-    "id": "s:6747",
-    "title": "איציק אשל - אבא",
-    "field": "date",
-    "value": 1390730400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/861/%D7%90%D7%91%D7%90"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2014-01-26"
-  },
-  {
-    "source": "bot",
-    "id": "s:2488",
-    "title": "צמד ילד - אמא אדמה",
-    "field": "date",
-    "value": 1389780000000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/11843/%D7%90%D7%9E%D7%90-%D7%90%D7%93%D7%9E%D7%94"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2014-01-15"
-  },
-  {
-    "source": "bot",
-    "id": "s:5265",
-    "title": "חיים ישראל - סיפור חיי",
-    "field": "date",
-    "value": 1376816400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/749/%D7%A1%D7%99%D7%A4%D7%95%D7%A8-%D7%97%D7%99%D7%99"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2013-08-18"
-  },
-  {
-    "source": "bot",
-    "id": "s:5309",
-    "title": "חיים ישראל - סיפור חיי",
-    "field": "date",
-    "value": 1376816400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/749/%D7%A1%D7%99%D7%A4%D7%95%D7%A8-%D7%97%D7%99%D7%99"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2013-08-18"
-  },
-  {
-    "source": "bot",
-    "id": "s:73",
-    "title": "אליקם בוטה - האושר",
-    "field": "date",
-    "value": 1336640400000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/3066/%D7%94%D7%90%D7%95%D7%A9%D7%A8"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2012-05-10"
-  },
-  {
-    "source": "bot",
-    "id": "s:7099",
-    "title": "אהרן רזאל - מה עשית היום",
-    "field": "date",
-    "value": 1295517600000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/1502/%D7%9E%D7%94-%D7%A2%D7%A9%D7%99%D7%AA-%D7%94%D7%99%D7%95%D7%9D"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2011-01-20"
-  },
-  {
-    "source": "bot",
-    "id": "s:4701",
-    "title": "יעקב שוואקי - בואי בשלום",
-    "field": "date",
-    "value": 1291975200000,
-    "rule": "external-publication-matching-year-title-artist-duration",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/1800/%D7%91%D7%95%D7%90%D7%99-%D7%91%D7%A9%D7%9C%D7%95%D7%9D"
-    ],
-    "dateRule": "external-publication-matching-year-title-artist-duration",
-    "date": "2010-12-10"
-  },
-  {
-    "source": "bot",
-    "id": "s:4784",
-    "title": "יוסף משה כהנא - בשמחה",
+    "id": "s:685",
+    "title": "איציק אורלב - איציק אורלב לא נשבר Itzik Orlev Lo Nishbar.135",
     "field": "durationMs",
-    "value": 249000,
+    "value": 221000,
     "rule": "external-audio-within-five-seconds",
-    "observations": [],
+    "observations": [
+      {
+        "id": "n:1ec2t9h",
+        "title": "איציק אורלב - לא נשבר",
+        "size": 5305929,
+        "durationMs": 221048,
+        "date": "2019-11-18",
+        "dateKind": "publication"
+      }
+    ],
     "references": [
-      "https://hngn.co.il/songs/7682/%D7%91%D7%A9%D7%9E%D7%97%D7%94",
-      "https://itunes.apple.com/lookup?id=1612228619"
+      "https://hngn.co.il/songs/816/%D7%9C%D7%90-%D7%A0%D7%A9%D7%91%D7%A8"
     ],
     "valuesMs": [
-      249000,
-      248869
+      221000,
+      221048
     ],
     "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 249000
+    "durationMs": 221000
   },
   {
     "source": "bot",
-    "id": "s:4783",
-    "title": "יוסף משה כהנא - א אידישע מאמע",
-    "field": "durationMs",
-    "value": 376000,
-    "rule": "external-audio-within-five-seconds",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/7688/%D7%90%D7%99%D7%93%D7%99%D7%A9%D7%A2-%D7%9E%D7%90%D7%9E%D7%A2",
-      "https://itunes.apple.com/lookup?id=1612228625"
-    ],
-    "valuesMs": [
-      376000,
-      376398
-    ],
-    "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 376000
-  },
-  {
-    "source": "bot",
-    "id": "s:752",
-    "title": "- אסף הרוש - בסוף יהיה טוב אלטרטיבי",
-    "field": "durationMs",
-    "value": 197000,
-    "rule": "external-audio-within-five-seconds",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/1146/%D7%91%D7%A1%D7%95%D7%A3-%D7%99%D7%94%D7%99%D7%94-%D7%98%D7%95%D7%91",
-      "https://itunes.apple.com/lookup?id=1853553276"
-    ],
-    "valuesMs": [
-      197000,
-      197198
-    ],
-    "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 197000
-  },
-  {
-    "source": "bot",
-    "id": "s:752",
-    "title": "- אסף הרוש - בסוף יהיה טוב אלטרטיבי",
+    "id": "s:685",
+    "title": "איציק אורלב - איציק אורלב לא נשבר Itzik Orlev Lo Nishbar.135",
     "field": "date",
-    "value": 1606212000000,
-    "rule": "itunes-edition-release",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/1146/%D7%91%D7%A1%D7%95%D7%A3-%D7%99%D7%94%D7%99%D7%94-%D7%98%D7%95%D7%91",
-      "https://itunes.apple.com/lookup?id=1853553276"
+    "value": 1574071200000,
+    "rule": "reviewed-external-publication",
+    "observations": [
+      {
+        "id": "n:1ec2t9h",
+        "title": "איציק אורלב - לא נשבר",
+        "size": 5305929,
+        "durationMs": 221048,
+        "date": "2019-11-18",
+        "dateKind": "publication"
+      }
     ],
-    "dateRule": "itunes-edition-release",
-    "date": "2020-11-24"
+    "dateRule": "reviewed-external-publication",
+    "date": "2019-11-18"
   },
   {
     "source": "bot",
-    "id": "s:998",
-    "title": "גבי אהרון - גבי אהרון בסינגל נוסף ''תן לגשם''",
+    "id": "s:5772",
+    "title": "גד אלבז - גד אלבז שלום אדון עולם Gad Elbaz Shalom Adon Olam.134",
     "field": "durationMs",
-    "value": 245000,
+    "value": 224000,
     "rule": "external-audio-within-five-seconds",
-    "observations": [],
+    "observations": [
+      {
+        "id": "n:1gip8lo",
+        "title": "גד אלבז - שלום אדון עולם",
+        "size": 9082662,
+        "durationMs": 223817,
+        "date": "2020-10-13",
+        "dateKind": "publication"
+      }
+    ],
     "references": [
-      "https://hngn.co.il/songs/2116/%D7%AA%D7%9F-%D7%9C%D7%92%D7%A9%D7%9D",
-      "https://itunes.apple.com/lookup?id=1721394465"
+      "https://hngn.co.il/songs/4035/%D7%A9%D7%9C%D7%95%D7%9D-%D7%90%D7%93%D7%95%D7%9F-%D7%A2%D7%95%D7%9C%D7%9D"
     ],
     "valuesMs": [
-      244000,
-      245279
+      224000,
+      223817
     ],
     "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 245000
+    "durationMs": 224000
   },
   {
     "source": "bot",
-    "id": "s:998",
-    "title": "גבי אהרון - גבי אהרון בסינגל נוסף ''תן לגשם''",
+    "id": "s:5772",
+    "title": "גד אלבז - גד אלבז שלום אדון עולם Gad Elbaz Shalom Adon Olam.134",
     "field": "date",
-    "value": 1702548000000,
-    "rule": "itunes-edition-release",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/2116/%D7%AA%D7%9F-%D7%9C%D7%92%D7%A9%D7%9D",
-      "https://itunes.apple.com/lookup?id=1721394465"
+    "value": 1602579600000,
+    "rule": "reviewed-external-publication",
+    "observations": [
+      {
+        "id": "n:1gip8lo",
+        "title": "גד אלבז - שלום אדון עולם",
+        "size": 9082662,
+        "durationMs": 223817,
+        "date": "2020-10-13",
+        "dateKind": "publication"
+      }
     ],
-    "dateRule": "itunes-edition-release",
-    "date": "2023-12-14"
+    "dateRule": "reviewed-external-publication",
+    "date": "2020-10-13"
   },
   {
     "source": "bot",
-    "id": "s:2576",
-    "title": "- שמחה פרידמן - לספר ביציאת מצרים - חסידי",
+    "id": "s:5068",
+    "title": "יואלי דיקמן - יואלי דיקמן פתחי לי מאסטר 1",
     "field": "durationMs",
-    "value": 257000,
+    "value": 297000,
     "rule": "external-audio-within-five-seconds",
-    "observations": [],
+    "observations": [
+      {
+        "id": "n:1q5ybjx",
+        "title": "יואלי דיקמן - פתחי לי",
+        "size": 4752465,
+        "durationMs": 296777,
+        "date": "2019-10-02",
+        "dateKind": "publication"
+      },
+      {
+        "id": "h:0fbfc1bd6ac9c2d0e646a36d",
+        "title": "יואלי דיקמן - פתחי לי",
+        "size": 12830528,
+        "durationMs": 296650,
+        "date": "2019-10-02",
+        "dateKind": "publication"
+      }
+    ],
     "references": [
-      "https://hngn.co.il/songs/4465/%D7%9C%D7%A1%D7%A4%D7%A8-%D7%91%D7%99%D7%A6%D7%99%D7%90%D7%AA-%D7%9E%D7%A6%D7%A8%D7%99%D7%9D",
-      "https://itunes.apple.com/lookup?id=1559583466"
+      "https://itunes.apple.com/lookup?country=IL&id=1730034239"
     ],
     "valuesMs": [
-      256000,
-      256621
+      296608,
+      296777,
+      296650
     ],
     "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 257000
+    "durationMs": 297000
   },
   {
     "source": "bot",
-    "id": "s:2576",
-    "title": "- שמחה פרידמן - לספר ביציאת מצרים - חסידי",
+    "id": "s:5068",
+    "title": "יואלי דיקמן - יואלי דיקמן פתחי לי מאסטר 1",
     "field": "date",
-    "value": 1616407200000,
-    "rule": "itunes-edition-release",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/4465/%D7%9C%D7%A1%D7%A4%D7%A8-%D7%91%D7%99%D7%A6%D7%99%D7%90%D7%AA-%D7%9E%D7%A6%D7%A8%D7%99%D7%9D",
-      "https://itunes.apple.com/lookup?id=1559583466"
+    "value": 1570006800000,
+    "rule": "reviewed-external-publication",
+    "observations": [
+      {
+        "id": "n:1q5ybjx",
+        "title": "יואלי דיקמן - פתחי לי",
+        "size": 4752465,
+        "durationMs": 296777,
+        "date": "2019-10-02",
+        "dateKind": "publication"
+      },
+      {
+        "id": "h:0fbfc1bd6ac9c2d0e646a36d",
+        "title": "יואלי דיקמן - פתחי לי",
+        "size": 12830528,
+        "durationMs": 296650,
+        "date": "2019-10-02",
+        "dateKind": "publication"
+      }
     ],
-    "dateRule": "itunes-edition-release",
-    "date": "2021-03-22"
+    "dateRule": "reviewed-external-publication",
+    "date": "2019-10-02"
   },
   {
     "source": "bot",
-    "id": "s:5239",
-    "title": "חיים ישראל - רבות מחשבות",
+    "id": "s:5075",
+    "title": "יואלי דיקמן - יואלי דיקמן פתחי-לי-מאסטר-1",
+    "field": "durationMs",
+    "value": 297000,
+    "rule": "external-audio-within-five-seconds",
+    "observations": [
+      {
+        "id": "n:1q5ybjx",
+        "title": "יואלי דיקמן - פתחי לי",
+        "size": 4752465,
+        "durationMs": 296777,
+        "date": "2019-10-02",
+        "dateKind": "publication"
+      },
+      {
+        "id": "h:0fbfc1bd6ac9c2d0e646a36d",
+        "title": "יואלי דיקמן - פתחי לי",
+        "size": 12830528,
+        "durationMs": 296650,
+        "date": "2019-10-02",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1730034239"
+    ],
+    "valuesMs": [
+      296608,
+      296777,
+      296650
+    ],
+    "durationRule": "external-audio-within-five-seconds",
+    "durationMs": 297000
+  },
+  {
+    "source": "bot",
+    "id": "s:5075",
+    "title": "יואלי דיקמן - יואלי דיקמן פתחי-לי-מאסטר-1",
+    "field": "date",
+    "value": 1570006800000,
+    "rule": "reviewed-external-publication",
+    "observations": [
+      {
+        "id": "n:1q5ybjx",
+        "title": "יואלי דיקמן - פתחי לי",
+        "size": 4752465,
+        "durationMs": 296777,
+        "date": "2019-10-02",
+        "dateKind": "publication"
+      },
+      {
+        "id": "h:0fbfc1bd6ac9c2d0e646a36d",
+        "title": "יואלי דיקמן - פתחי לי",
+        "size": 12830528,
+        "durationMs": 296650,
+        "date": "2019-10-02",
+        "dateKind": "publication"
+      }
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2019-10-02"
+  },
+  {
+    "source": "bot",
+    "id": "s:5235",
+    "title": "מלך העולם - עם אודי דמארי",
+    "field": "durationMs",
+    "value": 224000,
+    "rule": "external-audio-within-five-seconds",
+    "observations": [
+      {
+        "id": "s:5269",
+        "title": "חיים ישראל ואודי דמארי - מלך העולם",
+        "size": 8965994,
+        "durationMs": 224127,
+        "date": "2015-07-29",
+        "dateKind": "external-release"
+      },
+      {
+        "id": "s:5234",
+        "title": "חיים ישראל - מלך העולם",
+        "size": 3587499,
+        "durationMs": 224000,
+        "date": "2015-07-29",
+        "dateKind": "external-release"
+      }
+    ],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1121244995"
+    ],
+    "valuesMs": [
+      223660,
+      224127,
+      224000
+    ],
+    "durationRule": "external-audio-within-five-seconds",
+    "durationMs": 224000
+  },
+  {
+    "source": "bot",
+    "id": "s:5908",
+    "title": "וטהר ליבנו - בערי",
+    "field": "durationMs",
+    "value": 336000,
+    "rule": "external-audio-within-five-seconds",
+    "observations": [
+      {
+        "id": "h:e1cfc46d1bb4ee6278e11ff5",
+        "title": "בערי וועבר - וטהר ליבנו",
+        "size": 8062271,
+        "durationMs": 335750,
+        "date": "2017-09-15",
+        "dateKind": "publication"
+      },
+      {
+        "id": "s:5923",
+        "title": "בערי וועבר - וטהר ליבנו",
+        "size": 9436105,
+        "durationMs": 336000,
+        "date": "2017-09-15",
+        "dateKind": "external-release"
+      },
+      {
+        "id": "s:5953",
+        "title": "בערי וועבר - וטהר ליבנו",
+        "size": 8062271,
+        "durationMs": 336000,
+        "date": "2017-09-15",
+        "dateKind": "external-release"
+      }
+    ],
+    "references": [],
+    "valuesMs": [
+      335750,
+      336000,
+      336000
+    ],
+    "durationRule": "external-audio-within-five-seconds",
+    "durationMs": 336000
+  },
+  {
+    "source": "bot",
+    "id": "s:5908",
+    "title": "וטהר ליבנו - בערי",
+    "field": "date",
+    "value": 1505466000000,
+    "rule": "reviewed-external-publication",
+    "observations": [
+      {
+        "id": "h:e1cfc46d1bb4ee6278e11ff5",
+        "title": "בערי וועבר - וטהר ליבנו",
+        "size": 8062271,
+        "durationMs": 335750,
+        "date": "2017-09-15",
+        "dateKind": "publication"
+      },
+      {
+        "id": "s:5923",
+        "title": "בערי וועבר - וטהר ליבנו",
+        "size": 9436105,
+        "durationMs": 336000,
+        "date": "2017-09-15",
+        "dateKind": "external-release"
+      },
+      {
+        "id": "s:5953",
+        "title": "בערי וועבר - וטהר ליבנו",
+        "size": 8062271,
+        "durationMs": 336000,
+        "date": "2017-09-15",
+        "dateKind": "external-release"
+      }
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2017-09-15"
+  },
+  {
+    "source": "bot",
+    "id": "s:4949",
+    "title": "יונתן רזאל - עם אהרון רזאל אשירה",
     "field": "durationMs",
     "value": 261000,
-    "rule": "external-audio-within-five-seconds",
+    "rule": "external-audio-exact-majority",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/4534/%D7%A8%D7%91%D7%95%D7%AA-%D7%9E%D7%97%D7%A9%D7%91%D7%95%D7%AA",
-      "https://itunes.apple.com/lookup?id=1205687127"
+      "https://hngn.co.il/songs/6987/%D7%90%D7%A9%D7%99%D7%A8%D7%94",
+      "https://itunes.apple.com/lookup?country=IL&id=583839811"
     ],
     "valuesMs": [
       261000,
-      260885
+      261000
     ],
-    "durationRule": "external-audio-within-five-seconds",
+    "durationRule": "external-audio-exact-majority",
     "durationMs": 261000
   },
   {
     "source": "bot",
-    "id": "s:5239",
-    "title": "חיים ישראל - רבות מחשבות",
+    "id": "s:4949",
+    "title": "יונתן רזאל - עם אהרון רזאל אשירה",
     "field": "date",
-    "value": 1486893600000,
-    "rule": "itunes-edition-release",
+    "value": 1354615200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/4534/%D7%A8%D7%91%D7%95%D7%AA-%D7%9E%D7%97%D7%A9%D7%91%D7%95%D7%AA",
-      "https://itunes.apple.com/lookup?id=1205687127"
+      "https://itunes.apple.com/lookup?country=IL&id=583839811"
     ],
-    "dateRule": "itunes-edition-release",
-    "date": "2017-02-12"
+    "dateRule": "reviewed-apple-release",
+    "date": "2012-12-04"
   },
   {
     "source": "bot",
-    "id": "s:5780",
-    "title": "גד אלבז - אבינו",
+    "id": "s:5258",
+    "title": "32 - חיים ישראל - אשת חיל - [Windos.Co]",
     "field": "durationMs",
-    "value": 265000,
+    "value": 254000,
     "rule": "external-audio-within-five-seconds",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/3990/%D7%90%D7%91%D7%99%D7%A0%D7%95",
-      "https://itunes.apple.com/lookup?id=1078218623"
+      "https://hngn.co.il/songs/4557/%D7%90%D7%A9%D7%AA-%D7%97%D7%99%D7%9C",
+      "https://itunes.apple.com/lookup?country=IL&id=1423036728"
     ],
     "valuesMs": [
-      263000,
-      266088
+      254000,
+      253302
     ],
     "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 265000
+    "durationMs": 254000
   },
   {
     "source": "bot",
-    "id": "s:5780",
-    "title": "גד אלבז - אבינו",
+    "id": "s:5258",
+    "title": "32 - חיים ישראל - אשת חיל - [Windos.Co]",
     "field": "date",
-    "value": 1450605600000,
-    "rule": "itunes-edition-release",
+    "value": 1512554400000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/3990/%D7%90%D7%91%D7%99%D7%A0%D7%95",
-      "https://itunes.apple.com/lookup?id=1078218623"
+      "https://itunes.apple.com/lookup?country=IL&id=1423036728"
     ],
-    "dateRule": "itunes-edition-release",
-    "date": "2015-12-20"
+    "dateRule": "reviewed-apple-release",
+    "date": "2017-12-06"
   },
   {
     "source": "bot",
-    "id": "s:992",
-    "title": "בריו חקשור - נפלה עטרת ראשנו",
+    "id": "s:6660",
+    "title": "איציק דדיה - שקיעה (איכות רגילה)",
     "field": "durationMs",
-    "value": 226000,
+    "value": 227000,
     "rule": "external-audio-within-five-seconds",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/7842/%D7%A0%D7%A4%D7%9C%D7%94-%D7%A2%D7%98%D7%A8%D7%AA-%D7%A8%D7%90%D7%A9%D7%A0%D7%95",
-      "https://itunes.apple.com/lookup?id=1046905162"
+      "https://hngn.co.il/songs/825/%D7%A9%D7%A7%D7%99%D7%A2%D7%94",
+      "https://itunes.apple.com/lookup?country=IL&id=1804048995",
+      "https://itunes.apple.com/lookup?country=IL&id=978577490"
     ],
     "valuesMs": [
-      226000,
-      226174
+      229000,
+      225332,
+      225347
     ],
     "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 226000
+    "durationMs": 227000
   },
   {
     "source": "bot",
-    "id": "s:5253",
-    "title": "- חיים ישראל וידידים - מחרוזת ניגונים - חסידי מזרחי",
+    "id": "s:6660",
+    "title": "איציק דדיה - שקיעה (איכות רגילה)",
+    "field": "date",
+    "value": 1320919200000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1804048995",
+      "https://itunes.apple.com/lookup?country=IL&id=978577490"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-10"
+  },
+  {
+    "source": "bot",
+    "id": "s:6719",
+    "title": "איציק אשל ואבישי אשל - בר יוחאי itsik eshel",
     "field": "durationMs",
-    "value": 679000,
+    "value": 361000,
     "rule": "external-audio-within-five-seconds",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/2748/%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%A0%D7%99%D7%92%D7%95%D7%A0%D7%99%D7%9D",
-      "https://itunes.apple.com/lookup?id=1565218640"
+      "https://hngn.co.il/songs/1634/%D7%91%D7%A8-%D7%99%D7%95%D7%97%D7%90%D7%99",
+      "https://itunes.apple.com/lookup?country=IL&id=966645509",
+      "https://itunes.apple.com/lookup?country=IL&id=966629201"
     ],
     "valuesMs": [
-      679000,
-      679411
+      360000,
+      360027,
+      361091
     ],
     "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 679000
+    "durationMs": 361000
   },
   {
     "source": "bot",
-    "id": "s:5253",
-    "title": "- חיים ישראל וידידים - מחרוזת ניגונים - חסידי מזרחי",
+    "id": "s:6719",
+    "title": "איציק אשל ואבישי אשל - בר יוחאי itsik eshel",
     "field": "date",
-    "value": 1619686800000,
-    "rule": "itunes-edition-release",
+    "value": 1321869600000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/2748/%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%A0%D7%99%D7%92%D7%95%D7%A0%D7%99%D7%9D",
-      "https://itunes.apple.com/lookup?id=1565218640"
+      "https://itunes.apple.com/lookup?country=IL&id=966645509",
+      "https://itunes.apple.com/lookup?country=IL&id=966629201"
     ],
-    "dateRule": "itunes-edition-release",
-    "date": "2021-04-29"
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-21"
   },
   {
     "source": "bot",
-    "id": "s:5257",
-    "title": "- חיים ישראל - תפילת הרב - מזרחי",
+    "id": "s:6745",
+    "title": "איציק אשל ואבישי אשל - בר יוחאי  itsik eshel",
     "field": "durationMs",
-    "value": 230000,
+    "value": 361000,
     "rule": "external-audio-within-five-seconds",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/3682/%D7%AA%D7%A4%D7%99%D7%9C%D7%AA-%D7%94%D7%A8%D7%91",
-      "https://itunes.apple.com/lookup?id=1570276905"
+      "https://hngn.co.il/songs/1634/%D7%91%D7%A8-%D7%99%D7%95%D7%97%D7%90%D7%99",
+      "https://itunes.apple.com/lookup?country=IL&id=966645509",
+      "https://itunes.apple.com/lookup?country=IL&id=966629201"
     ],
     "valuesMs": [
-      230000,
-      229500
+      360000,
+      360027,
+      361091
     ],
     "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 230000
+    "durationMs": 361000
   },
   {
     "source": "bot",
-    "id": "s:5257",
-    "title": "- חיים ישראל - תפילת הרב - מזרחי",
+    "id": "s:6745",
+    "title": "איציק אשל ואבישי אשל - בר יוחאי  itsik eshel",
     "field": "date",
-    "value": 1622538000000,
-    "rule": "itunes-edition-release",
+    "value": 1321869600000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/3682/%D7%AA%D7%A4%D7%99%D7%9C%D7%AA-%D7%94%D7%A8%D7%91",
-      "https://itunes.apple.com/lookup?id=1570276905"
+      "https://itunes.apple.com/lookup?country=IL&id=966645509",
+      "https://itunes.apple.com/lookup?country=IL&id=966629201"
     ],
-    "dateRule": "itunes-edition-release",
-    "date": "2021-06-01"
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-21"
   },
   {
     "source": "bot",
-    "id": "s:5318",
-    "title": "חיים ישראל - חיים ישראל בסינגל חדש ומעודד לימים אלו ''התעוררי''",
-    "field": "durationMs",
-    "value": 214000,
-    "rule": "external-audio-within-five-seconds",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/4519/%D7%94%D7%AA%D7%A2%D7%95%D7%A8%D7%A8%D7%99",
-      "https://itunes.apple.com/lookup?id=1716403478"
-    ],
-    "valuesMs": [
-      214000,
-      212749
-    ],
-    "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 214000
-  },
-  {
-    "source": "bot",
-    "id": "s:5318",
-    "title": "חיים ישראל - חיים ישראל בסינגל חדש ומעודד לימים אלו ''התעוררי''",
+    "id": "s:6661",
+    "title": "איציק דדיה - שר מבפנים (איכות רגילה)",
     "field": "date",
-    "value": 1699869600000,
-    "rule": "itunes-edition-release",
+    "value": 1320919200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/4519/%D7%94%D7%AA%D7%A2%D7%95%D7%A8%D7%A8%D7%99",
-      "https://itunes.apple.com/lookup?id=1716403478"
+      "https://itunes.apple.com/lookup?country=IL&id=1804048996"
     ],
-    "dateRule": "itunes-edition-release",
-    "date": "2023-11-13"
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-10",
+    "track": "שר מבפנים",
+    "artist": "Itzik Dadya",
+    "externalDurationMs": 204565
   },
   {
     "source": "bot",
-    "id": "s:5699",
-    "title": "דוד בן ארזה - דוד בן ארזה אביב בפתח",
-    "field": "durationMs",
-    "value": 169000,
-    "rule": "external-audio-within-five-seconds",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/9742/%D7%90%D7%91%D7%99%D7%91-%D7%91%D7%A4%D7%AA%D7%97",
-      "https://itunes.apple.com/lookup?id=1552474499"
-    ],
-    "valuesMs": [
-      169000,
-      169155
-    ],
-    "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 169000
-  },
-  {
-    "source": "bot",
-    "id": "s:5699",
-    "title": "דוד בן ארזה - דוד בן ארזה אביב בפתח",
+    "id": "s:6093",
+    "title": "ביני לנדאו - עדרים עדרים",
     "field": "date",
-    "value": 1612692000000,
-    "rule": "itunes-edition-release",
+    "value": 1542016800000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/9742/%D7%90%D7%91%D7%99%D7%91-%D7%91%D7%A4%D7%AA%D7%97",
-      "https://itunes.apple.com/lookup?id=1552474499"
+      "https://itunes.apple.com/lookup?country=IL&id=1448297921"
     ],
-    "dateRule": "itunes-edition-release",
-    "date": "2021-02-07"
+    "dateRule": "reviewed-apple-release",
+    "date": "2018-11-12",
+    "track": "עדרים",
+    "artist": "Bini Landau",
+    "externalDurationMs": 221520
   },
   {
     "source": "bot",
-    "id": "s:5837",
-    "title": "גד אלבז - מאיפה להתחיל",
+    "id": "s:5703",
+    "title": "דוד בן ארזה - תישאר (לזכר הרב ישעיהו הבר)",
     "field": "date",
-    "value": 1472979600000,
-    "rule": "itunes-edition-release",
+    "value": 1601024400000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://hngn.co.il/songs/2360/%D7%9E%D7%90%D7%99%D7%A4%D7%94-%D7%9C%D7%94%D7%AA%D7%97%D7%99%D7%9C",
-      "https://itunes.apple.com/lookup?id=1151087954"
+      "https://itunes.apple.com/lookup?country=IL&id=1552958351"
     ],
-    "dateRule": "itunes-edition-release",
-    "date": "2016-09-04"
-  },
-  {
-    "source": "bot",
-    "id": "s:6724",
-    "title": "איציק אשל - יפה ותמה איציק אשל_1",
-    "field": "durationMs",
-    "value": 276000,
-    "rule": "external-audio-exact-majority",
-    "observations": [
-      {
-        "id": "s:6743",
-        "title": "איציק אשל - יפה-ותמה-איציק-אשל",
-        "size": 12470337,
-        "durationMs": 276000,
-        "date": "2020-06-16",
-        "dateKind": "external-release"
-      }
-    ],
-    "references": [
-      "https://hngn.co.il/songs/2057/%D7%99%D7%A4%D7%94-%D7%95%D7%AA%D7%9E%D7%94",
-      "https://itunes.apple.com/lookup?id=1525578642"
-    ],
-    "valuesMs": [
-      274000,
-      276333,
-      276000
-    ],
-    "durationRule": "external-audio-exact-majority",
-    "durationMs": 276000
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-09-25",
+    "track": "תישאר",
+    "artist": "דוד בן ארזה",
+    "externalDurationMs": 205113
   }
 ]
