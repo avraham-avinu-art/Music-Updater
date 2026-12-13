@@ -304,6 +304,20 @@ public final class NativeRuntimeInstrumentedTest {
             assertNotNull(query);
             ins.runOnMainSync(()->((EditText)query).setText("ניגון"));
             click(activity,AppText.search_start);waitRows(activity,NativeUi.SEARCH_PAGE);
+            // The first page is published incrementally. Verify the terminal
+            // state before comparing membership and page order.
+            long searchDeadline=SystemClock.elapsedRealtime()+120000;
+            while(SystemClock.elapsedRealtime()<searchDeadline){
+                JSONObject state=store.nativeSearchState();
+                if("complete".equals(state.optString("status"))&&idle())break;
+                if(!"running".equals(state.optString("status"))&&idle()){
+                    assertEquals(state.toString(),"complete",state.optString("status"));break;
+                }
+                SystemClock.sleep(100);
+            }
+            assertEquals("Offline search did not finish: "+store.nativeSearchState(),"complete",store.nativeSearchState().optString("status"));
+            assertTrue("Offline search retained its session lock",idle());
+            waitRows(activity,NativeUi.SEARCH_PAGE);
             Store.SongPage first=store.nativeSearchPage(settings,0,"relevance",NativeUi.SEARCH_PAGE);
             assertEquals(NativeUi.SEARCH_PAGE,first.rows.length());
             assertTrue(first.info.toString(),first.info.getInt("total")>NativeUi.SEARCH_PAGE);

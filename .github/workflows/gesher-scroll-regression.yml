@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [screens, scroll, interactive, upgrade, download, memory]
+        mode: [screens, scroll, interactive, appearance, upgrade, download, memory]
     steps:
       - uses: actions/checkout@v4
         with:

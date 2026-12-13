@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory=$true)][string] $ProductionApk,
     [Parameter(Mandatory=$true)][string] $PreviousApk,
     [Parameter(Mandatory=$true)][string] $EvidenceDirectory,
-    [ValidateSet('screens','upgrade','scroll','memory','download','interactive','reference')][string] $Mode='screens',
+    [ValidateSet('screens','upgrade','scroll','memory','download','interactive','appearance','reference')][string] $Mode='screens',
     [string] $CompatibilityApk,
     [ValidatePattern('^[0-9a-f]{64}$')][string] $ProductionHash='4398d49d2f51d5d56a0e97c0eff9e22a460246066a03c06d3d51c337338efd83',
     [ValidatePattern('^[0-9a-f]{64}$')][string] $PreviousHash='1841882c8b94b9c57c455a4fad1e5f6ef38ddfe34eba837bd3e1d192b04cb9fe',
@@ -26,6 +26,8 @@ $fixture=Join-Path $scratch ('MusicUpdaterSmoke-'+$runId)
 $null=New-Item -ItemType Directory -Path $fixture
 $runtime=$null
 $gesherProfile=$null
+$script:inspectionPort=0
+$originalWebViewArgs=$env:GESHER_WEBVIEW_ARGS
 $script:cliCounter=0
 $script:checks=New-Object 'System.Collections.Generic.List[string]'
 $summary=[ordered]@{status='RUNNING';runtime='Gesher 0.3.5 portable';mode=$Mode;runId=$runId;productionVersion=$ProductionVersion;previousVersion=$PreviousVersion;productionSha256=(Get-FileHash -LiteralPath $production -Algorithm SHA256).Hash.ToLowerInvariant();checks=@()}
@@ -142,24 +144,34 @@ public static class MusicUpdaterSmokeWindow {
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr window, uint message, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32.dll")] private static extern bool IsChild(IntPtr parent,IntPtr child);
+    public static bool ForegroundOwned(IntPtr window) {
+        IntPtr f=GetForegroundWindow();
+        return IsWindow(window)&&(f==window||ProcessId(f)==ProcessId(window)||IsChild(window,f));
+    }
+    public static bool PointOwned(IntPtr window,int x,int y) {
+        Point p=new Point();p.X=x;p.Y=y;
+        IntPtr hit=WindowFromPoint(p);
+        return hit!=IntPtr.Zero&&(hit==window||ProcessId(hit)==ProcessId(window)||IsChild(window,hit));
+    }
     [DllImport("user32.dll")] private static extern uint SendInput(uint count, ref Input input, int size);
     [StructLayout(LayoutKind.Sequential)] private struct MouseInput { public int dx, dy; public uint data, flags, time; public UIntPtr extra; }
     [StructLayout(LayoutKind.Sequential)] private struct Input { public uint type; public MouseInput mouse; }
     public static bool OwnedClick(IntPtr window,int x,int y) {
-        if (!IsWindow(window) || ProcessId(GetForegroundWindow())!=ProcessId(window)) return false;
+        if (!ForegroundOwned(window)) return false;
         Point p=new Point();p.X=x;p.Y=y;
         IntPtr hit=WindowFromPoint(p);
-        if(hit==IntPtr.Zero||ProcessId(hit)!=ProcessId(window)||!SetCursorPos(x,y))return false;
+        if(!PointOwned(window,x,y)||!SetCursorPos(x,y))return false;
         Input i=new Input();i.type=0;i.mouse.flags=0x0002;
         if(SendInput(1,ref i,Marshal.SizeOf(typeof(Input)))!=1)return false;
         i.mouse.flags=0x0004;
         return SendInput(1,ref i,Marshal.SizeOf(typeof(Input)))==1;
     }
     public static bool OwnedWheel(IntPtr window,int x,int y,int delta) {
-        if (!IsWindow(window) || ProcessId(GetForegroundWindow())!=ProcessId(window)) return false;
+        if (!ForegroundOwned(window)) return false;
         Point p=new Point(); p.X=x;p.Y=y;
         IntPtr hit=WindowFromPoint(p);
-        if (hit==IntPtr.Zero || ProcessId(hit)!=ProcessId(window) || !SetCursorPos(x,y)) return false;
+        if (!PointOwned(window,x,y) || !SetCursorPos(x,y)) return false;
         Input i=new Input(); i.type=0;i.mouse.data=unchecked((uint)delta);i.mouse.flags=0x0800;
         return SendInput(1,ref i,Marshal.SizeOf(typeof(Input)))==1;
     }
@@ -709,6 +721,128 @@ function Choose-VisibleOption([IntPtr] $Window,[string] $Field,[string] $Option,
     }while([DateTime]::UtcNow -lt $deadline)
     throw "Setting did not persist: $Key=$Expected"
 }
+function Read-ProductionDom([string] $Expression) {
+    # The official runtime passes GESHER_WEBVIEW_ARGS to WebView2. This
+    # temporary loopback endpoint reads the real shipped page; UI Automation
+    # still performs every navigation, focus and keyboard interaction.
+    if ($script:inspectionPort -le 0) { throw 'The owned WebView inspection endpoint is not configured.' }
+    # Windows PowerShell emits a JSON array as one pipeline object. Assign it
+    # directly so the following variable pipeline enumerates its page entries.
+    $targets = Invoke-RestMethod -UseBasicParsing -Uri "http://127.0.0.1:$($script:inspectionPort)/json/list" -TimeoutSec 5
+    $owned = @($targets | Where-Object { $_.type -eq 'page' -and $_.url -eq 'https://music-updater.local/index.html' })
+    if ($owned.Count -ne 1) { throw 'Expected exactly one owned production WebView for DOM inspection.' }
+    $address = [Uri]$owned[0].webSocketDebuggerUrl
+    if ($address.Scheme -ne 'ws' -or $address.Host -ne '127.0.0.1' -or $address.Port -ne $script:inspectionPort) {
+        throw 'The production inspection connection did not stay on its owned loopback port.'
+    }
+    $cancel = [Threading.CancellationTokenSource]::new()
+    $cancel.CancelAfter(12000)
+    $socket = [Net.WebSockets.ClientWebSocket]::new()
+    try {
+        $null = $socket.ConnectAsync($address, $cancel.Token).GetAwaiter().GetResult()
+        $request = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $Expression; returnByValue = $true; awaitPromise = $true } } |
+            ConvertTo-Json -Compress -Depth 8
+        $bytes = [Text.Encoding]::UTF8.GetBytes($request)
+        $null = $socket.SendAsync([ArraySegment[byte]]::new($bytes), [Net.WebSockets.WebSocketMessageType]::Text, $true, $cancel.Token).GetAwaiter().GetResult()
+        $buffer = New-Object byte[] 16384
+        while (-not $cancel.IsCancellationRequested) {
+            $message = [IO.MemoryStream]::new()
+            try {
+                do {
+                    $received = $socket.ReceiveAsync([ArraySegment[byte]]::new($buffer), $cancel.Token).GetAwaiter().GetResult()
+                    if ($received.MessageType -eq [Net.WebSockets.WebSocketMessageType]::Close) { throw 'The production inspection socket closed before its response.' }
+                    $message.Write($buffer, 0, $received.Count)
+                    if ($message.Length -gt 1048576) { throw 'The bounded production DOM response was unexpectedly large.' }
+                } while (-not $received.EndOfMessage)
+                $reply = [Text.Encoding]::UTF8.GetString($message.ToArray()) | ConvertFrom-Json
+            } finally { $message.Dispose() }
+            if (-not $reply.PSObject.Properties['id'] -or $reply.id -ne 1) { continue }
+            if ($reply.PSObject.Properties['error'] -or $reply.result.PSObject.Properties['exceptionDetails']) {
+                throw 'The actual production WebView rejected its read-only appearance inspection.'
+            }
+            if (-not $reply.result.result.PSObject.Properties['value']) { throw 'The production DOM inspection returned no value.' }
+            return $reply.result.result.value
+        }
+        throw 'The production DOM inspection timed out.'
+    } finally { $socket.Dispose(); $cancel.Dispose() }
+}
+
+
+function Wait-SearchSettled([IntPtr] $Window){
+    $deadline=[DateTime]::UtcNow.AddSeconds(360);$stable=0;$previous=''
+    do{
+        $window=Find-AppWindow 'com.musicupdater.app'
+        $nodes=@(Visible-Nodes $window)
+        $start=@($nodes|Where-Object{$_.Current.Name -ceq (-join ([char[]](0x5d7,0x5d9,0x5e4,0x5d5,0x5e9,0x20,0x5d1,0x5de,0x5e7,0x5d5,0x5e8,0x5d5,0x5ea))) -and $_.Current.IsEnabled})
+        $stop=@($nodes|Where-Object{$_.Current.Name -ceq (-join ([char[]](0x5e2,0x5e6,0x5d9,0x5e8,0x5ea,0x20,0x5d4,0x5d7,0x5d9,0x5e4,0x5d5,0x5e9))) -or $_.Current.Name -ceq (-join ([char[]](0x5e2,0x5e6,0x5d9,0x5e8,0x5ea,0x20,0x5d1,0x5d3,0x5d9,0x5e7,0x5ea,0x20,0x5e0,0x5e4,0x5d7,0x5d9,0x5dd)))})
+        $terminal=@($nodes|Where-Object{$_.Current.Name.StartsWith(((-join ([char[]](0x5e0,0x5de,0x5e6,0x5d0,0x5d5)))+' '),[StringComparison]::Ordinal)})
+        if($start.Count -gt 0 -and $stop.Count -eq 0 -and $terminal.Count -gt 0){
+            $state=($terminal|ForEach-Object{$_.Current.Name}) -join '|'
+            if($state -ceq $previous){$stable++}else{$stable=1;$previous=$state}
+            if($stable -ge 3){Write-Host ('SEARCH_SETTLED '+$state);return $window}
+        }else{$stable=0;$previous=''}
+        Start-Sleep -Milliseconds 500
+    }while([DateTime]::UtcNow -lt $deadline)
+    Capture-Native $window 'search-did-not-settle'
+    throw 'Search never reached a stable terminal UI state.'
+}
+function Reveal-ResultRows([IntPtr] $Window,[double] $XFraction){
+    $client=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+    for($attempt=0;$attempt -lt 35;$attempt++){
+        $rows=@(Visible-Nodes $Window|Where-Object{
+            $r=$_.Current.BoundingRectangle
+            $_.Current.ControlType -eq [Windows.Automation.ControlType]::CheckBox -and $_.Current.Name.StartsWith(((-join ([char[]](0x5d1,0x5d7,0x5d9,0x5e8,0x5ea)))+' '),[StringComparison]::Ordinal) -and $r.Top -gt $client.Top+20 -and $r.Bottom -lt $client.Bottom-85
+        })
+        if($rows.Count -ge 2){return}
+        Send-WheelSeries $Window -120 2 $XFraction
+    }
+    Capture-Native $Window 'real-result-rows-not-reached'
+    throw 'At least two fully visible song selection rows were not reached.'
+}
+function Wait-ReferenceReady([string] $Tab=''){
+    $deadline=[DateTime]::UtcNow.AddSeconds(60);$last=''
+    do{
+        try{
+            $state=Read-ProductionDom '(()=>({ready:document.readyState,nav:document.querySelectorAll(".bottom-nav [data-tab]").length,active:(document.querySelector(".bottom-nav [data-tab].active")||{}).dataset?.tab||"",width:innerWidth,height:innerHeight,text:document.body?.innerText?.length||0}))()'
+            if($state.ready -eq 'complete' -and $state.nav -eq 6 -and $state.text -gt 40 -and $state.width -gt 0 -and ($Tab -eq '' -or $state.active -eq $Tab)){return $state}
+            $last=$state|ConvertTo-Json -Compress
+        }catch{$last=$_.Exception.Message}
+        Start-Sleep -Milliseconds 400
+    }while([DateTime]::UtcNow -lt $deadline)
+    throw "Original 1.0.38 WebView did not become ready: $last"
+}
+function Capture-Reference([IntPtr] $Window,[string] $Name){
+    $null=[MusicUpdaterSmokeWindow]::SetForegroundWindow($Window)
+    $deadline=[DateTime]::UtcNow.AddSeconds(25)
+    do{
+        $r=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+        $width=$r.Right-$r.Left;$height=$r.Bottom-$r.Top
+        if(-not [MusicUpdaterSmokeWindow]::ForegroundOwned($Window)){throw 'Reference screenshot lost window ownership.'}
+        foreach($fraction in @(.15,.5,.85)){
+            if(-not [MusicUpdaterSmokeWindow]::PointOwned($Window,[int]($r.Left+$width*$fraction),[int]($r.Top+$height*.4))){throw 'Reference client is obscured.'}
+        }
+        $bmp=New-Object Drawing.Bitmap($width,$height)
+        $g=[Drawing.Graphics]::FromImage($bmp)
+        try{
+            $g.CopyFromScreen($r.Left,$r.Top,0,0,(New-Object Drawing.Size($width,$height)))
+            $bmp.Save((Join-Path $evidence ($Name+'.png')),[Drawing.Imaging.ImageFormat]::Png)
+            $colors=New-Object 'System.Collections.Generic.HashSet[int]'
+            for($y=0;$y -lt $height;$y+=7){for($x=0;$x -lt $width;$x+=7){$null=$colors.Add($bmp.GetPixel($x,$y).ToArgb())}}
+            if($colors.Count -ge 12){return}
+        }finally{$g.Dispose();$bmp.Dispose()}
+        Start-Sleep -Milliseconds 500
+    }while([DateTime]::UtcNow -lt $deadline)
+    throw "Original WebView rendered blank after readiness: $Name"
+}
+function Reference-ScrollState {
+    return (Read-ProductionDom '(()=>{let e=document.elementFromPoint(innerWidth*.5,innerHeight*.37),a=[];for(;e;e=e.parentElement){if(e.scrollHeight>e.clientHeight+2&&/auto|scroll/.test(getComputedStyle(e).overflowY))a.push(e)}let root=document.scrollingElement;if(root&&root.scrollHeight>root.clientHeight+2&&!a.includes(root))a.push(root);return a.map((n,i)=>({id:(n.id||n.className||n.tagName)+"#"+i,top:n.scrollTop,max:n.scrollHeight-n.clientHeight}))})()')
+}
+function Reference-Travel($Before,$After){
+    $distance=0.0
+    foreach($x in @($Before)){foreach($y in @($After)){if($x.id -ceq $y.id){$distance+=[double]$y.top-[double]$x.top;break}}}
+    return $distance
+}
+
 function Run-Interactive {
     $window=Resize-Native 1200 720
     $window=Click-Nav $window 1
@@ -732,6 +866,9 @@ function Run-Interactive {
     if($null -eq $row){Capture-Native $window 'catalog-search-failed';throw 'No actual catalog result row under isolated unavailable proxy.'}
     Capture-Native $window 'catalog-search-results-proxy-blocked'
     Passed 'bundled_catalog_returns_real_rows_under_unavailable_proxy'
+    $window=Wait-SearchSettled $window
+    Passed 'catalog_search_reaches_terminal_status_before_scroll'
+    Reveal-ResultRows $window .25
     # Reposition the wide results pane near its top; form is independently
     # scrollable and must not jump when the pointer is over results.
     Send-WheelSeries $window 120 2 0.25
@@ -743,8 +880,11 @@ function Run-Interactive {
     # Exercise the same stored actual results in the smaller layout.
     $window=Resize-Native 480 640
     $window=Click-Nav $window 2;$window=Click-Nav $window 1
-    $null=Reveal-Node $window ((-join ([char[]](0x5d1,0x5d7,0x5d9,0x5e8,0x5ea,0x20,0x5d4,0x5de,0x5d5,0x5e6,0x5d2,0x5d9,0x5dd)))) 0.5 18
+    Reveal-ResultRows $window .5
+    Capture-Native $window 'narrow-real-song-rows-before'
     Verify-FineRatio $window 'narrow-real-search-results'
+}
+function Run-Appearance {
     # Settings rendered in three actual themes; changes must survive relaunch.
     $window=Resize-Native 1200 720
     $window=Click-Nav $window 5
@@ -766,30 +906,57 @@ function Run-Interactive {
     Choose-VisibleOption $window (-join ([char[]](0x5d2,0x5d5,0x5d3,0x5dc,0x20,0x5db,0x5ea,0x5d1))) (-join ([char[]](0x5d2,0x5d3,0x5d5,0x5dc))) 'textScale' '110'
     Choose-VisibleOption $window (-join ([char[]](0x5d2,0x5d5,0x5d3,0x5dc,0x20,0x5ea,0x5e6,0x5d5,0x5d2,0x5d4,0x20,0x5db,0x5dc,0x5dc,0x5d9))) (-join ([char[]](0x5d2,0x5d3,0x5d5,0x5dc))) 'displayScale' '110'
     $window=Find-AppWindow 'com.musicupdater.app'
+    Choose-VisibleOption $window (-join ([char[]](0x5e6,0x5e4,0x5d9,0x5e4,0x5d5,0x5ea,0x20,0x5e8,0x5e9,0x5d9,0x5de,0x5d5,0x5ea))) (-join ([char[]](0x5de,0x5e8,0x5d5,0x5d5,0x5d7,0x5ea))) 'listDensity' 'spacious'
+    $window=Find-AppWindow 'com.musicupdater.app'
     Capture-Native $window 'appearance-text-display-large'
     Invoke-Gesher @('shutdown') 'interactive-restart' 60
     Invoke-Gesher @('launch','com.musicupdater.app','--window','--detach','--proxy','127.0.0.1:1') 'interactive-relaunch'
     $window=Find-AppWindow 'com.musicupdater.app'
     $null=Wait-Node $window $navLabels[0] -Button
     $settings=Read-RealSettings
-    if($null -eq $settings -or $settings.theme -ne 'dark' -or $settings.textScale -ne '110' -or $settings.displayScale -ne '110'){throw 'Appearance settings were not preserved across restart.'}
-    Passed 'theme_and_text_display_scale_changes_persist'
+    if($null -eq $settings -or $settings.theme -ne 'dark' -or $settings.textScale -ne '110' -or $settings.displayScale -ne '110' -or $settings.listDensity -ne 'spacious'){throw 'Appearance settings were not preserved across restart.'}
+    Passed 'theme_text_display_and_list_density_changes_persist'
+}
+function Click-ReferenceTab([IntPtr] $Window,[string] $Tab){
+    $rect=Read-ProductionDom ("(()=>{let e=document.querySelector('.bottom-nav [data-tab="+$Tab+"]'),r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,w:innerWidth,h:innerHeight}})()")
+    $client=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+    $null=[MusicUpdaterSmokeWindow]::SetForegroundWindow($Window)
+    if(-not [MusicUpdaterSmokeWindow]::OwnedClick($Window,[int]($client.Left+$rect.x*($client.Right-$client.Left)/$rect.w),[int]($client.Top+$rect.y*($client.Bottom-$client.Top)/$rect.h))){throw "Reference navigation click rejected: $Tab"}
+    $null=Wait-ReferenceReady $Tab
 }
 function Run-Reference {
-    # Reference is the original 1.0.38 source build, kept isolated. It does
-    # not authorize using WebView in the production candidate.
+    $tabs=@('home','search','library','journal','sources','settings')
     foreach($size in @(@{w=480;h=640},@{w=800;h=600},@{w=1200;h=720})){
-        $window=Resize-Native $size.w $size.h
-        for($i=0;$i -lt $navLabels.Count;$i++){
-            $window=Click-Nav $window $i
-            Capture-Native $window ("reference-1.0.38-"+$size.w+"-screen"+$i)
+        $window=Find-AppWindow 'com.musicupdater.app'
+        if(-not [MusicUpdaterSmokeWindow]::ResizeClient($window,$size.w,$size.h)){throw 'Reference resize failed.'}
+        Start-Sleep -Seconds 2
+        $window=Find-AppWindow 'com.musicupdater.app'
+        $null=Wait-ReferenceReady
+        $client=[MusicUpdaterSmokeWindow]::ClientScreenBounds($window)
+        if($client.Right-$client.Left -ne $size.w -or $client.Bottom-$client.Top -ne $size.h){throw 'Reference window size mismatch.'}
+        foreach($tab in $tabs){
+            Click-ReferenceTab $window $tab
+            Capture-Reference $window ("reference-1.0.38-"+$size.w+"-"+$tab)
+            Passed ("reference_render_"+$size.w+"_"+$tab)
         }
-        $window=Click-Nav $window 4
-        Verify-FineRatio $window ("reference-1.0.38-"+$size.w) .5
+        Click-ReferenceTab $window 'sources'
+        $before=Reference-ScrollState
+        Send-WheelSeries $window -120 1 .5
+        $coarse=Reference-Travel $before (Reference-ScrollState)
+        Send-WheelSeries $window 120 1 .5
+        $fineBefore=Reference-ScrollState
+        Send-WheelSeries $window -1 120 .5
+        $fineAfter=Reference-ScrollState
+        $fine=Reference-Travel $fineBefore $fineAfter
+        Send-WheelSeries $window 1 120 .5
+        $reverse=Reference-Travel $fineAfter (Reference-ScrollState)
+        $row=[ordered]@{label=("reference-1.0.38-"+$size.w);coarsePixels=$coarse;finePixels=$fine;reversePixels=$reverse;pass=($coarse -gt 0 -and $fine -gt 0 -and $reverse -lt 0)}
+        $script:scrollRows.Add($row)
+        @($script:scrollRows.ToArray())|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $evidence 'scroll.json') -Encoding UTF8
+        if(-not $row.pass){throw "Original reference wheel movement was not verified at $($size.w): $($row|ConvertTo-Json -Compress)"}
+        Passed ("reference_coarse_fine_reverse_"+$size.w)
     }
-    Passed 'reference_webview_windows_scroll_and_screenshot_evidence'
 }
-
 function Run-Memory {
     foreach ($size in @(@{w=480;h=640;limit=80},@{w=1200;h=720;limit=120})) {
         $window=Resize-Native $size.w $size.h
@@ -901,6 +1068,11 @@ try {
     $env:GESHER_SHORTCUTS='0'
     $env:GESHER_LOCALES='en-US'
     $env:GESHER_DISPLAY='800x600'
+    if($Mode -eq 'reference'){
+        $listener=New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback,0)
+        try{$listener.Start();$script:inspectionPort=$listener.LocalEndpoint.Port}finally{$listener.Stop()}
+        $env:GESHER_WEBVIEW_ARGS="$originalWebViewArgs --remote-debugging-address=127.0.0.1 --remote-debugging-port=$($script:inspectionPort)".Trim()
+    }
     $currentLocal=Join-Path $scratch 'current.apk'
     $previousLocal=Join-Path $scratch 'previous.apk'
     Copy-Item -LiteralPath $production -Destination $currentLocal
@@ -979,10 +1151,16 @@ try {
         if($Mode -eq 'interactive'){$launchArgs+=@('--proxy','127.0.0.1:1')}
         Invoke-Gesher $launchArgs 'launch'
         $window=Find-AppWindow 'com.musicupdater.app'
-        Capture-Native $window 'first-frame'
-        $null=Wait-Node $window $navLabels[0] -Button
-        Passed 'real_native_window_launch_and_accessibility'
-        if ($Mode -eq 'scroll') { Run-Scroll } elseif ($Mode -eq 'memory') { Run-Memory } elseif ($Mode -eq 'interactive') { Run-Interactive } elseif ($Mode -eq 'reference') { Run-Reference } else {
+        if($Mode -eq 'reference'){
+            $null=Wait-ReferenceReady
+            Capture-Reference $window 'first-ready-reference'
+            Passed 'original_reference_webview_ready_and_visible'
+        }else{
+            $null=Wait-Node $window $navLabels[0] -Button
+            Capture-Native $window 'first-frame'
+            Passed 'real_native_window_launch_and_accessibility'
+        }
+        if ($Mode -eq 'scroll') { Run-Scroll } elseif ($Mode -eq 'memory') { Run-Memory } elseif ($Mode -eq 'interactive') { Run-Interactive } elseif ($Mode -eq 'appearance') { Run-Appearance } elseif ($Mode -eq 'reference') { Run-Reference } else {
         $markers=@((-join ([char[]](0x5e2,0x5d3,0x5db,0x5d5,0x5df,0x20,0x5e2,0x5db,0x5e9,0x5d9,0x5d5))),
             (-join ([char[]](0x5dc,0x5e4,0x5d9,0x20,0x5e9,0x5dd))),
             (-join ([char[]](0x5e9,0x5d9,0x5e8,0x5d9,0x5dd,0x20,0x5d1,0x5e1,0x5e4,0x5e8,0x5d9,0x5d9,0x5d4))),
@@ -1045,6 +1223,7 @@ try {
     if ($gesherProfile -and (Test-Path -LiteralPath (Join-Path $gesherProfile 'logs'))) {
         Copy-Item -LiteralPath (Join-Path $gesherProfile 'logs') -Destination (Join-Path $evidence 'runtime-logs') -Recurse -Force
     }
+    $env:GESHER_WEBVIEW_ARGS=$originalWebViewArgs
     Save-Summary
 }
 if ($summary.status -ne 'PASS') { exit 1 }
