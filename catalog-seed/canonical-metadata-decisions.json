@@ -1,435 +1,476 @@
 [
   {
     "source": "bot",
-    "id": "s:6095",
-    "title": "ביני לנדאו - כנפי רוח",
-    "field": "durationMs",
-    "value": 275000,
-    "rule": "external-audio-exact-majority",
-    "observations": [],
-    "valuesMs": [
-      275043,
-      275000
-    ],
-    "references": [
-      "https://www.prog.co.il/posts/7072852/",
-      "https://www.prog.co.il/attachments/%D7%91%D7%99%D7%A0%D7%99-%D7%9C%D7%A0%D7%93%D7%90%D7%95-%D7%95%D7%AA%D7%9C%D7%9E%D7%99%D7%93%D7%99-%D7%94%D7%99%D7%A9%D7%99%D7%91%D7%94-%D7%9C%D7%A6%D7%A2%D7%99%D7%A8%D7%99%D7%9D-%D7%9B%D7%A0%D7%A4%D7%99-%D7%A8%D7%95%D7%97-mp3.569486/",
-      "https://hngn.co.il/songs/531/%D7%9B%D7%A0%D7%A4%D7%99-%D7%A8%D7%95%D7%97"
-    ],
-    "publicationTitle": "ביני לנדאו ותלמידי הישיבה לצעירים - כנפי רוח.mp3",
-    "externalBytes": 6601352,
-    "externalAudioSha256": "c6c54ab416e04d1898dad1a473ce29479ad492548512c5506c98d92f2320ac1d",
-    "decodedMs": 275043,
-    "postedDate": "2019-11-27",
-    "durationRule": "external-audio-exact-majority",
-    "durationMs": 275000
-  },
-  {
-    "source": "bot",
-    "id": "s:6280",
-    "title": "אלי הרצליך - ברגע האמת",
-    "field": "durationMs",
-    "value": 155000,
-    "rule": "external-audio-within-five-seconds",
-    "observations": [],
-    "valuesMs": [
-      155298,
-      154000
-    ],
-    "references": [
-      "https://www.prog.co.il/posts/6814817/",
-      "https://www.prog.co.il/attachments/aud-20190829-wa0047-mp3.531256/",
-      "https://hngn.co.il/songs/4824/%D7%91%D7%A8%D7%92%D7%A2-%D7%94%D7%90%D7%9E%D7%AA-%D7%99%D7%94%D7%93%D7%95%D7%AA-%D7%94%D7%AA%D7%95%D7%A8%D7%94"
-    ],
-    "publicationTitle": "הג'ינגל שילווה את מערכת הבחירות של יהדות התורה. ברגע האמת - כל קול קובע זמרים: אלי הרצליך - ישראל אדלר קר",
-    "externalBytes": 6206580,
-    "externalAudioSha256": "4eb974d10d4ebcab6463eba0db0b7d5430bebdd721591dc04bd08e28d65cc765",
-    "decodedMs": 155298,
-    "postedDate": "2019-08-29",
-    "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 155000
-  },
-  {
-    "source": "bot",
-    "id": "s:6153",
-    "title": "ארי היל - ה הוא האלוקים",
-    "field": "durationMs",
-    "value": 229000,
-    "rule": "external-audio-exact-majority",
-    "observations": [],
-    "valuesMs": [
-      228693,
-      229000
-    ],
-    "references": [
-      "https://www.prog.co.il/posts/8118255/",
-      "https://www.prog.co.il/attachments/%D7%90%D7%94%D7%A8%D7%9C%D7%A2-%D7%A1%D7%90%D7%9E%D7%A2%D7%98-%D7%90%D7%A8%D7%99-%D7%94%D7%99%D7%9C-%D7%99%D7%95%D7%90%D7%9C%D7%99-%D7%A7%D7%9C%D7%99%D7%99%D7%9F-%D7%A9%D7%99%D7%99%D7%A2-%D7%92%D7%A8%D7%95%D7%A1-%D7%94-%D7%94%D7%95%D7%90-%D7%94%D7%90%D7%9C%D7%95%D7%A7%D7%99%D7%9D-mp3.710274/",
-      "https://hngn.co.il/songs/154/%D7%94%D7%A9%D7%9D-%D7%94%D7%95%D7%90-%D7%94%D7%90%D7%9C%D7%95%D7%A7%D7%99%D7%9D"
-    ],
-    "publicationTitle": "אהר'לע סאמעט, ארי היל, יואלי קליין & שייע גרוס - ה' הוא האלוקים.mp3",
-    "externalBytes": 9253837,
-    "externalAudioSha256": "c9afe9a65c2fd6b9f41642eadc11afcf729834cd4f33b4d82adf0d0701224e73",
-    "decodedMs": 228693,
-    "postedDate": "2020-08-16",
-    "durationRule": "external-audio-exact-majority",
-    "durationMs": 229000
-  },
-  {
-    "source": "bot",
-    "id": "s:2418",
-    "title": "אברהם פריד - ובעת ההיא",
-    "field": "durationMs",
-    "value": 344000,
-    "rule": "external-audio-exact-majority",
-    "observations": [],
-    "valuesMs": [
-      344424,
-      344424
-    ],
-    "references": [
-      "https://www.prog.co.il/posts/7859161/",
-      "https://www.prog.co.il/attachments/%D7%90%D7%9C%D7%99_%D7%9E%D7%A8%D7%A7%D7%95%D7%A1-_%D7%99%D7%95%D7%A1%D7%99_%D7%92%D7%A8%D7%99%D7%9F_-_%D7%90%D7%91%D7%A8%D7%94%D7%9D_%D7%A4%D7%A8%D7%99%D7%93_-_%D7%95%D7%91%D7%A2%D7%AA_%D7%94%D7%94%D7%99%D7%90-mp3.674981/",
-      "https://music.apple.com/il/album/%D7%95%D7%91%D7%A2%D7%AA-%D7%94%D7%94%D7%99%D7%90/1520314329?i=1520314330&uo=4"
-    ],
-    "publicationTitle": "אלי_מרקוס,_יוסי_גרין_&_אברהם_פריד_-_ובעת_ההיא.mp3",
-    "externalBytes": 13910762,
-    "externalAudioSha256": "696e36607535cd27868c30eb1a02eda4bfb8a455be73fb157a5b612cfca6bb30",
-    "decodedMs": 344424,
-    "postedDate": "2020-06-24",
-    "durationRule": "external-audio-exact-majority",
-    "durationMs": 344000
-  },
-  {
-    "source": "bot",
-    "id": "s:4613",
-    "title": "לשוב הביתה - ווקאלי",
+    "id": "s:4688",
+    "title": "יעקב שוואקי - יעקב שוואקי לוחם",
     "field": "date",
-    "value": 1565082000000,
+    "value": 1628586000000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/6748831/",
-      "https://www.prog.co.il/attachments/%D7%99%D7%A9%D7%99-%D7%A8%D7%99%D7%91%D7%95-%D7%9C%D7%A9%D7%95%D7%91-%D7%94%D7%91%D7%99%D7%AA%D7%94-%D7%94%D7%92%D7%A8%D7%A1%D7%94-%D7%94%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99%D7%AA-mp3.522216/"
+      "https://www.prog.co.il/posts/9563555/",
+      "https://www.prog.co.il/attachments/%D7%99%D7%A2%D7%A7%D7%91-%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99-fighter-mp3.945681/"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2019-08-06",
-    "publicationTitle": "ישי ריבו - לשוב הביתה - ווקאלי https://www.youtube.com/watch?v=x5NPKBbwODk",
-    "externalBytes": 3115604,
-    "externalAudioSha256": "4884bb3f9885695ee91a1d2b12afba3a112c2c1a89bf21aa4e2218c5579ce4e5",
-    "decodedMs": 194666,
-    "postedDate": "2019-08-06"
+    "date": "2021-08-10",
+    "publicationTitle": "יעקב שוואקי - FIGHTER יעקב שוואקי בסינגל חדש: \"FIGHTER\" (לוחם) שמוקדש לסנטר לילדים בעלי צרכים מיוחדים בני",
+    "externalBytes": 9353962,
+    "externalAudioSha256": "e3af803b67719f2665292bd19f0416f121480c86dd302ac163166cd5c454df93",
+    "decodedMs": 230435,
+    "postedDate": "2021-08-10"
   },
   {
     "source": "bot",
-    "id": "s:5404",
-    "title": "ניר קפטן - בני אהוביי - ווקאלי",
+    "id": "s:2539",
+    "title": "ומקהלת שירה - ר' שמחה",
     "field": "date",
-    "value": 1567933200000,
+    "value": 1629622800000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/6846282/",
-      "https://www.prog.co.il/attachments/%D7%A0%D7%99%D7%A8-%D7%A7%D7%A4%D7%98%D7%9F-%D7%91%D7%A0%D7%99-%D7%90%D7%94%D7%95%D7%91%D7%99%D7%99-%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99-mp3.536737/"
+      "https://www.prog.co.il/posts/9601782/",
+      "https://www.prog.co.il/attachments/%D7%A9%D7%9E%D7%99%D7%9C%D7%99-%D7%90%D7%95%D7%A0%D7%92%D7%A8-%D7%95%D7%9E%D7%A7%D7%94%D7%9C%D7%AA-%D7%A9%D7%99%D7%A8%D7%94-%D7%A8-%D7%A9%D7%9E%D7%97%D7%94-mp3.953422/"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2019-09-08",
-    "publicationTitle": "ניר קפטן - בני אהוביי - ווקאלי.mp3",
-    "externalBytes": 5640732,
-    "externalAudioSha256": "70877e6725cc2bb42ee945da2cd691a4fbacd9256f37c6881a03dc29a9dcb377",
-    "decodedMs": 141035,
-    "postedDate": "2019-09-08"
+    "date": "2021-08-22",
+    "publicationTitle": "שמילי אונגר ומקהלת שירה - ר' שמחה.mp3",
+    "externalBytes": 14027647,
+    "externalAudioSha256": "11fd487cd222f4b418d5f965fecd19b021813e92153b4bfbce845aa1fd81dc5a",
+    "decodedMs": 347835,
+    "postedDate": "2021-08-22"
   },
   {
     "source": "bot",
-    "id": "s:5374",
-    "title": "זאנוויל וינברגר - אורך ימים",
+    "id": "s:3126",
+    "title": "פרחי ירושלים - שער רוחני",
     "field": "date",
-    "value": 1571130000000,
+    "value": 1634115600000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/6940291/",
-      "https://www.prog.co.il/attachments/%D7%96%D7%90%D7%A0%D7%95%D7%95%D7%99%D7%9C-%D7%95%D7%99%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8-%D7%90%D7%94%D7%A8%D7%9C%D7%A2-%D7%A1%D7%90%D7%9E%D7%98-%D7%9E%D7%9C%D7%9B%D7%95%D7%AA-%D7%90%D7%95%D7%A8%D7%9A-%D7%99%D7%9E%D7%99%D7%9D-mp3.551542/"
+      "https://www.prog.co.il/posts/9759831/",
+      "https://www.prog.co.il/attachments/%D7%9C%D7%94%D7%A7%D7%AA-%D7%94%D7%99%D7%9C%D7%93%D7%99%D7%9D-%D7%A4%D7%A8%D7%97%D7%99-%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D-jerusalem-boy%E2%80%99s-choir-%D7%A9%D7%A2%D7%A8-%D7%A8%D7%95%D7%97%D7%A0%D7%99-ani-kuni-mp3.981132/"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2019-10-15",
-    "publicationTitle": "זאנוויל ויינברגר, אהר'לע סאמט, מלכות - אורך ימים.mp3",
-    "externalBytes": 9419902,
-    "externalAudioSha256": "3093a0aafc3f7cc20fa78d5e7da6c26f2edbc25344c3d026b491a56c03982d65",
-    "decodedMs": 235427,
-    "postedDate": "2019-10-15"
+    "date": "2021-10-13",
+    "publicationTitle": "להקת הילדים פרחי ירושלים - Jerusalem boy’s choir - שער רוחני (Ani Kuni).mp3",
+    "externalBytes": 3271085,
+    "externalAudioSha256": "d84f79e8ba3ce62632da9b99eb2043a5d64a75ddebf7694a450ea1eb3319f81b",
+    "decodedMs": 204434,
+    "postedDate": "2021-10-13"
   },
   {
     "source": "bot",
-    "id": "s:6850",
-    "title": "אידיש נחת - קה ריבון",
+    "id": "s:3132",
+    "title": "פרויקט קפיצת הדרך - - דדא ביה פרוייקט קפיצת הדרך -",
     "field": "date",
-    "value": 1571216400000,
+    "value": 1636192800000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/6941054/",
-      "https://www.prog.co.il/attachments/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA-%D7%99%D7%93%D7%99%D7%93%D7%99%D7%9D-%D7%A7%D7%94-%D7%A8%D7%99%D7%91%D7%95%D7%9F-mp3.551655/"
+      "https://www.prog.co.il/posts/9855688/",
+      "https://www.prog.co.il/attachments/%D7%90%D7%91%D7%A8%D7%94%D7%9D-%D7%A4%D7%A8%D7%99%D7%93-%D7%93%D7%93%D7%90-%D7%91%D7%99%D7%94-2022-mp3.998786/"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2019-10-16",
-    "publicationTitle": "מקהלת ידידים & אידיש נחת - קה ריבון סולנים: מנחם מושקוביץ אברומי ברקו והילד יוסי לקס https://www.youtube.",
-    "externalBytes": 11938315,
-    "externalAudioSha256": "bc2c3fda4876e6ca4c99a8dc92d3bb6c4bc0f95846f87183e15ebc827f836111",
-    "decodedMs": 497372,
-    "postedDate": "2019-10-16"
+    "date": "2021-11-06",
+    "publicationTitle": "אברהם פריד - דדא ביה 2022 שיר ראשון מתוך פרויקט \"קפיצת הדרך\", הבוחר קלאסיקה שראויה ללבוש מוזיקלי אלקטרוני",
+    "externalBytes": 8371808,
+    "externalAudioSha256": "2c0df4f4d979e77bbee36a5a5621a1f5851ef4b47d9366d3b5ea8d56e66c0f09",
+    "decodedMs": 206007,
+    "postedDate": "2021-11-06"
   },
   {
     "source": "bot",
-    "id": "s:3505",
-    "title": "משה קליין - בליבי",
+    "id": "s:5392",
+    "title": "ווקאלי - -גולדוואג אין דבר רע ווקאלי",
     "field": "date",
-    "value": 1596358800000,
+    "value": 1658134800000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/8052780/",
-      "https://www.prog.co.il/attachments/%D7%9E%D7%A9%D7%94-%D7%A7%D7%9C%D7%99%D7%99%D7%9F-%D7%91%D7%9C%D7%99%D7%91%D7%99-mp3.701541/"
+      "https://www.prog.co.il/posts/10877420/",
+      "https://s3.prog.co.il/data/audio/1166/1166915-8daccec95b39df597798e25b77e17b27.mp3"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2020-08-02",
-    "publicationTitle": "משה קליין - בליבי.mp3",
-    "externalBytes": 11767778,
-    "externalAudioSha256": "cd51888f7f643a8830d4ba397f68053d61c9c1277f6dd0c5ca8957c742ed948e",
-    "decodedMs": 294127,
-    "postedDate": "2020-08-02"
+    "date": "2022-07-18",
+    "publicationTitle": "ארי גולדוואג - אין דבר רע - ווקאלי לחן: שמעון לוי וישראל גוטפרב. עיבוד ווקאלי: ארי גולדוואג. Ari Goldwag ",
+    "decodedMs": 243066,
+    "externalAudioSha256": "beda92c11ab4e9b48896d5f01d76c3133c1bde9f799777a5dbe61cb78058878f",
+    "externalBytes": 9909653
   },
   {
     "source": "bot",
-    "id": "s:6153",
-    "title": "ארי היל - ה הוא האלוקים",
+    "id": "s:5430",
+    "title": "ווקאלי - -גולדוואג-אין-דבר-רע-ווקאלי",
     "field": "date",
-    "value": 1597568400000,
+    "value": 1658134800000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/8118255/",
-      "https://www.prog.co.il/attachments/%D7%90%D7%94%D7%A8%D7%9C%D7%A2-%D7%A1%D7%90%D7%9E%D7%A2%D7%98-%D7%90%D7%A8%D7%99-%D7%94%D7%99%D7%9C-%D7%99%D7%95%D7%90%D7%9C%D7%99-%D7%A7%D7%9C%D7%99%D7%99%D7%9F-%D7%A9%D7%99%D7%99%D7%A2-%D7%92%D7%A8%D7%95%D7%A1-%D7%94-%D7%94%D7%95%D7%90-%D7%94%D7%90%D7%9C%D7%95%D7%A7%D7%99%D7%9D-mp3.710274/"
+      "https://www.prog.co.il/posts/10877420/",
+      "https://s3.prog.co.il/data/audio/1166/1166915-8daccec95b39df597798e25b77e17b27.mp3"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2020-08-16",
-    "publicationTitle": "אהר'לע סאמעט, ארי היל, יואלי קליין & שייע גרוס - ה' הוא האלוקים.mp3",
-    "externalBytes": 9253837,
-    "externalAudioSha256": "c9afe9a65c2fd6b9f41642eadc11afcf729834cd4f33b4d82adf0d0701224e73",
-    "decodedMs": 228693,
-    "postedDate": "2020-08-16"
+    "date": "2022-07-18",
+    "publicationTitle": "ארי גולדוואג - אין דבר רע - ווקאלי לחן: שמעון לוי וישראל גוטפרב. עיבוד ווקאלי: ארי גולדוואג. Ari Goldwag ",
+    "decodedMs": 243066,
+    "externalAudioSha256": "beda92c11ab4e9b48896d5f01d76c3133c1bde9f799777a5dbe61cb78058878f",
+    "externalBytes": 9909653
   },
   {
     "source": "bot",
-    "id": "s:7236",
-    "title": "אברומי ויינברג - אבא יקר",
+    "id": "s:4404",
+    "title": "ליפא שמעלצר - געוואלדיג שבגעוואלדיג",
     "field": "date",
-    "value": 1599123600000,
+    "value": 1640772000000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/8199646/",
-      "https://www.prog.co.il/attachments/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99-%D7%95%D7%99%D7%A0%D7%91%D7%A8%D7%92-%D7%99%D7%A8%D7%95%D7%9F-%D7%91%D7%A8-%D7%90%D7%91%D7%90-%D7%99%D7%A7%D7%A8-mp3.720992/"
+      "https://www.prog.co.il/posts/10042349/",
+      "https://s3.prog.co.il/data/audio/1032/1032785-8e4704f5e08347fe855dd9fdd22c0329.mp3"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2020-09-03",
-    "publicationTitle": "אברומי וינברג & ירון בר - אבא יקר.mp3",
-    "externalBytes": 7664007,
-    "externalAudioSha256": "a1d4c317d4e954df28373ffcb26b4a8117a989454c0deb2436c0d243747dd917",
-    "decodedMs": 187176,
-    "postedDate": "2020-09-03"
+    "date": "2021-12-29",
+    "publicationTitle": "ליפא שמעלצר - געוואלדיג שבגעוואלדיג.mp3",
+    "decodedMs": 264777,
+    "externalAudioSha256": "5b206cabf3d721bef40bcc3b28bf90d96885f754464e3b778c5b93b747e71467",
+    "externalBytes": 10593365
   },
   {
     "source": "bot",
-    "id": "s:6280",
-    "title": "אלי הרצליך - ברגע האמת",
+    "id": "s:6721",
+    "title": "איציק אשל - איציק אשל, חיים אביטל מחרוזת שירי אמונה",
     "field": "date",
-    "value": 1567069200000,
+    "value": 1698051600000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/6814817/",
-      "https://www.prog.co.il/attachments/aud-20190829-wa0047-mp3.531256/"
+      "https://www.prog.co.il/posts/12840440/",
+      "https://s3.prog.co.il/data/audio/1480/1480615-df73c90e588ac71f95a5dc642efb5f40.mp3"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2019-08-29",
-    "publicationTitle": "הג'ינגל שילווה את מערכת הבחירות של יהדות התורה. ברגע האמת - כל קול קובע זמרים: אלי הרצליך - ישראל אדלר קר",
-    "externalBytes": 6206580,
-    "externalAudioSha256": "4eb974d10d4ebcab6463eba0db0b7d5430bebdd721591dc04bd08e28d65cc765",
-    "decodedMs": 155298,
-    "postedDate": "2019-08-29"
+    "date": "2023-10-23",
+    "publicationTitle": "איציק אשל & חיים אביטל - מחרוזת שירי אמונה של ניצחון עיבוד והפקה מוזיקלית : מאור חיים שעשוע. קולות ילדים:",
+    "decodedMs": 447588,
+    "externalAudioSha256": "d0323215cfaa33619c39e70d8be56aa05cceaff96e2b3fabfff4f32274a7b917",
+    "externalBytes": 15289825
   },
   {
     "source": "bot",
-    "id": "s:6267",
-    "title": "אלי הרצליך - טוב להודות",
+    "id": "s:6816",
+    "title": "איציק אשל - איציק_אשל,_חיים_אביטל_מחרוזת_שירי_אמונה",
     "field": "date",
-    "value": 1559120400000,
+    "value": 1698051600000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/6508910/",
-      "https://www.prog.co.il/attachments/%D7%9E%D7%90%D7%99%D7%A8-%D7%9E%D7%A8%D7%98%D7%99%D7%9F-%D7%95%D7%99%D7%93%D7%A8%D7%A7%D7%A8-%D7%9E%D7%92%D7%99%D7%A9-%D7%98%D7%95%D7%91-%D7%9C%D7%94%D7%95%D7%93%D7%95%D7%AA-%D7%A2%D7%9D-%D7%90%D7%9C%D7%99-%D7%94%D7%A8%D7%A6%D7%9C%D7%99%D7%9A-%D7%95%D7%99%D7%A2%D7%A7%D7%91-%D7%9E%D7%95%D7%A6%D7%9F-mp3.485740/"
+      "https://www.prog.co.il/posts/12840440/",
+      "https://s3.prog.co.il/data/audio/1480/1480615-df73c90e588ac71f95a5dc642efb5f40.mp3"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2019-05-29",
-    "publicationTitle": "מאיר מרטין וידרקר מגיש - טוב להודות - עם אלי הרצליך ויעקב מוצן.mp3",
-    "externalBytes": 6646325,
-    "externalAudioSha256": "dee0d03edb0226aab7826d850db78d644925232f1e6973e669467a496d7ec7be",
-    "decodedMs": 276873,
-    "postedDate": "2019-05-29"
+    "date": "2023-10-23",
+    "publicationTitle": "איציק אשל & חיים אביטל - מחרוזת שירי אמונה של ניצחון עיבוד והפקה מוזיקלית : מאור חיים שעשוע. קולות ילדים:",
+    "decodedMs": 447588,
+    "externalAudioSha256": "d0323215cfaa33619c39e70d8be56aa05cceaff96e2b3fabfff4f32274a7b917",
+    "externalBytes": 15289825
   },
   {
     "source": "bot",
-    "id": "s:6069",
-    "title": "בני פרידמן - מחרוזת",
+    "id": "s:6702",
+    "title": "איציק דדיה - מי אדיר",
     "field": "date",
-    "value": 1554800400000,
+    "value": 1564045200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/6359223/",
-      "https://www.prog.co.il/attachments/%D7%91%D7%A0%D7%99-%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F-%D7%95%D7%99%D7%93%D7%99%D7%93%D7%99%D7%9D-%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%A9%D7%99%D7%A8%D7%99%D7%9D-%D7%9E%D7%A9%D7%A0%D7%95%D7%AA-%D7%9490-mp3.467035/"
+      "https://shirulo.co.il/album/8f78264c-0aee-4a82-8054-6be7cbcf90a7"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2019-04-09",
-    "publicationTitle": "בני פרידמן וידידים - מחרוזת שירים משנות ה90.mp3",
-    "externalBytes": 23591843,
-    "externalAudioSha256": "5364e40cd4a499b7555548aef48f9add6915d309a8851cc16b3598006c5ae022",
-    "decodedMs": 589717,
-    "postedDate": "2019-04-09"
+    "date": "2019-07-25",
+    "artist": "איציק דדיה",
+    "track": "מי אדיר",
+    "album": "מכוון אל האור",
+    "trackId": "aa8b42bc-d106-4b3c-a355-a6d63fc924ab",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      205115,
+      205115
+    ]
   },
   {
     "source": "bot",
-    "id": "s:5884",
-    "title": "ברוך לוין - מחרוזת להיטים",
+    "id": "s:2619",
+    "title": "שמחה ליינר - HOME שמחה ליינר",
     "field": "date",
-    "value": 1593594000000,
+    "value": 1670148000000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/7890379/",
-      "https://www.prog.co.il/attachments/%D7%91%D7%A8%D7%95%D7%9A-%D7%9C%D7%95%D7%99%D7%9F-%D7%A9%D7%9E%D7%97%D7%94-%D7%9C%D7%99%D7%99%D7%A0%D7%A8-%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%A1%D7%95%D7%95%D7%99%D7%A0%D7%92-mp3.678729/"
+      "https://shirulo.co.il/album/77b5c741-ca6d-4c51-ad12-628531ee908e"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2020-07-01",
-    "publicationTitle": "ברוך לוין & שמחה ליינר - מחרוזת סווינג מחרוזת להיטים קלאסית עם ברוך לוין שמחה ליינר ומקהלת שירה בהפקתו ות",
-    "externalBytes": 6571420,
-    "externalAudioSha256": "523050aabbc3a0c1c4519dd8dad55d7a1b15462d2f7bbfe39c872954efb88a16",
-    "decodedMs": 401164,
-    "postedDate": "2020-07-01"
+    "date": "2022-12-04",
+    "artist": "שמחה ליינר",
+    "track": "Home",
+    "album": "Home",
+    "trackId": "a051be3d-8f08-409a-834b-450366384095",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      247066,
+      247000
+    ]
   },
   {
     "source": "bot",
-    "id": "s:6252",
-    "title": "אלי מרכוס - ובעת ההיא",
+    "id": "s:3594",
+    "title": "מרדכי שפירא - חברים",
     "field": "date",
-    "value": 1592989200000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://www.prog.co.il/posts/7859161/",
-      "https://www.prog.co.il/attachments/%D7%90%D7%9C%D7%99_%D7%9E%D7%A8%D7%A7%D7%95%D7%A1-_%D7%99%D7%95%D7%A1%D7%99_%D7%92%D7%A8%D7%99%D7%9F_-_%D7%90%D7%91%D7%A8%D7%94%D7%9D_%D7%A4%D7%A8%D7%99%D7%93_-_%D7%95%D7%91%D7%A2%D7%AA_%D7%94%D7%94%D7%99%D7%90-mp3.674981/",
-      "https://music.apple.com/il/album/%D7%95%D7%91%D7%A2%D7%AA-%D7%94%D7%94%D7%99%D7%90/1520314329?i=1520314330&uo=4"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2020-06-24",
-    "externalAudioSha256": "696e36607535cd27868c30eb1a02eda4bfb8a455be73fb157a5b612cfca6bb30",
-    "decodedMs": 344424
-  },
-  {
-    "source": "bot",
-    "id": "s:4435",
-    "title": "ליפא שמעלצר - אחד מי יודע",
-    "field": "date",
-    "value": 1363687200000,
-    "rule": "external-publication-matching-year",
-    "observations": [],
-    "references": [
-      "https://hngn.co.il/songs/13478/%D7%90%D7%97%D7%93-%D7%9E%D7%99-%D7%99%D7%95%D7%93%D7%A2"
-    ],
-    "dateRule": "external-publication-matching-year",
-    "date": "2013-03-19",
-    "edition": "קינדרלעך וליפא שמעלצר",
-    "attachmentId": 468737,
-    "tagYear": 2013
-  },
-  {
-    "source": "bot",
-    "id": "s:287",
-    "title": "מקהלת ידידים - עד אנה בכיה בציון (ווקאלי)",
-    "field": "date",
-    "value": 1689670800000,
+    "value": 1534842000000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/12496890/",
-      "https://s3.prog.co.il/data/audio/1424/1424922-0bcf6118cb02e0660d0fa638a0ca5b01.mp3"
+      "https://shirulo.co.il/album/2a776d9b-433f-44ca-a94b-a7600222d69e"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2023-07-18",
-    "publicationTitle": "מקהלת ידידים - עד אנה בכיה בציון - ווקאלי לחן: לייבי שמעונוביץ.",
-    "decodedMs": 232803,
-    "externalAudioSha256": "a6645f5b2fb5eb9d0c5a3b09f31b2dab46a5c82842beb282b1ad421f6934ca8c"
+    "date": "2018-08-21",
+    "artist": "מרדכי שפירא",
+    "track": "חברים",
+    "album": "חברים",
+    "trackId": "76af8ef0-f07e-4442-a106-282c665798fa",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      238994,
+      238910
+    ]
   },
   {
     "source": "bot",
-    "id": "s:303",
-    "title": "מקהלת נרננה - אז ביום השביעי",
+    "id": "s:7486",
+    "title": "מאט דאב - מאט דאב סבבה",
     "field": "date",
-    "value": 1580292000000,
+    "value": 1504429200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/7263140/"
+      "https://shirulo.co.il/album/33cbb39e-6b91-4a2a-a498-83e72b3d0d54"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2020-01-29",
-    "publicationTitle": "מקהלת נרננה - אז ביום השביעי https://www.youtube.com/watch?v=OmKxheMDDjk עקב תקלה בהעלאת קבצים באתר, הקבצ"
+    "date": "2017-09-03",
+    "artist": "מאט דאב",
+    "track": "סבבה",
+    "album": "סבבה",
+    "trackId": "2d4e32e9-e6f9-4087-8db1-164b9aa1413d",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      234762,
+      234737
+    ]
   },
   {
     "source": "bot",
-    "id": "s:3438",
-    "title": "נחת - קסם באויר - גרסת ה'סגר'",
+    "id": "s:7500",
+    "title": "מאט דאב - סבבה",
     "field": "date",
-    "value": 1585731600000,
+    "value": 1504429200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/7488401/"
+      "https://shirulo.co.il/album/33cbb39e-6b91-4a2a-a498-83e72b3d0d54"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2020-04-01",
-    "publicationTitle": "נחת - קסם באויר - גרסת ה'סגר' העברת קבצים"
+    "date": "2017-09-03",
+    "artist": "מאט דאב",
+    "track": "סבבה",
+    "album": "סבבה",
+    "trackId": "2d4e32e9-e6f9-4087-8db1-164b9aa1413d",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      235000,
+      234737
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4610",
-    "title": "ישי ריבו - מן המיצר",
+    "id": "s:6918",
+    "title": "אוהד מושקוביץ - יהי רצון",
     "field": "date",
-    "value": 1584439200000,
+    "value": 1343120400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/7420229/"
+      "https://shirulo.co.il/album/b52b80ce-971c-4dc8-9594-c67f376ae942"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2020-03-17",
-    "publicationTitle": "ישי ריבו - מן המיצר הזמר והיוצר המצליח, ישי ריבו, ביטל את כל ההופעות שלו בזמן הקרוב בשל נגיף הקורונה, הלי"
+    "date": "2012-07-24",
+    "artist": "אוהד מושקוביץ",
+    "track": "יהי רצון",
+    "album": "יהי רצון",
+    "trackId": "57079c0c-afc2-47bf-80b8-c9892b268f81",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      348918,
+      348918
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4197",
-    "title": "מוטי שטיינמץ - מוטי שטיינמץ ואמר",
+    "id": "s:4721",
+    "title": "יעקב שוואקי - ישתבח שמו",
     "field": "date",
-    "value": 1582192800000,
+    "value": 1527584400000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/7336234/"
+      "https://shirulo.co.il/album/fd7e6299-f402-4844-a3cb-d97aa56445d2"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2020-02-20",
-    "publicationTitle": "מוטי שטיינמץ - ואמר ביום ההוא https://www.youtube.com/watch?v=eNlShJNunVQ ‫סינגלים חדשים‬‎ – Google Drive"
+    "date": "2018-05-29",
+    "artist": "יעקב שוואקי",
+    "track": "ישתבח שמו",
+    "album": "מוזיקה",
+    "trackId": "853c78d4-bf99-437e-a969-4e63a735810d",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      211489,
+      212000
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:7487",
+    "title": "מאט דאב - מאט דאב אדמה ושמים",
+    "field": "date",
+    "value": 1519725600000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://shirulo.co.il/album/02cc3c0a-3e7f-4d24-a8d1-f91e289962fd"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2018-02-27",
+    "artist": "מאט דאב",
+    "track": "אדמה ושמים",
+    "album": "אדמה ושמים",
+    "trackId": "93e1017b-fd0c-4f77-addc-37b4f9534dad",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      260336,
+      260311
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:7493",
+    "title": "מאט דאב - אדמה ושמיים",
+    "field": "date",
+    "value": 1519725600000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://shirulo.co.il/album/02cc3c0a-3e7f-4d24-a8d1-f91e289962fd"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2018-02-27",
+    "artist": "מאט דאב",
+    "track": "אדמה ושמים",
+    "album": "אדמה ושמים",
+    "trackId": "93e1017b-fd0c-4f77-addc-37b4f9534dad",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      260000,
+      260311
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:3147",
+    "title": "פיני איינהורן - פיני איינהורן- ותיק",
+    "field": "date",
+    "value": 1528621200000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://shirulo.co.il/album/05f3ff35-d09b-459a-af50-503d6f94c8ef"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2018-06-10",
+    "artist": "פיני איינהורן",
+    "track": "ותיק",
+    "album": "ותיק",
+    "trackId": "95795882-8a83-4a53-9f54-be802e2f0758",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      271856,
+      271831
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:3153",
+    "title": "פיני איינהורן - ותיק",
+    "field": "date",
+    "value": 1528621200000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://shirulo.co.il/album/05f3ff35-d09b-459a-af50-503d6f94c8ef"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2018-06-10",
+    "artist": "פיני איינהורן",
+    "track": "ותיק",
+    "album": "ותיק",
+    "trackId": "95795882-8a83-4a53-9f54-be802e2f0758",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      272000,
+      271831
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:3179",
+    "title": "פיני איינהורן - פיני-איינהורן- ותיק",
+    "field": "date",
+    "value": 1528621200000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://shirulo.co.il/album/05f3ff35-d09b-459a-af50-503d6f94c8ef"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2018-06-10",
+    "artist": "פיני איינהורן",
+    "track": "ותיק",
+    "album": "ותיק",
+    "trackId": "95795882-8a83-4a53-9f54-be802e2f0758",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      272000,
+      271831
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:6881",
+    "title": "אוהד מושקוביץ - אב הרחמים, קול ברמה",
+    "field": "date",
+    "value": 1519120800000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://shirulo.co.il/album/b600334f-65e4-493b-8092-b567d0e3fc57"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2018-02-20",
+    "artist": "אוהד מושקוביץ",
+    "track": "אב הרחמים, קול ברמה",
+    "album": "אב הרחמים, קול ברמה",
+    "trackId": "8cbeac10-a80a-4b9b-a13d-aa499a8850f5",
+    "sourceSite": "שירו לו",
+    "durationMatchMs": [
+      363076,
+      363051
+    ]
   }
 ]
