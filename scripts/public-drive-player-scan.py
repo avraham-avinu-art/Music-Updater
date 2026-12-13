@@ -7,6 +7,7 @@ buffer media as part of normal preview; pause and close as soon as measured.
 import argparse,collections,datetime,gzip,json,pathlib,re,runpy,time,unittest,urllib.parse
 from zoneinfo import ZoneInfo
 D=runpy.run_path("scripts/public-drive-details.py")
+D["LABELS"]["modified"]=r"(?i)^(?:modified|last modified|date modified|תאריך שינוי|שונה לאחרונה|תאריך שינוי אחרון)$"
 F=runpy.run_path("scripts/public-drive-catalog-scan.py")
 R,P,REC,ROOT=D["R"],D["P"],D["REC"],D["ROOT"]
 REPORT=pathlib.Path("public-drive-player-report.json")
@@ -94,11 +95,15 @@ def choose_metadata(preview_size,preview_date,views):
     sizes=[]
     dates=[]
     if preview_size:sizes.append(("preview-html",preview_size))
-    if preview_date:dates.append(("preview-html",preview_date))
+    modified=[]
+    if preview_date and preview_date.get("verifiedDriveModified"):modified.append(("preview-html",preview_date["verifiedDriveModified"]))
+    elif preview_date:dates.append(("preview-html",preview_date))
     for route,raw in views:
         size=D["parse_size"](raw.get("size",""))
         date=F["date_value"](raw.get("created",""))
         if size:sizes.append((route,size))
+        mod=F["date_value"](raw.get("modified",""))
+        if mod:modified.append((route,mod["date"]))
         if date:dates.append((route,date))
     sources={}
     conflicts=[]
@@ -116,6 +121,11 @@ def choose_metadata(preview_size,preview_date,views):
             date=next((v for _,v in dates if v.get("datePrecision")=="timestamp"),dates[0][1])
             sources["date"]=list(dict.fromkeys(route for route,_ in dates))
         else:conflicts.append("date")
+    elif modified:
+        if len({stamp for _,stamp in modified})==1:
+            date={"verifiedDriveModified":modified[0][1]}
+            sources["verifiedDriveModified"]=[r for r,_ in modified]
+        else:conflicts.append("date")
     return size,date,sources,conflicts
 
 def keep(k,ident,old,size,date,duration,precision,checked,calibrated):
@@ -131,7 +141,7 @@ def keep(k,ident,old,size,date,duration,precision,checked,calibrated):
         updated["durationMethod"]="public-preview-player"
         updated.setdefault("fieldEvidence",{})["durationMs"]=[duration,"public-drive-viewer",checked]
     if not REC["valid_observation"](updated) or not REC["valid_time"](updated):return None,"no-verified-fields"
-    if not any(updated.get(f) and not old.get(f) for f in ("size","durationMs","date")):return None,"no-new-fields"
+    if not any(updated.get(f) and not old.get(f) for f in ("size","durationMs","date","verifiedDriveModified")):return None,"no-new-fields"
     return updated,"retained"
 def main(limit,seconds):
     from playwright.sync_api import sync_playwright
@@ -307,7 +317,7 @@ def main(limit,seconds):
                                 size,date,sources,conflicts=choose_metadata(preview_size,preview_date,views)
                                 needs=F["MISSING"]["missing"](row,known)
                                 if "size" not in needs:size=0;sources.pop("size",None)
-                                if "date" not in needs:date={};sources.pop("date",None)
+                                if "date" not in needs:date={};sources.pop("date",None);sources.pop("verifiedDriveModified",None)
                                 raw=D["merge_visible_views"](views)
                                 # Get the two independent metadata fields before
                                 # opening the player. Do not start it for date-only rows.
@@ -385,6 +395,13 @@ class Tests(unittest.TestCase):
         evidence={"date":124,"dateKind":"drive-created"}
         self.assertFalse(m["known_usable_date"](unassigned,evidence))
         self.assertEqual(m["missing"](unassigned,evidence),set())
+    def test_modified_separate(self):
+        fallback=choose_metadata(0,{},[("details",{"modified":"Dec 3, 2025"})])[1]
+        self.assertIn("verifiedDriveModified",fallback)
+        primary=choose_metadata(0,fallback,[("details",{"created":"Dec 2, 2025"})])[1]
+        self.assertEqual(primary["createdDayISO"],"2025-12-02")
+        self.assertEqual(choose_metadata(0,fallback,[("details",{"modified":"Dec 1, 2025"})])[1],{})
+        self.assertTrue(F["MISSING"]["known_date"]({"source":"bot"},fallback))
     def test_independent_date_slots(self):
         m=F["MISSING"]
         small=[(str(i),({"source":"shmil","size":10,"date":10,"dateKind":"publication"},("x",""),{})) for i in range(30)]
