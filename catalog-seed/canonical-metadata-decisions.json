@@ -1,56 +1,1367 @@
 [
   {
     "source": "bot",
-    "id": "s:721",
-    "title": "איציק אורלב - זה הזמן  רמיקס איציק אורלב ודי ג י יוסי מימון",
+    "id": "s:3199",
+    "title": "עמירן דביר - שועתי עמירן דביר יניב בן משיח SHIVATI Amiran Dvir Yaniv Ben Mashiach",
     "field": "date",
-    "value": 1670666400000,
-    "rule": "reviewed-external-publication",
+    "value": 1459069200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://netube.co.il/video/9ly1PV",
-      "https://lobbytube.co.il/search?q=Itzik+Orlev+Yossi+Maimon"
+      "https://itunes.apple.com/lookup?country=IL&id=1097913324"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2022-12-10",
-    "publicationTitle": "איציק אורלב & יוסי מימון - רמיקס זה הזמן Itzik Orlev & DJ Yossi Maimon - REMIX Ze Hazman",
-    "videoClock": "3:41",
-    "independentVideoCount": 1
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-03-27",
+    "track": "שועתי",
+    "artist": "Amiran Dvir & Yaniv Ben Mashiach",
+    "durationMatchMs": [
+      366994,
+      366945
+    ]
   },
   {
     "source": "bot",
-    "id": "s:4564",
-    "title": "ישי ריבו - שיר החופש הגדול",
+    "id": "s:3240",
+    "title": "עמירן דביר - שועתי   עמירן דביר   יניב בן משיח   SHIVATI   Amiran Dvir   Yaniv Ben Mashiach",
     "field": "date",
-    "value": 1532941200000,
-    "rule": "reviewed-external-publication",
+    "value": 1459069200000,
+    "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://netube.co.il/video/9lym20",
-      "https://hngn.co.il/songs/11026/%D7%A9%D7%99%D7%A8-%D7%94%D7%97%D7%95%D7%A4%D7%A9-%D7%94%D7%92%D7%93%D7%95%D7%9C"
+      "https://itunes.apple.com/lookup?country=IL&id=1097913324"
     ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-07-30",
-    "publicationTitle": "ישי ריבו - שיר החופש הגדול (להורים השבוזים)",
-    "videoClock": "3:27",
-    "independentVideoCount": 1
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-03-27",
+    "track": "שועתי",
+    "artist": "Amiran Dvir & Yaniv Ben Mashiach",
+    "durationMatchMs": [
+      367000,
+      366945
+    ]
   },
   {
     "source": "bot",
-    "id": "s:6095",
-    "title": "ביני לנדאו - כנפי רוח",
+    "id": "s:3538",
+    "title": "משה פלד - משה פלד עם סינגל אופטימי ומרגש ''אחים''",
     "field": "date",
-    "value": 1425204000000,
+    "value": 1680426000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1680454639"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2023-04-02",
+    "track": "אחים",
+    "artist": "Moshe Feld",
+    "durationMatchMs": [
+      167599,
+      167550
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:3642",
+    "title": "מרדכי בן דוד - תורה הקדושה",
+    "field": "date",
+    "value": 826797600000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1856671294"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "1996-03-14",
+    "track": "Torah Hakedosha - תורה הקדושה",
+    "artist": "Mordechai Ben David",
+    "durationMatchMs": [
+      467000,
+      467080
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:3688",
+    "title": "מרדכי בן דוד - לפניו נעבוד",
+    "field": "date",
+    "value": 826797600000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1856671295"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "1996-03-14",
+    "track": "Lefonov - לפניו נעבוד",
+    "artist": "Mordechai Ben David",
+    "durationMatchMs": [
+      320078,
+      320040
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:3781",
+    "title": "מרדכי בן דוד - - תורה הקדושה",
+    "field": "date",
+    "value": 826797600000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1856671294"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "1996-03-14",
+    "track": "Torah Hakedosha - תורה הקדושה",
+    "artist": "Mordechai Ben David",
+    "durationMatchMs": [
+      467087,
+      467080
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:3830",
+    "title": "מקהלת מלכות - -קלצקין מקהלת מלכות נכספה",
+    "field": "date",
+    "value": 1656234000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=6767379026"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2022-06-26",
+    "track": "נכספה",
+    "artist": "מקהלת מלכות & בנצי קלצקין",
+    "durationMatchMs": [
+      320112,
+      320273
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:3897",
+    "title": "מקהלת מלכות - -קלצקין-מקהלת-מלכות-נכספה",
+    "field": "date",
+    "value": 1656234000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=6767379026"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2022-06-26",
+    "track": "נכספה",
+    "artist": "מקהלת מלכות & בנצי קלצקין",
+    "durationMatchMs": [
+      320112,
+      320273
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:4199",
+    "title": "מוטי שטיינמץ - מוטי שטיינמץ נער ישראל",
+    "field": "date",
+    "value": 1615456800000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1558340941"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2021-03-11",
+    "track": "אשריך נער ישראל",
+    "artist": "Motty Steinmetz",
+    "durationMatchMs": [
+      286859,
+      286782
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:4574",
+    "title": "הנסיון הזה - לייב",
+    "field": "date",
+    "value": 1598778000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1529011446"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-08-30",
+    "track": "הנסיון הזה – Live",
+    "artist": "Ishay Ribo",
+    "durationMatchMs": [
+      233796,
+      233750
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:4689",
+    "title": "יעקב שוואקי - יעקב שוואקי אלוקים נתן לך",
+    "field": "date",
+    "value": 1608631200000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1544135950"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-12-22",
+    "track": "אלוקים נתן לך במתנה",
+    "artist": "Yaakov Shwekey",
+    "durationMatchMs": [
+      243326,
+      243270
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:5748",
+    "title": "גד אלבז - 03 Hashem Melech 2.0 (Feat. Gad Elbaz)",
+    "field": "date",
+    "value": 1453629600000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1573300852"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-01-24",
+    "track": "Hashem Melech 2.0 (feat. גד אלבז)",
+    "artist": "Nissim Black",
+    "durationMatchMs": [
+      273580,
+      274027
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:6650",
+    "title": "איציק דדיה - אמא (איכות רגילה)",
+    "field": "date",
+    "value": 1320919200000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1804048991"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-10",
+    "track": "אמא",
+    "artist": "Itzik Dadya",
+    "durationMatchMs": [
+      210726,
+      210756
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:6797",
+    "title": "איציק אשל - גיבורים בתפילה",
+    "field": "date",
+    "value": 1399280400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1019657265"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2014-05-05",
+    "track": "גבורים בתפילה",
+    "artist": "Itsik Eshel",
+    "durationMatchMs": [
+      206000,
+      206427
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:6995",
+    "title": "אודי דמארי - ניגון קווה אל השם אודי דמארי והינוקא",
+    "field": "date",
+    "value": 1670493600000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1658832628"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2022-12-08",
+    "track": "ניגוני הינוקא - ניגון קווה אל השם",
+    "artist": "Udi Damari",
+    "durationMatchMs": [
+      252996,
+      252903
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:6996",
+    "title": "אודי דמארי - אודי דמארי מגיש שיר נוסף של הינוקא ''תאמין ותנצח''",
+    "field": "date",
+    "value": 1680512400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1680671553"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2023-04-03",
+    "track": "ניגוני הינוקא - ניגון תאמין ותנצח",
+    "artist": "Udi Damari",
+    "durationMatchMs": [
+      261533,
+      261429
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:7320",
+    "title": "אבי אילסון - אבי אילסון חתן כלה רמיקס",
+    "field": "date",
+    "value": 1535014800000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1757972146"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2018-08-23",
+    "track": "חתן וגם כלה (רמיקס)",
+    "artist": "Avi Ilson",
+    "durationMatchMs": [
+      287374,
+      287112
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:7328",
+    "title": "אבי אילסון - אבי אילסון חתן  כלה רמיקס",
+    "field": "date",
+    "value": 1535014800000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1757972146"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2018-08-23",
+    "track": "חתן וגם כלה (רמיקס)",
+    "artist": "Avi Ilson",
+    "durationMatchMs": [
+      287374,
+      287112
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:826",
+    "title": "עמיחי פלסר - בלבב שלם • שירת המונים • עמיחי פלסר וישיבת נווה.",
+    "field": "durationMs",
+    "value": 268000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:1puzy1i",
+        "title": "עמיחי פלסר & תלמידי ישיבת נווה - בלבב שלם",
+        "size": 10828854,
+        "durationMs": 268225,
+        "date": "2023-05-10",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/6617/%D7%91%D7%9C%D7%91%D7%91-%D7%A9%D7%9C%D7%9D-%D7%A9%D7%99%D7%A8%D7%AA-%D7%94%D7%9E%D7%95%D7%A0%D7%99%D7%9D"
+    ],
+    "valuesMs": [
+      268225,
+      268000
+    ],
+    "recording": "בלבב שלם - שירת המונים",
+    "videoId": "pVvzvxTxj44",
+    "editionTitle": "בלבב שלם ∙ שירת המונים ∙ עמיחי פלסר וישיבת נווה",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 268000
+  },
+  {
+    "source": "bot",
+    "id": "s:826",
+    "title": "עמיחי פלסר - בלבב שלם • שירת המונים • עמיחי פלסר וישיבת נווה.",
+    "field": "date",
+    "value": 1683709200000,
     "rule": "reviewed-external-publication",
     "observations": [],
     "references": [
-      "https://netube.co.il/video/daOag1",
-      "https://hngn.co.il/songs/531/%D7%9B%D7%A0%D7%A4%D7%99-%D7%A8%D7%95%D7%97"
+      "https://nigun.pages.dev/dl/1puzy1i/0/%D7%A2%D7%9E%D7%99%D7%97%D7%99%20%D7%A4%D7%9C%D7%A1%D7%A8%20%26%20%D7%AA%D7%9C%D7%9E%D7%99%D7%93%D7%99%20%D7%99%D7%A9%D7%99%D7%91%D7%AA%20%D7%A0%D7%95%D7%95%D7%94%20-%20%D7%91%D7%9C%D7%91%D7%91%20%D7%A9%D7%9C%D7%9D.mp3"
     ],
     "dateRule": "reviewed-external-publication",
-    "date": "2015-03-01",
-    "publicationTitle": "כנפי רוח - ביני לנדאו ותלמידי הישיבה לצעירים",
-    "videoClock": "4:36",
-    "independentVideoCount": 1
+    "date": "2023-05-10",
+    "sourceIds": [
+      "n:1puzy1i"
+    ],
+    "recording": "בלבב שלם - שירת המונים",
+    "videoId": "pVvzvxTxj44",
+    "editionTitle": "בלבב שלם ∙ שירת המונים ∙ עמיחי פלסר וישיבת נווה"
+  },
+  {
+    "source": "bot",
+    "id": "s:846",
+    "title": "יענקי היל - יענקי-היל-בביצוע-קאבר-לאבא-שלי-יש-סולם",
+    "field": "durationMs",
+    "value": 233000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:b9x8d5",
+        "title": "יענקי היל - לאבא שלי יש סולם",
+        "size": 9463616,
+        "durationMs": 233456,
+        "date": "2024-12-08",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/127/%D7%9C%D7%90%D7%91%D7%90-%D7%A9%D7%9C%D7%99-%D7%99%D7%A9-%D7%A1%D7%95%D7%9C%D7%9D"
+    ],
+    "valuesMs": [
+      233456,
+      233000
+    ],
+    "recording": "לאבא שלי יש סולם",
+    "videoId": "qDPUBe6tGRY",
+    "editionTitle": "לאבא שלי יש סולם - יענקי היל - Yanky hill (קאבר)",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 233000
+  },
+  {
+    "source": "bot",
+    "id": "s:846",
+    "title": "יענקי היל - יענקי-היל-בביצוע-קאבר-לאבא-שלי-יש-סולם",
+    "field": "date",
+    "value": 1733652000000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/b9x8d5/0/%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%94%D7%99%D7%9C%20-%20%D7%9C%D7%90%D7%91%D7%90%20%D7%A9%D7%9C%D7%99%20%D7%99%D7%A9%20%D7%A1%D7%95%D7%9C%D7%9D.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2024-12-08",
+    "sourceIds": [
+      "n:b9x8d5"
+    ],
+    "recording": "לאבא שלי יש סולם",
+    "videoId": "qDPUBe6tGRY",
+    "editionTitle": "לאבא שלי יש סולם - יענקי היל - Yanky hill (קאבר)"
+  },
+  {
+    "source": "bot",
+    "id": "s:867",
+    "title": "שמוליק סוכות - עברתי-בחושך-קולולחן-שמוליק-סוכות-בנצי-שטיין-יואלי-דיקמן",
+    "field": "durationMs",
+    "value": 240000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "h:1f245b3f6ed16eae59b5a607",
+        "title": "שמוליק סוכות, בנצי שטיין, יואלי דיקמן - עברתי בחושך (קולולחן)",
+        "size": 9800555,
+        "durationMs": 240460,
+        "date": "2024-07-09",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1795772988"
+    ],
+    "valuesMs": [
+      240460,
+      240432
+    ],
+    "track": "עברתי בחושך - קולולחן",
+    "artist": "Shmulik Sukkot, בנצי שטיין & יואלי דיקמן",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 240000
+  },
+  {
+    "source": "bot",
+    "id": "s:2927",
+    "title": "משה קליין & קובי ברומר - לבחור נכון Moshe klein & Kobi Brummer - Livhor Nahon (cover) (320 kbps) (file.topmens.xyz)",
+    "field": "durationMs",
+    "value": 215000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:1d93dou",
+        "title": "משה קליין & קובי ברומר - לבחור נכון",
+        "size": 5171138,
+        "durationMs": 215432,
+        "date": "2019-01-29",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/91/%D7%9C%D7%91%D7%97%D7%95%D7%A8-%D7%A0%D7%9B%D7%95%D7%9F"
+    ],
+    "valuesMs": [
+      215432,
+      215000
+    ],
+    "recording": "לבחור נכון",
+    "videoId": "zTtc3XI_GtY",
+    "editionTitle": "לבחור נכון - משה קליין & קובי ברומר | Moshe klein & Kobi Brummer - Livhor Nahon (cover)",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 215000
+  },
+  {
+    "source": "bot",
+    "id": "s:2927",
+    "title": "משה קליין & קובי ברומר - לבחור נכון Moshe klein & Kobi Brummer - Livhor Nahon (cover) (320 kbps) (file.topmens.xyz)",
+    "field": "date",
+    "value": 1548756000000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/1d93dou/0/%D7%9E%D7%A9%D7%94%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%20%26%20%D7%A7%D7%95%D7%91%D7%99%20%D7%91%D7%A8%D7%95%D7%9E%D7%A8%20-%20%D7%9C%D7%91%D7%97%D7%95%D7%A8%20%D7%A0%D7%9B%D7%95%D7%9F.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2019-01-29",
+    "sourceIds": [
+      "n:1d93dou"
+    ],
+    "recording": "לבחור נכון",
+    "videoId": "zTtc3XI_GtY",
+    "editionTitle": "לבחור נכון - משה קליין & קובי ברומר | Moshe klein & Kobi Brummer - Livhor Nahon (cover)"
+  },
+  {
+    "source": "bot",
+    "id": "s:2946",
+    "title": "משה קליין & קובי ברומר - לבחור נכון   Moshe klein & Kobi Brummer - Livhor Nahon (cover) (320  kbps) (file.topmens.xyz)",
+    "field": "durationMs",
+    "value": 215000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:1d93dou",
+        "title": "משה קליין & קובי ברומר - לבחור נכון",
+        "size": 5171138,
+        "durationMs": 215432,
+        "date": "2019-01-29",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/91/%D7%9C%D7%91%D7%97%D7%95%D7%A8-%D7%A0%D7%9B%D7%95%D7%9F"
+    ],
+    "valuesMs": [
+      215432,
+      215000
+    ],
+    "recording": "לבחור נכון",
+    "videoId": "zTtc3XI_GtY",
+    "editionTitle": "לבחור נכון - משה קליין & קובי ברומר | Moshe klein & Kobi Brummer - Livhor Nahon (cover)",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 215000
+  },
+  {
+    "source": "bot",
+    "id": "s:2946",
+    "title": "משה קליין & קובי ברומר - לבחור נכון   Moshe klein & Kobi Brummer - Livhor Nahon (cover) (320  kbps) (file.topmens.xyz)",
+    "field": "date",
+    "value": 1548756000000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/1d93dou/0/%D7%9E%D7%A9%D7%94%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%20%26%20%D7%A7%D7%95%D7%91%D7%99%20%D7%91%D7%A8%D7%95%D7%9E%D7%A8%20-%20%D7%9C%D7%91%D7%97%D7%95%D7%A8%20%D7%A0%D7%9B%D7%95%D7%9F.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2019-01-29",
+    "sourceIds": [
+      "n:1d93dou"
+    ],
+    "recording": "לבחור נכון",
+    "videoId": "zTtc3XI_GtY",
+    "editionTitle": "לבחור נכון - משה קליין & קובי ברומר | Moshe klein & Kobi Brummer - Livhor Nahon (cover)"
+  },
+  {
+    "source": "bot",
+    "id": "s:4681",
+    "title": "ליפא שמלצר, יעקב שוואקי - סבא קדישא",
+    "field": "durationMs",
+    "value": 264000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:2krg8a",
+        "title": "יעקב שוואקי & ליפא שמעלצר - סבא קדישא",
+        "size": 10718881,
+        "durationMs": 263623,
+        "date": "2021-08-25",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/1348/%D7%A1%D7%91%D7%90-%D7%A7%D7%93%D7%99%D7%A9%D7%90"
+    ],
+    "valuesMs": [
+      263623,
+      264000
+    ],
+    "recording": "סבא קדישא",
+    "videoId": "I6CDlzDSHzM",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 264000
+  },
+  {
+    "source": "bot",
+    "id": "s:4681",
+    "title": "ליפא שמלצר, יעקב שוואקי - סבא קדישא",
+    "field": "date",
+    "value": 1629882000000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/2krg8a/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%20%26%20%D7%9C%D7%99%D7%A4%D7%90%20%D7%A9%D7%9E%D7%A2%D7%9C%D7%A6%D7%A8%20-%20%D7%A1%D7%91%D7%90%20%D7%A7%D7%93%D7%99%D7%A9%D7%90.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2021-08-25",
+    "sourceIds": [
+      "n:2krg8a"
+    ],
+    "recording": "סבא קדישא",
+    "videoId": "I6CDlzDSHzM"
+  },
+  {
+    "source": "bot",
+    "id": "s:4710",
+    "title": "יעקב שוואקי - יעקב שוואקי מגיש רבי נהוראי בגרסת רמיקס",
+    "field": "durationMs",
+    "value": 253000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:1wx0lg1",
+        "title": "יעקב שוואקי - רבי נהוראי - רמיקס",
+        "size": 6070158,
+        "durationMs": 252891,
+        "date": "2019-05-29",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/1969/%D7%A8%D7%91%D7%99-%D7%A0%D7%94%D7%95%D7%A8%D7%90%D7%99-%D7%A8%D7%9E%D7%99%D7%A7%D7%A1"
+    ],
+    "valuesMs": [
+      252891,
+      253000
+    ],
+    "recording": "רבי נהוראי (רמיקס)",
+    "videoId": "TZoxUe2oGaQ",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 253000
+  },
+  {
+    "source": "bot",
+    "id": "s:4710",
+    "title": "יעקב שוואקי - יעקב שוואקי מגיש רבי נהוראי בגרסת רמיקס",
+    "field": "date",
+    "value": 1559120400000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/1wx0lg1/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%20-%20%D7%A8%D7%91%D7%99%20%D7%A0%D7%94%D7%95%D7%A8%D7%90%D7%99%20-%20%D7%A8%D7%9E%D7%99%D7%A7%D7%A1.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2019-05-29",
+    "sourceIds": [
+      "n:1wx0lg1"
+    ],
+    "recording": "רבי נהוראי (רמיקס)",
+    "videoId": "TZoxUe2oGaQ"
+  },
+  {
+    "source": "bot",
+    "id": "s:4899",
+    "title": "יונתן שיינפלד - יונתן שינפלד נחם ה",
+    "field": "durationMs",
+    "value": 218000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:10iqy3p",
+        "title": "יונתן שינפלד - נחם ה'",
+        "size": 8850082,
+        "durationMs": 217544,
+        "date": "2021-05-04",
+        "dateKind": "publication"
+      },
+      {
+        "id": "h:103399cc5825db321fc101f6",
+        "title": "יונתן שינפלד - נחם ה'",
+        "size": 8914002,
+        "durationMs": 217390,
+        "date": "2021-05-04",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/166/%D7%A0%D7%97%D7%9D-%D7%94%D7%A9%D7%9D"
+    ],
+    "valuesMs": [
+      217544,
+      217390,
+      218000
+    ],
+    "recording": "נחם השם",
+    "videoId": "Bk_IisXx2YU",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 218000
+  },
+  {
+    "source": "bot",
+    "id": "s:4899",
+    "title": "יונתן שיינפלד - יונתן שינפלד נחם ה",
+    "field": "date",
+    "value": 1620118800000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/10iqy3p/0/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20-%20%D7%A0%D7%97%D7%9D%20%D7%94'.mp3",
+      "https://archive.org/download/hadshotmusic_202105/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20-%20%D7%A0%D7%97%D7%9D%20%D7%94%D7%A9%D7%9D.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2021-05-04",
+    "sourceIds": [
+      "n:10iqy3p",
+      "h:103399cc5825db321fc101f6"
+    ],
+    "recording": "נחם השם",
+    "videoId": "Bk_IisXx2YU"
+  },
+  {
+    "source": "bot",
+    "id": "s:4906",
+    "title": "יונתן שיינפלד - שומר עלינו I יונתן שינפלד קובי ברומר Shomer Alinu .244",
+    "field": "durationMs",
+    "value": 243000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "h:89fd75bb6b3fe8f0858fb108",
+        "title": "יונתן שינפלד & קובי ברומר - שומר עלינו",
+        "size": 9736397,
+        "durationMs": 243280,
+        "date": "2019-12-25",
+        "dateKind": "publication"
+      },
+      {
+        "id": "n:1g4yi9b",
+        "title": "יונתן שינפלד & קובי ברומר - שומר עלינו",
+        "size": 3888000,
+        "durationMs": 242987,
+        "date": "2019-12-25",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [],
+    "valuesMs": [
+      243280,
+      242987
+    ],
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 243000
+  },
+  {
+    "source": "bot",
+    "id": "s:4906",
+    "title": "יונתן שיינפלד - שומר עלינו I יונתן שינפלד קובי ברומר Shomer Alinu .244",
+    "field": "date",
+    "value": 1577268000000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://archive.org/download/hadshotmusic_20191225_1306/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20%26%20%D7%A7%D7%95%D7%91%D7%99%20%D7%91%D7%A8%D7%95%D7%9E%D7%A8%20-%20%D7%A9%D7%95%D7%9E%D7%A8%20%D7%A2%D7%9C%D7%99%D7%A0%D7%95.mp3",
+      "https://nigun.pages.dev/dl/1g4yi9b/0/%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A9%D7%99%D7%A0%D7%A4%D7%9C%D7%93%20%26%20%D7%A7%D7%95%D7%91%D7%99%20%D7%91%D7%A8%D7%95%D7%9E%D7%A8%20-%20%D7%A9%D7%95%D7%9E%D7%A8%20%D7%A2%D7%9C%D7%99%D7%A0%D7%95.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2019-12-25",
+    "sourceIds": [
+      "h:89fd75bb6b3fe8f0858fb108",
+      "n:1g4yi9b"
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:5003",
+    "title": "- יואלי קליין ושייע גרוס ושלומי ברנשטיין - ימים באים - חסידי",
+    "field": "durationMs",
+    "value": 261000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:1of08wa",
+        "title": "יואלי קליין שעיה גרוס ושלומי ברנשטיין - ימים באים",
+        "size": 10587726,
+        "durationMs": 261460,
+        "date": "2021-09-23",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/634/%D7%99%D7%9E%D7%99%D7%9D-%D7%91%D7%90%D7%99%D7%9D"
+    ],
+    "valuesMs": [
+      261460,
+      261000
+    ],
+    "recording": "ימים באים",
+    "videoId": "nE8d3u0A2_I",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 261000
+  },
+  {
+    "source": "bot",
+    "id": "s:5003",
+    "title": "- יואלי קליין ושייע גרוס ושלומי ברנשטיין - ימים באים - חסידי",
+    "field": "date",
+    "value": 1632387600000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/1of08wa/0/%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%20%D7%A9%D7%A2%D7%99%D7%94%20%D7%92%D7%A8%D7%95%D7%A1%20%D7%95%D7%A9%D7%9C%D7%95%D7%9E%D7%99%20%D7%91%D7%A8%D7%A0%D7%A9%D7%98%D7%99%D7%99%D7%9F%20-%20%D7%99%D7%9E%D7%99%D7%9D%20%D7%91%D7%90%D7%99%D7%9D.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2021-09-23",
+    "sourceIds": [
+      "n:1of08wa"
+    ],
+    "recording": "ימים באים",
+    "videoId": "nE8d3u0A2_I"
+  },
+  {
+    "source": "bot",
+    "id": "s:5008",
+    "title": "ארי היל, אהר'לע סאמעט, יואלי קליין & שייע גרוס - ה' הוא האלוקים",
+    "field": "durationMs",
+    "value": 229000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:1ort3my",
+        "title": "אהר'לע סאמעט,ארי היל,יואלי קליין & שייע גרוס - ה' הוא האלוקים",
+        "size": 9253837,
+        "durationMs": 228728,
+        "date": "2020-08-16",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/154/%D7%94%D7%A9%D7%9D-%D7%94%D7%95%D7%90-%D7%94%D7%90%D7%9C%D7%95%D7%A7%D7%99%D7%9D"
+    ],
+    "valuesMs": [
+      228728,
+      229000
+    ],
+    "recording": "השם הוא האלוקים",
+    "videoId": "Hqn4JH9jVp0",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 229000
+  },
+  {
+    "source": "bot",
+    "id": "s:5008",
+    "title": "ארי היל, אהר'לע סאמעט, יואלי קליין & שייע גרוס - ה' הוא האלוקים",
+    "field": "date",
+    "value": 1597568400000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/1ort3my/0/%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%2C%D7%90%D7%A8%D7%99%20%D7%94%D7%99%D7%9C%2C%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%20%26%20%D7%A9%D7%99%D7%99%D7%A2%20%D7%92%D7%A8%D7%95%D7%A1%20-%20%D7%94'%20%D7%94%D7%95%D7%90%20%D7%94%D7%90%D7%9C%D7%95%D7%A7%D7%99%D7%9D.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2020-08-16",
+    "sourceIds": [
+      "n:1ort3my"
+    ],
+    "recording": "השם הוא האלוקים",
+    "videoId": "Hqn4JH9jVp0"
+  },
+  {
+    "source": "bot",
+    "id": "s:5283",
+    "title": "- חיים ציפל - שמע השם - חסידי ישראלי",
+    "field": "durationMs",
+    "value": 239000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "h:17de48c057786848d7b51250",
+        "title": "חיים ציפל - שמע השם",
+        "size": 9964051,
+        "durationMs": 238680,
+        "date": "2021-08-09",
+        "dateKind": "publication"
+      },
+      {
+        "id": "n:5v0jxt",
+        "title": "חיים ציפל - שמע השם",
+        "size": 9730926,
+        "durationMs": 239147,
+        "date": "2021-08-09",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [],
+    "valuesMs": [
+      238680,
+      239147
+    ],
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 239000
+  },
+  {
+    "source": "bot",
+    "id": "s:5283",
+    "title": "- חיים ציפל - שמע השם - חסידי ישראלי",
+    "field": "date",
+    "value": 1628499600000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://archive.org/download/hadshotmusic_20210809_1153/%D7%97%D7%99%D7%99%D7%9D%20%D7%A6%D7%99%D7%A4%D7%9C%20-%20%D7%A9%D7%9E%D7%A2%20%D7%94%D7%A9%D7%9D.mp3",
+      "https://nigun.pages.dev/dl/5v0jxt/0/%D7%97%D7%99%D7%99%D7%9D%20%D7%A6%D7%99%D7%A4%D7%9C%20-%20%D7%A9%D7%9E%D7%A2%20%D7%94%D7%A9%D7%9D.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2021-08-09",
+    "sourceIds": [
+      "h:17de48c057786848d7b51250",
+      "n:5v0jxt"
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:5361",
+    "title": "זאנוויל וינברגר - ניגון באבוב מקהלת מלכות ארלה סאמט",
+    "field": "durationMs",
+    "value": 294000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "h:2d81fb09aadec459eb54695c",
+        "title": "ארלה סאמט וזאנוויל ויינברגר - ניגון באבוב",
+        "size": 11772250,
+        "durationMs": 294200,
+        "date": "2016-11-29",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=6767379758"
+    ],
+    "valuesMs": [
+      294200,
+      294269
+    ],
+    "track": "ניגון באבוב",
+    "artist": "מקהלת מלכות, Zanvil Weinberger & Areleh Samet",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 294000
+  },
+  {
+    "source": "bot",
+    "id": "s:5363",
+    "title": "זאנוויל וינברגר - 01 ארלה סאמט ו ניגון באבוב",
+    "field": "durationMs",
+    "value": 294000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "h:2d81fb09aadec459eb54695c",
+        "title": "ארלה סאמט וזאנוויל ויינברגר - ניגון באבוב",
+        "size": 11772250,
+        "durationMs": 294200,
+        "date": "2016-11-29",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=6767379758"
+    ],
+    "valuesMs": [
+      294200,
+      294269
+    ],
+    "track": "ניגון באבוב",
+    "artist": "מקהלת מלכות, Zanvil Weinberger & Areleh Samet",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 294000
+  },
+  {
+    "source": "bot",
+    "id": "s:5477",
+    "title": "הראל טל - הראל טל וישראל דגן תורה ותפילה",
+    "field": "durationMs",
+    "value": 205000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:17ca62x",
+        "title": "ישראל דגן & הראל טל - תורה ותפילה",
+        "size": 8175564,
+        "durationMs": 204561,
+        "date": "2024-06-03",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/9140/%D7%AA%D7%95%D7%A8%D7%94-%D7%95%D7%AA%D7%A4%D7%99%D7%9C%D7%94",
+      "https://itunes.apple.com/lookup?country=IL&id=1750204723"
+    ],
+    "valuesMs": [
+      204561,
+      204000,
+      204565
+    ],
+    "recording": "תורה ותפילה",
+    "videoId": "BN5z4uR4IC4",
+    "track": "תורה ותפילה",
+    "artist": "הראל טל & ISRAEL DAGAN",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 205000
+  },
+  {
+    "source": "bot",
+    "id": "s:5477",
+    "title": "הראל טל - הראל טל וישראל דגן תורה ותפילה",
+    "field": "date",
+    "value": 1717405200000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/17ca62x/0/%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%93%D7%92%D7%9F%20%26%20%D7%94%D7%A8%D7%90%D7%9C%20%D7%98%D7%9C%20-%20%D7%AA%D7%95%D7%A8%D7%94%20%D7%95%D7%AA%D7%A4%D7%99%D7%9C%D7%94.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2024-06-03",
+    "sourceIds": [
+      "n:17ca62x"
+    ],
+    "recording": "תורה ותפילה",
+    "videoId": "BN5z4uR4IC4",
+    "track": "תורה ותפילה",
+    "artist": "הראל טל & ISRAEL DAGAN"
+  },
+  {
+    "source": "bot",
+    "id": "s:5866",
+    "title": "- ברוך לוין - תן חלקנו - אנגלית חסידי",
+    "field": "durationMs",
+    "value": 314000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:1ni4plg",
+        "title": "ברוך לוין - ותן חלקנו",
+        "size": 12760642,
+        "durationMs": 314169,
+        "date": "2021-05-12",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/10445/%D7%95%D7%AA%D7%9F-%D7%97%D7%9C%D7%A7%D7%A0%D7%95"
+    ],
+    "valuesMs": [
+      314169,
+      314000
+    ],
+    "recording": "ותן חלקנו",
+    "videoId": "OZYrMFE0jms",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 314000
+  },
+  {
+    "source": "bot",
+    "id": "s:5866",
+    "title": "- ברוך לוין - תן חלקנו - אנגלית חסידי",
+    "field": "date",
+    "value": 1620810000000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/1ni4plg/0/%D7%91%D7%A8%D7%95%D7%9A%20%D7%9C%D7%95%D7%99%D7%9F%20-%20%D7%95%D7%AA%D7%9F%20%D7%97%D7%9C%D7%A7%D7%A0%D7%95.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2021-05-12",
+    "sourceIds": [
+      "n:1ni4plg"
+    ],
+    "recording": "ותן חלקנו",
+    "videoId": "OZYrMFE0jms"
+  },
+  {
+    "source": "bot",
+    "id": "s:5867",
+    "title": "אחותינו - דואט חדש לאיתן כץ וברוך לוין",
+    "field": "durationMs",
+    "value": 329000,
+    "rule": "external-audio-within-five-seconds",
+    "observations": [
+      {
+        "id": "h:95b6671463eb166064dd2154",
+        "title": "איתן כץ & ברוך לוין - אחותינו",
+        "size": 13417633,
+        "durationMs": 328060,
+        "date": "2020-08-01",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/1976/%D7%90%D7%97%D7%95%D7%AA%D7%99%D7%A0%D7%95"
+    ],
+    "valuesMs": [
+      328060,
+      329000
+    ],
+    "recording": "אחותינו",
+    "videoId": "0pR0-EuEyW0",
+    "durationRule": "external-audio-within-five-seconds",
+    "durationMs": 329000
+  },
+  {
+    "source": "bot",
+    "id": "s:5867",
+    "title": "אחותינו - דואט חדש לאיתן כץ וברוך לוין",
+    "field": "date",
+    "value": 1596272400000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://archive.org/download/hadshotmusic_202008/%D7%90%D7%99%D7%AA%D7%9F%20%D7%9B%D7%A5%20%26%20%D7%91%D7%A8%D7%95%D7%9A%20%D7%9C%D7%95%D7%99%D7%9F%20-%20%D7%90%D7%97%D7%95%D7%AA%D7%99%D7%A0%D7%95.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2020-08-01",
+    "sourceIds": [
+      "h:95b6671463eb166064dd2154"
+    ],
+    "recording": "אחותינו",
+    "videoId": "0pR0-EuEyW0"
+  },
+  {
+    "source": "bot",
+    "id": "s:5981",
+    "title": "- משולם גרינברגר ובנצי קלצקין - אני מאמין - חסידי",
+    "field": "durationMs",
+    "value": 217000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:1fcexr4",
+        "title": "משולם גרינברגר & בנצי קלצקין - אני מאמין",
+        "size": 8830418,
+        "durationMs": 217413,
+        "date": "2021-06-05",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/7935/%D7%90%D7%A0%D7%99-%D7%9E%D7%90%D7%9E%D7%99%D7%9F",
+      "https://itunes.apple.com/lookup?country=IL&id=6766192915"
+    ],
+    "valuesMs": [
+      217413,
+      217000,
+      217385
+    ],
+    "recording": "אני מאמין",
+    "videoId": "-b4HEYilSso",
+    "track": "אני מאמין",
+    "artist": "מקהלת מלכות, משולם גרינברג & בנצי קלצקין",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 217000
+  },
+  {
+    "source": "bot",
+    "id": "s:5981",
+    "title": "- משולם גרינברגר ובנצי קלצקין - אני מאמין - חסידי",
+    "field": "date",
+    "value": 1622883600000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/1fcexr4/0/%D7%9E%D7%A9%D7%95%D7%9C%D7%9D%20%D7%92%D7%A8%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8%20%26%20%D7%91%D7%A0%D7%A6%D7%99%20%D7%A7%D7%9C%D7%A6%D7%A7%D7%99%D7%9F%20-%20%D7%90%D7%A0%D7%99%20%D7%9E%D7%90%D7%9E%D7%99%D7%9F.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2021-06-05",
+    "sourceIds": [
+      "n:1fcexr4"
+    ],
+    "recording": "אני מאמין",
+    "videoId": "-b4HEYilSso",
+    "track": "אני מאמין",
+    "artist": "מקהלת מלכות, משולם גרינברג & בנצי קלצקין"
+  },
+  {
+    "source": "bot",
+    "id": "s:6172",
+    "title": "ארי היל - ארי היל בסינגל חדש ''אוי ירושלים''",
+    "field": "durationMs",
+    "value": 225000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "n:j8nesn",
+        "title": "ארי היל - אוי ירושלים",
+        "size": 9087785,
+        "durationMs": 225097,
+        "date": "2023-07-31",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/143/%D7%90%D7%95%D7%99-%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D"
+    ],
+    "valuesMs": [
+      225097,
+      225000
+    ],
+    "recording": "אוי ירושלים",
+    "videoId": "9FvEzVVM4hE",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 225000
+  },
+  {
+    "source": "bot",
+    "id": "s:6172",
+    "title": "ארי היל - ארי היל בסינגל חדש ''אוי ירושלים''",
+    "field": "date",
+    "value": 1690794000000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/j8nesn/0/%D7%90%D7%A8%D7%99%20%D7%94%D7%99%D7%9C%20-%20%D7%90%D7%95%D7%99%20%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2023-07-31",
+    "sourceIds": [
+      "n:j8nesn"
+    ],
+    "recording": "אוי ירושלים",
+    "videoId": "9FvEzVVM4hE"
+  },
+  {
+    "source": "bot",
+    "id": "s:6299",
+    "title": "אלי הרצליך - שלמה ברונר ואלי הרצליך מפתיעים שוב ''שערי ניגון''",
+    "field": "durationMs",
+    "value": 237000,
+    "rule": "external-audio-within-five-seconds",
+    "observations": [
+      {
+        "id": "n:1ymwrfp",
+        "title": "אלי הרצליך & שלמה ברונר - שערי ניגון",
+        "size": 9573061,
+        "durationMs": 236591,
+        "date": "2024-02-10",
+        "dateKind": "publication"
+      },
+      {
+        "id": "h:9ced1b064494fcf62e5e5278",
+        "title": "שלמה ברונר & אלי הרצליך - שערי ניגון",
+        "size": 10114533,
+        "durationMs": 236410,
+        "date": "2024-02-11",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [],
+    "valuesMs": [
+      236591,
+      236410
+    ],
+    "durationRule": "external-audio-within-five-seconds",
+    "durationMs": 237000
+  },
+  {
+    "source": "bot",
+    "id": "s:6299",
+    "title": "אלי הרצליך - שלמה ברונר ואלי הרצליך מפתיעים שוב ''שערי ניגון''",
+    "field": "date",
+    "value": 1707559200000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://nigun.pages.dev/dl/1ymwrfp/0/%D7%90%D7%9C%D7%99%20%D7%94%D7%A8%D7%A6%D7%9C%D7%99%D7%9A%20%26%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%91%D7%A8%D7%95%D7%A0%D7%A8%20-%20%D7%A9%D7%A2%D7%A8%D7%99%20%D7%A0%D7%99%D7%92%D7%95%D7%9F.mp3",
+      "https://archive.org/download/hadshotmusic_20240211_0835/%D7%A9%D7%9C%D7%9E%D7%94%20%D7%91%D7%A8%D7%95%D7%A0%D7%A8%20%26%20%D7%90%D7%9C%D7%99%20%D7%94%D7%A8%D7%A6%D7%9C%D7%99%D7%9A%20-%20%D7%A9%D7%A2%D7%A8%D7%99%20%D7%A0%D7%99%D7%92%D7%95%D7%9F.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2024-02-10",
+    "sourceIds": [
+      "n:1ymwrfp",
+      "h:9ced1b064494fcf62e5e5278"
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:7275",
+    "title": "רועי הרוש ואבישי אשל - אחד יחד ומיוחד",
+    "field": "durationMs",
+    "value": 253000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "h:00034969d3a103aebb862ee2",
+        "title": "רועי הרוש & אבישי אשל - אחד יחיד ומיוחד",
+        "size": 10112258,
+        "durationMs": 252700,
+        "date": "2018-11-04",
+        "dateKind": "publication"
+      },
+      {
+        "id": "n:1fm9gja",
+        "title": "רועי הרוש & אבישי אשל - אחד יחיד ומיוחד",
+        "size": 10112258,
+        "durationMs": 252913,
+        "date": "2018-11-04",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://hngn.co.il/songs/2501/%D7%90%D7%97%D7%93-%D7%99%D7%97%D7%99%D7%93-%D7%95%D7%9E%D7%99%D7%95%D7%97%D7%93"
+    ],
+    "valuesMs": [
+      252700,
+      252913,
+      253000
+    ],
+    "recording": "אחד יחיד ומיוחד",
+    "videoId": "c0kvS-6oRRc",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 253000
+  },
+  {
+    "source": "bot",
+    "id": "s:7275",
+    "title": "רועי הרוש ואבישי אשל - אחד יחד ומיוחד",
+    "field": "date",
+    "value": 1541325600000,
+    "rule": "reviewed-external-publication",
+    "observations": [],
+    "references": [
+      "https://archive.org/download/hadshotmusic_201811/%D7%A8%D7%95%D7%A2%D7%99%20%D7%94%D7%A8%D7%95%D7%A9%20%26%20%D7%90%D7%91%D7%99%D7%A9%D7%99%20%D7%90%D7%A9%D7%9C%20-%20%D7%90%D7%97%D7%93%20%D7%99%D7%97%D7%99%D7%93%20%D7%95%D7%9E%D7%99%D7%95%D7%97%D7%93.mp3",
+      "https://nigun.pages.dev/dl/1fm9gja/0/%D7%A8%D7%95%D7%A2%D7%99%20%D7%94%D7%A8%D7%95%D7%A9%20%26%20%D7%90%D7%91%D7%99%D7%A9%D7%99%20%D7%90%D7%A9%D7%9C%20-%20%D7%90%D7%97%D7%93%20%D7%99%D7%97%D7%99%D7%93%20%D7%95%D7%9E%D7%99%D7%95%D7%97%D7%93.mp3"
+    ],
+    "dateRule": "reviewed-external-publication",
+    "date": "2018-11-04",
+    "sourceIds": [
+      "h:00034969d3a103aebb862ee2",
+      "n:1fm9gja"
+    ],
+    "recording": "אחד יחיד ומיוחד",
+    "videoId": "c0kvS-6oRRc"
   }
 ]
