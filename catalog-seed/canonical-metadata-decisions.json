@@ -1,108 +1,634 @@
 [
   {
     "source": "bot",
-    "id": "s:615",
-    "title": "מאיר גרין - ישמח חתני",
+    "id": "s:4565",
+    "title": "כמה טוב שבאת - בהופעה",
+    "field": "durationMs",
+    "value": 190000,
+    "rule": "external-audio-within-five-seconds",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1529023407",
+      "https://hngn.co.il/songs/5051/%D7%9B%D7%9E%D7%94-%D7%98%D7%95%D7%91-%D7%A9%D7%91%D7%90%D7%AA-%D7%94%D7%95%D7%A4%D7%A2%D7%94"
+    ],
+    "valuesMs": [
+      191378,
+      189000
+    ],
+    "track": "כמה טוב שבאת בהופעה חיה",
+    "durationRule": "external-audio-within-five-seconds",
+    "durationMs": 190000
+  },
+  {
+    "source": "bot",
+    "id": "s:4715",
+    "title": "יעקב שוואקי - ve r a mracol",
+    "field": "durationMs",
+    "value": 259000,
+    "rule": "external-audio-exact-majority",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1883518957",
+      "https://hngn.co.il/songs/7314/we-are-a-miracle"
+    ],
+    "valuesMs": [
+      259047,
+      259000
+    ],
+    "track": "We Are a Miracle",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 259000
+  },
+  {
+    "source": "bot",
+    "id": "s:5354",
+    "title": "זאנוויל וינברגר - יתומים היינו",
+    "field": "durationMs",
+    "value": 345000,
+    "rule": "external-audio-within-five-seconds",
+    "observations": [
+      {
+        "id": "s:5344",
+        "title": "זאנוויל וינברגר - יתומים היינו חסידי",
+        "size": 5615088,
+        "durationMs": 344329,
+        "date": "1970-01-01",
+        "dateKind": "unknown"
+      }
+    ],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1578395138"
+    ],
+    "valuesMs": [
+      344555,
+      344329
+    ],
+    "track": "יתומים היינו",
+    "durationRule": "external-audio-within-five-seconds",
+    "durationMs": 345000
+  },
+  {
+    "source": "bot",
+    "id": "s:698",
+    "title": "ברכת הכהנים - רמיקס",
     "field": "date",
-    "value": 1453975200000,
+    "value": 1512554400000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1079443726"
+      "https://itunes.apple.com/lookup?country=IL&id=1446045502"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2016-01-28",
-    "track": "Yismach Chatani",
-    "artist": "Meir Green",
+    "date": "2017-12-06",
+    "track": "ברכת הכוהנים-רמיקס",
+    "artist": "Itzik Orlev",
+    "externalDurationMs": 209398
+  },
+  {
+    "source": "bot",
+    "id": "s:706",
+    "title": "איציק אורלב - להמשיך-בדואט עם איתן ארבוב",
+    "field": "date",
+    "value": 1512554400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1446044901"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2017-12-06",
+    "track": "להמשיך (feat. איתן ארבוב)",
+    "artist": "Itzik Orlev",
+    "externalDurationMs": 269305
+  },
+  {
+    "source": "bot",
+    "id": "s:718",
+    "title": "איציק אורלב - רבון העולמים",
+    "field": "date",
+    "value": 1512554400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1446044911"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2017-12-06",
+    "track": "ריבון העולמים",
+    "artist": "Itzik Orlev",
+    "externalDurationMs": 246648
+  },
+  {
+    "source": "bot",
+    "id": "s:4565",
+    "title": "כמה טוב שבאת - בהופעה",
+    "field": "date",
+    "value": 1599728400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1529023407"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-09-10",
+    "track": "כמה טוב שבאת בהופעה חיה",
+    "artist": "Ishay Ribo",
+    "externalDurationMs": 191378
+  },
+  {
+    "source": "bot",
+    "id": "s:4715",
+    "title": "יעקב שוואקי - ve r a mracol",
+    "field": "date",
+    "value": 1457604000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1883518957"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-03-10",
+    "track": "We Are a Miracle",
+    "artist": "Yaakov Shwekey",
+    "externalDurationMs": 259047
+  },
+  {
+    "source": "bot",
+    "id": "s:4740",
+    "title": "יעקב שוואקי - אלקי עוז",
+    "field": "date",
+    "value": 1537434000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1883505406"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2018-09-20",
+    "track": "אלקי עז",
+    "artist": "Yaakov Shwekey",
+    "externalDurationMs": 422222
+  },
+  {
+    "source": "bot",
+    "id": "s:4903",
+    "title": "יונתן שיינפלד - מלאכי רחמים",
+    "field": "date",
+    "value": 1321869600000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1744795611"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-21",
+    "track": "מלאכי רחמים",
+    "artist": "Yonatan Shainfeld",
+    "externalDurationMs": 316056
+  },
+  {
+    "source": "bot",
+    "id": "s:4904",
+    "title": "יונתן שיינפלד - פרוק ית ענך",
+    "field": "date",
+    "value": 1321869600000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1744795514"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-21",
+    "track": "פרוק יתענך",
+    "artist": "Yonatan Shainfeld",
+    "externalDurationMs": 326949
+  },
+  {
+    "source": "bot",
+    "id": "s:4945",
+    "title": "יונתן רזאל - ניגון פוגש תזמרות",
+    "field": "date",
+    "value": 1354615200000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=583839813"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2012-12-04",
+    "track": "ניגון פוגש תזמורת",
+    "artist": "Yonatan Razel",
+    "externalDurationMs": 147653
+  },
+  {
+    "source": "bot",
+    "id": "s:5354",
+    "title": "זאנוויל וינברגר - יתומים היינו",
+    "field": "date",
+    "value": 1627290000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1578395138"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2021-07-26",
+    "track": "יתומים היינו",
+    "artist": "Zanvil Weinberger",
+    "externalDurationMs": 344555
+  },
+  {
+    "source": "bot",
+    "id": "s:5344",
+    "title": "זאנוויל וינברגר - יתומים היינו חסידי",
+    "field": "date",
+    "value": 1627290000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1578395138"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2021-07-26",
+    "track": "יתומים היינו",
+    "artist": "Zanvil Weinberger",
+    "externalDurationMs": 344555
+  },
+  {
+    "source": "bot",
+    "id": "s:5364",
+    "title": "זאנוויל וינברגר - יתומים היינו  חסידי",
+    "field": "date",
+    "value": 1627290000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1578395138"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2021-07-26",
+    "track": "יתומים היינו",
+    "artist": "Zanvil Weinberger",
+    "externalDurationMs": 344555
+  },
+  {
+    "source": "bot",
+    "id": "s:5579",
+    "title": "היום השמיני - סלברייט",
+    "field": "date",
+    "value": 1433926800000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1003969358"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-06-10",
+    "track": "Celebrate",
+    "artist": "8th Day",
+    "externalDurationMs": 222360
+  },
+  {
+    "source": "bot",
+    "id": "s:5716",
+    "title": "דדי גראוכר - יהי רצון",
+    "field": "date",
+    "value": 1280912400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=387723964"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2010-08-04",
+    "track": "Yehi Rotzoin",
+    "artist": "Dedi",
+    "externalDurationMs": 354733
+  },
+  {
+    "source": "bot",
+    "id": "s:2750",
+    "title": "שלוימי טויסיג - אין גדולה כגדולתך",
+    "field": "date",
+    "value": 1487498400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1609435163"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2017-02-19",
+    "track": "Ein Gedula",
+    "artist": "Shloime Taussig",
     "durationMatchMs": [
-      189000,
-      188964
+      269637,
+      269515
     ]
   },
   {
     "source": "bot",
-    "id": "s:2547",
-    "title": "שמילי אונגר - כל המלמד",
+    "id": "s:2751",
+    "title": "שלוימי טויסיג - אין גדולה",
     "field": "date",
-    "value": 1582279200000,
+    "value": 1487498400000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1500054029"
+      "https://itunes.apple.com/lookup?country=IL&id=1609435163"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2020-02-21",
-    "track": "Kol Hamelamed",
-    "artist": "Shmueli Ungar",
+    "date": "2017-02-19",
+    "track": "Ein Gedula",
+    "artist": "Shloime Taussig",
     "durationMatchMs": [
-      221781,
-      221771
+      269636,
+      269515
     ]
   },
   {
     "source": "bot",
-    "id": "s:2616",
-    "title": "שמחה ליינר - ממעמעקים",
+    "id": "s:4018",
+    "title": "מיילך קאהן - מילך קהאן אני מאמין",
     "field": "date",
-    "value": 1354701600000,
+    "value": 1585645200000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=771982080"
+      "https://itunes.apple.com/lookup?country=IL&id=1505689973"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2012-12-05",
-    "track": "Mimamakim",
-    "artist": "Simcha Leiner",
+    "date": "2020-03-31",
+    "track": "אני מאמין (Ani Maamin)",
+    "artist": "Meilech Kohn",
     "durationMatchMs": [
-      313229,
-      313234
+      241007,
+      241006
     ]
   },
   {
     "source": "bot",
-    "id": "s:2767",
-    "title": "שלוימי גרטנר - נשמה",
+    "id": "s:4039",
+    "title": "מיילך קאהן - נחמו",
     "field": "date",
-    "value": 1466067600000,
+    "value": 1596186000000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1797679732"
+      "https://itunes.apple.com/lookup?country=IL&id=1525454873"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2016-06-16",
-    "track": "Neshomo",
-    "artist": "Shloime Gertner",
+    "date": "2020-07-31",
+    "track": "נחמו (Nachmi)",
+    "artist": "Meilech Kohn",
     "durationMatchMs": [
-      343249,
-      343237
+      272555,
+      272555
     ]
   },
   {
     "source": "bot",
-    "id": "s:2769",
-    "title": "שלוימי גרטנר - עם ה'",
+    "id": "s:4274",
+    "title": "מוטי אילוביץ - האדרת והאמונה",
     "field": "date",
-    "value": 1384336800000,
+    "value": 1432026000000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1797853199"
+      "https://itunes.apple.com/lookup?country=IL&id=998083510"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2013-11-13",
-    "track": "Im Hashem",
-    "artist": "Shloime Gertner",
+    "date": "2015-05-19",
+    "track": "Huaderes V'huaminu",
+    "artist": "Motty Ilowitz",
     "durationMatchMs": [
-      223399,
-      223478
+      262844,
+      262870
     ]
   },
   {
     "source": "bot",
-    "id": "s:2796",
-    "title": "שלוימי גרטנר - יעלה ויבוא גרטנר",
+    "id": "s:4276",
+    "title": "מוטי אילוביץ - אידישע תאוות",
+    "field": "date",
+    "value": 1597136400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1867895411"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2020-08-11",
+    "track": "אידישע תאוות",
+    "artist": "Motty Ilowitz",
+    "durationMatchMs": [
+      413200,
+      413200
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:4288",
+    "title": "להבין - פארשטיין",
+    "field": "date",
+    "value": 1432026000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=998083511"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-05-19",
+    "track": "Farshtein",
+    "artist": "Motty Ilowitz",
+    "durationMatchMs": [
+      546534,
+      546403
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:4460",
+    "title": "לוי פלקוביץ - טוב לי",
+    "field": "date",
+    "value": 1512813600000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1323698054"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2017-12-09",
+    "track": "טוב לי",
+    "artist": "Levy Falkowitz",
+    "durationMatchMs": [
+      355128,
+      355067
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:4461",
+    "title": "לוי פלקוביץ - ויעזור",
+    "field": "date",
+    "value": 1438592400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1026886154"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-08-03",
+    "track": "V'yazor",
+    "artist": "Levy Falkowitz",
+    "durationMatchMs": [
+      262165,
+      262191
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:5563",
+    "title": "היום השמיני - יום השמיני זה שבת עכשיו",
+    "field": "date",
+    "value": 1296727200000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=418664312"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-02-03",
+    "track": "It's Shabbos Now",
+    "artist": "8th Day",
+    "durationMatchMs": [
+      297143,
+      297067
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:5729",
+    "title": "12 - דדי גראוכר - מחבלי משיח",
+    "field": "date",
+    "value": 1280912400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=387727261"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2010-08-04",
+    "track": "M'Chevlai",
+    "artist": "Dedi",
+    "durationMatchMs": [
+      231810,
+      231733
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:5731",
+    "title": "דדי גראוכר - לא נזוז",
+    "field": "date",
+    "value": 1280912400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=392870401"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2010-08-04",
+    "track": "Lo Nazuz",
+    "artist": "Dedi",
+    "durationMatchMs": [
+      291604,
+      291573
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:980",
+    "title": "11 - בריו חקשור - מה ידידות",
+    "field": "date",
+    "value": 1321783200000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1046904326"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-20",
+    "track": "Ma Yedidut",
+    "artist": "Baryo Hakshur",
+    "durationMatchMs": [
+      274678,
+      274207
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:987",
+    "title": "בריו חקשור - ברחמים",
+    "field": "date",
+    "value": 1321783200000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1046904330"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2011-11-20",
+    "track": "Berachamim",
+    "artist": "Baryo Hakshur",
+    "durationMatchMs": [
+      201117,
+      200751
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:992",
+    "title": "בריו חקשור - נפלה עטרת ראשנו",
+    "field": "date",
+    "value": 1444467600000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1046905162"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-10-10",
+    "track": "Nafla Ateret Roshenu",
+    "artist": "Baryo Hakshur",
+    "durationMatchMs": [
+      226000,
+      226174
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:2377",
+    "title": "אברהם פריד - לבנימין אמר",
+    "field": "date",
+    "value": 1288778400000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=436527965"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2010-11-03",
+    "track": "Levinyomin",
+    "artist": "Avraham Fried",
+    "durationMatchMs": [
+      253330,
+      253147
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:2795",
+    "title": "שלוימי גרטנר - יעלה ויבא",
     "field": "date",
     "value": 1412499600000,
     "rule": "reviewed-apple-release",
@@ -115,313 +641,253 @@
     "track": "Yaaleh Veyavo",
     "artist": "Shloime Gertner",
     "durationMatchMs": [
-      247950,
+      247793,
       247954
     ]
   },
   {
     "source": "bot",
-    "id": "s:3977",
-    "title": "מיכה גמרמן - בזכרנו את ציון",
+    "id": "s:2905",
+    "title": "מי שמאמין - קינדרלעך 2016",
     "field": "date",
-    "value": 1438938000000,
+    "value": 1456740000000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1028877963"
+      "https://itunes.apple.com/lookup?country=IL&id=1089034124"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2015-08-07",
-    "track": "Bezochrenu Et Zion",
-    "artist": "Micha Gamerman",
+    "date": "2016-02-29",
+    "track": "Mi Shemaamin Lo Mefached",
+    "artist": "Kinderlach",
     "durationMatchMs": [
-      294976,
-      295027
+      210573,
+      210402
     ]
   },
   {
     "source": "bot",
-    "id": "s:4140",
-    "title": "מונה רוזנבלום - 06 אלה ברכב ואלה בסוסים",
+    "id": "s:3580",
+    "title": "MORDECHAI SHAPIRO - Hakol Mishamayim (Acoustic Version) הכל משמים - מרדכי שפירא אקוסטי",
     "field": "date",
-    "value": 1506848400000,
+    "value": 1591002000000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=6763068064"
+      "https://itunes.apple.com/lookup?country=IL&id=1516384419"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2017-10-01",
-    "track": "Eileh Berechev",
-    "artist": "Mona Rosenblum",
+    "date": "2020-06-01",
+    "track": "Hakol Mishamayim (Acoustic Version)",
+    "artist": "Mordechai Shapiro",
     "durationMatchMs": [
-      245838,
-      245917
+      235636,
+      235208
     ]
   },
   {
     "source": "bot",
-    "id": "s:4659",
-    "title": "יעקב שוואקי - 02 ברכת הבית",
+    "id": "s:3591",
+    "title": "מרדכי שפירא - ביחד",
     "field": "date",
-    "value": 1457604000000,
+    "value": 1508662800000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1883518956"
+      "https://itunes.apple.com/lookup?country=IL&id=1467452999"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2016-03-10",
-    "track": "Birchas Habayis",
-    "artist": "Yaakov Shwekey",
+    "date": "2017-10-22",
+    "track": "B'yachad",
+    "artist": "Mordechai Shapiro",
     "durationMatchMs": [
-      327916,
-      327863
+      273000,
+      273166
     ]
   },
   {
     "source": "bot",
-    "id": "s:4663",
-    "title": "יעקב שוואקי - 08 ברוך הגבר",
+    "id": "s:4286",
+    "title": "מוטי אילוביץ - ושבו בנים",
     "field": "date",
-    "value": 978516000000,
+    "value": 1573293600000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1888524781"
+      "https://itunes.apple.com/lookup?country=IL&id=1790935897"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2001-01-03",
-    "track": "Baruch Hagever",
-    "artist": "Yaakov Shwekey",
+    "date": "2019-11-09",
+    "track": "ושבו בנים - Veshuvi Bunim",
+    "artist": "Motty Ilowitz",
     "durationMatchMs": [
-      303000,
-      303120
+      384653,
+      384837
     ]
   },
   {
     "source": "bot",
-    "id": "s:4695",
-    "title": "47 - יעקב שוואקי - אשת חיל - [Windos.Co]",
+    "id": "s:5256",
+    "title": "13 מנורה - חיים ישראל",
     "field": "date",
-    "value": 1167732000000,
+    "value": 1400403600000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1888548785"
+      "https://itunes.apple.com/lookup?country=IL&id=1044581847"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2007-01-02",
-    "track": "Eshet Hail",
-    "artist": "Yaakov Shwekey",
+    "date": "2014-05-18",
+    "track": "Menora",
+    "artist": "Haim Israel",
     "durationMatchMs": [
-      388613,
-      388627
+      342000,
+      341787
     ]
   },
   {
     "source": "bot",
-    "id": "s:4826",
-    "title": "יוסי גרין - יוסי גרין נסים ונפלאות Yossi Green[720P]",
+    "id": "s:5267",
+    "title": "חיים ישראל - תן לי",
     "field": "date",
-    "value": 1583056800000,
+    "value": 1400403600000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1501808253"
+      "https://itunes.apple.com/lookup?country=IL&id=1044581801"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2020-03-01",
-    "track": "YG Nissim Veniflois",
-    "artist": "Yossi Green",
+    "date": "2014-05-18",
+    "track": "Ten Li",
+    "artist": "Haim Israel",
     "durationMatchMs": [
-      237000,
-      236870
+      243801,
+      244427
     ]
   },
   {
     "source": "bot",
-    "id": "s:4844",
-    "title": "יוסי גרין - ידיד נפש",
-    "field": "date",
-    "value": 1422784800000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1551674119"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2015-02-01",
-    "track": "Yedid Nefesh",
-    "artist": "Yossi Green",
-    "durationMatchMs": [
-      397871,
-      397800
-    ]
-  },
-  {
-    "source": "bot",
-    "id": "s:4845",
-    "title": "יוסי גרין - יוסי גרין   נסים ונפלאות   Yossi Green[720P]",
-    "field": "date",
-    "value": 1583056800000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1501808253"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2020-03-01",
-    "track": "YG Nissim Veniflois",
-    "artist": "Yossi Green",
-    "durationMatchMs": [
-      236881,
-      236870
-    ]
-  },
-  {
-    "source": "bot",
-    "id": "s:4852",
-    "title": "יוסי גרין - כי הדלקתי נרותי",
-    "field": "date",
-    "value": 1422784800000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1551674133"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2015-02-01",
-    "track": "Ki Hidlakti",
-    "artist": "Yossi Green",
-    "durationMatchMs": [
-      314880,
-      314813
-    ]
-  },
-  {
-    "source": "bot",
-    "id": "s:4895",
-    "title": "יונתן שיינפלד - חמול על מעשך",
-    "field": "date",
-    "value": 1321869600000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1744795610"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2011-11-21",
-    "track": "חמול",
-    "artist": "Yonatan Shainfeld",
-    "durationMatchMs": [
-      300852,
-      300878
-    ]
-  },
-  {
-    "source": "bot",
-    "id": "s:4925",
-    "title": "יונתן רזאל - והיא שעמדה",
-    "field": "date",
-    "value": 1363255200000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=620285504"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2013-03-14",
-    "track": "Vehi Sheamda (והיא שעמדה)",
-    "artist": "Yonatan Razel",
-    "durationMatchMs": [
-      283680,
-      283707
-    ]
-  },
-  {
-    "source": "bot",
-    "id": "s:5765",
-    "title": "גד אלבז - עד לאן שרואים GAD ELBAZ מילים של רוח",
+    "id": "s:5787",
+    "title": "השם מלך - עם בני אלבז",
     "field": "date",
     "value": 1359885600000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=994111444"
+      "https://itunes.apple.com/lookup?country=IL&id=994111837"
     ],
     "dateRule": "reviewed-apple-release",
     "date": "2013-02-03",
-    "track": "Ad Lean Sheroeim",
+    "track": "Hashem Melech (feat. Beni Elbaz)",
     "artist": "Gad Elbaz",
     "durationMatchMs": [
-      203268,
-      203259
+      240975,
+      240457
     ]
   },
   {
     "source": "bot",
-    "id": "s:5786",
-    "title": "גד אלבז - אני ככלי",
+    "id": "s:5793",
+    "title": "כבתחילה - רימיקס",
     "field": "date",
-    "value": 1202032800000,
+    "value": 1359885600000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=993789861"
+      "https://itunes.apple.com/lookup?country=IL&id=994111844"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2008-02-03",
-    "track": "Ani Kechli",
+    "date": "2013-02-03",
+    "track": "Kevtchila (Remix)",
     "artist": "Gad Elbaz",
     "durationMatchMs": [
-      259013,
-      259013
+      254951,
+      255164
     ]
   },
   {
     "source": "bot",
-    "id": "s:5919",
-    "title": "בערי וועבר - געב א שמייכל",
+    "id": "s:5794",
+    "title": "גד אלבז - כבתחילה",
     "field": "date",
-    "value": 1594112400000,
+    "value": 1359885600000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1522740612"
+      "https://itunes.apple.com/lookup?country=IL&id=994111438"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2020-07-07",
-    "track": "Give a Smile (געב א שמייכל)",
-    "artist": "Beri Weber",
+    "date": "2013-02-03",
+    "track": "Kevtchila",
+    "artist": "Gad Elbaz",
     "durationMatchMs": [
-      216006,
-      216000
+      236539,
+      236774
     ]
   },
   {
     "source": "bot",
-    "id": "s:6179",
-    "title": "08 - ארי גולדוואג - מנוחה ושמחה",
+    "id": "s:5798",
+    "title": "גד אלבז - לכל מי",
     "field": "date",
-    "value": 1377853200000,
+    "value": 1359885600000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=694969102"
+      "https://itunes.apple.com/lookup?country=IL&id=994111439"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2013-08-30",
-    "track": "Menucha V'simcha",
-    "artist": "Ari Goldwag",
+    "date": "2013-02-03",
+    "track": "Leckol Mi",
+    "artist": "Gad Elbaz",
     "durationMatchMs": [
-      377313,
-      377234
+      225000,
+      225202
     ]
   },
   {
     "source": "bot",
-    "id": "s:6651",
+    "id": "s:6630",
+    "title": "איציק דדיה - בדרך לאומן_1",
+    "field": "date",
+    "value": 1473930000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1154445157"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-09-15",
+    "track": "Baderech LeUman",
+    "artist": "Itzik Dadya",
+    "durationMatchMs": [
+      217000,
+      216585
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:6647",
+    "title": "איציק דדיה -  בדרך לאומן",
+    "field": "date",
+    "value": 1473930000000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1154445157"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2016-09-15",
+    "track": "Baderech LeUman",
+    "artist": "Itzik Dadya",
+    "durationMatchMs": [
+      217000,
+      216585
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:6682",
     "title": "איציק דדיה - בדרך לאומן",
     "field": "date",
     "value": 1473930000000,
@@ -435,464 +901,48 @@
     "track": "Baderech LeUman",
     "artist": "Itzik Dadya",
     "durationMatchMs": [
-      216630,
+      217000,
       216585
     ]
   },
   {
     "source": "bot",
-    "id": "s:7004",
-    "title": "אודי דוידי - ישמח חתני",
+    "id": "s:6683",
+    "title": "איציק דדיה - בדרך לאומן איציק דדיה",
     "field": "date",
-    "value": 1438333200000,
+    "value": 1473930000000,
     "rule": "reviewed-apple-release",
     "observations": [],
     "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1035359667"
+      "https://itunes.apple.com/lookup?country=IL&id=1154445157"
     ],
     "dateRule": "reviewed-apple-release",
-    "date": "2015-07-31",
-    "track": "Yismach Hatani",
+    "date": "2016-09-15",
+    "track": "Baderech LeUman",
+    "artist": "Itzik Dadya",
+    "durationMatchMs": [
+      217000,
+      216585
+    ]
+  },
+  {
+    "source": "bot",
+    "id": "s:7010",
+    "title": "אודי דוידי - אודי דוידי עוד מעט אתה בא",
+    "field": "date",
+    "value": 1441270800000,
+    "rule": "reviewed-apple-release",
+    "observations": [],
+    "references": [
+      "https://itunes.apple.com/lookup?country=IL&id=1035359672"
+    ],
+    "dateRule": "reviewed-apple-release",
+    "date": "2015-09-03",
+    "track": "Od Meat Ata Ba",
     "artist": "Udi Davidi",
     "durationMatchMs": [
-      204000,
-      204053
+      190000,
+      189680
     ]
-  },
-  {
-    "source": "bot",
-    "id": "s:7009",
-    "title": "אודי דוידי - אודי דוידי ישמח חתני",
-    "field": "date",
-    "value": 1438333200000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1035359667"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2015-07-31",
-    "track": "Yismach Hatani",
-    "artist": "Udi Davidi",
-    "durationMatchMs": [
-      204000,
-      204053
-    ]
-  },
-  {
-    "source": "bot",
-    "id": "s:7015",
-    "title": "אודי דוידי - ישמח חתני",
-    "field": "date",
-    "value": 1438333200000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1024348958"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2015-07-31",
-    "track": "Yismach Hatani",
-    "artist": "Udi Davidi",
-    "durationMatchMs": [
-      203624,
-      203577
-    ]
-  },
-  {
-    "source": "bot",
-    "id": "s:7400",
-    "title": "בן סנוף - שיר מרקיע",
-    "field": "date",
-    "value": 1441184400000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1156832050"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2015-09-02",
-    "track": "Shir Markia",
-    "artist": "Ben Snof",
-    "durationMatchMs": [
-      277603,
-      277562
-    ]
-  },
-  {
-    "source": "bot",
-    "id": "s:5859",
-    "title": "ברוך לוין - Achoseinu Baruch Levine Eitan Katz אחותינו ברוך לוין ואיתן כ״ץ",
-    "field": "date",
-    "value": 1596358800000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1525147520"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2020-08-02",
-    "track": "Achoseinu",
-    "artist": "Baruch Levine & Eitan Katz",
-    "durationMatchMs": [
-      329305,
-      328000
-    ]
-  },
-  {
-    "source": "bot",
-    "id": "s:5872",
-    "title": "ברוך לוין - Achoseinu Baruch Levine  Eitan Katz   אחותינו ברוך לוין ואיתן כ״ץ",
-    "field": "date",
-    "value": 1596358800000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://itunes.apple.com/lookup?country=IL&id=1525147520"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2020-08-02",
-    "track": "Achoseinu",
-    "artist": "Baruch Levine & Eitan Katz",
-    "durationMatchMs": [
-      329000,
-      328000
-    ]
-  },
-  {
-    "source": "bot",
-    "id": "s:883",
-    "title": "אברהם סאמעט - טאטע",
-    "field": "date",
-    "value": 1444554000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%90%D7%91%D7%A8%D7%94%D7%9D+%D7%A1%D7%90%D7%9E%D7%A2%D7%98+%D7%98%D7%90%D7%98%D7%A2",
-      "https://netube.co.il/video/7bkYDG"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-10-11",
-    "publicationTitle": "אברהם סאמעט | \"טאטע\" | Avrum Samet",
-    "videoId": "35iv9DEWbGI",
-    "channel": "גאולה - Geula - fm",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:5083",
-    "title": "מקהלת מלכות, יואלי דיקמן &amp; אברימי רוט - מחרוזת סערט ויזניץ   Seret Vizhnitz Medley (64  kbps)",
-    "field": "date",
-    "value": 1511431200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%9E%D7%A7%D7%94%D7%9C%D7%AA+%D7%9E%D7%9C%D7%9B%D7%95%D7%AA+%D7%99%D7%95%D7%90%D7%9C%D7%99+%D7%93%D7%99%D7%A7%D7%9E%D7%9F+%D7%90%D7%91%D7%A8%D7%99%D7%9E%D7%99+%D7%A8%D7%95%D7%98+%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA",
-      "https://netube.co.il/video/9KvXoE"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-11-23",
-    "publicationTitle": "מקהלת מלכות, יואלי דיקמן & אברימי רוט - מחרוזת סערט ויזניץ | Seret Vizhnitz Medley",
-    "videoId": "nB1-0sq2UQI",
-    "channel": "בחזית",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:4790",
-    "title": "לחיים קומזיץ 2 - מיקס האלבום",
-    "field": "date",
-    "value": 1448877600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%9C%D7%97%D7%99%D7%99%D7%9D+%D7%A7%D7%95%D7%9E%D7%96%D7%99%D7%A5+2+%D7%9E%D7%99%D7%A7%D7%A1+%D7%94%D7%90%D7%9C%D7%91%D7%95%D7%9D",
-      "https://netube.co.il/video/dZl5m8"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-11-30",
-    "publicationTitle": "הרב יוסף משה כהנא | 'לחיים קומזיץ' 2 | מיקס להאזנה | yosef moshe kahana",
-    "videoId": "uGVCvZ8a_-w",
-    "channel": "גאולה - Geula - fm",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:5071",
-    "title": "מקהלת מלכות, יואלי דיקמן &amp; אברימי רוט - מחרוזת סערט ויזניץ Seret Vizhnitz Medley (64 kbps)",
-    "field": "date",
-    "value": 1511431200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%9E%D7%A7%D7%94%D7%9C%D7%AA+%D7%9E%D7%9C%D7%9B%D7%95%D7%AA+%D7%99%D7%95%D7%90%D7%9C%D7%99+%D7%93%D7%99%D7%A7%D7%9E%D7%9F+%D7%90%D7%91%D7%A8%D7%99%D7%9E%D7%99+%D7%A8%D7%95%D7%98+%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA",
-      "https://netube.co.il/video/9KvXoE"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-11-23",
-    "publicationTitle": "מקהלת מלכות, יואלי דיקמן & אברימי רוט - מחרוזת סערט ויזניץ | Seret Vizhnitz Medley",
-    "videoId": "nB1-0sq2UQI",
-    "channel": "בחזית",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:7014",
-    "title": "אודי דוידי - יצחק מאיר ואודי דוידי אוחילה לקל",
-    "field": "date",
-    "value": 1409562000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%90%D7%95%D7%93%D7%99+%D7%93%D7%95%D7%99%D7%93%D7%99+%D7%99%D7%A6%D7%97%D7%A7+%D7%9E%D7%90%D7%99%D7%A8+%D7%95%D7%90%D7%95%D7%93%D7%99+%D7%93%D7%95%D7%99%D7%93%D7%99+%D7%90%D7%95%D7%97%D7%99%D7%9C%D7%94",
-      "https://netube.co.il/video/dOJapK"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2014-09-01",
-    "publicationTitle": "יצחק מאיר מארח את אודי דוידי - אוחילה לאל | Yitzchak Meir & Udi Davidi - Ochila La'el",
-    "videoId": "pYri_lg9fqI",
-    "channel": "‫יצחק מאיר (‪Yitzchak Meir‬‏)‬‎",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:5402",
-    "title": "ציון גולן ויוסף יצחק מימון - אתה המלך - ווקאלי",
-    "field": "date",
-    "value": 1462266000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%A6%D7%99%D7%95%D7%9F+%D7%92%D7%95%D7%9C%D7%9F+%D7%95%D7%99%D7%95%D7%A1%D7%A3+%D7%99%D7%A6%D7%97%D7%A7+%D7%9E%D7%99%D7%9E%D7%95%D7%9F+%D7%90%D7%AA%D7%94+%D7%94%D7%9E%D7%9C%D7%9A",
-      "https://netube.co.il/video/daObOj"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-05-03",
-    "publicationTitle": "ציון גולן & יוסף יצחק מימון - \"אתה המלך\" | הגרסה הווקאלית - ללא כלי נגינה",
-    "videoId": "bqTPM4p8vbY",
-    "channel": "א.מ תוכן יהודי כשר",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:6264",
-    "title": "- אלי מרכוס ובערל האניג - מי בן שיח - חסידי",
-    "field": "date",
-    "value": 1607853600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%90%D7%9C%D7%99+%D7%9E%D7%A8%D7%9B%D7%95%D7%A1+%D7%95%D7%91%D7%A2%D7%A8%D7%9C+%D7%94%D7%90%D7%A0%D7%99%D7%92+%D7%9E%D7%99+%D7%91%D7%9F+%D7%A9%D7%99%D7%97",
-      "https://netube.co.il/video/AjRJmq"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-12-13",
-    "publicationTitle": "Mi Bon Siach • Berel Honig Feat. Eli Marcus • מי בן שיח • בערל האניג מארח אלי מרכוס",
-    "videoId": "KvsD-_f32_c",
-    "channel": "Music On Time",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:6008",
-    "title": "- נפתלי כלפה בני פרידמן - יהודי יקר - מקורי",
-    "field": "date",
-    "value": 1616320800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%A0%D7%A4%D7%AA%D7%9C%D7%99+%D7%9B%D7%9C%D7%A4%D7%94+%D7%91%D7%A0%D7%99+%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F+%D7%99%D7%94%D7%95%D7%93%D7%99+%D7%99%D7%A7%D7%A8+%D7%9E%D7%A7%D7%95%D7%A8%D7%99",
-      "https://netube.co.il/video/7zERLx"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-03-21",
-    "publicationTitle": "נפתלי כלפה מארח את בני פרידמן - יהודי יקר Naftali Kalfa ft. Benny Friedman -Yehudi Yakar",
-    "videoId": "Ciu7HewpAPs",
-    "channel": "Naftali Kalfa (‫נפתלי כלפה‬‎)",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:5697",
-    "title": "דוד בן ארזה - תכלת ולבן - משדרים תרבות עם יעקב מתן ואלי שטרן",
-    "field": "date",
-    "value": 1620896400000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%93%D7%95%D7%93+%D7%91%D7%9F+%D7%90%D7%A8%D7%96%D7%94+%D7%AA%D7%9B%D7%9C%D7%AA+%D7%95%D7%9C%D7%91%D7%9F",
-      "https://netube.co.il/video/706N16"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-05-13",
-    "publicationTitle": "דוד בן ארזה - תכלת ולבן - משדרים תרבות עם יעקב מתן ואלי שטרן",
-    "videoId": "nUGrhg0HwhY",
-    "channel": "דוד בן ארזה - ARZA",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:6411",
-    "title": "יום חדש - מתמודדי ושופטי כוכב המגיק קאס בביצוע מרגש לקראת חצי הגמר",
-    "field": "date",
-    "value": 1632042000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%99%D7%95%D7%9D+%D7%97%D7%93%D7%A9+%D7%9E%D7%AA%D7%9E%D7%95%D7%93%D7%93%D7%99+%D7%95%D7%A9%D7%95%D7%A4%D7%98%D7%99+%D7%9B%D7%95%D7%9B%D7%91+%D7%94%D7%9E%D7%92%D7%99%D7%A7+%D7%A7%D7%90%D7%A1",
-      "https://netube.co.il/video/QXqRGp"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-09-19",
-    "publicationTitle": "יום חדש - מתמודדי ושופטי כוכב המגיק קאס בביצוע מרגש לקראת חצי הגמר",
-    "videoId": "xC9W63ipApg",
-    "channel": "כיכר השבת",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:6231",
-    "title": "אלי פרידמן - בן פורת יוסף",
-    "field": "date",
-    "value": 1373878800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%90%D7%9C%D7%99+%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F+%D7%91%D7%9F+%D7%A4%D7%95%D7%A8%D7%AA+%D7%99%D7%95%D7%A1%D7%A3",
-      "https://netube.co.il/video/7Ajj5Q"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2013-07-15",
-    "publicationTitle": "אלי פרידמן - בן פורת יוסף | Eli Friedman",
-    "videoId": "NKUlGxNI07Q",
-    "channel": "אלי פרידמן הערוץ הרשמי | Eli Friedman",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:4609",
-    "title": "ישי ריבו - חיים ישראל וניגון החיים",
-    "field": "date",
-    "value": 1489312800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%99%D7%A9%D7%99+%D7%A8%D7%99%D7%91%D7%95+%D7%97%D7%99%D7%99%D7%9D+%D7%99%D7%A9%D7%A8%D7%90%D7%9C+%D7%95%D7%A0%D7%99%D7%92%D7%95%D7%9F+%D7%94%D7%97%D7%99%D7%99%D7%9D",
-      "https://netube.co.il/video/dNW1m7"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-03-12",
-    "publicationTitle": "חיים ישראל וישי ריבו - ניגון החיים",
-    "videoId": "8BPPOsdvJok",
-    "channel": "חיים ישראל | Haim Israel",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:5751",
-    "title": "מידד טסה וגד אלבז - מלך אחד",
-    "field": "date",
-    "value": 1433754000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%9E%D7%99%D7%93%D7%93+%D7%98%D7%A1%D7%94+%D7%95%D7%92%D7%93+%D7%90%D7%9C%D7%91%D7%96+%D7%9E%D7%9C%D7%9A+%D7%90%D7%97%D7%93"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-06-08",
-    "publicationTitle": "מלך אחד - מידד טסה ו גד אלבז One king - Gad Elbaz ft meydad tasa",
-    "videoId": "sBwZtF_SprU",
-    "channel": "Gad Elbaz Official",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:6225",
-    "title": "אלי פרידמן - 10 מה הבריות אומרות עליו",
-    "field": "date",
-    "value": 1420279200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%90%D7%9C%D7%99+%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F+10+%D7%9E%D7%94+%D7%94%D7%91%D7%A8%D7%99%D7%95%D7%AA+%D7%90%D7%95%D7%9E%D7%A8%D7%95%D7%AA+%D7%A2%D7%9C%D7%99%D7%95"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2015-01-03",
-    "publicationTitle": "אלי פרידמן - מה הבריות אומרות עליו | eli friedman",
-    "videoId": "due4Ht7cCrw",
-    "channel": "אלי פרידמן הערוץ הרשמי | Eli Friedman",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:4896",
-    "title": "יונתן שיינפלד - י. רנד ושיינפלד מכניסי רחמים",
-    "field": "date",
-    "value": 1291629600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%99%D7%95%D7%A0%D7%AA%D7%9F+%D7%A9%D7%99%D7%99%D7%A0%D7%A4%D7%9C%D7%93+%D7%99+%D7%A8%D7%A0%D7%93+%D7%95%D7%A9%D7%99%D7%99%D7%A0%D7%A4%D7%9C%D7%93+%D7%9E%D7%9B%D7%A0%D7%99%D7%A1%D7%99+%D7%A8%D7%97%D7%9E%D7%99%D7%9D"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-12-06",
-    "publicationTitle": "יונתן שינפלד והחזן ישראל רנד - מכניסי רחמים ♫ (וידאו)",
-    "videoId": "YLvVaefiiho",
-    "channel": "יונתן שינפלד - Yonatan Shainfeld",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:4886",
-    "title": "יונתן שיינפלד - Just Do It",
-    "field": "date",
-    "value": 1291111200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%99%D7%95%D7%A0%D7%AA%D7%9F+%D7%A9%D7%99%D7%99%D7%A0%D7%A4%D7%9C%D7%93+just+do+it"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2010-11-30",
-    "publicationTitle": "יונתן שינפלד - Yonatan Shainfeld - Just Do It",
-    "videoId": "cnBbuQ_SaLU",
-    "channel": "יונתן שינפלד - Yonatan Shainfeld",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:5196",
-    "title": "חיים שלמה מאייעס - טינקלקייט",
-    "field": "date",
-    "value": 1535533200000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%97%D7%99%D7%99%D7%9D+%D7%A9%D7%9C%D7%9E%D7%94+%D7%9E%D7%90%D7%99%D7%99%D7%A2%D7%A1+%D7%98%D7%99%D7%A0%D7%A7%D7%9C%D7%A7%D7%99%D7%99%D7%98"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-08-29",
-    "publicationTitle": "The Sound Of Silence  in Yiddish  - MAYESZ חיים שלמה מאיעס - טינקלקייט",
-    "videoId": "ZcpbqMK2iWw",
-    "channel": "חיים שלמה מאיעס Chaim Shlomo Mayesz",
-    "independentVideoCount": 1
-  },
-  {
-    "source": "bot",
-    "id": "s:4894",
-    "title": "יונתן שיינפלד - וואקלי כמו ציפור",
-    "field": "date",
-    "value": 1311498000000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://lobbytube.co.il/search?q=%D7%99%D7%95%D7%A0%D7%AA%D7%9F+%D7%A9%D7%99%D7%99%D7%A0%D7%A4%D7%9C%D7%93+%D7%95%D7%95%D7%90%D7%A7%D7%9C%D7%99+%D7%9B%D7%9E%D7%95+%D7%A6%D7%99%D7%A4%D7%95%D7%A8"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2011-07-24",
-    "publicationTitle": "כמו ציפור יונתן שינפלד ווקאלי",
-    "videoId": "16SCuGZUUK0",
-    "channel": "יונתן שינפלד - Yonatan Shainfeld",
-    "independentVideoCount": 1
   }
 ]
