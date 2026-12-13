@@ -113,7 +113,7 @@
         "url": "https://archive.org/compress/hadshotmusic_20180710/formats=VBR%20MP3&file=/hadshotmusic_20180710.zip",
         "dateKind": "publication"
       },
-      "status": "generated-archive-size-unverified",
+      "status": "already-in-catalog",
       "retryAt": 0
     },
     {
@@ -411,6 +411,6 @@
   "providerRetryAt": 0,
   "requests": 15,
   "lastRunRequests": 0,
-  "checkedAt": 1797129179785,
-  "missingSize": 1
+  "checkedAt": 1797144381934,
+  "missingSize": 0
 }
