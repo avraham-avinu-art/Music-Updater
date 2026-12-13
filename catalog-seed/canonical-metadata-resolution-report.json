@@ -1,21 +1,21 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "ee39fdeb80808c61c2ea61ed15384bd0bb577f7f8d8438a3eab704040c0dfe11",
-  "inventorySha256": "d9e34a4dad924b7c9df142c2d9ce9634d5c31a4b7dfac87aee2eba122dc353ca",
-  "snapshotSha256": "a84245b9b5570253fa8e9fb02be9817c461899a9dea9464751845d037c247950",
+  "catalogInputSha256": "a84245b9b5570253fa8e9fb02be9817c461899a9dea9464751845d037c247950",
+  "inventorySha256": "f03e49ab6add64798675ef383e470468ad5fe2ad9089402ae3ecb146d0ced520",
+  "snapshotSha256": "9be20e1e784c0e5fc3f7a27ce7b3f34d1e71274db266fa860d8b89441e437588",
   "rows": 26126,
   "counts": {
     "bot": {
       "rows": 10315,
-      "beforeMissingDuration": 29,
-      "beforeMissingExactDate": 3571,
-      "remainingExactDate": 3569,
-      "datePending_no-date-evidence": 3569,
-      "remainingDuration": 29,
-      "durationPending_no-evidence": 29,
-      "newDuration": 129,
-      "directDurationPromoted": 129,
-      "newDate": 2
+      "beforeMissingDuration": 26,
+      "beforeMissingExactDate": 3569,
+      "remainingExactDate": 3439,
+      "datePending_no-date-evidence": 3439,
+      "remainingDuration": 26,
+      "durationPending_no-evidence": 26,
+      "directUploadPromoted": 130,
+      "newDuration": 3,
+      "directDurationPromoted": 3
     },
     "shmil": {
       "rows": 963,
@@ -36,8 +36,8 @@
       "durationNotApplicable": 24
     }
   },
-  "changedRows": 131,
-  "pendingRows": 3582,
+  "changedRows": 130,
+  "pendingRows": 3471,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -45,7 +45,7 @@
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 8,
+  "newExactSizes": 0,
   "auditSqliteValidated": true,
   "auditSqliteRows": 26126,
   "appPackageVerified": false
