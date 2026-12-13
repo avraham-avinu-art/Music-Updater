@@ -1,0 +1,20 @@
+{
+ "records": [
+  {
+   "source": "bot",
+   "id": "s:3902",
+   "revision": "",
+   "catalogUrlSha256": "434fa681b2c03b5914dfab659977baa72879eede321c670945c6c35ee46450fd",
+   "size": 102647700,
+   "method": "content-range",
+   "checkedAt": 1797187004569,
+   "fieldEvidence": {
+    "size": [
+     102647700,
+     "content-range",
+     1797187004569
+    ]
+   }
+  }
+ ]
+}
