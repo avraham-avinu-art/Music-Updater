@@ -1,27 +1,80 @@
 """Only for disposable rooted QA emulators. Seed 12,000 library/history rows and a real future schedule."""
-import json,pathlib,sqlite3,subprocess,sys,tempfile,time
+import hashlib,json,pathlib,sqlite3,subprocess,sys,tempfile,time
 from xml.etree import ElementTree as ET
 PKG="com.musicupdater.app"
 BASE="/data/user/0/"+PKG
 DB=BASE+"/databases/music-updater.db"
 PREF=BASE+"/shared_prefs/settings.xml"
 def adb(*args):
-    return subprocess.check_output(["adb",*map(str,args)],text=True).strip()
+    return subprocess.check_output(["adb",*map(str,args)],text=True,timeout=60).strip()
 def shell(*args):return adb("shell",*args)
-def exists(path):return subprocess.run(["adb","shell","test","-f",path]).returncode==0
+
+def restore_transport():
+    adb("wait-for-device")
+    if shell("id","-u")!="0":
+        adb("root")
+        adb("wait-for-device")
+    if shell("id","-u")!="0":
+        raise RuntimeError("QA emulator lost root access")
+
+def pull_checked(remote,local):
+    """Read stopped application's QA files, never accept a partial transfer."""
+    local=pathlib.Path(local)
+    part=local.with_name(local.name+".part")
+    errors=[]
+    for attempt in range(4):
+        try:
+            if attempt:
+                restore_transport()
+            expected=shell("sha256sum",remote).split()[0]
+            if len(expected)!=64:
+                raise ValueError("Invalid remote SHA-256")
+            if attempt<2:
+                result=subprocess.run(["adb","pull",remote,str(part)],capture_output=True,text=True,timeout=60)
+                if result.returncode:
+                    raise RuntimeError("adb pull: "+(result.stderr or result.stdout).strip())
+            else:
+                # The sync service may fail while shell/exec-out still works.
+                # This is a read-only fallback on a disposable rooted emulator.
+                with part.open("wb") as output:
+                    result=subprocess.run(["adb","exec-out","cat",remote],stdout=output,stderr=subprocess.PIPE,timeout=60)
+                if result.returncode:
+                    raise RuntimeError("adb exec-out: "+result.stderr.decode(errors="replace").strip())
+            with part.open("rb") as data:
+                actual=hashlib.file_digest(data,"sha256").hexdigest()
+            if actual!=expected or shell("sha256sum",remote).split()[0]!=expected:
+                raise ValueError("Remote database file changed or transfer checksum mismatch")
+            part.replace(local)
+            print("QA transfer verified",local.name,local.stat().st_size,flush=True)
+            return
+        except (OSError,ValueError,RuntimeError,IndexError,subprocess.SubprocessError) as exc:
+            errors.append(str(exc))
+            print("QA transfer attempt",attempt+1,"failed:",exc,flush=True)
+            part.unlink(missing_ok=True)
+            if attempt<3:time.sleep(2*(attempt+1))
+    raise RuntimeError("Unable to transfer and verify "+remote+": "+"; ".join(errors))
+
 def run(mode):
     assert shell("id","-u")=="0","Requires disposable userdebug test emulator"
     shell("am","force-stop",PKG)
     owner=shell("stat","-c","%u:%g",BASE)
     with tempfile.TemporaryDirectory() as td:
         p=pathlib.Path(td);dbpath=p/"music-updater.db";prefpath=p/"settings.xml"
-        for suffix in ("","-wal"):
-            if exists(DB+suffix):adb("pull",DB+suffix,str(dbpath)+suffix)
-        adb("pull",PREF,prefpath)
+        # Enumerate once with a successful shell request; a disconnected
+        # transport must not be mistaken for an absent WAL or main DB.
+        names=set(shell("ls","-1",BASE+"/databases").splitlines())
+        if dbpath.name not in names:
+            raise RuntimeError("Required QA database is missing")
+        pull_checked(DB,dbpath)
+        if dbpath.name+"-wal" in names:
+            pull_checked(DB+"-wal",str(dbpath)+"-wal")
+        pull_checked(PREF,prefpath)
         tree=ET.parse(prefpath);elem=tree.getroot().find("./string[@name='json']")
         settings=json.loads(elem.text)
         db=sqlite3.connect(dbpath)
         try:
+            if db.execute("PRAGMA quick_check").fetchall()!=[("ok",)]:
+                raise RuntimeError("QA database failed SQLite integrity check")
             if mode=="seed":
                 now=int(time.time()*1000)
                 library=[];history=[]
