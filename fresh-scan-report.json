@@ -1,8 +1,6 @@
 {
   "active_sources": [
-    "news",
     "nigun",
-    "shmil",
     "bot"
   ],
   "by_source": {
@@ -29,32 +27,26 @@
       "after_both": 5177,
       "after_durationMs": 5153,
       "after_size": 5177,
-      "attempted": 1,
-      "before_durationMs": 5152,
-      "before_size": 5176,
+      "before_durationMs": 5153,
+      "before_size": 5177,
       "duration_not_applicable": 24,
-      "eligible": 1,
       "exact_size": 5173,
-      "missing_at_start": 1,
       "missing_durationMs": 0,
       "missing_either": 0,
       "missing_size": 0,
-      "new_durationMs": 1,
-      "new_size": 1,
+      "new_durationMs": 0,
+      "new_size": 0,
       "published_size_only": 4,
-      "rows": 5177,
-      "status_verified": 1
+      "rows": 5177
     },
     "nigun": {
       "after_both": 9625,
       "after_durationMs": 9663,
       "after_size": 9627,
-      "attempted": 1,
       "before_durationMs": 9663,
       "before_size": 9627,
-      "cooldown": 1,
+      "cooldown": 2,
       "duration_not_applicable": 0,
-      "eligible": 45,
       "exact_size": 9624,
       "missing_at_start": 46,
       "missing_durationMs": 8,
@@ -62,29 +54,25 @@
       "missing_size": 44,
       "new_durationMs": 0,
       "new_size": 0,
+      "provider_cooldown": 44,
       "published_size_only": 3,
-      "rows": 9671,
-      "status_http-502": 1
+      "rows": 9671
     },
     "shmil": {
       "after_both": 963,
       "after_durationMs": 963,
       "after_size": 963,
-      "attempted": 1,
-      "before_durationMs": 962,
+      "before_durationMs": 963,
       "before_size": 963,
       "duration_not_applicable": 0,
-      "eligible": 1,
       "exact_size": 753,
-      "missing_at_start": 1,
       "missing_durationMs": 0,
       "missing_either": 0,
       "missing_size": 0,
-      "new_durationMs": 1,
+      "new_durationMs": 0,
       "new_size": 0,
       "published_size_only": 210,
-      "rows": 963,
-      "status_verified": 1
+      "rows": 963
     }
   },
   "drive_policy": "public-temporary-download",
@@ -117,20 +105,16 @@
     "shmil": 0
   },
   "published_metadata_only_sources": [],
-  "requests": {
-    "archive": 4,
-    "nigun": 1,
-    "shmil": 1
-  },
+  "requests": {},
   "retry_at_ms": {
     "drive": 1797186157768,
     "nigun": 1797181343100
   },
-  "started_at_ms": 1797174141449,
+  "started_at_ms": 1797181283520,
   "unattempted": {
     "archive": 0,
     "drive": 0,
-    "nigun": 44,
+    "nigun": 0,
     "shmil": 0
   }
 }
