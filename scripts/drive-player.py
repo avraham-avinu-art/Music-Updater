@@ -54,7 +54,7 @@ async def main():
             pending.append(x)
         if x.get("fileEvidence",{}).get("durationMs",[None,None])[1] == "full-decoded-audio":
             controls.append(x)
-    pending.sort(key=lambda row:attempted.get(identity(row)[2],0))
+    pending.sort(key=lambda row:(attempted.get(identity(row)[2],0), identity(row)[2]))
     pending = [row for row in pending if attempted.get(identity(row)[2],0)<time.time()-86400]
     print("Pending with known size",len(pending),flush=True)
     if not pending:
@@ -78,13 +78,20 @@ async def main():
                 if data[16] != url or not data[11].startswith("audio/") or int(data[25][2]) != row["size"]:
                     return 0
                 clock = page.get_by_text(CLOCK)
-                await clock.wait_for(state="visible",timeout=30000)
+                failure = page.get_by_text(re.compile(r"couldn.t preview|no preview available|unable to play|too many users|download quota exceeded",re.I))
+                await clock.or_(failure).first.wait_for(state="visible",timeout=35000)
+                if await failure.first.is_visible():
+                    if re.search(r"too many users|quota exceeded",await failure.first.inner_text(),re.I):
+                        stop.set()
+                    print("Drive displayed a preview error",flush=True)
+                    return 0
                 return duration(await clock.inner_text()) if page.url == url else 0
             except (Error,ValueError,TypeError,IndexError,AttributeError):
                 return 0
             finally:
                 await page.close()
         passed = 0
+        controls.sort(key=lambda row:identity(row)[2])
         for x in controls[:5]:
             ms = await measure(x)
             if stop.is_set():
@@ -118,6 +125,12 @@ async def main():
                                   size=row["size"],durationMs=ms,checkedAt=checked,
                                   method="public-drive-viewer",
                                   fieldEvidence={"durationMs":[ms,"public-drive-viewer",checked]}))
+            if empty>=6 and not stop.is_set():
+                control = controls[5+(idx//6)%(len(controls)-5)] if len(controls)>5 else controls[0]
+                check = await measure(control)
+                if check and abs(check-control["durationMs"])<=1500:
+                    print("Fresh control passed; trying unrelated tracks",flush=True)
+                    empty = 0
             if stop.is_set() or empty>=6:
                 print("Provider stop" if stop.is_set() else "Player clocks unavailable")
                 state["resume"] = int(time.time())+(86400 if stop.is_set() else 1800)
