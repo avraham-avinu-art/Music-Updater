@@ -1,0 +1,59 @@
+name: Retry native build after catalog changes
+on:
+  workflow_run:
+    workflows: ['Build and verify native runtime']
+    types: [completed]
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: retry-native-catalog-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Request one fresh build only for a verified stale-catalog failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          repo="$GITHUB_REPOSITORY"
+          test "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" = "$SOURCE_SHA" || { echo "Main advanced; its new build takes precedence."; exit 0; }
+          job=$(gh api "repos/$repo/actions/runs/$SOURCE_RUN/jobs?per_page=100" --jq '.jobs[] | select(.name=="publish-preview / publish" and .conclusion=="failure") | .id')
+          if [[ ! "$job" =~ ^[0-9]+$ ]]; then
+            echo "No publication failure; do not retry unrelated QA failures."
+            exit 0
+          fi
+          gh run view "$SOURCE_RUN" --repo "$repo" --job "$job" --log > "$RUNNER_TEMP/native-publication.log"
+          if ! grep -Fq 'STALE_CATALOG:' "$RUNNER_TEMP/native-publication.log"; then
+            echo "Publication failed for another reason; manual diagnosis required."
+            exit 0
+          fi
+          # At most one dispatch per source commit; prevent unbounded retries.
+          prior=$(gh api -X GET "repos/$repo/actions/workflows/native-runtime.yml/runs" -f branch=main -f head_sha="$SOURCE_SHA" -f event=workflow_dispatch -f per_page=1 --jq .total_count)
+          [[ "$prior" =~ ^[0-9]+$ ]]
+          if (( prior > 0 )); then
+            echo "::warning::A fresh build for this source commit was already requested; no further automatic retry."
+            exit 0
+          fi
+          for state in queued in_progress requested waiting pending; do
+            active=$(gh api -X GET "repos/$repo/actions/workflows/native-runtime.yml/runs" -f branch=main -f status="$state" -f per_page=1 --jq .total_count)
+            [[ "$active" =~ ^[0-9]+$ ]]
+            if (( active > 0 )); then
+              echo "A newer build is already pending or running."
+              exit 0
+            fi
+          done
+          # A rerun of only the signing job would reuse the same outdated APK.
+          # Dispatch a full native build, with all existing QA and signing gates.
+          gh workflow run native-runtime.yml --repo "$repo" --ref main

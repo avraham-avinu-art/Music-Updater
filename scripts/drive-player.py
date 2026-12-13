@@ -6,6 +6,8 @@ import json
 import pathlib
 import re
 import time
+import sys
+import unittest
 import urllib.parse
 
 CLOCK = re.compile(r"^0:00\s*/\s*((?:\d{1,2}:)?\d{1,2}:[0-5]\d)$")
@@ -26,6 +28,32 @@ def duration(text):
 def identity(row):
     return row["id"], row.get("revision",""), hashlib.sha256(row["url"].encode()).hexdigest()
 
+ 
+def control_batch(controls, cursor, limit=8):
+    # Rotate across distinct files rather than repeatedly probing the same
+    # unavailable five public previews. Keep selection stable across runs.
+    distinct = {}
+    for row in sorted(controls, key=lambda row: identity(row)[2]):
+        distinct.setdefault(row["driveId"], row)
+    ordered = list(distinct.values())
+    if not ordered:
+        return [], 0
+    start = cursor % len(ordered)
+    count = min(limit, len(ordered))
+    return [ordered[(start + i) % len(ordered)] for i in range(count)], (start + count) % len(ordered)
+
+
+class ControlTests(unittest.TestCase):
+    def test_rotation_and_distinct_ids(self):
+        rows = [{"id": str(i), "driveId": str(i), "url": str(i)} for i in range(12)]
+        a, cursor = control_batch(rows + [dict(rows[0], id="alias")], 0, 5)
+        b, cursor = control_batch(rows, cursor, 5)
+        self.assertEqual(len(a), 5)
+        self.assertEqual(len({r["driveId"] for r in a + b}), 10)
+        c, _ = control_batch(rows, cursor, 5)
+        self.assertEqual(len(c), 5)
+        self.assertEqual(control_batch([], 9), ([], 0))
+
 
 async def main():
     from playwright.async_api import async_playwright, Error
@@ -33,7 +61,7 @@ async def main():
         rows = json.load(f)["items"]
     state = json.loads(OUT.read_text()) if OUT.exists() else {"records":[]}
     if time.time() < state.get("resume",0):
-        print("Waiting for public viewer cooldown")
+        print("::notice::Public viewer cooldown active; measurements deferred")
         return
     saved = state["records"]
     attempted = state.setdefault("attempted",{})
@@ -91,8 +119,11 @@ async def main():
             finally:
                 await page.close()
         passed = 0
-        controls.sort(key=lambda row:identity(row)[2])
-        for x in controls[:5]:
+        selected, next_cursor = control_batch(controls, state.get("controlCursor", 0))
+        if len(selected) < 2:
+            raise ValueError("Catalog lacks two distinct decoded-audio controls")
+        state["controlCursor"] = next_cursor
+        for x in selected:
             ms = await measure(x)
             if stop.is_set():
                 state["resume"] = int(time.time())+86400
@@ -105,7 +136,17 @@ async def main():
                 if passed == 2:
                     break
         if passed < 2:
-            raise ValueError("Insufficient public player controls")
+            # No unverified duration is accepted. Preserve prior observations
+            # and retry a different bounded control batch after cooldown.
+            state["resume"] = int(time.time()) + 3600
+            state["controlStatus"] = "deferred-unavailable"
+            checkpoint()
+            print(f"::warning::Public player validation deferred: {passed}/2 controls passed; {len(pending)} tracks remain pending", flush=True)
+            await browser.close()
+            return
+        state["controlStatus"] = "verified"
+        state.pop("resume", None)
+        checkpoint()
         started = time.monotonic()
         empty = 0
         for idx in range(0,len(pending),2):
@@ -126,9 +167,13 @@ async def main():
                                   method="public-drive-viewer",
                                   fieldEvidence={"durationMs":[ms,"public-drive-viewer",checked]}))
             if empty>=6 and not stop.is_set():
-                control = controls[5+(idx//6)%(len(controls)-5)] if len(controls)>5 else controls[0]
+                fresh, next_cursor = control_batch(controls, state["controlCursor"], 1)
+                control = fresh[0]
+                state["controlCursor"] = next_cursor
                 check = await measure(control)
-                if check and abs(check-control["durationMs"])<=1500:
+                if check and abs(check-control["durationMs"])>1500:
+                    raise ValueError("Fresh player control disagrees with decoded audio")
+                if check and not stop.is_set():
                     print("Fresh control passed; trying unrelated tracks",flush=True)
                     empty = 0
             if stop.is_set() or empty>=6:
@@ -141,4 +186,7 @@ async def main():
 
 
 if __name__=="__main__":
-    asyncio.run(main())
+    if "--self-test" in sys.argv:
+        unittest.main(argv=[sys.argv[0]])
+    else:
+        asyncio.run(main())

@@ -28,6 +28,7 @@ jobs:
           git -C observations fetch --depth=1 origin refs/heads/catalog-data
           git -C observations show FETCH_HEAD:catalog-seed/verified-live.json.gz > input.json.gz
           python -m pip install playwright==1.55.0
+          python scripts/drive-player.py --self-test
           python scripts/drive-player.py
       - name: Retain verified player readings
         if: always()
