@@ -916,7 +916,7 @@ final class NativeUi {
         int vertical=compactDesktopHome()?9:14;
         tile.setPadding(dp(inset),dp(vertical),dp(inset),dp(vertical));
         int tone=usage?accent:mint;
-        TextView label=text(usage?AppText.home_quota_downloads:AppText.home_span,16,true);
+        TextView label=text(usage?AppText.home_quota_downloads:AppText.home_span,layoutWidth()<=330?17:18,true);
         label.setTextColor(tone);label.setCompoundDrawablePadding(dp(4));
         label.setCompoundDrawablesRelative(null,null,tintedIcon(usage?R.drawable.entry_download:R.drawable.track_note,tone,16),null);
         lineGap(tile,label,compactDesktopHome()?4:8);
@@ -948,8 +948,11 @@ final class NativeUi {
         body.setContentDescription(AppText.home_title);
         if(!horizontalBrand)addBrand(body);
         if(horizontalBrand){
-            LinearLayout topbar=row();topbar.setGravity(Gravity.CENTER);
-            topbar.addView(brandBanner(),new LinearLayout.LayoutParams(dp(layoutWidth()>=1100?400:340),-2));
+            LinearLayout topbar=column();topbar.setGravity(Gravity.CENTER_HORIZONTAL);
+            topbar.setTag("home-centered-brand");
+            LinearLayout.LayoutParams banner=new LinearLayout.LayoutParams(dp(layoutWidth()>=1100?400:340),-2);
+            banner.gravity=Gravity.CENTER_HORIZONTAL;
+            topbar.addView(brandBanner(),banner);
             lineGap(body,topbar,0);
         }
 

@@ -27,9 +27,12 @@ final class InlinePlayer implements AutoCloseable {
     private volatile QuotaPreviewSource remote;
     private volatile boolean closed, ready;
     private boolean dragging;
+    private java.util.function.BiConsumer<Long,Long> metadataObserver;
+    private long reportedDuration,reportedSize;
     InlinePlayer(Activity activity) { this.activity = activity; }
     void show(String title, Uri local, String url) {show(title,local,url,null);}
     void show(String title, Uri local, String url, java.util.function.BiConsumer<Long,Long> metadata) {
+        metadataObserver=metadata;
         thread.start(); player = new Handler(thread.getLooper());
         AlertDialog.Builder builder=NativeDialogs.builder(activity,false);
         android.content.Context themed=builder.getContext();
@@ -97,13 +100,6 @@ final class InlinePlayer implements AutoCloseable {
                 media.setOnPreparedListener(mp -> {
                     if(closed)return;
                     ready=true;mp.start();publish();
-                    // The player already opened this exact stream for the user.
-                    // Persist measured metadata without a second download.
-                    if(metadata!=null&&remote!=null){
-                        try{long duration=mp.getDuration(),size=remote.getSize();
-                            if(size>0&&duration>0&&duration<=86400000L)metadata.accept(size,duration);
-                        }catch(Exception unavailable){android.util.Log.w("MusicUpdater","Preview metadata unavailable",unavailable);}
-                    }
                 });
                 media.setOnCompletionListener(mp -> publish());
                 media.setOnErrorListener((mp, what, extra) -> { error(playbackFailure(what,extra)); return true; });
@@ -120,6 +116,9 @@ final class InlinePlayer implements AutoCloseable {
         try {
             int duration = Math.max(0, media.getDuration()), position = Math.max(0, media.getCurrentPosition());
             boolean playing = media.isPlaying();
+            // getDuration may become valid after prepare or after playback begins.
+            // Do not require Content-Length and do not initiate another request.
+            retainMeasuredMetadata(duration);
             main.post(() -> {
                 if (closed) return;
                 seek.setEnabled(duration > 0); seek.setMax(Math.max(1, duration));
@@ -129,6 +128,16 @@ final class InlinePlayer implements AutoCloseable {
                 status.setText(time(position) + " / " + time(duration));
             });
         } catch (RuntimeException ignored) {}
+    }
+    private void retainMeasuredMetadata(long duration){
+        QuotaPreviewSource source=remote;
+        if(metadataObserver==null||source==null||duration<=0||duration>=86400000L)return;
+        long size=source.knownSize();
+        if(reportedDuration==duration&&reportedSize==size)return;
+        try{
+            metadataObserver.accept(size,duration);
+            reportedDuration=duration;reportedSize=size;
+        }catch(RuntimeException unavailable){android.util.Log.w("MusicUpdater","Preview metadata unavailable",unavailable);}
     }
     private static GradientDrawable playerFill(int color,int stroke,float density){
         GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(12*density);

@@ -490,13 +490,13 @@ public final class MainActivity extends Activity {
                 Uri local=!savedUri.isEmpty()&&storage.exists(savedUri)?storage.playbackUri(savedUri):null;
                 runOnUiThread(() -> playInline(song.title, local, local==null?song.url:null,
                         local==null?(length,duration)->{
-                            if(destroyed||length<=0||duration<=0)return;
+                            if(destroyed||duration<=0||duration>=86400000L)return;
                             try{commands.execute(()->{
                                 try{
                                     Store db=Store.get(this);long checked=System.currentTimeMillis();
-                                    db.applySearchDetails(key,song,length,duration,checked,()->!destroyed);
-                                    db.recordProbedDetails(song,length,duration,checked);
-                                    SearchArchive.rememberHeaderDetails(this,song,length,duration);
+                                    db.applySearchPlayerDetails(key,song,length,duration,checked,()->!destroyed);
+                                    db.recordPlayerDetails(song,length,duration,checked);
+                                    SearchArchive.rememberPlayerDetails(this,song,length,duration);
                                 }catch(RuntimeException failure){android.util.Log.w("MusicUpdater","Could not retain verified preview details",failure);}
                             });}catch(java.util.concurrent.RejectedExecutionException ignored){}
                         }:null)); break;

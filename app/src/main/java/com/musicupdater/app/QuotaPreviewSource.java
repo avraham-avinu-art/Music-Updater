@@ -30,7 +30,9 @@ final class QuotaPreviewSource extends MediaDataSource {
     }
     private IOException remember(IOException e){if(!closed)failureReason=describeFailure(e);return e;}
     private TransferReader reader; private InputStream input;
-    private long expected = -1, buffered;
+    private volatile long expected = -1;
+    private long buffered;
+    long knownSize(){return Math.max(0,expected);}
     private boolean ended, opened;
     private final byte[] scratch = new byte[TransferReader.BLOCK_BYTES];
 
@@ -77,7 +79,7 @@ final class QuotaPreviewSource extends MediaDataSource {
         long target = Math.min(MAX, position + (long)size);
         while (buffered < target && !ended && !closed) {
             int n = reader.read(scratch, (int)Math.min(scratch.length, target - buffered));
-            if (n < 0) { ended = true; break; }
+            if (n < 0) { ended = true; if(expected<0)expected=buffered; break; }
             cache.seek(buffered); cache.write(scratch, 0, n); buffered += n;
         }
         if (closed) throw new IOException("Preview closed");

@@ -10,19 +10,21 @@ import sys
 import unittest
 import urllib.parse
 
-CLOCK = re.compile(r"^0:00\s*/\s*((?:\d{1,2}:)?\d{1,2}:[0-5]\d)$")
+CLOCK = re.compile(r"^((?:\d{1,2}:)?\d{1,2}:[0-5]\d)\s*/\s*((?:\d{1,2}:)?\d{1,2}:[0-5]\d)$")
 OUT = pathlib.Path("observations/reports/verified-web-audio/measured-drive-player.json")
 
 
 def duration(text):
-    match = CLOCK.fullmatch(text.strip())
+    match = CLOCK.fullmatch(re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", text).strip())
     if not match:
         return 0
-    parts = [int(x) for x in match[1].split(":")]
-    if parts[-2] >= 60:
-        return 0
-    seconds = parts[-1] + 60 * parts[-2] + (3600 * parts[0] if len(parts) == 3 else 0)
-    return seconds * 1000 if 0 < seconds < 86400 else 0
+    def seconds(value):
+        parts = [int(x) for x in value.split(":")]
+        if len(parts) == 3 and parts[-2] >= 60:
+            return -1
+        return parts[-1] + 60 * parts[-2] + (3600 * parts[0] if len(parts) == 3 else 0)
+    elapsed, total = seconds(match[1]), seconds(match[2])
+    return total * 1000 if 0 <= elapsed <= total and 0 < total < 86400 else 0
 
 
 def identity(row):
@@ -44,6 +46,15 @@ def control_batch(controls, cursor, limit=8):
 
 
 class ControlTests(unittest.TestCase):
+    def test_player_clock_after_start(self):
+        self.assertEqual(duration("0:00 / 3:47"), 227000)
+        self.assertEqual(duration("0:12 / 3:47"), 227000)
+        self.assertEqual(duration("1:02:03 / 1:15:11"), 4511000)
+        self.assertEqual(duration("0:12 / 90:00"), 5400000)
+        self.assertEqual(duration("3:48 / 3:47"), 0)
+        self.assertEqual(duration("0:00 / 0:00"), 0)
+        self.assertEqual(duration("0:05"), 0)
+
     def test_rotation_and_distinct_ids(self):
         rows = [{"id": str(i), "driveId": str(i), "url": str(i)} for i in range(12)]
         a, cursor = control_batch(rows + [dict(rows[0], id="alias")], 0, 5)
@@ -105,15 +116,43 @@ async def main():
                 data = json.JSONDecoder().raw_decode(raw.split("itemJson: ",1)[1])[0]
                 if data[16] != url or not data[11].startswith("audio/") or int(data[25][2]) != row["size"]:
                     return 0
-                clock = page.get_by_text(CLOCK)
+                # The clock is not necessarily at 0:00 and some public
+                # viewers expose metadata only after the normal Play action.
                 failure = page.get_by_text(re.compile(r"couldn.t preview|no preview available|unable to play|too many users|download quota exceeded",re.I))
-                await clock.or_(failure).first.wait_for(state="visible",timeout=35000)
-                if await failure.first.is_visible():
-                    if re.search(r"too many users|quota exceeded",await failure.first.inner_text(),re.I):
-                        stop.set()
-                    print("Drive displayed a preview error",flush=True)
-                    return 0
-                return duration(await clock.inner_text()) if page.url == url else 0
+                start = time.monotonic()
+                clicked = False
+                while time.monotonic() - start < 35:
+                    if stop.is_set() or page.url != url:
+                        return 0
+                    if await failure.first.is_visible():
+                        if re.search(r"too many users|quota exceeded",await failure.first.inner_text(),re.I):
+                            stop.set()
+                        print("Drive displayed a preview error",flush=True)
+                        return 0
+                    for frame in page.frames:
+                        try:
+                            clocks = frame.get_by_text(CLOCK)
+                            for n in range(min(await clocks.count(), 8)):
+                                clock = clocks.nth(n)
+                                if await clock.is_visible():
+                                    ms = duration(await clock.inner_text(timeout=1000))
+                                    if ms:
+                                        return ms
+                            # Read only loaded media metadata of the verified
+                            # audio preview, never an inferred file length.
+                            lengths = await frame.locator("audio,video").evaluate_all(
+                                "(els) => els.filter(e => e.readyState >= 1 && e.currentSrc && Number.isFinite(e.duration) && e.duration > 0 && e.duration < 86400).map(e => Math.round(e.duration * 1000))")
+                            if len(set(lengths)) == 1:
+                                return lengths[0]
+                            if not clicked and time.monotonic() - start > 2:
+                                play = frame.get_by_role("button",name=re.compile(r"^(play|play audio|play audio file)$",re.I)).first
+                                if await play.is_visible():
+                                    await play.click(timeout=2000)
+                                    clicked = True
+                        except Error:
+                            continue
+                    await asyncio.sleep(0.5)
+                return 0
             except (Error,ValueError,TypeError,IndexError,AttributeError):
                 return 0
             finally:

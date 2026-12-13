@@ -130,6 +130,35 @@ public final class StoreSelectionInstrumentedTest {
         }
     }
 
+    @Test public void playerDurationPersistsWithoutContentLength() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("player-duration")){
+            Store store=fixture.open();
+            Song item=song("player-duration",CoreRules.startOfDay("2026-11-15",ZoneId.systemDefault()));
+            item.revision="one";item.size=0;item.durationMs=0;
+            store.merge(Collections.singletonList(item));String query="player duration fixture";
+            store.beginSearch(query);
+            store.appendSearchResults(query,Collections.singletonList(item),null,"");
+            long now=System.currentTimeMillis();
+            store.applySearchDetails(query,item,0,90000,now,()->true);
+            assertEquals(0L,store.previewSong(item.id,query).durationMs);
+            store.applySearchPlayerDetails(query,item,0,90000,now+1,()->true);
+            store.recordPlayerDetails(item,0,90000,now+1);
+            Song result=store.previewSong(item.id,query);
+            assertEquals(90000L,result.durationMs);assertEquals(0L,result.size);
+            assertEquals("inline-media-player",result.fileEvidence.getJSONArray("durationMs").getString(1));
+            assertEquals(90000L,store.song(item.id).durationMs);
+            Song stale=Song.fromJson(item.toJson());stale.revision="old";
+            assertFalse(store.applySearchPlayerDetails(query,stale,1234,180000,now+2,()->true));
+            store.recordPlayerDetails(stale,1234,180000,now+2);
+            assertEquals(90000L,store.song(item.id).durationMs);
+            assertEquals(0L,store.song(item.id).size);
+            store.applySearchPlayerDetails(query,item,1234,90000,now+3,()->true);
+            store.recordPlayerDetails(item,1234,90000,now+3);
+            assertEquals(1234L,store.previewSong(item.id,query).size);
+            assertEquals(90000L,store.previewSong(item.id,query).durationMs);
+        }
+    }
+
     @Test public void preciseDateSurvivesCompleteLiveMetadata() throws Exception {
         try(StoreTestFixture fixture=new StoreTestFixture("retained-date")){
             Store store=fixture.open();

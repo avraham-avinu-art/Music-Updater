@@ -1030,20 +1030,28 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     synchronized void recordProbedDetails(Song probed,long size,long duration,long checkedAt) {
+        recordMeasuredDetails(probed,size,duration,checkedAt,false);
+    }
+    synchronized void recordPlayerDetails(Song probed,long size,long duration,long checkedAt) {
+        if(duration<=0||duration>=86400000L)return;
+        recordMeasuredDetails(probed,size,duration,checkedAt,true);
+    }
+    private void recordMeasuredDetails(Song probed,long size,long duration,long checkedAt,boolean player) {
         if(probed==null)return;
         Song current=song(probed.id);
         if(current==null||!current.source.equals(probed.source)||!current.url.equals(probed.url)||!current.revision.equals(probed.revision))return;
         if(size>0&&current.size>0&&current.size!=size)return;
         if(checkedAt<=current.durationCheckedAt&&(size<=0||current.size>0)&&(duration<=0||current.durationMs>0))return;
-        boolean visibleChange=(size>0&&current.size<=0)||(size>0&&duration>0&&current.durationMs<=0);
+        boolean validDuration=duration>0&&(size>0||player);
+        boolean visibleChange=(size>0&&current.size<=0)||(validDuration&&current.durationMs<=0);
         current.durationCheckedAt=Math.max(current.durationCheckedAt,checkedAt);
         if(size>0&&current.size<=0){
             current.size=size;current.sizeCheckedAt=checkedAt;
             current.recordEvidence("size",size,"audio-header",checkedAt);
         }
-        if(size>0&&duration>0&&current.durationMs<=0){
+        if(validDuration&&current.durationMs<=0){
             current.durationMs=duration;
-            current.recordEvidence("durationMs",duration,"audio-container-header",checkedAt);
+            current.recordEvidence("durationMs",duration,player?"inline-media-player":"audio-container-header",checkedAt);
         }
         ContentValues values=new ContentValues();values.put("json",current.toJson().toString());
         if(getWritableDatabase().update("songs",values,"id=?",new String[]{current.id})>0&&visibleChange)songsChanged();
@@ -1694,6 +1702,15 @@ public final class Store extends SQLiteOpenHelper {
      * fields but cannot replace existing measurements or a different revision. */
     synchronized boolean applySearchDetails(String query,Song probed,long length,long duration,long durationChecked,
                                             java.util.function.BooleanSupplier current) {
+        return applyMeasuredSearchDetails(query,probed,length,duration,durationChecked,current,false);
+    }
+    synchronized boolean applySearchPlayerDetails(String query,Song probed,long length,long duration,long durationChecked,
+                                            java.util.function.BooleanSupplier current) {
+        if(duration<=0||duration>=86400000L)return false;
+        return applyMeasuredSearchDetails(query,probed,length,duration,durationChecked,current,true);
+    }
+    private boolean applyMeasuredSearchDetails(String query,Song probed,long length,long duration,long durationChecked,
+                                            java.util.function.BooleanSupplier current,boolean player) {
         if(probed==null||!current.getAsBoolean())return false;
         Song member=searchSizeCandidate(query,probed.id);
         if(member==null||!member.source.equals(probed.source)||!member.url.equals(probed.url)
@@ -1704,8 +1721,8 @@ public final class Store extends SQLiteOpenHelper {
             member.size=length;member.sizeCheckedAt=now;
             member.recordEvidence("size",length,"audio-header",now);changed=true;
         }
-        if(length>0&&duration>0&&member.durationMs<=0){
-            member.durationMs=duration;member.recordEvidence("durationMs",duration,"audio-container-header",now);changed=true;
+        if((length>0||player)&&duration>0&&member.durationMs<=0){
+            member.durationMs=duration;member.recordEvidence("durationMs",duration,player?"inline-media-player":"audio-container-header",now);changed=true;
         }
         boolean visibleChange=changed;
         if(durationChecked>member.durationCheckedAt){member.durationCheckedAt=durationChecked;changed=true;}

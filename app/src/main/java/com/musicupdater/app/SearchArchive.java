@@ -722,6 +722,11 @@ final class SearchArchive extends SQLiteOpenHelper {
         try{get(context).recordDetails(observed,size,"",duration,"audio-container-header");}
         catch(Exception unavailable){android.util.Log.w("MusicUpdater","Could not persist audio header details",unavailable);}
     }
+    static void rememberPlayerDetails(Context context,Song observed,long size,long duration) {
+        if(duration<=0||duration>=86400000L||observed==null||!CatalogAnalysis.publicSource(observed.source))return;
+        try{get(context).recordDetails(observed,size,"",duration,"inline-media-player");}
+        catch(Exception unavailable){android.util.Log.w("MusicUpdater","Could not persist player duration",unavailable);}
+    }
     static void rememberDownloadedMetadata(Context context,Song observed,long size,String checksum,long duration) {
         if(size<=0||observed==null||!CatalogAnalysis.publicSource(observed.source))return;
         try {get(context).recordDetails(observed,size,checksum,duration,"validated-download");}
@@ -734,7 +739,8 @@ final class SearchArchive extends SQLiteOpenHelper {
     private void recordDetails(Song observed,long exact,String checksum,long duration,String method) throws Exception {
         access.readLock().lock();
         try {
-            if(exact<=0||!CatalogAnalysis.publicSource(observed.source))return;
+            boolean player="inline-media-player".equals(method);
+            if((exact<=0&&!(player&&duration>0))||!CatalogAnalysis.publicSource(observed.source))return;
             SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
             try {
                 try(Cursor row=db.rawQuery("SELECT item FROM items WHERE source=? AND id=?",new String[]{observed.source,observed.id})) {
@@ -744,12 +750,12 @@ final class SearchArchive extends SQLiteOpenHelper {
                             enrichFileInfo(db,saved);
                             // Header observations fill gaps only. A conflicting
                             // length cannot invalidate a stronger measurement.
-                            if("audio-container-header".equals(method)){
-                                if(saved.size>0&&saved.size!=exact)return;
+                            if("audio-container-header".equals(method)||player){
+                                if(exact>0&&saved.size>0&&saved.size!=exact)return;
                                 boolean changed=false;
                                 long now=System.currentTimeMillis();
-                                if(saved.size<=0){saved.size=exact;saved.sizeCheckedAt=now;saved.fileInfoMethod="audio-header";saved.recordEvidence("size",exact,"audio-header",now);changed=true;}
-                                if(saved.durationMs<=0&&duration>0){saved.durationMs=duration;saved.recordEvidence("durationMs",duration,method,now);changed=true;}
+                                if(exact>0&&saved.size<=0){saved.size=exact;saved.sizeCheckedAt=now;saved.fileInfoMethod="audio-header";saved.recordEvidence("size",exact,"audio-header",now);changed=true;}
+                                if(saved.durationMs<=0&&duration>0){saved.durationMs=duration;saved.durationCheckedAt=Math.max(saved.durationCheckedAt,now);saved.recordEvidence("durationMs",duration,method,now);changed=true;}
                                 if(changed){
                                     db.execSQL("UPDATE items SET item=? WHERE source=? AND id=?",
                                             new Object[]{CatalogAnalysis.archiveItem(saved).toString(),saved.source,saved.id});

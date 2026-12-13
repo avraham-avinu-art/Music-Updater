@@ -229,12 +229,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/download-artifact@v4
-        with:
-          name: idle-build
-          run-id: 47550931128
-          github-token: ${{ github.token }}
-          path: old
+      - name: Download and verify the pinned previous APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --run 47550931128 --name idle-build --destination old
       - name: Download and verify native-preview-apks
         env:
           GH_TOKEN: ${{ github.token }}
@@ -252,6 +250,8 @@ jobs:
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           for name in previous current; do
             if [ "$name" = previous ]; then input=old/Music-Updater-idle.apk; else input=current/Music-Updater-native-preview.apk; fi
+            unzip -tq "$input"
+            "$signer" verify "$input"
             "$signer" sign --ks "$RUNNER_TEMP/pair.p12" --ks-key-alias pair --ks-pass env:QA_PASS --key-pass env:QA_PASS --v2-signing-enabled true --v3-signing-enabled true --out "deliver/$name.apk" "$input"
             "$signer" verify --verbose --print-certs "deliver/$name.apk" > "deliver/$name-signing.txt"
             "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "deliver/$name.apk" > "deliver/$name-info.txt"
@@ -261,6 +261,8 @@ jobs:
         with:
           name: native-upgrade-pair
           path: deliver
+          if-no-files-found: error
+          compression-level: 0
   upgrade:
     needs: pair
     runs-on: ubuntu-24.04
