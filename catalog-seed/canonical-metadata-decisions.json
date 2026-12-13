@@ -1,438 +1,1183 @@
 [
   {
     "source": "bot",
-    "id": "s:2723",
-    "title": "- שלמה כהן - והיו עיני וליבי שם - חסידי",
-    "field": "date",
-    "value": 1621328400000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1bzwhyw",
-        "title": "שלמה כהן - והיו עיני וליבי שם",
-        "size": 10507477,
-        "durationMs": 257119,
-        "date": "2021-05-18",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-05-18"
+    "id": "s:66",
+    "url": "https://drive.usercontent.google.com/download?id=1fxfhQJ4ZMALLBdYOYTJJmTXo9hf-aTXE&export=download&confirm=t",
+    "revision": "",
+    "title": "כן זה רבנו - רימיקס",
+    "durationMs": 340000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:4542",
-    "title": "ישי ריבו - שלמה ארצי ו- והאמת",
-    "field": "date",
-    "value": 1460365200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:4522",
-        "title": "ישי ריבו - והאמת שלמה ארצי וישי ריבו",
-        "size": 9319423,
-        "durationMs": 231184,
-        "date": "2016-04-11",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-04-11"
+    "id": "s:79",
+    "url": "https://drive.usercontent.google.com/download?id=1dzGe2120CyeqEpYuUFUDM9qU8Und6Eyi&export=download&confirm=t",
+    "revision": "",
+    "title": "אלנתן אברג'ל - יחיד ומיוחד (הולכים להשתגע)",
+    "durationMs": 196000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:5052",
-    "title": "יואלי קליין ושייע גראס - יואלי קליין תקיעות",
-    "field": "date",
-    "value": 1535878800000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:5043",
-        "title": "יואלי קליין ושייע גראס - בארדיטשוב'ער תקיעות",
-        "size": 9858121,
-        "durationMs": 245133,
-        "date": "2018-09-02",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-09-02"
+    "id": "s:658",
+    "url": "https://drive.usercontent.google.com/download?id=10HRzGmmU2QoOcrq96_wGz833DY_L3dmb&export=download&confirm=t",
+    "revision": "",
+    "title": "אהוד בנאי - בלוז כנעני",
+    "durationMs": 253000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:5174",
-    "title": "חיים שלמה מאייעס - וודקה--מאייעס",
-    "field": "date",
-    "value": 1488621600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "h:7438bdffa8aed8786102e9eb",
-        "title": "חיים שלמה מאיעס - וודקא",
-        "size": 8640269,
-        "durationMs": 215880,
-        "date": "2017-03-04",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-03-04"
+    "id": "s:661",
+    "url": "https://drive.usercontent.google.com/download?id=14MskFdCicz0inFyGadRNPSvd24LrSkze&export=download&confirm=t",
+    "revision": "",
+    "title": "אוהד כהן - אחמדינג'ד",
+    "durationMs": 234000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:5195",
-    "title": "חיים שלמה מאייעס - וודקה",
-    "field": "date",
-    "value": 1488621600000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "h:7438bdffa8aed8786102e9eb",
-        "title": "חיים שלמה מאיעס - וודקא",
-        "size": 8640269,
-        "durationMs": 215880,
-        "date": "2017-03-04",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2017-03-04"
+    "id": "s:663",
+    "url": "https://drive.usercontent.google.com/download?id=1MP47HVVTtcSXlPWk12qZGg_WBNqBLLm0&export=download&confirm=t",
+    "revision": "",
+    "title": "אוצר - ליבי בוער",
+    "durationMs": 273000,
+    "durationRule": "public-drive-viewer"
   },
   {
     "source": "bot",
-    "id": "s:5180",
-    "title": "חיים שלמה מאיעס מגיש סינגל חדש - זינגען צוזאמען 1",
-    "field": "date",
-    "value": 1612260000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:5btpn3",
-        "title": "חיים שלמה מאיעס - זינגען צוזאמען",
-        "size": 9720014,
-        "durationMs": 240666,
-        "date": "2021-02-02",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-02-02"
+    "id": "s:667",
+    "url": "https://drive.usercontent.google.com/download?id=14oDy2apP-Lb6wPIizTeKiIEUBaRHvijh&export=download&confirm=t",
+    "revision": "",
+    "title": "אוריאל מאור - בדרך אליך",
+    "durationMs": 205000,
+    "durationRule": "public-drive-viewer"
   },
   {
     "source": "bot",
-    "id": "s:5360",
-    "title": "זאנוויל וינברגר - זועק עם רבבות 'שערי שמים פתח'",
-    "field": "date",
-    "value": 1597914000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1ybz4nl",
-        "title": "זאנוויל ויינברגר & מקהלת מלכות - שערי שמים פתח",
-        "size": 14781327,
-        "durationMs": 366498,
-        "date": "2020-08-20",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-08-20"
+    "id": "s:669",
+    "url": "https://drive.usercontent.google.com/download?id=14rNdzwq-SCk8IbL-U-KPsrhZnqzDyE7C&export=download&confirm=t",
+    "revision": "",
+    "title": "אייל כהן - אשא מבטי",
+    "durationMs": 219000,
+    "durationRule": "public-drive-viewer"
   },
   {
     "source": "bot",
-    "id": "s:5945",
-    "title": "בערי וועבר - הושע נא",
-    "field": "date",
-    "value": 1601888400000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:2fisap",
-        "title": "בערי וועבער & ארי היל - הושע נא",
-        "size": 9899923,
-        "durationMs": 244188,
-        "date": "2020-10-05",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-10-05"
+    "id": "s:672",
+    "url": "https://drive.usercontent.google.com/download?id=1d4w0CPUCj0oY2QnN6h4Z69jz7CER6lE_&export=download&confirm=t",
+    "revision": "",
+    "title": "אם רק עדיין - ווקאלי",
+    "durationMs": 207000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:5983",
-    "title": "בנצי קלצקין - בנצי קלצקין & מקהלת ידידים מגישים ''אתה בחרתנו''",
-    "field": "date",
-    "value": 1665133200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:1x8f717",
-        "title": "בנצי קלצקין & מקהלת ידידים - אתה בחרתנו",
-        "size": 10056303,
-        "durationMs": 248372,
-        "date": "2022-10-07",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2022-10-07"
+    "id": "s:674",
+    "url": "https://drive.usercontent.google.com/download?id=130kZr-kpM1R8W09efQMRBZ3HJapcmuu2&export=download&confirm=t",
+    "revision": "",
+    "title": "מעבר לים - ווקאלי",
+    "durationMs": 158000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:6004",
-    "title": "- בני פרידמן ואריה הורביץ - החיינו אל - חסידי",
-    "field": "date",
-    "value": 1627549200000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:5aeytx",
-        "title": "בני פרידמן & אריה הורביץ - החיינו א-ל",
-        "size": 15203843,
-        "durationMs": 376209,
-        "date": "2021-07-29",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-07-29"
+    "id": "s:676",
+    "url": "https://drive.usercontent.google.com/download?id=1ffH9lU9rHGqbtD1cIgIx2QKT8M4u5i0c&export=download&confirm=t",
+    "revision": "",
+    "title": "אייל עובד - רק בקש מאבא",
+    "durationMs": 242000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:6043",
-    "title": "בני פרידמן - בני פרידמן- ותחזנה",
-    "field": "date",
-    "value": 1540720800000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "h:66cc2da759ea0a591444f832",
-        "title": "בני פרידמן - ותחזינה",
-        "size": 11315928,
-        "durationMs": 266820,
-        "date": "2018-10-28",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-10-28"
+    "id": "s:678",
+    "url": "https://drive.usercontent.google.com/download?id=1qGxfeGGdQszA1WuPANgv-ncw1cWCfoeI&export=download&confirm=t",
+    "revision": "",
+    "title": "איל טהר - עץ חיים היא",
+    "durationMs": 176000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:6168",
-    "title": "ארי היל - ארי היל, יואלי קליין, שעיה גרוס בירסת רמיקס ''לבוא אל המלך'' (1)",
-    "field": "date",
-    "value": 1677492000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "s:6170",
-        "title": "ארי היל, יואלי קליין, שעיה גרוס - לבוא אל המלך - רמיקס",
-        "size": 5832307,
-        "durationMs": 236000,
-        "date": "2023-02-27",
-        "dateKind": "external-release"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2023-02-27"
+    "id": "s:682",
+    "url": "https://drive.usercontent.google.com/download?id=1X97pxbbz_GxBG20oUpV18Uc9pK2hTqnm&export=download&confirm=t",
+    "revision": "",
+    "title": "55350000 איציק אורלב שי 360 ואלון דה לוקו - שיר למעלות - רמיקס d.j e",
+    "durationMs": 263000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:6175",
-    "title": "ארי היל - ארי היל ואביאל גראוכר רק ביחד",
-    "field": "date",
-    "value": 1719738000000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "h:28183cb894b503696291fb9e",
-        "title": "ארי היל & אביאל גראוכר - רק ביחד",
-        "size": 9022934,
-        "durationMs": 217910,
-        "date": "2024-06-30",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2024-06-30"
+    "id": "s:693",
+    "url": "https://drive.usercontent.google.com/download?id=1yi8yjJIp4sAWuXUungZidtp3OgS3rEmJ&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - בכל יום שיבוא- בדואט עם עמירן דביר",
+    "durationMs": 197000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:6553",
-    "title": "הערשי רוזנבאום & מקהלת נגינה - רפאנו 1",
-    "field": "date",
-    "value": 1612864800000,
-    "rule": "reviewed-external-publication",
-    "observations": [
-      {
-        "id": "n:6ggppe",
-        "title": "הערשי רוזנבאום - רפאנו",
-        "size": 12961770,
-        "durationMs": 398334,
-        "date": "2021-02-09",
-        "dateKind": "publication"
-      }
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-02-09"
+    "id": "s:698",
+    "url": "https://drive.usercontent.google.com/download?id=12D8eHZ66Bco20I5Q2oK2hceVYdhQ002d&export=download&confirm=t",
+    "revision": "",
+    "title": "ברכת הכהנים - רמיקס",
+    "durationMs": 209000,
+    "durationRule": "public-drive-viewer"
   },
   {
     "source": "bot",
-    "id": "s:4778",
-    "title": "08 - שבענו - ברסלב",
-    "field": "date",
-    "value": 1141639200000,
-    "rule": "reviewed-apple-release",
-    "observations": [],
-    "references": [
-      "https://music.apple.com/il/album/%D7%A9%D7%91%D7%A2%D7%A0%D7%95-%D7%91%D7%A8%D7%A1%D7%9C%D7%91/1613369081?i=1613369089&uo=4"
-    ],
-    "dateRule": "reviewed-apple-release",
-    "date": "2006-03-06",
-    "artist": "Yosef Moshe Kahana",
-    "track": "שבענו-ברסלב",
-    "durationMatchMs": [
-      230000,
-      230269
-    ]
+    "id": "s:706",
+    "url": "https://drive.usercontent.google.com/download?id=1aoKtC_Bw4tmcJ9blEc83lcc8puCw-Y84&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - להמשיך-בדואט עם איתן ארבוב",
+    "durationMs": 269000,
+    "durationRule": "public-drive-viewer"
   },
   {
     "source": "bot",
-    "id": "s:5068",
-    "title": "יואלי דיקמן - יואלי דיקמן פתחי לי מאסטר 1",
-    "field": "date",
-    "value": 1570006800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://netube.co.il/video/70jeO9"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-10-02",
-    "publicationTitle": "יואלי דיקמן - פתחי לי   |  Yoeli Dikman - Pischi Li",
-    "uniqueVideos": 1,
-    "measuredAudioMs": 296000
+    "id": "s:707",
+    "url": "https://drive.usercontent.google.com/download?id=1bimwWFlKdA70gaoW3_uchdSBswzIH4Zd&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - כל מה שעביד",
+    "durationMs": 253000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:5075",
-    "title": "יואלי דיקמן - יואלי דיקמן פתחי-לי-מאסטר-1",
-    "field": "date",
-    "value": 1570006800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://netube.co.il/video/70jeO9"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2019-10-02",
-    "publicationTitle": "יואלי דיקמן - פתחי לי   |  Yoeli Dikman - Pischi Li",
-    "uniqueVideos": 1,
-    "measuredAudioMs": 296000
+    "id": "s:717",
+    "url": "https://drive.usercontent.google.com/download?id=1WPc5yZtnjYIhgKBli4r-p7mxljWihQuH&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - פם פם",
+    "durationMs": 245000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:5197",
-    "title": "חיים שלמה מאייעס - מיין מאמע",
-    "field": "date",
-    "value": 1631350800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.youtube.com/watch?v=ECNA-VDjUlo"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2021-09-11",
-    "publicationTitle": "חיים שלמה מאיעס - מיין מאמע Chaim Shlomo Mayesz",
-    "uniqueVideos": 1,
-    "measuredAudioMs": 246000
+    "id": "s:718",
+    "url": "https://drive.usercontent.google.com/download?id=1oKa3pQYtKwAkKD3965lbxnRqpEK0LDR1&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - רבון העולמים",
+    "durationMs": 248000,
+    "durationRule": "public-drive-viewer"
   },
   {
     "source": "bot",
-    "id": "s:5339",
-    "title": "זאנוויל וינברגר - אורייתא לוי פולקוביץ, מקהלת מלכות, , אהרלה סאמט, שלמה כהן, יואלי קליין, מאיר אדלר (64 kbps)",
-    "field": "date",
-    "value": 1519725600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.youtube.com/watch?v=jovjoTtliss"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-02-27",
-    "publicationTitle": "אורייתא - לוי פולקוביץ, מקהלת מלכות, זאנוויל ויינברגר, אהר'לע סאמט, שלמה כהן, יואלי קליין, מאיר אדלר",
-    "uniqueVideos": 1,
-    "measuredAudioMs": 294000
+    "id": "s:721",
+    "url": "https://drive.usercontent.google.com/download?id=1wFMLgb_bBAx21t6pIS7BcOOJ0MgqxfNk&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אורלב - זה הזמן  רמיקס איציק אורלב ודי ג י יוסי מימון",
+    "durationMs": 220000,
+    "durationRule": "public-drive-viewer"
   },
   {
     "source": "bot",
-    "id": "s:5350",
-    "title": "זאנוויל וינברגר - אורייתא  לוי פולקוביץ, מקהלת מלכות, , אהרלה סאמט, שלמה כהן, יואלי קליין, מאיר אדלר (64  kbps)",
-    "field": "date",
-    "value": 1519725600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.youtube.com/watch?v=jovjoTtliss"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2018-02-27",
-    "publicationTitle": "אורייתא - לוי פולקוביץ, מקהלת מלכות, זאנוויל ויינברגר, אהר'לע סאמט, שלמה כהן, יואלי קליין, מאיר אדלר",
-    "uniqueVideos": 1,
-    "measuredAudioMs": 294000
+    "id": "s:725",
+    "url": "https://drive.usercontent.google.com/download?id=1c-vOlwvO4ygfTkw_hcwopllMM0Brzh9h&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק וינגרטן - איציק וינגרטן",
+    "durationMs": 102000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:5578",
-    "title": "היום השמיני - למה לחכות",
-    "field": "date",
-    "value": 1464166800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://netube.co.il/video/daBL5x"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-05-25",
-    "publicationTitle": "8TH DAY יום השמיני ״למה לחכות״",
-    "uniqueVideos": 1,
-    "measuredAudioMs": 223000
+    "id": "s:730",
+    "url": "https://drive.usercontent.google.com/download?id=1dzfTLMNyrUTUU7e3igRORJSF7W4GvHOt&export=download&confirm=t",
+    "revision": "",
+    "title": "מעל פסגת הר הצופים - וואקלי",
+    "durationMs": 182000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:6278",
-    "title": "אלי הרצליך - המנגן אלי הרצליך בהופעה",
-    "field": "date",
-    "value": 1593507600000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.youtube.com/watch?v=WK3bv6qsqA8"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2020-06-30",
-    "publicationTitle": "אלי הרצליך - המנגן / הרצליך 2 מופע השקה | Eli Herzlich - HaMenagen / Herzlich 2 Release Show",
-    "uniqueVideos": 1,
-    "measuredAudioMs": 239000
+    "id": "s:734",
+    "url": "https://drive.usercontent.google.com/download?id=1oyPr9fiZ27CFiGA5c0P_5D-JNjY3qlEp&export=download&confirm=t",
+    "revision": "",
+    "title": "נוסטלגיה ישראלית - מחרוזת קצבית",
+    "durationMs": 568000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
   },
   {
     "source": "bot",
-    "id": "s:6488",
-    "title": "איתן כץ - Nissim ft. Yisroel Laub -A Million Years- (Official Video) ניסים מארח את ישראל לֹאוב–מיליון שנים",
-    "field": "date",
-    "value": 1479808800000,
-    "rule": "reviewed-external-publication",
-    "observations": [],
-    "references": [
-      "https://www.youtube.com/watch?v=b9c2ofjaLwQ"
-    ],
-    "dateRule": "reviewed-external-publication",
-    "date": "2016-11-22",
-    "publicationTitle": "Nissim Black ft. Yisroel Laub - A Million Years",
-    "uniqueVideos": 1,
-    "measuredAudioMs": 240000
+    "id": "s:736",
+    "url": "https://drive.usercontent.google.com/download?id=1cMkww4ySM4YjljhL7m1Tjvy3asUjwSvw&export=download&confirm=t",
+    "revision": "",
+    "title": "נוסטלגיה ישראלית - מחרוזת שקטה",
+    "durationMs": 463000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:741",
+    "url": "https://drive.usercontent.google.com/download?id=188iEMc1s5aL40iUcwG9CV01aRPLsYHBV&export=download&confirm=t",
+    "revision": "",
+    "title": "אלימלך כהן - עובר ושב",
+    "durationMs": 184000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:744",
+    "url": "https://drive.usercontent.google.com/download?id=1YBbFQ1u9NPQ4FJWwVR2GjOcXQyyElNR7&export=download&confirm=t",
+    "revision": "",
+    "title": "אלעד כהן - בורא עולם",
+    "durationMs": 251000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:749",
+    "url": "https://drive.usercontent.google.com/download?id=19YglF7aA3yrokfeWdM1j543O1g0Axk3R&export=download&confirm=t",
+    "revision": "",
+    "title": "אסף הרוש - אסף הרוש בסינגל בכורה עם מילים מקוריות מקום",
+    "durationMs": 204000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:753",
+    "url": "https://drive.usercontent.google.com/download?id=1A9pBtXlKYdWROU0ZhWq6oQb7hc0uUi1M&export=download&confirm=t",
+    "revision": "",
+    "title": "אסף הרוש - אדמה ושמיים",
+    "durationMs": 216000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:759",
+    "url": "https://drive.usercontent.google.com/download?id=1Zc91I3-riX_4MAddNOTCOcaNSbmzu3_s&export=download&confirm=t",
+    "revision": "",
+    "title": "אסף הרוש - אסף הרוש כתב, הלחין ושר ''אין סוף''",
+    "durationMs": 176000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:760",
+    "url": "https://drive.usercontent.google.com/download?id=1pD7zTLlrOEmuSVstHZKJBKBcz6A0p8mj&export=download&confirm=t",
+    "revision": "",
+    "title": "אסף הרוש - אסף הרוש בסינגל עידוד חדש ''לא מפחד''",
+    "durationMs": 197000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:783",
+    "url": "https://drive.usercontent.google.com/download?id=1__OxWpmxlPVJBnw-JCrUVG32GYAM_Jti&export=download&confirm=t",
+    "revision": "",
+    "title": "בני אלבז - 21. לעולם ועד בדואט עם בני אלבז רמיקס",
+    "durationMs": 240000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:784",
+    "url": "https://drive.usercontent.google.com/download?id=1w4nRRV7gp0-0UYKVG-8J9Mpd1gqiqWCs&export=download&confirm=t",
+    "revision": "",
+    "title": "בני אלבז - מי שמאמין",
+    "durationMs": 215000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:786",
+    "url": "https://drive.usercontent.google.com/download?id=17YgQH2dhMFEtR6F1OxB0Lz6rKoqM56Tz&export=download&confirm=t",
+    "revision": "",
+    "title": "בני אלבז - צו 8",
+    "durationMs": 269000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:787",
+    "url": "https://drive.usercontent.google.com/download?id=1XiqCurdFrp4KrADmBmBKz3B7pGquI7fi&export=download&confirm=t",
+    "revision": "",
+    "title": "בני אלבז - זה לא יהיה",
+    "durationMs": 414000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:788",
+    "url": "https://drive.usercontent.google.com/download?id=1UXHbky508rjQ6-CoCSrJD2xizKzV8obq&export=download&confirm=t",
+    "revision": "",
+    "title": "בני אלבז - החיים הם גלידה",
+    "durationMs": 201000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:789",
+    "url": "https://drive.usercontent.google.com/download?id=1ii5Hfr-EMch1tCPhf1BTeANObTCFcGC-&export=download&confirm=t",
+    "revision": "",
+    "title": "בני אלבז - הושיעני אלוקי",
+    "durationMs": 212000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:843",
+    "url": "https://drive.usercontent.google.com/download?id=10t8xoPpERKpuKAh9J3lCmxn3BXWqkfBO&export=download&confirm=t",
+    "revision": "",
+    "title": "אלי לוין - ר' ישעי'ה בן ר' משה ווקאלי",
+    "durationMs": 144000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:844",
+    "url": "https://drive.usercontent.google.com/download?id=16945vvc7J6lcG3nFfyGcPmYQ7OnTUM7Q&export=download&confirm=t",
+    "revision": "",
+    "title": "אלי לוין, שלמה קרליבך - אני מאמין",
+    "durationMs": 326000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:845",
+    "url": "https://drive.usercontent.google.com/download?id=1VOzRGhGVZtONnpWw_QdaavkhevanURpq&export=download&confirm=t",
+    "revision": "",
+    "title": "אלי לוין - אלי לוין משחרר שיר ''אלוקיי'' מאלבומו החדש ''אז ישיר''",
+    "durationMs": 294000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:869",
+    "url": "https://drive.usercontent.google.com/download?id=1zl_-Dj0E5fNbfbAl5nB6yudmY51TNgv6&export=download&confirm=t",
+    "revision": "",
+    "title": "שמוליק סוכות - שמוליק סוכות חופה mp3",
+    "durationMs": 474000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:880",
+    "url": "https://drive.usercontent.google.com/download?id=1yadNNZ1LreuMuotjyRhHM1qgA71OgYIS&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם דוד - תוכו רצוף אהבה",
+    "durationMs": 213000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:881",
+    "url": "https://drive.usercontent.google.com/download?id=12NQ49v5xB_trrJNjIby6ExtyQ1urT9UL&export=download&confirm=t",
+    "revision": "",
+    "title": "שמעו לי - רמיקס",
+    "durationMs": 258000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:883",
+    "url": "https://drive.usercontent.google.com/download?id=103O16ziufTkRpLbsFe9IHHejIaBujw4K&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם סאמעט - טאטע",
+    "durationMs": 204000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:885",
+    "url": "https://drive.usercontent.google.com/download?id=1H1wpZ5Q_SPCgExcYn9m9xvEHQpEopoes&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם משה ברדוגו ועמי כהן - אדמה ושמים - א,ב,ג 1",
+    "durationMs": 265000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:909",
+    "url": "https://drive.usercontent.google.com/download?id=1Bb6P_bfxg_P4g4wrCoAeW5PppkHTvyVp&export=download&confirm=t",
+    "revision": "",
+    "title": "אלי קליין - מחרוזת להיטים",
+    "durationMs": 892000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:913",
+    "url": "https://drive.usercontent.google.com/download?id=1Ps00vYS7ZQYb3XgKSBuK_ZZF5-JxRUTh&export=download&confirm=t",
+    "revision": "",
+    "title": "אחיה אשר כהן - ימין ה",
+    "durationMs": 317000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:916",
+    "url": "https://drive.usercontent.google.com/download?id=1vmB2fnv7QJoPK2_TFNCcn1AeDAfOU-dv&export=download&confirm=t",
+    "revision": "",
+    "title": "איצי ספינר - פיני דרעי",
+    "durationMs": 283000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:917",
+    "url": "https://drive.usercontent.google.com/download?id=1ksyXvl4K1vkSsHnu0m5BUgAB9ia5GQeJ&export=download&confirm=t",
+    "revision": "",
+    "title": "איצי קופולוביץ - כי הם חיינו",
+    "durationMs": 251000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:918",
+    "url": "https://drive.usercontent.google.com/download?id=1JycxHTMJ4grTuNfBeJKW82gwL1gmhfX2&export=download&confirm=t",
+    "revision": "",
+    "title": "איתמר ארגעל - ז''ך וישר הושיעה נא",
+    "durationMs": 392000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:921",
+    "url": "https://drive.usercontent.google.com/download?id=14v54BIpoaUCy7vaB58jmej_c6w6MYIt0&export=download&confirm=t",
+    "revision": "",
+    "title": "איתמר שטיין - במידה רמיקס",
+    "durationMs": 213000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:956",
+    "url": "https://drive.usercontent.google.com/download?id=12V9MYUYNvDz5RyJgHi6D1iggiS76Qk9h&export=download&confirm=t",
+    "revision": "",
+    "title": "אפרים מרקוביץ - יוסי ניילנדר ואפרים מרקוביץ בקאבר למ.ב.ד ''אני מאמין''",
+    "durationMs": 194000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:967",
+    "url": "https://drive.usercontent.google.com/download?id=1SX0-qSxL8lBnnxFM9RbIHrdXL3jMUvgS&export=download&confirm=t",
+    "revision": "",
+    "title": "אריה ברונר - רבות מחשבות",
+    "durationMs": 301000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:970",
+    "url": "https://drive.usercontent.google.com/download?id=1rcKeYP202xkiIdFvNdCLVJy4mVDgPRkr&export=download&confirm=t",
+    "revision": "",
+    "title": "בוכי גליק - הושענא",
+    "durationMs": 296000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:971",
+    "url": "https://drive.usercontent.google.com/download?id=1iOaoEltO1upyn8HlRVY3iVSSVad0qV7p&export=download&confirm=t",
+    "revision": "",
+    "title": "בן ציון ברכר - נאר מיט אמונה",
+    "durationMs": 875000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:972",
+    "url": "https://drive.usercontent.google.com/download?id=180qN8yOyyVzutYmcjE1FUX6gd8-YYCsF&export=download&confirm=t",
+    "revision": "",
+    "title": "בני רבינוביץ - מחרוזת",
+    "durationMs": 381000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:973",
+    "url": "https://drive.usercontent.google.com/download?id=1oCWLWT2A8iwCS27ScLOnMBVsi3OLAaq8&export=download&confirm=t",
+    "revision": "",
+    "title": "05 לכתחילה אריבער - בערל צוקר",
+    "durationMs": 286000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:974",
+    "url": "https://drive.usercontent.google.com/download?id=1ve2ubwq8nFzxzrpSsnF4DTiAU_cGrwAF&export=download&confirm=t",
+    "revision": "",
+    "title": "בערל צוקר - הקשיבה",
+    "durationMs": 382000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:975",
+    "url": "https://drive.usercontent.google.com/download?id=1ByPr5--xAPZ2rvMg3kpJm1sQS8kDUrYu&export=download&confirm=t",
+    "revision": "",
+    "title": "בצלאל גולד - מתרצה",
+    "durationMs": 388000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:976",
+    "url": "https://drive.usercontent.google.com/download?id=1DEfRmYyDt9l--EMPjQl5Z1CIZq5XIYTk&export=download&confirm=t",
+    "revision": "",
+    "title": "ברוך אקשטיין - מהרה",
+    "durationMs": 307000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:977",
+    "url": "https://drive.usercontent.google.com/download?id=1W5H-7osdzfKvomUuo5kfsz5v0Z_P_HPj&export=download&confirm=t",
+    "revision": "",
+    "title": "ברוך ויזל - במרום",
+    "durationMs": 257000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:979",
+    "url": "https://drive.usercontent.google.com/download?id=1N1SYia_BOf0pnQyxlgrV73HvCH1K3GBJ&export=download&confirm=t",
+    "revision": "",
+    "title": "ברוך נפתלי - בעזרת ה'",
+    "durationMs": 298000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:990",
+    "url": "https://drive.usercontent.google.com/download?id=1oCHGQjcCAx4DJHA7TMDYg5nT8D2VffEq&export=download&confirm=t",
+    "revision": "",
+    "title": "בריו חקשור - לא נפסיק את השמחה",
+    "durationMs": 228000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:991",
+    "url": "https://drive.usercontent.google.com/download?id=1w0IWO8N_EGBMUijXbW-cY60Yr-CxExR4&export=download&confirm=t",
+    "revision": "",
+    "title": "בריו חקשור - להיות בשמחה",
+    "durationMs": 228000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:993",
+    "url": "https://drive.usercontent.google.com/download?id=1vN0uIvdgqPFuRVe9MMBcaZWojnmfi_lO&export=download&confirm=t",
+    "revision": "",
+    "title": "בריו חקשור - קלי אתה",
+    "durationMs": 273000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:994",
+    "url": "https://drive.usercontent.google.com/download?id=16JlVCBIb6uNS0gzR17Wys_hgcvObmyv3&export=download&confirm=t",
+    "revision": "",
+    "title": "בריו חקשור - שיבת ציון",
+    "durationMs": 317000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:995",
+    "url": "https://drive.usercontent.google.com/download?id=14JmWjccmHG8oKTLwK4L0LShkQxVd98Gw&export=download&confirm=t",
+    "revision": "",
+    "title": "בריו חקשור - רבי נחמן",
+    "durationMs": 234000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:996",
+    "url": "https://drive.usercontent.google.com/download?id=1KB5uOcVMLW842tVW_w1lHFhaiIgqZKQ6&export=download&confirm=t",
+    "revision": "",
+    "title": "גבי אהרון - גבי אהרון והיא שעמדה",
+    "durationMs": 180000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:997",
+    "url": "https://drive.usercontent.google.com/download?id=10g41dffpooQ8W2iBFF2fv0mS6RKo46t9&export=download&confirm=t",
+    "revision": "",
+    "title": "גבי אהרון - זמן חופה",
+    "durationMs": 148000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:999",
+    "url": "https://drive.usercontent.google.com/download?id=1JCp7_vDxcxSzG9t137Xa9WpC1612966-&export=download&confirm=t",
+    "revision": "",
+    "title": "גד פוריזן - אנעים",
+    "durationMs": 226000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6555",
+    "url": "https://drive.usercontent.google.com/download?id=1_4dNOLtE4R7MGH8Y_B0bam8EiG5tt_9F&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - הניגון החדש",
+    "durationMs": 297000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6556",
+    "url": "https://drive.usercontent.google.com/download?id=1GAYF-1rIoA5M5viUI9HO-2WKYO65lueV&export=download&confirm=t",
+    "revision": "",
+    "title": "הרב שעיה הבר - שיר לזכרו",
+    "durationMs": 199000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6559",
+    "url": "https://drive.usercontent.google.com/download?id=1M3kvBWPxGFomHbUworwf0mrfMhkbZ89R&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - ואחרי הכל",
+    "durationMs": 264000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6562",
+    "url": "https://drive.usercontent.google.com/download?id=1lzPd6nVObgnctgBqU12hSUbOK9Z4l6qU&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - והנה ד' ניצב עליו",
+    "durationMs": 364000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6573",
+    "url": "https://drive.usercontent.google.com/download?id=1pyo2mmlueOCJJSrAQl6YHpvegjGV95ym&export=download&confirm=t",
+    "revision": "",
+    "title": "ידידיה חייט - ננצח - Yedidia Jaiat - Nenatzeaj",
+    "durationMs": 186000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6574",
+    "url": "https://drive.usercontent.google.com/download?id=1fhXng01SOP1ZldrOiI1DWCww8zySiLG-&export=download&confirm=t",
+    "revision": "",
+    "title": "יהודה לייב גלאצר, חנניה ביגון, איצי שווארץ & Dj Kraz - עיני כל",
+    "durationMs": 192000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6576",
+    "url": "https://drive.usercontent.google.com/download?id=19q4L4YjOg5BPQIFCINF-kWkcmQAib-5U&export=download&confirm=t",
+    "revision": "",
+    "title": "יהודה מימרן - ניצן שלא פרח",
+    "durationMs": 243000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:6578",
+    "url": "https://drive.usercontent.google.com/download?id=1b3X3bvOVjRKqV_qfFzwDMeCyWzjrt27L&export=download&confirm=t",
+    "revision": "",
+    "title": "יונתן בן יוסף - אבא",
+    "durationMs": 145000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6579",
+    "url": "https://drive.usercontent.google.com/download?id=1kFpTrOum4g5qF5y9feF1_Z9-0dnyUApJ&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - יוסי ניילנדר סנדי שטיינר מחרוזת אורייתא געוואלדיג",
+    "durationMs": 247000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6581",
+    "url": "https://drive.usercontent.google.com/download?id=13hwdVDXa39yzLzYGL0BpftJdoY9uaBBy&export=download&confirm=t",
+    "revision": "",
+    "title": "יוסף בן הטוב ויאיר גדסי - דו עת להאמין",
+    "durationMs": 189000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:6583",
+    "url": "https://drive.usercontent.google.com/download?id=1vUyXSPUeif2vOTSs5qpho-Z0m0Hg15ld&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - יעקב פלדשטיין שומר השם",
+    "durationMs": 291000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6605",
+    "url": "https://drive.usercontent.google.com/download?id=185Dooqn9t5Yv690H-7Sggf_AYp_3NNyV&export=download&confirm=t",
+    "revision": "",
+    "title": "- איתן כץ - גוט פורים - חסידי מקורי",
+    "durationMs": 271000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6610",
+    "url": "https://drive.usercontent.google.com/download?id=1lMWQjC_5aTJd-eFBSrrKMPwVoJ_NDs3S&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - סומך נופלים",
+    "durationMs": 256000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6612",
+    "url": "https://drive.usercontent.google.com/download?id=1UGJXFt0yGBpn_P6_88Pz9DzCyBBLT_EN&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - 07 הנני העני",
+    "durationMs": 256000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6614",
+    "url": "https://drive.usercontent.google.com/download?id=1AQ67Gk6HIb6Coj3OQlRINtImqH95f5x9&export=download&confirm=t",
+    "revision": "",
+    "title": "איתן כץ - הלפגוט קנא לשמך",
+    "durationMs": 338000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6615",
+    "url": "https://drive.usercontent.google.com/download?id=1gc8I-2q1mgq0UldFQZ-uRxwiAg2AK-WZ&export=download&confirm=t",
+    "revision": "",
+    "title": "אביהו מדינה - שבחי ירושלים",
+    "durationMs": 404000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6627",
+    "url": "https://drive.usercontent.google.com/download?id=1q6kW2rkoAFw5G1HJQOU0zzFrXTZMsAzy&export=download&confirm=t",
+    "revision": "",
+    "title": "אמיר דדון - אור גדול",
+    "durationMs": 224000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6633",
+    "url": "https://drive.usercontent.google.com/download?id=1CjZmPY69beh7NKoMsV41d3p6uWrUqz0j&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק דדיה - האזינו איציק דדיה שר אם אשכחך בגרסת א קפלה",
+    "durationMs": 307000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6636",
+    "url": "https://drive.usercontent.google.com/download?id=1lzU-7ySDbWWckZrLc0LjgRlQw5_KHotE&export=download&confirm=t",
+    "revision": "",
+    "title": "- איציק דדיה - כיסא המלך - מזרחי",
+    "durationMs": 234000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:6637",
+    "url": "https://drive.usercontent.google.com/download?id=1BQ4iVNKt_-TFALQuGFqK-vCpgYpEdP8G&export=download&confirm=t",
+    "revision": "",
+    "title": "- איציק דדיה - מי יודע - מזרחי",
+    "durationMs": 190000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6661",
+    "url": "https://drive.usercontent.google.com/download?id=1rkUFb3in4niwUhfZ5fpVNec77e4n-dYC&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק דדיה - שר מבפנים (איכות רגילה)",
+    "durationMs": 203000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:6662",
+    "url": "https://drive.usercontent.google.com/download?id=1Z7h6OYocT89jGJoPxzSnItsdsEBjX0zV&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק דדיה - תפילה (איכות רגילה)",
+    "durationMs": 212000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6664",
+    "url": "https://drive.usercontent.google.com/download?id=1Oi-Z0-HjFFsIXBx4h0c9SZ-F6ubsNXkZ&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק דדיה I ברוך השם itzik dadya I BARUCH HASHEM - YouTube",
+    "durationMs": 210000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6685",
+    "url": "https://drive.usercontent.google.com/download?id=1rtjMJV9g1dAKL5bwWOLm4nbFlI1ew1L9&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק דדיה - בר יוחאי",
+    "durationMs": 124000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:6703",
+    "url": "https://drive.usercontent.google.com/download?id=1m4e0nVrXa6JA3WAyA7G9ne09Dbvv1GQY&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק דדיה - מילים יש בי את הכוח",
+    "durationMs": 217000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6720",
+    "url": "https://drive.usercontent.google.com/download?id=1ItovwCtO-bq6ZAWLZ5P7V7WSMAMkFuax&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אשל - איציק אשל לכבוד שבת א 1",
+    "durationMs": 86000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6737",
+    "url": "https://drive.usercontent.google.com/download?id=1VwmbzbmVuUOwUQqZZQDUduwLIqojUt7F&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אשל - איציק אשל לכבוד שבת א-1",
+    "durationMs": 86000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6738",
+    "url": "https://drive.usercontent.google.com/download?id=1DwD-RufZx8uEkeGAerLB6xaQXBPX0_ed&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אשל והרון הרון - זה לא ממני",
+    "durationMs": 250000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6739",
+    "url": "https://drive.usercontent.google.com/download?id=1Ay9MkAxDWBwZK6klstgSWGIuU6EHy1Dw&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אשל - שיר המצב רוח -חיים",
+    "durationMs": 229000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6759",
+    "url": "https://drive.usercontent.google.com/download?id=1LTs353zlpfzYCAawH_mzk16BeDU_JtGX&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אשל - הרבי שלי",
+    "durationMs": 262000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6760",
+    "url": "https://drive.usercontent.google.com/download?id=1w7UsVaGekSxpxzw-fW3wl7knLKgsf-9W&export=download&confirm=t",
+    "revision": "",
+    "title": "ועד שתשאני - רימיקס",
+    "durationMs": 235000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6778",
+    "url": "https://drive.usercontent.google.com/download?id=1nGJYniESE0JAq53guybii0vN9sGnrh3p&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אשל - יום שישי הגיע",
+    "durationMs": 222000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6792",
+    "url": "https://drive.usercontent.google.com/download?id=1VKpFEPsdnS2i3LEmmusLPLSz32lGUKum&export=download&confirm=t",
+    "revision": "",
+    "title": "איציק אשל - 06 מול הכותל אחים בדם",
+    "durationMs": 1000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6838",
+    "url": "https://drive.usercontent.google.com/download?id=1TlsE4Y1Om2EYdiEHSuaSY0uqGoTAdkMQ&export=download&confirm=t",
+    "revision": "",
+    "title": "אהרלה סמט ואידיש נחת 'לא לנו - דאווענען'",
+    "durationMs": 1320000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:6966",
+    "url": "https://drive.usercontent.google.com/download?id=1XH1TtH0e__uE-p6U_uKYX06Csg_SuNbx&export=download&confirm=t",
+    "revision": "",
+    "title": "אודי דמארי - מאושרים",
+    "durationMs": 197000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7014",
+    "url": "https://drive.usercontent.google.com/download?id=1qrbb4pOM7u6a-UAfLpTVRrIaBeaJZVps&export=download&confirm=t",
+    "revision": "",
+    "title": "אודי דוידי - יצחק מאיר ואודי דוידי אוחילה לקל",
+    "durationMs": 351000,
+    "durationRule": "public-drive-viewer"
+  },
+  {
+    "source": "bot",
+    "id": "s:7021",
+    "url": "https://drive.usercontent.google.com/download?id=1XyNl2R8bi5wHVIGuq_AdUYVWV-S0QTtD&export=download&confirm=t",
+    "revision": "",
+    "title": "08 - אודי אולמן - אשת חיל - [Windos.Co]",
+    "durationMs": 218000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7106",
+    "url": "https://drive.usercontent.google.com/download?id=17iIO0N4RIqXW9-nuZNN3tmqM_03PfAwH&export=download&confirm=t",
+    "revision": "",
+    "title": "אהרן רזאל - סימן טוב",
+    "durationMs": 307000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7145",
+    "url": "https://drive.usercontent.google.com/download?id=1sAQfyK0_hZ9rvR5m6FoB9vPfK4kyBjyq&export=download&confirm=t",
+    "revision": "",
+    "title": "אהרל'ה סמט - ידידים ירוממוך",
+    "durationMs": 214000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7151",
+    "url": "https://drive.usercontent.google.com/download?id=1hxJY3pPjkiguqSIPVSoqMeQtjgtqt_hJ&export=download&confirm=t",
+    "revision": "",
+    "title": "אהרל'ה סמט - ידידים רוממוך",
+    "durationMs": 211000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7183",
+    "url": "https://drive.usercontent.google.com/download?id=1ctXVs3oSqCjmerYslakLmNjI7aYI_V9G&export=download&confirm=t",
+    "revision": "",
+    "title": "אהרל'ה סמט - אהרלה ומנדי ניגון גראסווארדיין",
+    "durationMs": 236000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7258",
+    "url": "https://drive.usercontent.google.com/download?id=1D2ws1zFPUcRhNsK4rz1AiWo7Rtx2BVum&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם מרדכי שוורץ - א אידישע מאמע",
+    "durationMs": 481000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7260",
+    "url": "https://drive.usercontent.google.com/download?id=15HutpuAjHS7v0lhSYNXxUjUzq-IiCFyd&export=download&confirm=t",
+    "revision": "",
+    "title": "אברהם מרדכי שוורץ - לאמיר מאכן קידוש רמיקס",
+    "durationMs": 263000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7267",
+    "url": "https://drive.usercontent.google.com/download?id=1jm412W48E5xocxfztSUQQNrURNUjgsw1&export=download&confirm=t",
+    "revision": "",
+    "title": "אבישי אשל ה' אחד - רמיקס",
+    "durationMs": 246000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7294",
+    "url": "https://drive.usercontent.google.com/download?id=15JBWCyZGMaUEzHnyVqzCeWU90VnvfSpV&export=download&confirm=t",
+    "revision": "",
+    "title": "מאיר גפני ואבי מילר - דת ירושלים",
+    "durationMs": 229000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7389",
+    "url": "https://drive.usercontent.google.com/download?id=1cFee8WfbJxIek_5pAfi5LmrQOPluW78R&export=download&confirm=t",
+    "revision": "",
+    "title": "19 - בן סנוף - אשת חיל - [Windos.Co]",
+    "durationMs": 390000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:7455",
+    "url": "https://drive.usercontent.google.com/download?id=1tUCxGYol0mhF0TvVPv6ZoA_yMQEG1hZP&export=download&confirm=t",
+    "revision": "",
+    "title": "דני גולן - שיר המעלות בשוב ה",
+    "durationMs": 243000,
+    "durationRule": "public-drive-viewer",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "nigun",
+    "id": "n:2q3f4a",
+    "url": "https://nigun.pages.dev/dl/2q3f4a/0/%D7%A9%D7%99%20%D7%95%D7%99%D7%A0%D7%A8%20-%20Believer.mp3",
+    "revision": "",
+    "title": "שי וינר - Believer",
+    "durationMs": 189268,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "nigun",
+    "id": "n:1tetwl5",
+    "url": "https://nigun.pages.dev/dl/1tetwl5/0/%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%92%D7%A8%D7%99%D7%9F%20%26%20%D7%93%D7%95%D7%91%D7%99%20%D7%9E%D7%99%D7%99%D7%96%D7%A2%D7%9C%D7%A1%20-%20%D7%A0%D7%92%D7%99%D7%9C%D7%94.mp3",
+    "revision": "",
+    "title": "יהודה גרין & דובי מייזעלס - נגילה",
+    "durationMs": 227556,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "nigun",
+    "id": "n:v1mqk3",
+    "url": "https://nigun.pages.dev/dl/v1mqk3/0/%D7%97%D7%99%D7%9C%D7%99%20%D7%95%D7%92%D7%A9%D7%9C%20-%20%D7%90%D7%99%D7%9A%20%D7%91%D7%99%D7%9F%20%D7%93%D7%95%D7%93.mp3",
+    "revision": "",
+    "title": "חילי וגשל - איך בין דוד",
+    "durationMs": 279266,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "nigun",
+    "id": "n:3627cz",
+    "url": "https://nigun.pages.dev/dl/3627cz/0/%D7%A2%D7%A7%D7%99%D7%91%D7%90%20%D7%A7%D7%9C%D7%A8%20%26%20%D7%A9%D7%9E%D7%A2%D7%95%D7%9F%20%D7%A7%D7%A8%D7%99%D7%99%D7%9E%D7%A8%20-%20%D7%99%D7%A9%D7%99%D7%9E%D7%9A%20%D7%90%D7%9C%D7%A7%D7%99%D7%9D.mp3",
+    "revision": "",
+    "title": "עקיבא קלר & שמעון קריימר - ישימך אלקים",
+    "durationMs": 255141,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "shmil",
+    "id": "shmil:1164",
+    "url": "https://music.newsupdates.click/audio/D79ED7A9D79CD79A.mp3",
+    "revision": "",
+    "title": "משלך",
+    "durationMs": 272823,
+    "durationRule": "full-decoded-audio"
+  },
+  {
+    "source": "news",
+    "id": "h:535a976020b9b3fb1cf51092",
+    "url": "https://archive.org/download/hadshotmusic_20261213/%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%92%D7%A8%D7%99%D7%9F%20%26%20%D7%93%D7%95%D7%91%D7%99%20%D7%9E%D7%99%D7%99%D7%96%D7%9C%D7%A1%20-%20%D7%A0%D7%92%D7%99%D7%9C%D7%94.mp3",
+    "revision": "",
+    "title": "יהודה גרין & דובי מייזלס - נגילה",
+    "durationMs": 227479,
+    "durationRule": "full-decoded-audio"
   }
 ]
