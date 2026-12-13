@@ -1,0 +1,338 @@
+{
+ "head": "f50d40ee779d15c589e033891be5f8a541f5b0a3",
+ "folder": "1S5gF1yUf4aLzor8cEnDUlZzcSVTWlu4M",
+ "visibleAudioIds": 20871,
+ "folderReadErrors": 3,
+ "sameDriveIdMatches": 0,
+ "downloads": [
+  {
+   "id": "s:3395",
+   "sourceId": "1xk74cHhCM15cYI41hfnJNl5NiU0YLHjo",
+   "title": "והנה נער בוכה - יוסל לייפער.mp3",
+   "bytes": 2015689,
+   "decodedMs": 118309,
+   "sha256": "7d69be376cb5a55a8ed73aedf3747cb52e53a598d44055d096b36081c66c0dd7",
+   "status": "needs-independent-audio"
+  },
+  {
+   "id": "s:6636",
+   "sourceId": "1ypj7SZAECUPgL6YQr2xJc0-kfT_pZcqe",
+   "title": "איציק דדיה - כיסא המלך.mp3",
+   "bytes": 3924032,
+   "decodedMs": 234621,
+   "sha256": "f8cc30d102dddd99df6f45a76cb930f6556fbefe402df31d9fd39977c5fcd6f9",
+   "status": "prior-value-kept"
+  },
+  {
+   "id": "s:6408",
+   "sourceId": "1HYLK8I8OqDotmCDjdxgCrcrZTYvIX-SB",
+   "title": "ותערב.mp3",
+   "bytes": 11716289,
+   "decodedMs": 288805,
+   "sha256": "0b149f72499f97c8fceb7dd4f1d5a31a99ca3d57fd3d0eb6f6d21cfb8b99b84f",
+   "status": "conflicting-artist"
+  },
+  {
+   "id": "s:5403",
+   "sourceId": "1Hyc-D5k0t9IhCd9q16k6gS4iw2gWHJRD",
+   "title": "עמירן דביר, רולי אזרחי ודי ג'יי רפי - שועתי - ווקאלי.mp3",
+   "bytes": 4744329,
+   "decodedMs": 197799,
+   "sha256": "fe2f6cbbd6014020c2fd3e69ffe3fd3e8333648e03664aec9b722cd0755414c4",
+   "status": "needs-independent-audio"
+  },
+  {
+   "id": "s:5401",
+   "sourceId": "1iKU20pKyZhi4amMHvKTJcU4OTCC9IAwp",
+   "title": "רפאל דוד אנא ממך - ווקאלי.mp3",
+   "bytes": 3334702,
+   "decodedMs": 208379,
+   "sha256": "4636eafd3a4b4f7ca57a974a493be49759d77b67e9a4f6a86197e17c7311d6cf",
+   "status": "corroborated"
+  },
+  {
+   "id": "s:5400",
+   "sourceId": "16uN2UcmbsuCyamM06-3mqFKAe2TCNzUe",
+   "title": "שלשלת ג'וניור - אתה אחד - ווקאלי.mp3",
+   "bytes": 8730573,
+   "decodedMs": 200072,
+   "sha256": "1d8a12426bda98981ec36ac80378d18785ecf3adec972ee2a2eff59edeb2ce8e",
+   "status": "needs-independent-audio"
+  },
+  {
+   "id": "s:721",
+   "sourceId": "1QCioxzCjVxc0j9cyLKcPYfXRiqO2Qnfz",
+   "title": "זה הזמן  רמיקס איציק אורלב ודי ג'י יוסי מימון.mp3",
+   "bytes": 8966851,
+   "decodedMs": 220380,
+   "sha256": "3222bebe6239fffe55a6de799657540652fbeeeced632e8f6e026dcf3d99956d",
+   "status": "prior-value-kept"
+  },
+  {
+   "id": "s:996",
+   "sourceId": "1UGrt9m5J1ZL-sGL7AHe1VKvtOTzvkZKa",
+   "title": "והיא שעמדה.mp3",
+   "bytes": 7294849,
+   "decodedMs": 180062,
+   "sha256": "26f7c8cfe7751e2b7d5709e8b893c97c7e1217d91bbde7c4d2600ea6f4a17f32",
+   "status": "prior-value-kept"
+  }
+ ],
+ "decisions": [
+  {
+   "source": "bot",
+   "id": "s:5401",
+   "title": "רפאל דוד אנא ממך - ווקאלי",
+   "field": "durationMs",
+   "value": 208000,
+   "rule": "external-audio-exact-majority",
+   "observations": [],
+   "references": [
+    "https://drive.google.com/file/d/1iKU20pKyZhi4amMHvKTJcU4OTCC9IAwp/view",
+    "https://f2h.io/53eynyky1wup"
+   ],
+   "valuesMs": [
+    208379,
+    208379
+   ],
+   "edition": "ווקאלי",
+   "sha256s": [
+    "4636eafd3a4b4f7ca57a974a493be49759d77b67e9a4f6a86197e17c7311d6cf",
+    "1e921dd4d4edd2c6530e96e2d1904a3b5dab8b258dcd8577697b70c8cbc585d3"
+   ],
+   "durationRule": "external-audio-exact-majority",
+   "durationMs": 208000
+  },
+  {
+   "source": "bot",
+   "id": "s:2628",
+   "title": "שלשלת - 08 אשר ברא",
+   "field": "date",
+   "value": 944042400000,
+   "rule": "reviewed-apple-release",
+   "observations": [],
+   "references": [
+    "https://music.apple.com/il/album/asher-bora/504937501?i=504937794&uo=4"
+   ],
+   "dateRule": "reviewed-apple-release",
+   "date": "1999-12-01",
+   "artist": "Shalsheles",
+   "track": "Asher Bora",
+   "durationMatchMs": [
+    293955,
+    293965
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:2630",
+   "title": "שלשלת - 08-אשר ברא",
+   "field": "date",
+   "value": 944042400000,
+   "rule": "reviewed-apple-release",
+   "observations": [],
+   "references": [
+    "https://music.apple.com/il/album/asher-bora/504937501?i=504937794&uo=4"
+   ],
+   "dateRule": "reviewed-apple-release",
+   "date": "1999-12-01",
+   "artist": "Shalsheles",
+   "track": "Asher Bora",
+   "durationMatchMs": [
+    293955,
+    293965
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:81",
+   "title": "אלעד שער - אזמנטעש",
+   "field": "date",
+   "value": 1552816800000,
+   "rule": "reviewed-apple-release",
+   "observations": [],
+   "references": [
+    "https://music.apple.com/il/album/%D7%90%D7%96%D7%9E%D7%A2%D7%A0%D7%98%D7%A9/1457998894?i=1457998896&uo=4"
+   ],
+   "dateRule": "reviewed-apple-release",
+   "date": "2019-03-17",
+   "artist": "Elad Shaar",
+   "track": "אזמענטש",
+   "durationMatchMs": [
+    279893,
+    279893
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:378",
+   "title": "ישראל סוסנה, ילדי הדרום - והיא שעמדה",
+   "field": "date",
+   "value": 1702288800000,
+   "rule": "reviewed-apple-release",
+   "observations": [],
+   "references": [
+    "https://music.apple.com/il/album/%D7%95%D7%94%D7%99%D7%90-%D7%A9%D7%A2%D7%9E%D7%93%D7%94-feat-%D7%99%D7%9C%D7%93%D7%99-%D7%94%D7%93%D7%A8%D7%95%D7%9D/1720753704?i=1720753710&uo=4"
+   ],
+   "dateRule": "reviewed-apple-release",
+   "date": "2023-12-11",
+   "artist": "Israel Sosna And His Orchestra",
+   "track": "והיא שעמדה (feat. ילדי הדרום)",
+   "durationMatchMs": [
+    313908,
+    313866
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:379",
+   "title": "ישראל סוסנה, ישיבת אש התלמוד - שנשתוקק",
+   "field": "date",
+   "value": 1702807200000,
+   "rule": "reviewed-apple-release",
+   "observations": [],
+   "references": [
+    "https://music.apple.com/il/album/%D7%A9%D7%A0%D7%A9%D7%AA%D7%95%D7%A7%D7%A7/1721806120?i=1721806126&uo=4"
+   ],
+   "dateRule": "reviewed-apple-release",
+   "date": "2023-12-17",
+   "artist": "Israel Sosna And His Orchestra & Yeshivat Esh Hatalmud",
+   "track": "שנשתוקק",
+   "durationMatchMs": [
+    309565,
+    309565
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:6219",
+   "title": "אמני ישראל - זמן דמעה",
+   "field": "date",
+   "value": 1622970000000,
+   "rule": "reviewed-apple-release",
+   "observations": [],
+   "references": [
+    "https://music.apple.com/il/album/%D7%96%D7%9E%D7%9F-%D7%93%D7%9E%D7%A2%D7%94-feat-%D7%93%D7%A0%D7%99%D7%90%D7%9C-%D7%97%D7%9F-%D7%99%D7%95%D7%90%D7%91-%D7%99%D7%A6%D7%97%D7%A7-%D7%99%D7%A0%D7%99%D7%91-%D7%91%D7%9F-%D7%9E%D7%A9%D7%99%D7%97-%D7%9E%D7%90%D7%95%D7%A8/1569607913?i=1569607918&uo=4"
+   ],
+   "dateRule": "reviewed-apple-release",
+   "date": "2021-06-06",
+   "artist": "Omaney Israel",
+   "track": "זמן דמעה (feat. דניאל חן, יואב יצחק, יניב בן משיח, מאור אדרי, מושיק עפיה, ניתאי צרפתי, קובי פרץ & רמי לב)",
+   "durationMatchMs": [
+    221818,
+    221818
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:847",
+   "title": "יענקי היל - מחרוזת ישי ריבו יענקי היל",
+   "field": "date",
+   "value": 1671530400000,
+   "rule": "reviewed-apple-release",
+   "observations": [],
+   "references": [
+    "https://music.apple.com/il/album/%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%A9%D7%99%D7%A8%D7%99-%D7%99%D7%A9%D7%99-%D7%A8%D7%99%D7%91%D7%95/1798701750?i=1798701764&uo=4"
+   ],
+   "dateRule": "reviewed-apple-release",
+   "date": "2022-12-20",
+   "artist": "Yanky Hill",
+   "track": "מחרוזת שירי ישי ריבו",
+   "durationMatchMs": [
+    288000,
+    287869
+   ]
+  },
+  {
+   "source": "bot",
+   "id": "s:6605",
+   "title": "- איתן כץ - גוט פורים - חסידי מקורי",
+   "field": "date",
+   "value": 1613296800000,
+   "rule": "reviewed-external-publication",
+   "observations": [
+    {
+     "id": "h:36df717743d820bd8b29a3de",
+     "title": "איתן כץ - גוט פורים",
+     "size": 11413620,
+     "durationMs": 270920,
+     "date": "2021-02-14",
+     "dateKind": "publication"
+    }
+   ],
+   "dateRule": "reviewed-external-publication",
+   "date": "2021-02-14"
+  },
+  {
+   "source": "bot",
+   "id": "s:7183",
+   "title": "אהרל'ה סמט - אהרלה ומנדי ניגון גראסווארדיין",
+   "field": "date",
+   "value": 1529312400000,
+   "rule": "reviewed-external-publication",
+   "observations": [
+    {
+     "id": "s:3931",
+     "title": "מנדי וייס - ניגון גראסווארדיין",
+     "size": 4143071,
+     "durationMs": 236000,
+     "date": "2018-06-18",
+     "dateKind": "external-release"
+    }
+   ],
+   "dateRule": "reviewed-external-publication",
+   "date": "2018-06-18"
+  },
+  {
+   "source": "bot",
+   "id": "s:7145",
+   "title": "אהרל'ה סמט - ידידים ירוממוך",
+   "field": "date",
+   "value": 1387101600000,
+   "rule": "reviewed-external-publication",
+   "observations": [],
+   "references": [
+    "https://netube.co.il/video/9LOAPE"
+   ],
+   "dateRule": "reviewed-external-publication",
+   "date": "2013-12-15",
+   "publicationTitle": "ארהלה סמט ומאיר אדלר ״ידידים ירוממוך״  Arele Samet & Mayer Adler",
+   "uniqueVideos": 1,
+   "measuredAudioMs": 214000
+  },
+  {
+   "source": "bot",
+   "id": "s:759",
+   "title": "אסף הרוש - אסף הרוש כתב, הלחין ושר ''אין סוף''",
+   "field": "date",
+   "value": 1675245600000,
+   "rule": "reviewed-external-publication",
+   "observations": [],
+   "references": [
+    "https://www.youtube.com/watch?v=3I-6vUkAxzc"
+   ],
+   "dateRule": "reviewed-external-publication",
+   "date": "2023-02-01",
+   "publicationTitle": "אסף הרוש - אין סוף | Assaf Harush - En Sof",
+   "uniqueVideos": 1,
+   "measuredAudioMs": 176000
+  },
+  {
+   "source": "bot",
+   "id": "s:760",
+   "title": "אסף הרוש - אסף הרוש בסינגל עידוד חדש ''לא מפחד''",
+   "field": "date",
+   "value": 1699956000000,
+   "rule": "reviewed-external-publication",
+   "observations": [],
+   "references": [
+    "https://www.youtube.com/watch?v=8YvMhVnFf9U"
+   ],
+   "dateRule": "reviewed-external-publication",
+   "date": "2023-11-14",
+   "publicationTitle": "Assaf Harush - Lo Mefahed  | אסף הרוש - לא מפחד",
+   "uniqueVideos": 1,
+   "measuredAudioMs": 197000
+  }
+ ]
+}
