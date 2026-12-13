@@ -124,6 +124,19 @@ public static class MusicUpdaterSmokeWindow {
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out Rect rect);
     [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll",SetLastError=true)] private static extern bool SystemParametersInfo(uint action,uint param,out Rect rect,uint flags);
+    public static bool PlaceOnDesktop(IntPtr window) {
+        Rect area,outer;
+        if(!SystemParametersInfo(0x0030,0,out area,0)||!GetWindowRect(window,out outer))return false;
+        int x=area.Left+Math.Max(0,Math.Min(12,area.Right-area.Left-(outer.Right-outer.Left)));
+        int y=area.Top+Math.Max(0,Math.Min(12,area.Bottom-area.Top-(outer.Bottom-outer.Top)));
+        return SetWindowPos(window,IntPtr.Zero,x,y,0,0,0x0001|0x0004|0x0010);
+    }
+    public static bool ClientFitsWorkArea(IntPtr window) {
+        Rect a;if(!SystemParametersInfo(0x0030,0,out a,0))return false;
+        Rect r=ClientScreenBounds(window);
+        return r.Left>=a.Left&&r.Top>=a.Top&&r.Right<=a.Right&&r.Bottom<=a.Bottom;
+    }
     public static Rect ClientScreenBounds(IntPtr window) {
         Rect rect; Point origin = new Point();
         if (!GetClientRect(window, out rect) || !ClientToScreen(window, ref origin)) throw new InvalidOperationException("Cannot locate the owned client area.");
@@ -621,9 +634,25 @@ function Click-Element([IntPtr] $Window,$Node){
     if(-not [MusicUpdaterSmokeWindow]::OwnedClick($Window,[int]($rect.Left+$rect.Width/2),[int]($rect.Top+$rect.Height/2))){throw ('Cannot click owned native element: '+$Node.Current.Name)}
     Start-Sleep -Milliseconds 350
 }
-function Find-VisiblePrefix([IntPtr] $Window,[string] $Prefix){
-    foreach($node in @(Visible-Nodes $Window)){
-        if($node.Current.Name -and $node.Current.Name.StartsWith($Prefix,[StringComparison]::Ordinal)){return $node}
+function Find-ChoiceButton([IntPtr] $Window,[string] $Field){
+    $nodes=@(Visible-Nodes $Window)
+    $buttons=@($nodes|Where-Object{$_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $_.Current.IsEnabled})
+    # The native button exposes "field -- current value" as its content
+    # description. The adjacent static label has exactly the field name.
+    # Never click the static label instead of the actual control.
+    $matching=@($buttons|Where-Object{$_.Current.Name -and $_.Current.Name.StartsWith($Field+' ',[StringComparison]::Ordinal)})
+    if($matching.Count -eq 1){return $matching[0]}
+    if($matching.Count -gt 1){throw "Ambiguous accessible choice buttons: $Field"}
+    # Some UIA bridges expose the button text instead of its description.
+    # Only accept a single actual button aligned with this exact field label.
+    $labels=@($nodes|Where-Object{$_.Current.Name -ceq $Field -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Text})
+    if($labels.Count -eq 1){
+        $b=$labels[0].Current.BoundingRectangle
+        $matching=@($buttons|Where-Object{
+            $r=$_.Current.BoundingRectangle
+            $r.Top -lt $b.Bottom -and $r.Bottom -gt $b.Top -and $r.Right -le $b.Left+4
+        })
+        if($matching.Count -eq 1){return $matching[0]}
     }
     return $null
 }
@@ -695,12 +724,14 @@ function Read-RealSettings {
 function Choose-VisibleOption([IntPtr] $Window,[string] $Field,[string] $Option,[string] $Key,[string] $Expected,[double] $XFraction=0.5){
     $node=$null
     for($i=0;$i -lt 18 -and $null -eq $node;$i++){
-        $node=Find-VisiblePrefix $Window $Field
+        $node=Find-ChoiceButton $Window $Field
         if($null -eq $node){Send-WheelSeries $Window -120 2 $XFraction}
     }
-    if($null -eq $node){throw "Setting field not found: $Field"}
-    Click-Element $Window $node
-    $deadline=[DateTime]::UtcNow.AddSeconds(12);$optionNode=$null;$owner=$Window
+    if($null -eq $node){Capture-Native $Window ("choice-"+$Key+"-field-not-found");throw "Setting button not found: $Field"}
+    Capture-Native $Window ("choice-"+$Key+"-"+$Expected+"-before")
+    Write-Host ("CHOICE_BUTTON "+$Key+" "+$node.Current.Name)
+    Invoke-Button $node
+    $deadline=[DateTime]::UtcNow.AddSeconds(20);$optionNode=$null;$owner=$Window
     do{
         $handles=@($Window)+@([MusicUpdaterSmokeWindow]::VisibleWindows()|Where-Object{[MusicUpdaterSmokeWindow]::ProcessId($_) -eq [MusicUpdaterSmokeWindow]::ProcessId($Window)})
         foreach($handle in $handles){
@@ -711,17 +742,29 @@ function Choose-VisibleOption([IntPtr] $Window,[string] $Field,[string] $Option,
         }
         if($null -eq $optionNode){Start-Sleep -Milliseconds 200}
     }while($null -eq $optionNode -and [DateTime]::UtcNow -lt $deadline)
-    if($null -eq $optionNode){throw "Popup option unavailable: $Option"}
-    Click-Element $owner $optionNode
+    if($null -eq $optionNode){
+        Capture-Native $Window ("choice-"+$Key+"-"+$Expected+"-popup-missing")
+        $inventory=@(foreach($handle in @([MusicUpdaterSmokeWindow]::VisibleWindows()|Where-Object{[MusicUpdaterSmokeWindow]::ProcessId($_) -eq [MusicUpdaterSmokeWindow]::ProcessId($Window)})){
+            try{[ordered]@{handle=$handle.ToInt64();title=[MusicUpdaterSmokeWindow]::Title($handle);nodes=@(Visible-Nodes $handle|ForEach-Object{[ordered]@{name=$_.Current.Name;type=$_.Current.ControlType.ProgrammaticName}})}}catch{}
+        })
+        $inventory|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $evidence ("choice-"+$Key+"-popup-windows.json")) -Encoding UTF8
+        throw "Popup option unavailable: $Option"
+    }
+    $invoke=$null
+    if($optionNode.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)){$invoke.Invoke()}else{Click-Element $owner $optionNode}
     $deadline=[DateTime]::UtcNow.AddSeconds(15)
     do{
         $value=Read-RealSettings
-        if($null -ne $value -and $value.PSObject.Properties[$Key] -and [string]$value.$Key -ceq $Expected){return}
+        if($null -ne $value -and $value.PSObject.Properties[$Key] -and [string]$value.$Key -ceq $Expected){
+            Passed ("appearance_setting_"+$Key+"_"+$Expected)
+            Start-Sleep -Milliseconds 750
+            return
+        }
         Start-Sleep -Milliseconds 250
     }while([DateTime]::UtcNow -lt $deadline)
     throw "Setting did not persist: $Key=$Expected"
 }
-function Read-ProductionDom([string] $Expression) {
+function Read-ProductionDom([string] $Expression,[switch] $Screenshot) {
     # The official runtime passes GESHER_WEBVIEW_ARGS to WebView2. This
     # temporary loopback endpoint reads the real shipped page; UI Automation
     # still performs every navigation, focus and keyboard interaction.
@@ -740,8 +783,13 @@ function Read-ProductionDom([string] $Expression) {
     $socket = [Net.WebSockets.ClientWebSocket]::new()
     try {
         $null = $socket.ConnectAsync($address, $cancel.Token).GetAwaiter().GetResult()
-        $request = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $Expression; returnByValue = $true; awaitPromise = $true } } |
-            ConvertTo-Json -Compress -Depth 8
+        if($Screenshot){
+            if($Mode -ne 'reference'){throw 'CDP screenshot allowed only for isolated old WebView reference.'}
+            $request=@{id=1;method='Page.captureScreenshot';params=@{format='png';fromSurface=$true;captureBeyondViewport=$false}}|ConvertTo-Json -Compress -Depth 8
+        }else{
+            $request = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $Expression; returnByValue = $true; awaitPromise = $true } } |
+                ConvertTo-Json -Compress -Depth 8
+        }
         $bytes = [Text.Encoding]::UTF8.GetBytes($request)
         $null = $socket.SendAsync([ArraySegment[byte]]::new($bytes), [Net.WebSockets.WebSocketMessageType]::Text, $true, $cancel.Token).GetAwaiter().GetResult()
         $buffer = New-Object byte[] 16384
@@ -752,11 +800,15 @@ function Read-ProductionDom([string] $Expression) {
                     $received = $socket.ReceiveAsync([ArraySegment[byte]]::new($buffer), $cancel.Token).GetAwaiter().GetResult()
                     if ($received.MessageType -eq [Net.WebSockets.WebSocketMessageType]::Close) { throw 'The production inspection socket closed before its response.' }
                     $message.Write($buffer, 0, $received.Count)
-                    if ($message.Length -gt 1048576) { throw 'The bounded production DOM response was unexpectedly large.' }
+                    if ($message.Length -gt $(if($Screenshot){16777216}else{1048576})) { throw 'The bounded reference response was unexpectedly large.' }
                 } while (-not $received.EndOfMessage)
                 $reply = [Text.Encoding]::UTF8.GetString($message.ToArray()) | ConvertFrom-Json
             } finally { $message.Dispose() }
             if (-not $reply.PSObject.Properties['id'] -or $reply.id -ne 1) { continue }
+            if($Screenshot){
+                if($reply.PSObject.Properties['error'] -or -not $reply.result.PSObject.Properties['data']){throw 'Reference WebView compositor capture failed.'}
+                return [string]$reply.result.data
+            }
             if ($reply.PSObject.Properties['error'] -or $reply.result.PSObject.Properties['exceptionDetails']) {
                 throw 'The actual production WebView rejected its read-only appearance inspection.'
             }
@@ -812,27 +864,28 @@ function Wait-ReferenceReady([string] $Tab=''){
     throw "Original 1.0.38 WebView did not become ready: $last"
 }
 function Capture-Reference([IntPtr] $Window,[string] $Name){
-    $null=[MusicUpdaterSmokeWindow]::SetForegroundWindow($Window)
+    # The actual old WebView surface can extend under the host taskbar.
+    # Capture its rendered viewport directly from the owned loopback CDP
+    # endpoint; this is not a mock, DOM re-render or screenshot of the host.
     $deadline=[DateTime]::UtcNow.AddSeconds(25)
     do{
-        $r=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
-        $width=$r.Right-$r.Left;$height=$r.Bottom-$r.Top
-        if(-not [MusicUpdaterSmokeWindow]::ForegroundOwned($Window)){throw 'Reference screenshot lost window ownership.'}
-        foreach($fraction in @(.15,.5,.85)){
-            if(-not [MusicUpdaterSmokeWindow]::PointOwned($Window,[int]($r.Left+$width*$fraction),[int]($r.Top+$height*.4))){throw 'Reference client is obscured.'}
-        }
-        $bmp=New-Object Drawing.Bitmap($width,$height)
-        $g=[Drawing.Graphics]::FromImage($bmp)
+        $null=Wait-ReferenceReady
+        $bytes=[Convert]::FromBase64String((Read-ProductionDom '' -Screenshot))
+        $stream=[IO.MemoryStream]::new($bytes)
+        $bmp=[Drawing.Bitmap]::new($stream)
         try{
-            $g.CopyFromScreen($r.Left,$r.Top,0,0,(New-Object Drawing.Size($width,$height)))
-            $bmp.Save((Join-Path $evidence ($Name+'.png')),[Drawing.Imaging.ImageFormat]::Png)
             $colors=New-Object 'System.Collections.Generic.HashSet[int]'
-            for($y=0;$y -lt $height;$y+=7){for($x=0;$x -lt $width;$x+=7){$null=$colors.Add($bmp.GetPixel($x,$y).ToArgb())}}
-            if($colors.Count -ge 12){return}
-        }finally{$g.Dispose();$bmp.Dispose()}
+            for($y=0;$y -lt $bmp.Height;$y+=7){for($x=0;$x -lt $bmp.Width;$x+=7){$null=$colors.Add($bmp.GetPixel($x,$y).ToArgb())}}
+            if($bmp.Width -gt 100 -and $bmp.Height -gt 100 -and $colors.Count -ge 12){
+                [IO.File]::WriteAllBytes((Join-Path $evidence ($Name+'.png')),$bytes)
+                $client=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+                [ordered]@{capture='actual WebView2 compositor viewport';width=$bmp.Width;height=$bmp.Height;clientWidth=($client.Right-$client.Left);clientHeight=($client.Bottom-$client.Top);hostWorkAreaFits=[MusicUpdaterSmokeWindow]::ClientFitsWorkArea($Window)}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $evidence ($Name+'-capture.json')) -Encoding UTF8
+                return
+            }
+        }finally{$bmp.Dispose();$stream.Dispose()}
         Start-Sleep -Milliseconds 500
     }while([DateTime]::UtcNow -lt $deadline)
-    throw "Original WebView rendered blank after readiness: $Name"
+    throw "Original WebView compositor remained blank: $Name"
 }
 function Reference-ScrollState {
     return (Read-ProductionDom '(()=>{let e=document.elementFromPoint(innerWidth*.5,innerHeight*.37),a=[];for(;e;e=e.parentElement){if(e.scrollHeight>e.clientHeight+2&&/auto|scroll/.test(getComputedStyle(e).overflowY))a.push(e)}let root=document.scrollingElement;if(root&&root.scrollHeight>root.clientHeight+2&&!a.includes(root))a.push(root);return a.map((n,i)=>({id:(n.id||n.className||n.tagName)+"#"+i,top:n.scrollTop,max:n.scrollHeight-n.clientHeight}))})()')
@@ -918,10 +971,15 @@ function Run-Appearance {
     Passed 'theme_text_display_and_list_density_changes_persist'
 }
 function Click-ReferenceTab([IntPtr] $Window,[string] $Tab){
-    $rect=Read-ProductionDom ("(()=>{let e=document.querySelector('.bottom-nav [data-tab="+$Tab+"]'),r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,w:innerWidth,h:innerHeight}})()")
-    $client=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
-    $null=[MusicUpdaterSmokeWindow]::SetForegroundWindow($Window)
-    if(-not [MusicUpdaterSmokeWindow]::OwnedClick($Window,[int]($client.Left+$rect.x*($client.Right-$client.Left)/$rect.w),[int]($client.Top+$rect.y*($client.Bottom-$client.Top)/$rect.h))){throw "Reference navigation click rejected: $Tab"}
+    $tabs=@('home','search','library','journal','sources','settings')
+    $index=[Array]::IndexOf($tabs,$Tab)
+    if($index -lt 0){throw "Invalid reference tab: $Tab"}
+    $state=Wait-ReferenceReady
+    if($state.active -ceq $Tab){return}
+    # Use the actual accessible navigation control, including when the
+    # WebView child extends beyond the runner's physical work area.
+    $button=Wait-Node $Window $navLabels[$index] -Button -Seconds 10
+    Invoke-Button $button
     $null=Wait-ReferenceReady $Tab
 }
 function Run-Reference {
@@ -929,6 +987,8 @@ function Run-Reference {
     foreach($size in @(@{w=480;h=640},@{w=800;h=600},@{w=1200;h=720})){
         $window=Find-AppWindow 'com.musicupdater.app'
         if(-not [MusicUpdaterSmokeWindow]::ResizeClient($window,$size.w,$size.h)){throw 'Reference resize failed.'}
+        if(-not [MusicUpdaterSmokeWindow]::PlaceOnDesktop($window)){throw 'Could not reposition the reference window inside the runner desktop.'}
+        $null=[MusicUpdaterSmokeWindow]::SetForegroundWindow($window)
         Start-Sleep -Seconds 2
         $window=Find-AppWindow 'com.musicupdater.app'
         $null=Wait-ReferenceReady
@@ -1152,6 +1212,7 @@ try {
         Invoke-Gesher $launchArgs 'launch'
         $window=Find-AppWindow 'com.musicupdater.app'
         if($Mode -eq 'reference'){
+            if(-not [MusicUpdaterSmokeWindow]::PlaceOnDesktop($window)){throw 'Could not position reference window.'}
             $null=Wait-ReferenceReady
             Capture-Reference $window 'first-ready-reference'
             Passed 'original_reference_webview_ready_and_visible'

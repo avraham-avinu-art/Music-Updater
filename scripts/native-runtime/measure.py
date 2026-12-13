@@ -43,7 +43,8 @@ def configure_network(connected):
     shell("svc","wifi","enable" if connected else "disable")
     shell("svc","data","enable" if connected else "disable")
 def wait_for_pixel_launcher(tree):
-    # Only the system launcher dialog after resizing the emulator. Never dismiss an app ANR.
+    # Only the exact system Pixel Launcher ANR, which can also appear on a
+    # normal phone after toggling radios. Never dismiss an app ANR.
     nodes=[n for n in tree.iter("node") if n.get("package")=="android"]
     if not any(n.get("resource-id")=="android:id/alertTitle" and
                n.get("text")=="Pixel Launcher isn't responding" for n in nodes):
@@ -76,14 +77,15 @@ def wait_network(connected,require_ui=True):
     if require_ui:
         expected="חיבור לרשת זמין" if connected else "אין חיבור לרשת"
         deadline=time.monotonic()+30
-        launcher_waited=False
+        launcher_waits=0
         while time.monotonic()<deadline:
             try:
                 tree=dump()
-                if wide and not launcher_waited and wait_for_pixel_launcher(tree):
-                    launcher_waited=True
-                    (out/(label+"-launcher-wait.xml")).write_text(ET.tostring(tree,encoding="unicode"))
-                    time.sleep(1)
+                if launcher_waits<2 and wait_for_pixel_launcher(tree):
+                    launcher_waits+=1
+                    (out/(label+"-launcher-wait-"+str(launcher_waits)+".xml")).write_text(ET.tostring(tree,encoding="unicode"))
+                    print("SYSTEM PIXEL LAUNCHER ANR: selected Wait; verifying actual app and network again",flush=True)
+                    time.sleep(2)
                     continue
                 if active_route()==connected and any(n.get("package")==pkg and (expected in n.get("text","") or expected in n.get("content-desc","")) for n in tree.iter("node")):
                     (out/(label+"-ui.xml")).write_text(ET.tostring(tree,encoding="unicode"))
