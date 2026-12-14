@@ -132,6 +132,14 @@ public static class MusicUpdaterSmokeWindow {
         int y=area.Top+Math.Max(0,Math.Min(12,area.Bottom-area.Top-(outer.Bottom-outer.Top)));
         return SetWindowPos(window,IntPtr.Zero,x,y,0,0,0x0001|0x0004|0x0010);
     }
+    public static Rect DesktopWorkArea() {
+        Rect a;if(!SystemParametersInfo(0x0030,0,out a,0))throw new InvalidOperationException("Cannot read desktop work area.");
+        return a;
+    }
+    public static string HitWindowAt(int x,int y) {
+        Point p=new Point();p.X=x;p.Y=y;IntPtr hit=WindowFromPoint(p);
+        return String.Format("hwnd=0x{0:X} class={1} pid={2}",hit.ToInt64(),ClassName(hit),ProcessId(hit));
+    }
     public static bool ClientFitsWorkArea(IntPtr window) {
         Rect a;if(!SystemParametersInfo(0x0030,0,out a,0))return false;
         Rect r=ClientScreenBounds(window);
@@ -767,10 +775,13 @@ function Wait-OwnedChoicePopup([IntPtr] $Window,[string] $Option,[string] $Evide
                 $x=[int]($a.Left+$left+$localX)
                 $y=[int]($a.Top+$top+$localY)
                 $frame=[ordered]@{left=$left;top=$top;right=$right;bottom=$bottom}
-                $e=[ordered]@{popup=$popup.ToInt64();owner=$Window.ToInt64();option=$Option;uia=@{x=$r.X;y=$r.Y;w=$r.Width;h=$r.Height};androidFrame=$frame;uiaList=@{x=$listRect.X;y=$listRect.Y;w=$listRect.Width;h=$listRect.Height};surface=@{left=$p.Left;top=$p.Top;right=$p.Right;bottom=$p.Bottom};local=@{x=$localX;y=$localY};target=@{x=$x;y=$y}}
+                $work=[MusicUpdaterSmokeWindow]::DesktopWorkArea()
+                $hit=[MusicUpdaterSmokeWindow]::HitWindowAt($x,$y)
+                $e=[ordered]@{workArea=@{left=$work.Left;top=$work.Top;right=$work.Right;bottom=$work.Bottom};hit=$hit;popup=$popup.ToInt64();owner=$Window.ToInt64();option=$Option;uia=@{x=$r.X;y=$r.Y;w=$r.Width;h=$r.Height};androidFrame=$frame;uiaList=@{x=$listRect.X;y=$listRect.Y;w=$listRect.Width;h=$listRect.Height};surface=@{left=$p.Left;top=$p.Top;right=$p.Right;bottom=$p.Bottom};local=@{x=$localX;y=$localY};target=@{x=$x;y=$y}}
                 $e|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $evidence ($EvidenceName+'-geometry.json')) -Encoding UTF8
                 if($localX -lt 0 -or $localY -lt 0 -or $localX -ge ($right-$left) -or $localY -ge ($bottom-$top)){throw 'Popup option center outside the actual Android frame.'}
-                if(-not [MusicUpdaterSmokeWindow]::PointInExactWindow($popup,$x,$y)){throw 'Popup option center is not over its exact native popup HWND.'}
+                if($x -lt $work.Left -or $x -ge $work.Right -or $y -lt $work.Top -or $y -ge $work.Bottom){throw "Popup target is outside Windows work area: $x,$y; $hit"}
+                if(-not [MusicUpdaterSmokeWindow]::PointInExactWindow($popup,$x,$y)){throw "Popup option center is not over its exact native popup HWND: $hit"}
                 return [ordered]@{window=$popup;x=$x;y=$y}
             }catch{
                 Write-Warning ("Popup geometry not ready: "+$_.Exception.Message)
@@ -780,7 +791,22 @@ function Wait-OwnedChoicePopup([IntPtr] $Window,[string] $Option,[string] $Evide
     }while([DateTime]::UtcNow -lt $deadline)
     throw "Actual owned popup option unavailable: $Option"
 }
+function Position-AppearanceWindow([IntPtr] $Window){
+    # Hosted Windows may open the 1200x720 client at screen y=160.
+    # The lower dropdown then lands behind the host taskbar. Move the
+    # window, not the Android content or the click coordinates, before
+    # opening each dropdown. Preserve the requested viewport dimensions.
+    $before=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+    if(-not [MusicUpdaterSmokeWindow]::PlaceOnDesktop($Window)){throw 'Cannot position appearance window in desktop work area.'}
+    $null=[MusicUpdaterSmokeWindow]::SetForegroundWindow($Window)
+    Start-Sleep -Milliseconds 400
+    $after=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+    $work=[MusicUpdaterSmokeWindow]::DesktopWorkArea()
+    if(($before.Right-$before.Left) -ne ($after.Right-$after.Left) -or ($before.Bottom-$before.Top) -ne ($after.Bottom-$after.Top)){throw 'Desktop placement changed appearance viewport dimensions.'}
+    Write-Host ("APPEARANCE_DESKTOP_PLACEMENT client="+$after.Left+','+$after.Top+','+$after.Right+','+$after.Bottom+" work="+$work.Left+','+$work.Top+','+$work.Right+','+$work.Bottom)
+}
 function Choose-VisibleOption([IntPtr] $Window,[string] $Field,[string] $Option,[string] $Key,[string] $Expected,[double] $XFraction=0.5){
+    Position-AppearanceWindow $Window
     $node=$null
     for($i=0;$i -lt 18 -and $null -eq $node;$i++){
         $node=Find-ChoiceButton $Window $Field
@@ -997,6 +1023,7 @@ function Run-Interactive {
 function Run-Appearance {
     # Settings rendered in three actual themes; changes must survive relaunch.
     $window=Resize-Native 1200 720
+    Position-AppearanceWindow $window
     $window=Click-Nav $window 5
     Click-Element $window (Reveal-Node $window (-join ([char[]](0x5ea,0x5e6,0x5d5,0x5d2,0x5d4))))
     foreach($theme in @(@{label=(-join ([char[]](0x5d1,0x5d4,0x5d9,0x5e8,0x5d4)));value='light'},@{label=(-join ([char[]](0x5d0,0x5e4,0x5d5,0x5e8,0x20,0x5db,0x5d4,0x5d4)));value='dim'},@{label=(-join ([char[]](0x5db,0x5d4,0x5d4)));value='dark'})){
@@ -1004,6 +1031,7 @@ function Run-Appearance {
         $window=Find-AppWindow 'com.musicupdater.app'
         foreach($size in @(@{w=480;h=640},@{w=1200;h=720})){
             $window=Resize-Native $size.w $size.h
+            Position-AppearanceWindow $window
             for($i=0;$i -lt $navLabels.Count;$i++){
                 $window=Click-Nav $window $i
                 Assert-Nav $window $size.w $size.h
