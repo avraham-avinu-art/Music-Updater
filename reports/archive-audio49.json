@@ -1,0 +1,348 @@
+{
+  "snapshotSha256": "ff52f3e55e21cbe1a229a6c2b9a813ad3654931f7d4a1679e5c5c3429896d1fa",
+  "archiveAudioQueries": [
+    [
+      "\"ארי אטינגר\"",
+      0,
+      []
+    ],
+    [
+      "\"יהודה ביר\"",
+      0,
+      []
+    ],
+    [
+      "\"בן ציון כהן\"",
+      4,
+      [
+        {
+          "identifier": "hadshotmusic_20221007_0800",
+          "title": "בן ציון כהן זדה - מי יורה לנו דעה"
+        },
+        {
+          "identifier": "hadshotmusic_20220626_2239",
+          "title": "בן ציון כהן - אדון הכל"
+        },
+        {
+          "identifier": "hadshotmusic_20230509_0824",
+          "title": "בן ציון כהן - בר יוחאי"
+        },
+        {
+          "identifier": "hadshotmusic_20240423",
+          "title": "אבא בן ציון כהן"
+        }
+      ]
+    ],
+    [
+      "\"מיילך קאהן\"",
+      11,
+      [
+        {
+          "identifier": "MeilechKohnVeUhavtu_201603",
+          "title": "מיילך קאהן ואהבת לרעך כמוך Meilech Kohn Ve Uhavtu"
+        },
+        {
+          "identifier": "hadshotmusic_20221227",
+          "title": "מיילך קאהן - אש תמיד"
+        },
+        {
+          "identifier": "hadshotmusic_20190317",
+          "title": "מיילך קאהן - ליהודים"
+        },
+        {
+          "identifier": "hadshotmusic_20190603_1929",
+          "title": "מיילך קאהן - משכני"
+        },
+        {
+          "identifier": "hadshotmusic_20180729_1533",
+          "title": "מיילך קאהן - וזאת התורה"
+        },
+        {
+          "identifier": "hadshotmusic_gmail_201702",
+          "title": "שלום ברנהולץ ואהבת"
+        },
+        {
+          "identifier": "hadshotmusic_20250723",
+          "title": "וואסער קאהן"
+        },
+        {
+          "identifier": "hadshotmusic_20250710",
+          "title": "ואהבת מיילך"
+        },
+        {
+          "identifier": "hadshotmusic_20210429_2129",
+          "title": "מיילך קאהן - אל תדין חברך"
+        },
+        {
+          "identifier": "VeuhavtuDJShacRemix",
+          "title": "מיילך קאהן ואהבת רמיקס דוד שקלו Veuhavtu ( DJ Shac Remix)"
+        },
+        {
+          "identifier": "MeilechKohnVeUhavtu",
+          "title": "מיילך קאהן ואהבת לרעך כמוך Meilech Kohn Ve Uhavtu"
+        }
+      ]
+    ],
+    [
+      "\"Meilech Kohn\" AND \"Tcheiles\"",
+      0,
+      []
+    ],
+    [
+      "\"נתן פוקס\" AND \"לבקש רחמים\"",
+      0,
+      []
+    ],
+    [
+      "title:\"שבת של קודש\"",
+      0,
+      []
+    ],
+    [
+      "title:\"בגלל אבות\"",
+      0,
+      []
+    ],
+    [
+      "title:\"ברכת הבנים\"",
+      2,
+      [
+        {
+          "identifier": "hadshotmusic_gmail_20180509",
+          "title": "נתנאל ישראל ברכת הבנים"
+        },
+        {
+          "identifier": "yosittt_gmail_Copy",
+          "title": "ברכת הבנים נתנאל ישראל Copy"
+        }
+      ]
+    ],
+    [
+      "title:\"ונהפוך הוא\"",
+      3,
+      [
+        {
+          "identifier": "hadshotmusic_gmail_20180224",
+          "title": "יהודה גרין ונהפוך הוא"
+        },
+        {
+          "identifier": "hadshotmusic_20220315_1507",
+          "title": "גד אלבז - ונהפוך הוא - אחשוורוש"
+        },
+        {
+          "identifier": "hadshotmusic_gmail_20180227",
+          "title": "אליהו חייט וישראל לאוב ונהפוך הוא"
+        }
+      ]
+    ],
+    [
+      "title:\"נחכה לך\"",
+      3,
+      [
+        {
+          "identifier": "hadshotmusic_20191127",
+          "title": "נתנאל ישראל & שרולי ברונכר - נחכה לך (קאבר - ישי ריבו ונתן גושן)"
+        },
+        {
+          "identifier": "hadshotmusic_20191124",
+          "title": "ישי ריבו & נתן גושן - נחכה לך"
+        },
+        {
+          "identifier": "hadshotmusic_20191226_1857",
+          "title": "יונתן איבגי - נחכה לך (קאבר - ישי ריבו & נתן גושן)"
+        }
+      ]
+    ],
+    [
+      "title:\"חצי יובל\"",
+      0,
+      []
+    ],
+    [
+      "title:\"לבקש רחמים\"",
+      1,
+      [
+        {
+          "identifier": "hadshotmusic_20201222_2139",
+          "title": "יואלי קליין ושייע גרוס - לבקש רחמים"
+        }
+      ]
+    ],
+    [
+      "title:\"Daled Boves\"",
+      0,
+      []
+    ]
+  ],
+  "queries": [
+    [
+      "n:1k3ag2a",
+      "l6MXzOH4YoE",
+      "l",
+      "200",
+      122
+    ],
+    [
+      "n:h5w51f",
+      "Nyjxq--Tq5k",
+      "l",
+      "200",
+      122
+    ],
+    [
+      "n:a7pqie",
+      "aVAjtYqt6mY",
+      "l",
+      "200",
+      122
+    ],
+    [
+      "s:4020",
+      "JV-g_SXcybs",
+      "l",
+      "200",
+      122
+    ],
+    [
+      "n:1k3ag2a",
+      "l6MXzOH4YoE",
+      "n",
+      "200",
+      271222
+    ],
+    [
+      "n:h5w51f",
+      "Nyjxq--Tq5k",
+      "n",
+      "200",
+      271222
+    ],
+    [
+      "n:a7pqie",
+      "aVAjtYqt6mY",
+      "n",
+      "200",
+      271222
+    ],
+    [
+      "s:4020",
+      "JV-g_SXcybs",
+      "n",
+      "200",
+      271222
+    ],
+    [
+      "n:1k3ag2a",
+      "l6MXzOH4YoE",
+      "h",
+      "200",
+      93594
+    ],
+    [
+      "n:h5w51f",
+      "Nyjxq--Tq5k",
+      "h",
+      "200",
+      93594
+    ],
+    [
+      "n:a7pqie",
+      "aVAjtYqt6mY",
+      "h",
+      "200",
+      93594
+    ],
+    [
+      "s:4020",
+      "JV-g_SXcybs",
+      "h",
+      "200",
+      93594
+    ],
+    [
+      "s:4617",
+      "נחכה לך Ishay Biton Extended Remix",
+      "l",
+      "200",
+      84670
+    ],
+    [
+      "s:4617",
+      "נחכה לך Ishay Biton Extended Remix",
+      "n",
+      "200",
+      276376
+    ],
+    [
+      "s:4617",
+      "נחכה לך Ishay Biton Extended Remix",
+      "h",
+      "200",
+      93942
+    ],
+    [
+      "s:4617",
+      "נחכה לך Ishay Biton Extended Remix",
+      "a",
+      "200",
+      42
+    ]
+  ],
+  "uniqueLobbyIds": [
+    "-2B5VvWH7uk",
+    "1tmkG3mJ_uU",
+    "2whivZvTUE4",
+    "3socUTM8RSg",
+    "3u_yJxKy4_o",
+    "4zLsHO0hmNk",
+    "63f5qYH9lJY",
+    "6EqG6F1CWHI",
+    "8OzicJUausw",
+    "9YOtEr7UO3o",
+    "9Yunt8p4GSA",
+    "BsfQgo7ZMSI",
+    "CM6d_m_AIGo",
+    "CUfwORzU0i4",
+    "DpbJSQ-gqV0",
+    "ER5xVozjg5o",
+    "ERyVe2tuX5Q",
+    "EVhFmLPH7kQ",
+    "F7_OkER9ARk",
+    "FbtCBToXomM",
+    "H_7XYPhNiGQ",
+    "KRBa0KA2Qb4",
+    "Kfd_tLo3g4U",
+    "LKzzZq3Mw8U",
+    "Mbz9Q91yHGE",
+    "MhdlOcEEyKo",
+    "N54KFNNBd4o",
+    "NDSricJRnHU",
+    "OHB8jerduLs",
+    "OcXmmZDRQQw",
+    "Pw3thHmVaYQ",
+    "Q3XoJ_JG0Xk",
+    "QRcYJjHwsvA",
+    "Qku7MjBEF6s",
+    "TdgGKjEOUsY",
+    "VmfauL5bly0",
+    "YWlvDnIGKQ8",
+    "Yl03PDU5U-E",
+    "ZU7pC7bUfyY",
+    "ZWXg2uliM6Q",
+    "_nUjJp7T6uU",
+    "a_YDHRH5BAA",
+    "cR5kXETuqjE",
+    "dD3hdaPhjTY",
+    "h3nNKImpp3A",
+    "kBK5rR69UYc",
+    "oSwz2Z9yzcw",
+    "s62a_CuyT6M",
+    "s6pKEp6Z2JQ",
+    "vst8R8kM1Co"
+  ],
+  "originalTag": {
+    "s:4617": "נחכה לך (ishay Biton Extended Remix)"
+  },
+  "decision": "Archive results do not verify the requested performers and editions. No video times used.",
+  "changes": []
+}
