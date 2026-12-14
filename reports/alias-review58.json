@@ -1,0 +1,154 @@
+{
+  "catalog": "6f7a915",
+  "queries": [
+    [
+      "s:882",
+      "אברהם דוד בלה צאו מלך חי",
+      "l",
+      "200",
+      86383
+    ],
+    [
+      "s:7269",
+      "חצי יובל איציק אבישי אשל דואט",
+      "l",
+      "200",
+      78850
+    ],
+    [
+      "s:2475",
+      "בדואט מיוחד בסיום השס מרדכי בן דוד ואברהם פריד",
+      "l",
+      "200",
+      64710
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Zion Hakohen Shabbos Shel Kodesh",
+      "l",
+      "200",
+      68211
+    ],
+    [
+      "s:882",
+      "אברהם דוד בלה צאו מלך חי",
+      "n",
+      "200",
+      315448
+    ],
+    [
+      "s:7269",
+      "חצי יובל איציק אבישי אשל דואט",
+      "n",
+      "200",
+      313458
+    ],
+    [
+      "s:2475",
+      "בדואט מיוחד בסיום השס מרדכי בן דוד ואברהם פריד",
+      "n",
+      "200",
+      306959
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Zion Hakohen Shabbos Shel Kodesh",
+      "n",
+      "200",
+      308581
+    ],
+    [
+      "s:882",
+      "אברהם דוד בלה צאו מלך חי",
+      "h",
+      "200",
+      93344
+    ],
+    [
+      "s:7269",
+      "חצי יובל איציק אבישי אשל דואט",
+      "h",
+      "200",
+      93471
+    ],
+    [
+      "s:2475",
+      "בדואט מיוחד בסיום השס מרדכי בן דוד ואברהם פריד",
+      "h",
+      "200",
+      93925
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Zion Hakohen Shabbos Shel Kodesh",
+      "h",
+      "200",
+      93096
+    ],
+    [
+      "s:882",
+      "אברהם דוד בלה צאו מלך חי",
+      "a",
+      "200",
+      1556
+    ],
+    [
+      "s:7269",
+      "חצי יובל איציק אבישי אשל דואט",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:2475",
+      "בדואט מיוחד בסיום השס מרדכי בן דוד ואברהם פריד",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Zion Hakohen Shabbos Shel Kodesh",
+      "a",
+      "200",
+      42
+    ]
+  ],
+  "uniqueLobbyVideoIds": 200,
+  "netubeResults": {
+    "s:7269": 10,
+    "n:1k3ag2a": 10,
+    "s:2475": 8,
+    "s:882": 10
+  },
+  "candidate": "s:882",
+  "originalFilename": "אברהם דוד בלה.mp3",
+  "source": "https://drive.usercontent.google.com/download?id=125XZFPFAH_j5ctrVWjBXvT-WzGepENKQ&export=download&confirm=t",
+  "apple": {
+    "artistName": "Avraham David",
+    "trackName": "Melech Hai (Bella Ciao)",
+    "trackTimeMillis": 208525,
+    "trackViewUrl": "https://music.apple.com/us/album/melech-hai-bella-ciao/1400190650?i=1400191296&uo=4"
+  },
+  "comparisons": [
+    {
+      "id": "s:876",
+      "title": "אברהם דוד - מלך חי",
+      "durationMs": 208667,
+      "size": 3339855
+    },
+    {
+      "id": "s:878",
+      "title": "אברהם דוד - מלך חי",
+      "durationMs": 208588,
+      "size": 9642404
+    },
+    {
+      "id": "h:f140dc2e0ae9bf8d695499ec",
+      "title": "אברהם דוד - מלך חי (Bella Ciao Cover)",
+      "durationMs": 208590,
+      "size": 9642404
+    }
+  ],
+  "decision": "Hold for confirmation. Bella alone does not establish the full song title or version. Original empty. Other source sizes cannot be transferred. Alternate title for s:7269 has a different artist (Itzik vs Avishai)."
+}
