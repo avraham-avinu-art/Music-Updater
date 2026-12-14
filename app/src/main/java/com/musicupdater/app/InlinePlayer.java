@@ -23,13 +23,21 @@ final class InlinePlayer implements AutoCloseable {
     private TextView status;
     private SeekBar seek;
     private Button toggle,driveButton;
-    static void openDrive(Activity activity,String url) {
-        String viewer=SourceRepository.driveViewer(url);
+    static void openSource(Activity activity,String url,String botId) {
+        String page=SourceRepository.botPage(botId);
+        if(page.isEmpty()){openAddress(activity,SourceRepository.driveViewer(url));return;}
+        NativeDialogs.builder(activity).setTitle("פתיחה מחוץ לאפליקציה")
+                .setMessage("אפשר לנסות דרך הדפדפן שבו ההורדה עובדת. קובץ שיורד שם יישמר לפי הגדרות הדפדפן.")
+                .setPositiveButton("שיר־בוט",(dialog,which)->openAddress(activity,page))
+                .setNeutralButton("Google Drive",(dialog,which)->openAddress(activity,SourceRepository.driveViewer(url)))
+                .setNegativeButton(AppText.cancel,null).show();
+    }
+    private static void openAddress(Activity activity,String viewer) {
         if(viewer.isEmpty())return;
         try {
             activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(viewer)));
         } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
-            Toast.makeText(activity,"אין יישום זמין לפתיחת הקישור לדרייב",Toast.LENGTH_LONG).show();
+            Toast.makeText(activity,"אין יישום זמין לפתיחת הקישור",Toast.LENGTH_LONG).show();
         }
     }
     private MediaPlayer media;
@@ -39,8 +47,8 @@ final class InlinePlayer implements AutoCloseable {
     private java.util.function.BiConsumer<Long,Long> metadataObserver;
     private long reportedDuration,reportedSize;
     InlinePlayer(Activity activity) { this.activity = activity; }
-    void show(String title, Uri local, String url) {show(title,local,url,null);}
-    void show(String title, Uri local, String url, java.util.function.BiConsumer<Long,Long> metadata) {
+    void show(String title, Uri local, String url) {show(title,local,url,null,"");}
+    void show(String title, Uri local, String url, java.util.function.BiConsumer<Long,Long> metadata,String botId) {
         metadataObserver=metadata;
         thread.start(); player = new Handler(thread.getLooper());
         AlertDialog.Builder builder=NativeDialogs.builder(activity,false);
@@ -77,9 +85,9 @@ final class InlinePlayer implements AutoCloseable {
         LinearLayout.LayoutParams playSlot=new LinearLayout.LayoutParams(-1,-2);playSlot.topMargin=Math.round(6*density);layout.addView(toggle,playSlot);
         if(url!=null&&!SourceRepository.driveViewer(url).isEmpty()){
             driveButton=new Button(activity);
-            driveButton.setText("פתיחה בדרייב להשמעה או להורדה");
-            driveButton.setVisibility(View.GONE);
-            driveButton.setOnClickListener(v->openDrive(activity,url));
+            driveButton.setText(botId.isEmpty()?"פתיחה בדרייב להשמעה או להורדה":"פתיחה בשיר־בוט או בדרייב");
+            driveButton.setVisibility(botId.isEmpty()?View.GONE:View.VISIBLE);
+            driveButton.setOnClickListener(v->openSource(activity,url,botId));
             layout.addView(driveButton,new LinearLayout.LayoutParams(-1,-2));
         }
         dialog=builder.setTitle(NativeUi.displayAudioTitle(title)).setView(layout).setNegativeButton(AppText.close,null).create();

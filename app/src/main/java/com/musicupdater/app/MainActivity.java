@@ -489,7 +489,7 @@ public final class MainActivity extends Activity {
                 String savedUri=store.uriForSong(song.id);
                 Storage storage=new Storage(this,store,AppSettings.load(this));
                 Uri local=!savedUri.isEmpty()&&storage.exists(savedUri)?storage.playbackUri(savedUri):null;
-                runOnUiThread(() -> playInline(song.title, local, local==null?remoteAddress:null,
+                runOnUiThread(() -> playInline(song.title, local, local==null?remoteAddress:null,"bot".equals(song.source)?song.id:"",
                         local==null?(length,duration)->{
                             if(destroyed||duration<=0||duration>=86400000L)return;
                             try{commands.execute(()->{
@@ -541,11 +541,11 @@ public final class MainActivity extends Activity {
                     finally { App.SYNC_LOCK.unlock(); }
                 })).show();
     }
-    private void playInline(String title, Uri local, String url) {playInline(title,local,url,null);}
-    private void playInline(String title, Uri local, String url, java.util.function.BiConsumer<Long,Long> metadata) {
+    private void playInline(String title, Uri local, String url) {playInline(title,local,url,"",null);}
+    private void playInline(String title, Uri local, String url, String botId, java.util.function.BiConsumer<Long,Long> metadata) {
         if (destroyed) return;
         if (inlinePlayer != null) inlinePlayer.close();
-        inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url, metadata);
+        inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url, metadata,botId);
     }
     private interface CheckedAction { void run() throws Exception; }
     private void enqueue(String mode, String id) throws Exception {

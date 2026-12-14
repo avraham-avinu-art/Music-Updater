@@ -133,14 +133,17 @@ final class NativeUi {
     private final LinkedHashMap<String,String> alternateLabels=new LinkedHashMap<>();
     private final LinkedHashMap<String,Long> alternateSequences=new LinkedHashMap<>();
     private Button downloadAllResults,driveFallback;
+    private String fallbackViewer="",fallbackBotId="";
     private void addDriveFallback(LinearLayout parent){
-        driveFallback=button("פתיחה בדרייב להשמעה או להורדה",()->InlinePlayer.openDrive(host,(String)driveFallback.getTag()));
+        driveFallback=button("פתיחה בדרייב להשמעה או להורדה",()->InlinePlayer.openSource(host,fallbackViewer,fallbackBotId));
         driveFallback.setVisibility(View.GONE);
         line(parent,driveFallback);
     }
     private void bindDriveFallback(JSONObject state){
         String viewer=SourceRepository.driveViewer(state.optString("driveViewer"));
-        driveFallback.setTag(viewer);
+        fallbackViewer=viewer;
+        fallbackBotId=state.optString("botId");
+        textIfChanged(driveFallback,fallbackBotId.isEmpty()?"פתיחה בדרייב להשמעה או להורדה":"פתיחה בשיר־בוט או בדרייב");
         driveFallback.setVisibility(!viewer.isEmpty()&&"partial".equals(state.optString("phase"))?View.VISIBLE:View.GONE);
     }
     private boolean referenceScanning,libraryScanning,homeRunning,wordFiltersExpanded;

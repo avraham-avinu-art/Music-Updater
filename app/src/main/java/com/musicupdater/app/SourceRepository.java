@@ -1308,6 +1308,11 @@ public final class SourceRepository {
                 +(key.isEmpty()?"":"&resourcekey="+encode(key));
     }
 
+    static String botPage(String id) {
+        if(id==null||!id.matches("s:[0-9]{1,12}"))return "";
+        return "https://shir-bot.ze-kal.top/song/"+id.substring(2)+"/";
+    }
+
     static String driveViewer(String address) {
         String id=driveFileId(address);
         if(id.isEmpty())return "";
