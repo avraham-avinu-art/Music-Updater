@@ -1,0 +1,71 @@
+name: Gesher focused appearance verification
+on:
+  push:
+    branches: [qa/gesher-appearance-20261214]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  appearance:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/gesher-native-smoke.ps1
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-scroll-candidate
+          path: deliver
+          github-token: ${{ github.token }}
+          run-id: 49182181733
+      - name: Verify exact candidate and previous published signed APK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-Content deliver/commit.txt -Raw).Trim() -cne '4f2bcc07327feac438e979ef925985aa2f874116'){throw 'Wrong previously tested source commit.'}
+          if((Get-FileHash deliver/Music-Updater-native-preview.apk -Algorithm SHA256).Hash.ToLowerInvariant() -cne '07c25b60f2a9039d8fac2ae90da73ab0a7cc35cd1155530758f8f00fd888c170'){throw 'Wrong previously tested APK bytes.'}
+          foreach($line in Get-Content deliver/SHA256SUMS){
+            if($line -notmatch '^([0-9a-f]{64})  ([A-Za-z0-9_.-]+)$'){throw 'Malformed artifact manifest.'}
+            $expected=$Matches[1];$file=$Matches[2]
+            if((Get-FileHash "deliver/$file" -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected){throw "Wrong artifact: $file"}
+          }
+          Invoke-WebRequest -Uri 'https://github.com/avraham-avinu-art/Music-Updater/releases/download/v1.0.155-native-preview/Music-Updater-1.0.155-native-preview.apk' -OutFile previous.apk
+          if((Get-FileHash previous.apk -Algorithm SHA256).Hash.ToLowerInvariant() -cne '4398d49d2f51d5d56a0e97c0eff9e22a460246066a03c06d3d51c337338efd83'){throw 'Previous APK hash mismatch.'}
+          $tools=Join-Path $env:ANDROID_HOME 'build-tools/35.0.0'
+          if(-not(Test-Path (Join-Path $tools 'apksigner.bat'))){
+            & (Join-Path $env:ANDROID_HOME 'cmdline-tools/latest/bin/sdkmanager.bat') 'build-tools;35.0.0'
+            if($LASTEXITCODE -ne 0){throw 'SDK signing tools unavailable.'}
+          }
+          foreach($apk in @('deliver/Music-Updater-native-preview.apk','previous.apk')){
+            $out=& (Join-Path $tools 'apksigner.bat') verify --min-sdk-version 23 --verbose --print-certs $apk
+            if($LASTEXITCODE -ne 0){throw 'Invalid APK signature.'}
+            $out | Set-Content ($apk+'.signing.txt')
+            $txt=$out -join "`n"
+            if($txt -notmatch 'Signer #1 certificate SHA-256 digest:\s*bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4' -or $txt -match 'Signer #2 certificate'){throw 'Wrong permanent signer.'}
+            foreach($scheme in @('v1','v2','v3')){if($txt -notmatch "Verified using $scheme scheme.*: true"){throw "Missing $scheme signature"}}
+          }
+      - name: Execute real Windows Gesher
+        shell: powershell
+        env:
+          MODE: appearance
+        run: |
+          $ErrorActionPreference='Stop'
+          $tokens=$null;$errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/gesher-native-smoke.ps1'),[ref]$tokens,[ref]$errors)
+          if($errors.Count -ne 0){$errors|Format-List;throw 'Invalid PowerShell script.'}
+          $hash=(Get-FileHash deliver/Music-Updater-native-preview.apk -Algorithm SHA256).Hash.ToLowerInvariant()
+          $query=(Get-Content deliver/query.txt -Raw).Trim()
+          & ./scripts/gesher-native-smoke.ps1 -ProductionApk deliver/Music-Updater-native-preview.apk -PreviousApk previous.apk -EvidenceDirectory evidence -Mode $env:MODE -CompatibilityApk deliver/compatibility.apk -ProductionHash $hash -PreviousHash '4398d49d2f51d5d56a0e97c0eff9e22a460246066a03c06d3d51c337338efd83' -ProductionVersion '1.0.159-native-preview' -PreviousVersion '1.0.155-native-preview' -CatalogQuery $query
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gesher-appearance-exact-apk
+          path: |
+            evidence/
+            deliver/*.signing.txt
+            previous.apk.signing.txt
+          if-no-files-found: warn

@@ -740,24 +740,34 @@ function Wait-OwnedChoicePopup([IntPtr] $Window,[string] $Option,[string] $Evide
             try{
                 # Query the popup's own accessibility provider, never a
                 # stale node on the activity window behind the popup.
-                $nodes=@(Visible-Nodes $popup|Where-Object{$_.Current.Name -ceq $Option -and $_.Current.IsEnabled})
+                $popupNodes=@(Visible-Nodes $popup)
+                $nodes=@($popupNodes|Where-Object{$_.Current.Name -ceq $Option -and $_.Current.IsEnabled})
                 if($nodes.Count -ne 1){continue}
                 $r=$nodes[0].Current.BoundingRectangle
                 $a=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
                 $p=[MusicUpdaterSmokeWindow]::ClientScreenBounds($popup)
                 $left=[int]$match.Groups[1].Value;$top=[int]$match.Groups[2].Value
                 $right=[int]$match.Groups[3].Value;$bottom=[int]$match.Groups[4].Value
-                # Gesher's UIA bridge reports the root-relative option rect
-                # plus the Win32 surface origin. A PopupWindow surface also
-                # includes its shadow insets. The runtime's logged Android
-                # frame excludes those insets. Translate the option center
-                # into that frame (the same mapping used by Gesher popup QA).
-                $localX=$r.Left+$r.Width/2-$p.Left
-                $localY=$r.Top+$r.Height/2-$p.Top
+                # The actual run 49182181733 exposed the List's UIA
+                # rectangle (106,128,126,153), while its HWND surface was
+                # (742,323,190,217). UIA descendants and the List share
+                # the same translated origin; subtracting HWND screen
+                # coordinates from a descendant produces nonsense.
+                # Locate the unique actual List matching the logged
+                # Android frame. Map the option relative to that List.
+                $lists=@($popupNodes|Where-Object{
+                    if($_.Current.ControlType -ne [Windows.Automation.ControlType]::List){return $false}
+                    $q=$_.Current.BoundingRectangle
+                    return [Math]::Abs($q.Width-($right-$left)) -le 2 -and [Math]::Abs($q.Height-($bottom-$top)) -le 2 -and $r.Left -ge $q.Left-1 -and $r.Right -le $q.Right+1 -and $r.Top -ge $q.Top-1 -and $r.Bottom -le $q.Bottom+1
+                })
+                if($lists.Count -ne 1){throw 'Expected one popup List matching the Android frame and containing the option.'}
+                $listRect=$lists[0].Current.BoundingRectangle
+                $localX=$r.Left+$r.Width/2-$listRect.Left
+                $localY=$r.Top+$r.Height/2-$listRect.Top
                 $x=[int]($a.Left+$left+$localX)
                 $y=[int]($a.Top+$top+$localY)
                 $frame=[ordered]@{left=$left;top=$top;right=$right;bottom=$bottom}
-                $e=[ordered]@{popup=$popup.ToInt64();owner=$Window.ToInt64();option=$Option;uia=@{x=$r.X;y=$r.Y;w=$r.Width;h=$r.Height};androidFrame=$frame;surface=@{left=$p.Left;top=$p.Top;right=$p.Right;bottom=$p.Bottom};local=@{x=$localX;y=$localY};target=@{x=$x;y=$y}}
+                $e=[ordered]@{popup=$popup.ToInt64();owner=$Window.ToInt64();option=$Option;uia=@{x=$r.X;y=$r.Y;w=$r.Width;h=$r.Height};androidFrame=$frame;uiaList=@{x=$listRect.X;y=$listRect.Y;w=$listRect.Width;h=$listRect.Height};surface=@{left=$p.Left;top=$p.Top;right=$p.Right;bottom=$p.Bottom};local=@{x=$localX;y=$localY};target=@{x=$x;y=$y}}
                 $e|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $evidence ($EvidenceName+'-geometry.json')) -Encoding UTF8
                 if($localX -lt 0 -or $localY -lt 0 -or $localX -ge ($right-$left) -or $localY -ge ($bottom-$top)){throw 'Popup option center outside the actual Android frame.'}
                 if(-not [MusicUpdaterSmokeWindow]::PointInExactWindow($popup,$x,$y)){throw 'Popup option center is not over its exact native popup HWND.'}
