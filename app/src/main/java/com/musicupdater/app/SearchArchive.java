@@ -625,8 +625,9 @@ final class SearchArchive extends SQLiteOpenHelper {
         android.util.Log.i("CatalogQA","CATALOG_DELTA replayed="+replayed);
     }
 
+    private static final java.util.regex.Pattern BOT_DRIVE_ID=java.util.regex.Pattern.compile("[A-Za-z0-9_-]{10,200}");
     private static boolean validBotDriveId(String id){
-        return id!=null&&id.matches("[A-Za-z0-9_-]{10,200}");
+        return id!=null&&BOT_DRIVE_ID.matcher(id).matches();
     }
     private static final java.util.regex.Pattern BOT_DRIVE_FIELD=java.util.regex.Pattern.compile("\"driveId\"\\s*:\\s*\"([A-Za-z0-9_-]{10,200})\"");
     private static java.util.Set<String> oldOnlyBotDriveIds(SQLiteDatabase db) throws org.json.JSONException {

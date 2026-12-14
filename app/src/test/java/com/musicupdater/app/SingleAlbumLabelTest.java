@@ -18,6 +18,14 @@ public final class SingleAlbumLabelTest {
         assertEquals("Actual album",Song.albumLabel("Actual album"));
         assertEquals("Single Life",Song.albumLabel("Single Life"));
     }
+    @Test public void compactAlbumLabelsRetainTheSameClassification() {
+        assertEquals("",Song.albumLabel(null));
+        assertEquals("",Song.albumLabel("  "));
+        assertEquals("",Song.albumLabel("Singles 2025 2026"));
+        assertEquals("Singles 2025 Live",Song.albumLabel(" Singles 2025 Live "));
+        assertEquals("Single Life",Song.albumLabel(" Single Life "));
+        assertEquals("!!!",Song.albumLabel("!!!"));
+    }
     @Test public void singleCollectionsDoNotCreateAnAlbumFolder() {
         Song song=new Song();song.source="drive";song.artist="Artist";song.title="Track";
         song.parentFolderDepth=1;song.parentFolderId="folder1";song.parentFolderName="סינגלים תשפג";

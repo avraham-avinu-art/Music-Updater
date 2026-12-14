@@ -6,6 +6,8 @@ import org.json.JSONObject;
 /** A source item. A zero date means that the source did not provide a usable date. */
 public final class Song {
     static final String ARCHIVE_ARRIVAL = "archive-arrival";
+    // Reuse the native regular expression across bulk archive decoding.
+    private static final java.util.regex.Pattern SINGLE_YEAR_LABEL = java.util.regex.Pattern.compile("singles? (?:[0-9]{4}|[0-9]{4} [0-9]{4})");
     public String id = "", source = "", title = "", artist = "", album = "";
     public String fileName = "", sourceTitle = "";
     public String url = "", mime = "audio/mpeg", driveId = "", resourceKey = "", md5 = "";
@@ -144,10 +146,11 @@ public final class Song {
     static String albumLabel(String label) {
         if (label == null) return "";
         String clean=label.trim();
+        if (clean.isEmpty()) return "";
         String key=MusicIdentity.normalize(clean);
         if (key.equals("single") || key.equals("singles") || key.equals("סינגל") || key.equals("סינגלימ")
                 || key.startsWith("סינגלימ ") || key.startsWith("סינגל ")
-                || key.matches("singles? (?:[0-9]{4}|[0-9]{4} [0-9]{4})")) return "";
+                || SINGLE_YEAR_LABEL.matcher(key).matches()) return "";
         return clean;
     }
 

@@ -24,6 +24,11 @@ import java.util.regex.Pattern;
  */
 public final class MusicIdentity {
     private static final int MAX_INPUT = 512, MAX_CANDIDATES = 12, MAX_ALIASES = 6;
+    // Avoid repeatedly compiling native ICU patterns when rebuilding archived identities.
+    private static final Pattern SURFACE_EXTENSION = Pattern.compile("(?i)\\.(?:mp3|m4a|aac|flac|ogg|opus|wav|wma|aiff|aif|alac|mp4)$");
+    private static final Pattern SURFACE_TRACK_PREFIX = Pattern.compile("^\\d{1,3}\\s*[._-]\\s+");
+    private static final Pattern SURFACE_HASH_SUFFIX = Pattern.compile("\\s*\\[[a-fA-F0-9]{10}(?:-\\d+)?\\]$");
+    private static final Pattern SURFACE_EDGE = Pattern.compile("^[\\s|:;–—-]+|[\\s|:;–—-]+$");
     private static final Pattern MARKS = Pattern.compile("\\p{M}");
     private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
     private static final Pattern NON_LETTER = Pattern.compile("[^\\p{L}]");
@@ -618,10 +623,11 @@ public final class MusicIdentity {
     }
 
     private static String surface(String raw) {
-        String value = bounded(raw).replace('&', ' ').replace('_', ' ').trim()
-                .replaceAll("(?i)\\.(?:mp3|m4a|aac|flac|ogg|opus|wav|wma|aiff|aif|alac|mp4)$", "")
-                .replaceAll("^\\d{1,3}\\s*[._-]\\s+", "")
-                .replaceAll("\\s*\\[[a-fA-F0-9]{10}(?:-\\d+)?\\]$", "");
+        String value = bounded(raw).replace('&', ' ').replace('_', ' ').trim();
+        if (value.isEmpty()) return "";
+        value = SURFACE_EXTENSION.matcher(value).replaceAll("");
+        value = SURFACE_TRACK_PREFIX.matcher(value).replaceAll("");
+        value = SURFACE_HASH_SUFFIX.matcher(value).replaceAll("");
         Matcher brackets = BRACKETS.matcher(value);
         StringBuffer out = new StringBuffer();
         while (brackets.find()) {
@@ -634,11 +640,12 @@ public final class MusicIdentity {
             if (clean.equals(value)) break; value = clean;
         }
         if (PROMO_ONLY.matcher(value).matches()) return "";
-        return value.replaceAll("^[\\s|:;–—-]+|[\\s|:;–—-]+$", "").trim();
+        return SURFACE_EDGE.matcher(value).replaceAll("").trim();
     }
 
     /** Normalization never deletes Hebrew vowel letters or whole name tokens. */
     public static String normalize(String value) {
+        if (value == null || value.isEmpty()) return "";
         String s = MARKS.matcher(Normalizer.normalize(bounded(value), Normalizer.Form.NFKD)).replaceAll("")
                 .toLowerCase(Locale.ROOT).replace('ך', 'כ').replace('ם', 'מ').replace('ן', 'נ').replace('ף', 'פ').replace('ץ', 'צ');
         return SPACES.matcher(NON_WORD.matcher(s).replaceAll(" ").trim()).replaceAll(" ");
