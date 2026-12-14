@@ -280,6 +280,71 @@ public final class NativeOnlinePipelineInstrumentedTest {
             assertTrue(attempt()>before);
         }
     }
+    private Song transferFixture(String id,String title,String artist,String path,long size){
+        Song song=new Song();song.id=id;song.source="nigun";song.title=title;song.artist=artist;
+        song.url="https://"+LocalUpdateFixture.AUDIO_HOST+path;song.fileName=path.substring(1);
+        song.mime="audio/wav";song.size=size;song.date=CoreRules.startOfDay(LocalDate.now().toString(),java.time.ZoneId.systemDefault());
+        return song;
+    }
+    @Test public void twoActualHttpsBodiesOverlapButFinalPublicationIsOrdered() throws Exception {
+        try(ManualUpdateProbe p=probe(true)){
+            p.server.releaseCatalog();
+            AppSettings settings=AppSettings.load(context);settings.parallelDownloads=2;settings.save(context);
+            Song a=transferFixture(p.server.songId,p.server.title,"Fixture Morning Ensemble","/tone.wav",p.server.wave.length);
+            Song b=transferFixture(p.server.dateSongId,p.server.dateTitle,"Fixture Evening Orchestra","/date-only.wav",p.server.dateWave.length);
+            assertTrue(ParallelDownloadPolicy.canPair(a,b,a.size,a.size+b.size));
+            store.merge(java.util.Arrays.asList(a,b));
+            long before=store.todayBytes(),savedBefore=store.downloadTodayBytes(),started=SystemClock.elapsedRealtime();
+            try{
+                command("downloadSelected",new JSONObject().put("ids",new JSONArray().put(a.id).put(b.id)));
+                await("Both real HTTPS bodies must start while the shared response gate is closed",()->p.server.audioRequests.get()==2);
+                assertEquals(java.util.Arrays.asList("/tone.wav","/date-only.wav"),p.server.audioRequestPaths);
+                assertEquals("",store.uriForSong(a.id));assertEquals("",store.uriForSong(b.id));
+                android.util.Log.i("MusicUpdaterQA","PARALLEL_TRANSFER admitted_ms="+(SystemClock.elapsedRealtime()-started)+" bodies=2 baseline_serial_bodies=1");
+            }finally{p.server.releaseAudio();}
+            await("Both files must be verified, published, and the worker joined",ManualUpdateProbe::idle);
+            assertEquals(terminal().toString(),"done",terminal().getString("phase"));
+            assertEquals("downloaded",store.statusForSong(a.id));assertEquals("downloaded",store.statusForSong(b.id));
+            assertEquals(p.server.sha256,AudioHasher.hash(ManagedMusicDirectory.requireFile(context,Uri.parse(store.uriForSong(a.id)),false),()->false).fullSha256);
+            assertEquals(p.server.dateSha256,AudioHasher.hash(ManagedMusicDirectory.requireFile(context,Uri.parse(store.uriForSong(b.id)),false),()->false).fullSha256);
+            assertEquals(a.size+b.size,store.todayBytes()-before);
+            assertEquals(a.size+b.size,store.downloadTodayBytes()-savedBefore);
+            assertEquals(0,store.pendingFiles().length());
+            assertEquals(0,p.server.catalogRequests.get());
+            assertTrue(p.server.failures.toString(),p.server.failures.isEmpty());
+        }
+    }
+    @Test public void verifiedHttpRangeSavesPreviouslyReceivedBytes() throws Exception {
+        exerciseResume(false);
+    }
+    @Test public void changedHttpValidatorRestartsRatherThanSplicingAudio() throws Exception {
+        exerciseResume(true);
+    }
+    private void exerciseResume(boolean changed) throws Exception{
+        try(ManualUpdateProbe p=probe(false)){
+            p.server.releaseCatalog();p.server.releaseAudio();p.server.resumeTone=true;p.server.truncateTone=true;
+            AppSettings settings=AppSettings.load(context);
+            Song song=transferFixture(p.server.songId,p.server.title,p.server.artist,"/tone.wav",p.server.wave.length);
+            long before=store.todayBytes(),savedBefore=store.downloadTodayBytes();
+            DownloadEngine engine=new DownloadEngine(context,store,settings,()->false,false);
+            assertThrows(java.io.IOException.class,()->engine.download(song,(received,length)->{}));
+            assertEquals(32768,store.todayBytes()-before);
+            assertEquals("",store.uriForSong(song.id));assertEquals(savedBefore,store.downloadTodayBytes());
+            p.server.truncateTone=false;p.server.changedRangeTag=changed;
+            if(changed)p.server.expectCancelledConnection();
+            File file=null;
+            try{
+                file=engine.download(song,(received,length)->{});
+                assertEquals(1,p.server.resumedRequests.get());assertEquals(32768,p.server.resumedOffset.get());
+                assertEquals(changed?p.server.alternateSha256:p.server.sha256,AudioHasher.hash(file,()->false).fullSha256);
+                assertEquals(changed?3:2,p.server.audioRequests.get());
+                long network=store.todayBytes()-before;
+                assertEquals(song.size+(changed?32768:0),network);
+                android.util.Log.i("MusicUpdaterQA","RESUME changed="+changed+" received="+network+" baseline_full_retry="+(song.size+32768));
+                assertEquals(savedBefore,store.downloadTodayBytes());assertEquals("",store.uriForSong(song.id));
+            }finally{DownloadEngine.discardStagedFile(store,file);}
+        }
+    }
     @After public void cleanup() throws Exception {
         try{
             for(UUID id:workIds)WorkManager.getInstance(context).cancelWorkById(id).getResult().get(10,TimeUnit.SECONDS);

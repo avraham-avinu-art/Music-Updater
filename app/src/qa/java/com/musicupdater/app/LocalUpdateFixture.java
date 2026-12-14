@@ -56,7 +56,7 @@ public final class LocalUpdateFixture implements AutoCloseable {
     public final String title = "Synthetic-" + pid;
     public final String artist = "Fixture Ensemble";
     public final String dateSongId = "n:" + pid + "-date-only";
-    public final String dateTitle = "DateOnly-" + pid;
+    public final String dateTitle = "DateOnly-" + UUID.randomUUID();
     public final String filteredSongId = "n:" + pid + "-filtered-only";
     public final String filteredTitle = "Filtered-" + pid;
     public final byte[] wave = waveBytes(440);
@@ -84,6 +84,10 @@ public final class LocalUpdateFixture implements AutoCloseable {
     /** Fixed fixture routes only: deterministic HTTP failure or transport truncation. */
     public volatile int toneStatus = 200;
     public volatile boolean truncateTone;
+    public volatile boolean resumeTone, changedRangeTag;
+    public final AtomicInteger resumedRequests=new AtomicInteger();
+    public final AtomicLong resumedOffset=new AtomicLong();
+    private static final String TONE_TAG="\"fixture-tone-v1\"", CHANGED_TONE_TAG="\"fixture-tone-v2\"";
     private final CountDownLatch catalogGate = new CountDownLatch(1);
     private final CountDownLatch audioGate = new CountDownLatch(1);
     private final CountDownLatch metadataGate = new CountDownLatch(1);
@@ -250,8 +254,27 @@ public final class LocalUpdateFixture implements AutoCloseable {
                     if (toneStatus != 200) respond(output, toneStatus, "text/plain", "Synthetic audio failure".getBytes(StandardCharsets.US_ASCII), false);
                     else if (truncateTone) {
                         output.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nContent-Length: " + wave.length
+                                + (resumeTone?"\r\nETag: "+TONE_TAG:"")
                                 + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
                         output.write(wave, 0, 32768); output.flush(); audioBytesWritten.addAndGet(32768);
+                    } else if(resumeTone){
+                        java.util.regex.Matcher range=java.util.regex.Pattern.compile("(?im)^Range:\\s*bytes=([0-9]+)-\\s*$").matcher(rawHeaders);
+                        byte[] body=changedRangeTag?alternateWave:wave;
+                        String tag=changedRangeTag?CHANGED_TONE_TAG:TONE_TAG;
+                        if(range.find()){
+                            int offset=Integer.parseInt(range.group(1));
+                            if(offset<=0||offset>=body.length||!rawHeaders.toLowerCase(java.util.Locale.ROOT).contains(("If-Range: "+TONE_TAG).toLowerCase(java.util.Locale.ROOT)))
+                                throw new IOException("Unverified fixture resume request");
+                            resumedRequests.incrementAndGet();resumedOffset.set(offset);
+                            output.write(("HTTP/1.1 206 Partial Content\r\nContent-Type: audio/wav\r\nETag: "+tag
+                                    +"\r\nContent-Range: bytes "+offset+"-"+(body.length-1)+"/"+body.length
+                                    +"\r\nContent-Length: "+(body.length-offset)+"\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                            output.write(body,offset,body.length-offset);output.flush();audioBytesWritten.addAndGet(body.length-offset);
+                        }else{
+                            output.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nETag: "+tag
+                                    +"\r\nContent-Length: "+body.length+"\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                            output.write(body);output.flush();audioBytesWritten.addAndGet(body.length);
+                        }
                     } else respond(output, 200, "audio/wav", wave, true);
                 } else if (AUDIO_HOST.equals(host) && "GET /alternate.wav HTTP/1.1".equals(request)) {
                     audioRequestPaths.add("/alternate.wav");
