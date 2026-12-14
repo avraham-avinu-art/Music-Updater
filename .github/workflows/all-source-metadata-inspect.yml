@@ -1,4 +1,4 @@
-name: Inspect actual Shir-Bot source link contract
+name: Verify current public Shir-Bot link schema
 on:
   push:
     branches: ['qa/all-source-metadata-20261214']
@@ -7,51 +7,32 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 4
     steps:
-      - name: Inspect provider-advertised identifiers, dates and public metadata
+      - name: Inspect public source configuration and metadata contract only
         run: |
           python3 -m pip install --quiet beautifulsoup4
           python3 - <<'PY'
-          import urllib.request,urllib.parse,re,json,collections
+          import json,re,urllib.request,urllib.parse
           from bs4 import BeautifulSoup
-          base='https://shir-bot.ze-kal.top/'
-          def get(u,limit=8*1024*1024):
-              u=urllib.parse.quote(u,safe=':/?&=%#;+@,')
-              with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0'}),timeout=15) as r:
-                  x=r.read(limit+1)
-                  if len(x)>limit:raise ValueError('too large')
-                  return x.decode('utf8','replace')
-          def emit(k,v):print(k,json.dumps(v,ensure_ascii=False),flush=True)
-          for f in ['new_songs.json','all_songs.json']:
-              x=json.loads(get(base+'assets/data/'+f))
-              emit('BOT_FEED_RAW',{'file':f,'keys':dict(collections.Counter(k for y in x for k in y)),'sample':x[-2:]})
-          index=BeautifulSoup(get(base+'archive/'),'html.parser')
-          a=next(a for a in index.select('a[href]') if re.match(r'^/archive/[^/]+/$',urllib.parse.unquote(a.get('href',''))))
-          month=urllib.parse.urljoin(base,a['href'])
-          page=BeautifulSoup(get(month),'html.parser')
-          rows=page.select('tbody.songs-list tr[data-drive-id]')
-          emit('BOT_IDS',{'count':len(rows),'lengths':dict(collections.Counter(len(r.get('data-drive-id','')) for r in rows)),'hexCount':sum(bool(re.fullmatch('[a-f0-9]{24,64}',r.get('data-drive-id',''))) for r in rows)})
-          patterns=['driveId','drive-id','download-button','drive.google','usercontent','/api/','downloadSong','song-serial','new_songs.json','releaseDate','publishedAt','duration','fileSize']
-          def inspect(p,where):
-              for tag in p.select('script'):
-                  src=tag.get('src')
-                  if src:
-                      u=urllib.parse.urljoin(base,src)
-                      if urllib.parse.urlparse(u).hostname!='shir-bot.ze-kal.top':continue
-                      try:code=get(u,2*1024*1024)
-                      except Exception:continue
-                  else:code=tag.string or tag.get_text()
-                  matches={}
-                  for term in patterns:
-                      lines=[re.sub(r'\s+',' ',code[max(0,m.start()-110):m.end()+180]) for m in list(re.finditer(re.escape(term),code,re.I))[:5]]
-                      if lines:matches[term]=lines
-                  if matches:emit('BOT_SCRIPT',{'page':where,'src':src,'matches':matches})
-          inspect(page,month)
-          a=page.select_one('td.song-name a[href]')
-          if a:
-              u=urllib.parse.urljoin(base,a['href'])
-              post=BeautifulSoup(get(u),'html.parser')
-              emit('BOT_SONG_PAGE',{'url':u,'headings':[e.get_text(' ',strip=True)[:200] for e in post.select('h1,h2')],'metadata':[str(e)[:500] for e in post.select('time, [itemprop=datePublished], [itemprop=duration], [data-drive-id], a[href*="drive.google"], audio, source')][:12]})
-              inspect(post,u)
+          base='https://shir-bot.ze-kal.top'
+          def get(path):
+              u=urllib.parse.urljoin(base,urllib.parse.quote(path,safe=':/?&=%#;+@,'))
+              with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'MusicUpdater-CatalogMetadata/1.0'}),timeout=15) as r:
+                  return r.read(4*1024*1024).decode('utf8')
+          page=BeautifulSoup(get('/archive/טבת-תשפז/'),'html.parser')
+          for s in page.select('script'):
+              if s.get('src') and 'shared-redirect-handler' in s['src']:
+                  code=get(s['src'])
+                  a=code.index('async function getDownload(')
+                  z=code.index('\n}',a)+2
+                  print('BOT_DOWNLOAD_FUNCTION',code[a:z],flush=True)
+                  for l in code.splitlines():
+                      if re.search(r'\b(downloadFileCount|r2Origin|catalogRevision)\b',l) and len(l)<450:
+                          print('BOT_CONFIG_CODE',l.strip())
+              if not s.get('src'):
+                  data=s.get_text() or s.string or ''
+                  for l in data.splitlines():
+                      if re.search(r'\b(r2Origin|catalogRevision|downloadFileCount|baseurl)\b',l) and len(l)<500:
+                          print('BOT_CONFIG_HTML',l.strip())
           PY
