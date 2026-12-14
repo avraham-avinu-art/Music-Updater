@@ -1,21 +1,12 @@
 {
   "sources": {
-    "shmil": {
-      "rows": 963
-    },
     "nigun": {
-      "rows": 9677,
-      "liveCooldown": 1,
-      "duplicateCandidates": 19,
-      "missingAnySize": 44,
-      "missingDuration": 8,
-      "publishedSizeKnown": 2
-    },
-    "news": {
-      "rows": 5181,
-      "publicPages": 5,
-      "missingDuration": 3,
-      "missingAnySize": 3
+      "rows": 9689,
+      "publicPages": 24,
+      "duplicateCandidates": 20,
+      "missingAnySize": 56,
+      "missingDuration": 19,
+      "publishedSizeKnown": 3
     }
   },
   "nigunUnresolved": [
@@ -151,7 +142,6 @@
       "url": "https://nigun.pages.dev/d/17C1wATuHbN267dYtkERV-L7y6Fjy7cWh/%D7%A9%D7%9C%D7%9E%D7%94%20%D7%92%D7%95%D7%98%D7%A1%D7%A4%D7%9C%D7%93%20-%20%D7%A1%D7%95%D7%9C%D7%A2%D7%91%D7%A6%D7%90%D7%9A1.mp3",
       "date": 1774163780000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -298,7 +288,6 @@
       "url": "https://nigun.pages.dev/dl/ajryqv/0/Jtalent%20-%20Just%20A%20Prayer.mp3",
       "date": 1670193483000,
       "missing": [
-        "durationMs",
         "size"
       ]
     },
@@ -438,36 +427,244 @@
       "missing": [
         "durationMs"
       ]
+    },
+    {
+      "id": "n:118wclc",
+      "title": "דודי לינקר - לי טוב",
+      "url": "https://nigun.pages.dev/dl/118wclc/0/%D7%93%D7%95%D7%93%D7%99%20%D7%9C%D7%99%D7%A0%D7%A7%D7%A8%20-%20%D7%9C%D7%99%20%D7%98%D7%95%D7%91.mp3",
+      "date": 1797094485000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:20h08z",
+      "title": "רובי ניו - Tohu Flame",
+      "url": "https://nigun.pages.dev/dl/20h08z/0/%D7%A8%D7%95%D7%91%D7%99%20%D7%A0%D7%99%D7%95%20-%20Tohu%20Flame.mp3",
+      "date": 1797201212000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:dlnlej",
+      "title": "אלי מרקוס, שלמה שמחה, רובי ניו - הוא בחיים",
+      "url": "https://nigun.pages.dev/dl/dlnlej/0/%D7%90%D7%9C%D7%99%20%D7%9E%D7%A8%D7%A7%D7%95%D7%A1%2C%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%A9%D7%9E%D7%97%D7%94%2C%20%D7%A8%D7%95%D7%91%D7%99%20%D7%A0%D7%99%D7%95%20-%20%D7%94%D7%95%D7%90%20%D7%91%D7%97%D7%99%D7%99%D7%9D.mp3",
+      "date": 1797201099000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:1p70fe3",
+      "title": "יששכר דרור - וימאן",
+      "url": "https://nigun.pages.dev/dl/1p70fe3/0/%D7%99%D7%A9%D7%A9%D7%9B%D7%A8%20%D7%93%D7%A8%D7%95%D7%A8%20-%20%D7%95%D7%99%D7%9E%D7%90%D7%9F.mp3",
+      "date": 1797200942000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:zelnoz",
+      "title": "אלחנן משמרתי, עמנואל זאודה, משה לוק, אליה והב, יוסף חיים בוסקילה, משה דואק, אשר בן דוד, אופיר ..",
+      "url": "https://nigun.pages.dev/dl/zelnoz/0/%D7%90%D7%9C%D7%97%D7%A0%D7%9F%20%D7%9E%D7%A9%D7%9E%D7%A8%D7%AA%D7%99%2C%20%D7%A2%D7%9E%D7%A0%D7%95%D7%90%D7%9C%20%D7%96%D7%90%D7%95%D7%93%D7%94%2C%20%D7%9E%D7%A9%D7%94%20%D7%9C%D7%95%D7%A7%2C%20%D7%90%D7%9C%D7%99%D7%94%20%D7%95%D7%94%D7%91%2C%20%D7%99%D7%95%D7%A1%D7%A3%20%D7%97%D7%99%D7%99%D7%9D%20%D7%91%D7%95%D7%A1%D7%A7%D7%99%D7%9C%D7%94%2C%20%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%90%D7%A7%2C%20%D7%90%D7%A9%D7%A8%20%D7%91%D7%9F%20%D7%93%D7%95%D7%93%2C%20%D7%90%D7%95%D7%A4%D7%99%D7%A8%20...mp3",
+      "date": 1797199893000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:18if0wr",
+      "title": "אסף הרוש - זה רק הלב",
+      "url": "https://nigun.pages.dev/dl/18if0wr/0/%D7%90%D7%A1%D7%A3%20%D7%94%D7%A8%D7%95%D7%A9%20-%20%D7%96%D7%94%20%D7%A8%D7%A7%20%D7%94%D7%9C%D7%91.mp3",
+      "date": 1797197010000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:13bhw1g",
+      "title": "יחיאל גיניגר - IT'S THE \"!\"",
+      "url": "https://nigun.pages.dev/d/12hkvnSwK3V_MYkIXkJE2mD5F6Xf4eGss/%D7%99%D7%97%D7%99%D7%90%D7%9C%20%D7%92%D7%99%D7%A0%D7%99%D7%92%D7%A8%20-%20IT'S%20THE%20%22!%22.mp3",
+      "date": 1797196531000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:1h4l87g",
+      "title": "דוד סלומון - מתפלל בשתיקות",
+      "url": "https://nigun.pages.dev/d/1K6sFFJa7reuMeqXhY5VhmEDT1jDqHUyB/%D7%93%D7%95%D7%93%20%D7%A1%D7%9C%D7%95%D7%9E%D7%95%D7%9F%20-%20%D7%9E%D7%AA%D7%A4%D7%9C%D7%9C%20%D7%91%D7%A9%D7%AA%D7%99%D7%A7%D7%95%D7%AA.mp3",
+      "date": 1797196174000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:1kbb6dz",
+      "title": "יאיר דוד - בן יקר",
+      "url": "https://nigun.pages.dev/d/1d5Il9Vq0miGSG3bkmWyBm4TqB7PQi8m7/%D7%99%D7%90%D7%99%D7%A8%20%D7%93%D7%95%D7%93%20-%20%D7%91%D7%9F%20%D7%99%D7%A7%D7%A8.mp3",
+      "date": 1797195827000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:1pwxr4m",
+      "title": "שמואל - מה לכם להתבייש",
+      "url": "https://nigun.pages.dev/d/1vAZDPeE3Poir8QMO8fLaRjzc6n3FLjME/%D7%A9%D7%9E%D7%95%D7%90%D7%9C%20-%20%D7%9E%D7%94%20%D7%9C%D7%9B%D7%9D%20%D7%9C%D7%94%D7%AA%D7%91%D7%99%D7%99%D7%A9.mp3",
+      "date": 1797191427000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:h1vgr1",
+      "title": "משה אוסלנדר - וימאן",
+      "url": "https://nigun.pages.dev/dl/h1vgr1/0/%D7%9E%D7%A9%D7%94%20%D7%90%D7%95%D7%A1%D7%9C%D7%A0%D7%93%D7%A8%20-%20%D7%95%D7%99%D7%9E%D7%90%D7%9F.mp3",
+      "date": 1797174800000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:14zoxde",
+      "title": "יוסי פערל, מקהלת שירה - מחרוזת יידל",
+      "url": "https://nigun.pages.dev/dl/14zoxde/0/%D7%99%D7%95%D7%A1%D7%99%20%D7%A4%D7%A2%D7%A8%D7%9C%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%99%D7%99%D7%93%D7%9C.mp3",
+      "date": 1797174750000,
+      "missing": [
+        "durationMs",
+        "size"
+      ]
+    },
+    {
+      "id": "n:vlrv37",
+      "title": "חיים אלטמן, אהר'לע סאמעט - משלך",
+      "url": "https://nigun.pages.dev/dl/vlrv37/0/%D7%97%D7%99%D7%99%D7%9D%20%D7%90%D7%9C%D7%98%D7%9E%D7%9F%2C%20%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%20-%20%D7%9E%D7%A9%D7%9C%D7%9A.mp3",
+      "date": 1797174684000,
+      "missing": [
+        "durationMs"
+      ]
     }
   ],
   "recentUnresolved": {
-    "nigun": [],
-    "news": [
+    "nigun": [
       {
-        "id": "h:146ea943792f011f63f4b60f",
-        "date": 1797207660000,
+        "id": "n:118wclc",
+        "date": 1797094485000,
         "missing": [
           "durationMs",
           "size"
         ]
       },
       {
-        "id": "h:b74364a3c819525451bc96d9",
-        "date": 1797206580000,
+        "id": "n:20h08z",
+        "date": 1797201212000,
         "missing": [
           "durationMs",
           "size"
         ]
       },
       {
-        "id": "h:921c6bc6240d611410b4405a",
-        "date": 1797199500000,
+        "id": "n:dlnlej",
+        "date": 1797201099000,
         "missing": [
           "durationMs",
           "size"
+        ]
+      },
+      {
+        "id": "n:1p70fe3",
+        "date": 1797200942000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:zelnoz",
+        "date": 1797199893000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:18if0wr",
+        "date": 1797197010000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:13bhw1g",
+        "date": 1797196531000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:1h4l87g",
+        "date": 1797196174000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:1kbb6dz",
+        "date": 1797195827000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:1pwxr4m",
+        "date": 1797191427000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:h1vgr1",
+        "date": 1797174800000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:14zoxde",
+        "date": 1797174750000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:vlrv37",
+        "date": 1797174684000,
+        "missing": [
+          "durationMs"
         ]
       }
     ],
+    "news": [],
     "shmil": []
   },
   "duplicateCandidates": [
@@ -660,8 +857,18 @@
           "id": "h:7bfd63a6eb06e66c62a1daaa"
         }
       ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:118wclc",
+      "alternatives": [
+        {
+          "source": "news",
+          "id": "h:3885a027f4aeb21e3995f021"
+        }
+      ]
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797211217132
+  "checkedAt": 1797224966608
 }
