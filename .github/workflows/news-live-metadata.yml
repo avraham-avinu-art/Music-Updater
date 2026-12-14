@@ -11,6 +11,7 @@ jobs:
     steps:
       - name: Inspect latest public posts, link labels and player metadata
         run: |
+          python3 -m pip install --quiet beautifulsoup4
           python3 - <<'PY'
           import urllib.request, re, json
           from bs4 import BeautifulSoup
