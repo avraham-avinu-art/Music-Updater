@@ -1218,29 +1218,25 @@ final class NativeUi {
             renderSearchFormFields();
         },start?useHebrew->{if(hebrew!=useHebrew){hebrew=useHebrew;renderSearchFormFields();}}:null);
     }
+    /** One calendar selector applies to the entire date range. Match the
+     * other two-option controls and give each option an equal, readable area. */
     private LinearLayout calendarChoice(boolean heb,String description,Consumer<Boolean> change){
-        // Measure the actual containing pane, not the physical screen. Keep
-        // both calendar options readable at every user-selected text scale.
-        LinearLayout group=new LinearLayout(host){
-            @Override protected void onMeasure(int width,int height){
-                int preferred=getMinimumWidth();
-                int mode=MeasureSpec.getMode(width),available=MeasureSpec.getSize(width);
-                int target=mode==MeasureSpec.UNSPECIFIED?preferred:mode==MeasureSpec.EXACTLY?available:Math.min(preferred,available);
-                super.onMeasure(MeasureSpec.makeMeasureSpec(Math.max(1,target),MeasureSpec.EXACTLY),height);
-            }
-        };
-        group.setOrientation(LinearLayout.HORIZONTAL);group.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        group.setTag("calendar-choice");group.setContentDescription(description);
-        group.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);group.setBackground(gradient(control,control,controlLine,10));group.setPadding(dp(2),dp(2),dp(2),dp(2));
-        int preferred=0;
+        LinearLayout group=new AlignedPair("calendar-choice");
+        group.setContentDescription(description);
+        group.setGravity(Gravity.CENTER_VERTICAL);
+        group.setBackground(gradient(control,control,controlLine,12));
+        group.setPadding(dp(3),dp(3),dp(3),dp(3));
         for(boolean choice:new boolean[]{true,false}){
             Button option=button(choice?AppText.calendar_hebrew:AppText.calendar_gregorian,()->change.accept(choice));
-            segment(option,choice==heb);option.setTextSize(sp(15));option.setMinHeight(dp(44));option.setMinimumHeight(dp(44));option.setMinWidth(0);option.setMinimumWidth(0);option.setPadding(dp(8),dp(3),dp(8),dp(3));
+            segment(option,choice==heb);
+            option.setTextSize(sp(16));option.setGravity(Gravity.CENTER);
+            option.setMinHeight(dp(46));option.setMinimumHeight(dp(46));
+            option.setMinWidth(0);option.setMinimumWidth(0);
+            option.setPadding(dp(10),dp(6),dp(10),dp(6));
             option.setSingleLine(false);option.setHorizontallyScrolling(false);option.setEllipsize(null);
-            preferred=Math.max(preferred,desiredTextWidth(option));
-            group.addView(option,new LinearLayout.LayoutParams(0,-2,1));
+            option.setTypeface(Typeface.DEFAULT,choice==heb?Typeface.BOLD:Typeface.NORMAL);
+            segmentItem(group,option);
         }
-        group.setMinimumWidth(2*preferred+group.getPaddingLeft()+group.getPaddingRight());
         return group;
     }
     private void dateEndpoint(LinearLayout panel,String label,String iso,boolean useHebrew,Consumer<String> chosen){
@@ -1251,15 +1247,13 @@ final class NativeUi {
         JSONObject parts=NativeCalendar.calendarDate(iso);
         boolean compact=compactDesktopSearch();
         LinearLayout box=column();
+        // A shared calendar mode belongs before both date endpoints, not
+        // squeezed into the remaining space next to "From date".
+        if(changeCalendar!=null)
+            lineGap(box,calendarChoice(useHebrew,AppText.schedule_date_range_fields_aria_label,changeCalendar),10);
         TextView heading=text(label,18,true);heading.setTag("date-heading-label");
-        LinearLayout title;
-        if(changeCalendar!=null){
-            LinearLayout calendars=calendarChoice(useHebrew,AppText.schedule_date_range_fields_aria_label,changeCalendar);
-            title=adaptivePair(heading,calendars,true,0,0,"date-heading:"+label);
-        }else{
-            title=row();title.setTag("date-heading:"+label);title.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            title.addView(heading,new LinearLayout.LayoutParams(-1,-2));
-        }
+        LinearLayout title=row();title.setTag("date-heading:"+label);title.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        title.addView(heading,new LinearLayout.LayoutParams(-1,-2));
         lineGap(box,title,6);
         LinearLayout fields=row();fields.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);fields.setGravity(Gravity.CENTER_VERTICAL);
         String[] names={AppText.day,AppText.month,AppText.year};

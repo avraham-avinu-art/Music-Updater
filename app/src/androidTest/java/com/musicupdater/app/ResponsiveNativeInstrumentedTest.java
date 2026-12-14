@@ -605,14 +605,29 @@ public final class ResponsiveNativeInstrumentedTest {
     }
     private void checkDates(MainActivity a,boolean range){
         ins.runOnMainSync(()->{
-            View root=a.getWindow().getDecorView();horizontalGroup(root,"calendar-choice",2);
+            View root=a.getWindow().getDecorView();checkCalendarChoice(root);
             checkDateFields(root,AppText.calendar_start);
             if(range)checkDateFields(root,AppText.calendar_end);
-            View heading=tagged(root,"date-heading:"+AppText.calendar_start);
-            assertNotNull("Calendar selector must share the start-date heading",heading);
-            assertTrue(inside(tagged(root,"calendar-choice"),heading));
-            completeText((TextView)tagged(heading,"date-heading-label"));
         });
+    }
+    private static void checkCalendarChoice(View root){
+        horizontalGroup(root,"calendar-choice",2);
+        LinearLayout selector=(LinearLayout)tagged(root,"calendar-choice");
+        View heading=tagged(root,"date-heading:"+AppText.calendar_start);
+        assertNotNull("Missing start-date heading",heading);
+        assertSame("Calendar selector must occupy its own row above the start date",heading.getParent(),selector.getParent());
+        View parent=(View)selector.getParent();
+        assertEquals("Calendar selector must fill the date card width",parent.getWidth()-parent.getPaddingLeft()-parent.getPaddingRight(),selector.getWidth(),2);
+        assertTrue("Calendar selector overlaps start-date heading",selector.getBottom()<=heading.getTop());
+        Button hebrew=(Button)selector.getChildAt(0),gregorian=(Button)selector.getChildAt(1);
+        assertEquals(AppText.calendar_hebrew,hebrew.getText().toString());
+        assertEquals(AppText.calendar_gregorian,gregorian.getText().toString());
+        assertEquals("Unequal calendar button widths",hebrew.getWidth(),gregorian.getWidth(),2);
+        assertEquals("Unequal calendar button heights",hebrew.getHeight(),gregorian.getHeight(),2);
+        assertTrue("Exactly one calendar must be selected",hebrew.isSelected()!=gregorian.isSelected());
+        assertTrue("Calendar options are not RTL",hebrew.getLeft()>gregorian.getLeft());
+        completeText(hebrew);completeText(gregorian);
+        completeText((TextView)tagged(heading,"date-heading-label"));
     }
     private static void checkDateFields(View root,String label){
         horizontalGroup(root,"date-fields:"+label,3);
@@ -1268,7 +1283,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     if(section==0){
                         assertFullWidth(root,"schedule-automatic-card");
                         assertFullWidth(root,"schedule-date-card");
-                        checkReferenceSwitch(root);horizontalGroup(root,"schedule-window",2);horizontalGroup(root,"calendar-choice",2);
+                        checkReferenceSwitch(root);horizontalGroup(root,"schedule-window",2);checkCalendarChoice(root);
                         // No width-dependent alternate control is allowed.
                         assertNull(tagged(root,"schedule-time-parts:windowStart"));
                         assertNull(tagged(root,"schedule-time-parts:windowEnd"));
