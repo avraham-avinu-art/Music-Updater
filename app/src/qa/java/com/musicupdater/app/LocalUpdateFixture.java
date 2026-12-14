@@ -68,6 +68,8 @@ public final class LocalUpdateFixture implements AutoCloseable {
     public final byte[] catalog;
     public final byte[] catalogApi;
     public final AtomicInteger catalogRequests = new AtomicInteger();
+    public final AtomicInteger publicPageMetadataRequests = new AtomicInteger();
+    public volatile boolean publishDurationOnlyOnPublicPage;
     public final AtomicInteger audioRequests = new AtomicInteger();
     public final AtomicInteger audioMetadataRequests = new AtomicInteger();
     public final AtomicInteger activeMetadataRequests = new AtomicInteger();
@@ -197,12 +199,23 @@ public final class LocalUpdateFixture implements AutoCloseable {
                 if (CATALOG_HOST.equals(host) && (request.startsWith("GET /api/songs?") || "GET / HTTP/1.1".equals(request))) {
                     boolean api=request.startsWith("GET /api/songs?");
                     boolean terminal=api&&!request.contains("offset=0&");
-                    if(!terminal){catalogRequests.incrementAndGet(); await(catalogGate);}
+                    if(!terminal){
+                        if(api)catalogRequests.incrementAndGet();else publicPageMetadataRequests.incrementAndGet();
+                        await(catalogGate);
+                    }
                     if (catalogStatus == 200) {
                         if(api){
                             if(terminal)throw new IOException("Requested a page after the fixture's terminal result");
                             respond(output,200,"application/json; charset=utf-8",catalogApi,false);
-                        } else respond(output, 200, "text/html; charset=utf-8", catalog, false);
+                        } else {
+                            byte[] page=catalog;
+                            if(publishDurationOnlyOnPublicPage){
+                                String html=new String(catalog,StandardCharsets.UTF_8);
+                                String metadata="<span data-size-bytes='"+wave.length+"'>⏱ 0:10</span>";
+                                page=html.replaceFirst("</article>",java.util.regex.Matcher.quoteReplacement(metadata+"</article>")).getBytes(StandardCharsets.UTF_8);
+                            }
+                            respond(output,200,"text/html; charset=utf-8",page,false);
+                        }
                     }
                     else respond(output, catalogStatus, "text/plain", "Synthetic source failure".getBytes(StandardCharsets.US_ASCII), false);
                 } else if (AUDIO_HOST.equals(host) && (request.startsWith("HEAD ") || metadataRange)) {

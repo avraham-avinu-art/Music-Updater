@@ -64,8 +64,13 @@ public final class VerifyLiveNigun {
         JSONObject result=new JSONObject(fetch(url));
         String html=result.getString("html");
         int count=result.getInt("count");
-        org.jsoup.select.Elements cards=Jsoup.parseBodyFragment(html,BASE).select("article.song");
-        if(count!=cards.size()||count<0||count>40)
+        if(count<0||count>40)throw new AssertionError("Invalid indexed provider page count");
+        return parseMarkup(html,count);
+    }
+    private static Page parseMarkup(String html,int expectedCount) throws Exception {
+        org.jsoup.select.Elements cards=Jsoup.parse(html,BASE).select("article.song");
+        int count=cards.size();
+        if(expectedCount>=0&&expectedCount!=count)
             throw new AssertionError("Provider page count disagrees with its HTML");
         List<Song> songs=SourceRepository.parseNigun(html,BASE);
         Map<String,Song> byId=new HashMap<>();
@@ -114,6 +119,24 @@ public final class VerifyLiveNigun {
         Page feed=parse(FEED);
         List<Song> latest=feed.songs;
         if(latest.isEmpty())throw new AssertionError("Live audio feed is empty");
+        // Inspect the actual public page independently from the indexed API.
+        // Compare every duration that is attached to the same source file.
+        Page publicPage=parseMarkup(fetch(BASE),-1);
+        int recoveredFromPage=SourceRepository.mergeNigunPublishedDetails(latest,publicPage.songs);
+        Map<String,Song> publicById=new HashMap<>();
+        for(Song s:publicPage.songs)publicById.put(s.id,s);
+        int matchedPageDurations=0;
+        for(Song s:latest){
+            Song pub=publicById.get(s.id);
+            if(pub!=null&&s.sameFile(pub)&&pub.durationMs>0
+                    &&(s.size<=0||pub.size<=0||s.size==pub.size)){
+                matchedPageDurations++;
+                if(s.durationMs<=0)throw new AssertionError("Public-page duration lost for "+s.id);
+            }
+        }
+        System.out.println("LIVE_NIGUN_PUBLIC_PAGE cards="+publicPage.rows+" audioRows="+publicPage.songs.size()
+                +" matchedDurations="+matchedPageDurations+" recovered="+recoveredFromPage
+                +" markup="+publicPage.durationDiagnostics);
         Song newest=null;
         int timed=0,undated=0;
         for(Song s:latest){
@@ -131,6 +154,8 @@ public final class VerifyLiveNigun {
         Page datePage=parse(FEED+"&from="+day+"&to="+day);
         Page namePage=parse(FEED+"&q="+URLEncoder.encode(newest.title,"UTF-8"));
         List<Song> byDate=datePage.songs,byName=namePage.songs;
+        SourceRepository.mergeNigunPublishedDetails(byDate,publicPage.songs);
+        SourceRepository.mergeNigunPublishedDetails(byName,publicPage.songs);
         // Missing provider metadata is a distinct state. Exercise the exact
         // bounded production transport for a few fresh audio files; a host JVM
         // cannot emulate Android's native MediaMetadataRetriever. A provider
@@ -177,6 +202,10 @@ public final class VerifyLiveNigun {
                 .put("latestDate",day.toString()).put("latestId",newestId)
                 .put("recentRows",latest.size()).put("undatedRows",undated)
                 .put("declaredDurations",timed).put("explicitVisibleDurationCards",feed.explicitDurationCards)
+                .put("publicPageRows",publicPage.rows).put("publicPageAudioRows",publicPage.songs.size())
+                .put("publicPageVisibleDurationCards",publicPage.explicitDurationCards)
+                .put("matchedPublicPageDurations",matchedPageDurations).put("recoveredFromPublicPage",recoveredFromPage)
+                .put("publicPageMarkupDiagnostics",publicPage.durationDiagnostics)
                 .put("durationVerification",durationStatus).put("boundedDurationProbes",samples)
                 .put("measuredDurations",measured).put("metadataBytesRead",2L*1024*1024-available[0])
                 .put("sourceMarkupDiagnostics",feed.durationDiagnostics)

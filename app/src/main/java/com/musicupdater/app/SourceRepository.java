@@ -616,8 +616,65 @@ public final class SourceRepository {
         if(archive!=null) archive.save(source,songs,0,0,false,cancelled);
     }
 
+    /** The indexed feed and the public HTML page may expose different fields.
+     * Fetch the public page at most once per live source pass, only when a
+     * matching fresh audio item needs duration. Do not read audio to obtain
+     * metadata already published by the provider. */
+    private final class NigunPublishedPage {
+        private final long recentStart;
+        private boolean attempted;
+        private List<Song> published=Collections.emptyList();
+        NigunPublishedPage(ZoneId zone){
+            recentStart=LocalDate.now(zone).minusDays(14).atStartOfDay(zone).toInstant().toEpochMilli();
+        }
+        void enrich(List<Song> rows,Batch batch) throws IOException {
+            if(!attempted&&appContext!=null){
+                boolean needed=false;
+                for(Song s:rows)if(s.durationMs<=0&&!CompressedFile.is(s)&&batch.matches(s)
+                        &&(s.date<=0||s.date>=recentStart)){needed=true;break;}
+                if(needed){
+                    attempted=true;
+                    try{published=parseNigun(fetch(NIGUN,HTML_LIMIT),NIGUN);}
+                    catch(Exception unavailable){
+                        NetClient.checkCancelled(cancelled);
+                        android.util.Log.w("MusicUpdater","Nigun public page metadata unavailable: "+unavailable.getClass().getSimpleName());
+                    }
+                }
+            }
+            mergeNigunPublishedDetails(rows,published);
+        }
+    }
+
+    /** Enrich only the identical source record and exact audio URL/revision.
+     * A title match is never a license to copy another recording's duration. */
+    static int mergeNigunPublishedDetails(List<Song> rows,List<Song> page){
+        if(rows.isEmpty()||page.isEmpty())return 0;
+        Map<String,Song> published=new HashMap<>();
+        for(Song s:page)if("nigun".equals(s.source)&&!CompressedFile.is(s))published.put(s.id,s);
+        int recovered=0;
+        for(Song song:rows){
+            Song observation=published.get(song.id);
+            if(!"nigun".equals(song.source)||CompressedFile.is(song)||observation==null
+                    ||!song.sameFile(observation)||(song.size>0&&observation.size>0&&song.size!=observation.size)
+                    ||(!song.observedMd5.isEmpty()&&!observation.observedMd5.isEmpty()&&!song.observedMd5.equalsIgnoreCase(observation.observedMd5)))continue;
+            long now=System.currentTimeMillis();
+            if(song.durationMs<=0&&observation.durationMs>0){
+                song.durationMs=observation.durationMs;
+                song.recordEvidence("durationMs",song.durationMs,"provider-catalog-metadata",now);
+                recovered++;
+            }
+            if(song.size<=0&&observation.size>0){
+                song.size=observation.size;
+                song.recordEvidence("size",song.size,"provider-catalog-metadata",now);
+            }
+            if(song.sizeEstimate<=0)song.sizeEstimate=observation.sizeEstimate;
+        }
+        return recovered;
+    }
+
     private void loadNigun(Batch batch) throws Exception {
         ZoneId zone = ZoneId.of("Asia/Jerusalem");
+        NigunPublishedPage publishedPage=new NigunPublishedPage(zone);
         String filter = nameSearch()&&nameDeltaFrom==0 ? "&q=" + encode(searchKey)
                 : "&from=" + Instant.ofEpochMilli(queryStart("nigun",true)).atZone(zone).toLocalDate()
                 + "&to=" + Instant.ofEpochMilli(queryEnd("nigun")).atZone(zone).toLocalDate();
@@ -632,6 +689,7 @@ public final class SourceRepository {
             int count=latest.getInt("count");
             if(count<0||count>40||count!=fresh.select("article.song").size())throw new UserMessage.Io(AppText.source_repository_ioexception);
             List<Song> recent=parseNigun(fresh);
+            publishedPage.enrich(recent,batch);
             rememberPage("nigun",recent);
             for(Song item:recent)batch.add(item);
             }catch(Exception unavailable){
@@ -651,6 +709,7 @@ public final class SourceRepository {
             if (count < 0 || count > 40 || count != document.select("article.song").size())
                 throw new UserMessage.Io(AppText.source_repository_ioexception);
             List<Song> songs=parseNigun(document);
+            publishedPage.enrich(songs,batch);
             rememberPage("nigun",songs);
             for (Song item : songs) batch.add(item);
             if (result.getBoolean("done")) { batch.successfulPages++; return; }
@@ -1506,7 +1565,14 @@ public final class SourceRepository {
             }
         }
         Matcher m=Pattern.compile("(?:⏱|משך(?: השמע)?\\s*[:：]?|אורך(?: השמע)?\\s*[:：]?)\\s*(\\d{1,4}:\\d{2}(?:[:.]\\d{3}|:\\d{2})?)(?![:.\\d])").matcher(durationLabel(card.text()));
+        Pattern labelled=m.pattern();
         while(m.find()){long n=trackDuration(m.group(1));if(n>0)visible.add(n);}
+        for(Element field:card.select("[title],[aria-label]")){
+            for(String attribute:new String[]{"title","aria-label"}){
+                Matcher label=labelled.matcher(durationLabel(field.attr(attribute)));
+                while(label.find()){long n=trackDuration(label.group(1));if(n>0)visible.add(n);}
+            }
+        }
         Set<Long> selected=machine.isEmpty()?visible:machine;
         if(selected.isEmpty())return 0;
         long lo=java.util.Collections.min(selected),hi=java.util.Collections.max(selected);

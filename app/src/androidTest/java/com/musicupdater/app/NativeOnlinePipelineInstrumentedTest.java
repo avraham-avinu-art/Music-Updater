@@ -204,6 +204,27 @@ public final class NativeOnlinePipelineInstrumentedTest {
             assertTrue(ManualUpdateProbe.idle());assertEquals(0,p.server.catalogRequests.get());assertEquals(0,p.server.audioRequests.get());
         }
     }
+    @Test public void searchUsesPublicPageDurationWithoutAudioProbe() throws Exception {
+        try(ManualUpdateProbe p=probe(false)){
+            p.server.publishDurationOnlyOnPublicPage=true;
+            p.server.releaseCatalog();p.server.releaseAudio();
+            AppSettings settings=AppSettings.load(context);
+            settings.lookupSearchSizes=true;settings.save(context);
+            String query=p.server.title;
+            long before=Long.parseLong(store.readState("lastSearchAttempt","0"));
+            command("searchSongs",new JSONObject().put("query",query));
+            await("Actual search starts",()->Long.parseLong(store.readState("lastSearchAttempt","0"))>before);
+            await("Search finished",ManualUpdateProbe::idle);
+            Song row=store.searchSizeCandidate(query,p.server.songId);
+            assertNotNull(row);
+            assertEquals(10000,row.durationMs);
+            assertEquals(p.server.wave.length,row.size);
+            assertEquals(1,p.server.publicPageMetadataRequests.get());
+            assertEquals(0,p.server.audioMetadataRequests.get());
+            assertEquals(0,p.server.audioRequests.get());
+            assertTrue(p.server.failures.toString(),p.server.failures.isEmpty());
+        }
+    }
     @Test public void searchDownloadStartsWhileIndependentMetadataIsStillPending() throws Exception {
         try(ManualUpdateProbe p=probe(false)){
             p.server.releaseCatalog();p.server.releaseAudio();p.server.holdMetadata=true;

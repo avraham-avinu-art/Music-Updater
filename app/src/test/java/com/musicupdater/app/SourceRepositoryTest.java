@@ -54,6 +54,24 @@ public class SourceRepositoryTest {
         String conflicting=card.replace("4 : 34 · 10.5MB","4 : 34 · ⏱ 6:20");
         assertEquals(0,SourceRepository.parseNigun(conflicting,"https://nigun.pages.dev/").get(0).durationMs);
     }
+    @Test public void nigunPublicPageFillsMissingFeedDurationOnlyForSameFile(){
+        String card="<article class='song'><button class='pp' data-pid='stable-id' data-title='Fixture'></button>"
+                +"<a href='/dl/stable.mp3'>Audio</a></article>";
+        List<Song> api=SourceRepository.parseNigun(card,"https://nigun.pages.dev/");
+        String page=card.replace("</article>","<span>⏱ 4:34 · 10.5MB</span></article>");
+        List<Song> direct=SourceRepository.parseNigun(page,"https://nigun.pages.dev/");
+        assertEquals(0,api.get(0).durationMs);
+        assertEquals(1,SourceRepository.mergeNigunPublishedDetails(api,direct));
+        assertEquals(274000,api.get(0).durationMs);
+        assertTrue(api.get(0).catalogSize()>0);
+        assertEquals("provider-catalog-metadata",api.get(0).fileEvidence.optJSONArray("durationMs").optString(1));
+        assertEquals(0,SourceRepository.mergeNigunPublishedDetails(api,direct));
+        List<Song> unrelated=SourceRepository.parseNigun(card.replace("/dl/stable.mp3","/dl/other.mp3"),"https://nigun.pages.dev/");
+        assertEquals(0,SourceRepository.mergeNigunPublishedDetails(unrelated,direct));
+        assertEquals(0,unrelated.get(0).durationMs);
+        List<Song> labelled=SourceRepository.parseNigun(card.replace("</article>","<span aria-label='משך השמע: 3:44'></span></article>"),"https://nigun.pages.dev/");
+        assertEquals(224000,labelled.get(0).durationMs);
+    }
     @Test public void nigunHistoricalNameIndexRequiresFreshObservation(){
         assertTrue(SourceRepository.requiresRecentNameObservation("nigun"));
         assertTrue(SourceRepository.requiresRecentNameObservation("bot"));
