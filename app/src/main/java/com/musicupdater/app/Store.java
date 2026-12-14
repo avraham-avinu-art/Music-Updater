@@ -1538,8 +1538,9 @@ public final class Store extends SQLiteOpenHelper {
     }
     synchronized void settingsCatalogChanged() {songsChanged();cachedSummary=null;}
     synchronized void catalogGenerationChanged(){
-        songsChanged();cachedSummary=null;searchMembershipRevision++;nativeGroupingKey="";
-        state("preparedCatalogAt","0");state("preparedCatalogLiveAt","0");
+        // Existing visible results are a consistent snapshot. Do not rebuild their
+        // grouping merely because the archive was atomically replaced.
+        state("preparedCatalogAt","0");state("preparedCatalogLiveAt","0");uiChanged();
     }
 
     /** Search membership is separate from the normal update catalog and its date range. */
@@ -2132,7 +2133,7 @@ public final class Store extends SQLiteOpenHelper {
     private static boolean newStatus(String status) { return !savedStatus(status) && !"duplicate".equals(status); }
 
     private String pendingPolicyKey(AppSettings settings) {
-        return settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(this, settings)+"|"+PreparedDuplicates.generation();
+        return settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(this, settings);
     }
 
     private Set<String> pendingAlternatives(AppSettings settings, String policy) {

@@ -181,11 +181,16 @@ final class UpdateQueue {
 
     static Set<String> alternativeIds(List<Song> songs, AppSettings settings) {
         if (songs.size() < 2) return Collections.emptySet();
-        return new UpdateQueue(songs,settings,false,false).alternatives;
+        String previous=PreparedDuplicates.useThreadGeneration(PreparedDuplicates.displayGeneration(songs));
+        try{return new UpdateQueue(songs,settings,false,false).alternatives;}
+        finally{PreparedDuplicates.restoreThreadGeneration(previous);}
     }
 
     static Map<String,List<Song>> representativeGroups(List<Song> songs,AppSettings settings) {
-        return songs.size()<2?Collections.emptyMap():new UpdateQueue(songs,settings,false,true).representativeGroups;
+        if(songs.size()<2)return Collections.emptyMap();
+        String previous=PreparedDuplicates.useThreadGeneration(PreparedDuplicates.displayGeneration(songs));
+        try{return new UpdateQueue(songs,settings,false,true).representativeGroups;}
+        finally{PreparedDuplicates.restoreThreadGeneration(previous);}
     }
 
     private int rank(String source) {

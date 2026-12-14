@@ -460,7 +460,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 completeText((TextView)titleView);
                 TextView details=(TextView)tagged(row,"result-details");assertNotNull(details);
                 String text=details.getText().toString();
-                assertTrue(text,text.contains("3:05")&&text.contains("2.0MB")&&text.contains("12.10.2026"));
+                assertTrue(text,text.contains("3:05")&&text.contains("2.0 MB")&&text.contains("12/10/2026"));
                 assertFalse("Source duplicated in numeric metadata",text.contains("מקור:"));
                 View sourceLine=tagged(row,"result-source-actions");
                 View sourceLabel=tagged(row,"result-source-label");
@@ -470,7 +470,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertEquals("Source row must be visible",View.VISIBLE,sourceLine.getVisibility());
                 assertTrue("Source must appear below numeric metadata",sourceLine.getTop()>=details.getBottom());
                 completeText((TextView)sourceLabel);
-                assertTrue("Duration, size and date must be in that order",text.indexOf("3:05")<text.indexOf("MB")&&text.indexOf("MB")<text.indexOf("12.10.2026"));
+                assertTrue("Duration, size and date must be in that order",text.indexOf("3:05")<text.indexOf("MB")&&text.indexOf("MB")<text.indexOf("12/10/2026"));
                 completeText(details);
                 android.widget.ListView list=(android.widget.ListView)tagged(a.getWindow().getDecorView(),"bounded-results-list");
                 assertTrue(list.getDivider() instanceof android.graphics.drawable.ColorDrawable);
@@ -663,7 +663,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue("Gregorian day must be on right",group.getChildAt(0).getLeft()>group.getChildAt(1).getLeft());
                 assertTrue("Gregorian year must be on left",group.getChildAt(2).getLeft()<group.getChildAt(1).getLeft());
             }
-            assertEquals("\u206606.12.2026\u2069",NativeUi.gregorianLabel(java.time.LocalDate.of(2026,12,6)));
+            assertEquals("\u206606/12/2026\u2069",NativeUi.gregorianLabel(java.time.LocalDate.of(2026,12,6)));
         });
     }
     private void checkWidePanes(MainActivity a,int tab){

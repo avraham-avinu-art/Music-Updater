@@ -1832,7 +1832,7 @@ final class NativeUi {
                 if(current==null||inner<=0){super.onMeasure(width,height);return;}
                 if(current!=measuredAdapter||inner!=measuredWidth||current.measureRevision!=measuredRevision){
                     int rowWidth=MeasureSpec.makeMeasureSpec(inner,MeasureSpec.EXACTLY);
-                    int total=getListPaddingTop()+getListPaddingBottom();
+                    int total=getPaddingTop()+getPaddingBottom();
                     View measuredRow=null;
                     for(int position=0;position<current.getCount();position++){
                         measuredRow=current.getView(position,measuredRow,this);

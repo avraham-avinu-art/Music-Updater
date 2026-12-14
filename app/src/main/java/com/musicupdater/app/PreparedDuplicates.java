@@ -27,6 +27,24 @@ final class PreparedDuplicates {
     static String generation(){String local=threadGeneration.get();return local==null?generation:local;}
     static String useThreadGeneration(String value){String prior=threadGeneration.get();threadGeneration.set(value);return prior;}
     static void restoreThreadGeneration(String prior){if(prior==null)threadGeneration.remove();else threadGeneration.set(prior);}
+    /** Recognize a persisted generation without trusting unvalidated stamps. */
+    static String generationFromKey(String value){
+        if(value==null||!value.startsWith("pd:"))return "";
+        int end=value.indexOf(':',3);
+        if(end<0)return "";
+        String version=value.substring(3,end);
+        return version.matches(CatalogAnalysis.SNAPSHOT_FORMAT+"-[0-9a-f]{64}")?version:"";
+    }
+    static String displayGeneration(java.util.List<Song> songs){
+        String common="";
+        for(Song song:songs){
+            String version=generationFromKey(song.duplicateStamp);
+            if(version.isEmpty())continue;
+            if(!common.isEmpty()&&!common.equals(version))return generation();
+            common=version;
+        }
+        return common.isEmpty()?generation():common;
+    }
     static String prefix(){String value=generation();return value.isEmpty()?"pd:unconfigured:":"pd:"+value+":";}
     /** Date, display preferences and ordinary size estimates do not change a
      * name match. Exact sizes, duration and checksums can signal changed bytes. */

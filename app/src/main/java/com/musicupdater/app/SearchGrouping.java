@@ -107,6 +107,19 @@ final class SearchGrouping {
     static int build(SQLiteDatabase db,String query,AppSettings settings,String destination){
         if(query.isEmpty())return 0;
         String prefix=PreparedDuplicates.prefix();
+        // A retained search can still use its validated, generation-consistent
+        // SQL keys. Never compare numeric group IDs across generations.
+        try(Cursor c=db.rawQuery("SELECT group_key FROM search_results WHERE query=? AND group_key LIKE 'pd:%' LIMIT 1",new String[]{query})){
+            if(c.moveToFirst()){
+                String retained=PreparedDuplicates.generationFromKey(c.getString(0));
+                if(!retained.isEmpty()){
+                    String oldPrefix="pd:"+retained+":";
+                    try(Cursor other=db.rawQuery("SELECT 1 FROM search_results WHERE query=? AND group_key NOT LIKE ? LIMIT 1",new String[]{query,oldPrefix+"%"})){
+                        if(!other.moveToFirst())return preparedOnly(db,query,settings,destination,oldPrefix,"content".equals(settings.duplicateMode));
+                    }
+                }
+            }
+        }
         boolean exactOnly="content".equals(settings.duplicateMode);
         boolean unresolved;
         try(Cursor c=db.rawQuery("SELECT 1 FROM search_results WHERE query=? AND group_key NOT LIKE ? LIMIT 1",new String[]{query,prefix+"%"})){
