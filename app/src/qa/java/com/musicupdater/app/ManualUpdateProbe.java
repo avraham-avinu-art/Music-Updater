@@ -148,6 +148,8 @@ public final class ManualUpdateProbe implements AutoCloseable {
         return new JSONObject().put("status", "PASS").put("scenario", scenario).put("dispatch", dispatchName)
                 .put("sdk", android.os.Build.VERSION.SDK_INT).put("gesher", RuntimePlatform.isGesher())
                 .put("catalogRequests", server.catalogRequests.get()).put("audioRequests", server.audioRequests.get())
+                .put("publicPageMetadataRequests",server.publicPageMetadataRequests.get())
+                .put("catalogBytesWritten",server.catalogBytesWritten.get())
                 .put("audioBytesWritten", server.audioBytesWritten.get()).put("expectedAudioBytes", server.wave.length)
                 .put("lastAttempt", stamp("lastAttempt")).put("lastSync", stamp("lastSync"))
                 .put("hostnameVerificationRetained", server.hostnameValidationUnchanged()).put("phases", observed)
@@ -207,8 +209,12 @@ public final class ManualUpdateProbe implements AutoCloseable {
         require(server.catalogRequests.get() == 2 && server.audioRequests.get() == 1, "Repeated update must refresh catalog without fetching duplicate audio");
         require(saved.equals(verifiedFile()), "Repeated update must preserve the same verified destination");
         require(stamp("lastSync") > firstSync, "A completed zero-new-songs update must still record success");
-        require(store.todayBytes() - usedBefore == server.wave.length + 2L * server.catalogApi.length,
-                "Budget must reflect the two actual catalog bodies and single audio body");
+        require(server.catalogBytesWritten.get()==2L*server.catalogApi.length
+                        +(long)server.publicPageMetadataRequests.get()*server.catalog.length,
+                "Actual provider bodies must equal the indexed and supplemental page responses");
+        require(store.todayBytes() - usedBefore == server.wave.length + server.catalogBytesWritten.get(),
+                "Budget must reflect all actual provider bodies and the single audio body: used="
+                        +(store.todayBytes()-usedBefore)+", expected="+(server.wave.length+server.catalogBytesWritten.get()));
         require(server.failures.isEmpty(), "Successful fixture must not hide TLS/network failures: " + server.failures);
         return report("complete-and-repeat").put("savedUri", saved).put("sha256", server.sha256)
                 .put("songId", server.songId).put("secondRunAvoidsDuplicate", true).put("verifiedReadback", true)
@@ -242,8 +248,12 @@ public final class ManualUpdateProbe implements AutoCloseable {
         String saved = verifiedFile();
         require(stamp("lastSync") > previousSync, "Actual automatic worker must record the completed update");
         require(server.catalogRequests.get() == 1 && server.audioRequests.get() == 1, "Automatic worker must fetch the real fixture catalog and audio once");
-        require(store.todayBytes() - usedBefore == server.wave.length + (long) server.catalogApi.length,
-                "Automatic worker budget must match actual fixture response bytes");
+        require(server.catalogBytesWritten.get()==server.catalogApi.length
+                        +(long)server.publicPageMetadataRequests.get()*server.catalog.length,
+                "Automatic provider bytes must equal actual indexed and supplemental page responses");
+        require(store.todayBytes() - usedBefore == server.wave.length + server.catalogBytesWritten.get(),
+                "Automatic worker budget must match actual fixture response bytes: used="
+                        +(store.todayBytes()-usedBefore)+", expected="+(server.wave.length+server.catalogBytesWritten.get()));
         require(server.failures.isEmpty(), "Automatic fixture must not hide a TLS/network error: " + server.failures);
         return report("scheduled-one-time-worker").put("savedUri", saved).put("sha256", server.sha256)
                 .put("verifiedReadback", true).put("periodicTimingNotSimulated", true);

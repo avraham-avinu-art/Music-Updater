@@ -22,6 +22,7 @@ public final class NetClient {
     private static final ThreadLocal<Budget> BUDGET = new ThreadLocal<>();
     private static volatile HttpURLConnection currentConnection;
     public static void setBudget(Budget budget) { if (budget == null) BUDGET.remove(); else BUDGET.set(budget); }
+    static boolean metadataBudgetAvailable(){return BUDGET.get()!=null;}
     public static void cancelActive() { HttpURLConnection connection = currentConnection; if (connection != null) connection.disconnect(); }
 
     public static final class HttpFailure extends DownloadFailurePolicy.TechnicalException {
@@ -234,6 +235,7 @@ public final class NetClient {
             if (closed) { connections.remove(connection); connection.disconnect(); throw new InterruptedIOException("Size checks cancelled"); }
         }
         void release(HttpURLConnection connection) { connections.remove(connection); }
+        boolean limited(String host){return limitedHosts.contains(host);}
         void close() {
             closed = true;
             for (HttpURLConnection connection : connections) connection.disconnect();

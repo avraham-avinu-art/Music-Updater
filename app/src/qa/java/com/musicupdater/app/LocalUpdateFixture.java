@@ -77,6 +77,7 @@ public final class LocalUpdateFixture implements AutoCloseable {
     public final AtomicInteger alternateAudioRequests = new AtomicInteger();
     public final AtomicInteger dateAudioRequests = new AtomicInteger();
     public final AtomicLong audioBytesWritten = new AtomicLong();
+    public final AtomicLong catalogBytesWritten = new AtomicLong();
     public final List<String> audioRequestPaths = new CopyOnWriteArrayList<>();
     public final List<String> failures = new CopyOnWriteArrayList<>();
     public volatile int catalogStatus = 200;
@@ -207,6 +208,7 @@ public final class LocalUpdateFixture implements AutoCloseable {
                         if(api){
                             if(terminal)throw new IOException("Requested a page after the fixture's terminal result");
                             respond(output,200,"application/json; charset=utf-8",catalogApi,false);
+                            catalogBytesWritten.addAndGet(catalogApi.length);
                         } else {
                             byte[] page=catalog;
                             if(publishDurationOnlyOnPublicPage){
@@ -215,6 +217,7 @@ public final class LocalUpdateFixture implements AutoCloseable {
                                 page=html.replaceFirst("</article>",java.util.regex.Matcher.quoteReplacement(metadata+"</article>")).getBytes(StandardCharsets.UTF_8);
                             }
                             respond(output,200,"text/html; charset=utf-8",page,false);
+                            catalogBytesWritten.addAndGet(page.length);
                         }
                     }
                     else respond(output, catalogStatus, "text/plain", "Synthetic source failure".getBytes(StandardCharsets.US_ASCII), false);

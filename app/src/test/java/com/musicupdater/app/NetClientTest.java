@@ -90,6 +90,36 @@ public class NetClientTest {
             assertNull(ArchivePublishedMetadata.address(url.replace("archive.org","archive.org.invalid")));
         }finally{scope.close();}
     }
+    @Test public void newsSourceScanAndOnlineSearchReadPublishedFileDetailsWithOptionalProbesOff() throws Exception {
+        String audio="https://archive.org/download/news_runtime_fixture/Track.mp3";
+        String endpoint="https://archive.org/metadata/news_runtime_fixture";
+        String day=java.time.LocalDate.now().toString();
+        String html="<div class='post-outer'><h3 class='post-title'>Runtime fixture</h3>"
+                +"<time datetime='"+day+"T10:00:00+02:00'></time><div class='post-body'>"
+                +"<p>[audio:<a href='"+audio+"'>Audio</a>]</p></div></div>";
+        String json="{\"metadata\":{\"identifier\":\"news_runtime_fixture\"},\"files\":["
+                +"{\"name\":\"Track.mp3\",\"size\":\"8164230\",\"length\":\"200.05\"}]}";
+        for(boolean search:new boolean[]{false,true}){
+            ROUTES.clear();OPENED.clear();
+            FakeConnection details=response(endpoint,json,json.getBytes(StandardCharsets.UTF_8).length);
+            details.contentType="application/json";
+            FakeConnection media=response(audio,"unused",6);media.contentType="audio/mpeg";
+            RecordingBudget quota=budget(10000);
+            AppSettings settings=new AppSettings();
+            settings.sourceNigun=settings.sourceBot=settings.sourceShmil=settings.driveEnabled=false;
+            settings.sourceNews=true;settings.lookupSearchSizes=settings.lookupUpdateDetails=false;
+            settings.dateMode="recent";settings.lookbackDays=2;
+            SourceRepository source=new SourceRepository(settings,()->false,(url,headers,limit,stop)->html);
+            SourceRepository.Result result=search?source.search("Runtime fixture"):source.load();
+            assertEquals(1,result.songs.size());
+            Song song=result.songs.get(0);
+            assertEquals("news",song.source);assertEquals(8164230,song.size);
+            assertEquals(200050,song.durationMs);
+            assertEquals("provider-catalog-metadata",song.fileInfoMethod);
+            assertEquals(List.of(endpoint),OPENED);assertFalse(media.inputOpened);
+            assertEquals(json.getBytes(StandardCharsets.UTF_8).length,quota.used);
+        }
+    }
     @Test public void driveMetadataUsesPublicHtmlAndNeverMedia() throws Exception {
         String id="abcdefghij123",media="https://drive.google.com/uc?id="+id;
         String viewer="https://drive.google.com/file/d/"+id+"/view";

@@ -631,8 +631,13 @@ public final class SourceRepository {
         void enrich(List<Song> rows,Batch batch) throws IOException {
             if(!attempted&&appContext!=null){
                 boolean needed=false;
-                for(Song s:rows)if(s.durationMs<=0&&!CompressedFile.is(s)&&batch.matches(s)
-                        &&(s.date<=0||s.date>=recentStart)){needed=true;break;}
+                SearchArchive saved=archive("nigun");
+                for(Song s:rows){
+                    if(!batch.matches(s)||CompressedFile.is(s)||(s.date>0&&s.date<recentStart))continue;
+                    if(s.durationMs>0&&s.catalogSize()>0)continue;
+                    if(saved!=null)saved.restoreKnownFileInfo(s);
+                    if(s.durationMs<=0||s.catalogSize()<=0)needed=true;
+                }
                 if(needed){
                     attempted=true;
                     try{published=parseNigun(fetch(NIGUN,HTML_LIMIT),NIGUN);}
@@ -820,37 +825,46 @@ public final class SourceRepository {
     private final class NewsPublishedFiles {
         private int requests;
         private long deadline;
+        private boolean rateLimited;
         void enrich(List<Song> songs,Batch batch) throws IOException {
-            if(appContext==null)return;
+            // Published metadata is part of catalog discovery, not the optional
+            // media probing feature. Both the device's scan and online search
+            // use this path; it still requires the normal network quota budget.
+            if(!NetClient.metadataBudgetAvailable())return;
             SearchArchive saved=archive("news");
-            for(Song song:songs){
-                NetClient.checkCancelled(cancelled);
-                if(!batch.matches(song)||ArchivePublishedMetadata.address(song.url)==null)continue;
-                if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
-                if(saved!=null)saved.restoreKnownFileInfo(song);
-                if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
-                if(!searchNetworkBlockedReason().isEmpty())return;
-                if(deadline==0)deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
-                long left=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
-                if(requests>=24||left<=0)return;
-                requests++;
-                NetClient.SizeProbeScope scope=new NetClient.SizeProbeScope();
-                try{
-                    NetClient.HeaderDetails details=NetClient.probeArchivePublishedDetails(song.url,
-                            ()->cancelled.getAsBoolean()||!searchNetworkBlockedReason().isEmpty(),scope,Math.min(left,3000));
-                    if(details.size>0&&(song.size<=0||song.size==details.size)){
-                        long now=System.currentTimeMillis();
-                        song.size=details.size;song.sizeCheckedAt=now;
-                        song.fileInfoMethod="provider-catalog-metadata";
-                        song.recordEvidence("size",details.size,song.fileInfoMethod,now);
-                        if(song.durationMs<=0&&details.duration>0&&!CompressedFile.is(song)){
-                            song.durationMs=details.duration;
-                            song.recordEvidence("durationMs",details.duration,song.fileInfoMethod,now);
+            NetClient.SizeProbeScope scope=new NetClient.SizeProbeScope();
+            try{
+                for(Song song:songs){
+                    NetClient.checkCancelled(cancelled);
+                    if(!batch.matches(song))continue;
+                    if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
+                    if(saved!=null)saved.restoreKnownFileInfo(song);
+                    if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
+                    if(ArchivePublishedMetadata.address(song.url)==null)continue;
+                    // Even after the live request limit, preserve locally known
+                    // fields for every subsequent matching record.
+                    if(rateLimited||!searchNetworkBlockedReason().isEmpty())continue;
+                    if(deadline==0)deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
+                    long left=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
+                    if(requests>=24||left<=0)continue;
+                    requests++;
+                    try{
+                        NetClient.HeaderDetails details=NetClient.probeArchivePublishedDetails(song.url,
+                                ()->cancelled.getAsBoolean()||!searchNetworkBlockedReason().isEmpty(),scope,Math.min(left,3000));
+                        if(details.size>0&&(song.size<=0||song.size==details.size)){
+                            long now=System.currentTimeMillis();
+                            song.size=details.size;song.sizeCheckedAt=now;
+                            song.fileInfoMethod="provider-catalog-metadata";
+                            song.recordEvidence("size",details.size,song.fileInfoMethod,now);
+                            if(song.durationMs<=0&&details.duration>0&&!CompressedFile.is(song)){
+                                song.durationMs=details.duration;
+                                song.recordEvidence("durationMs",details.duration,song.fileInfoMethod,now);
+                            }
                         }
-                    }
-                }catch(IOException unavailable){NetClient.checkCancelled(cancelled);}
-                finally{scope.close();}
-            }
+                    }catch(IOException unavailable){NetClient.checkCancelled(cancelled);}
+                    finally{rateLimited|=scope.limited("archive.org");}
+                }
+            }finally{scope.close();}
         }
     }
 
