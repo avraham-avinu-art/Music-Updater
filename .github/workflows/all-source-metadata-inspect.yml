@@ -1,4 +1,4 @@
-name: Verify source link and public list fields
+name: Audit ambiguous Shmil files and Drive displayed fields
 on:
   push:
     branches: ['qa/all-source-metadata-20261214']
@@ -7,38 +7,43 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
-      - name: Inspect public source configuration and data
+      - name: Read public metadata for a bounded sample without downloads
         run: |
-          python3 -m pip install --quiet beautifulsoup4
           python3 - <<'PY'
-          import json,re,urllib.request,urllib.parse,collections
-          from bs4 import BeautifulSoup
-          base='https://shir-bot.ze-kal.top'
-          def get(path):
-              u=urllib.parse.urljoin(base,urllib.parse.quote(path,safe=':/?&=%#;+@,'))
-              with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'MusicUpdater-CatalogMetadata/1.0'}),timeout=15) as r:
-                  return r.read(8*1024*1024).decode('utf8')
-          for p in ['/archive/טבת-תשפז/','/search/']:
-              html=get(p)
-              page=BeautifulSoup(html,'html.parser')
-              print('BOT_PUBLIC_SCRIPTS',p,[s.get('src') for s in page.select('script[src]')])
-              for s in page.select('script'):
-                  src=s.get('src')
-                  if src:
-                      if urllib.parse.urlparse(urllib.parse.urljoin(base,src)).hostname!='shir-bot.ze-kal.top':continue
-                      try:code=get(src)
-                      except Exception:continue
-                  else:code=s.string or s.get_text()
-                  for l in code.splitlines():
-                      if re.search(r'\b(r2Origin|catalogRevision|downloadFileCount|baseurl)\b',l) and len(l)<500 and ('=' in l or 'const' in l):
-                          print('BOT_CONF',str(src),l.strip())
-              print('BOT_VISIBLE_DATES',p,[str(e)[:300] for e in page.select('time,[data-date],[data-release-date],.song-date,.date')][:8])
-          arr=json.JSONDecoder().raw_decode(re.split(r'\b(?:let|const|var)\s+songsData\s*=\s*',get('https://music.newsupdates.click/'),maxsplit=1)[1])[0]
-          count=collections.Counter()
-          for row in arr:
-              url=urllib.parse.urlparse(row.get('download_url') or row.get('play_url') or '')
-              count[(url.hostname or 'relative',bool(re.search(r'\.(mp3|m4a|aac|wav|ogg|flac|zip|rar|7z)$',row.get('title',''),re.I)), bool(row.get('file_size')))]+=1
-          print('SHMIL_URL_SCHEMA',json.dumps([[list(k),v] for k,v in count.items()]))
+          import json,re,urllib.request,urllib.parse,collections,time
+          def get(url,limit=8*1024*1024):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'MusicUpdater-CatalogMetadata/1.0','Accept-Language':'en-US,en;q=0.9'}),timeout=10) as r:
+                  data=r.read(limit+1)
+                  if len(data)>limit:raise ValueError('large response')
+                  return data.decode('utf8','replace')
+          def id_of(url):
+              u=urllib.parse.urlsplit(url)
+              if u.hostname not in ['drive.google.com','drive.usercontent.google.com']:return ''
+              m=re.match(r'/file/d/([A-Za-z0-9_-]+)',u.path)
+              return m.group(1) if m else urllib.parse.parse_qs(u.query).get('id',[''])[0]
+          html=get('https://music.newsupdates.click/')
+          arr=json.JSONDecoder().raw_decode(re.split(r'\b(?:let|const|var)\s+songsData\s*=\s*',html,maxsplit=1)[1])[0]
+          print('SHMIL_CREATED_FORMATS',json.dumps(dict(collections.Counter('date-time' if re.fullmatch(r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}',str(r.get('created_at',''))) else 'other' for r in arr))),flush=True)
+          candidates=[]
+          for r in arr:
+              title=r.get('title') or ''
+              u=r.get('download_url') or r.get('play_url') or ''
+              i=id_of(u)
+              if i and not re.search(r'\.(?:mp3|m4a|aac|wav|ogg|flac|zip|rar|7z|mp4|pdf|jpe?g|png|webp|docx?)$',title,re.I):
+                  candidates.append((r,i))
+          print('SHMIL_AMBIGUOUS_COUNT',len(candidates),flush=True)
+          for r,i in candidates[:12]:
+              try:
+                  u='https://drive.google.com/file/d/'+i+'/view'
+                  data=get(u,1024*1024)
+                  m=re.search(r'\bitemJson:\s*(?=\[)',data)
+                  if m:
+                      item,_=json.JSONDecoder().raw_decode(data[m.end():])
+                      ids=item[34][2] if len(item)>34 else []
+                      print('SHMIL_DRIVE_TYPE',json.dumps({'sourceId':r.get('id'),'identityVerified':ids==[i],'mime':item[11],'filenameExtension':str(item[1]).rsplit('.',1)[-1][:20],'size':item[25][2]},ensure_ascii=False),flush=True)
+                  else:print('SHMIL_DRIVE_TYPE',json.dumps({'sourceId':r.get('id'),'status':'no-public-preview'}),flush=True)
+              except Exception as e:print('SHMIL_DRIVE_ERROR',r.get('id'),type(e).__name__,flush=True)
+              time.sleep(.25)
           PY
