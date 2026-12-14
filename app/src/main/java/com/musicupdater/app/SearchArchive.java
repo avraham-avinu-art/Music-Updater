@@ -34,6 +34,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     private final java.util.concurrent.atomic.AtomicInteger waitingWriters=new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicBoolean upgrading=new java.util.concurrent.atomic.AtomicBoolean();
     private volatile long nextUpgradeAttempt;
+    private volatile boolean packagedSuperseded;
     private void beginMutation(){
         waitingWriters.incrementAndGet();
         try{mutations.lock();}finally{waitingWriters.decrementAndGet();}
@@ -85,7 +86,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     private void requestPackagedUpgrade(){
-        if(activeVersion.equals(packagedVersion(context)))return;
+        if(packagedSuperseded||activeVersion.equals(packagedVersion(context)))return;
         long now=android.os.SystemClock.elapsedRealtime();
         if(now<nextUpgradeAttempt||!upgrading.compareAndSet(false,true))return;
         Thread task=new Thread(()->{
@@ -112,7 +113,7 @@ final class SearchArchive extends SQLiteOpenHelper {
             String version=packagedVersion(context);
             if(version.equals(activeVersion))return true;
             DeliveryState installed=installedDelivery(target);
-            if(installed!=null&&installed.publishedAt>=packagedBuiltAt(context))return true;
+            if(installed!=null&&installed.publishedAt>=packagedBuiltAt(context)){packagedSuperseded=true;return true;}
             staged=java.io.File.createTempFile("catalog-replacement-",".db",target.getParentFile());
             // This is the only large copy, and it is not performed under either
             // the reader lock or the mutation gate.

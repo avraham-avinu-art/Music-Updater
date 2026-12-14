@@ -128,7 +128,26 @@ public final class SourceRepository {
             return insertPrepared(song,publish);
         }
         private boolean insertPrepared(Song song,boolean publish){
-            if (streamedIds==null?songs.containsKey(song.id):streamedIds.contains(song.id)) return false;
+            if(streamedIds==null&&songs.containsKey(song.id)){
+                Song earlier=songs.get(song.id);
+                if(song.sameFile(earlier)&&(song.size<=0||earlier.size<=0||song.size==earlier.size)
+                        &&(song.observedMd5.isEmpty()||earlier.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(earlier.observedMd5))){
+                    song.retainDriveDate(earlier);
+                    if(song.size<=0)song.size=earlier.size;
+                    if(song.sizeEstimate<=0)song.sizeEstimate=earlier.sizeEstimate;
+                    if(song.durationMs<=0)song.durationMs=earlier.durationMs;
+                    song.retainEvidence(earlier.fileEvidence);PreparedDuplicates.retain(song,earlier);
+                    if(song.durationMs>earlier.durationMs||song.catalogSize()>earlier.catalogSize()||song.canonicalDateRank()>earlier.canonicalDateRank()){
+                        songs.put(song.id,song);
+                        if(publish&&onDiscovered!=null)onDiscovered.accept(song);
+                    }
+                }
+                return false;
+            }
+            if(streamedIds!=null&&streamedIds.contains(song.id)){
+                if(publish&&onDiscovered!=null&&(song.durationMs>0||song.catalogSize()>0))onDiscovered.accept(song);
+                return false;
+            }
             String identity = "bot".equals(song.source) && !song.driveId.isEmpty() ? "bot:" + song.driveId
                     : "shmil".equals(song.source) ? "shmil:" + MusicShmil.fileIdentity(song) : "";
             if (!identity.isEmpty() && !fileIdentities.add(identity)) return false;

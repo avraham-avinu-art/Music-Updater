@@ -116,4 +116,33 @@ public final class BuildDuplicateIndexTest {
         settings.duplicateMode="content";
         return settings;
     }
+    @Test public void reportedDecemberScreenshotsGroupCopiesBeforeDownload(){
+        String artist="נחמן פילמר";
+        String[][] cases={
+            {"סט שירי קרליבך","סט שירי קרליבך - הלהיטים הגדולים"},
+            {"סט שמחה פורצת גבולות 16","סט שמחה פורצת גבולות 16 - מוזיקה חסידית שמחה ומקפיצה"},
+            {"סט ווקאלי חסידי - תשפ״ו","סט ווקאלי חסידי - תשפ״ו"},
+            {"סט ווקאלי 2026 - הלהיטים הגדולים","סט ווקאלי 2026 - הלהיטים הגדולים"},
+            {"סט שירי דדי גראוכר","סט שירי דדי גראוכר"},
+            {"א אידישע מיקס 2","א אידישע מיקס 2 - קברים"},
+            {"סט חזנות - מוסף ראש השנה","סט חזנות - מוסף ראש השנה - מיטב יצירות החזנות לימים נוראים"}
+        };
+        int index=0;
+        for(String[] pair:cases){
+            Song first=song("a"+index,"bot",artist,pair[0],4065000);
+            Song second=song("b"+index,"nigun",artist,pair[1],4066000);
+            first.size=155700000;second.size=102500000;
+            assertTrue(pair[0]+" / "+pair[1],CatalogDuplicateMatch.compatible(first,CatalogAnalysis.profile(first),second,CatalogAnalysis.profile(second)));
+            assertEquals(pair[0],1,UpdateQueue.alternativeIds(Arrays.asList(first,second),new AppSettings()).size());
+            Song different=song("different"+index,"news","אמן אחר",pair[0],4065000);
+            assertFalse(CatalogDuplicateMatch.compatible(first,CatalogAnalysis.profile(first),different,CatalogAnalysis.profile(different)));
+            index++;
+        }
+        Song first=song("short1","bot","אברהם כהן","תפילה",0);
+        Song second=song("short2","news","אברהם כהן","תפילה",0);
+        assertEquals(1,UpdateQueue.alternativeIds(Arrays.asList(first,second),new AppSettings()).size());
+        Song other=song("differentNumber","news",artist,"סט שמחה פורצת גבולות 15",4065000);
+        Song same=song("sameNumber","bot",artist,"סט שמחה פורצת גבולות 16",4065000);
+        assertFalse(CatalogDuplicateMatch.compatible(same,CatalogAnalysis.profile(same),other,CatalogAnalysis.profile(other)));
+    }
 }

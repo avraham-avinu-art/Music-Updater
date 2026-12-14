@@ -123,7 +123,9 @@ final class CatalogDuplicateMatch {
         if(!base.isEmpty())keys.add("t:recording:"+base);
         String core=recordingCore(song);
         if(!core.isEmpty())keys.add("t:recording-full:"+core);
-        if(song.durationMs>=600000&&!core.isEmpty()){
+        String normalized=MusicIdentity.normalize(song.title);
+        if(MusicIdentity.nonGenericTitle(normalized))keys.add("t:recording-exact:"+normalized);
+        if(song.durationMs>0&&!core.isEmpty()){
             String[] words=core.split(" ");
             if(words.length>=2)keys.add("t:recording-prefix:"+words[0]+" "+words[1]);
         }
@@ -134,6 +136,7 @@ final class CatalogDuplicateMatch {
         String artist=MusicIdentity.normalize(song.artist);
         if(!artist.isEmpty()&&base.startsWith(artist+" "))base=base.substring(artist.length()+1);
         if(song.durationMs>=600000&&base.startsWith("סט "))base=base.substring(3);
+        if(song.durationMs>=600000&&base.startsWith("א "))base=base.substring(2);
         return base.replace(" ","").length()>=7?base:"";
     }
     private static List<String> editionNumbers(String core){
@@ -150,10 +153,13 @@ final class CatalogDuplicateMatch {
         if(ac.isEmpty()||bc.isEmpty())return false;
         long difference=Math.abs(a.durationMs-b.durationMs);
         if(ac.equals(bc))return difference<=1100;
-        if(Math.min(a.durationMs,b.durationMs)<600000||difference>1100)return false;
+        if(difference>1100)return false;
         String shorter=ac.length()<=bc.length()?ac:bc,longer=ac.length()<=bc.length()?bc:ac;
-        return shorter.length()>=10&&shorter.split(" ").length>=3
-                &&longer.startsWith(shorter+" ")&&editionNumbers(ac).equals(editionNumbers(bc));
+        String expanded=ac.length()<=bc.length()?b.title:a.title;
+        boolean marked=expanded.contains(" - ")||expanded.contains(" – ")||expanded.contains(" — ")||expanded.contains(" | ")||expanded.contains("(");
+        return shorter.replace(" ","").length()>=8&&shorter.split(" ").length>=2
+                &&longer.startsWith(shorter+" ")&&editionNumbers(ac).equals(editionNumbers(bc))
+                &&(Math.min(a.durationMs,b.durationMs)>=600000||marked);
     }
     static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
         if(CompressedFile.is(a)||CompressedFile.is(b)||!DuplicateDetector.compatibleDuration(a.durationMs,b.durationMs))return false;
@@ -172,6 +178,14 @@ final class CatalogDuplicateMatch {
         if(!at.year.isEmpty()&&!bt.year.isEmpty()&&!at.year.equals(bt.year))return false;
         boolean yearDifference=!at.year.equals(bt.year);
         if(!yearDifference&&(MusicIdentity.compare(ap,bp).automaticMatch()||matchingMeasuredRecording(a,ap,b,bp)))return true;
+        // Short non-generic titles with the same complete credit can match
+        // before duration is measured. Explicit versions stay separate.
+        if(!yearDifference&&ap!=null&&bp!=null&&!ap.inputLimited&&!bp.inputLimited
+                &&ap.versions.isEmpty()&&bp.versions.isEmpty()
+                &&ap.meaningfulArtist&&bp.meaningfulArtist
+                &&MusicIdentity.nonGenericTitle(a.title)
+                &&MusicIdentity.normalize(a.title).equals(MusicIdentity.normalize(b.title))
+                &&!names(a.artist).isEmpty()&&new LinkedHashSet<>(names(a.artist)).equals(new LinkedHashSet<>(names(b.artist))))return true;
         if(!eligible(a,ap)||!eligible(b,bp)||at.base.isEmpty()||!at.base.equals(bt.base))return false;
         long difference=Math.abs(a.durationMs-b.durationMs);
         long limit=Math.min(1500,Math.max(250,Math.min(a.durationMs,b.durationMs)/200));

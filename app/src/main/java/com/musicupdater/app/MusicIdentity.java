@@ -270,6 +270,10 @@ public final class MusicIdentity {
         }
         return evidence;
     }
+    static boolean nonGenericTitle(String value){
+        Field field=new Field(value);
+        return field.letters>=3&&searchableTitle(field);
+    }
     private static boolean searchableTitle(Field title) {
         String bare = DIGITS.matcher(title.normalized).replaceAll("").trim();
         return title.letters >= 2 && !GENERIC_TITLE.contains(bare) && !GENERIC_ARTIST.contains(bare);

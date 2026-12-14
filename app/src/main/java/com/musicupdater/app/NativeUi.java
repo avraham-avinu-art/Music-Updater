@@ -1279,7 +1279,7 @@ final class NativeUi {
             if(visual>0){fp.setMarginStart(dp(3));preferredFields+=dp(3);}
             fields.addView(value,fp);preferredFields+=preferred;
         }
-        String equivalent=useHebrew?ltrToken(date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy",Locale.ROOT))):parts.optString("label",iso);
+        String equivalent=useHebrew?ltrToken(date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu",Locale.ROOT))):parts.optString("label",iso);
         fields.setMinimumWidth(preferredFields);
         TextView equivalentDate=caption(equivalent);equivalentDate.setTextSize(sp(13));equivalentDate.setGravity(Gravity.CENTER);equivalentDate.setHorizontallyScrolling(false);equivalentDate.setMinHeight(dp(36));equivalentDate.setTag("date-equivalent");
         equivalentDate.setEllipsize(null);equivalentDate.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
@@ -3264,7 +3264,7 @@ final class NativeUi {
             // popup. Widen only to the text's measured natural width, capped
             // by the actual viewport and a compact maximum.
             android.graphics.Paint paint=new android.graphics.Paint();paint.setTextSize(optionTextSize);paint.setTypeface(Typeface.DEFAULT_BOLD);
-            int content=0;for(String label:labels)content=Math.max(content,(int)Math.ceil(paint.measureText(label))+dp(46));
+            int content=0;for(String label:labels)content=Math.max(content,(int)Math.ceil(paint.measureText(label))+dp(76));
             desiredWidth=Math.max(anchor.getWidth(),Math.min(dp(240),content));
         }
         int popupWidth=referencePopupWidth(desiredWidth,maxWidth,0,maxWidth);
@@ -3363,12 +3363,12 @@ final class NativeUi {
             LinearLayout pair=new LinearLayout(host){
                 @Override protected void onMeasure(int w,int h){
                     int available=MeasureSpec.getSize(w);
-                    int required=desiredTextWidth(name)+Math.min(preferred,desiredTextWidth(field))+dp(12);
+                    int required=desiredTextWidth(name)+preferred+dp(12);
                     boolean stacked=MeasureSpec.getMode(w)!=MeasureSpec.UNSPECIFIED&&available<required;
                     setOrientation(stacked?VERTICAL:HORIZONTAL);setGravity(Gravity.RIGHT|(stacked?Gravity.TOP:Gravity.CENTER_VERTICAL));
                     LinearLayout.LayoutParams a=(LinearLayout.LayoutParams)name.getLayoutParams(),b=(LinearLayout.LayoutParams)field.getLayoutParams();
                     a.width=stacked?-1:0;a.weight=stacked?0:1;
-                    b.width=stacked?-1:Math.min(preferred,Math.max(dp(88),available/2));b.weight=0;b.setMargins(0,stacked?dp(6):0,stacked?0:dp(10),0);
+                    b.width=stacked?-1:preferred;b.weight=0;b.setMargins(0,stacked?dp(6):0,stacked?0:dp(10),0);
                     super.onMeasure(w,h);
                 }
             };
@@ -3449,7 +3449,7 @@ final class NativeUi {
     static String ltrToken(String value){return "\u2066"+value+"\u2069";}
     private static String homeBytes(long b){java.text.NumberFormat format=java.text.NumberFormat.getNumberInstance(Locale.US);format.setMaximumFractionDigits(2);boolean gb=b>1000L*1048576;return ltrToken(format.format(Math.max(0,b)/(gb?1073741824.0:1048576.0))+(gb?"\u00a0GB":"\u00a0MB"));}
     private static String trafficBytes(long b){if(b<1048576)return ltrToken(String.format(Locale.ROOT,"%.0f\u00a0KB",Math.max(0,b)/1024.0));if(b>1000L*1048576)return ltrToken(String.format(Locale.ROOT,"%.1f\u00a0GB",b/1073741824.0));return ltrToken(String.format(Locale.ROOT,"%.1f\u00a0MB",b/1048576.0));}
-    private static String bytes(long b){if(b>1000L*1048576)return ltrToken(String.format(Locale.ROOT,"%.2f\u00a0GB",b/1073741824.0));return ltrToken(String.format(Locale.ROOT,"%.1fMB",b/1048576.0));}
+    private static String bytes(long b){if(b>1000L*1048576)return ltrToken(String.format(Locale.ROOT,"%.2f\u00a0GB",b/1073741824.0));return ltrToken(String.format(Locale.ROOT,"%.1f\u00a0MB",b/1048576.0));}
     static String gregorianLabel(LocalDate date){return ltrToken(date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu",Locale.ROOT)));}
     private static String dateLabel(String iso,boolean hebrew){return hebrew?NativeCalendar.calendarDate(iso).optString("label",iso):gregorianLabel(LocalDate.parse(iso));}
     private void pickDate(String iso,boolean hebrew,Consumer<String> result){
