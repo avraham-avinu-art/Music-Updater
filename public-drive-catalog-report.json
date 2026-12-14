@@ -67,7 +67,7 @@
   "folderVerifiedRecords": 0,
   "mediaRequests": 0,
   "metadataComplete": false,
-  "metadataRetryAt": 1797202506732,
+  "metadataRetryAt": 1797213303847,
   "missingDriveDates": 10542,
   "missingRequiredDates": 5403,
   "missingSizeOrDriveDate": 5403,
@@ -79,10 +79,10 @@
   "requests": 0,
   "reviewedFirstPassTotal": 2628,
   "skippedMetadataComplete": 5141,
-  "startedAt": 1797206082511,
+  "startedAt": 1797209713142,
   "status": "list-evidence-imported",
   "totalIdentities": 10544,
-  "updatedAt": 1797206082746,
+  "updatedAt": 1797209713393,
   "verifiedDatesInPass": 0,
   "verifiedSizesInPass": 2409
 }
