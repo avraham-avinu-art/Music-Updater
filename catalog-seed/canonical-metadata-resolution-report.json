@@ -1,14 +1,15 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "6e0b216922b444c5d13a4b85b9e8d6561f5448eed8c8939c0e8280a10e7d8a47",
+  "catalogInputSha256": "96c297e4c1636b61c4a7a7ccf8dc1f92ee751b33c3c42f8b0de8c0a5f93ff062",
   "inventorySha256": "bae4f08c6740016fdbb6235bab38db22cd76628813cca1b7858f3a23a728271a",
-  "snapshotSha256": "96c297e4c1636b61c4a7a7ccf8dc1f92ee751b33c3c42f8b0de8c0a5f93ff062",
+  "snapshotSha256": "0f95abb62aa59bdde783ad389db445204f1afbe5ebee37f2331f505ca10d92a4",
   "rows": 26148,
   "counts": {
     "bot": {
       "rows": 10315,
       "beforeMissingDuration": 14,
       "beforeMissingExactDate": 0,
+      "modificationFallback": 5104,
       "remainingDuration": 14,
       "durationPending_no-evidence": 14
     },
@@ -19,10 +20,10 @@
     },
     "nigun": {
       "rows": 9689,
-      "beforeMissingDuration": 5,
+      "beforeMissingDuration": 4,
       "beforeMissingExactDate": 0,
-      "remainingDuration": 4,
-      "durationPending_no-evidence": 4,
+      "remainingDuration": 3,
+      "durationPending_no-evidence": 3,
       "newDuration": 1
     },
     "news": {
@@ -33,7 +34,7 @@
     }
   },
   "changedRows": 1,
-  "pendingRows": 18,
+  "pendingRows": 17,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
