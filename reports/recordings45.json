@@ -1,0 +1,126 @@
+{
+  "snapshotSha256": "96c297e4c1636b61c4a7a7ccf8dc1f92ee751b33c3c42f8b0de8c0a5f93ff062",
+  "appleUS": [
+    [
+      "appleUS",
+      "n:1x6hc36",
+      "טוב להודות ישראל סוסנה",
+      1,
+      [
+        [
+          "Israel Sosna And His Orchestra",
+          "טוב להודות לה' ת\"ת חפץ חיים (feat. מקהלת הילדים ת\"ת חפץ חיים)",
+          292727,
+          1663919775
+        ]
+      ]
+    ],
+    [
+      "appleUS",
+      "n:h5w51f",
+      "בגלל אבות יהודה ביר",
+      0,
+      []
+    ],
+    [
+      "appleUS",
+      "n:1k3ag2a",
+      "שבת של קודש בן ציון כהן",
+      0,
+      []
+    ],
+    [
+      "appleUS",
+      "n:a7pqie",
+      "Birchas Habonim Ari Ettinger",
+      0,
+      []
+    ],
+    [
+      "appleUS",
+      "s:140",
+      "תפילה לי יובל טייב",
+      3,
+      [
+        [
+          "Shlomi Shabat & Yuval Taieb",
+          "תפילה לילד",
+          262760,
+          1240152358
+        ],
+        [
+          "Yuval Taieb",
+          "אין עוד מלבדו",
+          209539,
+          1405440380
+        ],
+        [
+          "Yuval Taieb",
+          "אין עוד מלבדו",
+          209607,
+          1445620456
+        ]
+      ]
+    ],
+    [
+      "appleUS",
+      "s:4087",
+      "בן של המלך הגירסה השקטה ",
+      0,
+      []
+    ],
+    [
+      "appleUS",
+      "s:7269",
+      "חצי יובל אבישי אשל",
+      0,
+      []
+    ],
+    [
+      "appleUS",
+      "s:4020",
+      "ונהפוך הוא מיילך קאהן",
+      0,
+      []
+    ],
+    [
+      "appleUS",
+      "s:5004",
+      "לבקש רחמים יואלי קליין",
+      1,
+      [
+        [
+          "Yoeli Klein & שייע גרוס",
+          "לבקש רחמים",
+          373656,
+          1527478626
+        ]
+      ]
+    ]
+  ],
+  "prog": {
+    "n:1x6hc36": {
+      "post": "https://www.prog.co.il/posts/11463191/",
+      "attachment": "https://www.prog.co.il/attachments/1257781/",
+      "filename": "ישראל סוסנה & ת''ת חפץ חיים חדרה - טוב להודות - קולולם.mp3",
+      "progHeaderOnly": 12122052,
+      "receivedBytes": 0
+    },
+    "n:h5w51f": {
+      "post": "https://www.prog.co.il/posts/11404278/",
+      "attachment": "https://www.prog.co.il/attachments/1248345/",
+      "filename": "יהודה ביר - בגלל אבות.mp3",
+      "progHeaderOnly": 9345429,
+      "receivedBytes": 0
+    },
+    "n:a7pqie": {
+      "post": "https://www.prog.co.il/posts/11746515/",
+      "attachment": "https://www.prog.co.il/attachments/1306185/",
+      "filename": "ארי אטינגר - ברכת הבנים.mp3",
+      "progHeaderOnly": 9856669,
+      "receivedBytes": 0
+    }
+  },
+  "decision": "No usable Prog audio payload. Apple 1663919775 and https://song.link/i/1663919775 point to one provider. Live edition not confirmed. Reject 5004 due to different co-performer. No size transferred.",
+  "changes": []
+}
