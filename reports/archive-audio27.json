@@ -1,0 +1,91 @@
+{
+ "records": [
+  {
+   "id": "h:146ea943792f011f63f4b60f",
+   "size": 7319865,
+   "sha256": "c86824cb00bedb2beabfc80ce51d7bdd854f22259b336a97479395195754f505",
+   "type": "audio/mpeg",
+   "checkedAt": 1797211401755,
+   "revision": "",
+   "decoded": 179513,
+   "container": 179362,
+   "source": "news",
+   "url": "https://archive.org/download/hadshotmusic_20261214/%D7%98%D7%95%D7%91%D7%99%D7%94%20%D7%9B%D7%A9%D7%93%D7%9F%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%94%D7%9C%D7%91.mp3",
+   "method": "full-decoded-audio",
+   "durationMs": 179513,
+   "fieldEvidence": {
+    "size": [
+     7319865,
+     "full-file-bytes",
+     1797211401755
+    ],
+    "durationMs": [
+     179513,
+     "full-decoded-audio",
+     1797211401755
+    ]
+   },
+   "archiveMd5": "9f1a6bd1723e1405a3bd00ebfae72c8f",
+   "archiveLength": "179.36",
+   "metadataUrl": "https://archive.org/metadata/hadshotmusic_20261214"
+  },
+  {
+   "id": "h:b74364a3c819525451bc96d9",
+   "size": 6868046,
+   "sha256": "6f4247ae4d26a7ac819ff349d4c0180953e45d3c5943aad8e947239034acfc69",
+   "type": "audio/mpeg",
+   "checkedAt": 1797211405695,
+   "revision": "",
+   "decoded": 280745,
+   "container": 280790,
+   "source": "news",
+   "url": "https://archive.org/download/hadshotmusic_20261213_2357/%D7%91%D7%A8%D7%95%D7%9A%20%D7%9C%D7%95%D7%99%D7%9F%20%26%20%D7%90%D7%99%D7%A6%D7%99%20%D7%95%D7%95%D7%90%D7%9C%D7%93%D7%A0%D7%A8%20-%20%D7%AA%D7%A0%D7%95%20%D7%9B%D7%91%D7%95%D7%93%20%D7%9C%D7%AA%D7%95%D7%A8%D7%94.mp3",
+   "method": "full-decoded-audio",
+   "durationMs": 280745,
+   "fieldEvidence": {
+    "size": [
+     6868046,
+     "full-file-bytes",
+     1797211405695
+    ],
+    "durationMs": [
+     280745,
+     "full-decoded-audio",
+     1797211405695
+    ]
+   },
+   "archiveMd5": "1eba81d90d18cac842893d5e07bb9aff",
+   "archiveLength": "280.79",
+   "metadataUrl": "https://archive.org/metadata/hadshotmusic_20261213_2357"
+  },
+  {
+   "id": "h:921c6bc6240d611410b4405a",
+   "size": 8020005,
+   "sha256": "23b0af5145c13fe8093ff18b88058e8c68364d99afbfef0457934637c6e3017e",
+   "type": "audio/mpeg",
+   "checkedAt": 1797211409575,
+   "revision": "",
+   "decoded": 197639,
+   "container": 197669,
+   "source": "news",
+   "url": "https://archive.org/download/hadshotmusic_20261213_2200/%D7%91%D7%A2%D7%A8%D7%99%20%D7%94%D7%99%D7%A8%D7%A9%D7%9E%D7%9F%20%26%20%D7%90%D7%94%D7%A8%D7%9C%D7%94%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%20-%20%D7%9E%D7%99%20%D7%9B%D7%9E%D7%95%D7%9A.mp3",
+   "method": "full-decoded-audio",
+   "durationMs": 197639,
+   "fieldEvidence": {
+    "size": [
+     8020005,
+     "full-file-bytes",
+     1797211409575
+    ],
+    "durationMs": [
+     197639,
+     "full-decoded-audio",
+     1797211409575
+    ]
+   },
+   "archiveMd5": "4e0cc87f91da7bc7629aac29c58a4411",
+   "archiveLength": "197.67",
+   "metadataUrl": "https://archive.org/metadata/hadshotmusic_20261213_2200"
+  }
+ ]
+}
