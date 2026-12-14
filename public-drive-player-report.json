@@ -5,12 +5,12 @@
   "audioCompletionCandidates": 13,
   "calibrationBasis": "previous verified public-player controls in 47973915234 and 48009861393",
   "calibrationPassed": true,
-  "dateOnlyBatchRows": 23,
+  "dateOnlyBatchRows": 24,
   "downloadActions": 0,
   "eligibleBatchRows": 40,
   "loadingWithoutPlayer": 0,
-  "metadataFallbackCandidates": 5101,
-  "metadataRetryAt": 1797209701860,
+  "metadataFallbackCandidates": 5100,
+  "metadataRetryAt": 1797213303847,
   "methodRevision": "bounded-visible-details-v3",
   "newDates": 0,
   "newDurations": 0,
@@ -31,9 +31,14 @@
           "count": 1,
           "host": "www.gstatic.com",
           "kind": "image"
+        },
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
         }
       ],
-      "checkedAt": 1797206101564,
+      "checkedAt": 1797209703606,
       "control": false,
       "denials": [
         {
@@ -44,15 +49,15 @@
         }
       ],
       "downloadCancelled": false,
-      "driveFileId": "1YVoEwmw0eCsusSD-530H26m-S0q9pMKy",
+      "driveFileId": "1NRbY1ipADg1pT_ykxSz4n-441YBXkeyU",
       "httpStatus": 403,
-      "id": "s:3163",
+      "id": "s:3164",
       "previewBytesObserved": 0,
-      "retryAt": 1797292503518,
+      "retryAt": 1797296105377,
       "revision": "",
       "source": "bot",
       "status": "provider-denied",
-      "url": "https://drive.usercontent.google.com/download?id=1YVoEwmw0eCsusSD-530H26m-S0q9pMKy&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1NRbY1ipADg1pT_ykxSz4n-441YBXkeyU&export=download&confirm=t"
     }
   ],
   "remainingBySource": {
@@ -83,12 +88,12 @@
     }
   },
   "savedMediaFiles": 0,
-  "startedAt": 1797206087429,
+  "startedAt": 1797209702930,
   "status": "provider-denied-or-preview-stopped",
   "statusCounts": {
     "provider-denied": 1
   },
   "unassignedBotDatesPending": 2692,
-  "updatedAt": 1797206107274,
+  "updatedAt": 1797209709123,
   "visibleDetailsAttempts": 0
 }
