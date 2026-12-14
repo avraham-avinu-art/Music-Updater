@@ -99,7 +99,19 @@ jobs:
         env:
           MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
           EXPECTED_VERSION: ${{ inputs.expected_version }}
-        run: python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk publication
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          if jq -e 'any(.jobs[]; .name=="gesher-prepare" and .conclusion=="success")' jobs.json >/dev/null; then
+            python3 scripts/qa/download-verified-artifact.py --run "$SOURCE_RUN" --name gesher-current-exact-candidate --destination gesher
+            (cd gesher && sha256sum -c SHA256SUMS)
+            test "$(cat gesher/commit.txt)" = "$SOURCE_SHA"
+            python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk publication gesher/production.apk
+          else
+            python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk publication
+          fi
       - name: Audit the actual permanently signed APK catalog
         if: steps.existing.outputs.reused != 'true'
         run: |

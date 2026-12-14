@@ -7,6 +7,7 @@ param(
     [ValidateSet('screens','upgrade','scroll','memory','download','interactive','appearance','reference')][string] $Mode='screens',
     [string] $CompatibilityApk,
     [switch] $PrecisionTouchpad,
+    [switch] $DarkOnly,
     [ValidatePattern('^[0-9a-f]{64}$')][string] $ProductionHash='4398d49d2f51d5d56a0e97c0eff9e22a460246066a03c06d3d51c337338efd83',
     [ValidatePattern('^[0-9a-f]{64}$')][string] $PreviousHash='1841882c8b94b9c57c455a4fad1e5f6ef38ddfe34eba837bd3e1d192b04cb9fe',
     [string] $ProductionVersion='1.0.155-native-preview',
@@ -1022,12 +1023,14 @@ function Run-Interactive {
     Verify-FineRatio $window 'narrow-real-search-results'
 }
 function Run-Appearance {
-    # Settings rendered in three actual themes; changes must survive relaunch.
+    # Alternate themes are opt-in. Changes must survive relaunch.
     $window=Resize-Native 1200 720
     Position-AppearanceWindow $window
     $window=Click-Nav $window 5
     Click-Element $window (Reveal-Node $window (-join ([char[]](0x5ea,0x5e6,0x5d5,0x5d2,0x5d4))))
-    foreach($theme in @(@{label=(-join ([char[]](0x5d1,0x5d4,0x5d9,0x5e8,0x5d4)));value='light'},@{label=(-join ([char[]](0x5d0,0x5e4,0x5d5,0x5e8,0x20,0x5db,0x5d4,0x5d4)));value='dim'},@{label=(-join ([char[]](0x5db,0x5d4,0x5d4)));value='dark'})){
+    $themes=@(@{label=(-join ([char[]](0x5d1,0x5d4,0x5d9,0x5e8,0x5d4)));value='light'},@{label=(-join ([char[]](0x5d0,0x5e4,0x5d5,0x5e8,0x20,0x5db,0x5d4,0x5d4)));value='dim'},@{label=(-join ([char[]](0x5db,0x5d4,0x5d4)));value='dark'})
+    if($DarkOnly){$themes=@($themes|Where-Object {$_.value -eq 'dark'})}
+    foreach($theme in $themes){
         Choose-VisibleOption $window (-join ([char[]](0x5e6,0x5d1,0x5e2,0x20,0x5ea,0x5e6,0x5d5,0x5d2,0x5d4))) $theme.label 'theme' $theme.value
         $window=Find-AppWindow 'com.musicupdater.app'
         foreach($size in @(@{w=480;h=640},@{w=1200;h=720})){

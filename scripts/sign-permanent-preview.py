@@ -60,6 +60,21 @@ def main():
     expected=os.environ.get("EXPECTED_VERSION","")
     if expected and version!=expected:
         raise ValueError("Source APK does not match requested version")
+    if len(sys.argv)==4:
+        # Publish the actual Gesher-tested bytes, not a second signing output.
+        import shutil
+        tested=pathlib.Path(sys.argv[3])
+        report=verify(signer,tested)
+        if identity(aapt,tested)!=(package,code,version) or payload(source)!=payload(tested):
+            raise ValueError("Gesher-tested APK does not match the Android-tested payload")
+        out.mkdir(exist_ok=True)
+        signed=out/f"Music-Updater-{version}.apk"
+        shutil.copyfile(tested,signed)
+        (out/"signing-verification.txt").write_text(report,encoding="utf-8")
+        (out/"SHA256SUMS.txt").write_text(hashlib.sha256(signed.read_bytes()).hexdigest()+"  "+signed.name+"\n",encoding="ascii")
+        (out/"version.txt").write_text(version+"\n",encoding="ascii")
+        print("Reusing exact Gesher-tested permanent APK:",version)
+        return
     backup=os.environ.pop("MUSIC_UPDATER_SIGNING_BACKUP_B64","")
     if not backup:
         raise SystemExit("Missing repository Actions secret MUSIC_UPDATER_SIGNING_BACKUP_B64. Permanent signing required; no fallback.")

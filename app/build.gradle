@@ -39,6 +39,11 @@ def generateHistoricalCatalog = tasks.register('generateHistoricalCatalog', Java
     args catalogInputs.absolutePath, catalogDatabase.get().asFile.absolutePath
 }
 
+tasks.register('verifyLiveNigun', JavaExec) {
+    dependsOn 'compileDebugUnitTestJavaWithJavac', 'bundleDebugClassesToRuntimeJar', 'processDebugJavaRes', 'processDebugUnitTestJavaRes'
+    classpath = files(provider { tasks.named('testDebugUnitTest', Test).get().classpath })
+    mainClass = 'com.musicupdater.app.VerifyLiveNigun'
+}
 tasks.register('normalizeCatalogSnapshot', JavaExec) {
     dependsOn 'compileDebugUnitTestJavaWithJavac', 'bundleDebugClassesToRuntimeJar', 'processDebugJavaRes', 'processDebugUnitTestJavaRes'
     classpath = files(provider { tasks.named('testDebugUnitTest', Test).get().classpath })

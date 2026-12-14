@@ -212,6 +212,7 @@ public final class NativeOnlinePipelineInstrumentedTest {
             settings.duplicateMode="content";settings.save(context);
             String query=p.server.title,homeBefore=store.readState("sync","{}");
             long lastUpdate=attempt(),lastSearch=Long.parseLong(store.readState("lastSearchAttempt","0"));
+            int scansBeforeDownload;
             try{
                 command("searchSongs",new JSONObject().put("query",query));
                 await("Search session starts",()->Long.parseLong(store.readState("lastSearchAttempt","0"))>lastSearch);
@@ -219,6 +220,8 @@ public final class NativeOnlinePipelineInstrumentedTest {
                 await("Metadata request is held; search="+store.nativeSearchState()+" fixture="+p.server.failures,()->p.server.activeMetadataRequests.get()>0);
                 assertTrue(SearchSizeResolver.info(query).toString(),SearchSizeResolver.info(query).optBoolean("active"));
                 assertEquals(query,store.searchQuery());
+                scansBeforeDownload=p.server.catalogRequests.get();
+                assertEquals("One recent-feed request and one indexed search, not a duplicate scan",2,scansBeforeDownload);
                 command("downloadSearchSelected",new JSONObject().put("requestKey",query).put("ids",new JSONArray().put(p.server.songId)));
                 await("Audio GET must start before the held metadata response is released",()->p.server.audioRequests.get()>0);
                 assertTrue("Independent metadata connection must still be held at admission",p.server.audioStartedDuringMetadata.get()>0);
@@ -231,7 +234,7 @@ public final class NativeOnlinePipelineInstrumentedTest {
             assertEquals("downloaded",store.statusForSong(p.server.songId));
             File saved=ManagedMusicDirectory.requireFile(context,Uri.parse(store.uriForSong(p.server.songId)),false);
             assertEquals(p.server.sha256,AudioHasher.hash(saved,()->false).fullSha256);
-            assertEquals("No second provider scan",1,p.server.catalogRequests.get());
+            assertEquals("Selected download must not repeat either search request",scansBeforeDownload,p.server.catalogRequests.get());
             await("Metadata resolver finishes before fixture cleanup",()->!SearchSizeResolver.info(query).optBoolean("active"));
         }
     }

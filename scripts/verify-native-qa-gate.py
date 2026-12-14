@@ -15,6 +15,7 @@ LEGACY_REQUIRED=FIXED|API|REGRESSION|VISUAL|{f"{kind} ({api}, {case})" for kind,
 # The new policy keeps every Android/viewport profile, but uses the dark
 # theme exclusively. The expensive 1.0.38 audit is a manual workflow.
 DARK_REQUIRED=(LEGACY_REQUIRED-VISUAL-{"visual-reference","responsive-established (29, standard-dim)"})|{"responsive-established (29, standard-phone)"}
+GESHER_REQUIRED={'gesher-prepare','merge-verified'}|{f'gesher ({mode})' for mode in ('screens','scroll','interactive','appearance','upgrade','download','memory')}
 REQUIRED=DARK_REQUIRED
 PATTERN=re.compile(r"^(responsive-established|responsive-extended) \((\d+), [^,]+, ([a-z0-9-]+), ")
 def canonical(name):
@@ -24,15 +25,19 @@ def canonical(name):
 def verify(jobs):
     seen=collections.Counter()
     failed=[]
+    optional=[j for j in jobs if canonical(j["name"]) in GESHER_REQUIRED]
+    active=any(j.get("conclusion")!="skipped" for j in optional)
     for job in jobs:
         name=job["name"]
         if name in ("publish-preview","publish-preview / publish"):continue
         key=canonical(name)
+        if key in GESHER_REQUIRED and not active and job.get("conclusion")=="skipped":continue
         seen[key]+=1
         if job.get("conclusion")!="success":failed.append(key)
     # Old immutable releases remain verifiable against their original full
     # matrix; a partial legacy run must never qualify as the new policy.
     required=DARK_REQUIRED if "responsive-established (29, standard-phone)" in seen else LEGACY_REQUIRED
+    if active:required=required|GESHER_REQUIRED
     missing=sorted(required-set(seen))
     extra=sorted(set(seen)-required)
     duplicate=sorted(k for k,v in seen.items() if v!=1)
@@ -56,6 +61,9 @@ class Tests(unittest.TestCase):
         self.assertEqual(verify(jobs),29)
         self.assertEqual(verify(jobs+[{"name":"publish-preview / publish","conclusion":None}]),29)
         self.assertEqual(verify(self.sample(LEGACY_REQUIRED)),37)
+        self.assertEqual(verify(jobs+self.sample(GESHER_REQUIRED)),38)
+        self.assertEqual(verify(jobs+[{"name":key,"conclusion":"skipped"} for key in GESHER_REQUIRED]),29)
+        with self.assertRaisesRegex(ValueError,"missing="):verify(jobs+[{"name":"gesher-prepare","conclusion":"success"}])
         with self.assertRaisesRegex(ValueError,"missing="):
             verify([j for j in self.sample(LEGACY_REQUIRED) if not j["name"].startswith("visual")])
         with self.assertRaisesRegex(ValueError,"extra="):

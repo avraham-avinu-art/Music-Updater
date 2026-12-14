@@ -95,9 +95,12 @@ jobs:
           export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
           export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
           keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias native -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Native Preview'
+          # Build the compatibility fixture only for this requested Gesher QA.
+          tasks=(testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease)
+          if [ "$GITHUB_REF_NAME" = "fix/dec14-reported-regressions" ]; then tasks+=(assembleCompatibility); fi
           # Retry only an identified transient dependency-fetch error.
           for attempt in 1 2 3; do
-            if ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease > "$RUNNER_TEMP/native-build.log" 2>&1; then
+            if ./gradlew --no-daemon "${tasks[@]}" > "$RUNNER_TEMP/native-build.log" 2>&1; then
               cat "$RUNNER_TEMP/native-build.log"
               break
             fi
@@ -111,6 +114,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk deliver/Music-Updater-native-preview.apk
           cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
+          if [ "$GITHUB_REF_NAME" = "fix/dec14-reported-regressions" ]; then cp app/build/outputs/apk/compatibility/app-compatibility.apk deliver/compatibility.apk; fi
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs deliver/Music-Updater-native-preview.apk > deliver/signing.txt
           for apk in deliver/*.apk; do
             unzip -tq "$apk"
@@ -126,6 +130,12 @@ jobs:
           python3 scripts/qa/download-verified-artifact.py --self-test
           python3 scripts/verify-catalog-publication.py --snapshot deliver/catalog-inputs/verified-live.json.gz --report deliver/catalog-inputs/catalog-refresh-report.json
           sha256sum deliver/*.apk deliver/catalog-coverage.json deliver/commit.txt deliver/query.txt > deliver/sha256.txt
+      - name: Verify actual current Nigun source with production parser
+        if: github.ref_name == 'fix/dec14-reported-regressions'
+        run: |
+          ./gradlew --no-daemon :app:verifyLiveNigun
+          cp app/build/reports/live-nigun.json deliver/live-nigun.json
+          sha256sum deliver/live-nigun.json >> deliver/sha256.txt
       - name: Check for verified identical responsive QA inputs
         id: responsive-inputs
         env:
@@ -525,8 +535,136 @@ jobs:
           name: native-online-api-${{ matrix.api }}
           path: online/
           if-no-files-found: error
+  gesher-prepare:
+    if: github.ref_name == 'fix/dec14-reported-regressions'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify exact Android candidate and sign with permanent key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+          EXPECTED_VERSION: 1.0.165-native-preview
+        run: |
+          set -euo pipefail
+          python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
+          sdkmanager 'build-tools;35.0.0'
+          python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk signed
+          mkdir gesher
+          cp signed/Music-Updater-1.0.165-native-preview.apk gesher/production.apk
+          cp deliver/{compatibility.apk,query.txt,commit.txt,live-nigun.json} gesher/
+          (cd gesher && sha256sum production.apk compatibility.apk query.txt commit.txt live-nigun.json > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gesher-current-exact-candidate
+          path: gesher/
+          if-no-files-found: error
+          compression-level: 0
+  gesher:
+    if: github.ref_name == 'fix/dec14-reported-regressions'
+    needs: gesher-prepare
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [screens, scroll, interactive, appearance, upgrade, download, memory]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/gesher-native-smoke.ps1
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-current-exact-candidate
+          path: deliver
+      - name: Verify exact candidate and previous published signed APK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-Content deliver/commit.txt -Raw).Trim() -cne $env:GITHUB_SHA){throw 'Wrong source commit.'}
+          foreach($line in Get-Content deliver/SHA256SUMS){
+            if($line -notmatch '^([0-9a-f]{64})  ([A-Za-z0-9_.-]+)
+    # All successful ordinary builds publish; manual diagnostic builds can
+    # explicitly opt out. No per-branch release allowlist is required.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.ref_name != 'fix/dec14-reported-regressions' || needs.merge-verified.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/publish-permanent-preview.yml
+    with:
+      source_run: ${{ format('{0}', github.run_id) }}
+      source_sha: ${{ github.sha }}
+    secrets:
+      MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+){throw 'Malformed artifact manifest.'}
+            $expected=$Matches[1];$file=$Matches[2]
+            if((Get-FileHash "deliver/$file" -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected){throw "Wrong artifact: $file"}
+          }
+          Invoke-WebRequest -Uri 'https://github.com/avraham-avinu-art/Music-Updater/releases/download/v1.0.164-native-preview/Music-Updater-1.0.164-native-preview.apk' -OutFile previous.apk
+          if((Get-FileHash previous.apk -Algorithm SHA256).Hash.ToLowerInvariant() -cne '39f7a9ea1ab83f520b0e9857bc43a6264c342b4ccbf609d2e29f3d18fc84b656'){throw 'Previous APK hash mismatch.'}
+          $tools=Join-Path $env:ANDROID_HOME 'build-tools/35.0.0'
+          if(-not(Test-Path (Join-Path $tools 'apksigner.bat'))){
+            & (Join-Path $env:ANDROID_HOME 'cmdline-tools/latest/bin/sdkmanager.bat') 'build-tools;35.0.0'
+            if($LASTEXITCODE -ne 0){throw 'SDK signing tools unavailable.'}
+          }
+          foreach($apk in @('deliver/production.apk','previous.apk')){
+            $out=& (Join-Path $tools 'apksigner.bat') verify --min-sdk-version 23 --verbose --print-certs $apk
+            if($LASTEXITCODE -ne 0){throw 'Invalid APK signature.'}
+            $out | Set-Content ($apk+'.signing.txt')
+            $txt=$out -join "`n"
+            if($txt -notmatch 'Signer #1 certificate SHA-256 digest:\s*bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4' -or $txt -match 'Signer #2 certificate'){throw 'Wrong permanent signer.'}
+            foreach($scheme in @('v1','v2','v3')){if($txt -notmatch "Verified using $scheme scheme.*: true"){throw "Missing $scheme signature"}}
+          }
+      - name: Execute real Windows Gesher
+        shell: powershell
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $tokens=$null;$errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/gesher-native-smoke.ps1'),[ref]$tokens,[ref]$errors)
+          if($errors.Count -ne 0){$errors|Format-List;throw 'Invalid PowerShell script.'}
+          $hash=(Get-FileHash deliver/production.apk -Algorithm SHA256).Hash.ToLowerInvariant()
+          $query=(Get-Content deliver/query.txt -Raw).Trim()
+          & ./scripts/gesher-native-smoke.ps1 -ProductionApk deliver/production.apk -PreviousApk previous.apk -EvidenceDirectory evidence -Mode $env:MODE -CompatibilityApk deliver/compatibility.apk -ProductionHash $hash -PreviousHash '39f7a9ea1ab83f520b0e9857bc43a6264c342b4ccbf609d2e29f3d18fc84b656' -ProductionVersion '1.0.165-native-preview' -PreviousVersion '1.0.164-native-preview' -CatalogQuery $query -DarkOnly
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gesher-165-${{ matrix.mode }}
+          path: |
+            evidence/
+            deliver/*.signing.txt
+            previous.apk.signing.txt
+          if-no-files-found: error
+  merge-verified:
+    if: github.ref_name == 'fix/dec14-reported-regressions' && (github.event_name != 'workflow_dispatch' || inputs.publish)
+    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, gesher-prepare, gesher]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Fast-forward only the exact tested PR 35 source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/35")
+          jq -e --arg sha "$GITHUB_SHA" '.state=="open" and .head.ref=="fix/dec14-reported-regressions" and .head.sha==$sha and .base.ref=="main"' <<< "$pr"
+          # No force, no conflict resolution, no untested tree. Fail if main diverged.
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$GITHUB_SHA" -F force=false --jq .object.sha | grep -Fx "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
   publish-preview:
-    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline]
+    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, gesher-prepare, gesher, merge-verified]
     # All successful ordinary builds publish; manual diagnostic builds can
     # explicitly opt out. No per-branch release allowlist is required.
     if: ${{ success() && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
