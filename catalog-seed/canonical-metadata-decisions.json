@@ -1,60 +1,33 @@
 [
   {
     "source": "bot",
-    "id": "s:5331",
-    "title": "זאנוויל וינברגר - 05 זכור שניים עשר שבטים מוטי ויזל ו",
+    "id": "s:5002",
+    "title": "- שלומי ברנשטיין ויואלי קליין ושעיה גרוס - משכני - חסידי",
     "field": "durationMs",
-    "value": 453000,
+    "value": 248000,
     "rule": "external-audio-exact-majority",
     "observations": [
       {
-        "id": "s:3869",
-        "title": "מקהלת מלכות - זכור שנים עשר שבטים",
-        "size": 10886067,
-        "durationMs": 453407,
-        "date": "2016-05-28",
-        "dateKind": "external-release"
+        "id": "n:1yryvm7",
+        "title": "שלומי ברנשטיין, יואלי קליין, שעיה גרוס - משכני",
+        "size": 10099950,
+        "durationMs": 248263,
+        "date": "2021-08-01",
+        "dateKind": "publication"
       }
     ],
     "references": [
-      "https://music.apple.com/il/album/%D7%96%D7%9B%D7%95%D7%A8-%D7%A9%D7%A0%D7%99%D7%99%D7%9D-%D7%A2%D7%A9%D7%A8-%D7%A9%D7%91%D7%98%D7%99%D7%9D/6766632421?i=6766632560&uo=4"
+      "https://music.apple.com/il/album/%D7%9E%D7%A9%D7%9B%D7%A0%D7%99-%D7%90%D7%97%D7%A8%D7%99%D7%99%D7%9A/1589253965?i=1589254193&uo=4",
+      "https://www.prog.co.il/posts/9534522/"
     ],
     "valuesMs": [
-      453461,
-      453407
+      248263,
+      248333
     ],
-    "edition": "מקהלת מלכות, Zanvil Weinberger & Motty Vizel — זכור שניים עשר שבטים - Single",
-    "note": "Recording duration only. Original file contains only zero bytes. Neither duplicate counted as an audio source.",
+    "edition": "Yoeli Klein, שלומי ברנשטיין & שעיה גרוס — משכני אחרייך - Single",
+    "sameAudioSha256": "1cb2b3a5912fc62e8b3983ebd32f08cbf7aa763b736e9c7b6ca2db364cb4f69f",
+    "note": "Recording duration only. Target file zero-filled. Identical Prog and Nigun audio counted once.",
     "durationRule": "external-audio-exact-majority",
-    "durationMs": 453000
-  },
-  {
-    "source": "bot",
-    "id": "s:5348",
-    "title": "זאנוויל וינברגר - 05 זכור שניים עשר שבטים  מוטי ויזל ו",
-    "field": "durationMs",
-    "value": 453000,
-    "rule": "external-audio-exact-majority",
-    "observations": [
-      {
-        "id": "s:3869",
-        "title": "מקהלת מלכות - זכור שנים עשר שבטים",
-        "size": 10886067,
-        "durationMs": 453407,
-        "date": "2016-05-28",
-        "dateKind": "external-release"
-      }
-    ],
-    "references": [
-      "https://music.apple.com/il/album/%D7%96%D7%9B%D7%95%D7%A8-%D7%A9%D7%A0%D7%99%D7%99%D7%9D-%D7%A2%D7%A9%D7%A8-%D7%A9%D7%91%D7%98%D7%99%D7%9D/6766632421?i=6766632560&uo=4"
-    ],
-    "valuesMs": [
-      453461,
-      453407
-    ],
-    "edition": "מקהלת מלכות, Zanvil Weinberger & Motty Vizel — זכור שניים עשר שבטים - Single",
-    "note": "Recording duration only. Original file contains only zero bytes. Neither duplicate counted as an audio source.",
-    "durationRule": "external-audio-exact-majority",
-    "durationMs": 453000
+    "durationMs": 248000
   }
 ]
