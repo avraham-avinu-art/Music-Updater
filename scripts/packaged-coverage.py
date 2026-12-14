@@ -4,6 +4,7 @@ import datetime as dt
 from zoneinfo import ZoneInfo
 import gzip
 import json
+import runpy
 import subprocess
 import sqlite3
 import sys
@@ -38,8 +39,11 @@ def evidence_time(r,field,fallback=0):
         return rec[2]
     return fallback
 
+reviewed=runpy.run_path("scripts/catalog-review-policy.py")
+excluded=reviewed["excluded"]
 with gzip.open("catalog-seed/verified-live.json.gz") as stream:
-    live_rows={file_identity(r):r for r in json.load(stream)["items"]}
+    raw_live=json.load(stream)["items"]
+    live_rows={file_identity(r):r for r in raw_live if not excluded(r)}
 unverified_live=set(live_rows)
 canonical_audit=collections.Counter()
 changes = collections.defaultdict(collections.Counter)
@@ -54,6 +58,7 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
         SELECT i.source,i.id,i.item,f.url,f.revision,f.size,f.estimate,f.duration_ms,f.observed_md5
         FROM items i LEFT JOIN catalog_file_info f USING(source,id)"""):
         row = json.loads(item)
+        if excluded(row):raise ValueError(f"Reviewed excluded row returned to APK: {source}/{identity}")
         key = (source, identity, row.get("url", ""), row.get("revision", ""))
         if (url, revision) == key[2:]:
             if published:row["sizeEstimate"]=published
@@ -115,7 +120,7 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
         counter["exactSize"]+=int(bool(row.get("size")))
         counter["publishedSizeOnly"]+=int(not row.get("size") and bool(row.get("sizeEstimate")))
     with gzip.open("catalog-seed/verified-live.json.gz") as stream:
-        live={(r["source"],r["id"]) for r in json.load(stream)["items"]}
+        live={(r["source"],r["id"]) for r in json.load(stream)["items"] if not excluded(r)}
     if unverified_live:raise ValueError(f"Missing {len(unverified_live)} exact current catalog file identities in APK")
     packaged=set(db.execute("SELECT source,id FROM items"))
     if live-packaged:raise ValueError(f"Missing {len(live-packaged)} refreshed catalog identities in APK")
@@ -164,5 +169,5 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
     db.close()
 for source, *_ in remaining:
     changes[source]["previous_identity_or_revision_absent"] += 1
-print(json.dumps({"coverage": counts, "changes_from_committed_inventory": changes, "duplicate_index": duplicate_audit, "canonical_catalog_audit":canonical_audit},
+print(json.dumps({"coverage": counts, "changes_from_committed_inventory": changes, "duplicate_index": duplicate_audit, "canonical_catalog_audit":canonical_audit,"reviewedExcludedInputRows":sum(excluded(r) for r in raw_live)},
                  indent=2, sort_keys=True))

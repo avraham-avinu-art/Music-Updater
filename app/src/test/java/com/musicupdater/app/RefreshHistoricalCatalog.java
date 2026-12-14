@@ -89,7 +89,7 @@ public final class RefreshHistoricalCatalog {
         for(int i=0;i<oldRows.length();i++) {
             Song s=Song.fromJson(oldRows.getJSONObject(i));
             if(!CatalogAnalysis.publicSource(s.source)||s.id.isEmpty())throw new IllegalArgumentException("Invalid public identity");
-            retained.put(s.source+"\u0000"+s.id,s);
+            if(!CatalogRecordPolicy.excluded(s))retained.put(s.source+"\u0000"+s.id,s);
         }
         Map<String,JSONObject> periods=new LinkedHashMap<>();
         JSONArray oldPeriods=prior.getJSONArray("coverage");
@@ -189,7 +189,7 @@ public final class RefreshHistoricalCatalog {
         // Persist a failed-source audit and its cooldown too, without renewing any coverage.
         if(successes==0)System.out.println("No verified source refresh; retaining all previous rows and coverage");
         JSONArray items=new JSONArray();
-        for(Song s:retained.values())items.put(s.toJson());
+        for(Song s:retained.values())if(!CatalogRecordPolicy.excluded(s)){CatalogRecordPolicy.normalize(s);items.put(s.toJson());}
         prior.put("items",items).put("coverage",new JSONArray(periods.values()))
             .put("fullCatalog",new JSONArray(complete)).put("fullCatalogCheckedAt",completeAt)
             .put("botDailyArchive",botDays).put("weeklyCheckedAt",now).put("weeklySourceCheckedAt",fresh).put("weeklyAudit",report).put("weeklyRequests",totalRequests);
@@ -300,7 +300,7 @@ public final class RefreshHistoricalCatalog {
     private void checkpoint() throws Exception {
         Path output=outputPath;
         JSONArray rows=new JSONArray();
-        for(Song song:songs.values())rows.put(song.toJson());
+        for(Song song:songs.values())if(!CatalogRecordPolicy.excluded(song)){CatalogRecordPolicy.normalize(song);rows.put(song.toJson());}
         JSONObject data=new JSONObject().put("checkedAt",checked).put("items",rows)
                 .put("coverage",coverage).put("fullCatalog",full).put("audit",audit).put("requests",requests);
         Files.createDirectories(output.toAbsolutePath().getParent());
@@ -399,7 +399,7 @@ public final class RefreshHistoricalCatalog {
         throw new java.io.IOException("Too many metadata redirects");
     }
     private void add(Song song) {
-        if(song==null || song.id.isEmpty())return;
+        if(song==null || song.id.isEmpty()||CatalogRecordPolicy.excluded(song))return;
         Song old=songs.get(song.id);
         if(old==null || old.date==0 || song.date>0)songs.put(song.id,song);
     }

@@ -49,14 +49,15 @@ jobs:
             git show "$catalog_commit:catalog-seed/catalog-refresh-report.json" > deliver/catalog-inputs/catalog-refresh-report.json
             git show "$catalog_commit:catalog-seed/verified-live.json.gz" > "$RUNNER_TEMP/latest-catalog.json.gz"
             python3 - <<'PY'
-          import gzip, hashlib, json, os, pathlib
+          import gzip, hashlib, json, os, pathlib, runpy
           path=pathlib.Path(os.environ["RUNNER_TEMP"],"latest-catalog.json.gz")
           data=path.read_bytes()
           report=json.load(open("deliver/catalog-inputs/catalog-refresh-report.json"))
           if hashlib.sha256(data).hexdigest()!=report["snapshotSha256"]:raise ValueError("Catalog provenance mismatch")
           new=json.loads(gzip.decompress(data));old=json.loads(gzip.decompress(pathlib.Path("catalog-seed/verified-live.json.gz").read_bytes()))
           def ids(doc):return {(r["source"],r["id"]) for r in doc["items"]}
-          if len(ids(new))!=len(new["items"]) or ids(old)-ids(new):raise ValueError("Latest catalog loses baseline identities")
+          unauthorized=runpy.run_path("scripts/catalog-review-policy.py")["unauthorized_loss"]
+          if len(ids(new))!=len(new["items"]) or unauthorized(old,new):raise ValueError("Latest catalog loses unapproved baseline identities")
           if len(ids(new))!=report["rows"]:raise ValueError("Catalog count mismatch")
           pathlib.Path("catalog-seed/verified-live.json.gz").write_bytes(data)
           PY

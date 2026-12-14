@@ -148,7 +148,7 @@ jobs:
         if: steps.due.outputs.run == 'true'
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon :app:generateHistoricalCatalog
+          ./gradlew --no-daemon :app:normalizeCatalogSnapshot :app:generateHistoricalCatalog
           mkdir -p daily-catalog
           gzip -n -9 -c catalog-seed/verified-live.json > daily-catalog/verified-live.json.gz
           python3 scripts/verify-daily-catalog.py --prior "$RUNNER_TEMP/prior-catalog.json.gz" --snapshot daily-catalog/verified-live.json.gz --db app/build/generated/catalog/assets/catalog-ready-20261203.db --report daily-catalog/catalog-refresh-report.json

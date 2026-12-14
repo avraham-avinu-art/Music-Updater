@@ -1,0 +1,562 @@
+{
+  "version": 1,
+  "excluded": [
+    {
+      "source": "bot",
+      "id": "s:803",
+      "driveId": "1oW1pu_hMd9HRI1gwP60Xcit0YzGes-6k",
+      "title": "משה פפירוב - folder",
+      "reason": "Non-audio folder artwork; user confirmed"
+    },
+    {
+      "source": "bot",
+      "id": "s:3304",
+      "driveId": "1VVvNnEaO6Mau-Vb1J51a9sAaS55k4v3c",
+      "title": "סינגלים מצויינים - AlbumArtSmall",
+      "reason": "Non-audio artwork; user confirmed"
+    },
+    {
+      "source": "bot",
+      "id": "s:6021",
+      "driveId": "15Cov4qPAxTYk-hTJnihYBBnJVoEbK3Ex",
+      "title": "It Sounds Like Purim! - עטיפות - בני פרידמן",
+      "reason": "Non-audio artwork; user confirmed"
+    },
+    {
+      "source": "nigun",
+      "id": "n:1esxgjs",
+      "title": "יש שיר חדש. מצרפת לכם.",
+      "reason": "Absent from complete 22-page public archive and exact-day audio listing; audit 49291978208"
+    },
+    {
+      "source": "nigun",
+      "id": "n:1tetwl5",
+      "title": "יהודה גרין & דובי מייזעלס - נגילה",
+      "reason": "Absent from complete public archive; replacement n:9i5en5 is already in catalog; audit 49291978208"
+    }
+  ],
+  "names": [
+    {
+      "source": "news",
+      "id": "h:d70333a948f487fbb035137f",
+      "before": "01 נכנס יין",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "נכנס יין",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:f44fea2c57e7856b513aab7f",
+      "before": "02 לעושה נפלאות",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "לעושה נפלאות",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:439b1b1092cd7631b13e7b25",
+      "before": "03 אם על המלך",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "אם על המלך",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:bab09e8b4b3ccfae07ac129f",
+      "before": "04 בך בטחו",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "בך בטחו",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:129e16084d0ab2b9f0cc680c",
+      "before": "05 מען זאגט לחיים",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "מען זאגט לחיים",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:059021d4a7fef971ce5fac76",
+      "before": "06 כולם אהובים",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "כולם אהובים",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:e17deb1a11489608ad4a795e",
+      "before": "07 עוצו עצה",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "עוצו עצה",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:a346ea56755ba2e50bded94e",
+      "before": "08 אן אמת'ע קרעכץ",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "אן אמת'ע קרעכץ",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:ba65433778d74f714d9d98cd",
+      "before": "09 פאל נישט אוועק",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "פאל נישט אוועק",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:851e24a70041eb650bc9361f",
+      "before": "10 עמך די בחרת",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "עמך די בחרת",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:04ad515ebc724ab3ed5abede",
+      "before": "11 בורא עולם",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "בורא עולם",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:cb8ea015175948523cef0b28",
+      "before": "12 קל מסתתר",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "קל מסתתר",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:5621611464b32355a9494b7c",
+      "before": "13 אין עוד מלבדו",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "אין עוד מלבדו",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:ddf04e3438aa5c54a1255503",
+      "before": "14 יש עניין",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "יש עניין",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:6d9809f672ac522d8354468a",
+      "before": "15 תשועתם",
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "title": "תשועתם",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2026/03/4.html"
+    },
+    {
+      "source": "news",
+      "id": "h:aea36fe5353dbfa8e2ad466a",
+      "before": "01 ועל כולם",
+      "artist": "לייבי דייטש",
+      "title": "ועל כולם",
+      "album": "א נייע יאר",
+      "evidence": "https://newsmusic.blogspot.com/2026/09/ep.html"
+    },
+    {
+      "source": "news",
+      "id": "h:c5ff51ec6451c137f182e56a",
+      "before": "02 א נייע יאר",
+      "artist": "לייבי דייטש",
+      "title": "א נייע יאר",
+      "album": "א נייע יאר",
+      "evidence": "https://newsmusic.blogspot.com/2026/09/ep.html"
+    },
+    {
+      "source": "news",
+      "id": "h:d41f34896a001b90d0502710",
+      "before": "03 מי יחיה",
+      "artist": "לייבי דייטש",
+      "title": "מי יחיה",
+      "album": "א נייע יאר",
+      "evidence": "https://newsmusic.blogspot.com/2026/09/ep.html"
+    },
+    {
+      "source": "news",
+      "id": "h:5a14d3417be17c43e5dd0796",
+      "before": "04 אשרי עין",
+      "artist": "לייבי דייטש",
+      "title": "אשרי עין",
+      "album": "א נייע יאר",
+      "evidence": "https://newsmusic.blogspot.com/2026/09/ep.html"
+    },
+    {
+      "source": "news",
+      "id": "h:07508645678425e51c02d5b3",
+      "before": "05 א יו״ט ניגון",
+      "artist": "לייבי דייטש",
+      "title": "א יו״ט ניגון",
+      "album": "א נייע יאר",
+      "evidence": "https://newsmusic.blogspot.com/2026/09/ep.html"
+    },
+    {
+      "source": "news",
+      "id": "h:955a5f911322305363d5d222",
+      "before": "01 עננים",
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "title": "עננים",
+      "album": "עננים",
+      "evidence": "https://newsmusic.blogspot.com/2026/09/ep_0661077559.html"
+    },
+    {
+      "source": "news",
+      "id": "h:90035341651f6bb7dce746d7",
+      "before": "02 סוכת דוד",
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "title": "סוכת דוד",
+      "album": "עננים",
+      "evidence": "https://newsmusic.blogspot.com/2026/09/ep_0661077559.html"
+    },
+    {
+      "source": "news",
+      "id": "h:926f83f9628c0859b082fff2",
+      "before": "03 הגלה נא",
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "title": "הגלה נא",
+      "album": "עננים",
+      "evidence": "https://newsmusic.blogspot.com/2026/09/ep_0661077559.html"
+    },
+    {
+      "source": "news",
+      "id": "h:b233e4f0c9b5c73b7e370367",
+      "before": "04 אושפיזין עילאין",
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "title": "אושפיזין עילאין",
+      "album": "עננים",
+      "evidence": "https://newsmusic.blogspot.com/2026/09/ep_0661077559.html"
+    },
+    {
+      "source": "news",
+      "id": "h:1f6f3671e7de71b0f7eb5f21",
+      "before": "05 פיטם",
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "title": "פיטם",
+      "album": "עננים",
+      "evidence": "https://newsmusic.blogspot.com/2026/09/ep_0661077559.html"
+    },
+    {
+      "source": "news",
+      "id": "h:4e939cc324dd048750bce0f0",
+      "before": "איציק אשל מחרוזת שירי ברית מילה",
+      "artist": "איציק אשל",
+      "title": "מחרוזת שירי ברית מילה",
+      "album": "",
+      "evidence": "https://newsmusic.blogspot.com/2025/11/blog-post_70.html"
+    },
+    {
+      "source": "news",
+      "id": "h:ec02b9137f7987e5da5152e5",
+      "before": "חלק א",
+      "artist": "מקהלת רוממו, שמחה בירנהאק, שימי קפלן, מנדי רוט, שיעלה רוט, שייע גרוס",
+      "title": "חלק א",
+      "album": "סוכות אויפן סטייג'",
+      "evidence": "https://hamenagen.net/ (part-specific published artist credits for סוכות אויפן סטייג' א)"
+    },
+    {
+      "source": "news",
+      "id": "h:9acabd54247f9eb7db81e1f1",
+      "before": "חלק ב",
+      "artist": "מקהלת רוממו, שמוליק קליין, מנדי רוט, שיעלה רוט, שייע גרוס",
+      "title": "חלק ב",
+      "album": "סוכות אויפן סטייג'",
+      "evidence": "https://hamenagen.net/ (part-specific published artist credits for סוכות אויפן סטייג' ב)"
+    },
+    {
+      "source": "news",
+      "id": "h:865050f879e25bf26f5dee98",
+      "before": "חלק ג",
+      "artist": "מקהלת רוממו, שמוליק קליין, שמחה בירנהאק, שימי קפלן, מוישי הולצמן",
+      "title": "חלק ג",
+      "album": "סוכות אויפן סטייג'",
+      "evidence": "https://hamenagen.net/ (part-specific published artist credits for סוכות אויפן סטייג' ג)"
+    },
+    {
+      "source": "news",
+      "id": "h:8777e012888938b861ea8c0c",
+      "before": "חלק ד",
+      "artist": "מקהלת רוממו, שימי קפלן, מנדי רוט, שיעלה רוט, מוישי הולצמן",
+      "title": "חלק ד",
+      "album": "סוכות אויפן סטייג'",
+      "evidence": "https://hamenagen.net/ (part-specific published artist credits for סוכות אויפן סטייג' ד)"
+    },
+    {
+      "source": "news",
+      "id": "h:7dc543f12b3e2baa145fab86",
+      "before": "חלק ו",
+      "artist": "מקהלת רוממו, שמוליק קליין, שמחה בירנהאק, שיעלה רוט, מוישי הולצמן",
+      "title": "חלק ו",
+      "album": "סוכות אויפן סטייג'",
+      "evidence": "https://hamenagen.net/ (part-specific published artist credits for סוכות אויפן סטייג' ו)"
+    },
+    {
+      "source": "news",
+      "id": "h:dd7c4ae1847a7aca9269a608",
+      "before": "חלק ז",
+      "artist": "מקהלת רוממו, שמחה בירנהאק, יענקי אויש, מוישי הולצמן",
+      "title": "חלק ז",
+      "album": "סוכות אויפן סטייג'",
+      "evidence": "https://hamenagen.net/ (part-specific published artist credits for סוכות אויפן סטייג' ז)"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1088",
+      "before": "שמילי לנדאו & שרולי גרין אשר ברא",
+      "artist": "שמילי לנדאו & שרולי גרין",
+      "title": "אשר ברא",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1086",
+      "before": "שמילי לנדאו & שייע גרוס & ארי סאמעט & מקהלת רוממו יגדל",
+      "artist": "שמילי לנדאו & שייע גרוס & ארי סאמעט & מקהלת רוממו",
+      "title": "יגדל",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:961",
+      "before": "יואלי דוידוביץ & מקהלת רוממו פיטם",
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "title": "פיטם",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:960",
+      "before": "יואלי דוידוביץ & מקהלת רוממו אושפיזין עילאין",
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "title": "אושפיזין עילאין",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:959",
+      "before": "יואלי דוידוביץ & מקהלת רוממו הגלה נא",
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "title": "הגלה נא",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:958",
+      "before": "יואלי דוידוביץ & מקהלת רוממו סוכת דוד",
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "title": "סוכת דוד",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:923",
+      "before": "יהודה וינברג & פייבל פרנק דו ביסט דאך מלך",
+      "artist": "יהודה וינברג & פייבל פרנק",
+      "title": "דו ביסט דאך מלך",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:741",
+      "before": "שייע גרוס & מקהלת רוממו ניגון הכנעה │ ווקאלי",
+      "artist": "שייע גרוס & מקהלת רוממו",
+      "title": "ניגון הכנעה │ ווקאלי",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1156",
+      "before": "מענדי ויזל & יואלי קאפ געדענקצ׳ע",
+      "artist": "מענדי ויזל & יואלי קאפ",
+      "title": "געדענקצ׳ע",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1155",
+      "before": "מענדי ויזל & יואלי קאפ לאמיר דיר דערציילן",
+      "artist": "מענדי ויזל & יואלי קאפ",
+      "title": "לאמיר דיר דערציילן",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1154",
+      "before": "מענדי ויזל & יואלי קאפ ויהי בנסוע הארון",
+      "artist": "מענדי ויזל & יואלי קאפ",
+      "title": "ויהי בנסוע הארון",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1152",
+      "before": "מענדי ויזל & יואלי קאפ שערי דמעות",
+      "artist": "מענדי ויזל & יואלי קאפ",
+      "title": "שערי דמעות",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1149",
+      "before": "מענדי ויזל & יואלי קאפ איך האב געווארט",
+      "artist": "מענדי ויזל & יואלי קאפ",
+      "title": "איך האב געווארט",
+      "album": "",
+      "evidence": "Exact source title from validated catalog-data 6ceb439"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:362",
+      "before": "דוד חפצדי – תרימו ת׳חתן",
+      "artist": "דוד חפצדי",
+      "title": "תרימו ת׳חתן",
+      "album": "",
+      "evidence": "Exact source title"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:368",
+      "before": "חסדים | מקהלת רוממו | ישעי' גראס",
+      "artist": "מקהלת רוממו | ישעי' גראס",
+      "title": "חסדים",
+      "album": "",
+      "evidence": "Exact source title"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:844",
+      "before": "בן אדם מה לך נרדם | ניגון אינסטרומנטלי מצמרר ומרגש | שביל הניגון",
+      "artist": "שביל הניגון",
+      "title": "בן אדם מה לך נרדם | ניגון אינסטרומנטלי מצמרר ומרגש",
+      "album": "",
+      "evidence": "Exact source title"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:892",
+      "before": "נריה עמר במחרוזת שירי רגש משירי זושא 2026",
+      "artist": "נריה עמר",
+      "title": "מחרוזת שירי רגש משירי זושא 2026",
+      "album": "",
+      "evidence": "Exact source title"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:912",
+      "before": "סט ברסלב 3 אומן ראש השנה 2026 // נריה עמר בסט תשפ''ז",
+      "artist": "נריה עמר",
+      "title": "סט ברסלב 3 אומן ראש השנה 2026 // סט תשפ''ז",
+      "album": "",
+      "evidence": "Exact source title"
+    },
+    {
+      "source": "nigun",
+      "id": "n:i7kzvp",
+      "before": "קובץ שמע שיר הרמבם דב פרידמן",
+      "artist": "דב פרידמן",
+      "title": "שיר הרמבם",
+      "album": "",
+      "evidence": "https://nigun.pages.dev/song/i7kzvp — source title"
+    },
+    {
+      "source": "nigun",
+      "id": "n:1ijoc2a",
+      "before": "פסטי חנוכה 2027 מאוריקו x אבישי אשל",
+      "artist": "מאוריקו x אבישי אשל",
+      "title": "פסטי חנוכה 2027",
+      "album": "",
+      "evidence": "https://nigun.pages.dev/song/1ijoc2a — source title"
+    },
+    {
+      "source": "nigun",
+      "id": "n:1rmc3ne",
+      "before": "אַ גֶעשמַאקעֶר צוּשְפִּיל | נתן דוד אטינגר",
+      "artist": "נתן דוד אטינגר",
+      "title": "אַ גֶעשמַאקעֶר צוּשְפִּיל",
+      "album": "",
+      "evidence": "Public archive title and exact audio card; audit 49291978208"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:757",
+      "before": "מוטי איילוביץ & ר׳ שלום בער סורוצקין פילנטרופ חדש",
+      "artist": "מוטי איילוביץ & ר׳ שלום בער סורוצקין",
+      "title": "פילנטרופ חדש",
+      "album": "",
+      "evidence": "Exact source title"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:756",
+      "before": "מוטי איילוביץ & ר׳ אלימלך בידרמן מודים",
+      "artist": "מוטי איילוביץ & ר׳ אלימלך בידרמן",
+      "title": "מודים",
+      "album": "",
+      "evidence": "Exact source title"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:755",
+      "before": "מוטי איילוביץ & ר׳ יואל גולד מסכת גיטין",
+      "artist": "מוטי איילוביץ & ר׳ יואל גולד",
+      "title": "מסכת גיטין",
+      "album": "",
+      "evidence": "Exact source title"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:754",
+      "before": "מוטי איילוביץ & ר׳ אברהם מרדכי מלאך דמעות",
+      "artist": "מוטי איילוביץ & ר׳ אברהם מרדכי מלאך",
+      "title": "דמעות",
+      "album": "",
+      "evidence": "Exact source title"
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:753",
+      "before": "מוטי איילוביץ & ר׳ מאיר צוויבל אבחנה צעירה",
+      "artist": "מוטי איילוביץ & ר׳ מאיר צוויבל",
+      "title": "אבחנה צעירה",
+      "album": "",
+      "evidence": "Exact source title"
+    }
+  ]
+}

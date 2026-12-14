@@ -326,8 +326,9 @@ public final class Storage {
         }
         if (!month.isEmpty()) folder = directory(folder, month, AppText.storage_save_2);
         if (album.present()) folder = directory(folder, albumName, AppText.storage_save_3);
-        String stem = CoreRules.safeName(song.title.replaceAll("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", ""));
-        if(CompressedFile.is(song))stem=CoreRules.safeName(CompressedFile.strip(song.title));
+        String originalTitle=song.sourceTitle.isEmpty()?song.title:song.sourceTitle;
+        String stem = CoreRules.safeName(originalTitle.replaceAll("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", ""));
+        if(CompressedFile.is(song))stem=CoreRules.safeName(CompressedFile.strip(originalTitle));
         String name = stem + hashes.extension;
         if (folder.findFile(name) != null) name = stem + " [" + hashes.fullSha256.substring(0, 10) + "]" + hashes.extension;
         // A content collision with a different existing file never overwrites it.

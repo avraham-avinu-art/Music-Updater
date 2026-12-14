@@ -1,0 +1,75 @@
+name: Apply reviewed catalog cleanup
+on:
+  push:
+    branches: [main]
+    paths: ['catalog-seed/reviewed-catalog-cleanup.json', '.github/workflows/apply-reviewed-catalog-cleanup.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: public-catalog-refresh
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Pin exact current catalog input
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/catalog-base.txt"
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/prior.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/prior-report.json"
+          test "$(sha256sum "$RUNNER_TEMP/prior.json.gz" | cut -d' ' -f1)" = "$(jq -r .snapshotSha256 "$RUNNER_TEMP/prior-report.json")"
+          gzip -dc "$RUNNER_TEMP/prior.json.gz" > catalog-seed/verified-live.json
+      - name: Verify and apply approved cleanup
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests '*CatalogRecordPolicyTest' :app:normalizeCatalogSnapshot :app:generateHistoricalCatalog
+          mkdir -p reviewed-cleanup
+          gzip -n -9 -c catalog-seed/verified-live.json > reviewed-cleanup/verified-live.json.gz
+          python3 scripts/verify-daily-catalog.py --prior "$RUNNER_TEMP/prior.json.gz" --snapshot reviewed-cleanup/verified-live.json.gz --db app/build/generated/catalog/assets/catalog-ready-20261203.db --report reviewed-cleanup/catalog-refresh-report.json
+          python3 - <<'PY'
+          import gzip,json,os,pathlib,runpy,sqlite3
+          root=pathlib.Path("reviewed-cleanup")
+          prior=json.loads(gzip.decompress((pathlib.Path(os.environ["RUNNER_TEMP"])/"prior.json.gz").read_bytes()))
+          new=json.loads(gzip.decompress((root/"verified-live.json.gz").read_bytes()))
+          policy=runpy.run_path("scripts/catalog-review-policy.py")
+          excluded=policy["excluded"]
+          old={(r["source"],r["id"]):r for r in prior["items"]}
+          now={(r["source"],r["id"]):r for r in new["items"]}
+          expected={k for k,r in old.items() if excluded(r)}
+          if old.keys()-now.keys()!=expected or now.keys()-old.keys():raise ValueError("Unexpected catalog identity change")
+          for k,r in now.items():
+              if excluded(r):raise ValueError("Excluded identity remained")
+              keep=lambda x:{a:b for a,b in x.items() if a not in ("title","artist","album","sourceTitle")}
+              if keep(r)!=keep(old[k]):raise ValueError("Unrelated metadata changed "+str(k))
+          with sqlite3.connect("app/build/generated/catalog/assets/catalog-ready-20261203.db") as db:
+              packaged=set(db.execute("select source,id from items"))
+              if expected&packaged:raise ValueError("Excluded catalog identity reappeared from historical seed")
+          print(json.dumps(new["reviewedCleanupAudit"],ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-catalog-cleanup
+          path: reviewed-cleanup/
+      - name: Publish verified corrected snapshot using exact branch lease
+        run: |
+          set -euo pipefail
+          base=$(cat "$RUNNER_TEMP/catalog-base.txt")
+          git fetch --depth=1 origin refs/heads/catalog-data
+          test "$(git rev-parse FETCH_HEAD)" = "$base"
+          git worktree add --detach "$RUNNER_TEMP/catalog-publish" "$base"
+          cp reviewed-cleanup/verified-live.json.gz reviewed-cleanup/catalog-refresh-report.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
+          git -C "$RUNNER_TEMP/catalog-publish" add catalog-seed/verified-live.json.gz catalog-seed/catalog-refresh-report.json
+          if ! git -C "$RUNNER_TEMP/catalog-publish" diff --cached --quiet; then
+            git -C "$RUNNER_TEMP/catalog-publish" -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Apply verified non-audio and no-longer-public exclusions; normalize reviewed names"
+            git -C "$RUNNER_TEMP/catalog-publish" push origin HEAD:catalog-data
+          fi

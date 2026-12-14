@@ -16,6 +16,13 @@ def generateAppText = tasks.register('generateAppText', Exec) {
 // The generator uses the same JVM parsers as the provider unit tests.
 def generatedCatalogAssets = layout.buildDirectory.dir('generated/catalog/assets')
 def catalogInputs = rootProject.file('catalog-seed')
+def generatedCatalogRuleJava = layout.buildDirectory.dir('generated/catalog-rules/java')
+def generateCatalogRules = tasks.register('generateCatalogRules', Exec) {
+    inputs.files(rootProject.file('scripts/catalog-review-policy.py'), new File(catalogInputs,'reviewed-catalog-cleanup.json'))
+    outputs.dir(generatedCatalogRuleJava)
+    commandLine 'python3', rootProject.file('scripts/catalog-review-policy.py').absolutePath,
+            '--java-output', generatedCatalogRuleJava.get().asFile.absolutePath
+}
 def catalogDatabase = generatedCatalogAssets.map { it.file('catalog-ready-20261203.db') }
 def generateHistoricalCatalog = tasks.register('generateHistoricalCatalog', JavaExec) {
     description = 'Compile the public historical snapshots into a ready SQLite database.'
@@ -24,12 +31,19 @@ def generateHistoricalCatalog = tasks.register('generateHistoricalCatalog', Java
     mainClass = 'com.musicupdater.app.BuildHistoricalArchive'
     inputs.dir(catalogInputs)
     inputs.files('src/test/java/com/musicupdater/app/BuildHistoricalArchive.java', 'src/test/java/com/musicupdater/app/NewsArchiveAudit.java', 'src/test/java/com/musicupdater/app/BuildDuplicateIndex.java')
-    inputs.files('src/main/java/com/musicupdater/app/SourceRepository.java', 'src/main/java/com/musicupdater/app/BotArchive.java', 'src/main/java/com/musicupdater/app/MusicShmil.java', 'src/main/java/com/musicupdater/app/SongSearch.java', 'src/main/java/com/musicupdater/app/Song.java', 'src/main/java/com/musicupdater/app/MusicIdentity.java', 'src/main/java/com/musicupdater/app/CatalogDuplicateMatch.java', 'src/main/java/com/musicupdater/app/CatalogAnalysis.java', 'src/main/java/com/musicupdater/app/PreparedDuplicates.java', 'src/main/java/com/musicupdater/app/CatalogPostings.java', 'src/main/java/com/musicupdater/app/UpdateQueue.java', 'src/main/java/com/musicupdater/app/DuplicateDetector.java')
+    inputs.files('src/main/java/com/musicupdater/app/SourceRepository.java', 'src/main/java/com/musicupdater/app/BotArchive.java', 'src/main/java/com/musicupdater/app/MusicShmil.java', 'src/main/java/com/musicupdater/app/SongSearch.java', 'src/main/java/com/musicupdater/app/Song.java', 'src/main/java/com/musicupdater/app/MusicIdentity.java', 'src/main/java/com/musicupdater/app/CatalogDuplicateMatch.java', 'src/main/java/com/musicupdater/app/CatalogAnalysis.java', 'src/main/java/com/musicupdater/app/PreparedDuplicates.java', 'src/main/java/com/musicupdater/app/CatalogPostings.java', 'src/main/java/com/musicupdater/app/UpdateQueue.java', 'src/main/java/com/musicupdater/app/DuplicateDetector.java', 'src/main/java/com/musicupdater/app/CatalogRecordPolicy.java', rootProject.file('scripts/catalog-review-policy.py'))
     outputs.file(catalogDatabase)
     outputs.file(generatedCatalogAssets.map { it.file('catalog-version.txt') })
     outputs.file(generatedCatalogAssets.map { it.file('catalog-built-at.txt') })
     outputs.file(layout.buildDirectory.file("generated/catalog/news-archive-audit.json"))
     args catalogInputs.absolutePath, catalogDatabase.get().asFile.absolutePath
+}
+
+tasks.register('normalizeCatalogSnapshot', JavaExec) {
+    dependsOn 'compileDebugUnitTestJavaWithJavac', 'bundleDebugClassesToRuntimeJar', 'processDebugJavaRes', 'processDebugUnitTestJavaRes'
+    classpath = files(provider { tasks.named('testDebugUnitTest', Test).get().classpath })
+    mainClass = 'com.musicupdater.app.NormalizeCatalogSnapshot'
+    args new File(catalogInputs, 'verified-live.json').absolutePath
 }
 
 // Optional online verification on the build host; its audit is bundled separately in CI.
@@ -68,8 +82,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 164
-        versionName '1.0.163-native-preview'
+        versionCode 165
+        versionName '1.0.164-native-preview'
         buildConfigField 'boolean', 'NATIVE_UI', 'true'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
@@ -122,6 +136,7 @@ android {
             assets.srcDir generatedTextAssets
             assets.srcDir generatedCatalogAssets
             java.srcDir generatedTextJava
+            java.srcDir generatedCatalogRuleJava
         }
         androidTest {
             java.srcDir 'src/qa/java'
@@ -142,7 +157,7 @@ android {
 
 // Ordinary debug/release builds never run the generator or consume its output.
 tasks.configureEach {
-    if (name == 'preBuild') dependsOn(generateAppText)
+    if (name == 'preBuild') dependsOn(generateAppText,generateCatalogRules)
     if (name.startsWith('merge') && name.endsWith('Assets') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
     if (name.toLowerCase(java.util.Locale.ROOT).contains('lint') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
     if (name == 'preReleaseBuild') {

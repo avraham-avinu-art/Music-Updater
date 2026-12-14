@@ -36,7 +36,7 @@ public final class BuildHistoricalArchive {
     private BuildHistoricalArchive(Connection db,String snapshotVersion) { this.db=db;this.snapshotVersion=snapshotVersion; }
     private static String snapshotVersion(Path seed) throws Exception {
         java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");
-        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","file-details-20261203.json.gz"}) {
+        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","file-details-20261203.json.gz","reviewed-catalog-cleanup.json"}) {
             Path input=seed.resolve(name);
             if("verified-live.json".equals(name)&&!Files.isRegularFile(input))input=seed.resolve(name+".gz");
             hash.update(name.getBytes(StandardCharsets.UTF_8));hash.update((byte)0);
@@ -130,7 +130,7 @@ public final class BuildHistoricalArchive {
     }
 
     private void put(Song song) throws Exception {
-        if(song==null || song.id.isEmpty())return;
+        if(song==null || song.id.isEmpty()||CatalogRecordPolicy.excluded(song))return;
         // Prefer a real archived publication interval over the name-only feed.
         // An existing dated source identity is not replaced by an undated alias.
         try(PreparedStatement s=db.prepareStatement("INSERT INTO items VALUES(?,?,?,?,?,?) ON CONFLICT(source,id) DO UPDATE SET start=excluded.start,end=excluded.end,item=excluded.item,words=excluded.words WHERE items.start=0 AND excluded.start>0")) {
@@ -243,7 +243,10 @@ public final class BuildHistoricalArchive {
         return fresh;
     }
     private void putVerifiedLive(Song fresh) throws Exception {
-        if(fresh.id.isEmpty())return;
+        if(fresh.id.isEmpty()||CatalogRecordPolicy.excluded(fresh))return;
+        // Resolve exact reviewed names before legacy observations can fill
+        // an empty field with a partial credit.
+        CatalogRecordPolicy.normalize(fresh);
         Song old=null;
         try(PreparedStatement q=db.prepareStatement("SELECT item FROM items WHERE source=? AND id=?")){
             q.setString(1,fresh.source);q.setString(2,fresh.id);
@@ -371,6 +374,13 @@ public final class BuildHistoricalArchive {
                     stored.remove("driveUploadDate");stored.remove("driveUploadDatePrecision");stored.remove("driveUploadDateNeedsReview");
                     if(song.fileEvidence!=null)stored.put("fileEvidence",song.fileEvidence);
                 }
+                CatalogRecordPolicy.normalize(song);
+                // Keep the measured-field overlay and original source filename
+                // intact; only canonical naming fields are changed here.
+                stored.put("title",song.title);
+                if(song.artist.isEmpty())stored.remove("artist");else stored.put("artist",song.artist);
+                if(song.album.isEmpty())stored.remove("album");else stored.put("album",song.album);
+                if(!song.sourceTitle.isEmpty())stored.put("sourceTitle",song.sourceTitle);
                 JSONObject analysis=CatalogAnalysis.prepare(song);
                 duplicateInventory.add(song);
                 search.setString(1,SongSearch.document(song));search.setString(2,stored.toString());

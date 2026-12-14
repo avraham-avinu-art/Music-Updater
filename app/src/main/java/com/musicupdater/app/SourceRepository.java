@@ -114,11 +114,20 @@ public final class SourceRepository {
         }
         boolean add(Song song) {
             scanned++;
+            if(CatalogRecordPolicy.excluded(song))return false;
+            // Prepared offline rows have already been verified on archive read.
+            // Avoid re-hashing them or repeating name analysis during a search.
+            if(song.duplicateStamp.isEmpty())CatalogRecordPolicy.normalize(song);
             if (!matches(song)) return false;
-            return insert(song);
+            return insertPrepared(song,true);
         }
         boolean insert(Song song) { return insert(song,true); }
         boolean insert(Song song, boolean publish) {
+            if(CatalogRecordPolicy.excluded(song))return false;
+            if(song.duplicateStamp.isEmpty())CatalogRecordPolicy.normalize(song);
+            return insertPrepared(song,publish);
+        }
+        private boolean insertPrepared(Song song,boolean publish){
             if (streamedIds==null?songs.containsKey(song.id):streamedIds.contains(song.id)) return false;
             String identity = "bot".equals(song.source) && !song.driveId.isEmpty() ? "bot:" + song.driveId
                     : "shmil".equals(song.source) ? "shmil:" + MusicShmil.fileIdentity(song) : "";
@@ -662,7 +671,7 @@ public final class SourceRepository {
                 catch (Exception ignored) { /* artwork is optional */ }
             }
             fillArtist(song);
-            output.putIfAbsent(song.id, song);
+            if(!CatalogRecordPolicy.excluded(song))output.putIfAbsent(song.id, song);
         }
         return new ArrayList<>(output.values());
     }
@@ -773,6 +782,15 @@ public final class SourceRepository {
                 if (CompressedFile.is(song)) song.durationMs=0;
                 song.recoverNewsTitle();
                 fillArtist(song);
+                // Multi-file posts retain their explicit release artist even
+                // when the track's filename contains only its track title.
+                if(song.artist.isEmpty()&&audio.size()>1){
+                    int split=postTitle.indexOf(" - ");
+                    if(split>0){
+                        String credit=postTitle.substring(0,split).trim();
+                        if(!MusicIdentity.websiteCredit(credit))song.artist=credit;
+                    }
+                }
                 output.putIfAbsent(song.id, song);
             }
         }
@@ -901,7 +919,8 @@ public final class SourceRepository {
         if (!DRIVE_ID.matcher(driveId).matches()) return null;
         String name = value.optString("name", "").trim(); if (name.isEmpty()) return null;
         String mime = value.optString("mimeType", value.optString("mime", ""));
-        if (explicitVideo(name, mime) || explicitVideo(value.optString("fileName", ""), mime)) return null;
+        if (explicitVideo(name, mime) || explicitVideo(value.optString("fileName", ""), mime)
+                ||CatalogRecordPolicy.explicitNonAudioBot(name,value.optString("fileName",""),mime)) return null;
         Song song = new Song(); song.source = "bot"; song.driveId = driveId;
         song.id = "s:" + value.optString("serial", driveId);
         song.artist = value.optString("singer", "").trim(); song.album = Song.albumLabel(value.optString("album", ""));
@@ -914,7 +933,7 @@ public final class SourceRepository {
         String suppliedName=value.optString("fileName",name);
         String compressedMime=CompressedFile.guessedMime(suppliedName,mime);
         if(!compressedMime.isEmpty()){song.fileName=suppliedName;song.mime=compressedMime;song.durationMs=0;}
-        return song;
+        return CatalogRecordPolicy.excluded(song)?null:song;
     }
 
     private void loadShmil(Batch batch) throws Exception {

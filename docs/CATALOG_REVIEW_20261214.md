@@ -1,0 +1,5 @@
+# Reviewed catalog cleanup, 2026-12-14
+
+Public archive audit: https://github.com/avraham-avinu-art/Music-Updater/actions/runs/49291978208. All 22 pages, 10,803 unique IDs, 9,687 of 9,689 retained Nigun records present. The two absent IDs are explicitly excluded; replacement n:9i5en5 remains. Three user-confirmed Bot artwork files are excluded by stable Drive ID. The archive snapshots and download history remain as provenance; these files are not deleted from their external providers or a user's local storage.
+
+One reviewed manifest generates compiled exclusions and naming corrections. Build-host normalization and incremental ingestion share the same rules, preserving sourceTitle and fileName for file identity and existing download names. Unknown artists without defensible evidence remain unknown. Explicit artist-title separation does not run a new device-wide scan. Reviewed deletions are permitted by exact policy only; all other retained-identity loss remains a hard failure. The independent cleanup workflow applies the same policy to catalog-data and validates unchanged non-naming fields and SQLite membership before publishing.

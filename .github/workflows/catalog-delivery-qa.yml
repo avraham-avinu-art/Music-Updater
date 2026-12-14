@@ -25,14 +25,14 @@ jobs:
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest.json.gz"
           git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/report.json"
           python3 - <<'PY'
-          import gzip,hashlib,json,os,pathlib
+          import gzip,hashlib,json,os,pathlib, runpy
           temp=pathlib.Path(os.environ["RUNNER_TEMP"])
           data=(temp/"latest.json.gz").read_bytes()
           report=json.loads((temp/"report.json").read_text())
           path=pathlib.Path("catalog-seed/verified-live.json.gz")
           old=json.loads(gzip.decompress(path.read_bytes()));new=json.loads(gzip.decompress(data))
           def ids(doc):return {(r["source"],r["id"]) for r in doc["items"]}
-          if hashlib.sha256(data).hexdigest()!=report["snapshotSha256"] or ids(old)-ids(new) or len(ids(new))!=report["rows"]:raise ValueError("Invalid catalog provenance")
+          if hashlib.sha256(data).hexdigest()!=report["snapshotSha256"] or runpy.run_path("scripts/catalog-review-policy.py")["unauthorized_loss"](old,new) or len(ids(new))!=report["rows"]:raise ValueError("Invalid catalog provenance")
           path.write_bytes(data)
           PY
           git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206

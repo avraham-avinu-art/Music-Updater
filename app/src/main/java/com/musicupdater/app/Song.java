@@ -7,7 +7,7 @@ import org.json.JSONObject;
 public final class Song {
     static final String ARCHIVE_ARRIVAL = "archive-arrival";
     public String id = "", source = "", title = "", artist = "", album = "";
-    public String fileName = "";
+    public String fileName = "", sourceTitle = "";
     public String url = "", mime = "audio/mpeg", driveId = "", resourceKey = "", md5 = "";
     public String revision = "", cover = "", dateKind = "unknown";
     /** Source-provided month precision is distinct from an exact publication day. */
@@ -163,7 +163,7 @@ public final class Song {
         JSONObject value = new JSONObject();
         try {
             value.put("id", id).put("source", source).put("title", title).put("artist", artist)
-                    .put("fileName", fileName)
+                    .put("fileName", fileName).put("sourceTitle", sourceTitle)
                     .put("album", albumLabel(album)).put("url", url).put("mime", mime).put("driveId", driveId)
                     .put("resourceKey", resourceKey).put("md5", md5).put("revision", revision)
                     .put("cover", cover).put("dateKind", dateKind).put("date", date).put("dateEnd", dateEnd)
@@ -192,7 +192,7 @@ public final class Song {
         Song song = new Song();
         song.id = text(value, "id"); song.source = text(value, "source");
         song.title = text(value, "title"); song.artist = text(value, "artist");
-        song.fileName = text(value, "fileName");
+        song.fileName = text(value, "fileName"); song.sourceTitle = text(value, "sourceTitle");
         song.album = albumLabel(text(value, "album")); song.url = text(value, "url");
         song.mime = value.optString("mime", "audio/mpeg");
         song.driveId = text(value, "driveId"); song.resourceKey = text(value, "resourceKey");
@@ -234,7 +234,7 @@ public final class Song {
         return song;
     }
 
-    String identityFilename() { return fileName.isEmpty() ? title : fileName; }
+    String identityFilename() { return fileName.isEmpty() ? (sourceTitle.isEmpty()?title:sourceTitle) : fileName; }
 
     private static String text(JSONObject object, String key) {
         return object.isNull(key) ? "" : object.optString(key, "");

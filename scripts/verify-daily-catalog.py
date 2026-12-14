@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate the entire retained live snapshot and exact new SQLite membership."""
-import argparse, collections, gzip, hashlib, json, pathlib, sqlite3, time
+import argparse, collections, gzip, hashlib, json, pathlib, runpy, sqlite3, time
+excluded=runpy.run_path(str(pathlib.Path(__file__).with_name("catalog-review-policy.py")))["excluded"]
 p=argparse.ArgumentParser()
 p.add_argument("--prior",required=True,type=pathlib.Path)
 p.add_argument("--snapshot",required=True,type=pathlib.Path)
@@ -19,17 +20,18 @@ def rows(doc):
         result[k]=row
     return result
 old=rows(load(a.prior)); doc=load(a.snapshot); new=rows(doc)
-if old.keys()-new.keys():raise ValueError("Retained catalog lost identities")
+if any(not excluded(old[k]) for k in old.keys()-new.keys()):raise ValueError("Retained catalog lost unapproved identities")
 db=sqlite3.connect(a.db)
 if db.execute("pragma quick_check").fetchone()!=("ok",):raise ValueError("Invalid SQLite")
 packaged=set(db.execute("select source,id from items"))
-if new.keys()-packaged:raise ValueError("Live rows missing from SQLite")
+if any(not excluded(new[k]) for k in new.keys()-packaged):raise ValueError("Live rows missing from SQLite")
+if any(k in packaged for k,r in new.items() if excluded(r)):raise ValueError("Reviewed exclusion returned to SQLite")
 if db.execute("select count(*) from items i left join catalog_duplicate_index d using(source,id) where d.id is null").fetchone()[0]:
     raise ValueError("Duplicate index incomplete")
 counts=collections.Counter(k[0] for k in new)
 added=collections.Counter(k[0] for k in new.keys()-old.keys())
 audit=doc.get("weeklyAudit",{})
 if not all(s in audit for s in ("news","nigun","shmil","bot")):raise ValueError("Missing refresh audit")
-report={"snapshotSha256":hashlib.sha256(a.snapshot.read_bytes()).hexdigest(),"previousRows":len(old),"rows":len(new),"added":len(new.keys()-old.keys()),"bySource":{s:{"rows":counts[s],"newRows":added[s],"refresh":audit[s].get("status"),"lastVerifiedAt":doc.get("weeklySourceCheckedAt",{}).get(s,0),"retryAt":audit[s].get("retryAt",0)} for s in ("news","nigun","shmil","bot")},"sqliteRows":len(packaged),"allSourcesVerified":all(audit[s].get("status")=="verified" for s in audit),"checkedAt":doc.get("weeklyCheckedAt",0)}
+report={"snapshotSha256":hashlib.sha256(a.snapshot.read_bytes()).hexdigest(),"previousRows":len(old),"rows":len(new),"added":len(new.keys()-old.keys()),"bySource":{s:{"rows":counts[s],"newRows":added[s],"refresh":audit[s].get("status"),"lastVerifiedAt":doc.get("weeklySourceCheckedAt",{}).get(s,0),"retryAt":audit[s].get("retryAt",0)} for s in ("news","nigun","shmil","bot")},"sqliteRows":len(packaged),"allSourcesVerified":all(audit[s].get("status")=="verified" for s in audit),"checkedAt":doc.get("weeklyCheckedAt",0),"reviewedRemoved":len(old.keys()-new.keys()),"reviewedCleanupAudit":doc.get("reviewedCleanupAudit",{})}
 a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
 print(json.dumps(report,sort_keys=True))

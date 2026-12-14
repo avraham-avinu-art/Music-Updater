@@ -346,7 +346,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 checkReplacement(cancelled);
                                 try {
                                     Song song=Song.fromJson(new JSONObject(rows.getString(0)));
-                                    if(!CatalogAnalysis.publicSource(song.source)||song.id.isEmpty())continue;
+                                    if(!CatalogAnalysis.publicSource(song.source)||song.id.isEmpty()||CatalogRecordPolicy.excluded(song))continue;
                                     if("bot".equals(song.source)&&validBotDriveId(song.driveId)){
                                         String canonical=packagedBotIds.get(song.driveId);
                                         if(canonical!=null&&!canonical.isEmpty()&&!canonical.equals(song.id)){
@@ -622,7 +622,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     private static void put(SQLiteDatabase db,String source,Song incoming,boolean seed) {
-        if(incoming==null || incoming.id.isEmpty() || !source.equals(incoming.source)) return;
+        if(incoming==null || incoming.id.isEmpty() || !source.equals(incoming.source)||CatalogRecordPolicy.excluded(incoming)) return;
         Song song=incoming;
         try(Cursor c=db.rawQuery("SELECT i.item,a.analysis FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id WHERE i.source=? AND i.id=?",new String[]{source,incoming.id})) {
             if(c.moveToFirst()) {
@@ -649,6 +649,8 @@ final class SearchArchive extends SQLiteOpenHelper {
                             if(song.size<=0 && old.size>0){song.size=old.size;song.sizeCheckedAt=old.sizeCheckedAt;}
                             if(song.sizeEstimate<=0)song.sizeEstimate=old.sizeEstimate;
                             if(song.durationMs<=0)song.durationMs=old.durationMs;
+                            if(song.artist.isEmpty())song.artist=old.artist;
+                            if(song.title.isEmpty()){song.title=old.title;song.sourceTitle=old.sourceTitle;}
                             if(song.bitrateKbps==0)song.bitrateKbps=old.bitrateKbps;
                             if(song.sampleRateHz==0)song.sampleRateHz=old.sampleRateHz;
                             if(song.channels==0)song.channels=old.channels;
@@ -664,6 +666,7 @@ final class SearchArchive extends SQLiteOpenHelper {
             }
         }
         enrichFileInfo(db,song);
+        CatalogRecordPolicy.normalize(song);
         JSONObject analysis=CatalogAnalysis.prepare(song);
         db.execSQL("INSERT OR REPLACE INTO catalog_analysis VALUES(?,?,?,?)",
                 new Object[]{source,song.id,analysis.optString("group"),CatalogAnalysis.encode(analysis)});
@@ -967,6 +970,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                 boolean prepared=SongSearch.preparedDocument(names);
                 if(matcher!=null&&prepared&&!matcher.matchesDocument(names))continue;
                 Song song=Song.fromJson(new JSONObject(rows.getString(0)));
+                if(CatalogRecordPolicy.excluded(song))continue;
                 if(!rows.isNull(2))applyFileInfo(song,rows.getString(2),rows.getString(3),rows.getLong(4),rows.getLong(5),rows.getLong(6),rows.getLong(7),rows.getString(8),rows.getString(9),true);
                 PreparedDuplicates.attach(song,rows.getString(11));
                 // A prepared name document and duplicate membership are

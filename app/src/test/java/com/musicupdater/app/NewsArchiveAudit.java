@@ -175,7 +175,7 @@ final class NewsArchiveAudit {
                 Song song=Song.fromJson(new JSONObject(rows.getString(2)));
                 if(song.title.trim().isEmpty())issue("Packaged audio without a searchable title: "+song.id);
                 if(date<=checked&&YearMonth.from(Instant.ofEpochMilli(date).atZone(BLOG_ZONE)).equals(LAST))
-                    december.add(key(song.title));
+                    december.add(key(song.sourceTitle.isEmpty()?song.title:song.sourceTitle));
             }
         }
         Set<String> missing=new HashSet<>(rawAudioIds);missing.removeAll(finalIds);
