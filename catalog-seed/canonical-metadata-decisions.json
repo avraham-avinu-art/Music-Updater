@@ -1,11 +1,22 @@
 [
   {
-    "source": "bot",
-    "id": "s:140",
-    "url": "https://drive.usercontent.google.com/download?id=1PboWphzKjCVWn8COtAsfvvvfEwtTjR1F&export=download&confirm=t",
-    "revision": "",
-    "title": "יובל טייב - 63B20000 משה פרץ עם יובל טייב בהופעה חיה בביצוע נדיר תפילה לי",
-    "durationMs": 548000,
-    "durationRule": "public-drive-viewer"
+    "source": "nigun",
+    "id": "n:h5w51f",
+    "title": "יהודה ביר - בגלל אבות",
+    "field": "durationMs",
+    "value": 227000,
+    "rule": "external-audio-linked-recording",
+    "observations": [],
+    "references": [
+      "https://www.music-table.com/post/chaim-flam-ft-biglal-avot",
+      "https://nigun.pages.dev/song/h5w51f",
+      "https://www.prog.co.il/posts/11404278/"
+    ],
+    "edition": "Chaim Flam feat. Yehuda Bir - Biglal Avot Remix",
+    "reportedBy": "user",
+    "reportedClock": "3:47",
+    "note": "User-reported Music Table time for the precise remix. Edition linked by the source page and Prog post and confirmed by Music Table cover metadata. Direct player access returned HTTP 403. No video runtime or external size used.",
+    "durationRule": "external-audio-linked-recording",
+    "durationMs": 227000
   }
 ]
