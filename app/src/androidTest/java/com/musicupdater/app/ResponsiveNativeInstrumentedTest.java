@@ -677,11 +677,20 @@ public final class ResponsiveNativeInstrumentedTest {
         View heading=find(root,v->{
             if(!"panel-title-row".equals(v.getTag())||!(v instanceof ViewGroup))return false;
             ViewGroup row=(ViewGroup)v;
-            return row.getChildCount()==2&&row.getChildAt(1) instanceof TextView&&
+            return row.getChildCount()>=2&&row.getChildAt(1) instanceof TextView&&
                     title.contentEquals(((TextView)row.getChildAt(1)).getText());
         });
         assertNotNull("Missing settings heading: "+title,heading);
-        View icon=((ViewGroup)heading).getChildAt(0);
+        ViewGroup row=(ViewGroup)heading;
+        View icon=row.getChildAt(0);
+        TextView headingText=(TextView)row.getChildAt(1);
+        if("מצב השימוש הכללי".equals(title)){
+            assertEquals("Centered usage heading requires one balancing spacer",3,row.getChildCount());
+            View balance=row.getChildAt(2);
+            assertTrue("Expected a noninteractive balancing spacer",balance instanceof android.widget.Space&&!balance.isClickable());
+            assertEquals("Usage heading is not centered",row.getWidth(),headingText.getLeft()+headingText.getRight(),2);
+            assertEquals("Usage heading text is not centered",View.TEXT_ALIGNMENT_CENTER,headingText.getTextAlignment());
+        }else assertEquals("Unexpected extra heading children: "+title,2,row.getChildCount());
         assertTrue("Missing settings icon: "+title,icon instanceof android.widget.ImageView);
         assertEquals("Wrong settings icon: "+title,Integer.valueOf(resource),icon.getTag());
         assertNotNull("Settings icon not rendered: "+title,((android.widget.ImageView)icon).getDrawable());
