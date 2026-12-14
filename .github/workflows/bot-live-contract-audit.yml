@@ -78,6 +78,7 @@ jobs:
               raw=get(base+"assets/js/"+script)
               if raw:
                   (out/script).write_text(raw)
+                  if "async function getDriveId" in raw:print("LOOKUP",raw.split("async function getDriveId")[1][:850])
                   for line in raw.splitlines():
                       if re.search(r"driveId|DRIVE_ORIGIN|frame.src|export=|getSong|drive\.google|fetch\(",line):print("HANDLER",script,line[:300])
                   # Output bounded surrounding source; no credentials or media requests.
