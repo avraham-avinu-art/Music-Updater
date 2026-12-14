@@ -24,11 +24,14 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/performance/compare-audio-hash.py | tee audio-hash-comparison.txt
+          python3 scripts/performance/compare-pipeline.py | tee pipeline-comparison.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: audio-hash-comparison
-          path: audio-hash-comparison.txt
+          path: |
+            audio-hash-comparison.txt
+            pipeline-comparison.txt
       - uses: gradle/actions/setup-gradle@v4
       - name: Run existing and new JVM regressions
         run: |

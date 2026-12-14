@@ -1,0 +1,674 @@
+name: Performance full Android and Gesher verification (no publication)
+on:
+  push:
+    branches: ['work/runtime-performance-v166']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: performance-full-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      responsive_reuse_run: ${{ steps.responsive-inputs.outputs.reuse_run }}
+      live_source_outcome: ${{ steps.live-source-check.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Import verified metadata from the approved daily scan branch
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf 'Pinned source revision: %s\n' "$GITHUB_SHA"
+          python3 scripts/recover-file-inventory.py --self-test
+          python3 scripts/recover-published-catalog-fields.py --self-test
+          python3 scripts/import-scan-inventory.py --self-test
+          mkdir -p deliver/catalog-inputs
+          git fetch --depth=1 origin refs/heads/catalog-data
+          catalog_commit=$(git rev-parse FETCH_HEAD)
+          printf '%s\n' "$catalog_commit" > deliver/catalog-inputs/catalog-commit.txt
+          if git cat-file -e "$catalog_commit:catalog-seed/catalog-refresh-report.json" 2>/dev/null; then
+            git show "$catalog_commit:catalog-seed/catalog-refresh-report.json" > deliver/catalog-inputs/catalog-refresh-report.json
+            git show "$catalog_commit:catalog-seed/verified-live.json.gz" > "$RUNNER_TEMP/latest-catalog.json.gz"
+            python3 - <<'PY'
+          import gzip, hashlib, json, os, pathlib, runpy
+          path=pathlib.Path(os.environ["RUNNER_TEMP"],"latest-catalog.json.gz")
+          data=path.read_bytes()
+          report=json.load(open("deliver/catalog-inputs/catalog-refresh-report.json"))
+          if hashlib.sha256(data).hexdigest()!=report["snapshotSha256"]:raise ValueError("Catalog provenance mismatch")
+          new=json.loads(gzip.decompress(data));old=json.loads(gzip.decompress(pathlib.Path("catalog-seed/verified-live.json.gz").read_bytes()))
+          def ids(doc):return {(r["source"],r["id"]) for r in doc["items"]}
+          unauthorized=runpy.run_path("scripts/catalog-review-policy.py")["unauthorized_loss"]
+          if len(ids(new))!=len(new["items"]) or unauthorized(old,new):raise ValueError("Latest catalog loses unapproved baseline identities")
+          if len(ids(new))!=report["rows"]:raise ValueError("Catalog count mismatch")
+          pathlib.Path("catalog-seed/verified-live.json.gz").write_bytes(data)
+          PY
+          else
+            echo 'No validated refresh published yet; using committed baseline.'
+            printf '%s\n' "$GITHUB_SHA" > deliver/catalog-inputs/catalog-commit.txt
+            python3 - <<'PY'
+          import collections,gzip,hashlib,json,pathlib
+          raw=pathlib.Path("catalog-seed/verified-live.json.gz").read_bytes()
+          items=json.loads(gzip.decompress(raw))["items"]
+          ids={(row["source"],row["id"]) for row in items}
+          if len(ids)!=len(items):raise ValueError("Duplicate baseline identity")
+          counts=collections.Counter(source for source,_ in ids)
+          report={"rows":len(ids),"snapshotSha256":hashlib.sha256(raw).hexdigest(),"allSourcesVerified":False,"bySource":{s:{"rows":n,"refresh":"committed-baseline"} for s,n in counts.items()}}
+          pathlib.Path("deliver/catalog-inputs/catalog-refresh-report.json").write_text(json.dumps(report))
+          PY
+          fi
+          cp catalog-seed/verified-live.json.gz deliver/catalog-inputs/
+          git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          scan_commit=$(git rev-parse FETCH_HEAD)
+          printf '%s\n' "$scan_commit" > deliver/catalog-inputs/scan-commit.txt
+          git show "$scan_commit:catalog-seed/file-details-20261203.json.gz" > "$RUNNER_TEMP/daily-file-details.json.gz"
+          git show "$scan_commit:fresh-scan-report.json" > deliver/catalog-inputs/scan-report.json
+          if git cat-file -e "$scan_commit:catalog-seed/drive-metadata-rescan.json.gz" 2>/dev/null; then
+            git show "$scan_commit:catalog-seed/drive-metadata-rescan.json.gz" > deliver/catalog-inputs/drive-metadata-rescan.json.gz
+          fi
+          python3 scripts/import-scan-inventory.py --snapshot catalog-seed/verified-live.json.gz --inventory catalog-seed/file-details-20261203.json.gz --scan "$RUNNER_TEMP/daily-file-details.json.gz" --drive-metadata deliver/catalog-inputs/drive-metadata-rescan.json.gz --report deliver/catalog-inputs/merge-report.json
+          cp catalog-seed/file-details-20261203.json.gz deliver/catalog-inputs/
+          (cd deliver/catalog-inputs && sha256sum *.json.gz *.json *-commit.txt > SHA256SUMS)
+      - name: Build signed native preview and tests
+        run: |
+          set -euo pipefail
+          mkdir -p deliver
+          export MUSIC_UPDATER_KEYSTORE="$RUNNER_TEMP/native-preview.p12" MUSIC_UPDATER_KEY_ALIAS=native
+          export MUSIC_UPDATER_STORE_PASSWORD="$(openssl rand -hex 20)"
+          export MUSIC_UPDATER_KEY_PASSWORD="$MUSIC_UPDATER_STORE_PASSWORD"
+          keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias native -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Native Preview'
+          # Build the compatibility fixture only for this requested Gesher QA.
+          tasks=(testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease)
+          if [ "$GITHUB_REF_NAME" = "work/runtime-performance-v166" ]; then tasks+=(assembleCompatibility); fi
+          # Retry only an identified transient dependency-fetch error.
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon "${tasks[@]}" > "$RUNNER_TEMP/native-build.log" 2>&1; then
+              cat "$RUNNER_TEMP/native-build.log"
+              break
+            fi
+            cat "$RUNNER_TEMP/native-build.log"
+            if [ "$attempt" = 3 ] || ! grep -Eq 'Received status code (429|502|503|504) from server' "$RUNNER_TEMP/native-build.log"; then
+              if [ -f app/build/reports/lint-results-debug.txt ]; then cat app/build/reports/lint-results-debug.txt; fi
+              exit 1
+            fi
+            sleep $((60 * attempt))
+          done
+          cp app/build/outputs/apk/release/app-release.apk deliver/Music-Updater-native-preview.apk
+          cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
+          if [ "$GITHUB_REF_NAME" = "work/runtime-performance-v166" ]; then cp app/build/outputs/apk/compatibility/app-compatibility.apk deliver/compatibility.apk; fi
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs deliver/Music-Updater-native-preview.apk > deliver/signing.txt
+          for apk in deliver/*.apk; do
+            unzip -tq "$apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          done
+          python3 scripts/packaged-coverage.py deliver/Music-Updater-native-preview.apk > deliver/catalog-coverage.json
+          python3 scripts/native-runtime/select-query.py deliver/Music-Updater-native-preview.apk > deliver/query.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf '%s\n' "$GITHUB_SHA" > deliver/commit.txt
+          printf 'Built artifact revision: '; cat deliver/commit.txt
+          python3 scripts/release-catalog-coverage.py --self-test
+          python3 scripts/verify-catalog-publication.py --self-test
+          python3 scripts/qa/download-verified-artifact.py --self-test
+          python3 scripts/verify-catalog-publication.py --snapshot deliver/catalog-inputs/verified-live.json.gz --report deliver/catalog-inputs/catalog-refresh-report.json
+          sha256sum deliver/*.apk deliver/catalog-coverage.json deliver/commit.txt deliver/query.txt > deliver/sha256.txt
+      - name: Check for verified identical responsive QA inputs
+        id: responsive-inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/verify-native-qa-gate.py --self-test
+          python3 scripts/qa/reuse-responsive.py --self-test
+          python3 scripts/qa/reuse-responsive.py --plan
+          # The settings UI changed: require fresh device coverage.
+          echo 'reuse_run=' >> "$GITHUB_OUTPUT"
+          sha256sum deliver/qa-responsive.json >> deliver/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-responsive-inputs-v1
+          path: deliver/qa-responsive.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-unit-test-reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.*
+      # Keep actual Android artifacts available even if a live external check
+      # fails; the independently required live-source job still blocks release.
+      - name: Verify actual current Nigun source with production parser
+        id: live-source-check
+        if: github.ref_name == 'work/runtime-performance-v166'
+        continue-on-error: true
+        run: ./gradlew --no-daemon :app:verifyLiveNigun
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref_name == 'work/runtime-performance-v166'
+        with:
+          name: live-nigun-evidence
+          path: app/build/reports/live-nigun.json
+          if-no-files-found: warn
+  live-source:
+    if: github.ref_name == 'work/runtime-performance-v166'
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require successful live-source verification
+        env:
+          OUTCOME: ${{ needs.build.outputs.live_source_outcome }}
+        run: test "$OUTCOME" = success
+      - uses: actions/download-artifact@v4
+        with:
+          name: live-nigun-evidence
+      - name: Verify actual provider evidence
+        run: |
+          jq -e '.recentRows>0 and .latestId!="" and .mergedRows>=.recentRows and .explicitVisibleDurationCards>0 and .declaredDurations>0 and .news.measured>0 and .shmil.audioRows>0 and .shmil.publishedSizeRows>0 and .shmil.datedRows>0' live-nigun.json
+          cat live-nigun.json
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
+      - run: sudo chmod 666 /dev/kvm
+      - name: Install the exact SDK image with bounded retry on transient corruption
+        env:
+          API: ${{ matrix.api }}
+        run: |
+          set -euo pipefail
+          image="system-images;android-$API;default;x86_64"
+          target="$ANDROID_HOME/system-images/android-$API/default/x86_64"
+          sdkmanager_bin="$(command -v sdkmanager || true)"
+          if [ -z "$sdkmanager_bin" ]; then
+            sdkmanager_bin="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          if [ ! -x "$sdkmanager_bin" ]; then
+            sdkmanager_bin="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"
+          fi
+          test -x "$sdkmanager_bin"
+          for attempt in 1 2 3; do
+            if "$sdkmanager_bin" --install "$image" --channel=0 > "$RUNNER_TEMP/sdk-image-$attempt.log" 2>&1 && test -s "$target/system.img" && test -s "$target/package.xml"; then
+              echo "Verified SDK image installation on attempt $attempt"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/sdk-image-$attempt.log"
+            if grep -Eiq 'HTTP (403|429)|rate limit|retry-after|license.*not accepted' "$RUNNER_TEMP/sdk-image-$attempt.log"; then
+              echo "::error::SDK provider or license restriction; not retrying"
+              exit 1
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt*15)); fi
+          done
+          echo "::error::SDK image installation failed after bounded retries"
+          exit 1
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/native-runtime/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-verification-api-${{ matrix.api }}
+          path: metrics
+  verify-wide:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
+      - run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          sha256sum -c deliver/sha256.txt
+          sudo chmod 666 /dev/kvm
+      - name: Validate the same SDK image as the passing desktop responsive test
+        run: bash scripts/qa/install-emulator-sdk.sh 30 google_apis
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/native-runtime/verify-wide.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-verification-wide
+          path: metrics
+  pair:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download and verify the pinned previous APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --run 47550931128 --name idle-build --destination old
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination current --source "$GITHUB_SHA"
+      - name: Sign the old and new APKs with a shared disposable QA identity
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat current/commit.txt)"
+          test "$(cat current/commit.txt)" = "$GITHUB_SHA"
+          sed 's#  deliver/#  current/#' current/sha256.txt | sha256sum -c -
+          mkdir deliver
+          export QA_PASS="$(openssl rand -hex 20)"
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/pair.p12" -alias pair -storepass:env QA_PASS -keypass:env QA_PASS -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Upgrade QA'
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          for name in previous current; do
+            if [ "$name" = previous ]; then input=old/Music-Updater-idle.apk; else input=current/Music-Updater-native-preview.apk; fi
+            unzip -tq "$input"
+            "$signer" verify "$input"
+            "$signer" sign --ks "$RUNNER_TEMP/pair.p12" --ks-key-alias pair --ks-pass env:QA_PASS --key-pass env:QA_PASS --v2-signing-enabled true --v3-signing-enabled true --out "deliver/$name.apk" "$input"
+            "$signer" verify --verbose --print-certs "deliver/$name.apk" > "deliver/$name-signing.txt"
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "deliver/$name.apk" > "deliver/$name-info.txt"
+          done
+          cp current/query.txt current/commit.txt deliver/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-upgrade-pair
+          path: deliver
+          if-no-files-found: error
+          compression-level: 0
+  upgrade:
+    needs: pair
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Download and verify native-upgrade-pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-upgrade-pair --destination deliver
+      - run: sudo chmod 666 /dev/kvm
+      - name: Validate exact system image before QA
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} default
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/native-upgrade/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-upgrade-api-${{ matrix.api }}
+          path: metrics
+
+  regression:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+        suite: [store, archive, storage]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
+      - run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          sha256sum -c deliver/sha256.txt
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/native-regression/run.sh ${{ matrix.suite }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-api-${{ matrix.api }}-${{ matrix.suite }}
+          path: regression
+  responsive-established:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {api: 29, image: 'google_apis', case: standard-phone, pixels: '1080x2160', density: '440', width: '393', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 30, image: 'google_apis', case: small-large-text, pixels: '640x1136', density: '320', width: '320', landscape: 'false', theme: 'dark', font: '1.15', text: '120', scale: '110'}
+          - {api: 32, image: 'google_apis', case: large-phone, pixels: '1080x2160', density: '360', width: '480', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 33, image: 'google_apis', case: tablet-portrait, pixels: '1600x2400', density: '320', width: '800', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 34, image: 'google_apis', case: wide-short, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 35, image: 'google_apis', case: standard-large-text, pixels: '1080x2160', density: '440', width: '393', landscape: 'false', theme: 'dark', font: '1.2', text: '110', scale: '110'}
+          - {api: 35, image: 'google_apis', case: large-tablet, pixels: '1920x2560', density: '240', width: '1280', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 30, image: 'google_apis', case: desktop-1366, pixels: '1366x728', density: '160', width: '1366', landscape: 'true', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+    steps:
+      - name: Reuse previously successful identical responsive inputs
+        if: needs.build.outputs.responsive_reuse_run != ''
+        env:
+          REUSED_RUN: ${{ needs.build.outputs.responsive_reuse_run }}
+        run: |
+          [[ "$REUSED_RUN" =~ ^[0-9]+$ ]]
+          echo "Verified identical dark responsive QA inputs; reuse successful run $REUSED_RUN." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        if: needs.build.outputs.responsive_reuse_run == ''
+        with:
+          ref: ${{ github.sha }}
+      - name: Download and verify native-preview-apks
+        if: needs.build.outputs.responsive_reuse_run == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
+      - name: Verify exact candidate revision and checksums
+        if: needs.build.outputs.responsive_reuse_run == ''
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          sha256sum -c deliver/sha256.txt
+      - run: sudo chmod 666 /dev/kvm
+        if: needs.build.outputs.responsive_reuse_run == ''
+      - name: Validate SDK platform and image before responsive tests
+        if: needs.build.outputs.responsive_reuse_run == ''
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: needs.build.outputs.responsive_reuse_run == ''
+        env:
+          PIXELS: ${{ matrix.pixels }}
+          DENSITY: ${{ matrix.density }}
+          WIDTH_DP: ${{ matrix.width }}
+          LANDSCAPE: ${{ matrix.landscape }}
+          THEME: ${{ matrix.theme }}
+          SYSTEM_FONT: ${{ matrix.font }}
+          TEXT_SCALE: ${{ matrix.text }}
+          DISPLAY_SCALE: ${{ matrix.scale }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.image }}
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/qa/run-responsive.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && needs.build.outputs.responsive_reuse_run == ''
+        with:
+          name: responsive-api-${{ matrix.api }}-${{ matrix.case }}
+          path: responsive/
+          if-no-files-found: warn
+  responsive-extended:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {api: 26, image: 'default', case: small-low-density, pixels: '320x640', density: '160', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 30, image: 'google_apis', case: compact-480x640, pixels: '480x640', density: '240', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 27, image: 'default', case: compact-portrait, pixels: '720x1440', density: '320', width: '360', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 28, image: 'google_apis', case: narrow-high-density, pixels: '720x1440', density: '360', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 31, image: 'google_apis', case: standard-landscape, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 36, image: 'google_apis', case: modern-narrow, pixels: '720x1440', density: '320', width: '360', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+    steps:
+      - name: Reuse previously successful identical responsive inputs
+        if: needs.build.outputs.responsive_reuse_run != ''
+        env:
+          REUSED_RUN: ${{ needs.build.outputs.responsive_reuse_run }}
+        run: |
+          [[ "$REUSED_RUN" =~ ^[0-9]+$ ]]
+          echo "Verified identical dark responsive QA inputs; reuse successful run $REUSED_RUN." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        if: needs.build.outputs.responsive_reuse_run == ''
+        with:
+          ref: ${{ github.sha }}
+      - name: Download and verify native-preview-apks
+        if: needs.build.outputs.responsive_reuse_run == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
+      - name: Verify exact candidate revision and checksums
+        if: needs.build.outputs.responsive_reuse_run == ''
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          sha256sum -c deliver/sha256.txt
+      - run: sudo chmod 666 /dev/kvm
+        if: needs.build.outputs.responsive_reuse_run == ''
+      - name: Validate SDK platform and image before responsive tests
+        if: needs.build.outputs.responsive_reuse_run == ''
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: needs.build.outputs.responsive_reuse_run == ''
+        env:
+          PIXELS: ${{ matrix.pixels }}
+          DENSITY: ${{ matrix.density }}
+          WIDTH_DP: ${{ matrix.width }}
+          LANDSCAPE: ${{ matrix.landscape }}
+          THEME: ${{ matrix.theme }}
+          SYSTEM_FONT: ${{ matrix.font }}
+          TEXT_SCALE: ${{ matrix.text }}
+          DISPLAY_SCALE: ${{ matrix.scale }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.image }}
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/qa/run-responsive.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && needs.build.outputs.responsive_reuse_run == ''
+        with:
+          name: responsive-api-${{ matrix.api }}-${{ matrix.case }}
+          path: responsive/
+          if-no-files-found: warn
+  pipeline:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Download and verify native-preview-apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
+      - run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
+          sha256sum -c deliver/sha256.txt
+      - run: sudo chmod 666 /dev/kvm
+      - name: Validate exact system image before QA
+        run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} google_apis
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/native-regression/online.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-online-api-${{ matrix.api }}
+          path: online/
+          if-no-files-found: error
+  gesher-prepare:
+    if: github.ref_name == 'work/runtime-performance-v166'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify exact Android candidate and sign with permanent key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+          EXPECTED_VERSION: 1.0.166-native-preview
+        run: |
+          set -euo pipefail
+          python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
+          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]; then
+            sdkmanager_bin="$(command -v sdkmanager || true)"
+            if [ -z "$sdkmanager_bin" ]; then sdkmanager_bin="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+            if [ ! -x "$sdkmanager_bin" ]; then sdkmanager_bin="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"; fi
+            test -x "$sdkmanager_bin"
+            "$sdkmanager_bin" 'build-tools;35.0.0'
+          fi
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk signed
+          mkdir gesher
+          cp signed/Music-Updater-1.0.166-native-preview.apk gesher/production.apk
+          cp deliver/{compatibility.apk,query.txt,commit.txt} gesher/
+          (cd gesher && sha256sum production.apk compatibility.apk query.txt commit.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gesher-current-exact-candidate
+          path: gesher/
+          if-no-files-found: error
+          compression-level: 0
+  gesher:
+    if: github.ref_name == 'work/runtime-performance-v166'
+    needs: gesher-prepare
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [screens, scroll, interactive, appearance, upgrade, download, memory]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/gesher-native-smoke.ps1
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-current-exact-candidate
+          path: deliver
+      - name: Verify exact candidate and previous published signed APK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-Content deliver/commit.txt -Raw).Trim() -cne $env:GITHUB_SHA){throw 'Wrong source commit.'}
+          foreach($line in Get-Content deliver/SHA256SUMS){
+            if($line -notmatch '^([0-9a-f]{64})  ([A-Za-z0-9_.-]+)$'){throw 'Malformed artifact manifest.'}
+            $expected=$Matches[1];$file=$Matches[2]
+            if((Get-FileHash "deliver/$file" -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected){throw "Wrong artifact: $file"}
+          }
+          Invoke-WebRequest -Uri 'https://github.com/avraham-avinu-art/Music-Updater/releases/download/v1.0.165-native-preview/Music-Updater-1.0.165-native-preview.apk' -OutFile previous.apk
+          if((Get-FileHash previous.apk -Algorithm SHA256).Hash.ToLowerInvariant() -cne '7a20cc3f9257800b89d51c9a57dcdc7ce6e9a354d93f25ff893f2381699ab436'){throw 'Previous APK hash mismatch.'}
+          $tools=Join-Path $env:ANDROID_HOME 'build-tools/35.0.0'
+          if(-not(Test-Path (Join-Path $tools 'apksigner.bat'))){
+            & (Join-Path $env:ANDROID_HOME 'cmdline-tools/latest/bin/sdkmanager.bat') 'build-tools;35.0.0'
+            if($LASTEXITCODE -ne 0){throw 'SDK signing tools unavailable.'}
+          }
+          foreach($apk in @('deliver/production.apk','previous.apk')){
+            $out=& (Join-Path $tools 'apksigner.bat') verify --min-sdk-version 23 --verbose --print-certs $apk
+            if($LASTEXITCODE -ne 0){throw 'Invalid APK signature.'}
+            $out | Set-Content ($apk+'.signing.txt')
+            $txt=$out -join "`n"
+            if($txt -notmatch 'Signer #1 certificate SHA-256 digest:\s*bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4' -or $txt -match 'Signer #2 certificate'){throw 'Wrong permanent signer.'}
+            foreach($scheme in @('v1','v2','v3')){if($txt -notmatch "Verified using $scheme scheme.*: true"){throw "Missing $scheme signature"}}
+          }
+      - name: Execute real Windows Gesher
+        shell: powershell
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $tokens=$null;$errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/gesher-native-smoke.ps1'),[ref]$tokens,[ref]$errors)
+          if($errors.Count -ne 0){$errors|Format-List;throw 'Invalid PowerShell script.'}
+          $hash=(Get-FileHash deliver/production.apk -Algorithm SHA256).Hash.ToLowerInvariant()
+          $query=(Get-Content deliver/query.txt -Raw).Trim()
+          & ./scripts/gesher-native-smoke.ps1 -ProductionApk deliver/production.apk -PreviousApk previous.apk -EvidenceDirectory evidence -Mode $env:MODE -CompatibilityApk deliver/compatibility.apk -ProductionHash $hash -PreviousHash '7a20cc3f9257800b89d51c9a57dcdc7ce6e9a354d93f25ff893f2381699ab436' -ProductionVersion '1.0.166-native-preview' -PreviousVersion '1.0.165-native-preview' -CatalogQuery $query -DarkOnly
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gesher-166-${{ matrix.mode }}
+          path: |
+            evidence/
+            deliver/*.signing.txt
+            previous.apk.signing.txt
+          if-no-files-found: error
+  verification-gate:
+    if: always()
+    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, gesher-prepare, gesher]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every verification job to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results=json.loads(os.environ["RESULTS"])
+          print(json.dumps({k:v["result"] for k,v in results.items()},indent=2))
+          assert len(results)==12 and all(v["result"]=="success" for v in results.values())
+          PY
+      - name: Confirm no publication is performed by this development workflow
+        run: echo 'All verification jobs passed; separate authorized release gate still required.'
