@@ -15,8 +15,15 @@
     "edition": "Chaim Flam feat. Yehuda Bir - Biglal Avot Remix",
     "reportedBy": "user",
     "reportedClock": "3:47",
-    "note": "User-reported Music Table time for the precise remix. Edition linked by the source page and Prog post and confirmed by Music Table cover metadata. Direct player access returned HTTP 403. No video runtime or external size used.",
+    "note": "Verified independently with Music Table Listen and Download MP3 for the credited remix. Catalog retains whole-second display time. No video timing or external size imported.",
     "durationRule": "external-audio-linked-recording",
-    "durationMs": 227000
+    "durationMs": 227000,
+    "audioVerification": {
+      "player": "Listen",
+      "clock": "3:47",
+      "download": "Download MP3",
+      "ffprobeSeconds": 227.328,
+      "sha256": "3a3929e17fea86575ea9635b630c9279b23db20a5ba8a157b3201c15bb617368"
+    }
   }
 ]
