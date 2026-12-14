@@ -1,25 +1,26 @@
 [
   {
     "source": "bot",
-    "id": "s:6666",
-    "title": "איציק דדיה - איציק דדיה ברוך השם 1",
+    "id": "s:988",
+    "title": "בריו חקשור - וכל מי שעוסקים",
     "field": "durationMs",
-    "value": 204000,
-    "rule": "external-audio-within-five-seconds",
+    "value": 243000,
+    "rule": "external-audio-exact-majority",
     "observations": [],
     "references": [
-      "https://samech1.blogspot.com/2012/05/blog-post_3166.html",
-      "https://f2h.io/ozi7zrvdu0hr",
-      "https://music.apple.com/il/album/%D7%91%D7%A8%D7%95%D7%9A-%D7%94/1804046639?i=1804046642&uo=4"
+      "https://www.chasidinews.com/15682/",
+      "https://www.chasidinews.com/wp-json/wp/v2/media/15683"
     ],
     "valuesMs": [
-      204356,
-      202748
+      242652,
+      243000
     ],
-    "edition": "איציק דדיה - ברוך השם, לשיר מהנשמה",
-    "downloadSha256": "cbd8ef67a1d88814b5ac35ecba38c65568d32183101c15acec6e16fad3a263c3",
-    "note": "Recording runtime from two audio sources. Separate 239180 ms remix excluded. Original damaged file size unchanged.",
-    "durationRule": "external-audio-within-five-seconds",
-    "durationMs": 204000
+    "tagBytes": 4124,
+    "payloadBytes": 9706068,
+    "sha256": "f7aa7f5be845ad4da908b55213fbd89f0b8716db7d6f7f902edcb53922789d0b",
+    "bitrate": 320000,
+    "note": "Published recording duration corroborated by original CBR header and payload length. Original file has decode errors. Downloadable playback may be shorter.",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 243000
   }
 ]

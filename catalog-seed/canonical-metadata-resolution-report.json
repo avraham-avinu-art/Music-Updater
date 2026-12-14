@@ -1,16 +1,16 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "b3222903235a7ebb3c5fe8b113e4e2172329a1a92db4256134893efc6d332cbd",
+  "catalogInputSha256": "e2b79372884a3dfba78dd7195bd2b262cc7d507b309f53fa4a6dd06a9f29dcb6",
   "inventorySha256": "bf975cc4db8fc2f7ebb4ab69df7c0835fd7646caa5e01069c1b8aff3e5083fa7",
-  "snapshotSha256": "e2b79372884a3dfba78dd7195bd2b262cc7d507b309f53fa4a6dd06a9f29dcb6",
+  "snapshotSha256": "ad754bf57aa2cf16f989f6b064136dab544df63deaaf514d1cad435f1daacf42",
   "rows": 26136,
   "counts": {
     "bot": {
       "rows": 10315,
-      "beforeMissingDuration": 18,
+      "beforeMissingDuration": 17,
       "beforeMissingExactDate": 0,
-      "remainingDuration": 17,
-      "durationPending_no-evidence": 17,
+      "remainingDuration": 16,
+      "durationPending_no-evidence": 16,
       "newDuration": 1
     },
     "shmil": {
@@ -33,7 +33,7 @@
     }
   },
   "changedRows": 1,
-  "pendingRows": 25,
+  "pendingRows": 24,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
