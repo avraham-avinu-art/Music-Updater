@@ -1,0 +1,37 @@
+name: Audit Nigun public catalog membership
+on:
+  push:
+    branches: [audit/nigun-public-membership-20261214]
+    paths: ['.github/workflows/nigun-public-membership.yml', '.github/scripts/nigun-public-membership.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nigun-public-membership
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pin current validated catalog
+        run: |
+          set -euo pipefail
+          mkdir -p audit-results
+          git fetch --depth=1 origin refs/heads/catalog-data
+          git rev-parse FETCH_HEAD > audit-results/catalog-commit.txt
+          git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/catalog.json.gz"
+          git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/catalog-report.json"
+          test "$(sha256sum "$RUNNER_TEMP/catalog.json.gz" | cut -d' ' -f1)" = "$(jq -r .snapshotSha256 "$RUNNER_TEMP/catalog-report.json")"
+      - name: Compare complete public archive and targeted audio listings
+        run: |
+          python3 -m pip install beautifulsoup4
+          python3 .github/scripts/nigun-public-membership.py --self-test
+          python3 .github/scripts/nigun-public-membership.py "$RUNNER_TEMP/catalog.json.gz" audit-results/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nigun-public-membership
+          path: audit-results/
+          if-no-files-found: error
