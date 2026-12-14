@@ -515,10 +515,8 @@ public final class SyncSession {
                                 String reason = deferred ? AppText.drive_quota_later : AppText.link_not_found;
                                 if(total==1){
                                     singleFailure=reason;
-                                    if(deferred){
-                                        driveViewer=SourceRepository.driveViewer(song.url);
-                                        if("bot".equals(song.source))botId=song.id;
-                                    }
+                                    driveViewer=SourceRepository.driveViewer(song.url);
+                                    if("bot".equals(song.source))botId=song.id;
                                 }
                                 store.recordTechnicalFailure(song, reason, deferred ? "drive_quota" : "http_404", origin);
                                 unfinished(song, previousStatus, deferred ? "new" : "error", reason);
@@ -533,7 +531,7 @@ public final class SyncSession {
                             }
                             unfinished(song, previousStatus, "error", AppText.sync_session_unfinished_2);
                         } else unfinished(song, previousStatus, "error", friendly(e));
-                        if(total==1)singleFailure=friendly(e);
+                        if(total==1){singleFailure=friendly(e);driveViewer=SourceRepository.driveViewer(song.url);if("bot".equals(song.source))botId=song.id;}
                         errors++; done++; break;
                     }
                 }

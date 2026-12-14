@@ -136,16 +136,16 @@ final class NativeUi {
     private Button downloadAllResults,driveFallback;
     private String fallbackViewer="",fallbackBotId="";
     private void addDriveFallback(LinearLayout parent){
-        driveFallback=button("פתיחה בדרייב להשמעה או להורדה",()->InlinePlayer.openSource(host,fallbackViewer,fallbackBotId));
+        driveFallback=button("פתיחה בדפדפן",()->InlinePlayer.openSource(host,fallbackViewer,fallbackBotId));
         driveFallback.setVisibility(View.GONE);
-        line(parent,driveFallback);
+        LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-2,-2);slot.gravity=Gravity.CENTER_HORIZONTAL;slot.bottomMargin=dp(8);parent.addView(driveFallback,slot);
     }
     private void bindDriveFallback(JSONObject state){
         String viewer=SourceRepository.driveViewer(state.optString("driveViewer"));
         fallbackViewer=viewer;
         fallbackBotId=state.optString("botId");
-        textIfChanged(driveFallback,fallbackBotId.isEmpty()?"פתיחה בדרייב להשמעה או להורדה":"פתיחה בשיר־בוט או בדרייב");
-        driveFallback.setVisibility(!viewer.isEmpty()&&"partial".equals(state.optString("phase"))?View.VISIBLE:View.GONE);
+        textIfChanged(driveFallback,"פתיחה בדפדפן");
+        driveFallback.setVisibility(!viewer.isEmpty()&&!state.optBoolean("running")&&"partial".equals(state.optString("phase"))?View.VISIBLE:View.GONE);
     }
     private boolean referenceScanning,libraryScanning,homeRunning,wordFiltersExpanded;
     private TextView libraryScanStatus;
@@ -1831,13 +1831,17 @@ final class NativeUi {
                 int inner=MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight();
                 if(current==null||inner<=0){super.onMeasure(width,height);return;}
                 if(current!=measuredAdapter||inner!=measuredWidth||current.measureRevision!=measuredRevision){
-                    // Measure the bounded page once, using the ListView's own
-                    // row/divider/padding calculation instead of measuring
-                    // every row twice. Reuse the height until content changes.
-                    super.onMeasure(width,MeasureSpec.makeMeasureSpec(0x00ffffff,MeasureSpec.AT_MOST));
+                    int rowWidth=MeasureSpec.makeMeasureSpec(inner,MeasureSpec.EXACTLY);
+                    int total=getListPaddingTop()+getListPaddingBottom();
+                    View measuredRow=null;
+                    for(int position=0;position<current.getCount();position++){
+                        measuredRow=current.getView(position,measuredRow,this);
+                        measuredRow.measure(rowWidth,MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+                        total+=measuredRow.getMeasuredHeight();
+                        if(position>0)total+=getDividerHeight();
+                    }
                     measuredAdapter=current;measuredWidth=inner;measuredRevision=current.measureRevision;
-                    measuredPageHeight=getMeasuredHeight();
-                    return;
+                    measuredPageHeight=total;
                 }
                 super.onMeasure(width,MeasureSpec.makeMeasureSpec(measuredPageHeight,MeasureSpec.EXACTLY));
             }
@@ -2122,13 +2126,11 @@ final class NativeUi {
         }
         void moreActions(int count,Runnable open,boolean showRetry,boolean canRetry,String retryLabel,Runnable tryAgain){
             if(count>0&&alternatives==null){
-                titleLine=row();titleLine.setGravity(Gravity.TOP);copy.removeView(name);
-                titleLine.addView(name,new LinearLayout.LayoutParams(0,-2,1));
                 alternatives=new ImageButton(host,null,0);alternatives.setTag("result-alternatives");alternatives.setContentDescription("מקורות חלופיים");
                 alternatives.setScaleType(ImageView.ScaleType.CENTER);alternatives.setImageDrawable(repeatedRowIcon(R.drawable.entry_alternatives,accent,19));
                 alternatives.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x33000000),new android.graphics.drawable.InsetDrawable(gradient(accentSoft,accentSoft,0,9),dp(4)),null));
                 alternatives.setPadding(0,0,0,0);alternatives.setFocusable(true);
-                titleLine.addView(alternatives,new LinearLayout.LayoutParams(dp(36),dp(36)));copy.addView(titleLine,0,new LinearLayout.LayoutParams(-1,-2));
+                LinearLayout.LayoutParams alternativeSlot=new LinearLayout.LayoutParams(dp(36),dp(36));alternativeSlot.gravity=Gravity.TOP;heading.addView(alternatives,alternativeSlot);
             }
             if(alternatives!=null){alternatives.setVisibility(count>0?View.VISIBLE:View.GONE);alternatives.setOnClickListener(count>0?v->open.run():null);}
             if(showRetry&&retry==null){
@@ -2257,7 +2259,7 @@ final class NativeUi {
                     failure?AppText.format(AppText.journal_failed_attempts,Math.max(1,item.optInt("attempts",3))):
                     filtered?AppText.journal_activity_row_2:existing!=null&&"history".equals(existing.optString("evidence"))?AppText.journal_activity_row_3:AppText.journal_duplicate_title;
             long at=item.optLong("createdAt");
-            value.append("\n").append(status).append(" · ").append(at<=0?AppText.journal_log_timestamp:ltrToken(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.uuuu HH:mm",Locale.ROOT))));
+            value.append("\n").append(status).append(" · ").append(at<=0?AppText.journal_log_timestamp:ltrToken(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm",Locale.ROOT))));
             if(failure)value.append("\n").append(item.optString("reason",AppText.journal_activity_row_7));
             else if(filtered)value.append("\n").append("size".equals(item.optString("filterKind"))?AppText.journal_activity_row_4:AppText.journal_activity_row_5)
                     .append(item.optString("word",AppText.journal_activity_row_6));
@@ -3448,7 +3450,7 @@ final class NativeUi {
     private static String homeBytes(long b){java.text.NumberFormat format=java.text.NumberFormat.getNumberInstance(Locale.US);format.setMaximumFractionDigits(2);boolean gb=b>1000L*1048576;return ltrToken(format.format(Math.max(0,b)/(gb?1073741824.0:1048576.0))+(gb?"\u00a0GB":"\u00a0MB"));}
     private static String trafficBytes(long b){if(b<1048576)return ltrToken(String.format(Locale.ROOT,"%.0f\u00a0KB",Math.max(0,b)/1024.0));if(b>1000L*1048576)return ltrToken(String.format(Locale.ROOT,"%.1f\u00a0GB",b/1073741824.0));return ltrToken(String.format(Locale.ROOT,"%.1f\u00a0MB",b/1048576.0));}
     private static String bytes(long b){if(b>1000L*1048576)return ltrToken(String.format(Locale.ROOT,"%.2f\u00a0GB",b/1073741824.0));return ltrToken(String.format(Locale.ROOT,"%.1fMB",b/1048576.0));}
-    static String gregorianLabel(LocalDate date){return ltrToken(date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.uuuu",Locale.ROOT)));}
+    static String gregorianLabel(LocalDate date){return ltrToken(date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu",Locale.ROOT)));}
     private static String dateLabel(String iso,boolean hebrew){return hebrew?NativeCalendar.calendarDate(iso).optString("label",iso):gregorianLabel(LocalDate.parse(iso));}
     private void pickDate(String iso,boolean hebrew,Consumer<String> result){
         LocalDate d;try{d=LocalDate.parse(iso);}catch(Exception e){d=LocalDate.now();}

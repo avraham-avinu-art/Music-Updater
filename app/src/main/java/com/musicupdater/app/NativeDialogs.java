@@ -85,13 +85,14 @@ final class NativeDialogs {
         }
         for(int which:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){
             Button button=dialog.getButton(which);if(button==null)continue;
-            button.setAllCaps(false);button.setTextColor(which==AlertDialog.BUTTON_POSITIVE?accent:muted);
+            button.setStateListAnimator(null);button.setElevation(0);button.setTranslationY(0);button.setBackgroundTintList(null);button.setIncludeFontPadding(true);button.setAllCaps(false);button.setTextColor(which==AlertDialog.BUTTON_POSITIVE?accent:muted);
             button.setSingleLine(false);button.setHorizontallyScrolling(false);button.setMinHeight(Math.round(44*density));
             button.setTextSize(14*textScale);button.setPadding(Math.round(12*density),Math.round(8*density),Math.round(12*density),Math.round(8*density));button.setGravity(android.view.Gravity.CENTER);button.setMinimumHeight(Math.round(44*density));
             GradientDrawable fill=new GradientDrawable();fill.setColor(which==AlertDialog.BUTTON_POSITIVE?raised:light?0xfff4f6fa:dim?0xff343c4c:0xff1b2430);fill.setCornerRadius(10*density);fill.setStroke(Math.max(1,Math.round(density)),which==AlertDialog.BUTTON_POSITIVE?accent:line);
             button.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x22000000),fill,null));
-            if(button.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams){android.view.ViewGroup.MarginLayoutParams slot=(android.view.ViewGroup.MarginLayoutParams)button.getLayoutParams();slot.setMargins(Math.round(4*density),Math.round(4*density),Math.round(4*density),Math.round(4*density));button.setLayoutParams(slot);}
-            if(button.getParent() instanceof View){View bar=(View)button.getParent();bar.setPadding(Math.round(12*density),Math.round(6*density),Math.round(12*density),Math.round(10*density));}
+            if(button.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams){android.view.ViewGroup.MarginLayoutParams slot=(android.view.ViewGroup.MarginLayoutParams)button.getLayoutParams();slot.height=android.view.ViewGroup.LayoutParams.WRAP_CONTENT;slot.setMargins(Math.round(4*density),Math.round(4*density),Math.round(4*density),Math.round(4*density));button.setLayoutParams(slot);}
+            button.setPadding(Math.round(12*density),Math.round(8*density),Math.round(12*density),Math.round(8*density));
+            if(button.getParent() instanceof android.view.ViewGroup){android.view.ViewGroup bar=(android.view.ViewGroup)button.getParent();bar.setClipChildren(false);bar.setClipToPadding(false);bar.setPadding(Math.round(12*density),Math.round(10*density),Math.round(12*density),Math.round(10*density));bar.requestLayout();}
         }
         if(dialog instanceof android.app.TimePickerDialog)styleTimePicker(decor,light?0xff1b2434:0xfff4f7fc,density);
         installListWheel(decor);

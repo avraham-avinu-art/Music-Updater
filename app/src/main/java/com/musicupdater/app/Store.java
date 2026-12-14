@@ -1612,7 +1612,7 @@ public final class Store extends SQLiteOpenHelper {
         if(!finalResult&&songs.isEmpty()&&statuses==null)return;
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
-            if (finalResult) db.delete("search_results", null, null);
+            if (finalResult) db.execSQL("UPDATE search_results SET position=-1 WHERE query=?",new Object[]{validated});
             int position = 0;
             if (!finalResult&&!songs.isEmpty()) try (Cursor last = db.rawQuery("SELECT COALESCE(MAX(position),-1)+1 FROM search_results WHERE query=?", new String[]{validated})) {
                 if (last.moveToFirst()) position = last.getInt(0);
@@ -1651,12 +1651,13 @@ public final class Store extends SQLiteOpenHelper {
                 row.put("catalog_active", 0);
                 db.insertWithOnConflict("songs", null, row, SQLiteDatabase.CONFLICT_IGNORE);
                 ContentValues member = new ContentValues(); member.put("id", song.id); member.put("json", json);
-                member.put("query", validated); member.put("position", position++); searchSortValues(member,song);
+                int rowPosition=position++;member.put("query", validated); member.put("position", rowPosition); searchSortValues(member,song);
                 if(db.insertWithOnConflict("search_results", null, member, SQLiteDatabase.CONFLICT_IGNORE)<0) {
-                    ContentValues refreshed=new ContentValues();refreshed.put("json",json); searchSortValues(refreshed,song);
+                    ContentValues refreshed=new ContentValues();refreshed.put("json",json);if(finalResult)refreshed.put("position",rowPosition);searchSortValues(refreshed,song);
                     db.update("search_results",refreshed,"query=? AND id=?",new String[]{validated,song.id});
                 }
             }
+            if(finalResult)db.delete("search_results","query<>? OR position<0",new String[]{validated});
             // Row arrivals do not rewrite source progress or invalidate the ordinary catalog.
             if (statuses != null || finalResult) {
             JSONArray sourceStates = statuses == null ? new JSONArray() : statuses;

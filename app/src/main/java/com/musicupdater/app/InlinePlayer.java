@@ -24,13 +24,7 @@ final class InlinePlayer implements AutoCloseable {
     private SeekBar seek;
     private Button toggle,driveButton;
     static void openSource(Activity activity,String url,String botId) {
-        String page=SourceRepository.botPage(botId);
-        if(page.isEmpty()){openAddress(activity,SourceRepository.driveViewer(url));return;}
-        NativeDialogs.builder(activity).setTitle("פתיחה מחוץ לאפליקציה")
-                .setMessage("אפשר לנסות דרך הדפדפן שבו ההורדה עובדת. קובץ שיורד שם יישמר לפי הגדרות הדפדפן.")
-                .setPositiveButton("שיר־בוט",(dialog,which)->openAddress(activity,page))
-                .setNeutralButton("Google Drive",(dialog,which)->openAddress(activity,SourceRepository.driveViewer(url)))
-                .setNegativeButton(AppText.cancel,null).show();
+        openAddress(activity,SourceRepository.driveViewer(url));
     }
     private static void openAddress(Activity activity,String viewer) {
         if(viewer.isEmpty())return;
@@ -85,10 +79,15 @@ final class InlinePlayer implements AutoCloseable {
         LinearLayout.LayoutParams playSlot=new LinearLayout.LayoutParams(-1,-2);playSlot.topMargin=Math.round(6*density);layout.addView(toggle,playSlot);
         if(url!=null&&!SourceRepository.driveViewer(url).isEmpty()){
             driveButton=new Button(activity);
-            driveButton.setText(botId.isEmpty()?"פתיחה בדרייב להשמעה או להורדה":"פתיחה בשיר־בוט או בדרייב");
-            driveButton.setVisibility(botId.isEmpty()?View.GONE:View.VISIBLE);
+            driveButton.setText("פתיחה בדפדפן");
+            driveButton.setAllCaps(false);driveButton.setMinWidth(0);driveButton.setMinimumWidth(0);
+            driveButton.setMinHeight(Math.round(44*density));driveButton.setMinimumHeight(Math.round(44*density));
+            driveButton.setStateListAnimator(null);driveButton.setElevation(0);driveButton.setBackgroundTintList(null);
+            driveButton.setBackground(new RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x22000000),playerFill(control,accent,density),null));
+            driveButton.setTextColor(accent);driveButton.setPadding(Math.round(14*density),Math.round(8*density),Math.round(14*density),Math.round(8*density));
+            driveButton.setVisibility(View.GONE);
             driveButton.setOnClickListener(v->openSource(activity,url,botId));
-            layout.addView(driveButton,new LinearLayout.LayoutParams(-1,-2));
+            LinearLayout.LayoutParams browserSlot=new LinearLayout.LayoutParams(-2,-2);browserSlot.gravity=android.view.Gravity.CENTER_HORIZONTAL;browserSlot.topMargin=Math.round(6*density);layout.addView(driveButton,browserSlot);
         }
         dialog=builder.setTitle(NativeUi.displayAudioTitle(title)).setView(layout).setNegativeButton(AppText.close,null).create();
         dialog.setOnDismissListener(d -> close()); dialog.show();

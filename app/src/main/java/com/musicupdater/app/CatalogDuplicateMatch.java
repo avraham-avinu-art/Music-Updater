@@ -105,7 +105,7 @@ final class CatalogDuplicateMatch {
     }
     static Set<String> artistKeys(Song song,MusicIdentity.Profile profile){
         Set<String> original=MusicIdentity.candidateArtistKeys(profile);
-        if(!eligible(song,profile))return original;
+        if(CompressedFile.is(song))return original;
         List<String> names=names(song.artist);
         if(names.isEmpty())return original;
         Set<String> keys=new LinkedHashSet<>(original);
@@ -117,12 +117,43 @@ final class CatalogDuplicateMatch {
     }
     static Set<String> titleKeys(Song song,MusicIdentity.Profile profile){
         Set<String> original=MusicIdentity.candidateTitleKeys(profile);
-        if(!eligible(song,profile))return original;
-        Title title=title(song.title);
-        if(title.base.isEmpty())return original;
+        if(CompressedFile.is(song))return original;
         Set<String> keys=new LinkedHashSet<>(original);
-        keys.add("t:recording:"+title.base);
+        String base=title(song.title).base;
+        if(!base.isEmpty())keys.add("t:recording:"+base);
+        String core=recordingCore(song);
+        if(!core.isEmpty())keys.add("t:recording-full:"+core);
+        if(song.durationMs>=600000&&!core.isEmpty()){
+            String[] words=core.split(" ");
+            if(words.length>=2)keys.add("t:recording-prefix:"+words[0]+" "+words[1]);
+        }
         return keys;
+    }
+    private static String recordingCore(Song song){
+        String base=title(song.title).base;
+        String artist=MusicIdentity.normalize(song.artist);
+        if(!artist.isEmpty()&&base.startsWith(artist+" "))base=base.substring(artist.length()+1);
+        if(song.durationMs>=600000&&base.startsWith("סט "))base=base.substring(3);
+        return base.replace(" ","").length()>=7?base:"";
+    }
+    private static List<String> editionNumbers(String core){
+        List<String> result=new ArrayList<>();
+        Matcher digits=Pattern.compile("\\d+").matcher(core);
+        while(digits.find())result.add(digits.group());
+        return result;
+    }
+    private static boolean matchingMeasuredRecording(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
+        if(ap==null||bp==null||a.durationMs<=0||b.durationMs<=0||!ap.versions.equals(bp.versions))return false;
+        List<String> an=names(a.artist),bn=names(b.artist);
+        if(an.isEmpty()||!new LinkedHashSet<>(an).equals(new LinkedHashSet<>(bn)))return false;
+        String ac=recordingCore(a),bc=recordingCore(b);
+        if(ac.isEmpty()||bc.isEmpty())return false;
+        long difference=Math.abs(a.durationMs-b.durationMs);
+        if(ac.equals(bc))return difference<=1100;
+        if(Math.min(a.durationMs,b.durationMs)<600000||difference>1100)return false;
+        String shorter=ac.length()<=bc.length()?ac:bc,longer=ac.length()<=bc.length()?bc:ac;
+        return shorter.length()>=10&&shorter.split(" ").length>=3
+                &&longer.startsWith(shorter+" ")&&editionNumbers(ac).equals(editionNumbers(bc));
     }
     static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
         if(CompressedFile.is(a)||CompressedFile.is(b)||!DuplicateDetector.compatibleDuration(a.durationMs,b.durationMs))return false;
@@ -140,7 +171,7 @@ final class CatalogDuplicateMatch {
         // matcher would otherwise mistake them for a one-letter variation.
         if(!at.year.isEmpty()&&!bt.year.isEmpty()&&!at.year.equals(bt.year))return false;
         boolean yearDifference=!at.year.equals(bt.year);
-        if(!yearDifference&&MusicIdentity.compare(ap,bp).automaticMatch())return true;
+        if(!yearDifference&&(MusicIdentity.compare(ap,bp).automaticMatch()||matchingMeasuredRecording(a,ap,b,bp)))return true;
         if(!eligible(a,ap)||!eligible(b,bp)||at.base.isEmpty()||!at.base.equals(bt.base))return false;
         long difference=Math.abs(a.durationMs-b.durationMs);
         long limit=Math.min(1500,Math.max(250,Math.min(a.durationMs,b.durationMs)/200));

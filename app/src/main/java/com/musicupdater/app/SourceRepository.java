@@ -402,7 +402,7 @@ public final class SourceRepository {
                 if(!search && (settings.newOnly() || settings.includeUndated && !settings.continuousUpdates))
                     covered=false;
                 long observationTime=System.currentTimeMillis();
-                boolean recentName=name&&archive!=null&&!offline&&!covered&&!local.partial
+                boolean recentName=name&&!"nigun".equals(id)&&archive!=null&&!offline&&!covered&&!local.partial
                         &&archive.recentNameObservation(id,searchKey,observationTime,settings.scanIntervalMillis());
                 if (offline && archive == null) {
                     // Private Drive sources have no packaged public catalog.
@@ -602,6 +602,18 @@ public final class SourceRepository {
         String filter = nameSearch()&&nameDeltaFrom==0 ? "&q=" + encode(searchKey)
                 : "&from=" + Instant.ofEpochMilli(queryStart("nigun",true)).atZone(zone).toLocalDate()
                 + "&to=" + Instant.ofEpochMilli(queryEnd("nigun")).atZone(zone).toLocalDate();
+        // A newly published item can be absent from an indexed date/name query.
+        // Check the current feed as well, without relying on its date filter.
+        if(nameSearch()&&nameDeltaFrom>0){
+            NetClient.checkCancelled(cancelled);
+            JSONObject latest=new JSONObject(fetch(NIGUN+"api/songs?sort=new&f=mp3&offset=0&limit=40",HTML_LIMIT));
+            Document fresh=Jsoup.parseBodyFragment(latest.getString("html"),NIGUN);
+            int count=latest.getInt("count");
+            if(count<0||count>40||count!=fresh.select("article.song").size())throw new UserMessage.Io(AppText.source_repository_ioexception);
+            List<Song> recent=parseNigun(fresh);
+            rememberPage("nigun",recent);
+            for(Song item:recent)batch.add(item);
+        }
         int offset = 0;
         Set<String> pages = new HashSet<>();
         while (true) {
