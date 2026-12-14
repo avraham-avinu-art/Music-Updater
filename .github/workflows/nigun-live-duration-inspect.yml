@@ -1,0 +1,103 @@
+name: Inspect public Nigun duration contract
+on:
+  push:
+    branches: ['qa/nigun-live-duration-20261214']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Inspect source markup and browser-populated metadata
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nigun-inspection"
+          cd "$RUNNER_TEMP/nigun-inspection"
+          npm install --no-audit --no-fund playwright-core
+          cat > inspect.cjs <<'JS'
+          const {chromium}=require('playwright-core');
+          const {execFileSync}=require('node:child_process');
+          const BASE='https://nigun.pages.dev/';
+          const API=BASE+'api/songs?sort=new&f=mp3&offset=0&limit=40';
+          const ua='Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0';
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          function snippets(s, terms){
+            const out=[];
+            for(const term of terms){
+              let at=0, n=0;
+              while(n<5&&(at=s.indexOf(term,at))!==-1){
+                out.push({term,text:s.slice(Math.max(0,at-130),Math.min(s.length,at+230)).replace(/\s+/g,' ')});
+                at+=term.length;n++;
+              }
+            }
+            return out;
+          }
+          const summarize=()=>[...document.querySelectorAll('article.song')].slice(0,12).map(card=>{
+            const btn=card.querySelector('button.pp[data-pid]');
+            return {pid:btn?.getAttribute('data-pid'),fields:[...card.querySelectorAll('.durchip,.mdur,.dmeta,[data-duration],[data-duration-ms],[data-duration-seconds]')].map(e=>({class:e.className,text:e.textContent.trim(),visible:e.innerText?.trim(),html:e.outerHTML.slice(0,600)}))};
+          });
+          (async()=>{
+            const browser=await chromium.launch({executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),headless:true,args:['--no-sandbox']});
+            try{
+              const staticPage=await browser.newPage({javaScriptEnabled:false,userAgent:ua});
+              await staticPage.route('**/*',r=>r.abort());
+              const response=await fetch(API,{headers:{'User-Agent':ua,'Accept':'application/json'}});
+              if(!response.ok)throw Error('API HTTP '+response.status);
+              const api=await response.json();
+              await staticPage.setContent(api.html);
+              console.log('RAW_API_DURATION '+JSON.stringify(await staticPage.evaluate(summarize)));
+              const home=await fetch(BASE,{headers:{'User-Agent':ua,'Accept':'text/html'}});
+              if(!home.ok)throw Error('HTML HTTP '+home.status);
+              const html=await home.text();
+              if(html.length>10*1024*1024)throw Error('Large home HTML');
+              await staticPage.setContent(html);
+              console.log('RAW_HOME_DURATION '+JSON.stringify(await staticPage.evaluate(summarize)));
+              const scripts=await staticPage.evaluate(()=>[...document.scripts].map(s=>({src:s.getAttribute('src'),body:s.textContent||''})));
+              for(const s of scripts){
+                if(s.src){
+                  const url=new URL(s.src,BASE);
+                  if(url.origin!==new URL(BASE).origin)continue;
+                  const res=await fetch(url,{headers:{'User-Agent':ua}});
+                  if(!res.ok)continue;
+                  const code=await res.text();
+                  if(code.length<=3*1024*1024)console.log('SOURCE_SCRIPT '+url.pathname+' '+JSON.stringify(snippets(code,['durchip','mdur','durationMs','/api/duration','duration_ms','durationSec'])));
+                }else if(s.body.length>0&&s.body.length<=3*1024*1024){
+                  const found=snippets(s.body,['durchip','mdur','durationMs','/api/duration','duration_ms','durationSec']);
+                  if(found.length)console.log('INLINE_SCRIPT '+JSON.stringify(found));
+                }
+              }
+              await staticPage.close();
+              const page=await browser.newPage({userAgent:ua});
+              const requests=new Set();
+              await page.route('**/*',route=>{
+                const req=route.request(),url=new URL(req.url());
+                if(url.origin!==new URL(BASE).origin||['media','image','font'].includes(req.resourceType())||/\.(mp3|wav|m4a|mp4|aac|flac)(?:$|\?)/i.test(url.pathname))return route.abort();
+                return route.continue();
+              });
+              page.on('response',async res=>{
+                const u=new URL(res.url()),type=res.request().resourceType();
+                if(u.origin!==new URL(BASE).origin||!['fetch','xhr'].includes(type)||requests.size>=35||requests.has(u.href))return;
+                requests.add(u.href);
+                try{
+                  const text=await res.text();
+                  let info;
+                  try{
+                    const value=JSON.parse(text);
+                    const first=Array.isArray(value)?value[0]:value;
+                    info={keys:Object.keys(first||{}).slice(0,35),sample:JSON.stringify(value).slice(0,1300)};
+                  }catch{info={sample:text.slice(0,300)}}
+                  console.log('PUBLIC_XHR '+JSON.stringify({url:u.href,status:res.status(),info}));
+                }catch{}
+              });
+              await page.goto(BASE,{waitUntil:'domcontentloaded',timeout:35000});
+              await sleep(7000);
+              console.log('BROWSER_DURATION '+JSON.stringify(await page.evaluate(summarize)));
+              console.log('PUBLIC_REQUESTS '+JSON.stringify([...requests]));
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node inspect.cjs
