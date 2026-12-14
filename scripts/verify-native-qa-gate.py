@@ -16,6 +16,7 @@ LEGACY_REQUIRED=FIXED|API|REGRESSION|VISUAL|{f"{kind} ({api}, {case})" for kind,
 # theme exclusively. The expensive 1.0.38 audit is a manual workflow.
 DARK_REQUIRED=(LEGACY_REQUIRED-VISUAL-{"visual-reference","responsive-established (29, standard-dim)"})|{"responsive-established (29, standard-phone)"}
 GESHER_REQUIRED={'gesher-prepare','merge-verified'}|{f'gesher ({mode})' for mode in ('screens','scroll','interactive','appearance','upgrade','download','memory')}
+GESHER_OPTIONAL=GESHER_REQUIRED|{'gesher'}
 REQUIRED=DARK_REQUIRED
 PATTERN=re.compile(r"^(responsive-established|responsive-extended) \((\d+), [^,]+, ([a-z0-9-]+), ")
 def canonical(name):
@@ -25,13 +26,13 @@ def canonical(name):
 def verify(jobs):
     seen=collections.Counter()
     failed=[]
-    optional=[j for j in jobs if canonical(j["name"]) in GESHER_REQUIRED]
+    optional=[j for j in jobs if canonical(j["name"]) in GESHER_OPTIONAL]
     active=any(j.get("conclusion")!="skipped" for j in optional)
     for job in jobs:
         name=job["name"]
         if name in ("publish-preview","publish-preview / publish"):continue
         key=canonical(name)
-        if key in GESHER_REQUIRED and not active and job.get("conclusion")=="skipped":continue
+        if key in GESHER_OPTIONAL and not active and job.get("conclusion")=="skipped":continue
         seen[key]+=1
         if job.get("conclusion")!="success":failed.append(key)
     # Old immutable releases remain verifiable against their original full
@@ -63,6 +64,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(verify(self.sample(LEGACY_REQUIRED)),37)
         self.assertEqual(verify(jobs+self.sample(GESHER_REQUIRED)),38)
         self.assertEqual(verify(jobs+[{"name":key,"conclusion":"skipped"} for key in GESHER_REQUIRED]),29)
+        self.assertEqual(verify(jobs+[{"name":key,"conclusion":"skipped"} for key in ("gesher-prepare","gesher","merge-verified")]),29)
         with self.assertRaisesRegex(ValueError,"missing="):verify(jobs+[{"name":"gesher-prepare","conclusion":"success"}])
         with self.assertRaisesRegex(ValueError,"missing="):
             verify([j for j in self.sample(LEGACY_REQUIRED) if not j["name"].startswith("visual")])
