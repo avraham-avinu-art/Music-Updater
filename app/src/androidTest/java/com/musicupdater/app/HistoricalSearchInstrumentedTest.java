@@ -359,6 +359,13 @@ public final class HistoricalSearchInstrumentedTest {
             settings.duplicateMode="content";
             Store.SongPage exactOnly=store.nativeSearchPage(settings,0,"relevance");
             assertEquals("Content-only policy keeps different metadata spellings",sample.size()-1,exactOnly.info.getInt("total"));
+            android.database.sqlite.SQLiteDatabase db=store.getWritableDatabase();
+            db.beginTransaction();
+            try(android.database.Cursor scratch=db.rawQuery("SELECT COUNT(*) FROM sqlite_temp_master WHERE name='native_search_order_scratch'",null)){
+                assertTrue(scratch.moveToFirst());
+                assertEquals("Transient ordered identity table must be removed",0,scratch.getInt(0));
+                db.setTransactionSuccessful();
+            }finally{db.endTransaction();}
         }finally{store.clearSearch();}
     }
     private static Song fixture(String id,String source,String title,String artist,long duration){
