@@ -11,6 +11,8 @@ on:
     - cron: '10 1,16 * * *'
     # Independent recovery of recent Nigun metadata after provider cooldown.
     - cron: '20 */2 * * *'
+    # Retry a retained Shmil feed after its recorded provider cooldown.
+    - cron: '40 */2 * * *'
 permissions:
   contents: write
 concurrency:
@@ -22,7 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      CATALOG_REFRESH_ONLY: ${{ github.event_name == 'schedule' && github.event.schedule == '20 */2 * * *' && 'nigun' || '' }}
+      CATALOG_REFRESH_ONLY: ${{ github.event_name == 'schedule' && (github.event.schedule == '20 */2 * * *' && 'nigun' || github.event.schedule == '40 */2 * * *' && 'shmil' || '') || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -63,12 +65,18 @@ jobs:
           import json,os,time,pathlib
           t=pathlib.Path(os.environ["RUNNER_TEMP"])
           report=json.loads((t/"prior-catalog-report.json").read_text())
-          source=report["bySource"].get("nigun",{})
+          target=os.environ.get("CATALOG_REFRESH_ONLY","")
+          source=report["bySource"].get(target,{})
           pauses=json.loads(os.environ["CATALOG_PROVIDER_PAUSES"])
           now=int(time.time()*1000)
-          deadline=max(int(source.get("retryAt",0)),int(pauses.get("nigun",0)))
-          due=os.environ.get("CATALOG_REFRESH_ONLY")!="nigun" or (now>=deadline and (source.get("refresh")!="verified" or now-int(source.get("lastVerifiedAt",0))>=6*3600000))
-          print(json.dumps({"target":os.environ.get("CATALOG_REFRESH_ONLY"),"eligible":due,"retryAt":deadline,"lastVerifiedAt":source.get("lastVerifiedAt",0)}))
+          deadline=max(int(source.get("retryAt",0)),int(pauses.get(target,0)))
+          # A Shmil retry is only needed after a failed/retained observation;
+          # the ordinary twice-daily refresh still covers healthy sources.
+          needs_retry=source.get("refresh")!="verified"
+          if target=="nigun":
+              needs_retry=needs_retry or now-int(source.get("lastVerifiedAt",0))>=6*3600000
+          due=not target or (now>=deadline and needs_retry)
+          print(json.dumps({"target":target,"eligible":due,"retryAt":deadline,"lastVerifiedAt":source.get("lastVerifiedAt",0)}))
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("run="+str(due).lower()+"\n")
           PY
       - name: Test incremental catalog merge

@@ -113,7 +113,7 @@ public final class RefreshHistoricalCatalog {
         if(botDays==null)botDays=new JSONObject();
         JSONObject previousAudit=prior.optJSONObject("weeklyAudit");
         String only=System.getenv().getOrDefault("CATALOG_REFRESH_ONLY","");
-        if(!only.isEmpty()&&!Set.of("bot","nigun").contains(only))throw new IllegalArgumentException("Unsupported targeted refresh");
+        if(!only.isEmpty()&&!Set.of("bot","nigun","shmil").contains(only))throw new IllegalArgumentException("Unsupported targeted refresh");
         JSONObject externalPauses=new JSONObject(System.getenv().getOrDefault("CATALOG_PROVIDER_PAUSES","{}"));
         // Daily incremental scans, with a global audit each Wednesday or
         // whenever a source's last complete scan is older than seven days.

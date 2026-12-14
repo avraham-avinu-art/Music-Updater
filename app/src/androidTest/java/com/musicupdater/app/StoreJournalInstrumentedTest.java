@@ -91,8 +91,13 @@ public final class StoreJournalInstrumentedTest {
             String query = "Morning fixtures"; store.beginSearch(query);
             store.mergeSearchResults(query, Arrays.asList(incoming, failed, queued, disabled, invalid, fresh), new JSONArray());
             List<String> requested = Arrays.asList(incoming.id, failed.id, queued.id, disabled.id, invalid.id, fresh.id);
-            assertEquals(Arrays.asList(incoming.id, failed.id, fresh.id), ids(store.searchReviewCandidates(settings, requested)));
-            assertEquals(Collections.singletonList(fresh.id), ids(store.selectedSearchCandidates(settings, requested)));
+            // Automatic/update selection obeys source switches; a deliberate
+            // choice from retained search results does not. Keep both contracts
+            // explicit, while still rejecting queued and invalid URL entries.
+            assertFalse(ids(store.candidates(settings, "")).contains(disabled.id));
+            assertTrue(store.selectedCandidates(settings, Collections.singletonList(disabled.id)).isEmpty());
+            assertEquals(Arrays.asList(incoming.id, failed.id, disabled.id, fresh.id), ids(store.searchReviewCandidates(settings, requested)));
+            assertEquals(Arrays.asList(disabled.id, fresh.id), ids(store.selectedSearchCandidates(settings, requested)));
             assertEquals("Existing saved status alone cannot acknowledge a new choice", 0, store.searchCompletionEvents().length());
             assertEquals(0, store.markSearchHandled(unrelated.id));
             long firstSequence = store.markSearchHandled(incoming.id);
