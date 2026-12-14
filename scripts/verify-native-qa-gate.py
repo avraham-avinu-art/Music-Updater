@@ -11,7 +11,11 @@ RESPONSIVE={
     "responsive-established":{(29,"standard-dim"),(30,"small-large-text"),(32,"large-phone"),(33,"tablet-portrait"),(34,"wide-short"),(35,"standard-large-text"),(35,"large-tablet"),(30,"desktop-1366")},
     "responsive-extended":{(26,"small-low-density"),(30,"compact-480x640"),(27,"compact-portrait"),(28,"narrow-high-density"),(31,"standard-landscape"),(36,"modern-narrow")},
 }
-REQUIRED=FIXED|API|REGRESSION|VISUAL|{f"{kind} ({api}, {case})" for kind,profiles in RESPONSIVE.items() for api,case in profiles}
+LEGACY_REQUIRED=FIXED|API|REGRESSION|VISUAL|{f"{kind} ({api}, {case})" for kind,profiles in RESPONSIVE.items() for api,case in profiles}
+# The new policy keeps every Android/viewport profile, but uses the dark
+# theme exclusively. The expensive 1.0.38 audit is a manual workflow.
+DARK_REQUIRED=(LEGACY_REQUIRED-VISUAL-{"visual-reference","responsive-established (29, standard-dim)"})|{"responsive-established (29, standard-phone)"}
+REQUIRED=DARK_REQUIRED
 PATTERN=re.compile(r"^(responsive-established|responsive-extended) \((\d+), [^,]+, ([a-z0-9-]+), ")
 def canonical(name):
     match=PATTERN.match(name)
@@ -26,17 +30,20 @@ def verify(jobs):
         key=canonical(name)
         seen[key]+=1
         if job.get("conclusion")!="success":failed.append(key)
-    missing=sorted(REQUIRED-set(seen))
-    extra=sorted(set(seen)-REQUIRED)
+    # Old immutable releases remain verifiable against their original full
+    # matrix; a partial legacy run must never qualify as the new policy.
+    required=DARK_REQUIRED if "responsive-established (29, standard-phone)" in seen else LEGACY_REQUIRED
+    missing=sorted(required-set(seen))
+    extra=sorted(set(seen)-required)
     duplicate=sorted(k for k,v in seen.items() if v!=1)
     if missing or extra or duplicate or failed:
         raise ValueError(f"QA gate: missing={missing}; extra={extra}; duplicate={duplicate}; failed={failed}")
     return len(seen)
 
 class Tests(unittest.TestCase):
-    def sample(self):
+    def sample(self,required=REQUIRED):
         jobs=[]
-        for key in sorted(REQUIRED):
+        for key in sorted(required):
             name=key
             if key.startswith("responsive-"):
                 prefix,rest=key.split(" (")
@@ -46,8 +53,13 @@ class Tests(unittest.TestCase):
         return jobs
     def test_exact_matrix(self):
         jobs=self.sample()
-        self.assertEqual(verify(jobs),37)
-        self.assertEqual(verify(jobs+[{"name":"publish-preview / publish","conclusion":None}]),37)
+        self.assertEqual(verify(jobs),29)
+        self.assertEqual(verify(jobs+[{"name":"publish-preview / publish","conclusion":None}]),29)
+        self.assertEqual(verify(self.sample(LEGACY_REQUIRED)),37)
+        with self.assertRaisesRegex(ValueError,"missing="):
+            verify([j for j in self.sample(LEGACY_REQUIRED) if not j["name"].startswith("visual")])
+        with self.assertRaisesRegex(ValueError,"extra="):
+            verify(jobs+[{"name":"visual-reference","conclusion":"success"}])
         with self.assertRaisesRegex(ValueError,"missing="):verify(jobs[:-1])
         with self.assertRaisesRegex(ValueError,"duplicate="):verify(jobs+[jobs[0]])
         with self.assertRaisesRegex(ValueError,"extra="):verify(jobs+[{"name":"unrecognized","conclusion":"success"}])

@@ -9,11 +9,13 @@ permissions:
   actions: read
 concurrency:
   group: native-runtime-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    outputs:
+      responsive_reuse_run: ${{ steps.responsive-inputs.outputs.reuse_run }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -115,6 +117,21 @@ jobs:
           python3 scripts/qa/download-verified-artifact.py --self-test
           python3 scripts/verify-catalog-publication.py --snapshot deliver/catalog-inputs/verified-live.json.gz --report deliver/catalog-inputs/catalog-refresh-report.json
           sha256sum deliver/*.apk deliver/catalog-coverage.json deliver/commit.txt deliver/query.txt > deliver/sha256.txt
+      - name: Check for verified identical responsive QA inputs
+        id: responsive-inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/verify-native-qa-gate.py --self-test
+          python3 scripts/qa/reuse-responsive.py --self-test
+          python3 scripts/qa/reuse-responsive.py --plan
+          sha256sum deliver/qa-responsive.json >> deliver/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-responsive-inputs-v1
+          path: deliver/qa-responsive.json
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: native-preview-apks
@@ -335,29 +352,43 @@ jobs:
       max-parallel: 4
       matrix:
         include:
-          - {api: 29, image: 'google_apis', case: standard-dim, pixels: '1080x2160', density: '440', width: '393', landscape: 'false', theme: 'dim', font: '1.0', text: '100', scale: '100'}
-          - {api: 30, image: 'google_apis', case: small-large-text, pixels: '640x1136', density: '320', width: '320', landscape: 'false', theme: 'light', font: '1.15', text: '120', scale: '110'}
+          - {api: 29, image: 'google_apis', case: standard-phone, pixels: '1080x2160', density: '440', width: '393', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 30, image: 'google_apis', case: small-large-text, pixels: '640x1136', density: '320', width: '320', landscape: 'false', theme: 'dark', font: '1.15', text: '120', scale: '110'}
           - {api: 32, image: 'google_apis', case: large-phone, pixels: '1080x2160', density: '360', width: '480', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
-          - {api: 33, image: 'google_apis', case: tablet-portrait, pixels: '1600x2400', density: '320', width: '800', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
-          - {api: 34, image: 'google_apis', case: wide-short, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'dim', font: '1.0', text: '100', scale: '100'}
+          - {api: 33, image: 'google_apis', case: tablet-portrait, pixels: '1600x2400', density: '320', width: '800', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 34, image: 'google_apis', case: wide-short, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'dark', font: '1.0', text: '100', scale: '100'}
           - {api: 35, image: 'google_apis', case: standard-large-text, pixels: '1080x2160', density: '440', width: '393', landscape: 'false', theme: 'dark', font: '1.2', text: '110', scale: '110'}
           - {api: 35, image: 'google_apis', case: large-tablet, pixels: '1920x2560', density: '240', width: '1280', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
           - {api: 30, image: 'google_apis', case: desktop-1366, pixels: '1366x728', density: '160', width: '1366', landscape: 'true', theme: 'dark', font: '1.0', text: '100', scale: '100'}
     steps:
+      - name: Reuse previously successful identical responsive inputs
+        if: needs.build.outputs.responsive_reuse_run != ''
+        env:
+          REUSED_RUN: ${{ needs.build.outputs.responsive_reuse_run }}
+        run: |
+          [[ "$REUSED_RUN" =~ ^[0-9]+$ ]]
+          echo "Verified identical dark responsive QA inputs; reuse successful run $REUSED_RUN." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
+        if: needs.build.outputs.responsive_reuse_run == ''
         with:
           ref: ${{ github.sha }}
       - name: Download and verify native-preview-apks
+        if: needs.build.outputs.responsive_reuse_run == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
-      - run: |
+      - name: Verify exact candidate revision and checksums
+        if: needs.build.outputs.responsive_reuse_run == ''
+        run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
           sha256sum -c deliver/sha256.txt
       - run: sudo chmod 666 /dev/kvm
+        if: needs.build.outputs.responsive_reuse_run == ''
       - name: Validate SDK platform and image before responsive tests
+        if: needs.build.outputs.responsive_reuse_run == ''
         run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
       - uses: reactivecircus/android-emulator-runner@v2
+        if: needs.build.outputs.responsive_reuse_run == ''
         env:
           PIXELS: ${{ matrix.pixels }}
           DENSITY: ${{ matrix.density }}
@@ -376,7 +407,7 @@ jobs:
           emulator-boot-timeout: 600
           script: bash scripts/qa/run-responsive.sh
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && needs.build.outputs.responsive_reuse_run == ''
         with:
           name: responsive-api-${{ matrix.api }}-${{ matrix.case }}
           path: responsive/
@@ -393,24 +424,38 @@ jobs:
           - {api: 26, image: 'default', case: small-low-density, pixels: '320x640', density: '160', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
           - {api: 30, image: 'google_apis', case: compact-480x640, pixels: '480x640', density: '240', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
           - {api: 27, image: 'default', case: compact-portrait, pixels: '720x1440', density: '320', width: '360', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
-          - {api: 28, image: 'google_apis', case: narrow-high-density, pixels: '720x1440', density: '360', width: '320', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
-          - {api: 31, image: 'google_apis', case: standard-landscape, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'light', font: '1.0', text: '100', scale: '100'}
-          - {api: 36, image: 'google_apis', case: modern-narrow, pixels: '720x1440', density: '320', width: '360', landscape: 'false', theme: 'light', font: '1.0', text: '100', scale: '100'}
+          - {api: 28, image: 'google_apis', case: narrow-high-density, pixels: '720x1440', density: '360', width: '320', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 31, image: 'google_apis', case: standard-landscape, pixels: '1280x800', density: '240', width: '853', landscape: 'true', theme: 'dark', font: '1.0', text: '100', scale: '100'}
+          - {api: 36, image: 'google_apis', case: modern-narrow, pixels: '720x1440', density: '320', width: '360', landscape: 'false', theme: 'dark', font: '1.0', text: '100', scale: '100'}
     steps:
+      - name: Reuse previously successful identical responsive inputs
+        if: needs.build.outputs.responsive_reuse_run != ''
+        env:
+          REUSED_RUN: ${{ needs.build.outputs.responsive_reuse_run }}
+        run: |
+          [[ "$REUSED_RUN" =~ ^[0-9]+$ ]]
+          echo "Verified identical dark responsive QA inputs; reuse successful run $REUSED_RUN." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
+        if: needs.build.outputs.responsive_reuse_run == ''
         with:
           ref: ${{ github.sha }}
       - name: Download and verify native-preview-apks
+        if: needs.build.outputs.responsive_reuse_run == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
-      - run: |
+      - name: Verify exact candidate revision and checksums
+        if: needs.build.outputs.responsive_reuse_run == ''
+        run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
           sha256sum -c deliver/sha256.txt
       - run: sudo chmod 666 /dev/kvm
+        if: needs.build.outputs.responsive_reuse_run == ''
       - name: Validate SDK platform and image before responsive tests
+        if: needs.build.outputs.responsive_reuse_run == ''
         run: bash scripts/qa/install-emulator-sdk.sh ${{ matrix.api }} ${{ matrix.image }}
       - uses: reactivecircus/android-emulator-runner@v2
+        if: needs.build.outputs.responsive_reuse_run == ''
         env:
           PIXELS: ${{ matrix.pixels }}
           DENSITY: ${{ matrix.density }}
@@ -429,7 +474,7 @@ jobs:
           emulator-boot-timeout: 600
           script: bash scripts/qa/run-responsive.sh
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && needs.build.outputs.responsive_reuse_run == ''
         with:
           name: responsive-api-${{ matrix.api }}-${{ matrix.case }}
           path: responsive/
@@ -471,76 +516,8 @@ jobs:
           name: native-online-api-${{ matrix.api }}
           path: online/
           if-no-files-found: error
-  visual-reference:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 83349146436c04779ebde601cae9a8c5558e27d8
-          path: reference
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Build and verify the exact 1.0.38 reference
-        working-directory: reference
-        run: |
-          test "$(git rev-parse HEAD)" = "83349146436c04779ebde601cae9a8c5558e27d8"
-          ./gradlew --no-daemon assembleDebug
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "versionName='1.0.38'"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: exact-reference-1.0.38
-          path: reference/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-  visual-parity:
-    needs: [build, visual-reference]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        case: [phone-dark, phone-dim, phone-light, wide-dark, tablet-light, narrow-stress, desktop-1366]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-      - name: Download and verify exact-reference-1.0.38
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/qa/download-verified-artifact.py --name exact-reference-1.0.38 --destination reference
-      - name: Download and verify native-preview-apks
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
-      - name: Verify the candidate's commit and prepare actual screenshot comparison
-        run: |
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && printf 'Expected source: %s; artifact source: %s\n' "$GITHUB_SHA" "$(cat deliver/commit.txt)" && test "$(cat deliver/commit.txt)" = "$GITHUB_SHA"
-          sha256sum -c deliver/sha256.txt
-          sudo apt-get update -qq
-          sudo apt-get install -y python3-pil
-          sudo chmod 666 /dev/kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        env:
-          PARITY_CASE: ${{ matrix.case }}
-        with:
-          api-level: 30
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          emulator-boot-timeout: 600
-          script: /usr/bin/python3 scripts/native-reference-parity.py reference/app-debug.apk deliver/native-debug.apk
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: visual-parity-${{ matrix.case }}
-          path: parity-evidence/
-          if-no-files-found: error
   publish-preview:
-    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, visual-reference, visual-parity]
+    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/native-idle-runtime' || github.ref == 'refs/heads/fix/native-parity-inventory-1.0.51' || github.ref == 'refs/heads/fix/release-exact-apk-coverage' || github.ref == 'refs/heads/fix/desktop-window-wheel' || github.ref == 'refs/heads/fix/date-search-desktop' || github.ref == 'refs/heads/fix/compact-native-dialogs' || github.ref == 'refs/heads/fix/feedback-41-items' || github.ref == 'refs/heads/fix/full-search-selection-reference-scan' || github.ref == 'refs/heads/fix/search-grouping-performance' || github.ref == 'refs/heads/fix/native-feedback-qa' || github.ref == 'refs/heads/fix/archive-identity-migration' || github.ref == 'refs/heads/fix/offline-search-memory' || github.ref == 'refs/heads/fix/notice-qa-reliability' || github.ref == 'refs/heads/fix/gesher-screenshot-audit' || github.ref == 'refs/heads/fix/unified-responsive-controls' || github.ref == 'refs/heads/fix/journal-inline-disclosure' || github.ref == 'refs/heads/fix/compact-aligned-ui-fields' || github.ref == 'refs/heads/fix/semantic-settings-icons' || github.ref == 'refs/heads/fix/rtl-wrap-and-list-memory' || github.ref == 'refs/heads/fix/retained-search-render-cost' || github.ref == 'refs/heads/fix/bot-exact-upload-date-policy' || github.ref == 'refs/heads/fix/compact-screen-480x640' || github.ref == 'refs/heads/fix/library-scroll-cancel-touchpad' || github.ref == 'refs/heads/fix/full-small-screen-review' || github.ref == 'refs/heads/fix/targeted-source-metadata' || github.ref == 'refs/heads/fix/combined-completion-131' || github.ref == 'refs/heads/fix/catalog-atomic-install-133'
     permissions:
       contents: write

@@ -67,6 +67,17 @@ jobs:
             (cd deliver/catalog-inputs && sha256sum -c SHA256SUMS)
           fi
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+      - name: Validate responsive QA reuse evidence, if selected
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          if jq -e 'any(.jobs[]; (.name | startswith("responsive-established (29,")) and (.name | contains("standard-phone")))' jobs.json >/dev/null; then
+            test -f deliver/qa-responsive.json
+            python3 scripts/qa/reuse-responsive.py --validate deliver/qa-responsive.json
+          fi
       - name: Reuse an existing immutable release for the same verified commit
         id: existing
         env:
@@ -148,6 +159,10 @@ jobs:
               fi
               echo 'Signed with the original permanent Music Updater certificate (v1/v2/v3).'
               echo 'The APK payload was checked against the exact built artifact.'
+              if [ -f deliver/qa-responsive.json ]; then
+                echo 'Routine UI coverage: dark theme on all 14 Android/viewport profiles. Legacy visual comparisons and alternate themes are opt-in.'
+                jq -r 'if .reuse_run == "" then "Responsive QA: executed in this run." else "Responsive QA: verified identical inputs from successful run " + .reuse_run + "." end' deliver/qa-responsive.json
+              fi
               echo 'Test status at publication:'
               jq -r '.jobs[] | "- " + .name + ": " + (.conclusion // .status)' jobs.json
               echo 'A previously installed test-signed preview has a different signing identity and may require migration/reinstallation; preserve your data before changing signing identities.'
