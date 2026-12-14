@@ -343,9 +343,7 @@ public final class Storage {
         try {
             if(!direct)try (InputStream in = new FileInputStream(source); OutputStream out = output(dest.getUri())) {
                 if (out == null) throw new UserMessage.Io(AppText.storage_save_5);
-                byte[] buffer = new byte[65536]; int n;
-                while ((n = in.read(buffer)) != -1) { if (cancelled.getAsBoolean()) throw new InterruptedException(AppText.download_engine_check); out.write(buffer, 0, n); }
-                out.flush();
+                StagedCopy.copy(in,out,hashes.size,cancelled);
             }
             if (dest.length() != hashes.size || source.length()!=hashes.size) throw new UserMessage.Io(AppText.storage_save_6);
             if (cancelled.getAsBoolean()) throw new InterruptedException(AppText.download_engine_check);

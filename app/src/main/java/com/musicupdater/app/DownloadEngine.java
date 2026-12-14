@@ -63,13 +63,13 @@ public final class DownloadEngine {
     File download(Song song, Progress progress, boolean enforceSize, String transfer, File destinationDirectory) throws Exception {
         check(true);
         if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.catalogSize(), song.sizeLowerBound), song.size > 0);
+        String address=SourceRepository.transferAddress(song);
         boolean direct=destinationDirectory!=null;
         File dir = direct?destinationDirectory:new File(ctx.getCacheDir(), "staging");
-        if (!dir.exists() && (direct||!dir.mkdirs())) throw new UserMessage.Io(AppText.download_engine_check_2);
+        if (!dir.isDirectory() && (direct||(!dir.mkdirs()&&!dir.isDirectory()))) throw new UserMessage.Io(AppText.download_engine_check_2);
         File file = File.createTempFile(direct?".mu-":"download-", ".part", dir); boolean completed = false;
         String pendingUri=direct?Uri.fromFile(file).toString():"";
         long pauseSerial = UpdatePause.serial();
-        String address=SourceRepository.transferAddress(song);
         ResumeCheckpoint checkpoint=new ResumeCheckpoint(new File(ctx.getCacheDir(),"download-resume"),
                 new org.json.JSONArray().put(song.source).put(song.id).put(song.url).put(song.driveId)
                         .put(song.resourceKey).put(song.revision).put(song.md5).put(song.observedMd5).put(address).toString());
@@ -186,7 +186,9 @@ public final class DownloadEngine {
                     if (received > maximum) throw new UserMessage.Technical("file_size", AppText.download_engine_check_13);
                     out.write(buffer, 0, n);
                     written+=n;
-                    if(prefixDigest!=null)prefixDigest.update(buffer,0,n);
+                    if(prefixDigest!=null){
+                        if(written<=ResumeCheckpoint.MAX_PREFIX)prefixDigest.update(buffer,0,n);else prefixDigest=null;
+                    }
                     if (SystemClock.elapsedRealtime() - lastProgress > 1000) {
                         progress.update(received, expected); lastProgress = SystemClock.elapsedRealtime();
                         if (dir.getUsableSpace() < 16 * 1024 * 1024L) throw new UserMessage.Io(AppText.download_engine_check_14);

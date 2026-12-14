@@ -13,7 +13,8 @@ import java.util.function.BooleanSupplier;
  * against bytes actually received before the interruption. */
 final class ResumeCheckpoint {
     private static final int MAGIC=0x4d555231;
-    private static final long MAX_PREFIX=256L*1024*1024,MAX_CACHE=512L*1024*1024;
+    static final long MAX_PREFIX=256L*1024*1024;
+    private static final long MAX_CACHE=512L*1024*1024;
     private static final long MAX_AGE=7L*24*60*60*1000;
     private static final Object CACHE_LOCK=new Object();
     private final File directory,file;

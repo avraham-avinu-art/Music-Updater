@@ -46,7 +46,7 @@ public class ResumeCheckpointTest {
         assertThrows(InterruptedException.class,()->checkpoint.restore(record,output,ResumePolicy.digest(),()->true));
         File[] files=dir.listFiles();assertNotNull(files);assertEquals(1,files.length);
         try(RandomAccessFile corrupt=new RandomAccessFile(files[0],"rw")){
-            corrupt.seek(corrupt.length()-1);corrupt.write(0);
+            long last=corrupt.length()-1;corrupt.seek(last);int old=corrupt.read();corrupt.seek(last);corrupt.write(old^0xff);
         }
         assertThrows(IOException.class,()->checkpoint.restore(record,output,ResumePolicy.digest(),()->false));
         checkpoint.discard();assertNull(checkpoint.inspect());
