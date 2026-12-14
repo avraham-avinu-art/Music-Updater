@@ -1,26 +1,11 @@
 [
   {
-    "source": "nigun",
-    "id": "n:1x6hc36",
-    "title": "ישראל סוסנה & ת''ת חפץ חיים חדרה - טוב להודות - קולולם",
-    "field": "durationMs",
-    "value": 292727,
-    "rule": "external-audio-linked-recording",
-    "observations": [],
-    "references": [
-      "https://drive.google.com/file/d/1g4o0brATDXsoEUDcvkTP8kwmUNFwejTP/view",
-      "https://music.apple.com/us/album/%D7%98%D7%95%D7%91-%D7%9C%D7%94%D7%95%D7%93%D7%95%D7%AA-%D7%9C%D7%94-%D7%AA-%D7%AA-%D7%97%D7%A4%D7%A5-%D7%97%D7%99%D7%99%D7%9D-feat-%D7%9E%D7%A7%D7%94%D7%9C%D7%AA-%D7%94%D7%99%D7%9C%D7%93%D7%99%D7%9D-%D7%AA-%D7%AA-%D7%97%D7%A4%D7%A5-%D7%97%D7%99%D7%99%D7%9D/1663919767?i=1663919775&uo=4",
-      "https://nigun.pages.dev/img/1x6hc36/0",
-      "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/11/b3/84/11b38477-ef00-b072-05c9-3c06301f015f/197187875061.jpg/100x100bb.jpg"
-    ],
-    "audioSha256": "8fd60f00d2db236769292ff1dcb83d79d37668cfdd9f1a87208e13ec188cb8e7",
-    "tags": {
-      "title": "טוב להודות קולולם - ישראל סוסנה & ת''ת חפץ חיים",
-      "artist": "ישראל סוסנה"
-    },
-    "videoIdentityOnly": "f6MdvdZhFRc",
-    "note": "Performer linked a standalone MP3. ID3 identifies the Kololam performance. Full decode agrees to 1 ms with Apple audio track 1663919775. Matching artwork and school choir. No video duration or external size used.",
-    "durationRule": "external-audio-linked-recording",
-    "durationMs": 292727
+    "source": "bot",
+    "id": "s:140",
+    "url": "https://drive.usercontent.google.com/download?id=1PboWphzKjCVWn8COtAsfvvvfEwtTjR1F&export=download&confirm=t",
+    "revision": "",
+    "title": "יובל טייב - 63B20000 משה פרץ עם יובל טייב בהופעה חיה בביצוע נדיר תפילה לי",
+    "durationMs": 548000,
+    "durationRule": "public-drive-viewer"
   }
 ]
