@@ -1,0 +1,25 @@
+[
+  {
+    "source": "bot",
+    "id": "s:6666",
+    "title": "איציק דדיה - איציק דדיה ברוך השם 1",
+    "field": "durationMs",
+    "value": 204000,
+    "rule": "external-audio-within-five-seconds",
+    "observations": [],
+    "references": [
+      "https://samech1.blogspot.com/2012/05/blog-post_3166.html",
+      "https://f2h.io/ozi7zrvdu0hr",
+      "https://music.apple.com/il/album/%D7%91%D7%A8%D7%95%D7%9A-%D7%94/1804046639?i=1804046642&uo=4"
+    ],
+    "valuesMs": [
+      204356,
+      202748
+    ],
+    "edition": "איציק דדיה - ברוך השם, לשיר מהנשמה",
+    "downloadSha256": "cbd8ef67a1d88814b5ac35ecba38c65568d32183101c15acec6e16fad3a263c3",
+    "note": "Recording runtime from two audio sources. Separate 239180 ms remix excluded. Original damaged file size unchanged.",
+    "durationRule": "external-audio-within-five-seconds",
+    "durationMs": 204000
+  }
+]
