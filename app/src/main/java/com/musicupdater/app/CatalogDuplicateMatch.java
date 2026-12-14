@@ -29,15 +29,17 @@ final class CatalogDuplicateMatch {
 
     private static final class Title {
         final String base,year;
-        Title(String base,String year){this.base=base;this.year=year;}
+        final boolean description;
+        Title(String base,String year,boolean description){this.base=base;this.year=year;this.description=description;}
     }
     private static Title title(String raw){
         String value=raw==null?"":raw.trim(),year="";
+        boolean description=false;
         // Accept only explicitly recognized suffixes, not arbitrary extra words,
         // numeric editions, track numbers, or arbitrary parenthesized subtitles.
         for(int i=0;i<3;i++){
             String clean=DESCRIPTION.matcher(value).replaceFirst("").trim();
-            if(!clean.equals(value)){value=clean;continue;}
+            if(!clean.equals(value)){description=true;value=clean;continue;}
             Matcher match=YEAR.matcher(value);
             if(year.isEmpty()&&match.find()){
                 year=MusicIdentity.normalize(match.group(1)).replace(" ","");
@@ -47,8 +49,8 @@ final class CatalogDuplicateMatch {
             break;
         }
         String base=MusicIdentity.normalize(value);
-        if(base.replace(" ","").length()<7)return new Title("","");
-        return new Title(base,year);
+        if(base.replace(" ","").length()<7)return new Title("",year,description);
+        return new Title(base,year,description);
     }
     private static List<String> names(String raw){
         if(raw==null||raw.isEmpty()||raw.length()>512||MusicIdentity.websiteCredit(raw))return Collections.emptyList();
@@ -125,6 +127,15 @@ final class CatalogDuplicateMatch {
     static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
         if(CompressedFile.is(a)||CompressedFile.is(b)||!DuplicateDetector.compatibleDuration(a.durationMs,b.durationMs))return false;
         Title at=title(a.title),bt=title(b.title);
+        // Long compilations may have identical titles and credits yet contain
+        // different material. The legacy relative 2% tolerance is too wide
+        // for these recordings (e.g. over a minute on an hour-long file).
+        if(a.durationMs>0&&b.durationMs>0&&Math.max(a.durationMs,b.durationMs)>=600000
+                &&Math.abs(a.durationMs-b.durationMs)>2500)return false;
+        // An explicitly continuous recording and an unmeasured file must not
+        // form a metadata-only group before the measured alternate arrives.
+        // Exact file ID/checksum matches are handled separately by callers.
+        if((at.description||bt.description)&&(a.durationMs<=0||b.durationMs<=0))return false;
         // Two explicitly different years are meaningful even if a spelling
         // matcher would otherwise mistake them for a one-letter variation.
         if(!at.year.isEmpty()&&!bt.year.isEmpty()&&!at.year.equals(bt.year))return false;

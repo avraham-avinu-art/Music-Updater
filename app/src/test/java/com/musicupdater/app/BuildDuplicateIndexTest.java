@@ -79,6 +79,17 @@ public final class BuildDuplicateIndexTest {
         for(String id:Arrays.asList("c","d","i","j"))assertNotEquals(id,byId.get("a").smart,byId.get(id).smart);
         for(String id:Arrays.asList("g","h"))assertNotEquals(id,byId.get("e").smart,byId.get(id).smart);
         assertEquals(2,UpdateQueue.alternativeIds(input,new AppSettings()).size());
+        // The device's default source order visits the unknown and longer
+        // files before the Bot recording. No source priority may change the
+        // decision for the measured continuous recording or the long take.
+        Map<String,List<Song>> groups=UpdateQueue.representativeGroups(input,new AppSettings());
+        assertTrue(groups.entrySet().stream().anyMatch(entry->
+                (entry.getKey().equals("a")&&entry.getValue().stream().anyMatch(s->s.id.equals("b")))
+                ||(entry.getKey().equals("b")&&entry.getValue().stream().anyMatch(s->s.id.equals("a")))));
+        AppSettings reversed=new AppSettings();java.util.Collections.reverse(reversed.sourceOrder);
+        assertEquals(2,UpdateQueue.alternativeIds(input,reversed).size());
+        assertFalse(CatalogDuplicateMatch.compatible(first,CatalogAnalysis.profile(first),longTake,CatalogAnalysis.profile(longTake)));
+        assertFalse(CatalogDuplicateMatch.compatible(alternate,CatalogAnalysis.profile(alternate),missing,CatalogAnalysis.profile(missing)));
         AppSettings exact=new AppSettings();exact.duplicateMode="content";
         assertTrue(UpdateQueue.alternativeIds(input,exact).isEmpty());
         // Unknown or rounded size alone is insufficient for a year mismatch.
