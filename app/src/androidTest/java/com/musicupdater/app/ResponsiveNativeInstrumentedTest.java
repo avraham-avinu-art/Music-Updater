@@ -238,6 +238,10 @@ public final class ResponsiveNativeInstrumentedTest {
                     assertEquals("Two-finger reverse movement did not reach top",0,scroll.getScrollY());
                     sendRawPair(a,x,y,android.view.InputDevice.SOURCE_TOUCHPAD,false);
                     assertTrue("Raw touchpad pair did not move",scroll.getScrollY()>0);
+                    int simultaneousTravel=scroll.getScrollY();
+                    scroll.scrollTo(0,0);
+                    sendRawPair(a,x,y,android.view.InputDevice.SOURCE_TOUCHPAD,false,true);
+                    assertEquals("Staggered and reordered contacts must scroll once",simultaneousTravel,scroll.getScrollY());
                     scroll.scrollTo(0,0);
                 }
             }
@@ -245,13 +249,23 @@ public final class ResponsiveNativeInstrumentedTest {
         });
     }
     private static void sendRawPair(MainActivity activity,int x,int y,int source,boolean reverse){
+        sendRawPair(activity,x,y,source,reverse,false);
+    }
+    private static void sendRawPair(MainActivity activity,int x,int y,int source,boolean reverse,boolean stagger){
         long time=SystemClock.uptimeMillis();
         android.view.MotionEvent.PointerProperties[] pp=new android.view.MotionEvent.PointerProperties[2];
         android.view.MotionEvent.PointerCoords[] cc=new android.view.MotionEvent.PointerCoords[2];
         for(int k=0;k<2;k++){pp[k]=new android.view.MotionEvent.PointerProperties();pp[k].id=k;pp[k].toolType=android.view.MotionEvent.TOOL_TYPE_FINGER;cc[k]=new android.view.MotionEvent.PointerCoords();cc[k].x=x+10+k*30;cc[k].y=y+40;cc[k].pressure=1;cc[k].size=.1f;}
         int[] actions={android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_POINTER_DOWN|(1<<android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT),android.view.MotionEvent.ACTION_MOVE,android.view.MotionEvent.ACTION_POINTER_UP|(1<<android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT),android.view.MotionEvent.ACTION_UP};
         for(int k=0;k<actions.length;k++){
-            if(k==2)for(android.view.MotionEvent.PointerCoords c:cc)c.y+=reverse?36:-36;
+            if(k==2&&stagger){
+                cc[0].y-=36;
+                android.view.MotionEvent first=android.view.MotionEvent.obtain(time,time+24,actions[k],2,pp,cc,0,0,1f,1f,0,0,source,0);
+                try{activity.dispatchTouchEvent(first);}finally{first.recycle();}
+                cc[1].y-=36;
+                java.util.Collections.swap(java.util.Arrays.asList(pp),0,1);
+                java.util.Collections.swap(java.util.Arrays.asList(cc),0,1);
+            }else if(k==2)for(android.view.MotionEvent.PointerCoords c:cc)c.y+=reverse?36:-36;
             android.view.MotionEvent ev=android.view.MotionEvent.obtain(time,time+k*15,actions[k],k==0||k==4?1:2,pp,cc,0,0,1f,1f,0,0,source,0);
             try{activity.dispatchTouchEvent(ev);}finally{ev.recycle();}
         }

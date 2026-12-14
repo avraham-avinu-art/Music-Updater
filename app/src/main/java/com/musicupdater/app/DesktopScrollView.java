@@ -74,15 +74,29 @@ class DesktopScrollView extends ScrollView {
                     ||action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){resetPair();if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP)clearFraction();return 0;}
             int first=event.getPointerId(0),second=event.getPointerId(1),dev=event.getDeviceId();
             float a=event.getX(0),b=event.getY(0),c=event.getX(1),d=event.getY(1);
+            // Android may reorder pointer indices between samples. Track contacts
+            // by ID, including when only one of the two positions was updated.
             boolean prior=device==dev&&id0==first&&id1==second;
+            if(device==dev&&id0==second&&id1==first){
+                float tx=x0,ty=y0;
+                x0=x1;y0=y1;x1=tx;y1=ty;
+                id0=first;id1=second;prior=true;
+            }
             if(!prior&&event.getHistorySize()>0){
                 x0=event.getHistoricalX(0,0);y0=event.getHistoricalY(0,0);
                 x1=event.getHistoricalX(1,0);y1=event.getHistoricalY(1,0);prior=true;
             }
-            float dx=(a-x0+c-x1)/2f,dy0=b-y0,dy1=d-y1,dy=(dy0+dy1)/2f;
+            float spread=(a-c)-(x0-x1),dx=(a-x0+c-x1)/2f,dy0=b-y0,dy1=d-y1,dy=(dy0+dy1)/2f;
+            // Keep the previous pair as the baseline for staggered reports.
+            // A stationary finger alone cannot move the screen.
+            if(prior&&(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_HOVER_MOVE)
+                    &&((a==x0&&b==y0)!=(c==x1&&d==y1))){
+                device=dev;id0=first;id1=second;
+                return 0;
+            }
             device=dev;id0=first;id1=second;x0=a;y0=b;x1=c;y1=d;
             if(!prior||(action!=MotionEvent.ACTION_MOVE&&action!=MotionEvent.ACTION_HOVER_MOVE)||dy0*dy1<=0||Math.abs(dy)<Math.abs(dx)
-                    ||Math.abs(dy0-dy1)>Math.abs(dy))return 0;
+                    ||Math.abs(dy0-dy1)>Math.abs(dy)||Math.abs(spread)>Math.abs(dy))return 0;
             return accept(-dy);
         }
     }

@@ -68,8 +68,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 162
-        versionName '1.0.161-native-preview'
+        versionCode 163
+        versionName '1.0.162-native-preview'
         buildConfigField 'boolean', 'NATIVE_UI', 'true'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }

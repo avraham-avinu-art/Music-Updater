@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory=$true)][string] $EvidenceDirectory,
     [ValidateSet('screens','upgrade','scroll','memory','download','interactive','appearance','reference')][string] $Mode='screens',
     [string] $CompatibilityApk,
+    [switch] $PrecisionTouchpad,
     [ValidatePattern('^[0-9a-f]{64}$')][string] $ProductionHash='4398d49d2f51d5d56a0e97c0eff9e22a460246066a03c06d3d51c337338efd83',
     [ValidatePattern('^[0-9a-f]{64}$')][string] $PreviousHash='1841882c8b94b9c57c455a4fad1e5f6ef38ddfe34eba837bd3e1d192b04cb9fe',
     [string] $ProductionVersion='1.0.155-native-preview',
@@ -1202,9 +1203,25 @@ try {
     if ($summary.productionSha256 -cne $ProductionHash -or (Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash.ToLowerInvariant() -cne $PreviousHash) { throw 'Release APK identity mismatch.' }
     Passed 'exact_published_release_apk_hashes'
     $zip=Join-Path $scratch 'gesher-portable.zip'
+    if($PrecisionTouchpad){
+        # First upstream main commit containing gesher-runtime/gesher#780.
+        $summary.runtime='Gesher 3695c534 portable (Precision Touchpad)'
+        $bundle=Join-Path $scratch 'setup.zip'
+        $uri='https://api.github.com/repos/gesher-runtime/gesher/actions/artifacts/16632607619/zip'
+        Invoke-WebRequest -Uri $uri -Headers @{Authorization="Bearer $env:GH_TOKEN"} -OutFile $bundle
+        Remove-Item Env:GH_TOKEN
+        if((Get-FileHash $bundle).Hash.ToLowerInvariant() -cne 'c2a2d3cb7b19f172ba4bd4ff8a53040880c77431cb8e4e15d14fb76c014cc3bf'){throw 'Unexpected upstream runtime bundle'}
+        Expand-Archive -LiteralPath $bundle -DestinationPath "$scratch/setup"
+        $portable=@(Get-ChildItem "$scratch/setup" -Recurse -Filter '*-portable.zip')
+        if($portable.Count -ne 1){throw 'Expected exactly one portable runtime'}
+        Move-Item $portable[0].FullName $zip
+        Write-Host "Portable SHA256: $((Get-FileHash $zip).Hash)"
+        Passed 'verified_gesher_touchpad_fix_3695c534'
+    }else{
     Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/gesher-runtime/gesher/releases/download/v0.3.5/gesher-0.3.5-portable.zip' -OutFile $zip
     if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -cne '0ab17d231c5cbed946e76959893cf0f3964ef8901a971141c4bdfe58f488971e' -or (Get-Item -LiteralPath $zip).Length -ne 146988753) { throw 'Runtime identity mismatch.' }
     Passed 'official_gesher_0_3_5_archive'
+    }
     Expand-Archive -LiteralPath $zip -DestinationPath $scratch
     $runtime=Join-Path $scratch 'GesherPortable\App'
     $gesherProfile=Join-Path $scratch 'GesherPortable\Data'
