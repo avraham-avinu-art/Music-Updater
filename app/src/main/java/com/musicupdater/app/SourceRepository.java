@@ -623,7 +623,9 @@ public final class SourceRepository {
                 + "&to=" + Instant.ofEpochMilli(queryEnd("nigun")).atZone(zone).toLocalDate();
         // A newly published item can be absent from an indexed date/name query.
         // Check the current feed as well, without relying on its date filter.
-        if(nameSearch()&&nameDeltaFrom>0){
+        long recentStart=LocalDate.now(zone).minusDays(3).atStartOfDay(zone).toInstant().toEpochMilli();
+        if((nameSearch()&&nameDeltaFrom>0)||(appContext!=null&&(nameSearch()||(SongSearch.isDateRequest(searchKey)&&queryEnd("nigun")>=recentStart)))){
+            try{
             NetClient.checkCancelled(cancelled);
             JSONObject latest=new JSONObject(fetch(NIGUN+"api/songs?sort=new&f=mp3&offset=0&limit=40",HTML_LIMIT));
             Document fresh=Jsoup.parseBodyFragment(latest.getString("html"),NIGUN);
@@ -632,6 +634,10 @@ public final class SourceRepository {
             List<Song> recent=parseNigun(fresh);
             rememberPage("nigun",recent);
             for(Song item:recent)batch.add(item);
+            }catch(Exception unavailable){
+                NetClient.checkCancelled(cancelled);
+                batch.warn(AppText.search_recent_observation);
+            }
         }
         int offset = 0;
         Set<String> pages = new HashSet<>();

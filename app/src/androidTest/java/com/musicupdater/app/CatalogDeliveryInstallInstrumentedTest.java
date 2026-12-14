@@ -60,6 +60,7 @@ public final class CatalogDeliveryInstallInstrumentedTest {
         local.artist="Fixture artist";local.url="https://example.invalid/local-fixture.mp3";local.revision="local-observation";local.date=System.currentTimeMillis()-10000;local.dateKind="publication";
         archive.save("news",Collections.singletonList(local),0,0,false,()->false);
         SearchArchive.rememberHeaderDetails(ctx,local,12345,5432);
+        assertEquals(1,scalar(archive.getReadableDatabase(),"SELECT count(*) FROM "+CatalogLocalDelta.TABLE+" WHERE source=? AND id=?",local.source,local.id));
         store.merge(Collections.singletonList(local));store.complete(local,"content://fixture/delivery",false);
         String history=store.statusForSong(local.id);long downloads=store.visibleLibrarySavedCount();
         File dir=ctx.getCacheDir(),raw=File.createTempFile("delivery-fixture-",".sqlite",dir),packed=File.createTempFile("delivery-fixture-",".gz",dir),bad=File.createTempFile("delivery-bad-",".gz",dir);
@@ -88,6 +89,7 @@ public final class CatalogDeliveryInstallInstrumentedTest {
             assertEquals(original,text(archive.getReadableDatabase(),"SELECT version FROM seed_imports WHERE source='news'"));
             assertTrue("Valid replacement failed",install(archive,packed,manifest,()->false));
             assertEquals(next,PreparedDuplicates.generation());
+            assertEquals(1,scalar(archive.getReadableDatabase(),"SELECT count(*) FROM "+CatalogLocalDelta.TABLE+" WHERE source=? AND id=?",local.source,local.id));
             assertEquals(next,text(archive.getReadableDatabase(),"SELECT generation FROM catalog_delivery_state WHERE id=1"));
             assertEquals(12345,scalar(archive.getReadableDatabase(),"SELECT size FROM catalog_file_info WHERE source='news' AND id=?",local.id));
             assertEquals(5432,scalar(archive.getReadableDatabase(),"SELECT duration_ms FROM catalog_file_info WHERE source='news' AND id=?",local.id));

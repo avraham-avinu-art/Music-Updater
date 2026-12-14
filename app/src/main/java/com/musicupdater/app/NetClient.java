@@ -302,7 +302,9 @@ public final class NetClient {
     private static HeaderDetails probeMissingDuration(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs,boolean tracked) throws IOException {
         if(BUDGET.get()==null)throw new IllegalStateException("Audio metadata requires a quota budget");
         long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(12000,Math.max(0,remainingMs)));
-        HeaderDetails first=probeDetails(address,cancelled,scope,Math.min(4000,remainingMs),tracked);
+        HeaderDetails first;
+        try{first=probeDetails(address,cancelled,scope,Math.min(4000,remainingMs),tracked);}
+        catch(IOException unavailable){if(scope.closed||cancelled.getAsBoolean())throw unavailable;first=new HeaderDetails(0,0);}
         if(first.duration>0||scope.closed||cancelled.getAsBoolean())return first;
         long left=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
         if(left<=0)return first;

@@ -323,6 +323,20 @@ public final class MusicIdentity {
         for (Profile left : a) for (Profile right : b) if (compare(left, right).automaticMatch()) return true;
         return false;
     }
+    /** Same measured recording with a descriptive title extension. Conflicting
+     * embedded tags or filename evidence still require acoustic verification. */
+    static boolean measuredEvidenceMatch(List<Profile> a,List<Profile> b,long da,long db){
+        if(da<=0||db<=0||Math.abs(da-db)>1100||conflictingEvidence(a)||conflictingEvidence(b))return false;
+        for(Profile left:a)for(Profile right:b){
+            if(left.inputLimited||right.inputLimited||!left.meaningfulArtist||!right.meaningfulArtist
+                    ||!left.normalizedArtist.equals(right.normalizedArtist))continue;
+            Song x=new Song(),y=new Song();
+            x.title=left.displayTitle;x.artist=left.displayArtist;x.durationMs=da;
+            y.title=right.displayTitle;y.artist=right.displayArtist;y.durationMs=db;
+            if(CatalogDuplicateMatch.compatible(x,left,y,right))return true;
+        }
+        return false;
+    }
     static boolean suspectedEvidenceMatch(List<Profile> a, List<Profile> b) {
         for (Profile x : a) for (Profile y : b)
             for (Candidate left : x.candidates) for (Candidate right : y.candidates) {

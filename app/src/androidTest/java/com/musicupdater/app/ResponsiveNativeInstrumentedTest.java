@@ -460,7 +460,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 completeText((TextView)titleView);
                 TextView details=(TextView)tagged(row,"result-details");assertNotNull(details);
                 String text=details.getText().toString();
-                assertTrue(text,text.contains("3:05")&&text.contains("2.0 MB")&&text.contains("12/10/2026"));
+                assertTrue(text,text.contains("3:05")&&text.contains("2.0\u00a0MB")&&text.contains("12/10/2026"));
                 assertFalse("Source duplicated in numeric metadata",text.contains("מקור:"));
                 View sourceLine=tagged(row,"result-source-actions");
                 View sourceLabel=tagged(row,"result-source-label");

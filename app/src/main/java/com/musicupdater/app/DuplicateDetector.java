@@ -75,7 +75,9 @@ public final class DuplicateDetector {
             if (!examined.add(ref)) continue;
             check(); Evidence c = store.duplicateEvidence(ref);
             if (c == null || CompressedFile.is(c.file.name,"") || !compatibleDuration(duration,c.file.metadata.durationMs)
-                    || !MusicIdentity.strongEvidenceMatch(profiles,c.profiles) || !valid(c)) continue;
+                    || !(MusicIdentity.strongEvidenceMatch(profiles,c.profiles)
+                        || MusicIdentity.measuredEvidenceMatch(profiles,c.profiles,duration,c.file.metadata.durationMs))
+                    || !valid(c)) continue;
             return new Match(ref,"metadata",c.reference()?AppText.reference_duplicate_reason:c.historical()?AppText.duplicate_detector_match:AppText.duplicate_detector_match_2);
         }
         return NONE;
