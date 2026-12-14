@@ -83,6 +83,12 @@ public class NetClientTest {
         try{
             NetClient.HeaderDetails result=NetClient.probeSearchMissingDuration(url,()->false,scope,7000);
             assertEquals(8164230,result.size);assertEquals(200050,result.duration);
+            // A second track in the same album must not fetch the inventory again.
+            NetClient.HeaderDetails second=NetClient.probeArchivePublishedDetails(
+                    url.replace("A%2BB.mp3","A%20B.mp3"),()->false,scope,0);
+            assertEquals(123,second.size);assertEquals(20000,second.duration);
+            assertEquals(0,NetClient.probeArchivePublishedDetails(
+                    url.replace("A%2BB.mp3","missing.mp3"),()->false,scope,0).size);
             assertEquals(List.of(endpoint),OPENED);assertFalse(media.inputOpened);
             assertEquals(json.getBytes(StandardCharsets.UTF_8).length,budget.used);
             assertEquals(0,ArchivePublishedMetadata.parse(ArchivePublishedMetadata.address(url.replace("news_fixture","other")),json).size);
@@ -108,11 +114,16 @@ public class NetClientTest {
             AppSettings settings=new AppSettings();
             settings.sourceNigun=settings.sourceBot=settings.sourceShmil=settings.driveEnabled=false;
             settings.sourceNews=true;settings.lookupSearchSizes=settings.lookupUpdateDetails=false;
-            settings.dateMode="recent";settings.lookbackDays=2;
-            SourceRepository source=new SourceRepository(settings,()->false,(url,headers,limit,stop)->html);
+            settings.continuousUpdates=false;settings.dateMode="recent";settings.lookbackDays=2;
+            String previous=java.time.LocalDate.now().minusDays(10).toString();
+            String unrelated="<div class='post-outer'><h3 class='post-title'>Outside requested date</h3>"
+                    +"<time datetime='"+previous+"T10:00:00+02:00'></time><div class='post-body'>"
+                    +"<a href='https://archive.org/download/old_runtime_fixture/Old.mp3'>Audio</a></div></div>";
+            SourceRepository source=new SourceRepository(settings,()->false,(url,headers,limit,stop)->html+unrelated);
             SourceRepository.Result result=search?source.search("Runtime fixture"):source.load();
-            assertEquals(1,result.songs.size());
-            Song song=result.songs.get(0);
+            // Old pages may enter the catalog; they must not cause file metadata requests.
+            Song song=result.songs.stream().filter(row->audio.equals(row.url)).findFirst().orElse(null);
+            assertNotNull(song);
             assertEquals("news",song.source);assertEquals(8164230,song.size);
             assertEquals(200050,song.durationMs);
             assertEquals("provider-catalog-metadata",song.fileInfoMethod);

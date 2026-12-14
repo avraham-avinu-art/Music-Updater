@@ -36,6 +36,62 @@ final class ArchivePublishedMetadata {
             return new Address(path[0],name,compressed);
         }catch(Exception malformed){return null;}
     }
+    /** One bounded, compact inventory per scan scope, never retain the raw JSON.
+     * Reuse a single published metadata response for all tracks in an album. */
+    static final class Inventory {
+        final String item;
+        private final java.util.Map<String,NetClient.HeaderDetails> files;
+        Inventory(String item,java.util.Map<String,NetClient.HeaderDetails> files){
+            this.item=item;this.files=files;
+        }
+        NetClient.HeaderDetails details(Address address){
+            if(address==null||!item.equals(address.item))return null;
+            NetClient.HeaderDetails found=files.get(address.name);
+            return found==null?new NetClient.HeaderDetails(0,0):found;
+        }
+    }
+    static Inventory inventory(Address address,String json){
+        if(address==null)return null;
+        try{
+            JSONObject root=new JSONObject(json),meta=root.optJSONObject("metadata");
+            if(meta==null||!address.item.equals(meta.optString("identifier")))return null;
+            JSONArray rows=root.optJSONArray("files");
+            if(rows==null||rows.length()>1024)return null;
+            java.util.Map<String,NetClient.HeaderDetails> results=new java.util.HashMap<>();
+            int chars=0;
+            for(int i=0;i<rows.length();i++){
+                JSONObject file=rows.optJSONObject(i);
+                if(file==null)continue;
+                String name=file.optString("name");
+                boolean compressed=CompressedFile.is(name,"");
+                if(!compressed&&!SourceRepository.isAudio(name,""))continue;
+                if(name.length()>1024||(chars+=name.length())>65536||results.size()>=512)return null;
+                NetClient.HeaderDetails details=results.containsKey(name)?new NetClient.HeaderDetails(0,0):decodeFile(file,compressed);
+                results.put(name,details);
+            }
+            return new Inventory(address.item,results);
+        }catch(Exception invalid){return null;}
+    }
+    private static NetClient.HeaderDetails decodeFile(JSONObject exact,boolean compressed){
+        NetClient.HeaderDetails absent=new NetClient.HeaderDetails(0,0);
+        try{
+            String rawSize=exact.optString("size","");
+            long size=rawSize.matches("[0-9]{1,12}")?Long.parseLong(rawSize):0;
+            if(size<=0||size>64L*1024*1024*1024)return absent;
+            long duration=0;
+            if(!compressed){
+                String value=exact.optString("length","");
+                if(value.matches("[0-9]{1,6}(?:\\.[0-9]{1,9})?")){
+                    BigDecimal seconds=new BigDecimal(value);
+                    if(seconds.signum()>0&&seconds.compareTo(BigDecimal.valueOf(86400))<=0)
+                        duration=seconds.multiply(BigDecimal.valueOf(1000)).setScale(0,RoundingMode.HALF_UP).longValueExact();
+                }else if(value.contains(":")){
+                    duration=SourceRepository.sourceDuration(new JSONObject().put("duration",value));
+                }
+            }
+            return new NetClient.HeaderDetails(size,duration);
+        }catch(Exception invalid){return absent;}
+    }
     static NetClient.HeaderDetails parse(Address address,String json){
         NetClient.HeaderDetails absent=new NetClient.HeaderDetails(0,0);
         if(address==null)return absent;
@@ -53,21 +109,7 @@ final class ArchivePublishedMetadata {
                 }
             }
             if(exact==null)return absent;
-            String rawSize=exact.optString("size","");
-            long size=rawSize.matches("[0-9]{1,12}")?Long.parseLong(rawSize):0;
-            if(size<=0||size>64L*1024*1024*1024)return absent;
-            long duration=0;
-            if(!address.compressed){
-                String value=exact.optString("length","");
-                if(value.matches("[0-9]{1,6}(?:\\.[0-9]{1,9})?")){
-                    BigDecimal seconds=new BigDecimal(value);
-                    if(seconds.signum()>0&&seconds.compareTo(BigDecimal.valueOf(86400))<=0)
-                        duration=seconds.multiply(BigDecimal.valueOf(1000)).setScale(0,RoundingMode.HALF_UP).longValueExact();
-                }else if(value.contains(":")){
-                    duration=SourceRepository.sourceDuration(new JSONObject().put("duration",value));
-                }
-            }
-            return new NetClient.HeaderDetails(size,duration);
+            return decodeFile(exact,address.compressed);
         }catch(Exception invalid){return absent;}
     }
 }

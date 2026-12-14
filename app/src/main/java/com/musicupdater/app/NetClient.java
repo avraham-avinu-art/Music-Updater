@@ -230,6 +230,11 @@ public final class NetClient {
         private final java.util.Set<HttpURLConnection> connections = java.util.concurrent.ConcurrentHashMap.newKeySet();
         private final java.util.Set<String> limitedHosts = java.util.concurrent.ConcurrentHashMap.newKeySet();
         private volatile boolean closed;
+        private volatile ArchivePublishedMetadata.Inventory archiveInventory;
+        HeaderDetails cachedArchiveDetails(ArchivePublishedMetadata.Address address){
+            ArchivePublishedMetadata.Inventory inventory=archiveInventory;
+            return inventory==null?null:inventory.details(address);
+        }
         void track(HttpURLConnection connection) throws IOException {
             connections.add(connection);
             if (closed) { connections.remove(connection); connection.disconnect(); throw new InterruptedIOException("Size checks cancelled"); }
@@ -238,6 +243,7 @@ public final class NetClient {
         boolean limited(String host){return limitedHosts.contains(host);}
         void close() {
             closed = true;
+            archiveInventory=null;
             for (HttpURLConnection connection : connections) connection.disconnect();
             connections.clear();
         }
@@ -285,7 +291,11 @@ public final class NetClient {
         HeaderDetails absent=new HeaderDetails(0,0);
         ArchivePublishedMetadata.Address file=ArchivePublishedMetadata.address(address);
         Budget budget=BUDGET.get();
-        if(file==null||budget==null||remainingMs<=0||scope.closed||scope.limitedHosts.contains("archive.org"))return absent;
+        if(file==null||scope.closed)return absent;
+        checkCancelled(cancelled);
+        HeaderDetails cached=scope.cachedArchiveDetails(file);
+        if(cached!=null)return cached;
+        if(budget==null||remainingMs<=0||scope.limitedHosts.contains("archive.org"))return absent;
         final int limit=2*1024*1024;
         long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(4000,remainingMs));
         BooleanSupplier stopped=()->scope.closed||cancelled.getAsBoolean();
@@ -322,7 +332,13 @@ public final class NetClient {
                     out.write(buffer,0,n);
                 }
                 if(out.size()>limit||(expected>=0&&reader.received()!=expected))return absent;
-                return ArchivePublishedMetadata.parse(file,new String(out.toByteArray(),StandardCharsets.UTF_8));
+                String body=new String(out.toByteArray(),StandardCharsets.UTF_8);
+                ArchivePublishedMetadata.Inventory inventory=ArchivePublishedMetadata.inventory(file,body);
+                if(inventory!=null){
+                    if(!scope.closed)scope.archiveInventory=inventory;
+                    return inventory.details(file);
+                }
+                return ArchivePublishedMetadata.parse(file,body);
             }
         }finally{response.disconnect();scope.release(response);}
     }

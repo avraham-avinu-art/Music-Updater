@@ -373,6 +373,7 @@ public final class SourceRepository {
         return "bot".equals(source)||"nigun".equals(source);
     }
     private void loadOne(Result result, String id, String label, boolean enabled, Loader loader, SearchProgress progress, Batch localRows) throws Exception {
+        long sourceStarted=System.nanoTime();
         NetClient.checkCancelled(cancelled);
         Batch batch = newBatch(id);
         if (!retainSearchSongs && progress != null) batch.streamedIds = new HashSet<>();
@@ -515,6 +516,10 @@ public final class SourceRepository {
                 .put("count", batch.count()).put("lastSuccess", lastSuccess);
         if (!searchKey.isEmpty()) state.put("scanned", batch.scanned);
         if ("drive".equals(id)) state.put("folders", batch.folders);
+        long elapsedMs=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-sourceStarted);
+        state.put("elapsedMs",elapsedMs);
+        if(appContext!=null&&enabled)android.util.Log.i("CatalogQA","SOURCE_SCAN source="+id+" elapsedMs="+elapsedMs
+                +" scanned="+batch.scanned+" matched="+batch.count()+" live="+attemptedLive+" status="+status);
         result.statuses.put(state);
     }
 
@@ -617,6 +622,12 @@ public final class SourceRepository {
         if(archive!=null) archive.save(source,songs,0,0,false,cancelled);
     }
 
+    /** Do not spend network quota on rows that cannot appear in this update.
+     * Historical catalog records are still saved, without per-file network work. */
+    private boolean needsDiscoveryMetadata(Song song,Batch batch){
+        return batch.matches(song)&&(!searchKey.isEmpty()||settings.matchesUpdate(song));
+    }
+
     /** The indexed feed and the public HTML page may expose different fields.
      * Fetch the public page at most once per live source pass, only when a
      * matching fresh audio item needs duration. Do not read audio to obtain
@@ -629,16 +640,16 @@ public final class SourceRepository {
             recentStart=LocalDate.now(zone).minusDays(14).atStartOfDay(zone).toInstant().toEpochMilli();
         }
         void enrich(List<Song> rows,Batch batch) throws IOException {
-            if(!attempted&&appContext!=null){
+            if(appContext!=null){
                 boolean needed=false;
                 SearchArchive saved=archive("nigun");
                 for(Song s:rows){
-                    if(!batch.matches(s)||CompressedFile.is(s)||(s.date>0&&s.date<recentStart))continue;
+                    if(!needsDiscoveryMetadata(s,batch)||CompressedFile.is(s))continue;
                     if(s.durationMs>0&&s.catalogSize()>0)continue;
                     if(saved!=null)saved.restoreKnownFileInfo(s);
-                    if(s.durationMs<=0||s.catalogSize()<=0)needed=true;
+                    if((s.date<=0||s.date>=recentStart)&&(s.durationMs<=0||s.catalogSize()<=0))needed=true;
                 }
-                if(needed){
+                if(!attempted&&needed){
                     attempted=true;
                     try{published=parseNigun(fetch(NIGUN,HTML_LIMIT),NIGUN);}
                     catch(Exception unavailable){
@@ -836,20 +847,22 @@ public final class SourceRepository {
             try{
                 for(Song song:songs){
                     NetClient.checkCancelled(cancelled);
-                    if(!batch.matches(song))continue;
+                    if(!needsDiscoveryMetadata(song,batch))continue;
                     if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
                     if(saved!=null)saved.restoreKnownFileInfo(song);
                     if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
-                    if(ArchivePublishedMetadata.address(song.url)==null)continue;
-                    // Even after the live request limit, preserve locally known
-                    // fields for every subsequent matching record.
-                    if(rateLimited||!searchNetworkBlockedReason().isEmpty())continue;
+                    ArchivePublishedMetadata.Address file=ArchivePublishedMetadata.address(song.url);
+                    if(file==null)continue;
+                    // Album tracks reuse the same exact-file inventory even
+                    // after the request/time budget is exhausted.
+                    NetClient.HeaderDetails cached=scope.cachedArchiveDetails(file);
+                    if(cached==null&&(rateLimited||!searchNetworkBlockedReason().isEmpty()))continue;
                     if(deadline==0)deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
                     long left=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
-                    if(requests>=24||left<=0)continue;
-                    requests++;
+                    if(cached==null&&(requests>=24||left<=0))continue;
+                    if(cached==null)requests++;
                     try{
-                        NetClient.HeaderDetails details=NetClient.probeArchivePublishedDetails(song.url,
+                        NetClient.HeaderDetails details=cached!=null?cached:NetClient.probeArchivePublishedDetails(song.url,
                                 ()->cancelled.getAsBoolean()||!searchNetworkBlockedReason().isEmpty(),scope,Math.min(left,3000));
                         if(details.size>0&&(song.size<=0||song.size==details.size)){
                             long now=System.currentTimeMillis();
