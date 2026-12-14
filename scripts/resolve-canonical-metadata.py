@@ -36,7 +36,7 @@ def stamp(d):return int(dt.datetime.combine(d,dt.time(12),ZONE).timestamp()*1000
 def exact(r):
     d=epoch_day(r.get("date"))
     end=epoch_day(r.get("dateEnd"))
-    return d if d and r.get("dateKind") in ("publication","source-upload","drive-created","external-release","user-approved","archive-arrival") and (not end or end==d) else None
+    return d if d and r.get("dateKind") in ("publication","source-upload","drive-created","external-release","user-approved","archive-arrival","drive-modified","drive-modified-day") and (not end or end==d) else None
 def rounded_mean(values):return (sum(values)*2+len(values))//(2*len(values))
 def cluster(values,limit=5):
     vals=sorted(values)
@@ -183,13 +183,13 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=N
         elif a:c["durationNotApplicable"]+=1
         # A day supplied by the original catalog always wins. Otherwise use
         # public Drive upload, then outside publication/release evidence.
-        if r.get("dateKind") in ("drive-modified","drive-modified-day"):
-            # Preserve existing observations for review, never treat edits as uploads.
-            c["remainingExactDate"]+=1
-            c["datePending_modification-only"]+=1
-            decision["datePending"]="modification-only"
-            decision["dateCandidates"]=sorted(set(dates[k]+([upload.isoformat()] if upload else [])))
-        elif not own:
+        fallback=r.get("dateKind") in ("drive-modified","drive-modified-day")
+        if own and fallback:
+            c["modificationFallback"]+=1
+        if not own or (fallback and upload and upload<=dt.date.today()):
+            modified=epoch_day(o.get("verifiedDriveModified")) if r.get("source")=="bot" and not upload else None
+            if modified and modified<=dt.date.today():
+                upload=modified
             vals=[upload.isoformat()] if upload else dates[k]
             picked,reason,detail=archive_date_vote(r,vals)
             if (not picked and not upload and reason=="date-spread-over-five-days"
@@ -205,10 +205,11 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=N
                 picked,reason=approved,"user-approved"
             if picked:
                 direct=upload and picked==upload and reason not in ("archive-first-day","archive-last-day","user-approved")
-                r.update(date=stamp(picked),dateEnd=0,dateKind="drive-created" if direct else "user-approved" if reason=="user-approved" else "external-release")
-                decision.update(date=picked.isoformat(),dateRule="source-drive-upload" if direct else reason)
+                r.update(date=stamp(picked),dateEnd=0,dateKind="drive-modified" if direct and modified else "drive-created" if direct else "user-approved" if reason=="user-approved" else "external-release")
+                decision.update(date=picked.isoformat(),dateRule="source-drive-modification" if direct and modified else "source-drive-upload" if direct else reason)
                 if detail and reason in ("archive-first-day","archive-last-day","user-approved"):decision.update(detail)
-                if direct:c["directUploadPromoted"]+=1
+                if direct and modified:c["newDate"]+=1;c["date_drive-modified"]+=1
+                elif direct:c["directUploadPromoted"]+=1
                 else:c["newDate"]+=1;c["date_"+reason]+=1
             else:
                 c["remainingExactDate"]+=1
@@ -304,13 +305,20 @@ class Tests(unittest.TestCase):
             resolve({"items":[row]},{"observations":[]},cross,info,lambda x:False)
             self.assertEqual(bool(exact(row)),ok)
     def test_modified_fallback(self):
-        for created,expected in [(None,"unknown"),(dt.date(2024,2,1),"drive-created")]:
+        for created,expected in [(None,"drive-modified"),(dt.date(2024,2,1),"drive-created")]:
             row=dict(source="bot",id="x",url="https://example.invalid/a",dateKind="unknown")
             obs=dict(row,verifiedDriveModified=stamp(dt.date(2024,2,2)))
             if created:obs["driveUploadDate"]=stamp(created)
             resolve({"items":[row]},{"observations":[obs]},[],[],lambda x:False)
             self.assertEqual(row["dateKind"],expected)
-            self.assertEqual(exact(row),created)
+            self.assertEqual(exact(row),created or dt.date(2024,2,2))
+    def test_late_upload(self):
+        for kind in ("drive-modified","drive-modified-day"):
+            row=dict(source="bot",id="x",url="https://example.invalid/a",dateKind=kind,date=stamp(dt.date(2024,2,2)))
+            obs=dict(row,driveUploadDate=stamp(dt.date(2024,2,1)))
+            resolve({"items":[row]},{"observations":[obs]},[],[],lambda x:False)
+            self.assertEqual(row["dateKind"],"drive-created")
+            self.assertEqual(exact(row),dt.date(2024,2,1))
     def test_priorities(self):
         r=dict(source="bot",id="x",url="https://example.invalid/a.mp3",date=stamp(dt.date(2025,1,1)),dateKind="publication",durationMs=60000,driveUploadDate=stamp(dt.date(2025,1,2)))
         doc={"items":[r]};cross=[{**r,"durationCandidates":[{"source":"news","value":90000}],"publicationCandidates":[{"value":"2025-01-04"}]}]
