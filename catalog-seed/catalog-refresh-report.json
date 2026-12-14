@@ -34,20 +34,20 @@
   "checkedAt": 1797224898555,
   "previousRows": 26148,
   "rows": 26148,
-  "snapshotSha256": "fb42cf5b712cd13179392a1a5f03a3f705151c5d7ae0ba7e16b38e9b8d91668d",
+  "snapshotSha256": "eea7f1fa8297a7bf1bc85fc582a8da4efef91ce2597869e395577a582a677041",
   "sqliteRows": 26148,
   "metadataResolution": {
     "policy": "single-date-seconds-reviewed-evidence",
-    "previousSnapshotSha256": "14cda9488bfe898fa0b4e5d3b5729a66f30bfddcc332847005123c15cc7b3c73",
-    "newExactSizes": 12,
-    "newDuration": 12,
+    "previousSnapshotSha256": "fb42cf5b712cd13179392a1a5f03a3f705151c5d7ae0ba7e16b38e9b8d91668d",
+    "newExactSizes": 1,
+    "newDuration": 1,
     "newDate": 0,
     "sourceFormatCorrections": 0,
     "priorDurationProvenanceAdded": 0,
-    "cumulativeNewDuration": 12,
+    "cumulativeNewDuration": 13,
     "cumulativeNewDate": 0,
     "auditSqliteValidated": true,
     "appPackageVerified": false,
-    "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/49217771696"
+    "report": "https://github.com/avraham-avinu-art/Music-Updater/blob/catalog-data/catalog-seed/canonical-metadata-resolution-report.json"
   }
 }
