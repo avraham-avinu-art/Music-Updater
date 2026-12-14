@@ -41,7 +41,8 @@ public final class App extends Application {
     static synchronized void prepareData(android.content.Context context) {
         if (dataPrepared) return;
         SearchArchive.restoreInstalledGeneration(context);
-        SearchArchive.scheduleExistingUpgrade(context);
+        // Finish the small user-state recovery before launching the separate
+        // catalog replacement thread. Avoid overlapping startup database work.
         Store store = Store.get(context); store.recoverInterrupted();
         store.finishNetworkTransfer("", NetworkUsage.INTERRUPTED);
         // Old refresh summaries counted the entire fetched catalog. Recalculate the screen on upgrade.
@@ -73,6 +74,7 @@ public final class App extends Application {
             store.state("search", "{}");
         }
         dataPrepared = true;
+        SearchArchive.scheduleExistingUpgrade(context);
     }
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);

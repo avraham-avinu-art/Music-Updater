@@ -118,12 +118,11 @@ final class SearchArchive extends SQLiteOpenHelper {
             // This is the only large copy, and it is not performed under either
             // the reader lock or the mutation gate.
             installAsset(context,staged);
-            try(SQLiteDatabase ready=SQLiteDatabase.openDatabase(staged.getPath(),null,SQLiteDatabase.OPEN_READONLY)){
-                if(!current(ready,version))throw new java.io.IOException("Packaged generation mismatch");
-                try(Cursor c=ready.rawQuery("PRAGMA quick_check",null)){
-                    if(!c.moveToFirst()||!"ok".equals(c.getString(0)))throw new java.io.IOException("Invalid packaged SQLite");
-                }
-            }
+            // prepareMerged checks the generation immediately on opening and
+            // performs the full quick_check after all local observations have
+            // been applied, before activation. Do not read the entire bundled
+            // database twice just to verify the same immutable seed.
+            upgradeMemory("asset-staged");
             return replaceWithStaged(target,version,staged,()->false,null);
         }catch(java.io.InterruptedIOException deferred){
             return false;
@@ -169,11 +168,20 @@ final class SearchArchive extends SQLiteOpenHelper {
         }finally{mutations.unlock();}
         // Store callbacks can acquire their own monitor; never hold archive locks.
         if(activated){
+            // The old and staged database connections and all cursors are closed.
+            // Reclaim transient migration objects once, outside reader/mutation
+            // locks, before notifying the idle UI of the new generation.
+            upgradeMemory("before-reclaim");
+            if(!App.running&&waitingWriters.get()==0){
+                Store.trimIdleMemory(true);
+                SQLiteDatabase.releaseMemory();
+                // SQLite's releaseMemory alone does not reclaim unreachable Java
+                // wrappers and ART's associated native allocations. Request a
+                // single collection after this exceptional bulk operation only.
+                Runtime.getRuntime().gc();
+            }
+            upgradeMemory("after-reclaim");
             Store.get(context).catalogGenerationChanged();
-            // This is a once-per-generation migration, not a periodic UI task.
-            // Release unreachable CursorWindow/JSON allocations after staging.
-            if(!App.running)Store.trimIdleMemory(true);
-            SQLiteDatabase.releaseMemory();
         }
         return activated;
     }
@@ -366,12 +374,22 @@ final class SearchArchive extends SQLiteOpenHelper {
         try(Cursor c=db.rawQuery("PRAGMA page_size",null)){if(c.moveToFirst())size=c.getLong(0);}
         return pages*size;
     }
+    /** Per-generation diagnostics, not periodic sampling or background polling. */
+    private static void upgradeMemory(String phase){
+        Runtime runtime=Runtime.getRuntime();
+        android.util.Log.i("CatalogQA","CATALOG_MEMORY phase="+phase
+                +" nativeAllocatedKiB="+android.os.Debug.getNativeHeapAllocatedSize()/1024
+                +" nativeHeapKiB="+android.os.Debug.getNativeHeapSize()/1024
+                +" javaUsedKiB="+(runtime.totalMemory()-runtime.freeMemory())/1024);
+    }
+
     /** A new host-built SQLite file plus the independently tracked device delta.
      * Legacy installations require a one-time comparison to recover observations
      * made before tracking existed. Subsequent upgrades replay only the delta. */
     private static void prepareMerged(java.io.File target,String version,java.io.File staged,
             BooleanSupplier cancelled,CatalogDeliveryPackage.Manifest delivery) throws Exception {
             checkReplacement(cancelled);
+            upgradeMemory("merge-start");
             try(SQLiteDatabase next=SQLiteDatabase.openDatabase(staged.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
                 // A staged file must have all committed pages in its main file
                 // before activation. Do not leave a persistent journal beside it.
@@ -426,6 +444,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                             }
                         }
                         next.execSQL("DROP TABLE temp.merge_old_only");
+                        upgradeMemory("merge_old_only-complete");
                         }
                         if(table(next,"previous","catalog_bot_serial_aliases")){
                             next.execSQL("CREATE TABLE IF NOT EXISTS catalog_bot_serial_aliases(old_id TEXT NOT NULL,drive_id TEXT NOT NULL,canonical_id TEXT NOT NULL,PRIMARY KEY(old_id,drive_id))");
@@ -459,6 +478,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                             }
                         }
                         next.execSQL("DROP TABLE temp.merge_dates");
+                        upgradeMemory("merge_dates-complete");
                         if(table(next,"previous","catalog_file_info")) {
                             boolean hasDuration=column(next,"previous","catalog_file_info","duration_ms");
                             // Identical sizes/durations with different probe timestamps
@@ -489,6 +509,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 }
                             }
                             next.execSQL("DROP TABLE temp.merge_file_info");
+                        upgradeMemory("merge_file_info-complete");
                         }
                         // Legacy archives may have file information only inside
                         // their item JSON. Keep it only for the identical file.
@@ -518,6 +539,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                             }
                         }
                         next.execSQL("DROP TABLE temp.merge_legacy");
+                        upgradeMemory("merge_legacy-complete");
                         }
                         checkReplacement(cancelled);
                         android.util.Log.i("CatalogQA","CATALOG_LOCAL_DELTA count="+scalar(next,"SELECT count(*) FROM "+CatalogLocalDelta.TABLE,null));
@@ -529,11 +551,17 @@ final class SearchArchive extends SQLiteOpenHelper {
                         next.setTransactionSuccessful();
                     } finally {next.endTransaction();}
                 } finally {next.execSQL("DETACH DATABASE previous");}
+                // Release the old attached database's working page cache before
+                // the one complete post-merge integrity pass.
+                next.execSQL("PRAGMA shrink_memory");
+                upgradeMemory("before-integrity");
                 if(!current(next,version))throw new java.io.IOException("Staged generation lost during migration");
                 android.util.Log.i("CatalogQA","CATALOG_STAGE verifying "+version);
                 try(Cursor c=next.rawQuery("PRAGMA quick_check",null)){
-                    if(!c.moveToFirst()||!"ok".equalsIgnoreCase(c.getString(0)))throw new java.io.IOException("Staged catalog integrity check failed");
+                    if(!c.moveToFirst()||!"ok".equalsIgnoreCase(c.getString(0))||c.moveToNext())throw new java.io.IOException("Staged catalog integrity check failed");
                 }
+                next.execSQL("PRAGMA shrink_memory");
+                upgradeMemory("integrity-complete");
             }
             checkReplacement(cancelled);
             // All staged connections/transactions are closed here. A leftover
@@ -627,9 +655,22 @@ final class SearchArchive extends SQLiteOpenHelper {
     private static Map<String,String> packagedBotIds(SQLiteDatabase db,java.util.Set<String> wanted) throws org.json.JSONException {
         Map<String,String> result=new HashMap<>();
         if(wanted.isEmpty())return result;
-        // Only relevant old identities need a mapping. The seed is compact
-        // canonical JSON; verify a matching field with the real parser.
-        try(Cursor rows=db.rawQuery("SELECT id,item FROM items WHERE source='bot'",null)){
+        // A typical legacy migration needs only a handful of old identities.
+        // Filter those candidates in SQLite instead of transferring every
+        // packed Bot JSON row through CursorWindow/JNI. The substring is only
+        // a prefilter: still verify the exact field and reject ambiguous IDs.
+        String sql="SELECT id,item FROM items WHERE source='bot'";
+        String[] arguments=null;
+        if(wanted.size()<=32){
+            StringBuilder predicate=new StringBuilder();
+            arguments=wanted.toArray(new String[0]);
+            for(int i=0;i<arguments.length;i++){
+                if(i>0)predicate.append(" OR ");
+                predicate.append("instr(item,?)>0");
+            }
+            sql+=" AND ("+predicate+")";
+        }
+        try(Cursor rows=db.rawQuery(sql,arguments)){
             java.util.regex.Matcher matcher=BOT_DRIVE_FIELD.matcher("");
             while(rows.moveToNext()){
                 String item=rows.getString(1);

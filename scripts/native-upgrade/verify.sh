@@ -7,7 +7,7 @@ collect_upgrade(){
   adb logcat -d -v threadtime > metrics/upgrade-logcat.txt 2>&1 || true
   adb logcat -d -v brief -s MusicUpdater CatalogQA SQLiteLog SQLiteDatabase AndroidRuntime > metrics/catalog-migration-log.txt 2>&1 || true
   echo '--- catalog replacement diagnostics ---'
-  grep -E 'Catalog replacement|CATALOG_(REPLACED|MERGE|STAGE)|SQLiteException|SQLiteConstraintException|IllegalArgumentException' metrics/catalog-migration-log.txt | tail -n 60 || true
+  grep -E 'Catalog replacement|CATALOG_(REPLACED|MERGE|STAGE|MEMORY)|SQLiteException|SQLiteConstraintException|IllegalArgumentException' metrics/catalog-migration-log.txt | tail -n 60 || true
 }
 trap collect_upgrade EXIT
 # A newly booted AVD may disconnect adbd during its first root request.
