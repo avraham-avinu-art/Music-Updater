@@ -1539,6 +1539,20 @@ public final class SourceRepository {
                 if(song.size==0&&size.matches("[0-9]{1,15}"))try{song.size=Long.parseLong(size);}catch(NumberFormatException ignored){}
             }
         }
+        // Nigun uses one audio item per card. Explicit byte counts may be
+        // attached to a nested metadata span rather than the play button.
+        if(song.size==0&&"nigun".equals(song.source)){
+            Set<Long> exactBytes=new HashSet<>();
+            for(Element field:container.select("[data-size-bytes],[data-file-size-bytes]")){
+                for(String attribute:new String[]{"data-size-bytes","data-file-size-bytes"}){
+                    String value=field.attr(attribute).trim();
+                    if(value.matches("[0-9]{1,15}"))try{
+                        long bytes=Long.parseLong(value);if(bytes>0)exactBytes.add(bytes);
+                    }catch(NumberFormatException ignored){}
+                }
+            }
+            if(exactBytes.size()==1)song.size=exactBytes.iterator().next();
+        }
         if(song.sizeEstimate==0)song.sizeEstimate=CatalogAnalysis.publishedSize(detail(container,track,audio,"file-size","[itemprop=contentSize], .file-size"));
         if(song.catalogSize()==0&&"nigun".equals(song.source))song.sizeEstimate=CatalogAnalysis.publishedSize(container.text());
     }

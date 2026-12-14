@@ -71,6 +71,9 @@ public class SourceRepositoryTest {
         assertEquals(0,unrelated.get(0).durationMs);
         List<Song> labelled=SourceRepository.parseNigun(card.replace("</article>","<span aria-label='משך השמע: 3:44'></span></article>"),"https://nigun.pages.dev/");
         assertEquals(224000,labelled.get(0).durationMs);
+        List<Song> exact=SourceRepository.parseNigun(card.replace("</article>","<span data-size-bytes='160044'>⏱ 0:10</span></article>"),"https://nigun.pages.dev/");
+        assertEquals(160044,exact.get(0).size);
+        assertEquals(10000,exact.get(0).durationMs);
     }
     @Test public void nigunHistoricalNameIndexRequiresFreshObservation(){
         assertTrue(SourceRepository.requiresRecentNameObservation("nigun"));
