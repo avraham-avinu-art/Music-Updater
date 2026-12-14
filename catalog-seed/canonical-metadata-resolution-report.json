@@ -1,19 +1,17 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "ce02dc92da438955f478e4808716d94dfad6e237f3db79cc7417ee01bf79a4ba",
-  "inventorySha256": "bf975cc4db8fc2f7ebb4ab69df7c0835fd7646caa5e01069c1b8aff3e5083fa7",
-  "snapshotSha256": "4318b2fab03c711fc14a71b118512f2abf636e6361a6c35416ac70033c931901",
+  "catalogInputSha256": "4318b2fab03c711fc14a71b118512f2abf636e6361a6c35416ac70033c931901",
+  "inventorySha256": "ca79c23223a35161f4f6b964c95d22db15f09530bd501be7aad1d15852c0b58d",
+  "snapshotSha256": "f62b8ccdf63c825da23f65a0b2ebbe2de09ba11287d8e5bf0514de4bd339e4ec",
   "rows": 26133,
   "counts": {
     "bot": {
       "rows": 10315,
-      "beforeMissingDuration": 22,
+      "beforeMissingDuration": 21,
       "beforeMissingExactDate": 1,
       "remainingDuration": 21,
       "durationPending_no-evidence": 21,
-      "remainingExactDate": 1,
-      "datePending_no-date-evidence": 1,
-      "newDuration": 1
+      "directUploadPromoted": 1
     },
     "shmil": {
       "rows": 963,
