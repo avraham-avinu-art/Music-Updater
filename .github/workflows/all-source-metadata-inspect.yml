@@ -1,4 +1,4 @@
-name: Verify current public Shir-Bot link schema
+name: Verify source link and public list fields
 on:
   push:
     branches: ['qa/all-source-metadata-20261214']
@@ -9,30 +9,36 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     steps:
-      - name: Inspect public source configuration and metadata contract only
+      - name: Inspect public source configuration and data
         run: |
           python3 -m pip install --quiet beautifulsoup4
           python3 - <<'PY'
-          import json,re,urllib.request,urllib.parse
+          import json,re,urllib.request,urllib.parse,collections
           from bs4 import BeautifulSoup
           base='https://shir-bot.ze-kal.top'
           def get(path):
               u=urllib.parse.urljoin(base,urllib.parse.quote(path,safe=':/?&=%#;+@,'))
               with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'MusicUpdater-CatalogMetadata/1.0'}),timeout=15) as r:
-                  return r.read(4*1024*1024).decode('utf8')
-          page=BeautifulSoup(get('/archive/טבת-תשפז/'),'html.parser')
-          for s in page.select('script'):
-              if s.get('src') and 'shared-redirect-handler' in s['src']:
-                  code=get(s['src'])
-                  a=code.index('async function getDownload(')
-                  z=code.index('\n}',a)+2
-                  print('BOT_DOWNLOAD_FUNCTION',code[a:z],flush=True)
+                  return r.read(8*1024*1024).decode('utf8')
+          for p in ['/archive/טבת-תשפז/','/search/']:
+              html=get(p)
+              page=BeautifulSoup(html,'html.parser')
+              print('BOT_PUBLIC_SCRIPTS',p,[s.get('src') for s in page.select('script[src]')])
+              for s in page.select('script'):
+                  src=s.get('src')
+                  if src:
+                      if urllib.parse.urlparse(urllib.parse.urljoin(base,src)).hostname!='shir-bot.ze-kal.top':continue
+                      try:code=get(src)
+                      except Exception:continue
+                  else:code=s.string or s.get_text()
                   for l in code.splitlines():
-                      if re.search(r'\b(downloadFileCount|r2Origin|catalogRevision)\b',l) and len(l)<450:
-                          print('BOT_CONFIG_CODE',l.strip())
-              if not s.get('src'):
-                  data=s.get_text() or s.string or ''
-                  for l in data.splitlines():
-                      if re.search(r'\b(r2Origin|catalogRevision|downloadFileCount|baseurl)\b',l) and len(l)<500:
-                          print('BOT_CONFIG_HTML',l.strip())
+                      if re.search(r'\b(r2Origin|catalogRevision|downloadFileCount|baseurl)\b',l) and len(l)<500 and ('=' in l or 'const' in l):
+                          print('BOT_CONF',str(src),l.strip())
+              print('BOT_VISIBLE_DATES',p,[str(e)[:300] for e in page.select('time,[data-date],[data-release-date],.song-date,.date')][:8])
+          arr=json.JSONDecoder().raw_decode(re.split(r'\b(?:let|const|var)\s+songsData\s*=\s*',get('https://music.newsupdates.click/'),maxsplit=1)[1])[0]
+          count=collections.Counter()
+          for row in arr:
+              url=urllib.parse.urlparse(row.get('download_url') or row.get('play_url') or '')
+              count[(url.hostname or 'relative',bool(re.search(r'\.(mp3|m4a|aac|wav|ogg|flac|zip|rar|7z)$',row.get('title',''),re.I)), bool(row.get('file_size')))]+=1
+          print('SHMIL_URL_SCHEMA',json.dumps([[list(k),v] for k,v in count.items()]))
           PY
