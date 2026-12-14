@@ -17,6 +17,21 @@ final class CatalogLocalDelta {
         db.execSQL("CREATE TRIGGER IF NOT EXISTS local_catalog_info_insert AFTER INSERT ON catalog_file_info BEGIN INSERT OR REPLACE INTO "+TABLE+" SELECT source,id,item FROM items WHERE source=NEW.source AND id=NEW.id; END");
         db.execSQL("CREATE TRIGGER IF NOT EXISTS local_catalog_info_update AFTER UPDATE ON catalog_file_info WHEN OLD.url IS NOT NEW.url OR OLD.revision IS NOT NEW.revision OR OLD.size IS NOT NEW.size OR OLD.estimate IS NOT NEW.estimate OR OLD.duration_ms IS NOT NEW.duration_ms OR OLD.observed_md5 IS NOT NEW.observed_md5 BEGIN INSERT OR REPLACE INTO "+TABLE+" SELECT source,id,item FROM items WHERE source=NEW.source AND id=NEW.id; END");
     }
+    /** Effective facts, independent of JSON key order or observation timestamp. */
+    static String facts(Song s){
+        return new org.json.JSONArray()
+                .put(s.id).put(s.source).put(s.title).put(s.artist).put(s.album)
+                .put(s.fileName).put(s.sourceTitle).put(s.url).put(s.mime).put(s.driveId)
+                .put(s.resourceKey).put(s.md5).put(s.revision).put(s.cover)
+                .put(s.dateKind).put(s.archiveMonthId).put(s.archiveMonthLabel)
+                .put(s.driveSourceId).put(s.driveSourceName).put(s.parentFolderId)
+                .put(s.parentFolderName).put(s.albumArtist).put(s.parentFolderDepth)
+                .put(s.date).put(s.dateEnd).put(s.firstSeenAt).put(s.observedNew)
+                .put(s.size).put(s.sizeLowerBound).put(s.sizeEstimate).put(s.durationMs)
+                .put(s.driveUploadDate).put(s.driveModifiedDate).put(s.driveUploadDatePrecision)
+                .put(s.driveUploadDateNeedsReview).put(s.bitrateKbps).put(s.sampleRateHz)
+                .put(s.channels).put(s.codec).put(s.observedMd5).toString();
+    }
     static void remember(SQLiteDatabase db,Song song){
         db.execSQL("INSERT OR REPLACE INTO "+TABLE+" VALUES(?,?,?)",new Object[]{song.source,song.id,CatalogAnalysis.archiveItem(song).toString()});
     }

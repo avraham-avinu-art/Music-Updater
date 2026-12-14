@@ -76,7 +76,12 @@ def verify(apk,check_alias=False):
                 assert db.execute("SELECT size,duration_ms FROM catalog_file_info WHERE source='bot' AND id=?",(bot["id"],)).fetchone()==(bot["size"],BOT_DURATION)
                 assert db.execute("SELECT count(*) FROM items WHERE source='bot' AND id=?",(BOT_OTHER,)).fetchone()[0]==1
                 print("BOT_SERIAL_MIGRATION canonical="+bot["id"]+" old-alias-absent distinct-file-retained exact-measurement-retained")
-            assert db.execute("SELECT count(*) FROM items").fetchone()[0]>=25835
+            total=db.execute("SELECT count(*) FROM items").fetchone()[0]
+            assert total>=25835
+            delta=db.execute("SELECT count(*) FROM catalog_local_items").fetchone()[0]
+            print("UPGRADE_LOCAL_DELTA",delta,"of",total,flush=True)
+            assert delta < total//4,("Unchanged seed rows must not become local observations",delta,total)
+            assert db.execute("SELECT count(*) FROM catalog_local_items WHERE id=?",(SENTINEL,)).fetchone()[0]==1
             assert db.execute("PRAGMA freelist_count").fetchone()[0]<2048
         assert path.stat().st_size < packaged+8*1024*1024,(path.stat().st_size,packaged)
         files=adb("shell","ls","-1",BASE+"/databases",BASE+"/cache")
