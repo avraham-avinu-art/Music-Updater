@@ -1,0 +1,57 @@
+name: Tevet public file comparison
+on:
+  push:
+    branches: [qa/tevet-three]
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: catalog-data
+          persist-credentials: false
+      - run: |
+          python3 - <<'PY'
+          import urllib.request as u,urllib.parse as p,gzip,json,re,hashlib
+          base='https://shir-bot.ze-kal.top/'
+          month=base+'archive/'+p.quote('טבת-תשפז')+'/'
+          page=u.urlopen(month,timeout=20).read().decode()
+          byid={x["id"]:x for x in json.load(gzip.open("catalog-seed/verified-live.json.gz"))["items"] if x["source"]=="bot"}
+          for serial in ('72803','72804','72805'):
+              tag=re.search('<[^>]+data-song-serial="'+serial+'"[^>]*>',page)[0]
+              file=re.search('data-drive-id="([a-zA-Z0-9_-]+)"',tag)[1]
+              entry=byid['s:'+serial]
+              remote=json.load(u.urlopen(base+'assets/data/downloads/'+str(int(serial)%64)+'.json',timeout=15))[serial]
+              print('IDENTITY',serial,file,remote==file,entry['driveId']==file,p.parse_qs(p.urlsplit(entry['url']).query)['id']==[file],flush=True)
+              url='https://drive.google.com/uc?export=download&id='+file
+              try:
+                  with u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0','Accept-Encoding':'identity'}),timeout=30) as r:
+                      data=r.read(32*1024*1024)
+                      print('APP',serial,r.status,r.headers.get_content_type(),len(data),'quota',b'quota exceeded' in data[:8192].lower(),'mp3',data.startswith(b'ID3') or data[:1]==b'\\xff',flush=True)
+              except Exception as e:print('APP',serial,type(e).__name__,getattr(e,'code',0))
+          PY
+      - run: |
+          python3 -m pip install --quiet playwright
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import pathlib
+          with sync_playwright() as w:
+              browser=w.chromium.launch(channel="chrome",headless=True)
+              page=browser.new_page(accept_downloads=True)
+              page.on('response',lambda r:print('FRAME',r.status,r.headers.get('content-type')) if 'drive.usercontent.google.com/download' in r.url else None)
+              page.goto("https://shir-bot.ze-kal.top/archive/טבת-תשפז/",wait_until="domcontentloaded")
+              for serial in ('72803','72804','72805'):
+                  try:
+                      with page.expect_download(timeout=10000) as event:
+                          page.locator('[data-song-serial="'+serial+'"] .download-button').first.click(timeout=4000)
+                      d=event.value
+                      print('BROWSER',serial,d.path().stat().st_size,flush=True)
+                      d.delete()
+                  except Exception as e:
+                      print('BROWSER',serial,type(e).__name__,[f.title()[:80] for f in page.frames if 'drive.usercontent.google.com' in f.url],flush=True)
+                      page.reload(wait_until='domcontentloaded')
+              browser.close()
+          PY
