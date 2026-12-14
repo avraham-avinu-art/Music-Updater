@@ -27,7 +27,8 @@ public final class SyncSession {
     private final Progress observer;
     private final long generation;
     private final Object lifecycle = new Object();
-    private long nextConditionsCheck, nextFreshCheck;
+    private volatile long nextConditionsCheck;
+    private long nextFreshCheck;
     private static final long PREPARED_CATALOG_MAX_AGE_MS = TimeUnit.MINUTES.toMillis(10);
     private static final long NOTIFICATION_INTERVAL_MS = TimeUnit.SECONDS.toMillis(5);
     private long lastNotificationAt = -1;
@@ -240,14 +241,15 @@ public final class SyncSession {
                 completed = true; return Outcome.SUCCESS;
             }
             String catalogPurpose = "search".equals(mode) ? NetworkUsage.SEARCH : NetworkUsage.SCAN;
-            NetClient.setBudget(new NetClient.Budget() {
+            java.util.function.Supplier<NetClient.Budget> catalogBudgets=()->new NetClient.Budget() {
                 private Store.Reservation reservation;
                 @Override public int reserve(int requested) {
                     reservation = store.reserve(requested, settings, catalogPurpose, "");
                     return reservation.amount;
                 }
                 @Override public void refund(int unused) { store.refund(reservation, unused); }
-            });
+            };
+            NetClient.setBudget(catalogBudgets.get());
             if ("search".equals(mode)) {
                 state("searching", AppText.sync_search_active, 0, true);
                 List<Song> pendingSearchRows=new ArrayList<>();
@@ -314,7 +316,7 @@ public final class SyncSession {
                 store.state("preparedCatalogAt", "0");
                 store.state("preparedCatalogLiveAt", "0");
                 state("catalog", AppText.sync_session_state_14, 0, true);
-                SourceRepository repository=new SourceRepository(ctx,settings,this::cancelled);
+                SourceRepository repository=new SourceRepository(ctx,settings,this::cancelled).parallelUpdates(catalogBudgets);
                 boolean[] localPublished={false};
                 SourceRepository.Result catalog = localCatalogPhase?repository.loadForUpdate(rows->{
                     check();
@@ -423,7 +425,7 @@ public final class SyncSession {
                 if (checkFresh && android.os.SystemClock.elapsedRealtime() >= nextFreshCheck) {
                     if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                     state("catalog", AppText.sync_session_state_17, 0, true);
-                    SourceRepository.Result recent = new SourceRepository(ctx, settings, this::cancelled).loadRecent();
+                    SourceRepository.Result recent = new SourceRepository(ctx, settings, this::cancelled).parallelUpdates(catalogBudgets).loadRecent();
                     java.util.Set<String> recentIds = new java.util.HashSet<>();
                     for (Song item : recent.songs) recentIds.add(item.id);
                     List<Song> arrivals = new ArrayList<>();

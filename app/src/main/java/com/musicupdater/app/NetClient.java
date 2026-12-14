@@ -20,10 +20,23 @@ public final class NetClient {
     private NetClient() {}
     public interface Budget { int reserve(int requested); void refund(int unused); }
     private static final ThreadLocal<Budget> BUDGET = new ThreadLocal<>();
-    private static volatile HttpURLConnection currentConnection;
-    public static void setBudget(Budget budget) { if (budget == null) BUDGET.remove(); else BUDGET.set(budget); }
+    // Each provider worker owns its own tracked connection and budget.
+    private static final java.util.concurrent.ConcurrentHashMap<Thread,HttpURLConnection> ACTIVE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    public static void setBudget(Budget budget) {
+        if (budget == null) { BUDGET.remove(); closeThreadConnection(); }
+        else BUDGET.set(budget);
+    }
     static boolean metadataBudgetAvailable(){return BUDGET.get()!=null;}
-    public static void cancelActive() { HttpURLConnection connection = currentConnection; if (connection != null) connection.disconnect(); }
+    private static void trackConnection(HttpURLConnection connection) { ACTIVE.put(Thread.currentThread(),connection); }
+    static void releaseTracked(HttpURLConnection connection) { if(connection!=null) ACTIVE.remove(Thread.currentThread(),connection); }
+    private static void closeThreadConnection() {
+        HttpURLConnection connection=ACTIVE.remove(Thread.currentThread());
+        if(connection!=null)connection.disconnect();
+    }
+    public static void cancelActive() {
+        for(HttpURLConnection connection:ACTIVE.values()) connection.disconnect();
+    }
 
     public static final class HttpFailure extends DownloadFailurePolicy.TechnicalException {
         public final int status;
@@ -65,7 +78,7 @@ public final class NetClient {
             final HttpURLConnection connection;
             try { connection = (HttpURLConnection) url.openConnection(); }
             catch (IOException failure) { throw networkFailure(failure); }
-            if (tracked) currentConnection = connection;
+            if (tracked) trackConnection(connection);
             if (scope != null) scope.track(connection);
             connection.setInstanceFollowRedirects(false);
             connection.setRequestMethod(method);
@@ -77,18 +90,18 @@ public final class NetClient {
             for (Map.Entry<String, String> entry : headers.entrySet()) {
                 if (entry.getKey().contains("\r") || entry.getKey().contains("\n")
                         || entry.getValue().contains("\r") || entry.getValue().contains("\n")) {
-                    connection.disconnect(); if (scope != null) scope.release(connection);
+                    connection.disconnect(); if(tracked)releaseTracked(connection); if (scope != null) scope.release(connection);
                     throw new DownloadFailurePolicy.TechnicalException("request", "Invalid request header");
                 }
                 connection.setRequestProperty(entry.getKey(), entry.getValue());
             }
             final int code;
-            try { code = responseCode(connection); }
-            catch (IOException failure) { connection.disconnect(); if (scope != null) scope.release(connection); throw failure; }
+            try { checkCancelled(cancelled); code = responseCode(connection); }
+            catch (IOException failure) { connection.disconnect(); if(tracked)releaseTracked(connection); if (scope != null) scope.release(connection); throw failure; }
             if (scope != null && code == 429) scope.limitedHosts.add(url.getHost());
             if (code != 301 && code != 302 && code != 303 && code != 307 && code != 308) return connection;
             String location = connection.getHeaderField("Location");
-            connection.disconnect(); if (scope != null) scope.release(connection);
+            connection.disconnect(); if(tracked)releaseTracked(connection); if (scope != null) scope.release(connection);
             if (location == null || redirect == 8) throw new DownloadFailurePolicy.TechnicalException("redirect", "Too many or invalid redirects");
             final URL next;
             try { next = validatedUrl(new URL(url, location).toString()); }
@@ -150,7 +163,7 @@ public final class NetClient {
         if(ms<=0||(scope!=null&&(scope.closed||scope.limitedHosts.contains("drive.google.com"))))return new HeaderDetails(0,0);
         URL viewer=validatedUrl("https://drive.google.com/file/d/"+id+"/view"+(resource.isEmpty()?"":"?resourcekey="+resource));
         HttpURLConnection response=(HttpURLConnection)viewer.openConnection();
-        if(tracked)currentConnection=response;
+        if(tracked)trackConnection(response);
         try{
             if(scope!=null)scope.track(response);
             response.setInstanceFollowRedirects(false);
@@ -184,7 +197,7 @@ public final class NetClient {
             }
         }finally{
             response.disconnect();if(scope!=null)scope.release(response);
-            if(tracked&&currentConnection==response)currentConnection=null;
+            if(tracked)releaseTracked(response);
         }
     }
     private static long metadataDeadline(){
@@ -211,7 +224,7 @@ public final class NetClient {
         } catch (IOException failure) {
             checkCancelled(cancelled);
         } finally {
-            if (response != null) { response.disconnect(); if (currentConnection == response) currentConnection = null; }
+            if (response != null) { response.disconnect(); releaseTracked(response); }
         }
         checkCancelled(cancelled);
         response = null;
@@ -221,7 +234,7 @@ public final class NetClient {
         } catch (DrivePreviewRequired drive) {
             return probeDrivePreview(drive.url,cancelled,null,metadataDeadline(),true).size;
         } finally {
-            if (response != null) { response.disconnect(); if (currentConnection == response) currentConnection = null; }
+            if (response != null) { response.disconnect(); releaseTracked(response); }
         }
     }
     /** Metadata requests have independent cancellation ownership. They never touch
@@ -409,7 +422,7 @@ public final class NetClient {
             int code=responseCode(response);
             if(code==405||code==501){
                 response.disconnect();scope.release(response);
-                if(tracked&&currentConnection==response)currentConnection=null;
+                if(tracked)releaseTracked(response);
                 response=null;
                 checkCancelled(stopped);
                 response=openInternal(address,Collections.emptyMap(),stopped,tracked,"HEAD",!directMedia,scope,deadline);
@@ -454,7 +467,7 @@ public final class NetClient {
         } catch (DrivePreviewRequired drive) {
             return probeDrivePreview(drive.url,stopped,scope,deadline,tracked);
         } finally {
-            if(response!=null){response.disconnect();scope.release(response);if(tracked&&currentConnection==response)currentConnection=null;}
+            if(response!=null){response.disconnect();scope.release(response);if(tracked)releaseTracked(response);}
         }
     }
     private static long rangePlayerDuration(String address,long length,SizeProbeScope scope,long deadline,BooleanSupplier cancelled,Budget budget){
@@ -594,7 +607,7 @@ public final class NetClient {
             }
         } finally {
             connection.disconnect();
-            if (currentConnection == connection) currentConnection = null;
+            releaseTracked(connection);
         }
     }
 
@@ -643,7 +656,7 @@ public final class NetClient {
                         (control == null || !control.toLowerCase(Locale.ROOT).contains("no-store"))
                                 && (vary == null || !vary.contains("*")));
             }
-        } finally { connection.disconnect(); if (currentConnection == connection) currentConnection = null; }
+        } finally { connection.disconnect(); releaseTracked(connection); }
     }
 
     public static void checkCancelled(BooleanSupplier cancelled) throws InterruptedIOException {

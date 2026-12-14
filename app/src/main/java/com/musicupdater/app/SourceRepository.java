@@ -66,6 +66,7 @@ public final class SourceRepository {
     private long nameDeltaFrom,nameDeltaTo;
     private boolean recentPass;
     private boolean retainSearchSongs=true;
+    private java.util.function.Supplier<NetClient.Budget> scanBudgets;
     private long nextSearchNetworkCheck;
     private String searchNetworkBlock = "";
     // Once blocked, this repository run stays local. An explicit later run
@@ -192,6 +193,12 @@ public final class SourceRepository {
         appContext = original.appContext;
         cancelled = original.cancelled; history = original.history; textFetcher = original.textFetcher;
         botMonthBounds = original.botMonthBounds; observationStore = original.observationStore;
+        scanBudgets=original.scanBudgets;
+    }
+
+    /** Only update sessions opt in. Host refresh tools and streamed searches retain their existing execution policy. */
+    SourceRepository parallelUpdates(java.util.function.Supplier<NetClient.Budget> budgets) {
+        scanBudgets=java.util.Objects.requireNonNull(budgets);return this;
     }
 
     /** A short discovery pass uses a private settings snapshot; historical selection remains untouched. */
@@ -296,27 +303,70 @@ public final class SourceRepository {
                 localReady.publish(ready);
             }
         }
-        for (String id : settings.sourceOrder) {
+        if(updating && progress==null && scanBudgets!=null && initialBlock.isEmpty()) {
+            loadParallel(result,local);
+        }else for (String id : settings.sourceOrder) {
             if (progress != null && settings.sourceEnabled(id)) {
                 String label = "nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
                         : "bot".equals(id) ? AppText.source_bot : "shmil".equals(id) ? AppText.source_shmil : AppText.source_drive;
                 progress.update(java.util.Collections.emptyList(), result.statuses, label);
             }
-            switch (id) {
-                case "nigun": loadOne(result, id, AppText.source_nigun, settings.sourceNigun, this::loadNigun, progress, local.remove(id)); break;
-                case "news": loadOne(result, id, AppText.source_news, settings.sourceNews, this::loadNews, progress, local.remove(id)); break;
-                case "bot": loadOne(result, id, AppText.source_bot, settings.sourceBot, this::loadBot, progress, local.remove(id)); break;
-                case "shmil": loadOne(result, id, AppText.source_shmil, settings.sourceShmil, this::loadShmil, progress, local.remove(id)); break;
-                case "drive": loadOne(result, id, AppText.source_repository_load, settings.driveEnabled, this::loadDrive, progress, local.remove(id)); break;
-                default: throw new UserMessage.Input(AppText.source_repository_load_2);
-            }
+            loadSource(result,id,progress,local.remove(id));
             if (progress != null) {
                 NetClient.checkCancelled(cancelled);
                 progress.update(java.util.Collections.emptyList(), result.statuses, "");
             }
         }
-        if(appContext!=null){nextSearchNetworkCheck=0;result.networkBlockedReason=searchNetworkBlockedReason();}
+        if(appContext!=null){nextSearchNetworkCheck=0;String blocked=searchNetworkBlockedReason();if(!blocked.isEmpty())result.networkBlockedReason=blocked;}
         return result;
+    }
+
+    private void loadSource(Result result,String id,SearchProgress progress,Batch localRows) throws Exception {
+        switch (id) {
+            case "nigun": loadOne(result, id, AppText.source_nigun, settings.sourceNigun, this::loadNigun, progress, localRows); break;
+            case "news": loadOne(result, id, AppText.source_news, settings.sourceNews, this::loadNews, progress, localRows); break;
+            case "bot": loadOne(result, id, AppText.source_bot, settings.sourceBot, this::loadBot, progress, localRows); break;
+            case "shmil": loadOne(result, id, AppText.source_shmil, settings.sourceShmil, this::loadShmil, progress, localRows); break;
+            case "drive": loadOne(result, id, AppText.source_repository_load, settings.driveEnabled, this::loadDrive, progress, localRows); break;
+            default: throw new UserMessage.Input(AppText.source_repository_load_2);
+        }
+    }
+
+    /** A private repository and settings snapshot per source prevent cross-talk
+     * between date windows, checkpoints and provider state. Only the caller
+     * combines results, in configured priority order. No UI callback runs on
+     * a provider thread. With little remaining quota, keep the serial path. */
+    private void loadParallel(Result result,Map<String,Batch> local) throws Exception {
+        List<String> order=new ArrayList<>(settings.sourceOrder);
+        List<java.util.concurrent.Callable<Result>> work=new ArrayList<>();
+        for(String id:order) {
+            final Batch rows=local.remove(id);
+            final AppSettings snapshot=copySettings();
+            snapshot.botChoice=settings.botChoice;
+            snapshot.botMonthPolicy.putAll(settings.botMonthPolicy);
+            final SourceRepository worker=new SourceRepository(this,snapshot,searchKey);
+            worker.recentPass=recentPass;
+            work.add(()->{
+                NetClient.setBudget(scanBudgets.get());
+                try {
+                    Result one=new Result();
+                    worker.loadSource(one,id,null,rows);
+                    NetClient.checkCancelled(cancelled);
+                    if(appContext!=null)one.networkBlockedReason=worker.searchNetworkBlockedReason();
+                    return one;
+                }finally{NetClient.setBudget(null);}
+            });
+        }
+        OrderedSourceScan.run(work,()->appContext==null || observationStore.remainingGeneralBytes(settings)>4L*TransferReader.BLOCK_BYTES,
+                cancelled,NetClient::cancelActive,one->{
+                    result.songs.addAll(one.songs);
+                    for(int i=0;i<one.statuses.length();i++)result.statuses.put(one.statuses.get(i));
+                    result.botArchiveSnapshots.addAll(one.botArchiveSnapshots);
+                    result.checkpoints.putAll(one.checkpoints);
+                    result.liveIds.addAll(one.liveIds);
+                    result.networkAttempted|=one.networkAttempted;
+                    if(result.networkBlockedReason.isEmpty())result.networkBlockedReason=one.networkBlockedReason;
+                });
     }
 
     /** Offline UI searches persist each result immediately, keeping only identity sets

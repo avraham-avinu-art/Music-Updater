@@ -50,7 +50,7 @@ final class CatalogCache {
         return response.text;
     }
 
-    private void save(File entry, NetClient.CatalogResponse response) {
+    private synchronized void save(File entry, NetClient.CatalogResponse response) {
         File temporary = null;
         try {
             if (!directory.isDirectory() && !directory.mkdirs()) return;

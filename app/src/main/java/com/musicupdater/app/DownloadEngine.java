@@ -153,7 +153,7 @@ public final class DownloadEngine {
             if (!(interruptedTransfer instanceof DownloadFailurePolicy.ControlException) && pauseSerial != UpdatePause.serial() && !cancelled.getAsBoolean())
                 throw new PausedTransferException();
             throw interruptedTransfer;
-        } finally { HttpURLConnection connection = active; active = null; if (connection != null) connection.disconnect(); if (!completed) discardStagedFile(store,file); }
+        } finally { HttpURLConnection connection = active; active = null; if (connection != null) {connection.disconnect();NetClient.releaseTracked(connection);} if (!completed) discardStagedFile(store,file); }
     }
     // A failed or duplicate transfer must not leave a partial audio file in the
     // user directory. Retain the durable pending entry if deletion fails.
