@@ -9,31 +9,41 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Inspect latest public posts, link labels and player metadata
+      - name: Inspect player code and metadata-only endpoints
         run: |
           python3 -m pip install --quiet beautifulsoup4
           python3 - <<'PY'
-          import urllib.request, re, json
+          import urllib.request,re,json,urllib.parse
           from bs4 import BeautifulSoup
           base='https://newsmusic.blogspot.com/'
-          for url in [base,base+'2026/12/',base+'2022/05/']:
-              try:
-                  request=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0'})
-                  with urllib.request.urlopen(request,timeout=25) as r:
-                      html=r.read(6*1024*1024)
-                      print('NEWS_PAGE',r.geturl(),len(html),flush=True)
-                  soup=BeautifulSoup(html,'html.parser')
-                  posts=soup.select('.post-outer') or soup.select('.post')
-                  for post in posts[:8]:
-                      body=post.select_one('.post-body') or post
-                      links=[]
-                      for a in body.select('a[href], audio, source, iframe'):
-                          address=a.get('href') or a.get('src') or ''
-                          if a.name=='a' and not re.search(r'archive\.org|drive\.google\.com|\.mp3|\.zip|להורדה|קישור',address+' '+a.get_text(' ',strip=True),re.I):continue
-                          parent=a.parent
-                          links.append(dict(tag=a.name,url=address[:300],text=a.get_text(' ',strip=True)[:180],attrs={k:v for k,v in a.attrs.items() if k not in ('href','src','style')},context=parent.get_text(' ',strip=True)[:350],markup=str(parent)[:700]))
-                      text=body.get_text(' ',strip=True)
-                      candidates=[m.group(0) for m in re.finditer(r'.{0,45}(?:\d+(?:[.,]\d+)?\s*(?:MB|MiB|GB|מ["״׳\x27]?ב|מגה|ק["״׳\x27]?ב)|משך(?: השמע)?\s*[:：]?\s*\d|אורך\s*[:：]?\s*\d).{0,35}',text,re.I)]
-                      if links:print('NEWS_POST',json.dumps(dict(title=(post.select_one('.post-title') or post).get_text(' ',strip=True)[:120],links=links[:12],metadata=candidates[:10]),ensure_ascii=False),flush=True)
-              except Exception as e: print('NEWS_ERROR',str(e),flush=True)
+          def get(url,limit=6*1024*1024):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0'}),timeout=20) as r:
+                  return r.read(limit).decode('utf-8','replace')
+          soup=BeautifulSoup(get(base),'html.parser')
+          terms=['[audio:', 'loadedmetadata','archive.org/metadata','archive.org','duration','filesize','Content-Length','content-length','fileSize','metadata','מ״ב','מ"ב','MB','מגה']
+          for tag in soup.select('script'):
+              src=tag.get('src')
+              if src:
+                  url=urllib.parse.urljoin(base,src)
+                  if urllib.parse.urlparse(url).hostname not in ['newsmusic.blogspot.com','www.blogger.com','blogger.googleusercontent.com','www.gstatic.com','cdn.jsdelivr.net','ajax.googleapis.com']:continue
+                  try:code=get(url,2*1024*1024)
+                  except Exception as e:print('SCRIPT_ERROR',url,str(e));continue
+              else:code=tag.get_text() or tag.string or ''
+              if not code:continue
+              snippets=[]
+              for term in terms:
+                  for m in list(re.finditer(re.escape(term),code,re.I))[:5]:
+                      snippets.append({'term':term,'code':re.sub(r'\s+',' ',code[max(0,m.start()-160):m.end()+260])})
+              if snippets:print('NEWS_SCRIPT',str(src),json.dumps(snippets,ensure_ascii=False),flush=True)
+          for a in soup.select('.post-body a[href]'):
+              u=urllib.parse.urlparse(a['href'])
+              if u.hostname=='archive.org' and u.path.startswith('/download/') and u.path.lower().endswith('.mp3'):
+                  _,_,ident,name=u.path.split('/',3)
+                  meta='https://archive.org/metadata/'+ident
+                  try:
+                      obj=json.loads(get(meta,2*1024*1024))
+                      exact=[{k:f.get(k) for k in ['name','size','length','format','md5','source']} for f in obj.get('files',[]) if f.get('name')==urllib.parse.unquote(name)]
+                      print('NEWS_ARCHIVE_METADATA',json.dumps({'identifier':ident,'matched':exact},ensure_ascii=False),flush=True)
+                  except Exception as e:print('NEWS_ARCHIVE_ERROR',str(e),flush=True)
+                  break
           PY
