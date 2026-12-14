@@ -5,17 +5,17 @@
     },
     "nigun": {
       "rows": 9677,
-      "publicPages": 24,
+      "liveCooldown": 1,
       "duplicateCandidates": 19,
-      "missingAnySize": 50,
-      "missingDuration": 14,
+      "missingAnySize": 44,
+      "missingDuration": 8,
       "publishedSizeKnown": 2
     },
     "news": {
-      "rows": 5178,
-      "publicPages": 3,
-      "missingDuration": 1,
-      "missingAnySize": 1
+      "rows": 5181,
+      "publicPages": 5,
+      "missingDuration": 3,
+      "missingAnySize": 3
     }
   },
   "nigunUnresolved": [
@@ -438,123 +438,30 @@
       "missing": [
         "durationMs"
       ]
-    },
-    {
-      "id": "n:1lri8wg",
-      "title": "שי וינר - מאמין (אנגלית) קריוקי",
-      "url": "https://nigun.pages.dev/dl/1lri8wg/0/%D7%A9%D7%99%20%D7%95%D7%99%D7%A0%D7%A8%20-%20%D7%9E%D7%90%D7%9E%D7%99%D7%9F%20(%D7%90%D7%A0%D7%92%D7%9C%D7%99%D7%AA)%20%D7%A7%D7%A8%D7%99%D7%95%D7%A7%D7%99.mp3",
-      "date": 1797164136000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
-    },
-    {
-      "id": "n:1eiuc3l",
-      "title": "שמואל - יש עוד עולם (Live)",
-      "url": "https://nigun.pages.dev/dl/1eiuc3l/0/%D7%A9%D7%9E%D7%95%D7%90%D7%9C%20-%20%D7%99%D7%A9%20%D7%A2%D7%95%D7%93%20%D7%A2%D7%95%D7%9C%D7%9D%20(Live).mp3",
-      "date": 1797164126000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
-    },
-    {
-      "id": "n:5ngbau",
-      "title": "שמואל - תן לי תפילה (Live)",
-      "url": "https://nigun.pages.dev/dl/5ngbau/0/%D7%A9%D7%9E%D7%95%D7%90%D7%9C%20-%20%D7%AA%D7%9F%20%D7%9C%D7%99%20%D7%AA%D7%A4%D7%99%D7%9C%D7%94%20(Live).mp3",
-      "date": 1797164121000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
-    },
-    {
-      "id": "n:k8lolw",
-      "title": "חסידישע מיוזיק - דידן נצח",
-      "url": "https://nigun.pages.dev/dl/k8lolw/0/%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%A9%D7%A2%20%D7%9E%D7%99%D7%95%D7%96%D7%99%D7%A7%20-%20%D7%93%D7%99%D7%93%D7%9F%20%D7%A0%D7%A6%D7%97.mp3",
-      "date": 1797159337000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
-    },
-    {
-      "id": "n:1o0pla",
-      "title": "אהר'לע סאמעט, בערי הירשמן - מי כמוך",
-      "url": "https://nigun.pages.dev/dl/1o0pla/0/%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%2C%20%D7%91%D7%A2%D7%A8%D7%99%20%D7%94%D7%99%D7%A8%D7%A9%D7%9E%D7%9F%20-%20%D7%9E%D7%99%20%D7%9B%D7%9E%D7%95%D7%9A.mp3",
-      "date": 1797159269000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
-    },
-    {
-      "id": "n:1h191he",
-      "title": "שמואל, בן חזות - לעולם לא לעצור",
-      "url": "https://nigun.pages.dev/dl/1h191he/0/%D7%A9%D7%9E%D7%95%D7%90%D7%9C%2C%20%D7%91%D7%9F%20%D7%97%D7%96%D7%95%D7%AA%20-%20%D7%9C%D7%A2%D7%95%D7%9C%D7%9D%20%D7%9C%D7%90%20%D7%9C%D7%A2%D7%A6%D7%95%D7%A8.mp3",
-      "date": 1797159198000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
     }
   ],
   "recentUnresolved": {
-    "nigun": [
-      {
-        "id": "n:1lri8wg",
-        "date": 1797164136000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "n:1eiuc3l",
-        "date": 1797164126000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "n:5ngbau",
-        "date": 1797164121000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "n:k8lolw",
-        "date": 1797159337000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "n:1o0pla",
-        "date": 1797159269000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "n:1h191he",
-        "date": 1797159198000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      }
-    ],
+    "nigun": [],
     "news": [
       {
-        "id": "h:3885a027f4aeb21e3995f021",
-        "date": 1797185640000,
+        "id": "h:146ea943792f011f63f4b60f",
+        "date": 1797207660000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:b74364a3c819525451bc96d9",
+        "date": 1797206580000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:921c6bc6240d611410b4405a",
+        "date": 1797199500000,
         "missing": [
           "durationMs",
           "size"
@@ -756,5 +663,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797195065688
+  "checkedAt": 1797211217132
 }

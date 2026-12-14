@@ -1,53 +1,39 @@
 {
-  "added": 0,
+  "added": 3,
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
-      "lastVerifiedAt": 1797194985839,
+      "lastVerifiedAt": 1797211185483,
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 10315
     },
     "news": {
-      "lastVerifiedAt": 1797194985839,
-      "newRows": 1,
+      "lastVerifiedAt": 1797211185483,
+      "newRows": 3,
       "refresh": "verified",
       "retryAt": 0,
-      "rows": 5178
+      "rows": 5181
     },
     "nigun": {
       "lastVerifiedAt": 1797194985839,
-      "newRows": 6,
-      "refresh": "verified",
-      "retryAt": 0,
+      "newRows": 0,
+      "refresh": "provider-cooldown",
+      "retryAt": 1797213274825,
       "rows": 9677
     },
     "shmil": {
-      "lastVerifiedAt": 1797171897016,
+      "lastVerifiedAt": 1797211185483,
       "newRows": 0,
-      "refresh": "retained",
-      "retryAt": 1797198595310,
+      "refresh": "verified",
+      "retryAt": 0,
       "rows": 963
     }
   },
-  "checkedAt": 1797194985839,
+  "checkedAt": 1797211185483,
   "previousRows": 26133,
-  "rows": 26133,
-  "snapshotSha256": "dfd7e178ca12b8be2bbaf59b9899512b4990ab82809355ebe32ce33a19223388",
-  "sqliteRows": 26133,
-  "metadataResolution": {
-    "policy": "single-date-seconds-reviewed-evidence",
-    "previousSnapshotSha256": "dabb3ef6265b1aac7932969a9a3891fab561fef643e87efa4b17d6f2e0eb76f8",
-    "newExactSizes": 0,
-    "newDuration": 1,
-    "newDate": 0,
-    "sourceFormatCorrections": 0,
-    "priorDurationProvenanceAdded": 0,
-    "cumulativeNewDuration": 14,
-    "cumulativeNewDate": 1,
-    "auditSqliteValidated": true,
-    "appPackageVerified": false,
-    "report": "https://github.com/avraham-avinu-art/Music-Updater/blob/catalog-data/catalog-seed/canonical-metadata-resolution-report.json"
-  }
+  "rows": 26136,
+  "snapshotSha256": "649f19ee896de063ae959bbafb158ab6b3b0027576b15ef7bfdc46beedbe50d9",
+  "sqliteRows": 26136
 }
