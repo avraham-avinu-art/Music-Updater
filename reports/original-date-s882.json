@@ -1,0 +1,30 @@
+{
+ "observation": {
+  "id": "s:882",
+  "source": "bot",
+  "revision": "",
+  "verifiedDriveModified": 1746737724000,
+  "checkedAt": 1797206582000,
+  "method": "original-http-last-modified",
+  "catalogUrlSha256": "4f8f60868b323c1b5f080074e5d7ecb81392cf4b71d8397614adfda438fb54e9"
+ },
+ "responses": [
+  {
+   "date": "Sun, 13 Dec 2026 18:19:58 GMT",
+   "content-disposition": "attachment; filename=\"אברהם דוד בלה.mp3\"",
+   "content-type": "audio/mpeg",
+   "content-length": "0",
+   "x-goog-hash": "crc32c=AAAAAA==",
+   "last-modified": "Thu, 08 May 2025 20:55:24 GMT"
+  },
+  {
+   "date": "Mon, 14 Dec 2026 00:03:02 GMT",
+   "content-disposition": "attachment; filename=\"אברהם דוד בלה.mp3\"",
+   "content-type": "audio/mpeg",
+   "content-length": "0",
+   "x-goog-hash": "crc32c=AAAAAA==",
+   "last-modified": "Thu, 08 May 2025 20:55:24 GMT"
+  }
+ ],
+ "note": "Date-only evidence. Both original downloads are empty. No duration or positive size inferred. Not a release date."
+}
