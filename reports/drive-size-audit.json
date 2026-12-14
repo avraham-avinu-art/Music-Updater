@@ -1,8 +1,70 @@
 {
  "counts": {
-  "match": 988
+  "invalid-size": 2,
+  "match": 988,
+  "not-found": 5
  },
  "records": {
+  "h:4e0041cc8d623566f5f80099": {
+   "catalogSize": 0,
+   "catalogUrlSha256": "180a20b725bf04f8abbc9183a7f51c8875c9967b3838473e7dc6ad68ade7bc34",
+   "checkedAt": 1797268552669,
+   "id": "h:4e0041cc8d623566f5f80099",
+   "revision": "",
+   "source": "news",
+   "status": "not-found",
+   "viewerSize": 0
+  },
+  "h:7eab3cf53a48880426e715a7": {
+   "catalogSize": 0,
+   "catalogUrlSha256": "4bca4118abd2ef8d24109f572d4e346d74bb7b6e383a5ec0467f9f5827933b79",
+   "checkedAt": 1797268544684,
+   "id": "h:7eab3cf53a48880426e715a7",
+   "revision": "",
+   "source": "news",
+   "status": "not-found",
+   "viewerSize": 0
+  },
+  "h:871e45d44fa834e0a69f0f1d": {
+   "catalogSize": 0,
+   "catalogUrlSha256": "a0583274a713a86a393cec4790457a1975588fc6e1ba387ccabd7d86520bc84f",
+   "checkedAt": 1797268549010,
+   "id": "h:871e45d44fa834e0a69f0f1d",
+   "revision": "",
+   "source": "news",
+   "status": "not-found",
+   "viewerSize": 0
+  },
+  "h:e1a777bb8e254b1373114d68": {
+   "catalogSize": 0,
+   "catalogUrlSha256": "d64ca674a1c1fe14b35e8af134fd7765c0392d4a72b74cfdc4bfd5d954238c06",
+   "checkedAt": 1797268541130,
+   "id": "h:e1a777bb8e254b1373114d68",
+   "revision": "",
+   "source": "news",
+   "status": "not-found",
+   "viewerSize": 0
+  },
+  "s:1542": {
+   "catalogSize": 0,
+   "catalogUrlSha256": "8cb3550e13d662ce7677b1dbf87a0cb01f93e732d976a2d804d55cd8de10488a",
+   "checkedAt": 1797268559696,
+   "id": "s:1542",
+   "revision": "",
+   "source": "bot",
+   "status": "invalid-size",
+   "viewerSize": 0
+  },
+  "s:70397": {
+   "catalogSize": 0,
+   "catalogUrlSha256": "e23a233a03fa5762668f4aca5d0ec1381f28b0f5f918d6e907ed77793db6605e",
+   "checkedAt": 1797268556331,
+   "id": "s:70397",
+   "revision": "",
+   "source": "bot",
+   "status": "not-found",
+   "viewerSize": 0
+  },
   "s:71721": {
    "catalogSize": 12266802,
    "catalogUrlSha256": "f6c5ffc57f1a5c5c169f1c933b1ef2228daff489ace2870f5d10f561d9c36b80",
@@ -7906,8 +7968,18 @@
    "id": "s:72727",
    "status": "match",
    "viewerSize": 21321376
+  },
+  "s:882": {
+   "catalogSize": 0,
+   "catalogUrlSha256": "4f8f60868b323c1b5f080074e5d7ecb81392cf4b71d8397614adfda438fb54e9",
+   "checkedAt": 1797268537471,
+   "id": "s:882",
+   "revision": "",
+   "source": "bot",
+   "status": "invalid-size",
+   "viewerSize": 0
   }
  },
- "resume": 1797231113,
+ "resume": 1797354962,
  "total": 10529
 }
