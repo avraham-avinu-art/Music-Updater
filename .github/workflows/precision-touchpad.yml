@@ -31,3 +31,40 @@ jobs:
         with:
           name: windows-scroll-evidence
           path: evidence
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest
+          mkdir -p deliver
+          cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PIXELS: '480x640'
+          DENSITY: '240'
+          WIDTH_DP: '320'
+          LANDSCAPE: 'false'
+          THEME: dark
+          SYSTEM_FONT: '1.0'
+          TEXT_SCALE: '100'
+          DISPLAY_SCALE: '100'
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          script: bash scripts/qa/run-responsive.sh
