@@ -1308,6 +1308,19 @@ public final class SourceRepository {
                 +(key.isEmpty()?"":"&resourcekey="+encode(key));
     }
 
+    static String botPage(String id) {
+        if(id==null||!id.matches("s:[0-9]{1,12}"))return "";
+        return "https://shir-bot.ze-kal.top/song/"+id.substring(2)+"/";
+    }
+
+    static String driveViewer(String address) {
+        String id=driveFileId(address);
+        if(id.isEmpty())return "";
+        String key=queryValue(address,"resourcekey");
+        if(!key.isEmpty()&&!key.matches("[A-Za-z0-9_-]{1,200}"))return "";
+        return "https://drive.google.com/file/d/"+id+"/view"+(key.isEmpty()?"":"?resourcekey="+key);
+    }
+
     public static String driveFileId(String address) {
         try {
             URL url = new URL(address);

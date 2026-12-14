@@ -195,11 +195,22 @@ public final class BotArchiveTest {
         assertTrue(result.botArchiveSnapshots.isEmpty());
     }
 
+    @Test public void tevetSongLinksAreBoundToNumericShirBotSerials() {
+        for(String serial:new String[]{"72803","72804","72805"})
+            assertEquals("https://shir-bot.ze-kal.top/song/"+serial+"/",SourceRepository.botPage("s:"+serial));
+        assertEquals("",SourceRepository.botPage("s:72805/../"));
+        assertEquals("",SourceRepository.botPage("shmil:72805"));
+    }
+
     @Test public void downloadUsesTheSitePublicEntryPointWithoutChangingStoredIdentity() {
         Song song=new Song();song.source="bot";song.driveId="fixtureDriveId005";song.resourceKey="0-fixture";
         song.url=SourceRepository.driveDownloadUrl(song.driveId,song.resourceKey);
         String original=song.url;
         assertEquals("https://drive.google.com/uc?export=download&id=fixtureDriveId005&resourcekey=0-fixture",SourceRepository.transferAddress(song));
+        assertEquals("https://drive.google.com/file/d/fixtureDriveId005/view?resourcekey=0-fixture",
+                SourceRepository.driveViewer(SourceRepository.transferAddress(song)));
+        assertEquals("",SourceRepository.driveViewer("https://example.org/uc?id=fixtureDriveId005"));
+        assertEquals("",SourceRepository.driveViewer(original+"%26bad"));
         assertEquals(original,song.url);
         song.source="shmil";assertEquals(original,SourceRepository.transferAddress(song));
         song.source="bot";song.driveId="fixtureDriveId999";

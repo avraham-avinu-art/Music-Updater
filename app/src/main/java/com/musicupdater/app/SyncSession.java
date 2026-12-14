@@ -42,6 +42,7 @@ public final class SyncSession {
     private String origin = "sync";
     private long duplicateRetryId, failureRetryId, filteredRetryId;
     private int done, total;
+    private String driveViewer="",botId="";
 
     public SyncSession(Context context, String mode, String songId,
                        BooleanSupplier externalCancelled, Progress observer) {
@@ -418,6 +419,7 @@ public final class SyncSession {
                     && "newFirst".equals(settings.freshUpdatesPolicy);
             if (nextFreshCheck == 0) nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
             engine = new DownloadEngine(ctx, store, settings, this::cancelled, scheduled);
+            String singleFailure = "";
             while (true) {
                 UpdatePause.await(this::cancelled);
                 check();
@@ -457,7 +459,7 @@ public final class SyncSession {
                 if (!selectedIds.isEmpty()) {
                     if(!selectedIterator.hasNext())break;
                     List<Song> current = selectionCandidates(Collections.singletonList(selectedIterator.next()));
-                    if (current.isEmpty()) { done++; continue; }
+                    if (current.isEmpty()) { if(total==1){singleFailure=AppText.main_activity_illegal_argument_exception_4;errors++;} done++; continue; }
                     song = current.get(0);
                 } else {
                     Song queued=updates!=null?updates.take():selection.hasNext()?selection.next():null;
@@ -511,6 +513,13 @@ public final class SyncSession {
                             boolean deferred = "drive_quota".equals(DownloadFailurePolicy.kind(e));
                             if (deferred || unavailable) {
                                 String reason = deferred ? AppText.drive_quota_later : AppText.link_not_found;
+                                if(total==1){
+                                    singleFailure=reason;
+                                    if(deferred){
+                                        driveViewer=SourceRepository.driveViewer(song.url);
+                                        if("bot".equals(song.source))botId=song.id;
+                                    }
+                                }
                                 store.recordTechnicalFailure(song, reason, deferred ? "drive_quota" : "http_404", origin);
                                 unfinished(song, previousStatus, deferred ? "new" : "error", reason);
                                 errors++; done++; break;
@@ -524,6 +533,7 @@ public final class SyncSession {
                             }
                             unfinished(song, previousStatus, "error", AppText.sync_session_unfinished_2);
                         } else unfinished(song, previousStatus, "error", friendly(e));
+                        if(total==1)singleFailure=friendly(e);
                         errors++; done++; break;
                     }
                 }
@@ -544,6 +554,7 @@ public final class SyncSession {
             String homeMessage = saved + (quota ? AppText.sync_home_quota
                     : errors > 0 ? AppText.sync_home_failures
                     : sourceErrors > 0 ? AppText.sync_home_sources_partial : "");
+            if(total==1 && !singleFailure.isEmpty())summary=homeMessage=singleFailure;
             state(quota ? "quota" : errors > 0 || sourceErrors > 0 ? "partial" : "done", summary, 100, false, homeMessage);
             completed = true; return Outcome.SUCCESS;
         } catch (DownloadEngine.ConditionsException e) {
@@ -597,9 +608,9 @@ public final class SyncSession {
         } else synchronized(store){
             if(!localIndexMode(mode)&&generation<App.DISMISSED_WAIT_GENERATION.get())return;
             if(localIndexMode(mode)&&running&&(aborted||externalCancelled.getAsBoolean()))return;
-            if("searchSelected".equals(mode))writeSearchDownloadState(ctx,songId,phase,message,progress,running,done,total);
+            if("searchSelected".equals(mode))writeSearchDownloadState(ctx,songId,phase,message,progress,running,done,total,driveViewer,botId);
             else if(localIndexMode(mode))writeIndexState(store,mode,phase,message,running);
-            else writeState(ctx, phase, message, progress, running, done, total, homeMessage);
+            else writeState(ctx, phase, message, progress, running, done, total, homeMessage,driveViewer,botId);
         }
         long now = android.os.SystemClock.elapsedRealtime();
         if (running && observer != null && (lastNotificationAt < 0 || now - lastNotificationAt >= NOTIFICATION_INTERVAL_MS)
@@ -625,20 +636,24 @@ public final class SyncSession {
         catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
     }
     static void writeSearchDownloadState(Context context,String requestKey,String phase,String message,int progress,boolean running,int done,int total){
-        try{Store.get(context).state("searchDownloadSync",new JSONObject().put("requestKey",requestKey).put("phase",phase).put("message",message).put("progress",progress).put("running",running).put("done",done).put("total",total).toString());}catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
+        writeSearchDownloadState(context,requestKey,phase,message,progress,running,done,total,"","");
+    }
+    private static void writeSearchDownloadState(Context context,String requestKey,String phase,String message,int progress,boolean running,int done,int total,String viewer,String botId){
+        try{Store.get(context).state("searchDownloadSync",new JSONObject().put("driveViewer",viewer).put("botId",botId).put("requestKey",requestKey).put("phase",phase).put("message",message).put("progress",progress).put("running",running).put("done",done).put("total",total).toString());}catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
     }
     static void writeState(Context context, String phase, String message, int progress,
                            boolean running, int done, int total) {
-        writeState(context, phase, message, progress, running, done, total, null);
+        writeState(context, phase, message, progress, running, done, total, null,"","");
     }
     private static void writeState(Context context, String phase, String message, int progress,
-                                   boolean running, int done, int total, String homeMessage) {
+                                   boolean running, int done, int total, String homeMessage,String viewer,String botId) {
         Store store = Store.get(context);
         try {
             JSONObject value = new JSONObject().put("running", running).put("phase", phase)
                     .put("message", message).put("progress", progress).put("done", done).put("total", total)
                     .put("lastSync", Long.parseLong(store.readState("lastSync", "0")))
                     .put("lastAttempt", Long.parseLong(store.readState("lastAttempt", "0")));
+            if(!viewer.isEmpty())value.put("driveViewer",viewer).put("botId",botId);
             if (homeMessage != null) value.put("homeMessage", homeMessage);
             store.state("sync", value.toString());
         } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
@@ -685,7 +700,7 @@ public final class SyncSession {
                     if(!previous.optBoolean("running")&&"waiting".equals(previous.optString("phase"))
                             &&message.equals(previous.optString("homeMessage")))return true;
                 }catch(org.json.JSONException malformed){}
-                writeState(context,"waiting",message,100,false,0,0,message);
+                writeState(context,"waiting",message,100,false,0,0,message,"","");
                 return true;
             }finally{App.SYNC_LOCK.unlock();}
         }
