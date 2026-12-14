@@ -7,6 +7,12 @@ large="--upgrade" in sys.argv
 wide="--wide" in sys.argv
 limit_mib=120 if wide else 80
 limit_kib=limit_mib*1024
+# User-approved, bounded startup exception: only the first sample of a
+# real successful catalog upgrade may exceed the ordinary idle PSS limit.
+# This changes no application memory limit and never excuses CPU, swap,
+# unexpected processes, failed migration, or any subsequent idle sample.
+UPGRADE_PSS_GRACE_MS=90_000
+UPGRADE_LIBRARY_UI_DEADLINE_S=20
 rows=[];failures=[]
 def shell(*args):
     return subprocess.check_output(["adb","shell",*args],text=True,stderr=subprocess.STDOUT).replace("\r","")
@@ -144,6 +150,16 @@ def submit_query(query):
     diagnostic("search-input")
     raise AssertionError("Could not enter the query in the focused native search field")
 
+def upgrade_activation_age_ms():
+    # The marker contains the Android monotonic boot timestamp of the atomic
+    # catalog swap. Never grant an exception based solely on --upgrade.
+    logs=shell("logcat","-d","-v","brief","-s","CatalogQA")
+    matches=re.findall(r"CATALOG_REPLACED bytes=\d+ elapsedRealtimeMs=(\d+)",logs)
+    if not matches:return None
+    now=int(float(shell("cat","/proc/uptime").split()[0])*1000)
+    age=now-int(matches[-1])
+    return age if age>=0 else None
+
 def capture(label):
     if label.startswith("offline"):assert not active_route(),"Unexpected network route in "+label
     pids=shell("pidof",pkg).split()
@@ -170,7 +186,12 @@ def capture(label):
     sandboxes=[l for l in ps.splitlines() if "sandboxed_process" in l and l.strip() not in initial_sandboxes]
     memory=int(pss.group(1));sw=int(swap.group(1)) if swap else None
     cpu_ok=len(samples)>=3 and max(samples[-3:])<=2
-    row=dict(stage=label,viewport="wide" if wide else "regular",pss_limit_mib=limit_mib,pss_mib=round(memory/1024,2),rss_mib=round(int(rss.group(1))/1024,2) if rss else None,swap_mib=round(sw/1024,2) if sw is not None else None,new_sandbox_processes=sandboxes,pass_pss=memory<=limit_kib,cpu_samples=samples[-3:],pass_cpu=cpu_ok)
+    within_limit=memory<=limit_kib
+    age=upgrade_activation_age_ms() if large and label=="visible-idle-large-history" else None
+    grace=not within_limit and age is not None and age<=UPGRADE_PSS_GRACE_MS
+    row=dict(stage=label,viewport="wide" if wide else "regular",pss_limit_mib=limit_mib,pss_mib=round(memory/1024,2),rss_mib=round(int(rss.group(1))/1024,2) if rss else None,swap_mib=round(sw/1024,2) if sw is not None else None,new_sandbox_processes=sandboxes,pass_pss=within_limit,pss_transient_exception=grace,upgrade_activation_age_ms=age,pass_pss_gate=within_limit or grace,cpu_samples=samples[-3:],pass_cpu=cpu_ok)
+    if grace:
+        print("UPGRADE_TRANSIENT_PSS observedMiB="+str(row["pss_mib"])+" ageMs="+str(age)+"; all following samples remain strict",flush=True)
     # Retain evidence of native heap vs. Java heap vs. SQLite cache, not
     # only the aggregate PSS, to diagnose any future strict-gate failure.
     for metric,pattern in (("native_heap_pss_kib",r"(?m)^\s*Native Heap\s+(\d+)"),
@@ -181,7 +202,7 @@ def capture(label):
         if match:row[metric]=int(match.group(1))
     rows.append(row);print("MEMORY",json.dumps(row),flush=True)
     (out/"native-memory.json").write_text(json.dumps(rows,indent=2))
-    if memory>limit_kib or sandboxes or sw is None or sw>2048 or not cpu_ok:
+    if not row["pass_pss_gate"] or sandboxes or sw is None or sw>2048 or not cpu_ok:
         failures.append(row)
 def launch():
     result=shell("am","start","-W","-n",pkg+"/.MainActivity")
@@ -235,9 +256,25 @@ try:
         assert span>=w*.85, "Application does not occupy the wide display: "+str(span)
     time.sleep(35);capture("visible-idle-large-history" if large else "visible-idle")
     if large:
-        click("ספרייה")
-        time.sleep(35)
-        assert any(n.get("text","").replace(",","")=="12000" for n in dump().iter("node")),"Large library count not displayed"
+        # Measure the first real interaction without a fixed wait hiding slow
+        # rendering. Includes adb/uiautomator overhead, so this is a broad
+        # responsiveness gate, not a frame-time benchmark.
+        interaction=time.monotonic()
+        click("ספרייה",timeout=15)
+        while True:
+            visible=any(n.get("package")==pkg and n.get("text","").replace(",","")=="12000" for n in dump().iter("node"))
+            seconds=time.monotonic()-interaction
+            if visible or seconds>=UPGRADE_LIBRARY_UI_DEADLINE_S:break
+            time.sleep(.25)
+        timing={"stage":"first-library-after-upgrade","elapsed_seconds":round(seconds,3),
+                "limit_seconds":UPGRADE_LIBRARY_UI_DEADLINE_S,"library_count_visible":visible,
+                "includes_adb_overhead":True}
+        (out/"upgrade-interaction.json").write_text(json.dumps(timing,indent=2))
+        print("UPGRADE_INTERACTION",json.dumps(timing),flush=True)
+        assert visible and seconds<=UPGRADE_LIBRARY_UI_DEADLINE_S,("Large library is not responsive after upgrade",timing)
+        # Preserve the established sampling point; do not insert an extra
+        # 35-second delay on top of the measured interaction.
+        time.sleep(max(0,35-seconds))
         capture("visible-large-library")
         click("ראשי")
     wait_network(False)

@@ -106,6 +106,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     private boolean upgradePackaged() throws Exception{
+        final long started=android.os.SystemClock.elapsedRealtime();
         if(!deliveryInstall.tryLock())return false;
         java.io.File staged=null;
         try{
@@ -123,13 +124,14 @@ final class SearchArchive extends SQLiteOpenHelper {
             // been applied, before activation. Do not read the entire bundled
             // database twice just to verify the same immutable seed.
             upgradeMemory("asset-staged");
-            return replaceWithStaged(target,version,staged,()->false,null);
+            boolean replaced=replaceWithStaged(target,version,staged,()->false,null);
+            if(replaced)android.util.Log.i("CatalogQA","CATALOG_UPGRADE_COMPLETED elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
+            return replaced;
         }catch(java.io.InterruptedIOException deferred){
             return false;
         }finally{
             discardStage(staged);
             deliveryInstall.unlock();
-            SQLiteDatabase.releaseMemory();
         }
     }
 
@@ -163,25 +165,18 @@ final class SearchArchive extends SQLiteOpenHelper {
                 activeVersion=version;
                 PreparedDuplicates.setGeneration(version);
                 activated=true;
-                android.util.Log.i("CatalogQA","CATALOG_REPLACED bytes="+target.length());
+                android.util.Log.i("CatalogQA","CATALOG_REPLACED bytes="+target.length()
+                        +" elapsedRealtimeMs="+android.os.SystemClock.elapsedRealtime());
             }finally{access.writeLock().unlock();}
         }finally{mutations.unlock();}
         // Store callbacks can acquire their own monitor; never hold archive locks.
         if(activated){
-            // The old and staged database connections and all cursors are closed.
-            // Reclaim transient migration objects once, outside reader/mutation
-            // locks, before notifying the idle UI of the new generation.
-            upgradeMemory("before-reclaim");
-            if(!App.running&&waitingWriters.get()==0){
-                Store.trimIdleMemory(true);
-                SQLiteDatabase.releaseMemory();
-                // SQLite's releaseMemory alone does not reclaim unreachable Java
-                // wrappers and ART's associated native allocations. Request a
-                // single collection after this exceptional bulk operation only.
-                Runtime.getRuntime().gc();
-            }
-            upgradeMemory("after-reclaim");
+            // Make the new generation available immediately. Closing the staged
+            // and old database connections releases their owned resources.
+            // Do not force process-wide GC or flush unrelated UI/database caches:
+            // a brief migration memory peak is preferable to a user-visible stall.
             Store.get(context).catalogGenerationChanged();
+            upgradeMemory("activated");
         }
         return activated;
     }
@@ -324,7 +319,6 @@ final class SearchArchive extends SQLiteOpenHelper {
             return replaceWithStaged(target,m.generation,staged,cancelled,m);
         }finally{
             discardStage(staged);
-            SQLiteDatabase.releaseMemory();
         }
     }
 
@@ -551,16 +545,14 @@ final class SearchArchive extends SQLiteOpenHelper {
                         next.setTransactionSuccessful();
                     } finally {next.endTransaction();}
                 } finally {next.execSQL("DETACH DATABASE previous");}
-                // Release the old attached database's working page cache before
-                // the one complete post-merge integrity pass.
-                next.execSQL("PRAGMA shrink_memory");
+                // The staged connection is closed immediately after its
+                // integrity check. No explicit cache purge on the critical path.
                 upgradeMemory("before-integrity");
                 if(!current(next,version))throw new java.io.IOException("Staged generation lost during migration");
                 android.util.Log.i("CatalogQA","CATALOG_STAGE verifying "+version);
                 try(Cursor c=next.rawQuery("PRAGMA quick_check",null)){
                     if(!c.moveToFirst()||!"ok".equalsIgnoreCase(c.getString(0))||c.moveToNext())throw new java.io.IOException("Staged catalog integrity check failed");
                 }
-                next.execSQL("PRAGMA shrink_memory");
                 upgradeMemory("integrity-complete");
             }
             checkReplacement(cancelled);
@@ -572,7 +564,6 @@ final class SearchArchive extends SQLiteOpenHelper {
                 if(sidecar.exists()&&!sidecar.delete())
                     throw new java.io.IOException("Cannot remove closed stage sidecar "+suffix);
             }
-            SQLiteDatabase.releaseMemory();
             try(java.io.RandomAccessFile sync=new java.io.RandomAccessFile(staged,"rw")){sync.getFD().sync();}
             checkReplacement(cancelled);
             // Activation happens separately, under the short reader lock.
