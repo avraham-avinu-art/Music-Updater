@@ -1,0 +1,81 @@
+name: Inspect actual source metadata contracts
+on:
+  push:
+    branches: ['qa/all-source-metadata-20261214']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Inspect public catalog fields, Drive lists and preview metadata
+        run: |
+          python3 -m pip install --quiet beautifulsoup4
+          python3 - <<'PY'
+          import urllib.request, urllib.parse, re, json, collections, concurrent.futures
+          from bs4 import BeautifulSoup
+          def get(url,limit=9*1024*1024):
+              req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0','Accept-Language':'en-US,en;q=0.9'})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  body=r.read(limit+1)
+                  if len(body)>limit:raise ValueError('Response exceeds limit')
+                  return body.decode('utf-8','replace')
+          def emit(tag,value):print(tag,json.dumps(value,ensure_ascii=False,default=str),flush=True)
+          def snippets(code,patterns):
+              out={}
+              for pat in patterns:
+                  out[pat]=[re.sub(r'\s+',' ',code[max(0,m.start()-55):m.end()+95]) for m in list(re.finditer(pat,code,re.I))[:5]]
+              return out
+          def shmil():
+              html=get('https://music.newsupdates.click/')
+              m=re.search(r'\b(?:let|const|var)\s+songsData\s*=\s*',html)
+              arr,end=json.JSONDecoder().raw_decode(html[m.end():])
+              keys=collections.Counter(k for x in arr for k,v in x.items() if v not in ('',None,0))
+              fields=lambda x:{k:str(v)[:120] for k,v in x.items() if not k.endswith('_url') and not k in ['title','artist','id']}
+              emit('SHMIL_SCHEMA',{'rows':len(arr),'nonemptyKeys':keys,'samples':[fields(x) for x in arr[:5]],'sizes':[fields(x) for x in arr if 'גודל הקובץ' in str(x.get('artist'))][:3]})
+              code=html[:m.end()]+html[m.end()+end:]
+              emit('SHMIL_RENDER',snippets(code,[r'song\.(?:duration|file_size|size|created_at|update_date|artist|album|file_name)\b',r'loadedmetadata',r'\.duration\b',r'Content-Length',r'fileSize']))
+          def bot():
+              base='https://shir-bot.ze-kal.top/'
+              soup=BeautifulSoup(get(base+'archive/'),'html.parser')
+              links=[a for a in soup.select('a[href]') if re.match(r'^/archive/[^/]+/$',urllib.parse.unquote(a.get('href','')))]
+              if not links:links=[a for a in soup.select('a[href]') if 'טבת' in a.get_text(' ',strip=True) and 'תשפ' in a.get_text()]
+              for a in links[:2]:
+                  url=urllib.parse.urljoin(base,a['href'])
+                  page=BeautifulSoup(get(url),'html.parser')
+                  rows=page.select('tbody.songs-list tr[data-drive-id]')
+                  emit('BOT_MONTH',{'url':url,'rows':len(rows),'head':[x.get_text(' ',strip=True) for x in page.select('thead th')],'sample':[str(x)[:2400] for x in rows[:2]]})
+              for f in ['new_songs.json','all_songs.json']:
+                  arr=json.loads(get(base+'assets/data/'+f))
+                  emit('BOT_FEED',{'file':f,'count':len(arr),'keys':collections.Counter(k for x in arr for k,v in x.items() if v not in ('',None,0)),'recent':[{k:v for k,v in x.items() if k not in ('name','singer')} for x in arr[-3:]]})
+              return arr
+          def drive():
+              folder='1rSmPFwZcFsobxBuS4aT1_ysYtiVnvBiG'
+              html=get('https://drive.google.com/drive/folders/'+folder)
+              soup=BeautifulSoup(html,'html.parser')
+              emit('DRIVE_FOLDER',{'length':len(html),'rows':[{'attrs':{k:v for k,v in x.attrs.items() if k in ('data-id','data-tooltip','aria-label','data-tooltip-align','data-column-field')},'text':x.get_text(' ',strip=True)[:400]} for x in soup.select('[data-id][role=row], [role=row][aria-label]')[:3]],'dataMarkers':snippets(html,[r'_DRIVE_ivd',r'itemJson:',r'data-column-field="(?:size|modified|created)"'])})
+              embed=BeautifulSoup(get('https://drive.google.com/embeddedfolderview?id='+folder+'&hl=en'),'html.parser')
+              entries=embed.select('.flip-entry[id^=entry-]')
+              emit('DRIVE_EMBED',{'rows':len(entries),'samples':[str(x)[:1800] for x in entries[:3]]})
+              for row in entries[:3]:
+                  i=row['id'][6:]
+                  if not re.fullmatch(r'[a-zA-Z0-9_-]{10,150}',i):continue
+                  view=get('https://drive.google.com/file/d/'+i+'/view',2*1024*1024)
+                  m=re.search(r'\bitemJson:\s*(?=\[)',view)
+                  if m:
+                      data,_=json.JSONDecoder().raw_decode(view[m.end():])
+                      emit('DRIVE_PREVIEW',{'id':i,'fields':{str(j):str(v)[:350] for j,v in enumerate(data) if v is not None},'labels':snippets(view,[r'duration',r'createdTime',r'modifiedTime',r'fileSize',r'uploadDate',r'durationMillis'])})
+                  else:emit('DRIVE_PREVIEW_MISSING',{'id':i,'length':len(view)})
+          def nigun():
+              base='https://nigun.pages.dev/'
+              data=json.loads(get(base+'api/songs?sort=new&f=mp3&offset=0&limit=40'))
+              soup=BeautifulSoup(data['html'],'html.parser')
+              cards=soup.select('article.song')
+              emit('NIGUN_FIELDS',{'count':len(cards),'samples':[{'duration':[x.get_text(' ',strip=True) for x in card.select('.durchip,.mdur')],'date':[x.get_text(' ',strip=True) for x in card.select('.d-greg')],'meta':[str(x)[:1000] for x in card.select('.meta')]} for card in cards[:3]]})
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              fs={pool.submit(fn):fn.__name__ for fn in [shmil,bot,drive,nigun]}
+              for f in concurrent.futures.as_completed(fs):
+                  try:f.result()
+                  except Exception as e:emit('SOURCE_ERROR',{'source':fs[f],'type':type(e).__name__,'error':str(e)})
+          PY
