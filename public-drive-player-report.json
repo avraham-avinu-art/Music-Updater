@@ -1,16 +1,16 @@
 {
   "accountRequired": false,
-  "assignedBotDatesPending": 2500,
+  "assignedBotDatesPending": 2784,
   "attempted": 1,
-  "audioCompletionCandidates": 13,
+  "audioCompletionCandidates": 10,
   "calibrationBasis": "previous verified public-player controls in 47973915234 and 48009861393",
   "calibrationPassed": true,
-  "dateOnlyBatchRows": 24,
+  "dateOnlyBatchRows": 28,
   "downloadActions": 0,
   "eligibleBatchRows": 40,
   "loadingWithoutPlayer": 0,
-  "metadataFallbackCandidates": 5100,
-  "metadataRetryAt": 1797213303847,
+  "metadataFallbackCandidates": 5383,
+  "metadataRetryAt": 1797216916686,
   "methodRevision": "bounded-visible-details-v3",
   "newDates": 0,
   "newDurations": 0,
@@ -31,14 +31,9 @@
           "count": 1,
           "host": "www.gstatic.com",
           "kind": "image"
-        },
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
         }
       ],
-      "checkedAt": 1797209703606,
+      "checkedAt": 1797213316449,
       "control": false,
       "denials": [
         {
@@ -49,28 +44,28 @@
         }
       ],
       "downloadCancelled": false,
-      "driveFileId": "1NRbY1ipADg1pT_ykxSz4n-441YBXkeyU",
+      "driveFileId": "15RkgHbp_u9ZCXxeLzISmbj2Bv564-EuS",
       "httpStatus": 403,
-      "id": "s:3164",
+      "id": "s:3165",
       "previewBytesObserved": 0,
-      "retryAt": 1797296105377,
+      "retryAt": 1797299718281,
       "revision": "",
       "source": "bot",
       "status": "provider-denied",
-      "url": "https://drive.usercontent.google.com/download?id=1NRbY1ipADg1pT_ykxSz4n-441YBXkeyU&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=15RkgHbp_u9ZCXxeLzISmbj2Bv564-EuS&export=download&confirm=t"
     }
   ],
   "remainingBySource": {
     "bot": {
       "assignedRows": 2804,
-      "assignedUploadDateMissing": 2500,
+      "assignedUploadDateMissing": 2784,
       "missingDriveDate": 10313,
-      "missingDuration": 21,
+      "missingDuration": 18,
       "missingSize": 13,
       "missingUsableDate": 10313,
       "total": 10315,
       "unassignedRows": 7511,
-      "unassignedUploadDateMissing": 2692
+      "unassignedUploadDateMissing": 2691
     },
     "news": {
       "missingDriveDate": 18,
@@ -88,12 +83,12 @@
     }
   },
   "savedMediaFiles": 0,
-  "startedAt": 1797209702930,
+  "startedAt": 1797213304903,
   "status": "provider-denied-or-preview-stopped",
   "statusCounts": {
     "provider-denied": 1
   },
-  "unassignedBotDatesPending": 2692,
-  "updatedAt": 1797209709123,
+  "unassignedBotDatesPending": 2691,
+  "updatedAt": 1797213321958,
   "visibleDetailsAttempts": 0
 }
