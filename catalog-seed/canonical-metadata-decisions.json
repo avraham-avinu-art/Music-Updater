@@ -1,21 +1,21 @@
 [
   {
     "source": "nigun",
-    "id": "n:1v47yyy",
-    "title": "שמילי מרמלשטיין & ילדי מקהלת שובו - קראו שמע ישראל",
+    "id": "n:14n0mqm",
+    "title": "עובדיה חממה - דבר אל הסלע המדרשיר",
     "field": "durationMs",
-    "value": 231701,
+    "value": 195930,
     "rule": "external-audio-linked-recording",
     "observations": [],
     "references": [
-      "https://www.prog.co.il/posts/6493199/",
-      "https://www.prog.co.il/attachments/%D7%99%D7%9C%D7%93-%D7%94%D7%A4%D7%9C%D7%90-%D7%A9%D7%9E%D7%99%D7%9C%D7%99-%D7%9E%D7%A8%D7%9E%D7%9C%D7%A9%D7%98%D7%99%D7%99%D7%9F-%D7%95%D7%99%D7%9C%D7%93%D7%99-%D7%9E%D7%A7%D7%94%D7%9C%D7%AA-%D7%A9%D7%95%D7%91%D7%95-%D7%A7%D7%A8%D7%90%D7%95-%D7%A9%D7%9E%D7%A2-%D7%99%D7%A9%D7%A8%D7%90%D7%9C-mp3.483849/"
+      "https://www.prog.co.il/posts/6620155/",
+      "https://www.prog.co.il/attachments/%D7%93%D7%91%D7%A8-%D7%90%D7%9C-%D7%94%D7%A1%D7%9C%D7%A2-%D7%94%D7%9E%D7%93%D7%A8%D7%A9%D7%99%D7%A8-%D7%A2%D7%95%D7%91%D7%93%D7%99%D7%94-%D7%97%D7%9E%D7%9E%D7%94-mp3.502201/"
     ],
-    "audioSha256": "cb13861b317dd17c1503c346dd879b2c13a3bc50a7d68b570e492b9222b8fe57",
-    "publicationMs": 1558861354000,
-    "edition": "שמילי מרמלשטיין & ילדי מקהלת שובו - קראו שמע ישראל",
-    "note": "Exact source timestamp to second, unique MP3 and matching performer and title. Full FFmpeg audio decode. No other file size transferred.",
+    "audioSha256": "becf07a0fb076738890827dadbc3c8286a590ec6125a707be06e457a14f790bb",
+    "publicationMs": 1562071021000,
+    "edition": "עובדיה חממה - דבר אל הסלע המדרשיר",
+    "note": "Unique audio attachment matching credits and exact post timestamp. WebM segment declares 337 more bytes, but all audio clusters complete through terminal discard padding. 9797 contiguous Opus packets x 960 minus 312 pre-skip and 169 end samples exactly equal decoded stereo PCM frames at 48000 Hz. No video time or file size imported.",
     "durationRule": "external-audio-linked-recording",
-    "durationMs": 231701
+    "durationMs": 195930
   }
 ]
