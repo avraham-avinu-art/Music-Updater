@@ -357,7 +357,11 @@ function Find-Button($Root, [string] $Name, [string] $Id) {
 function Find-ButtonByNamePrefix($Root, [string] $Prefix) {
     $type = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
     foreach ($item in $Root.FindAll([Windows.Automation.TreeScope]::Descendants, $type)) {
-        if ($item.Current.Name.Trim().StartsWith($Prefix, [StringComparison]::Ordinal)) { return $item }
+        # Decorative/accessibility nodes can have no name while the UI is rebuilding.
+        try {
+            $name=[string]$item.Current.Name
+            if ($name.Trim().StartsWith($Prefix, [StringComparison]::Ordinal)) { return $item }
+        } catch [Windows.Automation.ElementNotAvailableException] { continue }
     }
     return $null
 }
@@ -907,28 +911,53 @@ function Read-ProductionDom([string] $Expression,[switch] $Screenshot) {
 
 function Wait-SearchSettled([IntPtr] $Window){
     $deadline=[DateTime]::UtcNow.AddSeconds(360);$stable=0;$previous=''
+    $startName=-join ([char[]](0x5d7,0x5d9,0x5e4,0x5d5,0x5e9,0x20,0x5d1,0x5de,0x5e7,0x5d5,0x5e8,0x5d5,0x5ea))
+    $stopNames=@((-join ([char[]](0x5e2,0x5e6,0x5d9,0x5e8,0x5ea,0x20,0x5d4,0x5d7,0x5d9,0x5e4,0x5d5,0x5e9))),(-join ([char[]](0x5e2,0x5e6,0x5d9,0x5e8,0x5ea,0x20,0x5d1,0x5d3,0x5d9,0x5e7,0x5ea,0x20,0x5e0,0x5e4,0x5d7,0x5d9,0x5dd))))
+    $terminalPrefix=(-join ([char[]](0x5e0,0x5de,0x5e6,0x5d0,0x5d5)))+' '
+    $lastObservation=''
     do{
         $window=Find-AppWindow 'com.musicupdater.app'
-        $nodes=@(Visible-Nodes $window)
-        $start=@($nodes|Where-Object{$_.Current.Name -ceq (-join ([char[]](0x5d7,0x5d9,0x5e4,0x5d5,0x5e9,0x20,0x5d1,0x5de,0x5e7,0x5d5,0x5e8,0x5d5,0x5ea))) -and $_.Current.IsEnabled})
-        $stop=@($nodes|Where-Object{$_.Current.Name -ceq (-join ([char[]](0x5e2,0x5e6,0x5d9,0x5e8,0x5ea,0x20,0x5d4,0x5d7,0x5d9,0x5e4,0x5d5,0x5e9))) -or $_.Current.Name -ceq (-join ([char[]](0x5e2,0x5e6,0x5d9,0x5e8,0x5ea,0x20,0x5d1,0x5d3,0x5d9,0x5e7,0x5ea,0x20,0x5e0,0x5e4,0x5d7,0x5d9,0x5dd)))})
-        $terminal=@($nodes|Where-Object{$_.Current.Name.StartsWith(((-join ([char[]](0x5e0,0x5de,0x5e6,0x5d0,0x5d5)))+' '),[StringComparison]::Ordinal)})
-        if($start.Count -gt 0 -and $stop.Count -eq 0 -and $terminal.Count -gt 0){
-            $state=($terminal|ForEach-Object{$_.Current.Name}) -join '|'
+        $start=0;$stop=0;$terminal=@();$complete=$true
+        try{
+            # Snapshot scalar properties once. UIA elements may be replaced
+            # between reads during a real catalog refresh; unnamed decorative
+            # controls are valid and must not cause InvokeMethodOnNull.
+            foreach($node in @(Visible-Nodes $window)){
+                if($null -eq $node){continue}
+                $current=$node.Current
+                $name=[string]$current.Name
+                if([string]::IsNullOrEmpty($name)){continue}
+                if($name -ceq $startName -and $current.IsEnabled){$start++}
+                if($stopNames -ccontains $name){$stop++}
+                if($name.StartsWith($terminalPrefix,[StringComparison]::Ordinal)){$terminal+= $name}
+            }
+            $lastObservation="start=$start stop=$stop terminal=$($terminal.Count)"
+        }catch{
+            # A stale/incomplete snapshot is not evidence of completion.
+            $complete=$false;$lastObservation=$_.Exception.Message
+        }
+        if($complete -and $start -gt 0 -and $stop -eq 0 -and $terminal.Count -gt 0){
+            $state=$terminal -join '|'
             if($state -ceq $previous){$stable++}else{$stable=1;$previous=$state}
             if($stable -ge 3){Write-Host ('SEARCH_SETTLED '+$state);return $window}
         }else{$stable=0;$previous=''}
         Start-Sleep -Milliseconds 500
     }while([DateTime]::UtcNow -lt $deadline)
     Capture-Native $window 'search-did-not-settle'
-    throw 'Search never reached a stable terminal UI state.'
+    throw "Search never reached a stable terminal UI state. Last observation: $lastObservation"
 }
 function Reveal-ResultRows([IntPtr] $Window,[double] $XFraction){
     $client=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
     for($attempt=0;$attempt -lt 35;$attempt++){
         $rows=@(Visible-Nodes $Window|Where-Object{
-            $r=$_.Current.BoundingRectangle
-            $_.Current.ControlType -eq [Windows.Automation.ControlType]::CheckBox -and $_.Current.Name.StartsWith(((-join ([char[]](0x5d1,0x5d7,0x5d9,0x5e8,0x5ea)))+' '),[StringComparison]::Ordinal) -and $r.Top -gt $client.Top+20 -and $r.Bottom -lt $client.Bottom-85
+            try{
+                if($null -ne $_){
+                    $current=$_.Current
+                    $r=$current.BoundingRectangle
+                    $name=[string]$current.Name
+                    $current.ControlType -eq [Windows.Automation.ControlType]::CheckBox -and $name.StartsWith(((-join ([char[]](0x5d1,0x5d7,0x5d9,0x5e8,0x5ea)))+' '),[StringComparison]::Ordinal) -and $r.Top -gt $client.Top+20 -and $r.Bottom -lt $client.Bottom-85
+                }
+            }catch{ $false }
         })
         if($rows.Count -ge 2){return}
         Send-WheelSeries $Window -120 2 $XFraction
@@ -997,7 +1026,15 @@ function Run-Interactive {
     $deadline=[DateTime]::UtcNow.AddSeconds(180);$row=$null
     do{
         $window=Find-AppWindow 'com.musicupdater.app'
-        $row=@(Visible-Nodes $window|Where-Object{$_.Current.ControlType -eq [Windows.Automation.ControlType]::CheckBox -and $_.Current.Name.StartsWith(((-join ([char[]](0x5d1,0x5d7,0x5d9,0x5e8,0x5ea)))+' '),[StringComparison]::Ordinal)}|Select-Object -First 1)
+        $row=@(Visible-Nodes $window|Where-Object{
+            try{
+                if($null -ne $_){
+                    $current=$_.Current
+                    $name=[string]$current.Name
+                    $current.ControlType -eq [Windows.Automation.ControlType]::CheckBox -and $name.StartsWith(((-join ([char[]](0x5d1,0x5d7,0x5d9,0x5e8,0x5ea)))+' '),[StringComparison]::Ordinal)
+                }
+            }catch{ $false }
+        }|Select-Object -First 1)
         if($row.Count -eq 0){$row=$null}else{$row=$row[0]}
         if($null -eq $row){Send-WheelSeries $window -120 1 0.25;Start-Sleep -Milliseconds 700}
     }while($null -eq $row -and [DateTime]::UtcNow -lt $deadline)
@@ -1387,8 +1424,11 @@ try {
 } catch {
     $summary.status='FAIL'
     $summary.error=$_.Exception.Message
-    $_ | Out-String | Set-Content -LiteralPath (Join-Path $evidence 'failure.txt') -Encoding UTF8
-    Write-Error -ErrorRecord $_ -ErrorAction Continue
+    $failure=$_
+    @(($failure|Out-String),$failure.InvocationInfo.PositionMessage,$failure.ScriptStackTrace) | Set-Content -LiteralPath (Join-Path $evidence 'failure.txt') -Encoding UTF8
+    Write-Host ("SCRIPT_FAILURE_LOCATION "+$failure.InvocationInfo.PositionMessage)
+    Write-Host ("SCRIPT_FAILURE_STACK "+$failure.ScriptStackTrace)
+    Write-Error -ErrorRecord $failure -ErrorAction Continue
 } finally {
     if ($runtime -and (Test-Path -LiteralPath (Join-Path $runtime 'gesher-app.ps1'))) {
         try { Invoke-Gesher @('shutdown') 'cleanup' 60 } catch { Write-Warning $_ }
