@@ -1141,8 +1141,8 @@ final class NativeUi {
         searchSortButton.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
         searchSortButton.setTag("search-sort-field");
         searchSortButton.setMinHeight(dp(48));searchSortButton.setMinimumHeight(dp(48));
-        searchSortButton.setSingleLine(true);searchSortButton.setHorizontallyScrolling(false);
-        searchSortButton.setAutoSizeTextTypeUniformWithConfiguration(11,Math.max(11,(int)sp(16)),1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        searchSortButton.setSingleLine(false);searchSortButton.setHorizontallyScrolling(false);
+        searchSortButton.setEllipsize(null);
         clearResults=button(AppText.search_reset_results,()->confirm("לנקות את רשימת התוצאות?\n\n"+AppText.search_retention_help,()->{
             clearNameSearch();
         }));
@@ -1150,10 +1150,8 @@ final class NativeUi {
         clearResults.setTag("search-reset-action");
         clearResults.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         lineGap(resultPanel,clearResults,4);
-        LinearLayout sortRow=row();sortRow.setTag("search-sort-reset-group");
         TextView sortLabel=text("מיון תוצאות",15,true);
-        LinearLayout.LayoutParams labelSlot=new LinearLayout.LayoutParams(-2,-2);labelSlot.setMarginEnd(dp(8));sortRow.addView(sortLabel,labelSlot);
-        sortRow.addView(searchSortButton,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout sortRow=adaptivePair(sortLabel,searchSortButton,false,0,0,"search-sort-reset-group");
         lineGap(searchResultActions,sortRow,4);
         searchSelection=column();searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(compact?3:8),dp(10),dp(compact?3:8));
         selectedLabel=caption(AppText.search_selection);selectedLabel.setTag("search-selection-label");
@@ -1220,15 +1218,30 @@ final class NativeUi {
             renderSearchFormFields();
         },start?useHebrew->{if(hebrew!=useHebrew){hebrew=useHebrew;renderSearchFormFields();}}:null);
     }
-    private void calendarChoice(LinearLayout panel,boolean heb,String description,Consumer<Boolean> change){
-        LinearLayout group=row();group.setTag("calendar-choice");group.setContentDescription(description);
+    private LinearLayout calendarChoice(boolean heb,String description,Consumer<Boolean> change){
+        // Measure the actual containing pane, not the physical screen. Keep
+        // both calendar options readable at every user-selected text scale.
+        LinearLayout group=new LinearLayout(host){
+            @Override protected void onMeasure(int width,int height){
+                int preferred=getMinimumWidth();
+                int mode=MeasureSpec.getMode(width),available=MeasureSpec.getSize(width);
+                int target=mode==MeasureSpec.UNSPECIFIED?preferred:mode==MeasureSpec.EXACTLY?available:Math.min(preferred,available);
+                super.onMeasure(MeasureSpec.makeMeasureSpec(Math.max(1,target),MeasureSpec.EXACTLY),height);
+            }
+        };
+        group.setOrientation(LinearLayout.HORIZONTAL);group.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        group.setTag("calendar-choice");group.setContentDescription(description);
         group.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);group.setBackground(gradient(control,control,controlLine,10));group.setPadding(dp(2),dp(2),dp(2),dp(2));
+        int preferred=0;
         for(boolean choice:new boolean[]{true,false}){
             Button option=button(choice?AppText.calendar_hebrew:AppText.calendar_gregorian,()->change.accept(choice));
-            segment(option,choice==heb);option.setTextSize(sp(15));option.setMinHeight(dp(44));option.setMinimumHeight(dp(44));option.setMinWidth(0);option.setMinimumWidth(0);option.setPadding(dp(8),dp(2),dp(8),dp(2));
-            group.addView(option,new LinearLayout.LayoutParams(-2,dp(44)));
+            segment(option,choice==heb);option.setTextSize(sp(15));option.setMinHeight(dp(44));option.setMinimumHeight(dp(44));option.setMinWidth(0);option.setMinimumWidth(0);option.setPadding(dp(8),dp(3),dp(8),dp(3));
+            option.setSingleLine(false);option.setHorizontallyScrolling(false);option.setEllipsize(null);
+            preferred=Math.max(preferred,desiredTextWidth(option));
+            group.addView(option,new LinearLayout.LayoutParams(0,-2,1));
         }
-        panel.addView(group,new LinearLayout.LayoutParams(-2,-2));
+        group.setMinimumWidth(2*preferred+group.getPaddingLeft()+group.getPaddingRight());
+        return group;
     }
     private void dateEndpoint(LinearLayout panel,String label,String iso,boolean useHebrew,Consumer<String> chosen){
         dateEndpoint(panel,label,iso,useHebrew,chosen,null);
@@ -1238,33 +1251,48 @@ final class NativeUi {
         JSONObject parts=NativeCalendar.calendarDate(iso);
         boolean compact=compactDesktopSearch();
         LinearLayout box=column();
-        LinearLayout title=row();title.setTag("date-heading:"+label);title.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         TextView heading=text(label,18,true);heading.setTag("date-heading-label");
-        title.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-        if(changeCalendar!=null)calendarChoice(title,useHebrew,AppText.schedule_date_range_fields_aria_label,changeCalendar);
+        LinearLayout title;
+        if(changeCalendar!=null){
+            LinearLayout calendars=calendarChoice(useHebrew,AppText.schedule_date_range_fields_aria_label,changeCalendar);
+            title=adaptivePair(heading,calendars,true,0,0,"date-heading:"+label);
+        }else{
+            title=row();title.setTag("date-heading:"+label);title.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            title.addView(heading,new LinearLayout.LayoutParams(-1,-2));
+        }
         lineGap(box,title,6);
         LinearLayout fields=row();fields.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);fields.setGravity(Gravity.CENTER_VERTICAL);
         String[] names={AppText.day,AppText.month,AppText.year};
         String[] values=useHebrew&&parts.optBoolean("ok")
                 ?new String[]{HebrewYearFormatter.format(parts.optInt("day")),parts.optString("monthLabel"),parts.optString("yearLabel")}
                 :new String[]{String.valueOf(date.getDayOfMonth()),date.getMonth().getDisplayName(java.time.format.TextStyle.FULL,new Locale("he")),String.valueOf(date.getYear())};
-        boolean narrow=layoutWidth()<=430;fields.setTag("date-fields:"+label);
-        // Both calendars: day/month/year in RTL order.
+        fields.setTag("date-fields:"+label);
+        fields.setContentDescription(useHebrew?AppText.calendar_hebrew:AppText.calendar_gregorian);
+        int preferredFields=0;
+        // Hebrew: day on the right. Gregorian: year on the right.
         for(int visual=0;visual<names.length;visual++){
-            final int i=visual;
+            final int i=useHebrew?visual:2-visual;
             final int part=i;
             Button value=settingButton(values[i],()->{});
             value.setOnClickListener(v->pickDatePart(v,iso,useHebrew,part,chosen));
-            value.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,narrow?10:14),null);value.setTag("date-part-choice");
+            value.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,10),null);value.setTag("date-part-choice");
             value.setMinimumWidth(0);value.setMinWidth(0);value.setMinHeight(dp(44));value.setMinimumHeight(dp(44));
-            value.setGravity(Gravity.CENTER);value.setPadding(dp(3),dp(5),dp(3),dp(5));value.setTextSize(sp(narrow?14:15));value.setSingleLine(true);value.setHorizontallyScrolling(false);value.setAutoSizeTextTypeUniformWithConfiguration(10,Math.max(10,(int)sp(narrow?14:15)),1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            value.setGravity(Gravity.CENTER);value.setPadding(dp(3),dp(5),dp(3),dp(5));value.setTextSize(sp(14));
+            value.setSingleLine(false);value.setHorizontallyScrolling(false);value.setEllipsize(null);
             value.setContentDescription(label+" — "+names[i]+" — "+values[i]);
-            LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(0,-2,i==1?1.1f:i==2?1f:0.63f);if(visual>0)fp.setMarginStart(dp(3));fields.addView(value,fp);
+            int preferred=Math.max(dp(44),desiredTextWidth(value)+dp(4));
+            LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(0,-2,preferred);
+            if(visual>0){fp.setMarginStart(dp(3));preferredFields+=dp(3);}
+            fields.addView(value,fp);preferredFields+=preferred;
         }
         String equivalent=useHebrew?ltrToken(date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy",Locale.ROOT))):parts.optString("label",iso);
-        TextView equivalentDate=caption(equivalent);equivalentDate.setTextSize(sp(13));equivalentDate.setGravity(Gravity.CENTER);equivalentDate.setHorizontallyScrolling(false);equivalentDate.setMinHeight(dp(44));equivalentDate.setTag("date-equivalent");
-        LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1.15f);ep.setMarginStart(dp(4));fields.addView(equivalentDate,ep);
-        lineGap(box,fields,0);lineGap(panel,box,8);
+        fields.setMinimumWidth(preferredFields);
+        TextView equivalentDate=caption(equivalent);equivalentDate.setTextSize(sp(13));equivalentDate.setGravity(Gravity.CENTER);equivalentDate.setHorizontallyScrolling(false);equivalentDate.setMinHeight(dp(36));equivalentDate.setTag("date-equivalent");
+        equivalentDate.setEllipsize(null);equivalentDate.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        // Move the equivalent date below the selectors ONLY when the actual
+        // available card width cannot contain all four readable fields.
+        LinearLayout dates=adaptivePair(fields,equivalentDate,true,0,0,"date-fields-container:"+label);
+        lineGap(box,dates,0);lineGap(panel,box,8);
     }
     private void pickDatePart(View anchor,String iso,boolean useHebrew,int part,Consumer<String> result){
         LocalDate d=LocalDate.parse(iso);ArrayList<String> labels=new ArrayList<>();ArrayList<Integer> values=new ArrayList<>();
@@ -1996,7 +2024,26 @@ final class NativeUi {
             meta=caption("");meta.setTag("result-details");meta.setMaxLines(Integer.MAX_VALUE);meta.setEllipsize(null);
             meta.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             lineGap(copy,name,3);copy.addView(meta);
-            sourceActions=row();sourceActions.setTag("result-source-actions");sourceActions.setGravity(Gravity.CENTER_VERTICAL);
+            sourceActions=new LinearLayout(host){
+                @Override protected void onMeasure(int width,int height){
+                    int available=MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight();
+                    int actionWidth=0;
+                    if(actions!=null)for(int i=0;i<actions.getChildCount();i++){
+                        View child=actions.getChildAt(i);if(child.getVisibility()==GONE)continue;
+                        LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)child.getLayoutParams();
+                        actionWidth+=Math.max(0,lp.width)+lp.leftMargin+lp.rightMargin;
+                    }
+                    boolean labelVisible=RowView.this.sourceMeta.getVisibility()!=GONE;
+                    int textWidth=labelVisible?Math.min(dp(100),desiredTextWidth(RowView.this.sourceMeta)):0;
+                    boolean stacked=actions!=null&&actionWidth>0&&labelVisible&&MeasureSpec.getMode(width)!=MeasureSpec.UNSPECIFIED&&actionWidth+textWidth>available;
+                    setOrientation(stacked?VERTICAL:HORIZONTAL);
+                    setGravity(stacked?Gravity.END:Gravity.CENTER_VERTICAL);
+                    LinearLayout.LayoutParams label=(LinearLayout.LayoutParams)RowView.this.sourceMeta.getLayoutParams();
+                    label.width=stacked?-1:0;label.weight=stacked?0:1;
+                    super.onMeasure(width,height);
+                }
+            };
+            sourceActions.setOrientation(LinearLayout.HORIZONTAL);sourceActions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);sourceActions.setTag("result-source-actions");sourceActions.setGravity(Gravity.CENTER_VERTICAL);
             sourceMeta=caption("");sourceMeta.setTag("result-source-label");sourceMeta.setTextColor(mint);sourceMeta.setVisibility(View.GONE);sourceActions.addView(sourceMeta,new LinearLayout.LayoutParams(0,-2,1));
             copy.addView(sourceActions,new LinearLayout.LayoutParams(-1,-2));sourceActions.setVisibility(View.GONE);
             heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));addView(heading);
@@ -3085,7 +3132,7 @@ final class NativeUi {
             catch(IllegalArgumentException error){input.setError(error.getMessage());}
         };
         input.setMinHeight(dp(48));Button addWord=button(AppText.quotas_excluded_word_add,add);addWord.setMinHeight(dp(48));
-        LinearLayout.LayoutParams addSlot=new LinearLayout.LayoutParams(-2,dp(48));addSlot.setMarginStart(dp(8));entry.addView(addWord,addSlot);
+        LinearLayout.LayoutParams addSlot=new LinearLayout.LayoutParams(-2,-2);addSlot.setMarginStart(dp(8));entry.addView(addWord,addSlot);
         line(panel,entry);
         LinearLayout words=column();words.setContentDescription(AppText.quotas_excluded_word_list_aria_label);panel.addView(words);
         int wordIndex=0;
@@ -3245,7 +3292,7 @@ final class NativeUi {
                 boolean checked=i==selected;
                 TextView caption=text(labels[i],compactPhone()?14:16,checked);caption.setId(R.id.reference_choice_option);caption.setGravity(Gravity.CENTER);caption.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);if("date-part-choice".equals(anchor.getTag())||"compact-choice".equals(anchor.getTag())){caption.setHorizontallyScrolling(false);}
                 caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,optionTextSize);
-                if("search-sort-field".equals(anchor.getTag())){caption.setMaxLines(1);caption.setAutoSizeTextTypeUniformWithConfiguration(10,Math.max(10,Math.round(optionTextSize/host.getResources().getDisplayMetrics().scaledDensity)),1,android.util.TypedValue.COMPLEX_UNIT_SP);}
+                if("search-sort-field".equals(anchor.getTag())){caption.setHorizontallyScrolling(false);caption.setEllipsize(null);}
                 caption.setTextColor(checked?accent:foreground);caption.setSelected(checked);
                 caption.setLineSpacing(dp(2),1.15f);
                 int checkWidth=dp(popupWidth<dp(118)?10:16);entry.addView(new Space(host),new LinearLayout.LayoutParams(checkWidth,1));
@@ -3311,7 +3358,8 @@ final class NativeUi {
         field.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
         field.setMinHeight(dp(48));field.setMinimumHeight(dp(48));field.setPadding(dp(12),dp(7),dp(12),dp(7));field.setTag("full-width-choice");
         if(compact){
-            TextView name=text(label,16,true);name.setMaxLines(1);name.setAutoSizeTextTypeUniformWithConfiguration(12,Math.max(12,(int)sp(16)),1,android.util.TypedValue.COMPLEX_UNIT_SP);field.setSingleLine(true);field.setHorizontallyScrolling(false);field.setAutoSizeTextTypeUniformWithConfiguration(12,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            TextView name=text(label,16,true);name.setEllipsize(null);
+            field.setSingleLine(false);field.setHorizontallyScrolling(false);field.setEllipsize(null);
             // Reserve enough width for the longest actual option, not a hard-coded narrow slot.
             int wanted=dp(126);
             for(String option:labels)wanted=Math.max(wanted,(int)Math.ceil(android.text.Layout.getDesiredWidth(option,field.getPaint()))+field.getCompoundPaddingLeft()+field.getCompoundPaddingRight()+dp(6));
@@ -3319,7 +3367,8 @@ final class NativeUi {
             LinearLayout pair=new LinearLayout(host){
                 @Override protected void onMeasure(int w,int h){
                     int available=MeasureSpec.getSize(w);
-                    boolean stacked=MeasureSpec.getMode(w)!=MeasureSpec.UNSPECIFIED&&available<dp(160);
+                    int required=desiredTextWidth(name)+Math.min(preferred,desiredTextWidth(field))+dp(12);
+                    boolean stacked=MeasureSpec.getMode(w)!=MeasureSpec.UNSPECIFIED&&available<required;
                     setOrientation(stacked?VERTICAL:HORIZONTAL);setGravity(Gravity.RIGHT|(stacked?Gravity.TOP:Gravity.CENTER_VERTICAL));
                     LinearLayout.LayoutParams a=(LinearLayout.LayoutParams)name.getLayoutParams(),b=(LinearLayout.LayoutParams)field.getLayoutParams();
                     a.width=stacked?-1:0;a.weight=stacked?0:1;
@@ -3329,7 +3378,7 @@ final class NativeUi {
             };
             pair.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);pair.setTag("appearance-inline-choice");
             pair.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-            field.setTag("compact-choice");field.setTextSize(sp(16));field.setAutoSizeTextTypeUniformWithConfiguration(12,Math.max(12,(int)sp(16)),1,android.util.TypedValue.COMPLEX_UNIT_SP);pair.addView(field,new LinearLayout.LayoutParams(preferred,-2));lineGap(parent,pair,10);
+            field.setTag("compact-choice");field.setTextSize(sp(16));pair.addView(field,new LinearLayout.LayoutParams(preferred,-2));lineGap(parent,pair,10);
         }else lineGap(parent,field,14);
     }
     private void numericField(LinearLayout parent,String label,String shown,boolean decimal,String unit,Consumer<String> commit){
@@ -3362,7 +3411,9 @@ final class NativeUi {
         if(compact){
             LinearLayout pair=boundedRow(360,"compact-numeric-row");pair.setContentDescription(label);
             TextView numericLabel=text(AppText.range_days_label.equals(label)?"ימים עד תחילת הטווח":label,14,false);int fieldDp=AppText.quotas_quota_reset_day.equals(label)||AppText.quotas_general_quota_reset_day.equals(label)?58:72;
-            numericLabel.setMaxWidth(Math.max(dp(85),Math.min(dp(270),windowPixels()-2*screenGutter-dp(fieldDp+48))));pair.addView(numericLabel,new LinearLayout.LayoutParams(-2,-2));
+            // Reserve the input's real width, then let the label wrap within
+            // the remaining card width rather than overflowing a fixed row.
+            pair.addView(numericLabel,new LinearLayout.LayoutParams(0,-2,1));
             LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(dp(fieldDp),-2);slot.setMarginStart(dp(8));pair.addView(field,slot);
             lineAtStart(parent,pair,12);
         }else lineGap(parent,field,12);

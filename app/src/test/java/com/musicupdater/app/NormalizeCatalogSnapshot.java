@@ -12,8 +12,8 @@ import org.json.JSONObject;
 public final class NormalizeCatalogSnapshot {
     public static void main(String[] args)throws Exception{
         if(args.length!=1)throw new IllegalArgumentException("Snapshot JSON path required");
-        Path path=Path.of(args[0]);
-        JSONObject doc=new JSONObject(Files.readString(path,StandardCharsets.UTF_8));
+        Path path=java.nio.file.Paths.get(args[0]);
+        JSONObject doc=new JSONObject(new String(Files.readAllBytes(path),StandardCharsets.UTF_8));
         JSONArray old=doc.getJSONArray("items"),rows=new JSONArray(),removed=new JSONArray();
         int changed=0,filled=0;
         for(int i=0;i<old.length();i++){
@@ -36,7 +36,7 @@ public final class NormalizeCatalogSnapshot {
                 .put("removed",removed).put("changedNamingRows",changed).put("filledArtists",filled);
         doc.put("items",rows).put("reviewedCleanupAudit",audit);
         Path tmp=Files.createTempFile(path.toAbsolutePath().getParent(),"reviewed-",".json");
-        Files.writeString(tmp,doc.toString(),StandardCharsets.UTF_8);
+        Files.write(tmp,doc.toString().getBytes(StandardCharsets.UTF_8));
         Files.move(tmp,path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
         System.out.println("REVIEWED_CATALOG_CLEANUP "+audit);
     }

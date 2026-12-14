@@ -136,7 +136,10 @@ public final class ResponsiveNativeInstrumentedTest {
         Layout l=view.getLayout();
         assertNotNull("Unmeasured control: "+view.getText(),l);
         assertTrue("Incomplete text: "+view.getText(),l.getLineCount()>0&&l.getLineEnd(l.getLineCount()-1)>=view.length());
-        for(int i=0;i<l.getLineCount();i++)assertEquals("Ellipsized text: "+view.getText(),0,l.getEllipsisCount(i));
+        for(int i=0;i<l.getLineCount();i++){
+            assertEquals("Ellipsized text: "+view.getText(),0,l.getEllipsisCount(i));
+            assertTrue("Text clipped horizontally: "+view.getText(),l.getLineLeft(i)>=-3&&l.getLineRight(i)<=l.getWidth()+3);
+        }
         assertTrue("Text extends beyond control height: "+view.getText(),l.getHeight()<=view.getHeight()-view.getCompoundPaddingTop()-view.getCompoundPaddingBottom()+3);
     }
     private static void horizontalGroup(View root,String tag,int count){
@@ -485,6 +488,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 View selectionGroup=tagged(a.getWindow().getDecorView(),"search-selection-toolbar");
                 assertNotNull("Missing unified sort/reset group",sortGroup);
                 assertNotNull("Missing compact selection group",selectionGroup);
+                checkButtons(sortGroup);checkButtons(selectionGroup);
                 assertFalse("Remote preview must be disabled offline like download",play.isEnabled());
                 assertFalse("Disabled preview must not start a remote player",play.performClick());
                 View all=tagged(a.getWindow().getDecorView(),"search-download-all");
@@ -611,17 +615,23 @@ public final class ResponsiveNativeInstrumentedTest {
         });
     }
     private static void checkDateFields(View root,String label){
-        horizontalGroup(root,"date-fields:"+label,4);
+        horizontalGroup(root,"date-fields:"+label,3);
         LinearLayout group=(LinearLayout)tagged(root,"date-fields:"+label);
-        String[] parts={AppText.day,AppText.month,AppText.year};
+        boolean gregorian=AppText.calendar_gregorian.contentEquals(group.getContentDescription());
+        String[] parts=gregorian?new String[]{AppText.year,AppText.month,AppText.day}:new String[]{AppText.day,AppText.month,AppText.year};
         for(int i=0;i<3;i++){
             View child=group.getChildAt(i);
             assertTrue("Date selector is not a button",child instanceof Button);
             assertEquals("date-part-choice",child.getTag());
             assertTrue("Missing accessible date field label",child.getContentDescription().toString().startsWith(label+" — "+parts[i]+" — "));
         }
-        View equivalent=group.getChildAt(3);
+        LinearLayout container=(LinearLayout)tagged(root,"date-fields-container:"+label);
+        assertNotNull("Missing date container",container);
+        View equivalent=tagged(container,"date-equivalent");
+        assertNotNull("Equivalent calendar date disappeared",equivalent);
         assertEquals("date-equivalent",equivalent.getTag());
+        assertTrue("Equivalent calendar date outside container",equivalent.getLeft()>=0&&equivalent.getRight()<=container.getWidth()+1);
+        if(container.getOrientation()==LinearLayout.VERTICAL)assertTrue("Equivalent date overlaps selectors",equivalent.getTop()>=group.getBottom());
         assertTrue(equivalent instanceof TextView);
         assertFalse("Missing equivalent calendar date",((TextView)equivalent).getText().toString().isEmpty());
         completeText((TextView)equivalent);
@@ -633,11 +643,11 @@ public final class ResponsiveNativeInstrumentedTest {
                 LinearLayout group=(LinearLayout)tagged(root,"date-fields:"+label);
                 assertNotNull(group);
                 checkDateFields(root,label);
-                assertTrue(group.getChildAt(0).getContentDescription().toString().contains(" — "+AppText.day+" — "));
+                assertTrue(group.getChildAt(0).getContentDescription().toString().contains(" — "+AppText.year+" — "));
                 assertTrue(group.getChildAt(1).getContentDescription().toString().contains(" — "+AppText.month+" — "));
-                assertTrue(group.getChildAt(2).getContentDescription().toString().contains(" — "+AppText.year+" — "));
-                assertTrue("Day must be on right",group.getChildAt(0).getLeft()>group.getChildAt(1).getLeft());
-                assertTrue("Year must be on left",group.getChildAt(2).getLeft()<group.getChildAt(1).getLeft());
+                assertTrue(group.getChildAt(2).getContentDescription().toString().contains(" — "+AppText.day+" — "));
+                assertTrue("Gregorian year must be on right",group.getChildAt(0).getLeft()>group.getChildAt(1).getLeft());
+                assertTrue("Gregorian day must be on left",group.getChildAt(2).getLeft()<group.getChildAt(1).getLeft());
             }
             assertEquals("\u206606.12.2026\u2069",NativeUi.gregorianLabel(java.time.LocalDate.of(2026,12,6)));
         });
@@ -705,6 +715,15 @@ public final class ResponsiveNativeInstrumentedTest {
         assertTrue("Unbounded settings row "+tag,row.getWidth()<=Math.round(cap*density*scale)+2);
         View parent=(View)row.getParent();
         assertEquals("Settings row not RTL aligned",parent.getWidth()-parent.getPaddingRight(),row.getRight(),2);
+        if(row instanceof ViewGroup){
+            ViewGroup children=(ViewGroup)row;
+            for(int i=0;i<children.getChildCount();i++){
+                View child=children.getChildAt(i);
+                if(child.getVisibility()!=View.VISIBLE)continue;
+                assertTrue("Settings control clipped outside row "+tag,child.getLeft()>=0&&child.getRight()<=row.getWidth()+1&&child.getWidth()>0);
+                if(child instanceof TextView&&!(child instanceof EditText))completeText((TextView)child);
+            }
+        }
     }
     private void checkAttachedLibraryFilter(MainActivity a){
         ins.runOnMainSync(()->{
