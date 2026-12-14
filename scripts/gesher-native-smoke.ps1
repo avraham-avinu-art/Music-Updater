@@ -162,6 +162,11 @@ public static class MusicUpdaterSmokeWindow {
         IntPtr f=GetForegroundWindow();
         return IsWindow(window)&&(f==window||ProcessId(f)==ProcessId(window)||IsChild(window,f));
     }
+    public static bool PointInExactWindow(IntPtr window,int x,int y) {
+        Point p=new Point();p.X=x;p.Y=y;
+        IntPtr hit=WindowFromPoint(p);
+        return hit==window||(hit!=IntPtr.Zero&&IsChild(window,hit));
+    }
     public static bool PointOwned(IntPtr window,int x,int y) {
         Point p=new Point();p.X=x;p.Y=y;
         IntPtr hit=WindowFromPoint(p);
@@ -721,6 +726,50 @@ function Read-RealSettings {
     }
     return $null
 }
+function Wait-OwnedChoicePopup([IntPtr] $Window,[string] $Option,[string] $EvidenceName){
+    $deadline=[DateTime]::UtcNow.AddSeconds(25)
+    $pidOfApp=[MusicUpdaterSmokeWindow]::ProcessId($Window)
+    $logPath=Join-Path $gesherProfile 'logs\com.musicupdater.app.log'
+    do{
+        $log=Read-Text $logPath
+        $matches=[regex]::Matches($log,'window "Popup Window" shown as a popup of "[^"]+" at \[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\], hwnd 0x([0-9a-fA-F]+)')
+        for($i=$matches.Count-1;$i -ge 0;$i--){
+            $match=$matches[$i]
+            $popup=[IntPtr][Convert]::ToInt64($match.Groups[5].Value,16)
+            if(-not [MusicUpdaterSmokeWindow]::IsWindow($popup) -or [MusicUpdaterSmokeWindow]::VisibleWindows() -notcontains $popup -or [MusicUpdaterSmokeWindow]::ProcessId($popup) -ne $pidOfApp -or [MusicUpdaterSmokeWindow]::GetWindow($popup,4) -ne $Window){continue}
+            try{
+                # Query the popup's own accessibility provider, never a
+                # stale node on the activity window behind the popup.
+                $nodes=@(Visible-Nodes $popup|Where-Object{$_.Current.Name -ceq $Option -and $_.Current.IsEnabled})
+                if($nodes.Count -ne 1){continue}
+                $r=$nodes[0].Current.BoundingRectangle
+                $a=[MusicUpdaterSmokeWindow]::ClientScreenBounds($Window)
+                $p=[MusicUpdaterSmokeWindow]::ClientScreenBounds($popup)
+                $left=[int]$match.Groups[1].Value;$top=[int]$match.Groups[2].Value
+                $right=[int]$match.Groups[3].Value;$bottom=[int]$match.Groups[4].Value
+                # Gesher's UIA bridge reports the root-relative option rect
+                # plus the Win32 surface origin. A PopupWindow surface also
+                # includes its shadow insets. The runtime's logged Android
+                # frame excludes those insets. Translate the option center
+                # into that frame (the same mapping used by Gesher popup QA).
+                $localX=$r.Left+$r.Width/2-$p.Left
+                $localY=$r.Top+$r.Height/2-$p.Top
+                $x=[int]($a.Left+$left+$localX)
+                $y=[int]($a.Top+$top+$localY)
+                $frame=[ordered]@{left=$left;top=$top;right=$right;bottom=$bottom}
+                $e=[ordered]@{popup=$popup.ToInt64();owner=$Window.ToInt64();option=$Option;uia=@{x=$r.X;y=$r.Y;w=$r.Width;h=$r.Height};androidFrame=$frame;surface=@{left=$p.Left;top=$p.Top;right=$p.Right;bottom=$p.Bottom};local=@{x=$localX;y=$localY};target=@{x=$x;y=$y}}
+                $e|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $evidence ($EvidenceName+'-geometry.json')) -Encoding UTF8
+                if($localX -lt 0 -or $localY -lt 0 -or $localX -ge ($right-$left) -or $localY -ge ($bottom-$top)){throw 'Popup option center outside the actual Android frame.'}
+                if(-not [MusicUpdaterSmokeWindow]::PointInExactWindow($popup,$x,$y)){throw 'Popup option center is not over its exact native popup HWND.'}
+                return [ordered]@{window=$popup;x=$x;y=$y}
+            }catch{
+                Write-Warning ("Popup geometry not ready: "+$_.Exception.Message)
+            }
+        }
+        Start-Sleep -Milliseconds 300
+    }while([DateTime]::UtcNow -lt $deadline)
+    throw "Actual owned popup option unavailable: $Option"
+}
 function Choose-VisibleOption([IntPtr] $Window,[string] $Field,[string] $Option,[string] $Key,[string] $Expected,[double] $XFraction=0.5){
     $node=$null
     for($i=0;$i -lt 18 -and $null -eq $node;$i++){
@@ -731,27 +780,21 @@ function Choose-VisibleOption([IntPtr] $Window,[string] $Field,[string] $Option,
     Capture-Native $Window ("choice-"+$Key+"-"+$Expected+"-before")
     Write-Host ("CHOICE_BUTTON "+$Key+" "+$node.Current.Name)
     Invoke-Button $node
-    $deadline=[DateTime]::UtcNow.AddSeconds(20);$optionNode=$null;$owner=$Window
-    do{
-        $handles=@($Window)+@([MusicUpdaterSmokeWindow]::VisibleWindows()|Where-Object{[MusicUpdaterSmokeWindow]::ProcessId($_) -eq [MusicUpdaterSmokeWindow]::ProcessId($Window)})
-        foreach($handle in $handles){
-            try{
-                $found=@(Visible-Nodes $handle|Where-Object{$_.Current.Name -ceq $Option}|Select-Object -First 1)
-                if($found.Count){$optionNode=$found[0];$owner=$handle;break}
-            }catch{}
+    $name="choice-"+$Key+"-"+$Expected
+    try{
+        $target=Wait-OwnedChoicePopup $Window $Option $name
+        $null=Capture-Window $target.window ($name+'-popup')
+        if(-not [MusicUpdaterSmokeWindow]::ForegroundOwned($target.window)){
+            $null=[MusicUpdaterSmokeWindow]::SetForegroundWindow($target.window)
+            Start-Sleep -Milliseconds 200
         }
-        if($null -eq $optionNode){Start-Sleep -Milliseconds 200}
-    }while($null -eq $optionNode -and [DateTime]::UtcNow -lt $deadline)
-    if($null -eq $optionNode){
-        Capture-Native $Window ("choice-"+$Key+"-"+$Expected+"-popup-missing")
-        $inventory=@(foreach($handle in @([MusicUpdaterSmokeWindow]::VisibleWindows()|Where-Object{[MusicUpdaterSmokeWindow]::ProcessId($_) -eq [MusicUpdaterSmokeWindow]::ProcessId($Window)})){
-            try{[ordered]@{handle=$handle.ToInt64();title=[MusicUpdaterSmokeWindow]::Title($handle);nodes=@(Visible-Nodes $handle|ForEach-Object{[ordered]@{name=$_.Current.Name;type=$_.Current.ControlType.ProgrammaticName}})}}catch{}
-        })
-        $inventory|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $evidence ("choice-"+$Key+"-popup-windows.json")) -Encoding UTF8
-        throw "Popup option unavailable: $Option"
+        if(-not [MusicUpdaterSmokeWindow]::PointInExactWindow($target.window,$target.x,$target.y)){throw 'Popup moved before click.'}
+        if(-not [MusicUpdaterSmokeWindow]::OwnedClick($target.window,$target.x,$target.y)){throw 'Native popup click failed.'}
+        Write-Host ("POPUP_WIN32_CLICK "+$name+" "+$target.x+","+$target.y)
+    }catch{
+        Capture-Native $Window ($name+'-popup-failed')
+        throw
     }
-    $invoke=$null
-    if($optionNode.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)){$invoke.Invoke()}else{Click-Element $owner $optionNode}
     $deadline=[DateTime]::UtcNow.AddSeconds(15)
     do{
         $value=Read-RealSettings
@@ -762,7 +805,11 @@ function Choose-VisibleOption([IntPtr] $Window,[string] $Field,[string] $Option,
         }
         Start-Sleep -Milliseconds 250
     }while([DateTime]::UtcNow -lt $deadline)
-    throw "Setting did not persist: $Key=$Expected"
+    $actual=Read-RealSettings
+    $window=Find-AppWindow 'com.musicupdater.app'
+    Capture-Native $window ($name+'-after-failed')
+    $observed=if($null -ne $actual -and $actual.PSObject.Properties[$Key]){[string]$actual.$Key}else{'(not found)'}
+    throw "Setting did not persist: $Key=$Expected; observed=$observed"
 }
 function Read-ProductionDom([string] $Expression,[switch] $Screenshot) {
     # The official runtime passes GESHER_WEBVIEW_ARGS to WebView2. This
