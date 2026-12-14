@@ -89,6 +89,10 @@ public final class CatalogDeliveryInstallInstrumentedTest {
             assertEquals(original,text(archive.getReadableDatabase(),"SELECT version FROM seed_imports WHERE source='news'"));
             assertTrue("Valid replacement failed",install(archive,packed,manifest,()->false));
             assertEquals(next,PreparedDuplicates.generation());
+            File[] remnants=ctx.getDatabasePath("search-archive.db").getParentFile().listFiles((folder,name)->
+                    name.startsWith("catalog-delivery-")||name.startsWith("catalog-replacement-")||name.startsWith("ready-archive-"));
+            assertNotNull(remnants);
+            assertEquals("Closed stage and journals must be removed",0,remnants.length);
             assertEquals(1,scalar(archive.getReadableDatabase(),"SELECT count(*) FROM "+CatalogLocalDelta.TABLE+" WHERE source=? AND id=?",local.source,local.id));
             assertEquals(next,text(archive.getReadableDatabase(),"SELECT generation FROM catalog_delivery_state WHERE id=1"));
             assertEquals(12345,scalar(archive.getReadableDatabase(),"SELECT size FROM catalog_file_info WHERE source='news' AND id=?",local.id));

@@ -24,8 +24,20 @@ python3 - <<'PY'
 import re
 from pathlib import Path
 s=Path("online/instrumentation.txt").read_text()
-passed=len(re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$",s))
-assert passed==8 and "OK (8 tests)" in s, f"Expected eight real online native tests; passed {passed}"
+# Match the complete test manifest, not an obsolete hard-coded count.
+source=Path("app/src/androidTest/java/com/musicupdater/app/NativeOnlinePipelineInstrumentedTest.java").read_text()
+expected=set(re.findall(r"@Test\s+public\s+void\s+(\w+)\s*\(",source))
+passed=[]
+current=None
+for line in s.splitlines():
+    if line.startswith("INSTRUMENTATION_STATUS: test="):
+        current=line.split("=",1)[1].strip()
+    if line.strip()=="INSTRUMENTATION_STATUS_CODE: 0":
+        assert current is not None,"Missing completed test identity"
+        passed.append(current)
+        current=None
+assert expected and len(passed)==len(expected) and set(passed)==expected,(expected,passed)
+assert f"OK ({len(expected)} tests)" in s, "Missing successful instrumentation summary"
 assert not re.search(r"(?m)^INSTRUMENTATION_STATUS_CODE: -[1234]\s*$",s), "Failed or skipped native online test"
 assert "FAILURES!!!" not in s and "INSTRUMENTATION_FAILED" not in s
 PY

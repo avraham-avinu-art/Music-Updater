@@ -128,7 +128,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         }catch(java.io.InterruptedIOException deferred){
             return false;
         }finally{
-            if(staged!=null)staged.delete();
+            discardStage(staged);
             deliveryInstall.unlock();
             SQLiteDatabase.releaseMemory();
         }
@@ -168,7 +168,13 @@ final class SearchArchive extends SQLiteOpenHelper {
             }finally{access.writeLock().unlock();}
         }finally{mutations.unlock();}
         // Store callbacks can acquire their own monitor; never hold archive locks.
-        if(activated)Store.get(context).catalogGenerationChanged();
+        if(activated){
+            Store.get(context).catalogGenerationChanged();
+            // This is a once-per-generation migration, not a periodic UI task.
+            // Release unreachable CursorWindow/JSON allocations after staging.
+            if(!App.running)Store.trimIdleMemory(true);
+            SQLiteDatabase.releaseMemory();
+        }
         return activated;
     }
 
@@ -309,10 +315,7 @@ final class SearchArchive extends SQLiteOpenHelper {
             if(!CatalogDeliveryPackage.newer(m,activeVersion,builtAt,installed==null?0:installed.publishedAt))return false;
             return replaceWithStaged(target,m.generation,staged,cancelled,m);
         }finally{
-            staged.delete();
-            new java.io.File(staged.getPath()+"-journal").delete();
-            new java.io.File(staged.getPath()+"-wal").delete();
-            new java.io.File(staged.getPath()+"-shm").delete();
+            discardStage(staged);
             SQLiteDatabase.releaseMemory();
         }
     }
@@ -370,15 +373,22 @@ final class SearchArchive extends SQLiteOpenHelper {
             BooleanSupplier cancelled,CatalogDeliveryPackage.Manifest delivery) throws Exception {
             checkReplacement(cancelled);
             try(SQLiteDatabase next=SQLiteDatabase.openDatabase(staged.getPath(),null,SQLiteDatabase.OPEN_READWRITE)) {
-                next.execSQL("PRAGMA cache_size=-768");
-                // Materialize stable read sets on disk. Updating the same
-                // tables under an Android CursorWindow can otherwise skip
-                // rows or invalidate the result as subsequent windows load.
+                // A staged file must have all committed pages in its main file
+                // before activation. Do not leave a persistent journal beside it.
+                try(Cursor mode=next.rawQuery("PRAGMA journal_mode=DELETE",null)){
+                    if(!mode.moveToFirst()||!"delete".equalsIgnoreCase(mode.getString(0)))
+                        throw new java.io.IOException("Cannot set staged catalog journal mode");
+                }
+                next.execSQL("PRAGMA cache_size=-512");
+                // Materialize stable read sets containing only identity keys.
+                // Drive each read from that key set with indexed lookups. Avoid
+                // sorting wide JSON rows, which retains a large native SQLite
+                // allocation even after the migration has completed.
                 next.execSQL("PRAGMA temp_store=FILE");
                 if(!current(next,version))throw new java.io.IOException("Packaged archive marker mismatch");
                 next.execSQL("ATTACH DATABASE ? AS previous",new Object[]{target.getPath()});
                 try {
-                    next.execSQL("PRAGMA previous.cache_size=-512");
+                    next.execSQL("PRAGMA previous.cache_size=-384");
                     // RESERVED rather than EXCLUSIVE: the previous generation
                     // remains readable while this separate connection stages data.
                     next.beginTransactionNonExclusive();
@@ -396,7 +406,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         Map<String,String> packagedBotIds=packagedBotIds(next,oldOnlyBotDriveIds(next));
                         android.util.Log.i("CatalogQA","CATALOG_MERGE merge_old_only");
                         next.execSQL("CREATE TEMP TABLE merge_old_only AS SELECT o.source,o.id FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE n.id IS NULL");
-                        try(Cursor rows=next.rawQuery("SELECT o.item FROM merge_old_only k JOIN previous.items o USING(source,id) ORDER BY k.source,k.id",null)){
+                        try(Cursor rows=next.rawQuery("SELECT o.item FROM merge_old_only k CROSS JOIN previous.items o ON o.source=k.source AND o.id=k.id",null)){
                             while(rows.moveToNext()){
                                 checkReplacement(cancelled);
                                 try {
@@ -436,7 +446,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         // retaining a second copy of the original item.
                         android.util.Log.i("CatalogQA","CATALOG_MERGE merge_dates");
                         next.execSQL("CREATE TEMP TABLE merge_dates AS SELECT n.source,n.id FROM items n JOIN previous.items o ON n.source=o.source AND n.id=o.id WHERE (o.start>0 AND (n.start<>o.start OR n.end<>o.end OR (instr(o.item,'\"dateKind\":\"user-approved\"')>0 AND instr(n.item,'\"dateKind\":\"user-approved\"')=0) OR (instr(o.item,'\"dateKind\":\"publication\"')>0 AND instr(n.item,'\"dateKind\":\"publication\"')=0))) OR instr(o.item,'\"driveUploadDate\":')>0");
-                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM merge_dates k JOIN main.items n USING(source,id) JOIN previous.items o USING(source,id) ORDER BY k.source,k.id",null)){
+                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM merge_dates k CROSS JOIN main.items n ON n.source=k.source AND n.id=k.id CROSS JOIN previous.items o ON o.source=k.source AND o.id=k.id",null)){
                             while(rows.moveToNext()){
                                 checkReplacement(cancelled);
                                 Song n=Song.fromJson(new JSONObject(rows.getString(0))),o=Song.fromJson(new JSONObject(rows.getString(1)));
@@ -459,7 +469,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                             String fields=hasDuration?"p.duration_ms,p.observed_md5,p.method":"0,'',''";
                             android.util.Log.i("CatalogQA","CATALOG_MERGE merge_file_info");
                             next.execSQL("CREATE TEMP TABLE merge_file_info AS SELECT p.source,p.id FROM previous.catalog_file_info p JOIN items n ON n.source=p.source AND n.id=p.id LEFT JOIN main.catalog_file_info f ON f.source=p.source AND f.id=p.id WHERE f.id IS NULL OR "+changedFields);
-                            try(Cursor rows=next.rawQuery("SELECT n.item,p.url,p.revision,p.size,p.estimate,p.checked_at,"+fields+" FROM merge_file_info k JOIN main.items n USING(source,id) JOIN previous.catalog_file_info p USING(source,id) ORDER BY k.source,k.id",null)){
+                            try(Cursor rows=next.rawQuery("SELECT n.item,p.url,p.revision,p.size,p.estimate,p.checked_at,"+fields+" FROM merge_file_info k CROSS JOIN main.items n ON n.source=k.source AND n.id=k.id CROSS JOIN previous.catalog_file_info p ON p.source=k.source AND p.id=k.id",null)){
                                 while(rows.moveToNext()){
                                     checkReplacement(cancelled);
                                     Song n=Song.fromJson(new JSONObject(rows.getString(0)));
@@ -484,7 +494,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         // their item JSON. Keep it only for the identical file.
                         android.util.Log.i("CatalogQA","CATALOG_MERGE merge_legacy");
                         next.execSQL("CREATE TEMP TABLE merge_legacy AS SELECT n.source,n.id FROM items n JOIN previous.items o USING(source,id) LEFT JOIN main.catalog_file_info f USING(source,id) WHERE n.item<>o.item AND ((COALESCE(f.size,0)=0 AND instr(o.item,'\"size\":')>0 AND instr(o.item,'\"size\":0')=0) OR (COALESCE(f.duration_ms,0)=0 AND instr(o.item,'\"durationMs\":')>0 AND instr(o.item,'\"durationMs\":0')=0) OR (COALESCE(f.estimate,0)=0 AND instr(o.item,'\"sizeEstimate\":')>0 AND instr(o.item,'\"sizeEstimate\":0')=0) OR (instr(n.item,'\"bitrateKbps\":')=0 AND instr(o.item,'\"bitrateKbps\":')>0) OR (instr(n.item,'\"sampleRateHz\":')=0 AND instr(o.item,'\"sampleRateHz\":')>0) OR (instr(n.item,'\"channels\":')=0 AND instr(o.item,'\"channels\":')>0) OR (instr(n.item,'\"codec\":')=0 AND instr(o.item,'\"codec\":')>0))");
-                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM merge_legacy k JOIN main.items n USING(source,id) JOIN previous.items o USING(source,id) ORDER BY k.source,k.id",null)){
+                        try(Cursor rows=next.rawQuery("SELECT n.item,o.item FROM merge_legacy k CROSS JOIN main.items n ON n.source=k.source AND n.id=k.id CROSS JOIN previous.items o ON o.source=k.source AND o.id=k.id",null)){
                             while(rows.moveToNext()){
                                 checkReplacement(cancelled);
                                 Song n=Song.fromJson(new JSONObject(rows.getString(0))),o=Song.fromJson(new JSONObject(rows.getString(1)));
@@ -526,6 +536,15 @@ final class SearchArchive extends SQLiteOpenHelper {
                 }
             }
             checkReplacement(cancelled);
+            // All staged connections/transactions are closed here. A leftover
+            // rollback journal belongs solely to this disposable file. DELETE
+            // mode plus a committed transaction means its contents are obsolete.
+            for(String suffix:new String[]{"-journal","-wal","-shm"}){
+                java.io.File sidecar=new java.io.File(staged.getPath()+suffix);
+                if(sidecar.exists()&&!sidecar.delete())
+                    throw new java.io.IOException("Cannot remove closed stage sidecar "+suffix);
+            }
+            SQLiteDatabase.releaseMemory();
             try(java.io.RandomAccessFile sync=new java.io.RandomAccessFile(staged,"rw")){sync.getFD().sync();}
             checkReplacement(cancelled);
             // Activation happens separately, under the short reader lock.
@@ -657,6 +676,17 @@ final class SearchArchive extends SQLiteOpenHelper {
         if(upload>0&&current.driveUploadDate<=0)current.applyDriveDate(upload,old.driveUploadDatePrecision);
         current.retainEvidence(old.fileEvidence);
         put(db,current.source,current,false);
+    }
+
+    /** Only private, closed, disposable stage files may be removed here.
+     * Never delete a journal belonging to the active catalog. */
+    private static void discardStage(java.io.File staged){
+        if(staged==null)return;
+        for(String suffix:new String[]{"-journal","-wal","-shm",""}){
+            java.io.File file=new java.io.File(staged.getPath()+suffix);
+            if(file.exists()&&!file.delete())
+                android.util.Log.w("CatalogQA","Could not remove private stage: "+file.getName());
+        }
     }
 
     private static void cleanupReplacementFiles(Context context,java.io.File target) {

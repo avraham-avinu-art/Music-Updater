@@ -1349,7 +1349,14 @@ try {
                     $null=Wait-Node $window (-join ([char[]](0x5de,0x5ea,0x5d0,0x5e8,0x5d9,0x5da)))
                     Capture-Native $window "native-$($size.w)-search-dates"
                     Invoke-Button (Wait-Node $window (-join ([char[]](0x5dc,0x5e4,0x5d9,0x20,0x5e9,0x5dd))) -Button)
-                    $null=Wait-Node $window (-join ([char[]](0x5e9,0x5dd,0x20,0x5e9,0x5d9,0x5e8,0x20,0x5d0,0x5d5,0x20,0x5d0,0x5de,0x5df)))
+                    # The redundant label above the field was removed by design.
+                    $deadline=[DateTime]::UtcNow.AddSeconds(35)
+                    do {
+                        $fields=@(Visible-Nodes $window | Where-Object {$_.Current.ControlType -eq [Windows.Automation.ControlType]::Edit -and $_.Current.IsEnabled})
+                        if($fields.Count -eq 1){break}
+                        Start-Sleep -Milliseconds 250
+                    } while([DateTime]::UtcNow -lt $deadline)
+                    if($fields.Count -ne 1){throw 'Name-search mode must expose one enabled editable search field.'}
                     Passed "search_modes_$($size.w)"
                 }
                 if ($i -eq 3) {
