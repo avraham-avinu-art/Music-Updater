@@ -132,7 +132,17 @@ final class NativeUi {
     private final LinkedHashMap<String,String> alternateChoices=new LinkedHashMap<>();
     private final LinkedHashMap<String,String> alternateLabels=new LinkedHashMap<>();
     private final LinkedHashMap<String,Long> alternateSequences=new LinkedHashMap<>();
-    private Button downloadAllResults;
+    private Button downloadAllResults,driveFallback;
+    private void addDriveFallback(LinearLayout parent){
+        driveFallback=button("פתיחה בדרייב להשמעה או להורדה",()->InlinePlayer.openDrive(host,(String)driveFallback.getTag()));
+        driveFallback.setVisibility(View.GONE);
+        line(parent,driveFallback);
+    }
+    private void bindDriveFallback(JSONObject state){
+        String viewer=SourceRepository.driveViewer(state.optString("driveViewer"));
+        driveFallback.setTag(viewer);
+        driveFallback.setVisibility(!viewer.isEmpty()&&"partial".equals(state.optString("phase"))?View.VISIBLE:View.GONE);
+    }
     private boolean referenceScanning,libraryScanning,homeRunning,wordFiltersExpanded;
     private TextView libraryScanStatus;
     private Button libraryScanButton,libraryResetButton;
@@ -1002,6 +1012,7 @@ final class NativeUi {
         summary=caption(AppText.home_hero_message);
         summary.setLineSpacing(dp(compact||shortPhone()?2:4),compact||shortPhone()?1.15f:1.28f);
         lineGap(panel,summary,compact?5:shortPhone()?10:20);
+        addDriveFallback(panel);
         updateProgress=rail(panel,accent,"התקדמות העדכון");
         updateProgress.setVisibility(View.GONE);
         updateStart=button(AppText.home_update_now,()->{if(homeMetadata&&!homeDownloadQueued)command("sync");else if(homeRunning)command("stop");else if(!busy)command(connected?"sync":"refresh");});
@@ -1090,6 +1101,7 @@ final class NativeUi {
         searchTransferPanel.setBackground(gradient(surface,surface,border,12));searchTransferPanel.setPadding(dp(12),dp(10),dp(12),dp(10));
         lineGap(searchTransferPanel,text("הורדת תוצאות החיפוש",16,true),6);
         searchTransferStatus=caption("");lineGap(searchTransferPanel,searchTransferStatus,8);
+        addDriveFallback(searchTransferPanel);
         searchTransferProgress=rail(searchTransferPanel,accent,"התקדמות הורדת תוצאות החיפוש");
         searchTransferStop=button("עצירת הורדה",()->command("stopSearchDownload"));line(searchTransferPanel,searchTransferStop);
         searchTransferPanel.setVisibility(View.GONE);lineGap(panel,searchTransferPanel,8);
@@ -2252,7 +2264,10 @@ final class NativeUi {
             host.nativeCommand(fromLocal?"openFile":"previewSong",fromLocal?obj("id",id):obj("id",alternate?id:alternateChoices.getOrDefault(id,id),"requestKey",key));
         });
         boolean available=selectable||"home".equals(screen)&&item.optBoolean("selectionEligible");
-        row.showDownload(available,available&&connected&&!busy,()->{
+        row.showDownload(available,available&&connected,()->{
+            if(!connected){message("להורדה נדרש חיבור לרשת.",true);return;}
+            if(busy){message(AppText.main_activity_enqueue,true);return;}
+            if(!modalShowing())message("בודק את בקשת ההורדה…",false);
             if(search){String target=alternate?id:alternateChoices.getOrDefault(id,id);host.nativeCommand("downloadSearchSelected",obj("ids",new JSONArray(Collections.singletonList(target)),"requestKey",key));}
             else host.nativeCommand("download",obj("id",id));
         });
@@ -3498,6 +3513,7 @@ final class NativeUi {
             monthUsageBar.setProgress(comparison(d.month,monthNote.isEmpty()?d.month:monthly));
             allSongsBar.setProgress(comparison(d.library,d.library));
             libraryComparison.setProgress(comparison(d.monthCount,d.library));
+            bindDriveFallback(d.sync);
             String status=d.sync.optString("homeMessage",d.sync.optString("message",""));
             if(status.isEmpty()||!d.busy&&"idle".equals(d.sync.optString("phase"))&&settings.treeUri.isEmpty())
                 status=settings.treeUri.isEmpty()?AppText.home_hero_message:AppText.home_summary_13;
@@ -3541,7 +3557,7 @@ final class NativeUi {
             }
             if(d.sizes.optBoolean("active"))status+="\nבדיקת נפח ומשך מתבצעת: "+d.sizes.optInt("checked")+" / "+d.sizes.optInt("total");
             if(searchCatalogSize!=null){long known=d.info.optLong("eligibleBytes"),unknown=d.info.optLong("unknownSizeCount");boolean checking=d.searching||d.sizes.optBoolean("active");String sizeText=d.info.has("eligibleBytes")?(unknown>0?"נפח ידוע: ":"נפח תוצאות החיפוש: ")+homeBytes(known):"נפח תוצאות החיפוש: בבדיקה";if(showUnknownSizeCount(unknown,total,known))sizeText+="\n"+AppText.format(AppText.home_catalog_size_unknown,unknown);if(checking)sizeText+="\nבדיקה מתבצעת — הסכום טרם סופי";textIfChanged(searchCatalogSize,sizeText);searchCatalogSize.setVisibility(!requestKey.isEmpty()&&(total>0||checking)?View.VISIBLE:View.GONE);}
-            if(searchTransferPanel!=null){boolean matches=d.searchDownloading||!requestKey.isEmpty()&&requestKey.equals(d.sync.optString("requestKey"));searchTransferPanel.setVisibility(matches?View.VISIBLE:View.GONE);if(matches){boolean transferring=d.searchDownloading;String transfer=d.sync.optString("message");if(d.sync.optBoolean("running")&&!transferring)transfer="ההורדה הופסקה";if(d.sync.optInt("total")>0)transfer+="\n"+d.sync.optInt("done")+" / "+d.sync.optInt("total");textIfChanged(searchTransferStatus,transfer);searchTransferProgress.setProgress(Math.max(0,Math.min(100,d.sync.optInt("progress")))*10);searchTransferProgress.setVisibility(transferring?View.VISIBLE:View.GONE);searchTransferStop.setVisibility(transferring?View.VISIBLE:View.GONE);if(startedTransfer){if(alternativesDialog!=null&&alternativesDialog.isShowing())alternativesDialog.dismiss();scrollTo(searchTransferPanel);}}}
+            if(searchTransferPanel!=null){bindDriveFallback(d.sync);boolean matches=d.searchDownloading||!requestKey.isEmpty()&&requestKey.equals(d.sync.optString("requestKey"));searchTransferPanel.setVisibility(matches?View.VISIBLE:View.GONE);if(matches){boolean transferring=d.searchDownloading;String transfer=d.sync.optString("message");if(d.sync.optBoolean("running")&&!transferring)transfer="ההורדה הופסקה";if(d.sync.optInt("total")>0)transfer+="\n"+d.sync.optInt("done")+" / "+d.sync.optInt("total");textIfChanged(searchTransferStatus,transfer);searchTransferProgress.setProgress(Math.max(0,Math.min(100,d.sync.optInt("progress")))*10);searchTransferProgress.setVisibility(transferring?View.VISIBLE:View.GONE);searchTransferStop.setVisibility(transferring?View.VISIBLE:View.GONE);if(startedTransfer){if(alternativesDialog!=null&&alternativesDialog.isShowing())alternativesDialog.dismiss();scrollTo(searchTransferPanel);}}}
             sourceDetails=d.sources;renderSearchSourceDetails();
             if(searchResultSummary!=null){
                 String result="";

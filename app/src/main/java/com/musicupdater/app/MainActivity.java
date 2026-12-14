@@ -483,12 +483,13 @@ public final class MainActivity extends Activity {
                 Song song = store.previewSong(payload.optString("id"), key);
                 if (song == null || !Store.retainedSearchSource(AppSettings.load(this),song.source,song.driveSourceId) || song.url.isEmpty())
                     throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception_3);
-                NetClient.validatedUrl(song.url);
+                String remoteAddress=SourceRepository.transferAddress(song);
+                NetClient.validatedUrl(remoteAddress);
                 // Prefer a locally saved copy when present, including offline.
                 String savedUri=store.uriForSong(song.id);
                 Storage storage=new Storage(this,store,AppSettings.load(this));
                 Uri local=!savedUri.isEmpty()&&storage.exists(savedUri)?storage.playbackUri(savedUri):null;
-                runOnUiThread(() -> playInline(song.title, local, local==null?song.url:null,
+                runOnUiThread(() -> playInline(song.title, local, local==null?remoteAddress:null,
                         local==null?(length,duration)->{
                             if(destroyed||duration<=0||duration>=86400000L)return;
                             try{commands.execute(()->{
@@ -568,7 +569,7 @@ public final class MainActivity extends Activity {
             message(AppText.main_activity_enqueue, false); return;
         }
         if ((fromSearch ? store.searchReviewCandidates(settings, ids) : store.selectedCandidates(settings, ids)).isEmpty())
-            throw new IllegalArgumentException(fromSearch
+            throw new UserMessage.Input(fromSearch
                     ? AppText.main_activity_illegal_argument_exception_4
                     : AppText.main_activity_illegal_argument_exception_5);
         requestUpdateNotifications();

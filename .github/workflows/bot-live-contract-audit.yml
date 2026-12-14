@@ -1,7 +1,7 @@
 name: Audit live ShirBot source contract
 on:
   push:
-    branches: [fix/source-actions-161]
+    branches: [fix/catalog-atomic-install-133]
     paths: ['.github/workflows/bot-live-contract-audit.yml']
   workflow_dispatch:
 permissions:
@@ -81,22 +81,11 @@ jobs:
                   # Output bounded surrounding source; no credentials or media requests.
                   for match in list(re.finditer(r"drive\\.google|drive\\.usercontent|downloadSong|downloadUrl|download-url|/api/|new_songs\\.json",raw,re.I))[:18]:
                       print("JS",script,raw[max(0,match.start()-100):match.end()+180].replace("\\n"," "),flush=True)
-          page=get(base)
-          for name in ("core.js","shared-redirect-handler.js","search.js"):
-              page+="\n"+(out/name).read_text()
-          print("COUNT",re.findall(r".{0,60}downloadFileCount.{0,65}",page))
-          count=re.search(r"downloadFileCount\s*=\s*(\d+)",page)
           for name in ("new_songs","all_songs"):
               raw=get(base+"assets/data/"+name+".json")
               if raw:
                   try:
                       d=json.loads(raw); rows=d if isinstance(d,list) else d.get("songs",[])
-                      if count:
-                          n=int(count[1])
-                          shard=int(rows[0]["serial"])%n
-                          links=json.loads(get(base+f"assets/data/downloads/{shard}.json"))
-                          pairs=[r for r in rows if str(r["serial"]) in links]
-                          print("MAPPING",name,n,len(links),len(pairs),sum(links[str(r["serial"])]!=r["driveId"] for r in pairs))
                       print("FEED",name,"shape",type(d).__name__,"rows",len(rows),"fields",sorted(set(k for r in rows[:20] if isinstance(r,dict) for k in r)),flush=True)
                       print("SAMPLE",json.dumps(rows[:2]+rows[-2:],ensure_ascii=False)[:4000],flush=True)
                       (out/(name+".json")).write_text(raw)

@@ -22,7 +22,16 @@ final class InlinePlayer implements AutoCloseable {
     private AlertDialog dialog;
     private TextView status;
     private SeekBar seek;
-    private Button toggle;
+    private Button toggle,driveButton;
+    static void openDrive(Activity activity,String url) {
+        String viewer=SourceRepository.driveViewer(url);
+        if(viewer.isEmpty())return;
+        try {
+            activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(viewer)));
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            Toast.makeText(activity,"אין יישום זמין לפתיחת הקישור לדרייב",Toast.LENGTH_LONG).show();
+        }
+    }
     private MediaPlayer media;
     private volatile QuotaPreviewSource remote;
     private volatile boolean closed, ready;
@@ -66,6 +75,13 @@ final class InlinePlayer implements AutoCloseable {
         toggle.setBackground(new RippleDrawable(ColorStateList.valueOf((accent&0xffffff)|0x33000000),fills,null));
         toggle.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{muted,primaryInk}));
         LinearLayout.LayoutParams playSlot=new LinearLayout.LayoutParams(-1,-2);playSlot.topMargin=Math.round(6*density);layout.addView(toggle,playSlot);
+        if(url!=null&&!SourceRepository.driveViewer(url).isEmpty()){
+            driveButton=new Button(activity);
+            driveButton.setText("פתיחה בדרייב להשמעה או להורדה");
+            driveButton.setVisibility(View.GONE);
+            driveButton.setOnClickListener(v->openDrive(activity,url));
+            layout.addView(driveButton,new LinearLayout.LayoutParams(-1,-2));
+        }
         dialog=builder.setTitle(NativeUi.displayAudioTitle(title)).setView(layout).setNegativeButton(AppText.close,null).create();
         dialog.setOnDismissListener(d -> close()); dialog.show();
         // Apply final styling synchronously before the first frame, instead
@@ -154,7 +170,7 @@ final class InlinePlayer implements AutoCloseable {
         if(what==MediaPlayer.MEDIA_ERROR_SERVER_DIED)return "שירות ההשמעה של Android הופסק.";
         return "ההשמעה נכשלה; הנגן לא סיפק סיבה מדויקת (קוד "+what+"/"+extra+").";
     }
-    private void error(String message) { ready = false; main.post(() -> { if (!closed) { status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);status.setText(message); seek.setEnabled(false); toggle.setEnabled(false); } }); }
+    private void error(String message) { ready = false; main.post(() -> { if (!closed) { status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);status.setText(message); if(driveButton!=null)driveButton.setVisibility(View.VISIBLE); seek.setEnabled(false); toggle.setEnabled(false); } }); }
     @Override public void close() {
         if (closed) return; closed = true; ready = false;
         main.removeCallbacks(tick);
