@@ -1,4 +1,4 @@
-name: Inspect public NewsMusic metadata
+name: Audit every current NewsMusic inline audio player
 on:
   push:
     branches: ['qa/news-live-metadata-20261214']
@@ -7,43 +7,46 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 4
     steps:
-      - name: Inspect player code and metadata-only endpoints
+      - name: Compare every current inline player to its exact public file metadata
         run: |
-          python3 -m pip install --quiet beautifulsoup4
           python3 - <<'PY'
-          import urllib.request,re,json,urllib.parse
-          from bs4 import BeautifulSoup
-          base='https://newsmusic.blogspot.com/'
-          def get(url,limit=6*1024*1024):
-              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0'}),timeout=20) as r:
-                  return r.read(limit).decode('utf-8','replace')
-          soup=BeautifulSoup(get(base),'html.parser')
-          terms=['[audio:', 'loadedmetadata','archive.org/metadata','archive.org','duration','filesize','Content-Length','content-length','fileSize','metadata','מ״ב','מ"ב','MB','מגה']
-          for tag in soup.select('script'):
-              src=tag.get('src')
-              if src:
-                  url=urllib.parse.urljoin(base,src)
-                  if urllib.parse.urlparse(url).hostname not in ['newsmusic.blogspot.com','www.blogger.com','blogger.googleusercontent.com','www.gstatic.com','cdn.jsdelivr.net','ajax.googleapis.com']:continue
-                  try:code=get(url,2*1024*1024)
-                  except Exception as e:print('SCRIPT_ERROR',url,str(e));continue
-              else:code=tag.get_text() or tag.string or ''
-              if not code:continue
-              snippets=[]
-              for term in terms:
-                  for m in list(re.finditer(re.escape(term),code,re.I))[:5]:
-                      snippets.append({'term':term,'code':re.sub(r'\s+',' ',code[max(0,m.start()-160):m.end()+260])})
-              if snippets:print('NEWS_SCRIPT',str(src),json.dumps(snippets,ensure_ascii=False),flush=True)
-          for a in soup.select('.post-body a[href]'):
-              u=urllib.parse.urlparse(a['href'])
-              if u.hostname=='archive.org' and u.path.startswith('/download/') and u.path.lower().endswith('.mp3'):
-                  _,_,ident,name=u.path.split('/',3)
-                  meta='https://archive.org/metadata/'+ident
-                  try:
-                      obj=json.loads(get(meta,2*1024*1024))
-                      exact=[{k:f.get(k) for k in ['name','size','length','format','md5','source']} for f in obj.get('files',[]) if f.get('name')==urllib.parse.unquote(name)]
-                      print('NEWS_ARCHIVE_METADATA',json.dumps({'identifier':ident,'matched':exact},ensure_ascii=False),flush=True)
-                  except Exception as e:print('NEWS_ARCHIVE_ERROR',str(e),flush=True)
-                  break
+          import urllib.request,urllib.parse,re,json,html,concurrent.futures,decimal
+          def get(url,limit):
+              req=urllib.request.Request(url,headers={'User-Agent':'MusicUpdater-CatalogMetadata/1.0','Accept-Encoding':'identity'})
+              with urllib.request.urlopen(req,timeout=15) as response:
+                  data=response.read(limit+1)
+                  if len(data)>limit:raise ValueError('response too large')
+                  return data
+          page=get('https://newsmusic.blogspot.com/',6*1024*1024).decode('utf-8')
+          players=[]
+          for match in re.finditer(r'\[audio:\s*(.*?)\s*\]',page,re.S|re.I):
+              inner=match.group(1)
+              href=re.search(r'href\s*=\s*["\x27]([^"\x27]+)',inner,re.I)
+              url=html.unescape(href.group(1) if href else inner).strip()
+              if not url.startswith('https://'):continue
+              if url not in players:players.append(url)
+          def probe(url):
+              u=urllib.parse.urlsplit(url)
+              if u.hostname!='archive.org' or not u.path.startswith('/download/'):
+                  return {'host':u.hostname,'status':'other player source'}
+              item,name=u.path[len('/download/'):].split('/',1)
+              name=urllib.parse.unquote(name)
+              try:
+                  root=json.loads(get('https://archive.org/metadata/'+item,2*1024*1024))
+                  if root.get('metadata',{}).get('identifier')!=item:raise ValueError('wrong item')
+                  matched=[f for f in root.get('files',[]) if f.get('name')==name]
+                  if len(matched)!=1:raise ValueError('not one exact file')
+                  file=matched[0]
+                  seconds=decimal.Decimal(str(file['length']))
+                  size=int(file['size'])
+                  if seconds<=0 or size<=0:raise ValueError('missing duration or size')
+                  return {'item':item,'durationMs':int(seconds*1000),'size':size,'status':'verified'}
+              except Exception as e:return {'item':item,'status':type(e).__name__+': '+str(e)}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              results=list(pool.map(probe,players))
+          good=sum(r['status']=='verified' for r in results)
+          print('NEWS_ALL_PLAYERS',json.dumps({'players':len(players),'verified':good,'results':results},ensure_ascii=False),flush=True)
+          assert players and good==len(players),'One or more current player durations not recovered'
           PY
