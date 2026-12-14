@@ -1,25 +1,102 @@
 [
   {
     "source": "nigun",
-    "id": "n:ajryqv",
-    "title": "Jtalent - Just A Prayer",
+    "id": "n:26zmk9",
+    "title": "שלמה גוטספלד - סולעבצאך1",
     "field": "durationMs",
-    "value": 293000,
-    "rule": "external-audio-exact-majority",
-    "observations": [],
+    "value": 2383000,
+    "rule": "external-audio-within-five-seconds",
+    "observations": [
+      {
+        "id": "s:71714",
+        "title": "שלמה גוטספלד - סולעבצאך 1",
+        "size": 96007143,
+        "durationMs": 2384305,
+        "date": "2026-03-22",
+        "dateKind": "drive-modified"
+      },
+      {
+        "id": "h:82e7cfe8d80fac6a6659ff00",
+        "title": "שמוליק מכלוביץ & שלמה גאטעספעלד - סולעבצאך (מחרוזת ריקודים חסידית)",
+        "size": 95621757,
+        "durationMs": 2382300,
+        "date": "2026-03-23",
+        "dateKind": "publication"
+      }
+    ],
     "references": [
-      "https://www.chasidinews.com/wp-content/uploads/2022/12/J-Talent-Just-A-Prayer.mp3",
-      "https://music.apple.com/us/album/just-a-prayer-feat-all-star/1661030831?i=1661030969&uo=4",
-      "https://www.prog.co.il/posts/11470802/"
+      "https://music.apple.com/il/album/sulebtzach-%D7%A1%D7%95%D7%9C%D7%A2%D7%91%D7%A6%D7%90%D7%9A/1885733432?i=1885733433&uo=4",
+      "https://www.jdn.co.il/music/2614147/",
+      "https://www.jdn.co.il/wp-json/wp/v2/media/2614157"
     ],
-    "valuesMs": [
-      292937,
-      292874
+    "measurements": [
+      [
+        "bot",
+        2384305
+      ],
+      [
+        "archive",
+        2382300
+      ],
+      [
+        "jdn",
+        2382000
+      ],
+      [
+        "apple",
+        2384285
+      ]
     ],
-    "edition": "JTalent Just A Prayer, Aaron Goldschmidt and All Star Cast, Taamin Be’atzmecha",
-    "sha256": "e9fb5d09532dce0424f9fa146fe12a2978deeb30cb7e2e2478c50c0260656102",
-    "note": "Album and single on Apple count once. Prog confirms performers only. No external byte size used.",
-    "durationRule": "external-audio-exact-majority",
-    "durationMs": 293000
+    "edition": "Sulebtzach 1, Shlomo Gottesfeld and Shmulik Mechlowitz, March 2026",
+    "durationRule": "external-audio-within-five-seconds",
+    "durationMs": 2383000
+  },
+  {
+    "source": "bot",
+    "id": "s:5432",
+    "title": "חג_בי _ תכף יפתח הלב ווקאלי -  Hajby _ Techef Yipatach Halev",
+    "field": "durationMs",
+    "value": 220845,
+    "rule": "external-audio-matched-waveform",
+    "observations": [
+      {
+        "id": "n:owi2kt",
+        "title": "מאיר חג'בי - תכף יפתח הלב - ווקאלי",
+        "size": 8937500,
+        "durationMs": 220891,
+        "date": "2023-01-23",
+        "dateKind": "publication"
+      }
+    ],
+    "references": [
+      "https://nigun.pages.dev/dl/owi2kt/0/%D7%9E%D7%90%D7%99%D7%A8%20%D7%97%D7%92'%D7%91%D7%99%20-%20%D7%AA%D7%9B%D7%A3%20%D7%99%D7%A4%D7%AA%D7%97%20%D7%94%D7%9C%D7%91%20-%20%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99.mp3"
+    ],
+    "audioSha256": "71a2f95487f564aa83c11e197beda8e6611077f835b88b6217a34836e938c65a",
+    "matchSecondsCorrelationOffset": [
+      [
+        15,
+        0.9999,
+        0.0
+      ],
+      [
+        75,
+        0.9978,
+        0.0
+      ],
+      [
+        145,
+        0.9995,
+        0.0
+      ],
+      [
+        195,
+        1.0,
+        0.0
+      ]
+    ],
+    "edition": "מאיר חגבי - תכף יפתח הלב - ווקאלי",
+    "note": "Full standalone MP3 decode, not video runtime. Original MP4 used solely for identification via four 8-second audio comparisons at 4 kHz. Duplicate audio entries not counted as votes.",
+    "durationRule": "external-audio-matched-waveform",
+    "durationMs": 220845
   }
 ]
