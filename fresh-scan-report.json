@@ -5,17 +5,17 @@
   ],
   "by_source": {
     "bot": {
-      "after_both": 10288,
-      "after_durationMs": 10300,
+      "after_both": 10289,
+      "after_durationMs": 10301,
       "after_size": 10302,
-      "before_durationMs": 10300,
+      "before_durationMs": 10301,
       "before_size": 10302,
-      "cooldown": 13,
+      "cooldown": 12,
       "duration_not_applicable": 0,
       "exact_size": 10302,
-      "missing_at_start": 27,
-      "missing_durationMs": 15,
-      "missing_either": 27,
+      "missing_at_start": 26,
+      "missing_durationMs": 14,
+      "missing_either": 26,
       "missing_size": 13,
       "new_durationMs": 0,
       "new_size": 0,
@@ -40,23 +40,24 @@
       "rows": 5181
     },
     "nigun": {
-      "after_both": 9642,
-      "after_durationMs": 9682,
+      "after_both": 9645,
+      "after_durationMs": 9685,
       "after_size": 9645,
-      "before_durationMs": 9682,
+      "attempted": 1,
+      "before_durationMs": 9685,
       "before_size": 9645,
-      "cooldown": 1,
       "duration_not_applicable": 0,
-      "exact_size": 9641,
-      "missing_at_start": 47,
-      "missing_durationMs": 7,
-      "missing_either": 47,
+      "eligible": 44,
+      "exact_size": 9642,
+      "missing_at_start": 44,
+      "missing_durationMs": 4,
+      "missing_either": 44,
       "missing_size": 44,
       "new_durationMs": 0,
       "new_size": 0,
-      "provider_cooldown": 46,
-      "published_size_only": 4,
-      "rows": 9689
+      "published_size_only": 3,
+      "rows": 9689,
+      "status_http-502": 1
     },
     "shmil": {
       "after_both": 963,
@@ -79,10 +80,10 @@
   "fresh_pass": false,
   "missing_by_source_and_provider": {
     "bot": {
-      "drive": 27
+      "drive": 26
     },
     "nigun": {
-      "nigun": 47
+      "nigun": 44
     }
   },
   "next_active_sources": [
@@ -91,7 +92,7 @@
   ],
   "next_eligible_at_ms": {
     "drive": 1797281629817,
-    "nigun": 1797228782146
+    "nigun": 1797265760340
   },
   "paused_families": {
     "drive": "consecutive-file-quota",
@@ -101,20 +102,22 @@
   "provider_failure_counts": {
     "archive": 0,
     "drive": 3,
-    "nigun": 1,
+    "nigun": 2,
     "shmil": 0
   },
   "published_metadata_only_sources": [],
-  "requests": {},
+  "requests": {
+    "nigun": 1
+  },
   "retry_at_ms": {
     "drive": 1797281629817,
-    "nigun": 1797228782146
+    "nigun": 1797265760340
   },
-  "started_at_ms": 1797225198552,
+  "started_at_ms": 1797258558376,
   "unattempted": {
     "archive": 0,
     "drive": 0,
-    "nigun": 0,
+    "nigun": 43,
     "shmil": 0
   }
 }
