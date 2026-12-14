@@ -1,0 +1,94 @@
+{
+ "catalog": "42bc99d",
+ "decisions": [
+  {
+   "source": "bot",
+   "id": "s:5002",
+   "title": "- שלומי ברנשטיין ויואלי קליין ושעיה גרוס - משכני - חסידי",
+   "field": "durationMs",
+   "value": 248000,
+   "rule": "external-audio-exact-majority",
+   "observations": [
+    {
+     "id": "n:1yryvm7",
+     "title": "שלומי ברנשטיין, יואלי קליין, שעיה גרוס - משכני",
+     "size": 10099950,
+     "durationMs": 248263,
+     "date": "2021-08-01",
+     "dateKind": "publication"
+    }
+   ],
+   "references": [
+    "https://music.apple.com/il/album/%D7%9E%D7%A9%D7%9B%D7%A0%D7%99-%D7%90%D7%97%D7%A8%D7%99%D7%99%D7%9A/1589253965?i=1589254193&uo=4",
+    "https://www.prog.co.il/posts/9534522/"
+   ],
+   "valuesMs": [
+    248263,
+    248333
+   ],
+   "edition": "Yoeli Klein, שלומי ברנשטיין & שעיה גרוס — משכני אחרייך - Single",
+   "sameAudioSha256": "1cb2b3a5912fc62e8b3983ebd32f08cbf7aa763b736e9c7b6ca2db364cb4f69f",
+   "note": "Recording duration only. Target file zero-filled. Identical Prog and Nigun audio counted once.",
+   "durationRule": "external-audio-exact-majority",
+   "durationMs": 248000
+  }
+ ],
+ "apple": {
+  "trackName": "משכני אחרייך",
+  "artistName": "Yoeli Klein, שלומי ברנשטיין & שעיה גרוס",
+  "collectionName": "משכני אחרייך - Single",
+  "trackId": 1589254193,
+  "trackTimeMillis": 248333,
+  "releaseDate": "2021-08-01T12:00:00Z",
+  "trackViewUrl": "https://music.apple.com/il/album/%D7%9E%D7%A9%D7%9B%D7%A0%D7%99-%D7%90%D7%97%D7%A8%D7%99%D7%99%D7%9A/1589253965?i=1589254193&uo=4"
+ },
+ "historyBlobsChecked": 48,
+ "historyMatches": [],
+ "folderLinksChecked": 56,
+ "visibleAudioIds": 268,
+ "exactDriveMatches": 0,
+ "searchTerms": [
+  "Meilech Kohn Venahafoch Hu",
+  "Meilech Kohn Purim",
+  "Yoely Klein Moshcheini",
+  "Shloimy Bernstein",
+  "Shmili Mermelstein Shuvu",
+  "Shuvu Kriyu Shema",
+  "Yehuda Beer Biglal Avot",
+  "Nuchum Abrams JTalent",
+  "Ovadya Hamama דבר אל הסלע",
+  "בריו חקשור וכל מי",
+  "משכני שלומי ברנשטיין",
+  "שמילי מרמלשטיין",
+  "שובו שמע ישראל",
+  "קראו שמע ישראל",
+  "יהודה ביר",
+  "יהודה בער בגלל",
+  "ברכת הבנים אטינגר",
+  "שבת של קודש כהן",
+  "שלמה גוטספלד",
+  "סולעבצאך",
+  "שמילי מרמלשטיין שמע",
+  "מיילך ונהפוך",
+  "להקת תכלת",
+  "שמע ישראל מרמלשטיין",
+  "איציק דדיה ברוך",
+  "דבר אל הסלע",
+  "המדרשיר",
+  "Ovadia Hamama",
+  "חצי יובל אשל",
+  "בריו שעוסקים",
+  "just a prayer j talent",
+  "רמיקס נחכה לך",
+  "נתן פוקס רחמים",
+  "ישרוליק סוסנה טוב להודות"
+ ],
+ "pending": {
+  "id": "n:1v47yyy",
+  "url": "https://www.prog.co.il/posts/6493199/",
+  "attachment": 483849,
+  "sha256": "cb13861b317dd17c1503c346dd879b2c13a3bc50a7d68b570e492b9222b8fe57",
+  "decodedMs": 231701,
+  "reason": "Needs independent audio source. Do not copy attachment byte size."
+ }
+}
