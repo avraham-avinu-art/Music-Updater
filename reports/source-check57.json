@@ -1,0 +1,308 @@
+{
+  "catalog": "6f7a915",
+  "snapshotSha256": "39ff613b9a0ca0262fda75023305db1caedca044566dfedb67634b9e2c01e26e",
+  "originalColumns": [
+    "id",
+    "http",
+    "responseBytesNotCatalogSize",
+    "sameAsCachedOriginal"
+  ],
+  "original": [
+    [
+      "s:882",
+      "200",
+      0,
+      true
+    ],
+    [
+      "s:2475",
+      "200",
+      65524,
+      true
+    ],
+    [
+      "s:3368",
+      "200",
+      9548122,
+      true
+    ],
+    [
+      "s:3377",
+      "200",
+      1476949,
+      true
+    ],
+    [
+      "s:7269",
+      "200",
+      4089888,
+      true
+    ],
+    [
+      "n:1k3ag2a",
+      "502",
+      6439,
+      false
+    ]
+  ],
+  "unchangedNigunMetadata": 44,
+  "unchangedDriveRootEntries": 5,
+  "queries": [
+    [
+      "s:2475",
+      "MBD Fried Siyum Hashas Dirshu duet December 2019 musicbamail",
+      "l",
+      "200",
+      121404
+    ],
+    [
+      "s:7269",
+      "Avishei Eshel Chatzi Yovel אבישי אשל",
+      "l",
+      "200",
+      120044
+    ],
+    [
+      "n:1k3ag2a",
+      "שבת של קודש בנציון כהן כסלו תשפה",
+      "l",
+      "200",
+      92756
+    ],
+    [
+      "s:882",
+      "Avrum Duvid Bela אברהם דוד בלה",
+      "l",
+      "200",
+      117793
+    ],
+    [
+      "s:3377",
+      "Daled Boves track 01 Chabad Daled Bavos instrumental",
+      "l",
+      "200",
+      61666
+    ],
+    [
+      "s:2475",
+      "MBD Fried Siyum Hashas Dirshu duet December 2019 musicbamail",
+      "n",
+      "200",
+      311839
+    ],
+    [
+      "s:7269",
+      "Avishei Eshel Chatzi Yovel אבישי אשל",
+      "n",
+      "200",
+      272460
+    ],
+    [
+      "n:1k3ag2a",
+      "שבת של קודש בנציון כהן כסלו תשפה",
+      "n",
+      "200",
+      312749
+    ],
+    [
+      "s:882",
+      "Avrum Duvid Bela אברהם דוד בלה",
+      "n",
+      "200",
+      284255
+    ],
+    [
+      "s:3377",
+      "Daled Boves track 01 Chabad Daled Bavos instrumental",
+      "n",
+      "200",
+      279715
+    ],
+    [
+      "s:2475",
+      "MBD Fried Siyum Hashas Dirshu duet December 2019 musicbamail",
+      "h",
+      "200",
+      93424
+    ],
+    [
+      "s:7269",
+      "Avishei Eshel Chatzi Yovel אבישי אשל",
+      "h",
+      "200",
+      93322
+    ],
+    [
+      "n:1k3ag2a",
+      "שבת של קודש בנציון כהן כסלו תשפה",
+      "h",
+      "200",
+      93608
+    ],
+    [
+      "s:882",
+      "Avrum Duvid Bela אברהם דוד בלה",
+      "h",
+      "200",
+      93329
+    ],
+    [
+      "s:3377",
+      "Daled Boves track 01 Chabad Daled Bavos instrumental",
+      "h",
+      "200",
+      93329
+    ],
+    [
+      "s:2475",
+      "MBD Fried Siyum Hashas Dirshu duet December 2019 musicbamail",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:7269",
+      "Avishei Eshel Chatzi Yovel אבישי אשל",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "n:1k3ag2a",
+      "שבת של קודש בנציון כהן כסלו תשפה",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:882",
+      "Avrum Duvid Bela אברהם דוד בלה",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:3377",
+      "Daled Boves track 01 Chabad Daled Bavos instrumental",
+      "a",
+      "200",
+      42
+    ]
+  ],
+  "results": {
+    "s:2475": {
+      "lobbyTop": [
+        [
+          "Dirshu Siyum Hashas | דרשו סיום השס",
+          "XJXTBX91Amk"
+        ],
+        [
+          "Announcing The Dirshu World Siyum Hashas",
+          "EOWvrI4PS34"
+        ]
+      ],
+      "netubeTop": [
+        [
+          "רגע לפני ההסתלקות: רבבות בהופעה הציבורית האחרונה של שר התורה הגר\"ח קניבסקי זצ\"ל",
+          "https://netube.co.il/video/7wraBa"
+        ],
+        [
+          "האם הם ידעו שזו הפעם האחרונה עם הגר\"ח קנייבסקי? 😥",
+          "https://netube.co.il/video/9ylv0k"
+        ]
+      ],
+      "apple": 0,
+      "hngnNoResults": true
+    },
+    "s:7269": {
+      "lobbyTop": [
+        [
+          "אחים - חיים ישראל, איציק אשל, אבישי אשל - אין עוד מלבדו | Chaim Yisrael, Itzik Eshel & Avishai Eshel",
+          "yJf4tWBUq94"
+        ],
+        [
+          "אבישי אשל - ברצלונה Avishai Eshel",
+          "5GoE5C9ACjA"
+        ]
+      ],
+      "netubeTop": [],
+      "apple": 0,
+      "hngnNoResults": true
+    },
+    "n:1k3ag2a": {
+      "lobbyTop": [
+        [
+          "שבת מרוממות מלאת חיזוק ואמונה במחיצתו של רבי מיילעך!ערב שבת קודש על שפת ימה של הכינרת. #שבת #מרגש",
+          "h23jCK2wweo"
+        ],
+        [
+          "עניני שבת קודש #38 - כוחו של שבת קודש להביא הרהורי...",
+          "QGMZwPEvLAw"
+        ]
+      ],
+      "netubeTop": [
+        [
+          "אֲשֶׁת חַיִל מִי יִמְצָא המלחין והחזן הדגול הרב ב.צ שנקר|ashet hayil mi yimtza , Rabbi B.Z. Shenker",
+          "https://netube.co.il/video/EZOJyN"
+        ],
+        [
+          "בנצי שטיין מיט אידיש נחת - שַׁאבֶּעס לישראל | Bentzi Stein - Shabbes Leisrael",
+          "https://netube.co.il/video/Q5BXr9"
+        ]
+      ],
+      "apple": 0,
+      "hngnNoResults": true
+    },
+    "s:882": {
+      "lobbyTop": [
+        [
+          "אברהם דוד לונגר עם הזמר דוד פעדר",
+          "QCemXR9ov5c"
+        ],
+        [
+          "Bais Duvid • Strinas Project • Dovid Nissen | בית דוד • סטרינעס • דוד ניסן",
+          "fBJ8XTmgYB4"
+        ]
+      ],
+      "netubeTop": [
+        [
+          "Yonatan Razel & Shulem Lemmer - One More Dance | יונתן רזאל & שלום למר",
+          "https://netube.co.il/video/d21rO0"
+        ],
+        [
+          "דוד ברגר, דודי קאליש, מקהלת נשמה, תזמורת פייער - רבינו | Rabeini - Duvid Berger & Dudi Kalish",
+          "https://netube.co.il/video/9L0DWr"
+        ]
+      ],
+      "apple": 0,
+      "hngnNoResults": true
+    },
+    "s:3377": {
+      "lobbyTop": [
+        [
+          "מחרוזת 01 | Medley 01",
+          "oheNOo0JLsw"
+        ],
+        [
+          "מחרוזת 01 | Medley 01",
+          "620Om1ebuA0"
+        ]
+      ],
+      "netubeTop": [
+        [
+          "[#913] וזוס הברוכה: הקבצן מתחנן לתת",
+          "https://netube.co.il/video/d8RVkq"
+        ],
+        [
+          "מקהלת שירה עם אמן הקלרינט דוד הלר - ד' בבות חב\"ד | Duvid Heller Accompanied by Shira - Daled Bavos",
+          "https://netube.co.il/video/7RO81Q"
+        ]
+      ],
+      "apple": 0,
+      "hngnNoResults": true
+    }
+  },
+  "uniqueLobbyIds": 250,
+  "accepted": [],
+  "reason": "No independent matching audio. No video times or response sizes imported."
+}
