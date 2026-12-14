@@ -1,0 +1,23 @@
+{
+  "player": {
+    "catalogUrlSha256": "e5c973b90195f40ce4e553533691a7ed13379c1acaeff6d9f3559bc449f1b730",
+    "checkedAt": 1797265250053,
+    "durationMs": 548000,
+    "fieldEvidence": {
+      "durationMs": [
+        548000,
+        "public-drive-viewer",
+        1797265250053
+      ]
+    },
+    "id": "s:140",
+    "method": "public-drive-viewer",
+    "revision": "",
+    "size": 8777011,
+    "source": "bot"
+  },
+  "control": "verified",
+  "source": "https://drive.google.com/file/d/1PboWphzKjCVWn8COtAsfvvvfEwtTjR1F/view",
+  "note": "Drive audio player clock only. Discontinuous source frames, see frame-review40.json. Not a verified full performance decode. No video runtime used.",
+  "searchedDescriptions": 140
+}
