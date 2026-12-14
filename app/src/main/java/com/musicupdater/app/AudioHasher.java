@@ -8,7 +8,6 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 /** Exact byte identity, plus MPEG audio identity with ID3/APE metadata removed. */
@@ -66,21 +65,25 @@ public final class AudioHasher {
         else throw malformed(AppText.audio_hasher_malformed);
 
         MessageDigest full = MessageDigest.getInstance("SHA-256"), md5 = MessageDigest.getInstance("MD5");
-        MessageDigest audio = MessageDigest.getInstance("SHA-256");
+        // The exact and audio identities are identical for a tag-free MP3.
+        // Keep an independent digest only when the verified audio byte range
+        // actually differs from the whole file. All format checks remain above.
+        boolean wholeFileAudio = mp3 && start == 0 && end == length;
+        MessageDigest audio = mp3 && !wholeFileAudio ? MessageDigest.getInstance("SHA-256") : null;
         channel.position(0); ByteBuffer buffer = ByteBuffer.allocate(64 * 1024); long offset = 0;
         while (channel.read(buffer) != -1) {
             if (cancelled.getAsBoolean()) throw new InterruptedException(AppText.audio_hasher_malformed_2);
             int n = buffer.position(); if (n == 0) continue;
             byte[] bytes = buffer.array(); full.update(bytes, 0, n); md5.update(bytes, 0, n);
-            if (mp3) {
-                int a = (int)Math.max(0, start - offset), b = (int)Math.min(n, end - offset);
-                if (a < b) audio.update(bytes, a, b - a);
+            if (audio != null) {
+                long a = Math.max(0L, start - offset), b = Math.min((long)n, end - offset);
+                if (a < b) audio.update(bytes, (int)a, (int)(b - a));
             }
             offset += n; buffer.clear();
         }
         if (offset != length) throw malformed(AppText.audio_hasher_malformed_3);
         hashes.fullSha256 = hex(full.digest()); hashes.md5 = hex(md5.digest());
-        hashes.audioSha256 = mp3 ? hex(audio.digest()) : "";
+        hashes.audioSha256 = wholeFileAudio ? hashes.fullSha256 : audio != null ? hex(audio.digest()) : "";
         return hashes;
     }
     /** Non-seekable providers still get exact whole-file rename detection. */
@@ -142,8 +145,13 @@ public final class AudioHasher {
     }
     private static long le32(byte[] b, int p) { return (b[p]&255L) | ((b[p+1]&255L)<<8) | ((b[p+2]&255L)<<16) | ((b[p+3]&255L)<<24); }
     private static String hex(byte[] bytes) {
-        StringBuilder b = new StringBuilder(bytes.length * 2);
-        for (byte value : bytes) b.append(String.format(Locale.ROOT, "%02x", value & 255));
-        return b.toString();
+        final String digits = "0123456789abcdef";
+        char[] chars = new char[bytes.length * 2];
+        for (int i = 0; i < bytes.length; i++) {
+            int value = bytes[i] & 255;
+            chars[2 * i] = digits.charAt(value >>> 4);
+            chars[2 * i + 1] = digits.charAt(value & 15);
+        }
+        return new String(chars);
     }
 }

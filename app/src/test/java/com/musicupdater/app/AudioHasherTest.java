@@ -33,6 +33,31 @@ public class AudioHasherTest {
         assertEquals(hex(MessageDigest.getInstance("SHA-256").digest(data)), first.audioSha256);
     }
 
+    @Test public void fullAndAudioHashesRemainExactAcrossBufferBoundaries() throws Exception {
+        byte[] audio = mpegFrames(512, 0x38);
+        byte[] tagged = concat(id3v2(3, 65510, (byte)0x33, false), audio, id3v1((byte)0x31));
+        AudioHasher.Hashes plain = hash("large-plain.mp3", audio);
+        AudioHasher.Hashes withTags = hash("large-tagged.mp3", tagged);
+        String expectedAudio = hex(MessageDigest.getInstance("SHA-256").digest(audio));
+        assertEquals(expectedAudio, plain.fullSha256);
+        assertEquals(expectedAudio, plain.audioSha256);
+        assertEquals(expectedAudio, withTags.audioSha256);
+        assertEquals(hex(MessageDigest.getInstance("SHA-256").digest(tagged)), withTags.fullSha256);
+        assertEquals(hex(MessageDigest.getInstance("MD5").digest(tagged)), withTags.md5);
+        assertEquals(tagged.length, withTags.size);
+    }
+
+    @Test public void nonMpegKeepsExactIdentityWithoutClaimingAudioPayloadIdentity() throws Exception {
+        byte[] flac = new byte[131077];
+        System.arraycopy("fLaC".getBytes(StandardCharsets.US_ASCII), 0, flac, 0, 4);
+        AudioHasher.Hashes result = hash("fixture.flac", flac);
+        assertEquals(hex(MessageDigest.getInstance("SHA-256").digest(flac)), result.fullSha256);
+        assertEquals(hex(MessageDigest.getInstance("MD5").digest(flac)), result.md5);
+        assertEquals("", result.audioSha256);
+        assertEquals("audio/flac", result.mime);
+        assertEquals(flac.length, result.size);
+    }
+
     @Test public void differentId3v2MetadataStillIdentifiesTheSameAudio() throws Exception {
         byte[] audio = mpegFrames(5, 0x31);
         AudioHasher.Hashes plain = hash("plain.mp3", audio);
