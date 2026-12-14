@@ -1,5 +1,5 @@
 {
-  "checkedAt": 1797206065109,
+  "checkedAt": 1797211362256,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
   "recoveredObservations": 3,
@@ -12,7 +12,7 @@
     "news": {
       "archiveRows": 24,
       "displaySizeOnly": 4,
-      "rows": 5178
+      "rows": 5181
     },
     "nigun": {
       "conflictingIdentityFields": 20,
