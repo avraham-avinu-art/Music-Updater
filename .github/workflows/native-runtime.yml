@@ -590,21 +590,7 @@ jobs:
           $ErrorActionPreference='Stop'
           if((Get-Content deliver/commit.txt -Raw).Trim() -cne $env:GITHUB_SHA){throw 'Wrong source commit.'}
           foreach($line in Get-Content deliver/SHA256SUMS){
-            if($line -notmatch '^([0-9a-f]{64})  ([A-Za-z0-9_.-]+)
-    # All successful ordinary builds publish; manual diagnostic builds can
-    # explicitly opt out. No per-branch release allowlist is required.
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.ref_name != 'fix/dec14-reported-regressions' || needs.merge-verified.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
-    permissions:
-      contents: write
-      actions: read
-    uses: ./.github/workflows/publish-permanent-preview.yml
-    with:
-      source_run: ${{ format('{0}', github.run_id) }}
-      source_sha: ${{ github.sha }}
-    secrets:
-      MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
-      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-){throw 'Malformed artifact manifest.'}
+            if($line -notmatch '^([0-9a-f]{64})  ([A-Za-z0-9_.-]+)$'){throw 'Malformed artifact manifest.'}
             $expected=$Matches[1];$file=$Matches[2]
             if((Get-FileHash "deliver/$file" -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected){throw "Wrong artifact: $file"}
           }
@@ -667,7 +653,7 @@ jobs:
     needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, gesher-prepare, gesher, merge-verified]
     # All successful ordinary builds publish; manual diagnostic builds can
     # explicitly opt out. No per-branch release allowlist is required.
-    if: ${{ success() && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.ref_name != 'fix/dec14-reported-regressions' || needs.merge-verified.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
     permissions:
       contents: write
       actions: read
