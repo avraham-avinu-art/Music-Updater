@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 35
     outputs:
       responsive_reuse_run: ${{ steps.responsive-inputs.outputs.reuse_run }}
+      live_source_outcome: ${{ steps.live-source-check.outcome }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,12 +131,6 @@ jobs:
           python3 scripts/qa/download-verified-artifact.py --self-test
           python3 scripts/verify-catalog-publication.py --snapshot deliver/catalog-inputs/verified-live.json.gz --report deliver/catalog-inputs/catalog-refresh-report.json
           sha256sum deliver/*.apk deliver/catalog-coverage.json deliver/commit.txt deliver/query.txt > deliver/sha256.txt
-      - name: Verify actual current Nigun source with production parser
-        if: github.ref_name == 'fix/dec14-reported-regressions'
-        run: |
-          ./gradlew --no-daemon :app:verifyLiveNigun
-          cp app/build/reports/live-nigun.json deliver/live-nigun.json
-          sha256sum deliver/live-nigun.json >> deliver/sha256.txt
       - name: Check for verified identical responsive QA inputs
         id: responsive-inputs
         env:
@@ -164,6 +159,35 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/reports/lint-results-debug.*
+      # Keep actual Android artifacts available even if a live external check
+      # fails; the independently required live-source job still blocks release.
+      - name: Verify actual current Nigun source with production parser
+        id: live-source-check
+        if: github.ref_name == 'fix/dec14-reported-regressions'
+        continue-on-error: true
+        run: ./gradlew --no-daemon :app:verifyLiveNigun
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref_name == 'fix/dec14-reported-regressions'
+        with:
+          name: live-nigun-evidence
+          path: app/build/reports/live-nigun.json
+          if-no-files-found: warn
+  live-source:
+    if: github.ref_name == 'fix/dec14-reported-regressions'
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require successful live-source verification
+        env:
+          OUTCOME: ${{ needs.build.outputs.live_source_outcome }}
+        run: test "$OUTCOME" = success
+      - uses: actions/download-artifact@v4
+        with:
+          name: live-nigun-evidence
+      - name: Verify actual provider evidence
+        run: |
+          jq -e '.recentRows>0 and .latestId!="" and .mergedRows>=.recentRows and (.durationVerification=="observed" or (.durationVerification=="provider-metadata-unavailable" and (.boundedDurationProbes|length)>0))' live-nigun.json
+          cat live-nigun.json
   verify:
     needs: build
     runs-on: ubuntu-24.04
@@ -558,8 +582,8 @@ jobs:
           python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk signed
           mkdir gesher
           cp signed/Music-Updater-1.0.165-native-preview.apk gesher/production.apk
-          cp deliver/{compatibility.apk,query.txt,commit.txt,live-nigun.json} gesher/
-          (cd gesher && sha256sum production.apk compatibility.apk query.txt commit.txt live-nigun.json > SHA256SUMS)
+          cp deliver/{compatibility.apk,query.txt,commit.txt} gesher/
+          (cd gesher && sha256sum production.apk compatibility.apk query.txt commit.txt > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: gesher-current-exact-candidate
@@ -633,7 +657,7 @@ jobs:
           if-no-files-found: error
   merge-verified:
     if: github.ref_name == 'fix/dec14-reported-regressions' && (github.event_name != 'workflow_dispatch' || inputs.publish)
-    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, gesher-prepare, gesher]
+    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, gesher-prepare, gesher]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -650,7 +674,7 @@ jobs:
           gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$GITHUB_SHA" -F force=false --jq .object.sha | grep -Fx "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
   publish-preview:
-    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, gesher-prepare, gesher, merge-verified]
+    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, gesher-prepare, gesher, merge-verified]
     # All successful ordinary builds publish; manual diagnostic builds can
     # explicitly opt out. No per-branch release allowlist is required.
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.ref_name != 'fix/dec14-reported-regressions' || needs.merge-verified.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
