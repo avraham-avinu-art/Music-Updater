@@ -1,12 +1,60 @@
 [
   {
     "source": "bot",
-    "id": "s:882",
-    "url": "https://drive.usercontent.google.com/download?id=125XZFPFAH_j5ctrVWjBXvT-WzGepENKQ&export=download&confirm=t",
-    "revision": "",
-    "title": "אברהם דוד - אברהם דוד בלה",
-    "durationPending": "no-evidence",
-    "date": "2025-05-08",
-    "dateRule": "source-drive-modification"
+    "id": "s:5331",
+    "title": "זאנוויל וינברגר - 05 זכור שניים עשר שבטים מוטי ויזל ו",
+    "field": "durationMs",
+    "value": 453000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "s:3869",
+        "title": "מקהלת מלכות - זכור שנים עשר שבטים",
+        "size": 10886067,
+        "durationMs": 453407,
+        "date": "2016-05-28",
+        "dateKind": "external-release"
+      }
+    ],
+    "references": [
+      "https://music.apple.com/il/album/%D7%96%D7%9B%D7%95%D7%A8-%D7%A9%D7%A0%D7%99%D7%99%D7%9D-%D7%A2%D7%A9%D7%A8-%D7%A9%D7%91%D7%98%D7%99%D7%9D/6766632421?i=6766632560&uo=4"
+    ],
+    "valuesMs": [
+      453461,
+      453407
+    ],
+    "edition": "מקהלת מלכות, Zanvil Weinberger & Motty Vizel — זכור שניים עשר שבטים - Single",
+    "note": "Recording duration only. Original file contains only zero bytes. Neither duplicate counted as an audio source.",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 453000
+  },
+  {
+    "source": "bot",
+    "id": "s:5348",
+    "title": "זאנוויל וינברגר - 05 זכור שניים עשר שבטים  מוטי ויזל ו",
+    "field": "durationMs",
+    "value": 453000,
+    "rule": "external-audio-exact-majority",
+    "observations": [
+      {
+        "id": "s:3869",
+        "title": "מקהלת מלכות - זכור שנים עשר שבטים",
+        "size": 10886067,
+        "durationMs": 453407,
+        "date": "2016-05-28",
+        "dateKind": "external-release"
+      }
+    ],
+    "references": [
+      "https://music.apple.com/il/album/%D7%96%D7%9B%D7%95%D7%A8-%D7%A9%D7%A0%D7%99%D7%99%D7%9D-%D7%A2%D7%A9%D7%A8-%D7%A9%D7%91%D7%98%D7%99%D7%9D/6766632421?i=6766632560&uo=4"
+    ],
+    "valuesMs": [
+      453461,
+      453407
+    ],
+    "edition": "מקהלת מלכות, Zanvil Weinberger & Motty Vizel — זכור שניים עשר שבטים - Single",
+    "note": "Recording duration only. Original file contains only zero bytes. Neither duplicate counted as an audio source.",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 453000
   }
 ]
