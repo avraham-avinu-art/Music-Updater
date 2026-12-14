@@ -30,6 +30,7 @@ public final class AppSettings {
     public int generalDailyLimitMb = 500, generalMonthlyLimitMb = 5120, generalQuotaResetDay = 1;
     public int maxFileMb = 0, deferFileMb = 0, updateDays = 63, scanIntervalMinutes = 60;
     public boolean preferSmaller = false;
+    public int parallelDownloads = 1;
     public boolean lookupSearchSizes = false;
     // Optional remote header probes for newly discovered updates. Local and
     // source-supplied metadata is always used without extra network activity.
@@ -187,6 +188,7 @@ public final class AppSettings {
             recovered.put("generalQuotaMode", "monthly");
         if (recovered.has("quotaResetDay")) recovered.put("quotaResetDay", Math.max(1, Math.min(31, recovered.optInt("quotaResetDay", 1))));
         boolean repaired = false;
+        if(recovered.has("parallelDownloads") && !ParallelDownloadPolicy.validCount(recovered.opt("parallelDownloads"))){recovered.put("parallelDownloads",1);repaired=true;}
         boolean orderRepaired = false;
         boolean wordsRepaired = false;
         // An invalid stored presentation preference must not discard operational date ranges.
@@ -295,6 +297,10 @@ public final class AppSettings {
         lookupUpdateDetails = j.optBoolean("lookupUpdateDetails", lookupUpdateDetails);
         searchRetention = j.optString("searchRetention", searchRetention);
         preferSmaller = j.optBoolean("preferSmaller", preferSmaller);
+        if(j.has("parallelDownloads")){
+            if(!ParallelDownloadPolicy.validCount(j.opt("parallelDownloads")))throw new UserMessage.Input("יש לבחור הורדה אחת או שתיים במקביל");
+            parallelDownloads=j.optInt("parallelDownloads",1);
+        }
         duplicatePriority = j.optString("duplicatePriority", duplicatePriority);
         continuousUpdates = j.optBoolean("continuousUpdates", continuousUpdates);
         newSince = Math.max(0L, j.optLong("newSince", newSince));
@@ -321,6 +327,7 @@ public final class AppSettings {
     }
 
     public void validate() {
+        if(!ParallelDownloadPolicy.validCount(parallelDownloads))throw new UserMessage.Input("יש לבחור הורדה אחת או שתיים במקביל");
         try { LocalTime.parse(windowStart); LocalTime.parse(windowEnd); }
         catch (Exception e) { throw new UserMessage.Input(AppText.app_settings_validate); }
         if (dailyLimitMb < 1 || dailyLimitMb > 1024000) throw new UserMessage.Input(AppText.app_settings_validate_2);
@@ -390,7 +397,7 @@ public final class AppSettings {
                     .put("generalMonthlyLimitMb", generalMonthlyLimitMb).put("generalQuotaResetDay", generalQuotaResetDay)
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
                     .put("scanIntervalMinutes", scanIntervalMinutes)
-                    .put("lookupSearchSizes", lookupSearchSizes).put("lookupUpdateDetails",lookupUpdateDetails).put("searchRetention",searchRetention).put("preferSmaller", preferSmaller).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
+                    .put("lookupSearchSizes", lookupSearchSizes).put("lookupUpdateDetails",lookupUpdateDetails).put("searchRetention",searchRetention).put("preferSmaller", preferSmaller).put("parallelDownloads",parallelDownloads).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
                     .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey)
@@ -413,7 +420,7 @@ public final class AppSettings {
      * The digest avoids putting a Drive API key in the database.
      */
     String catalogPreparationKey() {
-        JSONObject value = toJson();
+        JSONObject value = toJson(); value.remove("parallelDownloads");
         for (String displayOnly : new String[]{"theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning"}) value.remove(displayOnly);
         String input = value.toString() + "|" + earliestDate() + "|" + latestDate();
         try {

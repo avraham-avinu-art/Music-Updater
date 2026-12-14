@@ -60,7 +60,14 @@ public final class DownloadEngine {
     File download(Song song, Progress progress, boolean enforceSize, String transfer) throws Exception {
         return download(song,progress,enforceSize,transfer,null);
     }
+    static final class SerialFallback extends DownloadFailurePolicy.ControlException {
+        SerialFallback(){super("Parallel transfer size could not be confirmed");}
+    }
     File download(Song song, Progress progress, boolean enforceSize, String transfer, File destinationDirectory) throws Exception {
+        return download(song,progress,enforceSize,transfer,destinationDirectory,null,0);
+    }
+    File download(Song song, Progress progress, boolean enforceSize, String transfer, File destinationDirectory,
+                  java.util.function.LongConsumer admitted,long parallelExpected) throws Exception {
         check(true);
         if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.catalogSize(), song.sizeLowerBound), song.size > 0);
         String address=SourceRepository.transferAddress(song);
@@ -151,6 +158,7 @@ public final class DownloadEngine {
                 throw new UserMessage.Technical("media_type", AppText.download_engine_check_7);
             long length=connection.getContentLengthLong();
             long expected=resumed?prior.validator.total:length>0?length:song.size;
+            if(parallelExpected>0&&(length<=0||expected!=parallelExpected))throw new SerialFallback();
             if(enforceSize&&expected>settings.maxFileBytes())throw new SizeBlockedException(expected,length>0||song.size>0);
             final long saveLimit=store.remainingDownloadBytes(settings,java.time.LocalDate.now());
             // The existing prefix consumed general quota in its original
@@ -168,6 +176,8 @@ public final class DownloadEngine {
             if(!resumed&&validator!=null)prefixDigest=ResumePolicy.digest();
             long initial=received,lastProgress=0;
             check(true); // Headers may have taken time: recheck before the first body byte.
+            // The first request is accepted before its successor starts.
+            if(admitted!=null&&length>0)admitted.accept(expected);
             try (InputStream in = NetClient.responseBody(connection);
                  TransferReader reader = new TransferReader(in, transferBudget, length,
                          AppText.download_engine_check_11, 262144);

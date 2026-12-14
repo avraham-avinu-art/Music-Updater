@@ -203,6 +203,7 @@ final class UpdateQueue {
     }
 
     int size() { return pending.size(); }
+    Song peek() { return pending.peekFirst(); }
     Song take() {
         if (pending.isEmpty()) return null;
         Song next = pending.removeFirst();

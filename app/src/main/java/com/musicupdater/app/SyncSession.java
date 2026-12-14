@@ -35,6 +35,7 @@ public final class SyncSession {
     private String lastNotificationMessage = "";
     private int lastNotificationProgress = -1;
     private volatile DownloadEngine engine;
+    private volatile PrefetchedDownload prefetched;
     private volatile SearchSizeResolver searchSizes;
     private volatile boolean ownsLock, aborted, localCatalogPhase;
     private String originalPreparationKey;
@@ -103,6 +104,7 @@ public final class SyncSession {
             if (ownsLock) NetClient.cancelActive();
             DownloadEngine active = engine;
             if (active != null) active.abort();
+            PrefetchedDownload queued=prefetched;if(queued!=null)queued.stop();
         }
     }
     static String initialMessage(String mode) {
@@ -443,7 +445,7 @@ public final class SyncSession {
             total = selectedIds.isEmpty()?queue.size():acceptedSelection.size();
             UpdateQueue updates = selectedIds.isEmpty() && journalSong == null ? new UpdateQueue(queue, settings) : null;
             java.util.Iterator<Song> selection = queue.iterator();
-            java.util.Iterator<String> selectedIterator=acceptedSelection.iterator();
+            java.util.ListIterator<String> selectedIterator=acceptedSelection.listIterator();
             boolean checkFresh = updates != null && !reusePrepared && ("sync".equals(mode) || "auto".equals(mode))
                     && "newFirst".equals(settings.freshUpdatesPolicy);
             if (nextFreshCheck == 0) nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
@@ -453,7 +455,7 @@ public final class SyncSession {
                 UpdatePause.await(this::cancelled);
                 check();
                 if (scheduled && !settings.automaticAllowed(java.time.LocalDateTime.now())) throw new DownloadEngine.WindowException();
-                if (checkFresh && android.os.SystemClock.elapsedRealtime() >= nextFreshCheck) {
+                if (prefetched==null && checkFresh && android.os.SystemClock.elapsedRealtime() >= nextFreshCheck) {
                     if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                     state("catalog", AppText.sync_session_state_17, 0, true);
                     SourceRepository.Result recent = new SourceRepository(ctx, settings, this::cancelled).parallelUpdates(catalogBudgets).loadRecent();
@@ -488,7 +490,7 @@ public final class SyncSession {
                 if (!selectedIds.isEmpty()) {
                     if(!selectedIterator.hasNext())break;
                     List<Song> current = selectionCandidates(Collections.singletonList(selectedIterator.next()));
-                    if (current.isEmpty()) { if(total==1){singleFailure=AppText.main_activity_illegal_argument_exception_4;errors++;} done++; continue; }
+                    if (current.isEmpty()) { discardPrefetched(NetworkUsage.INTERRUPTED); if(total==1){singleFailure=AppText.main_activity_illegal_argument_exception_4;errors++;} done++; continue; }
                     song = current.get(0);
                 } else {
                     Song queued=updates!=null?updates.take():selection.hasNext()?selection.next():null;
@@ -500,7 +502,15 @@ public final class SyncSession {
                 boolean[] approved = {duplicateRetryId > 0};
                 while (true) {
                     try {
-                        TransferResult result = transfer(song, storage, detector, approved);
+                        Song next=null;
+                        if(settings.parallelDownloads==2 && prefetched==null && !approved[0]){
+                            if(updates!=null)next=updates.peek();
+                            else if(!selectedIds.isEmpty()&&selectedIterator.hasNext()){
+                                List<Song> candidates=selectionCandidates(Collections.singletonList(acceptedSelection.get(selectedIterator.nextIndex())));
+                                if(!candidates.isEmpty())next=candidates.get(0);
+                            }
+                        }
+                        TransferResult result = transfer(song, storage, detector, approved,next,scheduled);
                         if (result.saved) added++; else duplicates++;
                         if ("searchSelected".equals(mode)) store.markSearchHandled(song.id);
                         if (duplicateRetryId > 0) store.markDuplicateRetryDownloaded(duplicateRetryId, result.uri);
@@ -606,6 +616,7 @@ public final class SyncSession {
         } finally {
             preparedMetadata=false;
             try {
+                discardPrefetched(NetworkUsage.INTERRUPTED);
                 NetClient.setBudget(null);
                 SearchSizeResolver sizes = searchSizes;
                 if (sizes != null) sizes.finishInput();
@@ -873,7 +884,7 @@ public final class SyncSession {
             if (!uri.isEmpty()) { store.complete(item, uri, true, kind, reason); store.recordDuplicate(item, uri, kind, reason, origin); }
         }
     }
-    private TransferResult transfer(Song song, Storage storage, DuplicateDetector detector, boolean[] approved) throws Exception {
+    private TransferResult preflight(Song song, Storage storage, DuplicateDetector detector, boolean[] approved) throws Exception {
         check();
         if (filteredRetryId <= 0 && settings.sizeBlocked(song)) throw new DownloadEngine.SizeBlockedException(Math.max(song.catalogSize(), song.sizeLowerBound), song.size > 0);
         String known = approved[0] ? "" : store.knownUri(song);
@@ -904,14 +915,34 @@ public final class SyncSession {
             if (match.found() && skipDuplicate(song, match.uri, match.kind, match.reason, approved))
                 return new TransferResult(false, match.uri);
         }
-        String trafficId = java.util.UUID.randomUUID().toString();
+        return null;
+    }
+    private TransferResult transfer(Song song, Storage storage, DuplicateDetector detector, boolean[] approved,Song next,boolean scheduled) throws Exception {
+        PrefetchedDownload ready=prefetched;
+        if(ready!=null&&!ready.matches(song)){discardPrefetched(NetworkUsage.INTERRUPTED);ready=null;}
+        TransferResult skipped;
+        try{skipped=preflight(song,storage,detector,approved);}
+        catch(Exception failure){if(ready!=null)discardPrefetched(NetworkUsage.INTERRUPTED);throw failure;}
+        if(skipped!=null){if(ready!=null)discardPrefetched(NetworkUsage.DUPLICATE);return skipped;}
+        String trafficId=ready==null?java.util.UUID.randomUUID().toString():ready.trafficId;
         String usageResult = NetworkUsage.FAILED;
         File file = null;
         try {
             store.status(song.id, "downloading", "");
             state("downloading", AppText.format(AppText.sync_current_download, song.title), 0, true);
-            file = engine.download(song, (received, length) -> state("downloading", AppText.format(AppText.sync_current_download, song.title),
-                    length > 0 ? (int)Math.min(99, received * 100 / length) : 0, true), filteredRetryId <= 0, trafficId, storage.downloadStagingDirectory());
+            DownloadEngine.Progress progress=(received,length)->state("downloading",AppText.format(AppText.sync_current_download,song.title),
+                    length>0?(int)Math.min(99,received*100/length):0,true);
+            File destination=storage.downloadStagingDirectory();
+            if(ready!=null){
+                try{file=ready.await(this::cancelled);}
+                catch(DownloadEngine.SerialFallback fallback){
+                    // Header size changed; retry normally without recording a song failure.
+                    file=engine.download(song,progress,filteredRetryId<=0,trafficId,destination);
+                }
+            }else{
+                file=engine.download(song,progress,filteredRetryId<=0,trafficId,destination,
+                        size->{if(!approved[0])startPrefetch(song,next,size,destination,storage,detector,scheduled);},0);
+            }
             check(); state("checking", AppText.sync_session_check_5, 100, true);
             boolean archive=CompressedFile.is(song);
             if(!archive)AudioContent.validate(file);
@@ -975,6 +1006,7 @@ public final class SyncSession {
             usageResult = NetworkUsage.INTERRUPTED;
             throw interrupted;
         } finally {
+            if(ready!=null){ready.stopAndJoin();prefetched=null;DownloadEngine.discardStagedFile(store,ready.file());}
             DownloadEngine.discardStagedFile(store,file);
             if (!NetworkUsage.SAVED.equals(usageResult)) {
                 try { store.finishNetworkTransfer(trafficId, usageResult); }
@@ -982,6 +1014,34 @@ public final class SyncSession {
                     android.util.Log.w("MusicUpdater", "Transfer usage will be reconciled on restart", unavailable);
                 }
             }
+        }
+    }
+    /** Look ahead only one item. The worker stages bytes but never publishes
+     * or makes a duplicate decision. */
+    private void startPrefetch(Song first,Song next,long firstLength,File destination,Storage storage,DuplicateDetector detector,boolean scheduled){
+        if(prefetched!=null||settings.parallelDownloads!=2||next==null||cancelled())return;
+        try{
+            if(!ParallelDownloadPolicy.canPair(first,next,firstLength,store.remainingBytes(settings))
+                    || settings.sizeBlocked(next))return;
+            File disk=destination==null?ctx.getCacheDir():destination;
+            if(disk.getUsableSpace()<firstLength+next.size+64L*1024*1024)return;
+            if(!store.knownUri(next).isEmpty()||!store.historicalUri(next).isEmpty()
+                    ||!store.md5DuplicateUri(next.md5).isEmpty()||!store.referenceMd5Uri(next.md5).isEmpty()
+                    ||detector.beforeDownload(next).found())return;
+            check();
+            PrefetchedDownload work=new PrefetchedDownload(ctx,store,settings,next,destination,scheduled,this::cancelled);
+            prefetched=work;work.start();
+        }catch(Exception unavailable){
+            discardPrefetched(NetworkUsage.INTERRUPTED);
+        }
+    }
+    private void discardPrefetched(String purpose){
+        PrefetchedDownload work=prefetched;if(work==null)return;
+        work.stopAndJoin();prefetched=null;
+        DownloadEngine.discardStagedFile(store,work.file());
+        try{store.finishNetworkTransfer(work.trafficId,purpose);}
+        catch(android.database.sqlite.SQLiteException unavailable){
+            android.util.Log.w("MusicUpdater","Parallel usage will be reconciled on restart",unavailable);
         }
     }
     private boolean skipDuplicate(Song song, String existingUri, String kind, String reason, boolean[] approved) throws Exception {

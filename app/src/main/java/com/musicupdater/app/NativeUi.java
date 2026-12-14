@@ -2559,6 +2559,8 @@ final class NativeUi {
             LinearLayout priority=row();priority.setTag("fresh-updates-policy-buttons");priority.setBackground(gradient(control,control,controlLine,12));priority.setPadding(dp(4),dp(4),dp(4),dp(4));
             for(String key:new String[]{"newFirst","continue"}){Button choice=button("newFirst".equals(key)?AppText.schedule_fresh_updates_policy_new_first:AppText.schedule_fresh_updates_policy_continue,()->save("freshUpdatesPolicy",key));segment(choice,key.equals(settings.freshUpdatesPolicy));segmentItem(priority,choice);}lineGap(p,priority,8);
             help(p,AppText.schedule_p_5);
+            choose(p,"מספר הורדות במקביל",new String[]{"הורדה אחת","שתי הורדות"},settings.parallelDownloads-1,i->save("parallelDownloads",i+1));
+            help(p,"ברירת המחדל היא הורדה אחת. במצב שתי הורדות, שירים מתאימים מורדים במקביל ונבדקים ונשמרים לפי הסדר. כשאין נפח מאומת או שיש חשש לכפילות, ההורדה נשארת סדרתית.");
             p=settingsGroup(detailsPanel,"שמירת תוצאות החיפוש",R.drawable.nav_search);
             choice(p,AppText.search_retention,"searchRetention",settings.searchRetention,new String[]{"keep","screen","close"},new String[]{AppText.search_retention_keep,AppText.search_retention_screen,AppText.search_retention_close});
             help(p,AppText.search_retention_help);
