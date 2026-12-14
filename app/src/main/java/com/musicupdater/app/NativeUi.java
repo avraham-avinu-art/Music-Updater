@@ -1269,9 +1269,9 @@ final class NativeUi {
         fields.setTag("date-fields:"+label);
         fields.setContentDescription(useHebrew?AppText.calendar_hebrew:AppText.calendar_gregorian);
         int preferredFields=0;
-        // Hebrew: day on the right. Gregorian: year on the right.
+        // Preserve the original day/month/year RTL order in both calendars.
         for(int visual=0;visual<names.length;visual++){
-            final int i=useHebrew?visual:2-visual;
+            final int i=visual;
             final int part=i;
             Button value=settingButton(values[i],()->{});
             value.setOnClickListener(v->pickDatePart(v,iso,useHebrew,part,chosen));

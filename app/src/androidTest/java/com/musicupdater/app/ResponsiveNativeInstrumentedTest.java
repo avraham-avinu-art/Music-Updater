@@ -617,8 +617,7 @@ public final class ResponsiveNativeInstrumentedTest {
     private static void checkDateFields(View root,String label){
         horizontalGroup(root,"date-fields:"+label,3);
         LinearLayout group=(LinearLayout)tagged(root,"date-fields:"+label);
-        boolean gregorian=AppText.calendar_gregorian.contentEquals(group.getContentDescription());
-        String[] parts=gregorian?new String[]{AppText.year,AppText.month,AppText.day}:new String[]{AppText.day,AppText.month,AppText.year};
+        String[] parts={AppText.day,AppText.month,AppText.year};
         for(int i=0;i<3;i++){
             View child=group.getChildAt(i);
             assertTrue("Date selector is not a button",child instanceof Button);
@@ -643,11 +642,11 @@ public final class ResponsiveNativeInstrumentedTest {
                 LinearLayout group=(LinearLayout)tagged(root,"date-fields:"+label);
                 assertNotNull(group);
                 checkDateFields(root,label);
-                assertTrue(group.getChildAt(0).getContentDescription().toString().contains(" — "+AppText.year+" — "));
+                assertTrue(group.getChildAt(0).getContentDescription().toString().contains(" — "+AppText.day+" — "));
                 assertTrue(group.getChildAt(1).getContentDescription().toString().contains(" — "+AppText.month+" — "));
-                assertTrue(group.getChildAt(2).getContentDescription().toString().contains(" — "+AppText.day+" — "));
-                assertTrue("Gregorian year must be on right",group.getChildAt(0).getLeft()>group.getChildAt(1).getLeft());
-                assertTrue("Gregorian day must be on left",group.getChildAt(2).getLeft()<group.getChildAt(1).getLeft());
+                assertTrue(group.getChildAt(2).getContentDescription().toString().contains(" — "+AppText.year+" — "));
+                assertTrue("Gregorian day must be on right",group.getChildAt(0).getLeft()>group.getChildAt(1).getLeft());
+                assertTrue("Gregorian year must be on left",group.getChildAt(2).getLeft()<group.getChildAt(1).getLeft());
             }
             assertEquals("\u206606.12.2026\u2069",NativeUi.gregorianLabel(java.time.LocalDate.of(2026,12,6)));
         });
