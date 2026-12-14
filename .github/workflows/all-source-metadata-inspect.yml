@@ -16,6 +16,7 @@ jobs:
           import urllib.request, urllib.parse, re, json, collections, concurrent.futures
           from bs4 import BeautifulSoup
           def get(url,limit=9*1024*1024):
+              url=urllib.parse.quote(url,safe=':/?&=%#;+@,')
               req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0','Accept-Language':'en-US,en;q=0.9'})
               with urllib.request.urlopen(req,timeout=20) as r:
                   body=r.read(limit+1)
@@ -54,11 +55,17 @@ jobs:
               folder='1rSmPFwZcFsobxBuS4aT1_ysYtiVnvBiG'
               html=get('https://drive.google.com/drive/folders/'+folder)
               soup=BeautifulSoup(html,'html.parser')
+              raw=re.search(r"window\['_DRIVE_ivd'\]\s*=\s*'((?:\\.|[^'\\])*)'",html)
+              if raw:
+                  payload=re.sub(r'\\x([0-9a-fA-F]{2})|\\u([0-9a-fA-F]{4})|\\([\\\x27"/])',lambda m:chr(int(m.group(1) or m.group(2),16)) if m.group(1) or m.group(2) else m.group(3),raw.group(1))
+                  data=json.loads(payload)
+                  rows=data[0]
+                  emit('DRIVE_STRUCTURED_ROWS',{'count':len(rows),'pagination':bool(data[1] if len(data)>1 else None),'samples':[{'fields':{str(i):str(row[i])[:120] for i in [0,2,3,9,10,13] if i<len(row)}} for row in rows[:5]],'sizePositive':sum(1 for row in rows if len(row)>13 and str(row[13]).isdigit() and int(row[13])>0)})
               emit('DRIVE_FOLDER',{'length':len(html),'rows':[{'attrs':{k:v for k,v in x.attrs.items() if k in ('data-id','data-tooltip','aria-label','data-tooltip-align','data-column-field')},'text':x.get_text(' ',strip=True)[:400]} for x in soup.select('[data-id][role=row], [role=row][aria-label]')[:3]],'dataMarkers':snippets(html,[r'_DRIVE_ivd',r'itemJson:',r'data-column-field="(?:size|modified|created)"'])})
               embed=BeautifulSoup(get('https://drive.google.com/embeddedfolderview?id='+folder+'&hl=en'),'html.parser')
               entries=embed.select('.flip-entry[id^=entry-]')
               emit('DRIVE_EMBED',{'rows':len(entries),'samples':[str(x)[:1800] for x in entries[:3]]})
-              for row in entries[:3]:
+              for row in []:
                   i=row['id'][6:]
                   if not re.fullmatch(r'[a-zA-Z0-9_-]{10,150}',i):continue
                   view=get('https://drive.google.com/file/d/'+i+'/view',2*1024*1024)
@@ -74,7 +81,7 @@ jobs:
               cards=soup.select('article.song')
               emit('NIGUN_FIELDS',{'count':len(cards),'samples':[{'duration':[x.get_text(' ',strip=True) for x in card.select('.durchip,.mdur')],'date':[x.get_text(' ',strip=True) for x in card.select('.d-greg')],'meta':[str(x)[:1000] for x in card.select('.meta')]} for card in cards[:3]]})
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-              fs={pool.submit(fn):fn.__name__ for fn in [shmil,bot,drive,nigun]}
+              fs={pool.submit(fn):fn.__name__ for fn in [bot,drive]}
               for f in concurrent.futures.as_completed(fs):
                   try:f.result()
                   except Exception as e:emit('SOURCE_ERROR',{'source':fs[f],'type':type(e).__name__,'error':str(e)})
