@@ -8,9 +8,8 @@
     "bot": {
       "rows": 10315,
       "beforeMissingDuration": 14,
-      "beforeMissingExactDate": 5104,
-      "remainingExactDate": 5104,
-      "datePending_modification-only": 5104,
+      "beforeMissingExactDate": 0,
+      "modificationFallback": 5104,
       "remainingDuration": 14,
       "durationPending_no-evidence": 14
     },
@@ -34,7 +33,7 @@
     }
   },
   "changedRows": 0,
-  "pendingRows": 5108,
+  "pendingRows": 18,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
