@@ -186,7 +186,7 @@ jobs:
           name: live-nigun-evidence
       - name: Verify actual provider evidence
         run: |
-          jq -e '.recentRows>0 and .latestId!="" and .mergedRows>=.recentRows and (.durationVerification=="observed" or (.durationVerification=="provider-metadata-unavailable" and (.boundedDurationProbes|length)>0))' live-nigun.json
+          jq -e '.recentRows>0 and .latestId!="" and .mergedRows>=.recentRows and .explicitVisibleDurationCards>0 and .declaredDurations>0 and .news.measured>0' live-nigun.json
           cat live-nigun.json
   verify:
     needs: build
@@ -578,7 +578,14 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/qa/download-verified-artifact.py --name native-preview-apks --destination deliver --source "$GITHUB_SHA"
-          sdkmanager 'build-tools;35.0.0'
+          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]; then
+            sdkmanager_bin="$(command -v sdkmanager || true)"
+            if [ -z "$sdkmanager_bin" ]; then sdkmanager_bin="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+            if [ ! -x "$sdkmanager_bin" ]; then sdkmanager_bin="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"; fi
+            test -x "$sdkmanager_bin"
+            "$sdkmanager_bin" 'build-tools;35.0.0'
+          fi
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
           python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk signed
           mkdir gesher
           cp signed/Music-Updater-1.0.165-native-preview.apk gesher/production.apk

@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -749,6 +750,7 @@ public final class SourceRepository {
             if (song.title.isEmpty()) continue;
             song.url = url; song.mime = guessMime(url, "audio/mpeg");
             if (CompressedFile.is(song)) song.durationMs=0;
+            rememberPublishedFields(song);
             try {
                 String[] segments = new URL(url).getPath().split("/", 4);
                 if ("nigun.pages.dev".equalsIgnoreCase(host(url)) && segments.length == 4
@@ -782,6 +784,7 @@ public final class SourceRepository {
                 : NEWS + month.getYear() + "/" + String.format(Locale.ROOT, "%02d", month.getMonthValue()) + "/";
         Set<String> pages = new HashSet<>();
         boolean reachedStart = false;
+        NewsPublishedFiles publishedFiles=new NewsPublishedFiles();
         while (!next.isEmpty() && pages.add(next)) {
             NetClient.checkCancelled(cancelled);
             Document page = Jsoup.parse(fetch(next, HTML_LIMIT), next);
@@ -793,6 +796,7 @@ public final class SourceRepository {
                 throw new UserMessage.Io(AppText.source_repository_ioexception_5);
             }
             List<Song> songs=parseNewsPosts(posts);
+            publishedFiles.enrich(songs,batch);
             rememberPage("news",songs);
             for (Song song : songs) batch.add(song);
             long earliest = Long.MAX_VALUE;
@@ -808,6 +812,65 @@ public final class SourceRepository {
                 : AppText.source_repository_ioexception_7);
         else if (literalName) batch.note = AppText.source_repository_note;
         else if (reachedStart) batch.successfulPages++;
+    }
+
+    /** The blog's [audio:...] shortcode points at a public audio file.
+     * Prefer its published file metadata to downloading any audio bytes.
+     * Bound source-pass work and reuse persisted exact-file observations. */
+    private final class NewsPublishedFiles {
+        private int requests;
+        private long deadline;
+        void enrich(List<Song> songs,Batch batch) throws IOException {
+            if(appContext==null)return;
+            SearchArchive saved=archive("news");
+            for(Song song:songs){
+                NetClient.checkCancelled(cancelled);
+                if(!batch.matches(song)||ArchivePublishedMetadata.address(song.url)==null)continue;
+                if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
+                if(saved!=null)saved.restoreKnownFileInfo(song);
+                if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
+                if(!searchNetworkBlockedReason().isEmpty())return;
+                if(deadline==0)deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
+                long left=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
+                if(requests>=24||left<=0)return;
+                requests++;
+                NetClient.SizeProbeScope scope=new NetClient.SizeProbeScope();
+                try{
+                    NetClient.HeaderDetails details=NetClient.probeArchivePublishedDetails(song.url,
+                            ()->cancelled.getAsBoolean()||!searchNetworkBlockedReason().isEmpty(),scope,Math.min(left,3000));
+                    if(details.size>0&&(song.size<=0||song.size==details.size)){
+                        long now=System.currentTimeMillis();
+                        song.size=details.size;song.sizeCheckedAt=now;
+                        song.fileInfoMethod="provider-catalog-metadata";
+                        song.recordEvidence("size",details.size,song.fileInfoMethod,now);
+                        if(song.durationMs<=0&&details.duration>0&&!CompressedFile.is(song)){
+                            song.durationMs=details.duration;
+                            song.recordEvidence("durationMs",details.duration,song.fileInfoMethod,now);
+                        }
+                    }
+                }catch(IOException unavailable){NetClient.checkCancelled(cancelled);}
+                finally{scope.close();}
+            }
+        }
+    }
+
+    /** Metadata on an album page belongs to one particular file. Do not
+     * read an unrelated track's first duration or the total album size. */
+    private static Element newsMetadataScope(Element post,Element link,Collection<Element> media){
+        Element best=link;
+        for(Element parent=link.parent();parent!=null;parent=parent.parent()){
+            if(parent==post||parent.hasClass("post-body")){
+                int contained=0;
+                for(Element other:media)if(parent==other||other.parents().contains(parent))contained++;
+                if(contained==1)best=parent;
+                break;
+            }
+            int contained=0;
+            for(Element other:media)if(parent==other||other.parents().contains(parent))contained++;
+            if(contained!=1)break;
+            best=parent;
+        }
+        return best;
     }
 
     public static List<Song> parseNews(String html, String baseUrl) {
@@ -868,14 +931,11 @@ public final class SourceRepository {
                 song.mime = guessMime(entry.getKey(), guessMime(postTitle, "audio/mpeg"));
                 if (CompressedFile.is(song) && song.fileName.isEmpty()) song.fileName=postTitle;
                 song.date = date; song.dateKind = date > 0 ? "publication" : "unknown"; song.cover = cover;
-                readTrackDetails(song, post, entry.getValue(), entry.getValue());
-                if(song.catalogSize()==0){
-                    song.sizeEstimate=CatalogAnalysis.publishedSize(entry.getValue().text());
-                    // A single media identity may have more than one download link.
-                    // Never assign a post-wide size to several different files.
-                    if(song.sizeEstimate==0&&audio.size()==1) song.sizeEstimate=CatalogAnalysis.publishedSize(post.text());
-                }
-                if (CompressedFile.is(song)) song.durationMs=0;
+                Element scope=newsMetadataScope(post,entry.getValue(),audio.values());
+                readTrackDetails(song,scope,entry.getValue(),entry.getValue());
+                if(song.catalogSize()==0)song.sizeEstimate=CatalogAnalysis.publishedSize(scope.text());
+                if(CompressedFile.is(song))song.durationMs=0;
+                rememberPublishedFields(song);
                 song.recoverNewsTitle();
                 fillArtist(song);
                 // Multi-file posts retain their explicit release artist even
@@ -1513,6 +1573,15 @@ public final class SourceRepository {
         if (song.artist.isEmpty() && separator > 0) song.artist = song.title.substring(0, separator).trim();
     }
 
+    private static void rememberPublishedFields(Song song){
+        long now=System.currentTimeMillis();
+        if(song.durationMs>0)song.recordEvidence("durationMs",song.durationMs,"provider-catalog-metadata",now);
+        if(song.size>0){
+            song.sizeCheckedAt=now;song.fileInfoMethod="provider-catalog-metadata";
+            song.recordEvidence("size",song.size,song.fileInfoMethod,now);
+        }
+    }
+
     private static void readTrackDetails(Song song, Element container, Element track, Element audio) {
         String title = track == null ? "" : track.attr("data-title").trim();
         if (!title.isEmpty()) song.title = title;
@@ -1529,7 +1598,7 @@ public final class SourceRepository {
                 if(declared>0){song.durationMs=declared;break;}
             }
             if(song.durationMs<=0)song.durationMs=trackDuration(detail(container, track, audio, "duration", "[itemprop=duration], .track-duration"));
-            if(song.durationMs<=0 && "nigun".equals(song.source))song.durationMs=nigunPublishedDuration(container);
+            if(song.durationMs<=0 && ("nigun".equals(song.source)||"news".equals(song.source)))song.durationMs=nigunPublishedDuration(container);
         }
         // Only explicitly byte-valued fields can supply an exact file length.
         for(Element element:new Element[]{track,audio,container}) {
@@ -1541,7 +1610,7 @@ public final class SourceRepository {
         }
         // Nigun uses one audio item per card. Explicit byte counts may be
         // attached to a nested metadata span rather than the play button.
-        if(song.size==0&&"nigun".equals(song.source)){
+        if(song.size==0&&("nigun".equals(song.source)||"news".equals(song.source))){
             Set<Long> exactBytes=new HashSet<>();
             for(Element field:container.select("[data-size-bytes],[data-file-size-bytes]")){
                 for(String attribute:new String[]{"data-size-bytes","data-file-size-bytes"}){
@@ -1565,7 +1634,7 @@ public final class SourceRepository {
     // duration-labelled elements and labelled visible clock values qualify.
     static long nigunPublishedDuration(Element card){
         Set<Long> machine=new HashSet<>(),visible=new HashSet<>();
-        for(Element e:card.select("[data-duration-ms],[data-duration-seconds],[data-duration],[itemprop=duration],.track-duration,.song-duration,.duration")){
+        for(Element e:card.select("[data-duration-ms],[data-duration-seconds],[data-duration],[itemprop=duration],.track-duration,.song-duration,.duration,.durchip,.mdur")){
             try{
                 long ms=Long.parseLong(e.attr("data-duration-ms").trim());
                 if(ms>0&&ms<=86400000L)machine.add(ms);
@@ -1573,7 +1642,7 @@ public final class SourceRepository {
             for(String field:new String[]{"data-duration-seconds","data-duration"}){
                 long n=trackDuration(durationLabel(e.attr(field)));if(n>0)machine.add(n);
             }
-            if(e.is("[itemprop=duration],.track-duration,.song-duration,.duration")){
+            if(e.is("[itemprop=duration],.track-duration,.song-duration,.duration,.durchip,.mdur")){
                 String value=e.hasAttr("content")?e.attr("content"):e.hasAttr("datetime")?e.attr("datetime"):e.text();
                 long n=trackDuration(durationLabel(value));if(n>0)visible.add(n);
             }

@@ -68,6 +68,28 @@ public class NetClientTest {
         item.put(34,new org.json.JSONArray().put(org.json.JSONObject.NULL).put(org.json.JSONObject.NULL).put(new org.json.JSONArray().put(id)));
         return "<script>window.data={itemJson:"+item.toString()+"};</script>";
     }
+    @Test public void newsArchiveUsesExactPublicInventoryWithoutAudioRequest() throws Exception{
+        String url="https://archive.org/download/news_fixture/A%2BB.mp3";
+        String endpoint="https://archive.org/metadata/news_fixture";
+        String json="{\"metadata\":{\"identifier\":\"news_fixture\"},\"files\":["
+                +"{\"name\":\"A B.mp3\",\"size\":\"123\",\"length\":\"20\"},"
+                +"{\"name\":\"A+B.mp3\",\"size\":\"8164230\",\"length\":\"200.05\"}]}";
+        FakeConnection metadata=response(endpoint,json,json.getBytes(StandardCharsets.UTF_8).length);
+        metadata.contentType="application/json";
+        FakeConnection media=response(url,"must never read",15);
+        media.contentType="audio/mpeg";
+        RecordingBudget budget=budget(10000);
+        NetClient.SizeProbeScope scope=new NetClient.SizeProbeScope();
+        try{
+            NetClient.HeaderDetails result=NetClient.probeSearchMissingDuration(url,()->false,scope,7000);
+            assertEquals(8164230,result.size);assertEquals(200050,result.duration);
+            assertEquals(List.of(endpoint),OPENED);assertFalse(media.inputOpened);
+            assertEquals(json.getBytes(StandardCharsets.UTF_8).length,budget.used);
+            assertEquals(0,ArchivePublishedMetadata.parse(ArchivePublishedMetadata.address(url.replace("news_fixture","other")),json).size);
+            assertEquals(0,ArchivePublishedMetadata.parse(ArchivePublishedMetadata.address(url.replace("A%2BB.mp3","missing.mp3")),json).size);
+            assertNull(ArchivePublishedMetadata.address(url.replace("archive.org","archive.org.invalid")));
+        }finally{scope.close();}
+    }
     @Test public void driveMetadataUsesPublicHtmlAndNeverMedia() throws Exception {
         String id="abcdefghij123",media="https://drive.google.com/uc?id="+id;
         String viewer="https://drive.google.com/file/d/"+id+"/view";

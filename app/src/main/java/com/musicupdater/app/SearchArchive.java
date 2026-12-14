@@ -838,6 +838,12 @@ final class SearchArchive extends SQLiteOpenHelper {
         if(song.observedMd5.isEmpty())song.observedMd5=md5;
     }
 
+    void restoreKnownFileInfo(Song song){
+        access.readLock().lock();
+        try{enrichFileInfo(getReadableDatabase(),song);}
+        finally{access.readLock().unlock();}
+    }
+
     static void enrichFileInfo(SQLiteDatabase db,Song song) {
         try(Cursor row=db.rawQuery("SELECT url,revision,size,estimate,checked_at,duration_ms,observed_md5,method FROM catalog_file_info WHERE source=? AND id=?",new String[]{song.source,song.id})) {
             if(row.moveToFirst())applyFileInfo(song,row.getString(0),row.getString(1),row.getLong(2),row.getLong(3),row.getLong(4),row.getLong(5),row.getString(6),row.getString(7),false);

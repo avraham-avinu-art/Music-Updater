@@ -80,6 +80,30 @@ public class SourceRepositoryTest {
         assertTrue(SourceRepository.requiresRecentNameObservation("bot"));
         assertFalse(SourceRepository.requiresRecentNameObservation("drive"));
     }
+    @Test public void nigunReadsActualPublishedDurationClasses(){
+        String html="<article class='song'><button class='pp' data-pid='real-layout' data-title='Fixture'></button>"
+                +"<span class='durchip' dir='ltr' aria-hidden='true'>4:31</span>"
+                +"<span class='meta'><span class='mdur'>4:31</span></span>"
+                +"<a href='/dl/track.mp3'>Audio</a></article>";
+        Song song=SourceRepository.parseNigun(html,"https://nigun.pages.dev/").get(0);
+        assertEquals(271000,song.durationMs);
+        assertEquals("provider-catalog-metadata",song.fileEvidence.optJSONArray("durationMs").optString(1));
+        assertEquals(0,SourceRepository.parseNigun(html.replace("class='mdur'>4:31","class='mdur'>5:31"),"https://nigun.pages.dev/").get(0).durationMs);
+    }
+    @Test public void newsKeepsFileSpecificPublishedFieldsSeparate(){
+        String html="<div class='post-outer'><h3 class='post-title'>Fixture - Album</h3><div class='post-body'>"
+                +"<p><a href='https://archive.org/download/example/One.mp3'>One</a><span>משך: 3:15 · 7.2MB</span></p>"
+                +"<p><a href='https://archive.org/download/example/Two.mp3'>Two</a><span class='track-duration'>4:12</span><span data-size-bytes='9000000'></span></p>"
+                +"<p><a href='https://archive.org/download/example/Album.zip'>הורדת אלבום - 90 מ״ב</a><span class='track-duration'>22:00</span></p>"
+                +"<p><a href='https://archive.org/download/example/Unknown.mp3'>Unknown</a></p></div></div>";
+        List<Song> songs=SourceRepository.parseNews(html,"https://newsmusic.blogspot.com/");
+        assertEquals(4,songs.size());
+        assertEquals(195000,songs.get(0).durationMs);
+        assertEquals(Math.round(7.2*1048576),songs.get(0).sizeEstimate);
+        assertEquals(252000,songs.get(1).durationMs);assertEquals(9000000,songs.get(1).size);
+        assertEquals(0,songs.get(2).durationMs);assertEquals(90L*1048576,songs.get(2).sizeEstimate);
+        assertEquals(0,songs.get(3).durationMs);assertEquals(0,songs.get(3).catalogSize());
+    }
     @Test public void newsKeepsEveryAlbumTrackWithDistinctNames() {
         String html = "<div class='post-outer'><h3 class='post-title'>Album overview</h3>"
                 + "<abbr itemprop='datePublished' title='2026-11-27T08:30:00+02:00'></abbr>"

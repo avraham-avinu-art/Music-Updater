@@ -88,6 +88,14 @@ public final class VerifyLiveNigun {
             java.util.regex.Matcher clocks=java.util.regex.Pattern.compile("⏱\\s*(\\d{1,4})\\s*:\\s*([0-5]\\d)(?![\\d:.])").matcher(visible);
             Set<Long> labels=new LinkedHashSet<>();
             while(clocks.find())labels.add((Long.parseLong(clocks.group(1))*60+Long.parseLong(clocks.group(2)))*1000);
+            for(Element field:card.select(".durchip,.mdur")){
+                String clock=field.text().trim();
+                if(clock.matches("[0-9]{1,4}:[0-5][0-9](?::[0-5][0-9])?")){
+                    long seconds=0;
+                    for(String part:clock.split(":"))seconds=seconds*60+Long.parseLong(part);
+                    if(seconds>0&&seconds<=86400)labels.add(seconds*1000);
+                }
+            }
             if(labels.size()==1){
                 long expected=labels.iterator().next();
                 if(expected>0&&expected<=86400000L){
@@ -185,7 +193,7 @@ public final class VerifyLiveNigun {
                 samples.put(sample);
             }
         }finally{NetClient.setBudget(null);}
-        if(timed==0&&attempted==0)throw new AssertionError("No eligible recent audio for duration verification");
+        if(feed.explicitDurationCards==0||timed==0)throw new AssertionError("No published duration recovered from the current Nigun API");
         System.out.println("LIVE_NIGUN_DURATION declared="+timed+" explicitVisible="+feed.explicitDurationCards+" measured="+measured+" probes="+samples+" markup="+feed.durationDiagnostics);
         final String newestId=newest.id;
         boolean inDate=byDate.stream().anyMatch(s->newestId.equals(s.id));
@@ -210,7 +218,8 @@ public final class VerifyLiveNigun {
                 .put("measuredDurations",measured).put("metadataBytesRead",2L*1024*1024-available[0])
                 .put("sourceMarkupDiagnostics",feed.durationDiagnostics)
                 .put("indexedByDate",inDate).put("indexedByName",inName)
-                .put("mergedRows",combined.size());
+                .put("mergedRows",combined.size())
+                .put("news",VerifyLiveNews.verify());
         System.out.println("LIVE_NIGUN "+evidence);
         java.nio.file.Path path=java.nio.file.Path.of("build","reports","live-nigun.json");
         java.nio.file.Files.createDirectories(path.getParent());java.nio.file.Files.write(path,evidence.toString(2).getBytes(StandardCharsets.UTF_8));

@@ -241,6 +241,10 @@ public final class NetClient {
     }
     static long probeSearchSize(String address, BooleanSupplier cancelled, SizeProbeScope scope,long remainingMs) throws IOException {
         long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(7000,Math.max(0,remainingMs)));
+        if(ArchivePublishedMetadata.address(address)!=null){
+            try{HeaderDetails published=probeArchivePublishedDetails(address,cancelled,scope,Math.min(4000,remainingMs));if(published.size>0)return published.size;}
+            catch(IOException unavailable){checkCancelled(cancelled);}
+        }
         BooleanSupplier stopped = () -> scope.closed || cancelled.getAsBoolean();
         HttpURLConnection response = null;
         boolean rangeFallback = false;
@@ -268,6 +272,53 @@ public final class NetClient {
         } finally {
             if (response != null) { response.disconnect(); scope.release(response); }
         }
+    }
+    /** Public archive file inventory. No media request, redirects or shared
+     * download connection. The exact file identity is verified by the parser. */
+    static HeaderDetails probeArchivePublishedDetails(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs) throws IOException {
+        HeaderDetails absent=new HeaderDetails(0,0);
+        ArchivePublishedMetadata.Address file=ArchivePublishedMetadata.address(address);
+        Budget budget=BUDGET.get();
+        if(file==null||budget==null||remainingMs<=0||scope.closed||scope.limitedHosts.contains("archive.org"))return absent;
+        final int limit=2*1024*1024;
+        long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(4000,remainingMs));
+        BooleanSupplier stopped=()->scope.closed||cancelled.getAsBoolean();
+        checkCancelled(stopped);
+        URL endpoint=validatedUrl(file.endpoint);
+        HttpURLConnection response=(HttpURLConnection)endpoint.openConnection();
+        try{
+            scope.track(response);
+            response.setInstanceFollowRedirects(false);
+            response.setRequestMethod("GET");
+            response.setConnectTimeout((int)Math.max(1,Math.min(4000,remainingMs)));
+            response.setReadTimeout((int)Math.max(1,Math.min(4000,remainingMs)));
+            response.setUseCaches(false);
+            response.setRequestProperty("User-Agent","MusicUpdater-CatalogMetadata/1.0");
+            response.setRequestProperty("Accept","application/json");
+            response.setRequestProperty("Accept-Encoding","identity");
+            int code=responseCode(response);
+            if(code==429||code==403||response.getHeaderField("Retry-After")!=null)scope.limitedHosts.add("archive.org");
+            String type=response.getContentType();
+            if(code!=200||type==null||!type.toLowerCase(Locale.ROOT).contains("json"))return absent;
+            long expected=response.getContentLengthLong();
+            if(expected>limit)return absent;
+            try(InputStream in=responseBody(response);
+                TransferReader reader=new TransferReader(in,budget,expected,AppText.net_client_check_cancelled);
+                ByteArrayOutputStream out=new ByteArrayOutputStream(16384)){
+                byte[] buffer=new byte[16384];
+                while(out.size()<=limit){
+                    checkCancelled(stopped);
+                    long left=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
+                    if(left<=0)return absent;
+                    response.setReadTimeout((int)Math.max(1,Math.min(4000,left)));
+                    int n=reader.read(buffer,0,Math.min(buffer.length,limit+1-out.size()));
+                    if(n<0)break;
+                    out.write(buffer,0,n);
+                }
+                if(out.size()>limit||(expected>=0&&reader.received()!=expected))return absent;
+                return ArchivePublishedMetadata.parse(file,new String(out.toByteArray(),StandardCharsets.UTF_8));
+            }
+        }finally{response.disconnect();scope.release(response);}
     }
     static final class HeaderDetails {
         final long size,duration;
@@ -302,9 +353,18 @@ public final class NetClient {
     private static HeaderDetails probeMissingDuration(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs,boolean tracked) throws IOException {
         if(BUDGET.get()==null)throw new IllegalStateException("Audio metadata requires a quota budget");
         long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(12000,Math.max(0,remainingMs)));
+        HeaderDetails published=new HeaderDetails(0,0);
+        if(ArchivePublishedMetadata.address(address)!=null){
+            try{published=probeArchivePublishedDetails(address,cancelled,scope,Math.min(4000,remainingMs));}
+            catch(IOException unavailable){checkCancelled(cancelled);}
+            if(published.duration>0||(published.size>0&&CompressedFile.is(address,"")))return published;
+        }
+        long beforeMedia=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
+        if(beforeMedia<=0||scope.closed)return published;
         HeaderDetails first;
-        try{first=probeDetails(address,cancelled,scope,Math.min(4000,remainingMs),tracked);}
+        try{first=probeDetails(address,cancelled,scope,Math.min(4000,beforeMedia),tracked);}
         catch(IOException unavailable){if(scope.closed||cancelled.getAsBoolean())throw unavailable;first=new HeaderDetails(0,0);}
+        if(first.size<=0&&published.size>0)first=published;
         if(first.duration>0||scope.closed||cancelled.getAsBoolean())return first;
         long left=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
         if(left<=0)return first;
