@@ -1,0 +1,142 @@
+{
+  "snapshotSha256": "ff52f3e55e21cbe1a229a6c2b9a813ad3654931f7d4a1679e5c5c3429896d1fa",
+  "queries": [
+    [
+      "n:1k3ag2a",
+      "בנציון כהן שבת של קודש ביצוע עיבוד",
+      "l",
+      "200",
+      92322
+    ],
+    [
+      "n:h5w51f",
+      "חיים פלאם יהודה ביר רמיקס Biglal",
+      "l",
+      "200",
+      68432
+    ],
+    [
+      "n:a7pqie",
+      "Ari Ettinger Ohad fingerstyle guitar",
+      "l",
+      "200",
+      56363
+    ],
+    [
+      "s:4020",
+      "מיילך קאהן להקת תכלת פורים ונהפוך",
+      "l",
+      "200",
+      133329
+    ],
+    [
+      "n:1k3ag2a",
+      "בנציון כהן שבת של קודש ביצוע עיבוד",
+      "n",
+      "200",
+      278258
+    ],
+    [
+      "n:h5w51f",
+      "חיים פלאם יהודה ביר רמיקס Biglal",
+      "n",
+      "200",
+      277340
+    ],
+    [
+      "n:a7pqie",
+      "Ari Ettinger Ohad fingerstyle guitar",
+      "n",
+      "200",
+      275812
+    ],
+    [
+      "s:4020",
+      "מיילך קאהן להקת תכלת פורים ונהפוך",
+      "n",
+      "200",
+      312141
+    ],
+    [
+      "n:1k3ag2a",
+      "בנציון כהן שבת של קודש ביצוע עיבוד",
+      "h",
+      "200",
+      94614
+    ],
+    [
+      "n:h5w51f",
+      "חיים פלאם יהודה ביר רמיקס Biglal",
+      "h",
+      "200",
+      94479
+    ],
+    [
+      "n:a7pqie",
+      "Ari Ettinger Ohad fingerstyle guitar",
+      "h",
+      "200",
+      94113
+    ],
+    [
+      "s:4020",
+      "מיילך קאהן להקת תכלת פורים ונהפוך",
+      "h",
+      "200",
+      94602
+    ],
+    [
+      "n:1k3ag2a",
+      "בנציון כהן שבת של קודש ביצוע עיבוד",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "n:h5w51f",
+      "חיים פלאם יהודה ביר רמיקס Biglal",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "n:a7pqie",
+      "Ari Ettinger Ohad fingerstyle guitar",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:4020",
+      "מיילך קאהן להקת תכלת פורים ונהפוך",
+      "a",
+      "200",
+      42
+    ]
+  ],
+  "siteCodes": {
+    "l": "LobbyTube",
+    "n": "Netube",
+    "h": "HNGN",
+    "a": "Apple"
+  },
+  "newVideoIds": [
+    "00SQgvYXcwY",
+    "_uPHWcZl5hc",
+    "_x2ofmAhhW8",
+    "a4xIlAEbe0Q",
+    "eHgunTBlVdQ",
+    "hY1m3Nh_rgU",
+    "jJLJvgwt2b8",
+    "y0iv1vnQ25w"
+  ],
+  "review": {
+    "s:4020": {
+      "artistPage": "https://meilechkohn.com/music/venoihapoichu/",
+      "artistPageVideo": "qjNDNW5MPZQ",
+      "liveTcheilesVideo": "JV-g_SXcybs",
+      "decision": "Artist page does not establish the Tcheiles live version. Neither video used as audio."
+    }
+  },
+  "changes": []
+}
