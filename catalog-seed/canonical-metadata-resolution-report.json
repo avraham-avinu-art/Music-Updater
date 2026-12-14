@@ -1,17 +1,17 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "dabb3ef6265b1aac7932969a9a3891fab561fef643e87efa4b17d6f2e0eb76f8",
-  "inventorySha256": "bf975cc4db8fc2f7ebb4ab69df7c0835fd7646caa5e01069c1b8aff3e5083fa7",
-  "snapshotSha256": "dfd7e178ca12b8be2bbaf59b9899512b4990ab82809355ebe32ce33a19223388",
-  "rows": 26133,
+  "catalogInputSha256": "649f19ee896de063ae959bbafb158ab6b3b0027576b15ef7bfdc46beedbe50d9",
+  "inventorySha256": "8fd325f84c2389aebb0b39ce9859d30328ffe67d70ce2660d8a5543c5e174d9e",
+  "snapshotSha256": "b3222903235a7ebb3c5fe8b113e4e2172329a1a92db4256134893efc6d332cbd",
+  "rows": 26136,
   "counts": {
     "bot": {
       "rows": 10315,
-      "beforeMissingDuration": 19,
-      "beforeMissingExactDate": 0,
+      "beforeMissingDuration": 18,
+      "beforeMissingExactDate": 284,
+      "directUploadPromoted": 284,
       "remainingDuration": 18,
-      "durationPending_no-evidence": 18,
-      "newDuration": 1
+      "durationPending_no-evidence": 18
     },
     "shmil": {
       "rows": 963,
@@ -26,13 +26,15 @@
       "durationPending_no-evidence": 8
     },
     "news": {
-      "rows": 5178,
+      "rows": 5181,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
-      "durationNotApplicable": 24
+      "durationNotApplicable": 24,
+      "newDuration": 3,
+      "directDurationPromoted": 3
     }
   },
-  "changedRows": 1,
+  "changedRows": 287,
   "pendingRows": 26,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
@@ -41,8 +43,8 @@
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 0,
+  "newExactSizes": 3,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26133,
+  "auditSqliteRows": 26136,
   "appPackageVerified": false
 }
