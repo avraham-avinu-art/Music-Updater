@@ -41,6 +41,7 @@ public final class App extends Application {
     static synchronized void prepareData(android.content.Context context) {
         if (dataPrepared) return;
         SearchArchive.restoreInstalledGeneration(context);
+        SearchArchive.scheduleExistingUpgrade(context);
         Store store = Store.get(context); store.recoverInterrupted();
         store.finishNetworkTransfer("", NetworkUsage.INTERRUPTED);
         // Old refresh summaries counted the entire fetched catalog. Recalculate the screen on upgrade.

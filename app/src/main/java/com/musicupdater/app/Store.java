@@ -1537,6 +1537,10 @@ public final class Store extends SQLiteOpenHelper {
         db.execSQL("DELETE FROM songs WHERE catalog_active=0 AND status='new' AND local_uri='' AND downloaded_at=0 AND duplicate_of='' AND technical_failures=0 AND NOT EXISTS(SELECT 1 FROM search_results r WHERE r.id=songs.id) AND NOT EXISTS(SELECT 1 FROM identities i WHERE i.song_id=songs.id) AND NOT EXISTS(SELECT 1 FROM pending p WHERE p.song_id=songs.id) AND NOT EXISTS(SELECT 1 FROM download_history h WHERE h.song_id=songs.id) AND NOT EXISTS(SELECT 1 FROM duplicate_events e WHERE e.song_id=songs.id) AND NOT EXISTS(SELECT 1 FROM failure_events e WHERE e.song_id=songs.id) AND NOT EXISTS(SELECT 1 FROM filtered_events e WHERE e.song_id=songs.id)");
     }
     synchronized void settingsCatalogChanged() {songsChanged();cachedSummary=null;}
+    synchronized void catalogGenerationChanged(){
+        songsChanged();cachedSummary=null;searchMembershipRevision++;nativeGroupingKey="";
+        state("preparedCatalogAt","0");state("preparedCatalogLiveAt","0");
+    }
 
     /** Search membership is separate from the normal update catalog and its date range. */
     public synchronized void beginSearch(String query) {
@@ -2117,7 +2121,7 @@ public final class Store extends SQLiteOpenHelper {
     private static boolean newStatus(String status) { return !savedStatus(status) && !"duplicate".equals(status); }
 
     private String pendingPolicyKey(AppSettings settings) {
-        return settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(this, settings);
+        return settings.catalogPreparationKey() + "|" + BotRangePolicy.choice(this, settings)+"|"+PreparedDuplicates.generation();
     }
 
     private Set<String> pendingAlternatives(AppSettings settings, String policy) {
