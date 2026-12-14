@@ -34,6 +34,15 @@ public final class DuplicateDetector {
     private final Store store;
     private final Storage storage;
     private final BooleanSupplier cancelled;
+    private static final class Preflight {
+        final Match match; final List<Store.AudioFile> checked;
+        Preflight(Match match,List<Store.AudioFile> checked){this.match=match;this.checked=checked;}
+    }
+    private long preflightEpoch=Long.MIN_VALUE,preflightHits;
+    private final Map<String,Preflight> preflights=new LinkedHashMap<String,Preflight>(64,.75f,true){
+        @Override protected boolean removeEldestEntry(Map.Entry<String,Preflight> eldest){return size()>384;}
+    };
+    long preflightCacheHits(){return preflightHits;}
     private final Map<String,String> signatures = new LinkedHashMap<String,String>(32,.75f,true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String,String> eldest) { return size() > 32; }
     };
@@ -53,8 +62,52 @@ public final class DuplicateDetector {
         if (candidate.historical() || candidate.reference() || storage.unchanged(candidate.file)) return true;
         store.forgetUnavailableFile(candidate.file.uri); signatures.remove(candidate.file.uri); return false;
     }
-    public Match beforeDownload(Song song) throws InterruptedException { return metadataMatch(song, AudioMetadata.empty()); }
+    private void evidenceEpoch(long epoch){
+        if(preflightEpoch!=epoch){preflights.clear();signatures.clear();preflightEpoch=epoch;}
+    }
+    private static String preflightKey(Song song){
+        // Include the complete file/revision and matching basis; display-only
+        // timestamps cannot invalidate otherwise identical evidence.
+        return new org.json.JSONArray().put(PreparedDuplicates.basis(song)).put(song.mime)
+                .put(song.fileName).put(song.sourceTitle).put(song.resourceKey)
+                .put(song.sizeEstimate).put(song.sizeLowerBound).toString();
+    }
+    public Match beforeDownload(Song song) throws InterruptedException {
+        check();
+        if(CompressedFile.is(song))return NONE;
+        long epoch=store.duplicateEvidenceEpoch();evidenceEpoch(epoch);
+        String key=preflightKey(song);
+        Preflight cached=preflights.get(key);
+        if(cached!=null){
+            boolean unchanged=true;
+            for(Store.AudioFile file:cached.checked){check();if(!storage.unchanged(file)){unchanged=false;break;}}
+            if(unchanged&&store.duplicateEvidenceEpoch()==epoch){preflightHits++;return cached.match;}
+            preflights.remove(key);
+        }
+        Set<String> examined=new LinkedHashSet<>();
+        Match match=metadataMatch(song,AudioMetadata.empty(),examined);
+        // A local positive is revalidated against physical metadata every time.
+        // A bounded negative can be reused only while every examined physical
+        // file is unchanged; large candidate sets are deliberately not cached.
+        List<Store.AudioFile> checked=new ArrayList<>();
+        boolean reusable=match.found()||examined.size()<=16;
+        if(reusable){
+            Iterable<String> refs=match.found()?java.util.Collections.singleton(match.uri):examined;
+            for(String ref:refs){
+                if(ref.startsWith("history:")||Store.referenceRef(ref))continue;
+                Store.AudioFile file=store.audioFile(ref);
+                if(file==null||!storage.unchanged(file)){reusable=false;break;}
+                checked.add(file);
+            }
+        }
+        long after=store.duplicateEvidenceEpoch();evidenceEpoch(after);
+        if(reusable&&epoch==after)preflights.put(key,new Preflight(match,checked));
+        return match;
+    }
     public Match metadataMatch(Song song, AudioMetadata.Value tags) throws InterruptedException {
+        return metadataMatch(song,tags,new LinkedHashSet<>());
+    }
+    private Match metadataMatch(Song song, AudioMetadata.Value tags,Set<String> examined) throws InterruptedException {
         check();
         if(CompressedFile.is(song))return NONE;
         List<MusicIdentity.Profile> profiles = incoming(song,tags);
@@ -63,7 +116,6 @@ public final class DuplicateDetector {
         Set<String> artistKeys = MusicIdentity.evidenceArtistKeys(profiles);
         Set<String> exact = new LinkedHashSet<>();
         for (String key : titleKeys) if (key.startsWith("t:c:")) exact.add(key);
-        Set<String> examined = new LinkedHashSet<>();
         // Exact title candidates first; all existing evidence checks still apply.
         Match match = matchMetadata(profiles,duration,exact,artistKeys,examined);
         return match.found() || exact.equals(titleKeys) ? match
@@ -102,6 +154,7 @@ public final class DuplicateDetector {
     }
     public Match acousticMatch(List<String> refs, AcousticFingerprint.Result incoming) throws InterruptedException {
         check(); if (incoming == null || !incoming.usable) return NONE;
+        evidenceEpoch(store.duplicateEvidenceEpoch());
         for (String ref : refs) {
             check(); Evidence c = store.duplicateEvidence(ref);
             if (c == null || !compatibleDuration(incoming.durationMs,c.file.metadata.durationMs) || !valid(c)) continue;
@@ -126,6 +179,7 @@ public final class DuplicateDetector {
     }
     public void saved(String uri, AcousticFingerprint.Result acoustic) {
         // The completed save and SQLite triggers record changed index keys durably.
+        evidenceEpoch(store.duplicateEvidenceEpoch());
         if (acoustic != null) signatures.put(uri,acoustic.signature);
     }
     public void saved(Song song,String uri,AcousticFingerprint.Result acoustic) { saved(uri,acoustic); }

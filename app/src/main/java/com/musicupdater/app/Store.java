@@ -227,7 +227,7 @@ public final class Store extends SQLiteOpenHelper {
             referenceExists = row.moveToFirst();
         }
         if (exists && lookupExists && referenceExists) try (Cursor row = db.rawQuery("SELECT value FROM state WHERE key='historyRepairVersion'", null)) {
-            if (row.moveToFirst() && "1".equals(row.getString(0))) return;
+            if (row.moveToFirst() && "1".equals(row.getString(0))) {ensureDuplicateEvidenceEpoch(db);return;}
         }
         db.beginTransaction();
         try {
@@ -239,6 +239,41 @@ public final class Store extends SQLiteOpenHelper {
             db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('historyRepairVersion','1')");
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+        ensureDuplicateEvidenceEpoch(db);
+    }
+
+    /** Transactional invalidation token for in-memory verdicts. This is not an
+     * additional search index and never changes the underlying evidence. */
+    private static void ensureDuplicateEvidenceEpoch(SQLiteDatabase db) {
+        try(Cursor row=db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='duplicate_evidence_epoch'",null)){
+            if(row.moveToFirst())return;
+        }
+        db.beginTransaction();
+        try{
+            db.execSQL("CREATE TABLE IF NOT EXISTS duplicate_evidence_epoch(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEGER NOT NULL)");
+            db.execSQL("INSERT OR IGNORE INTO duplicate_evidence_epoch VALUES(1,0)");
+            String bump="UPDATE duplicate_evidence_epoch SET revision=revision+1 WHERE id=1;";
+            for(String table:new String[]{"files","download_history","reference_files"})
+                for(String action:new String[]{"INSERT","UPDATE","DELETE"})
+                    db.execSQL("CREATE TRIGGER IF NOT EXISTS evidence_"+table+"_"+action.toLowerCase(Locale.ROOT)
+                            +" AFTER "+action+" ON "+table+" BEGIN "+bump+" END");
+            // A saved song's source metadata can change independently of its
+            // file record. Mark its existing lookup evidence dirty as well.
+            String oldSaved="OLD.status IN ('downloaded','existing') AND OLD.local_uri<>''";
+            String newSaved="NEW.status IN ('downloaded','existing') AND NEW.local_uri<>''";
+            String oldDirty="INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT OLD.local_uri WHERE ("+oldSaved+") AND EXISTS(SELECT 1 FROM files WHERE uri=OLD.local_uri);";
+            String newDirty="INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT NEW.local_uri WHERE ("+newSaved+") AND EXISTS(SELECT 1 FROM files WHERE uri=NEW.local_uri);";
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS evidence_song_insert AFTER INSERT ON songs WHEN "+newSaved+" BEGIN "+bump+newDirty+" END");
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS evidence_song_delete AFTER DELETE ON songs WHEN "+oldSaved+" BEGIN "+bump+oldDirty+" END");
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS evidence_song_update AFTER UPDATE OF json,status,local_uri,library_visible ON songs WHEN ("+oldSaved+" OR "+newSaved+") AND (OLD.json IS NOT NEW.json OR OLD.status IS NOT NEW.status OR OLD.local_uri IS NOT NEW.local_uri OR OLD.library_visible IS NOT NEW.library_visible) BEGIN "+bump+oldDirty+newDirty+" END");
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+    }
+    synchronized long duplicateEvidenceEpoch(){
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT revision FROM duplicate_evidence_epoch WHERE id=1",null)){
+            if(!c.moveToFirst())throw new IllegalStateException("Missing duplicate evidence epoch");
+            return c.getLong(0);
+        }
     }
 
     private static void createSourceSnapshotTables(SQLiteDatabase db) {

@@ -67,6 +67,7 @@ public final class SourceRepository {
     private boolean recentPass;
     private boolean retainSearchSongs=true;
     private java.util.function.Supplier<NetClient.Budget> scanBudgets;
+    private LocalCatalogReady liveReady;
     private long nextSearchNetworkCheck;
     private String searchNetworkBlock = "";
     // Once blocked, this repository run stays local. An explicit later run
@@ -269,6 +270,10 @@ public final class SourceRepository {
     interface LocalCatalogReady { void publish(List<Song> songs) throws Exception; }
     public Result load() throws Exception { return load(null,null); }
     Result loadForUpdate(LocalCatalogReady localReady) throws Exception { return load(null,localReady); }
+    Result loadForUpdate(LocalCatalogReady localReady,LocalCatalogReady liveReady) throws Exception {
+        this.liveReady=liveReady;
+        try{return load(null,localReady);}finally{this.liveReady=null;}
+    }
     private Result load(SearchProgress progress) throws Exception { return load(progress,null); }
     private Result load(SearchProgress progress,LocalCatalogReady localReady) throws Exception {
         String initialBlock=searchNetworkBlockedReason();
@@ -366,6 +371,14 @@ public final class SourceRepository {
                     result.liveIds.addAll(one.liveIds);
                     result.networkAttempted|=one.networkAttempted;
                     if(result.networkBlockedReason.isEmpty())result.networkBlockedReason=one.networkBlockedReason;
+                    if(liveReady!=null&&!one.liveIds.isEmpty()){
+                        List<Song> preview=new ArrayList<>();
+                        for(Song song:one.songs)if(one.liveIds.contains(song.id)
+                                &&!"bot".equals(song.source)&&!"drive".equals(song.source))preview.add(song);
+                        // Bot month snapshots and Drive-version deactivation
+                        // remain atomic in the final authoritative merge.
+                        if(!preview.isEmpty())liveReady.publish(preview);
+                    }
                 });
     }
 

@@ -329,6 +329,29 @@ public final class SyncSession {
                         state("catalog","נמצאו "+count+" שירים מוכנים להורדה. בודק אם יש עדכונים נוספים.",0,true);
                         localPublished[0]=true;
                     }
+                },rows->{
+                    check();
+                    // Display verified newly discovered rows as sources finish;
+                    // do not deactivate old rows or change Bot/Drive observations
+                    // until the complete authoritative source result is merged.
+                    java.util.Set<String> newIds=new java.util.HashSet<>();
+                    store.updateCatalog(()->{
+                        List<Song> additions=new ArrayList<>();
+                        for(Song song:rows){
+                            check();
+                            if(store.song(song.id)==null&&settings.matchesUpdate(song)){additions.add(song);newIds.add(song.id);}
+                        }
+                        if(!additions.isEmpty()){
+                            store.mergeLocalCatalog(additions);
+                            List<Song> eligible=store.candidates(settings,"");
+                            eligible.removeIf(song->!newIds.contains(song.id));
+                            precheckDuplicates(storage,detector,eligible);
+                        }
+                    });
+                    if(!newIds.isEmpty()){
+                        int count=store.catalogSummary(settings).optInt("eligibleCount");
+                        state("catalog","נמצאו "+count+" שירים מוכנים להורדה. בודק מקורות נוספים.",0,true);
+                    }
                 }):repository.load();
                 store.updateCatalog(() -> {
                     check();
@@ -373,8 +396,16 @@ public final class SyncSession {
                 nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
                 // Enrich newly observed live candidates, not the whole historical archive.
                 // Bounds protect scan latency and the user\u2019s data quota.
-                if("refresh".equals(mode)){preparedMetadata=true;state("sizes","בדיקת נפח ומשך של הרשימה מתבצעת",0,true);}
-                if(settings.lookupUpdateDetails)resolveLiveMetadata(catalog.liveIds,storage,detector);
+                if("refresh".equals(mode)){
+                    int discovered=store.catalogSummary(settings).optInt("eligibleCount");
+                    preparedMetadata=discovered>0;
+                    // The list is ready independently of optional probes.
+                    // A policy requiring exact lengths still runs below before
+                    // the transfer queue can be selected.
+                    if(discovered>0&&!needsFileLengths(settings))markPreparedCatalog(catalog.networkAttempted&&sourceErrors==0);
+                    state("sizes","נמצאו "+discovered+" שירים. משלימים פרטים זמינים.",0,true);
+                }
+                if(settings.lookupUpdateDetails&&!preparedDownload)resolveLiveMetadata(catalog.liveIds,storage,detector);
                 if ("refresh".equals(mode)) {
                     if(needsFileLengths(settings)&&store.remainingGeneralBytes(settings)>0&&UpdateConditions.blockedReason(ctx,settings,false).isEmpty())
                         resolveSizes(store.candidates(settings,""),"catalog");

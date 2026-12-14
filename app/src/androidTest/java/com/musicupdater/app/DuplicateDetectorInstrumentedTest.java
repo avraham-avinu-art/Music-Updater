@@ -78,10 +78,16 @@ public final class DuplicateDetectorInstrumentedTest {
             DuplicateDetector detector = new DuplicateDetector(store, storage, settings, () -> false);
             DuplicateDetector.Match matched = detector.beforeDownload(incoming);
             assertTrue(matched.reason, matched.found()); assertEquals("metadata", matched.kind); assertEquals(saved, matched.uri);
+            long hits=detector.preflightCacheHits();
+            assertEquals(saved,detector.beforeDownload(incoming).uri);
+            assertEquals("Unchanged preflight uses the bounded cache",hits+1,detector.preflightCacheHits());
             Song differentArtist = Song.fromJson(incoming.toJson()); differentArtist.artist = "Another Singer";
             assertFalse(detector.beforeDownload(differentArtist).found());
             Song differentDuration = Song.fromJson(incoming.toJson()); differentDuration.durationMs += 30000;
             assertFalse(detector.beforeDownload(differentDuration).found());
+            long afterConflict=detector.preflightCacheHits();
+            assertFalse(detector.beforeDownload(differentDuration).found());
+            assertEquals(afterConflict+1,detector.preflightCacheHits());
             assertEquals(1, musicFiles(context, settings));
             assertEquals(hash.fullSha256, AudioHasher.hash(new File(Uri.parse(saved).getPath()), () -> false).fullSha256);
 
@@ -90,13 +96,15 @@ public final class DuplicateDetectorInstrumentedTest {
             File addedSource = AcousticFingerprintInstrumentedTest.wave(fixture.directory, "later-recording.wav", 16,
                     t -> AcousticFingerprintInstrumentedTest.sound(t, 900));
             Song added = song("Evening Trails " + token, "Miriam Levi", 16000);
+            Song addedQuery = song("Evening, Trails " + token + " (Official Audio)", "MIRIAM LEVI", 16000);
+            assertFalse("A negative verdict is cached before the library changes",detector.beforeDownload(addedQuery).found());
+            assertFalse(detector.beforeDownload(addedQuery).found());
             AudioHasher.Hashes addedHash = AudioHasher.hash(addedSource, () -> false);
             assertNotEquals(hash.fullSha256, addedHash.fullSha256);
             store.merge(Collections.singletonList(added));
             String addedUri = storage.save(addedSource, added, addedHash, () -> false,
                     AudioMetadata.empty().fallback(added), null);
-            Song addedQuery = song("Evening, Trails " + token + " (Official Audio)", "MIRIAM LEVI", 16000);
-            assertTrue("The persistent index sees a completed save immediately", detector.beforeDownload(addedQuery).found());
+            assertTrue("A completed save invalidates the previously cached negative", detector.beforeDownload(addedQuery).found());
             detector.saved(added, addedUri, null);
             DuplicateDetector.Match addedMatch = detector.beforeDownload(addedQuery);
             assertTrue("saved() must add the new artist/candidate to the existing index", addedMatch.found());
