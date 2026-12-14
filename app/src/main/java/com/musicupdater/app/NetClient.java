@@ -122,7 +122,11 @@ public final class NetClient {
             if(!(parsed instanceof org.json.JSONArray))return 0;
             org.json.JSONArray item=(org.json.JSONArray)parsed;
             org.json.JSONArray ids=item.getJSONArray(34).getJSONArray(2);
-            if(ids.length()!=1||!fileId.equals(ids.optString(0))||!item.optString(11).startsWith("audio/"))return 0;
+            if(ids.length()!=1||!fileId.equals(ids.optString(0)))return 0;
+            String mime=item.optString(11),name=item.optString(1);
+            // The same public exact byte field is usable for a recognized
+            // compressed file, but not for folders, documents or video.
+            if(!SourceRepository.isAudio(name,mime)&&!CompressedFile.is(name,mime))return 0;
             org.json.JSONArray detail=item.getJSONArray(25);
             if(detail.length()!=3||!detail.isNull(0)||!detail.isNull(1))return 0;
             String size=detail.optString(2);

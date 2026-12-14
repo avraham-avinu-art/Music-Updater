@@ -186,7 +186,7 @@ jobs:
           name: live-nigun-evidence
       - name: Verify actual provider evidence
         run: |
-          jq -e '.recentRows>0 and .latestId!="" and .mergedRows>=.recentRows and .explicitVisibleDurationCards>0 and .declaredDurations>0 and .news.measured>0' live-nigun.json
+          jq -e '.recentRows>0 and .latestId!="" and .mergedRows>=.recentRows and .explicitVisibleDurationCards>0 and .declaredDurations>0 and .news.measured>0 and .shmil.audioRows>0 and .shmil.publishedSizeRows>0 and .shmil.datedRows>0' live-nigun.json
           cat live-nigun.json
   verify:
     needs: build

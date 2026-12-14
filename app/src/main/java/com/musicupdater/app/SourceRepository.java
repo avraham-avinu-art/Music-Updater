@@ -933,6 +933,10 @@ public final class SourceRepository {
                 song.date = date; song.dateKind = date > 0 ? "publication" : "unknown"; song.cover = cover;
                 Element scope=newsMetadataScope(post,entry.getValue(),audio.values());
                 readTrackDetails(song,scope,entry.getValue(),entry.getValue());
+                // An inline link can contain the complete size label even when
+                // adjacent elements join without whitespace in the parent text.
+                // Keep the label attached to that exact file, before a scope-wide fallback.
+                if(song.catalogSize()==0)song.sizeEstimate=CatalogAnalysis.publishedSize(entry.getValue().text());
                 if(song.catalogSize()==0)song.sizeEstimate=CatalogAnalysis.publishedSize(scope.text());
                 if(CompressedFile.is(song))song.durationMs=0;
                 rememberPublishedFields(song);

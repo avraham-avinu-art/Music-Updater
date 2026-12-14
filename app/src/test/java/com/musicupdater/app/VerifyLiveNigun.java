@@ -219,7 +219,8 @@ public final class VerifyLiveNigun {
                 .put("sourceMarkupDiagnostics",feed.durationDiagnostics)
                 .put("indexedByDate",inDate).put("indexedByName",inName)
                 .put("mergedRows",combined.size())
-                .put("news",VerifyLiveNews.verify());
+                .put("news",VerifyLiveNews.verify())
+                .put("shmil",VerifyLiveShmil.verify());
         System.out.println("LIVE_NIGUN "+evidence);
         java.nio.file.Path path=java.nio.file.Path.of("build","reports","live-nigun.json");
         java.nio.file.Files.createDirectories(path.getParent());java.nio.file.Files.write(path,evidence.toString(2).getBytes(StandardCharsets.UTF_8));

@@ -101,7 +101,8 @@ public class SourceRepositoryTest {
         assertEquals(195000,songs.get(0).durationMs);
         assertEquals(Math.round(7.2*1048576),songs.get(0).sizeEstimate);
         assertEquals(252000,songs.get(1).durationMs);assertEquals(9000000,songs.get(1).size);
-        assertEquals(0,songs.get(2).durationMs);assertEquals(90L*1048576,songs.get(2).sizeEstimate);
+        assertEquals("ZIP never inherits audio duration",0,songs.get(2).durationMs);
+        assertEquals("ZIP size in link label",90L*1048576,songs.get(2).sizeEstimate);
         assertEquals(0,songs.get(3).durationMs);assertEquals(0,songs.get(3).catalogSize());
     }
     @Test public void newsKeepsEveryAlbumTrackWithDistinctNames() {

@@ -106,6 +106,15 @@ public class NetClientTest {
         assertEquals(html.getBytes(StandardCharsets.UTF_8).length,budget.used);
         assertEquals(0,NetClient.publicDrivePreviewSize(html,"another-id"));
         assertEquals(0,NetClient.publicDrivePreviewSize(driveHtml(id,0),id));
+        org.json.JSONArray archive=new org.json.JSONArray();
+        archive.put(1,"Album.zip");archive.put(11,"application/zip");
+        archive.put(25,new org.json.JSONArray().put(org.json.JSONObject.NULL).put(org.json.JSONObject.NULL).put("12345678"));
+        archive.put(34,new org.json.JSONArray().put(org.json.JSONObject.NULL).put(org.json.JSONObject.NULL).put(new org.json.JSONArray().put(id)));
+        assertEquals(12345678,NetClient.publicDrivePreviewSize("itemJson:"+archive,id));
+        archive.put(1,"document.pdf");archive.put(11,"application/pdf");
+        assertEquals(0,NetClient.publicDrivePreviewSize("itemJson:"+archive,id));
+        archive.put(1,"Folder");archive.put(11,"application/vnd.google-apps.folder");
+        assertEquals(0,NetClient.publicDrivePreviewSize("itemJson:"+archive,id));
     }
     @Test public void explicitDurationLookupUsesBoundedDriveAudioRangeAfterViewer() throws Exception{
         String id="durationFixture123",media="https://drive.google.com/uc?id="+id;
