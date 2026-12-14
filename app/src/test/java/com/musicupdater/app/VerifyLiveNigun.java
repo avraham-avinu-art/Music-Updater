@@ -4,11 +4,10 @@ import org.json.JSONObject;
 import org.jsoup.Jsoup;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.net.HttpURLConnection;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -21,19 +20,30 @@ public final class VerifyLiveNigun {
     private static final String BASE="https://nigun.pages.dev/";
     private static final String FEED=BASE+"api/songs?sort=new&f=mp3&offset=0&limit=40";
     private static final ZoneId ZONE=ZoneId.of("Asia/Jerusalem");
-    private static final HttpClient CLIENT=HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NEVER).build();
     private static String fetch(String url) throws Exception {
-        Exception last=null;
+        java.io.IOException last=null;
         for(int i=0;i<3;i++){
+            HttpURLConnection c=null;
             try {
-                HttpRequest req=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(35))
-                        .header("User-Agent","MusicUpdater-Catalog/1.0 (public metadata verification)")
-                        .header("Accept","application/json,text/html;q=0.9").GET().build();
-                HttpResponse<String> r=CLIENT.send(req,HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                if(r.statusCode()!=200||r.body().length()>8*1024*1024)throw new java.io.IOException("Unexpected provider response "+r.statusCode());
-                return r.body();
+                URI uri=URI.create(url);
+                if(!"https".equals(uri.getScheme())||!"nigun.pages.dev".equals(uri.getHost()))
+                    throw new java.io.IOException("Unexpected provider origin");
+                c=(HttpURLConnection)uri.toURL().openConnection();
+                c.setConnectTimeout(15000);c.setReadTimeout(35000);c.setInstanceFollowRedirects(false);
+                c.setRequestProperty("User-Agent","MusicUpdater-Catalog/1.0 (public metadata verification)");
+                c.setRequestProperty("Accept","application/json,text/html;q=0.9");
+                int status=c.getResponseCode();
+                if(status!=200)throw new java.io.IOException("Unexpected provider response "+status);
+                try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                    byte[] buffer=new byte[16384];int n;
+                    while((n=in.read(buffer))!=-1){
+                        if(out.size()+n>8*1024*1024)throw new java.io.IOException("Oversized provider response");
+                        out.write(buffer,0,n);
+                    }
+                    return new String(out.toByteArray(),StandardCharsets.UTF_8);
+                }
             }catch(java.io.IOException transientFailure){last=transientFailure;if(i<2)Thread.sleep((i+1)*1500L);}
+            finally{if(c!=null)c.disconnect();}
         }
         throw last;
     }
@@ -64,7 +74,7 @@ public final class VerifyLiveNigun {
             throw new AssertionError("Live feed unexpectedly stale: "+day);
         if(timed==0)throw new AssertionError("No declared duration recognized in recent audio");
         List<Song> byDate=parse(FEED+"&from="+day+"&to="+day);
-        List<Song> byName=parse(FEED+"&q="+URLEncoder.encode(newest.title,StandardCharsets.UTF_8));
+        List<Song> byName=parse(FEED+"&q="+URLEncoder.encode(newest.title,"UTF-8"));
         final String newestId=newest.id;
         boolean inDate=byDate.stream().anyMatch(s->newestId.equals(s.id));
         boolean inName=byName.stream().anyMatch(s->newestId.equals(s.id));
@@ -79,6 +89,6 @@ public final class VerifyLiveNigun {
                 .put("mergedRows",combined.size());
         System.out.println("LIVE_NIGUN "+evidence);
         java.nio.file.Path path=java.nio.file.Path.of("build","reports","live-nigun.json");
-        java.nio.file.Files.createDirectories(path.getParent());java.nio.file.Files.writeString(path,evidence.toString(2));
+        java.nio.file.Files.createDirectories(path.getParent());java.nio.file.Files.write(path,evidence.toString(2).getBytes(StandardCharsets.UTF_8));
     }
 }
