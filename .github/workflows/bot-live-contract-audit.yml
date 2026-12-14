@@ -78,6 +78,8 @@ jobs:
               raw=get(base+"assets/js/"+script)
               if raw:
                   (out/script).write_text(raw)
+                  for line in raw.splitlines():
+                      if re.search(r"driveId|DRIVE_ORIGIN|frame.src|export=|getSong|drive\.google|fetch\(",line):print("HANDLER",script,line[:300])
                   # Output bounded surrounding source; no credentials or media requests.
                   for match in list(re.finditer(r"drive\\.google|drive\\.usercontent|downloadSong|downloadUrl|download-url|/api/|new_songs\\.json",raw,re.I))[:18]:
                       print("JS",script,raw[max(0,match.start()-100):match.end()+180].replace("\\n"," "),flush=True)
