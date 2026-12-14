@@ -35,6 +35,7 @@ public final class DownloadEngine {
     public void abort() { HttpURLConnection c = active; if (c != null) c.disconnect(); }
     /** Called only while SYNC_LOCK is held, before a new transfer can exist. */
     static void cleanInterrupted(Context context) {
+        ResumeCheckpoint.prune(new File(context.getCacheDir(),"download-resume"));
         File directory = new File(context.getCacheDir(), "staging");
         File[] files = directory.listFiles();
         if (files == null) return;
@@ -68,10 +69,52 @@ public final class DownloadEngine {
         File file = File.createTempFile(direct?".mu-":"download-", ".part", dir); boolean completed = false;
         String pendingUri=direct?Uri.fromFile(file).toString():"";
         long pauseSerial = UpdatePause.serial();
+        String address=SourceRepository.transferAddress(song);
+        ResumeCheckpoint checkpoint=new ResumeCheckpoint(new File(ctx.getCacheDir(),"download-resume"),
+                new org.json.JSONArray().put(song.source).put(song.id).put(song.url).put(song.driveId)
+                        .put(song.resourceKey).put(song.revision).put(song.md5).put(song.observedMd5).put(address).toString());
+        ResumePolicy.Validator validator=null;
+        java.security.MessageDigest prefixDigest=null;
+        long received=0,written=0;
         try {
             if(direct)store.pending(pendingUri,song.id,settings.treeUri,Math.max(0,song.size));
-            HttpURLConnection connection = NetClient.open(SourceRepository.transferAddress(song), Collections.emptyMap(), cancelled); active = connection;
-            int code = NetClient.responseCode(connection);
+            ResumeCheckpoint.Record prior=checkpoint.inspect();
+            if(prior!=null){
+                if(dir.getUsableSpace()<prior.count+32L*1024*1024)prior=null;
+                else try{
+                    prefixDigest=ResumePolicy.digest();
+                    checkpoint.restore(prior,file,prefixDigest,cancelled);
+                    received=written=prior.count;
+                }catch(IOException invalid){
+                    // Never append to an unverified or corrupted prefix.
+                    check(true);checkpoint.discard();prior=null;prefixDigest=null;
+                    received=written=0;
+                }
+            }
+            java.util.Map<String,String> headers=Collections.emptyMap();
+            if(prior!=null){
+                headers=new java.util.HashMap<>();
+                headers.put("Range","bytes="+prior.count+"-");
+                headers.put("If-Range",prior.validator.tag);
+            }
+            HttpURLConnection connection=NetClient.open(address,headers,cancelled);active=connection;
+            int code=NetClient.responseCode(connection);
+            boolean resumed=prior!=null&&prior.validator.accepts(prior.count,code,connection.getURL().toExternalForm(),
+                    connection.getHeaderField("ETag"),connection.getHeaderField("Content-Encoding"),
+                    connection.getHeaderField("Content-Range"),connection.getContentLengthLong());
+            if(!resumed){
+                received=written=0;prefixDigest=null;
+                if(prior!=null&&(code==200||code==206||code==416))checkpoint.discard();
+                // 200 is a complete new representation. Invalid partial/416
+                // gets exactly one ordinary GET, never a blind append.
+                if(prior!=null&&(code==206||code==416)){
+                    connection.disconnect();NetClient.releaseTracked(connection);active=null;
+                    connection=NetClient.open(address,Collections.emptyMap(),cancelled);active=connection;
+                    code=NetClient.responseCode(connection);
+                }
+                if(code==206||connection.getHeaderField("Content-Range")!=null&&code>=200&&code<300)
+                    throw new UserMessage.Technical("incomplete_response",AppText.download_engine_quota_exception);
+            }
             if (code < 200 || code >= 300) {
                 if (code == 401 || code == 403) throw new NetClient.HttpFailure(code, AppText.download_engine_check_3);
                 if (code == 429) throw new NetClient.HttpFailure(code, AppText.download_engine_check_4);
@@ -106,21 +149,29 @@ public final class DownloadEngine {
             }
             if (type != null && (type.toLowerCase(Locale.ROOT).contains("text/html") || type.toLowerCase(Locale.ROOT).contains("json")))
                 throw new UserMessage.Technical("media_type", AppText.download_engine_check_7);
-            long length = connection.getContentLengthLong();
-            long expected = length > 0 ? length : song.size;
-            if (enforceSize && expected > settings.maxFileBytes()) throw new SizeBlockedException(expected, length > 0 || song.size > 0);
-            if (expected > store.remainingBytes(settings)) throw new QuotaException(AppText.download_engine_check_8);
-            final long maximum = 1024L * 1024 * 1024;
-            if (expected > maximum) throw new UserMessage.Technical("file_size", AppText.download_engine_check_9);
-            long free = dir.getUsableSpace();
-            if (free < (expected > 0 ? expected : 16 * 1024 * 1024L) + 32 * 1024 * 1024L) throw new UserMessage.Io(AppText.download_engine_check_10);
-            final long saveLimit = store.remainingDownloadBytes(settings, java.time.LocalDate.now());
-            long received = 0, lastProgress = 0;
+            long length=connection.getContentLengthLong();
+            long expected=resumed?prior.validator.total:length>0?length:song.size;
+            if(enforceSize&&expected>settings.maxFileBytes())throw new SizeBlockedException(expected,length>0||song.size>0);
+            final long saveLimit=store.remainingDownloadBytes(settings,java.time.LocalDate.now());
+            // The existing prefix consumed general quota in its original
+            // attempt. Count only new network bytes, but enforce the entire
+            // file against the successful-download quota and size policy.
+            if(expected>saveLimit||(resumed?length:expected)>store.remainingGeneralBytes(settings))
+                throw new QuotaException(AppText.download_engine_check_8);
+            final long maximum=ResumePolicy.MAX_FILE;
+            if(expected>maximum)throw new UserMessage.Technical("file_size",AppText.download_engine_check_9);
+            long free=dir.getUsableSpace();
+            if(free<(expected>0?expected-received:16*1024*1024L)+32*1024*1024L)
+                throw new UserMessage.Io(AppText.download_engine_check_10);
+            validator=resumed?prior.validator:ResumePolicy.fromFull(code,connection.getURL().toExternalForm(),
+                    connection.getHeaderField("ETag"),connection.getHeaderField("Content-Encoding"),length);
+            if(!resumed&&validator!=null)prefixDigest=ResumePolicy.digest();
+            long initial=received,lastProgress=0;
             check(true); // Headers may have taken time: recheck before the first body byte.
             try (InputStream in = NetClient.responseBody(connection);
                  TransferReader reader = new TransferReader(in, transferBudget, length,
                          AppText.download_engine_check_11, 262144);
-                 FileOutputStream out = new FileOutputStream(file)) {
+                 FileOutputStream out = new FileOutputStream(file,resumed)) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 while (true) {
                     check(false);
@@ -134,6 +185,8 @@ public final class DownloadEngine {
                     if (enforceSize && received > settings.maxFileBytes()) throw new SizeBlockedException(received, length > 0);
                     if (received > maximum) throw new UserMessage.Technical("file_size", AppText.download_engine_check_13);
                     out.write(buffer, 0, n);
+                    written+=n;
+                    if(prefixDigest!=null)prefixDigest.update(buffer,0,n);
                     if (SystemClock.elapsedRealtime() - lastProgress > 1000) {
                         progress.update(received, expected); lastProgress = SystemClock.elapsedRealtime();
                         if (dir.getUsableSpace() < 16 * 1024 * 1024L) throw new UserMessage.Io(AppText.download_engine_check_14);
@@ -143,17 +196,32 @@ public final class DownloadEngine {
             } catch (TransferReader.QuotaExceededException exhausted) {
                 throw new QuotaException(exhausted.getMessage());
             }
-            if (length >= 0 && length != received)
+            if (length >= 0 && length != received-initial || resumed&&received!=expected)
                 throw new DownloadFailurePolicy.NetworkException(AppText.download_engine_quota_exception, new java.io.EOFException("Response ended before Content-Length"));
             if (received == 0) throw new UserMessage.Technical("empty_audio", AppText.download_engine_quota_exception_2);
             if (song.size > 0 && song.source.equals("drive") && song.size != received)
                 throw new UserMessage.Technical("changed_source", AppText.download_engine_quota_exception_3);
+            checkpoint.discard();
             progress.update(received, expected); completed = true; return file;
+        } catch (InterruptedException interrupted) {
+            preserveResume(checkpoint,file,validator,written,prefixDigest);
+            throw interrupted;
         } catch (java.io.IOException interruptedTransfer) {
+            if(DownloadFailurePolicy.isNetwork(interruptedTransfer)||interruptedTransfer instanceof java.io.InterruptedIOException
+                    ||interruptedTransfer instanceof ConditionsException||interruptedTransfer instanceof QuotaException
+                    ||interruptedTransfer instanceof WindowException||interruptedTransfer instanceof PausedTransferException
+                    ||cancelled.getAsBoolean())
+                preserveResume(checkpoint,file,validator,written,prefixDigest);
             if (!(interruptedTransfer instanceof DownloadFailurePolicy.ControlException) && pauseSerial != UpdatePause.serial() && !cancelled.getAsBoolean())
                 throw new PausedTransferException();
             throw interruptedTransfer;
         } finally { HttpURLConnection connection = active; active = null; if (connection != null) {connection.disconnect();NetClient.releaseTracked(connection);} if (!completed) discardStagedFile(store,file); }
+    }
+    private static void preserveResume(ResumeCheckpoint checkpoint,File file,ResumePolicy.Validator validator,long written,
+                                       java.security.MessageDigest digest){
+        if(validator==null||digest==null)return;
+        try{checkpoint.save(file,validator,written,digest.digest());}
+        catch(IOException unavailable){android.util.Log.w("MusicUpdater","Verified resume checkpoint unavailable",unavailable);}
     }
     // A failed or duplicate transfer must not leave a partial audio file in the
     // user directory. Retain the durable pending entry if deletion fails.
