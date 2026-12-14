@@ -1,7 +1,7 @@
 name: Audit live ShirBot source contract
 on:
   push:
-    branches: [fix/catalog-atomic-install-133]
+    branches: [fix/source-actions-161]
     paths: ['.github/workflows/bot-live-contract-audit.yml']
   workflow_dispatch:
 permissions:

@@ -1,7 +1,7 @@
 name: Verify ShirBot public audio download
 on:
   push:
-    branches: [fix/catalog-atomic-install-133]
+    branches: [fix/source-actions-161]
     paths: ['.github/workflows/verify-shirbot-download.yml']
   workflow_dispatch:
 permissions:
@@ -16,12 +16,10 @@ jobs:
           python3 - <<'PY'
           import urllib.request,urllib.error,urllib.parse,tempfile,json,re,os,subprocess,pathlib
           headers={"User-Agent":"Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0","Accept-Encoding":"identity"}
-          # The source's current public feed and download handler were inspected
-          # in 48355901139. Check the same serial, with the current Drive id.
           feed="https://shir-bot.ze-kal.top/assets/data/new_songs.json"
           with urllib.request.urlopen(urllib.request.Request(feed,headers=headers),timeout=20) as r:
               rows=json.load(r)
-          row=next(x for x in rows if str(x["serial"])=="72784")
+          row=next(x for x in rows if x.get("driveId"))
           ident=row["driveId"]
           assert re.fullmatch(r"[A-Za-z0-9_-]{10,200}",ident)
           url="https://drive.google.com/uc?export=download&id="+ident
