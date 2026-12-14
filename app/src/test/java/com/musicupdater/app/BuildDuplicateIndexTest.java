@@ -57,4 +57,52 @@ public final class BuildDuplicateIndexTest {
             assertEquals("",PreparedDuplicates.group(first,false));
         }finally{PreparedDuplicates.setGeneration(previous);}
     }
+
+    @Test public void recordingEvidenceHandlesDescriptionsYearsAndCreditLists(){
+        Song first=song("a","bot","אהרלה סמט, אברהם כהן","עדלאידע 4",4956000);
+        Song alternate=song("b","news","אהרלה סאמעט, אברהם כהן, יעקב לוי","עדלאידע 4 (רצועה אחת ברצף)",4956049);
+        alternate.size=3000000;
+        Song differentNumber=song("c","nigun",first.artist,"עדלאידע 3",4956000);
+        Song longTake=song("d","shmil",first.artist,"עדלאידע 4",4966000);
+        Song yearless=song("e","bot","אברהם כהן","סט פסח מגלות לגאולה",6259000);
+        Song year=song("f","news",yearless.artist,"סט פסח מגלות לגאולה תשפ\"ו",6258000);
+        Song otherYear=song("g","shmil",yearless.artist,"סט פסח מגלות לגאולה תשפ\"ה",6258000);
+        Song remix=song("h","news",yearless.artist,"סט פסח מגלות לגאולה רמיקס",6259000);
+        Song otherArtist=song("i","nigun","משה לוי","עדלאידע 4",4956000);
+        Song missing=song("j","shmil",alternate.artist,alternate.title,0);
+        List<Song> input=Arrays.asList(first,alternate,differentNumber,longTake,yearless,year,otherYear,remix,otherArtist,missing);
+        Map<String,BuildDuplicateIndex.Membership> byId=new HashMap<>();
+        for(BuildDuplicateIndex.Membership m:BuildDuplicateIndex.compile(input))byId.put(m.song.id,m);
+        assertEquals(byId.get("a").smart,byId.get("b").smart);
+        assertNotEquals(byId.get("a").exact,byId.get("b").exact);
+        assertEquals(byId.get("e").smart,byId.get("f").smart);
+        for(String id:Arrays.asList("c","d","i","j"))assertNotEquals(id,byId.get("a").smart,byId.get(id).smart);
+        for(String id:Arrays.asList("g","h"))assertNotEquals(id,byId.get("e").smart,byId.get(id).smart);
+        assertEquals(2,UpdateQueue.alternativeIds(input,new AppSettings()).size());
+        AppSettings exact=new AppSettings();exact.duplicateMode="content";
+        assertTrue(UpdateQueue.alternativeIds(input,exact).isEmpty());
+        // Unknown or rounded size alone is insufficient for a year mismatch.
+        year.size=0;year.sizeEstimate=yearless.size;year.durationMs=6257600;
+        assertFalse(CatalogDuplicateMatch.compatible(yearless,CatalogAnalysis.profile(yearless),year,CatalogAnalysis.profile(year)));
+    }
+
+    @Test public void reportedLongRecordingMetadataWithRoundedDurationAndMissingSize(){
+        Song nigun=song("n","nigun","נחמן פילמר","סט פסח מגלות לגאולה",6259000);
+        nigun.size=0;
+        Song bot=song("b","bot",nigun.artist,nigun.title,6259000);
+        bot.size=250948789;
+        Song shmil=song("s","shmil",nigun.artist,nigun.title+" | תשפ״ו",6258000);
+        shmil.size=250948789;
+        List<Song> records=Arrays.asList(nigun,bot,shmil);
+        List<BuildDuplicateIndex.Membership> compiled=BuildDuplicateIndex.compile(records);
+        assertEquals(compiled.get(0).smart,compiled.get(1).smart);
+        assertEquals(compiled.get(0).smart,compiled.get(2).smart);
+        assertEquals(2,UpdateQueue.alternativeIds(records,new AppSettings()).size());
+        assertEquals(0,UpdateQueue.alternativeIds(records,exactMode()).size());
+    }
+    private static AppSettings exactMode(){
+        AppSettings settings=new AppSettings();
+        settings.duplicateMode="content";
+        return settings;
+    }
 }

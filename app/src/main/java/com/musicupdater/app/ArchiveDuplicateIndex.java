@@ -67,15 +67,14 @@ final class ArchiveDuplicateIndex {
         try(Cursor c=db.rawQuery(SELECT+JOIN+" WHERE d.smart_group=?",new String[]{Long.toString(group)})){
             while(c.moveToNext())try{
                 Song other=candidate(db,c);
-                if(PreparedDuplicates.indexKey(other).isEmpty()||!DuplicateDetector.compatibleDuration(incoming.durationMs,other.durationMs)
-                        ||!MusicIdentity.compare(profile,CatalogAnalysis.profile(other)).automaticMatch())return false;
+                if(PreparedDuplicates.indexKey(other).isEmpty()||!CatalogDuplicateMatch.compatible(incoming,profile,other,CatalogAnalysis.profile(other)))return false;
                 found=true;
             }catch(JSONException malformed){return false;}
         }
         return found;
     }
     private static long metadata(SQLiteDatabase db,Song song,MusicIdentity.Profile profile){
-        Set<String> artists=MusicIdentity.candidateArtistKeys(profile),titles=MusicIdentity.candidateTitleKeys(profile);
+        Set<String> artists=CatalogDuplicateMatch.artistKeys(song,profile),titles=CatalogDuplicateMatch.titleKeys(song,profile);
         if(artists.isEmpty()||titles.isEmpty())return 0;
         java.util.TreeSet<Integer> artistNumbers=candidates(db,artists);
         artistNumbers.retainAll(candidates(db,titles));

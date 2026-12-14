@@ -92,8 +92,8 @@ final class PreparedDuplicates {
         java.util.Set<Long> keys=new java.util.LinkedHashSet<>();
         for(String key:UpdateQueue.exactKeys(song))keys.add(keyHash(key));
         if(CompressedFile.is(song))return keys;
-        for(String key:MusicIdentity.candidateArtistKeys(profile))keys.add(keyHash(key));
-        for(String key:MusicIdentity.candidateTitleKeys(profile))keys.add(keyHash(key));
+        for(String key:CatalogDuplicateMatch.artistKeys(song,profile))keys.add(keyHash(key));
+        for(String key:CatalogDuplicateMatch.titleKeys(song,profile))keys.add(keyHash(key));
         return keys;
     }
     static void retain(Song song,Song previous){

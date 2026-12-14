@@ -43,7 +43,7 @@ public final class MusicIdentity {
     private static final Set<String> GENERIC_TITLE = set("track", "audio", "song", "music", "unknown", "untitled", "שיר", "מוזיקה", "קובץ", "רצועה", "ללא שם", "ללא כותרת");
     private static final Set<String> GENERIC_ARTIST = set("unknown", "unknown artist", "various", "various artists", "anonymous", "artist", "va", "לא ידוע", "לא ידועה", "אמן לא ידוע", "אמנים שונים", "ללא שם");
     private static final String[][] VARIANTS = {
-            {"live", "live", "concert", "בהופעה", "הופעה חיה", "ביצוע חי", "בהופעה חיה"},
+            {"live", "live", "concert", "בהופעה", "הופעה חיה", "ביצוע חי", "בהופעה חיה", "לייב"},
             {"remix", "remix", "רמיקס", "רימיקס", "מיקס חדש"},
             {"instrumental", "instrumental", "אינסטרומנטלי", "אינסטרומנטל", "כלי", "ללא שירה"},
             {"karaoke", "karaoke", "קריוקי", "פלייבק"},
@@ -55,7 +55,7 @@ public final class MusicIdentity {
             {"remaster", "remaster", "remastered", "רימאסטר", "רמאסטר"},
             {"sped_up", "sped up", "speed up", "nightcore", "מואץ"},
             {"slowed", "slowed", "slow version", "מואט"},
-            {"a_cappella", "a cappella", "acapella", "acappella", "אקפלה", "א קפלה"},
+            {"a_cappella", "a cappella", "acapella", "acappella", "אקפלה", "א קפלה", "ווקאלי", "ווקאלית"},
             {"studio", "studio version", "studio recording", "גרסת אולפן", "הקלטת אולפן"}
     };
     private static final String[][] NORMALIZED_VARIANTS = normalizedVariants();

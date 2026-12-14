@@ -66,13 +66,13 @@ final class UpdateQueue {
         }
         // Do not construct matching profiles unless a genuinely unresolved
         // observation (private source, old schema or changed bytes) exists.
-        Map<String, List<Group>> byArtist = new HashMap<>();
-        Map<String, List<Group>> byTitle = new HashMap<>();
+        Map<String, Set<Group>> byArtist = new HashMap<>();
+        Map<String, Set<Group>> byTitle = new HashMap<>();
         Map<String, Group> exact = new HashMap<>();
         if(!unresolved.isEmpty()){
             for(Group group:groups){
                 for(Song member:group.members)for(String key:exactKeys(member))exact.putIfAbsent(key,group);
-                if(!exactOnly)indexProfile(group,byArtist,byTitle);
+                if(!exactOnly)for(Song member:group.members)indexProfile(group,member,byArtist,byTitle);
             }
         }
         for (Song item : unresolved) {
@@ -83,8 +83,8 @@ final class UpdateQueue {
                 MusicIdentity.Profile profile = CatalogAnalysis.profile(item);
                 Set<Group> possible = new LinkedHashSet<>(),titleHits=new HashSet<>();
                 if (!exactOnly) {
-                    for(String key:MusicIdentity.candidateArtistKeys(profile))possible.addAll(byArtist.getOrDefault(key,Collections.emptyList()));
-                    for(String key:MusicIdentity.candidateTitleKeys(profile))titleHits.addAll(byTitle.getOrDefault(key,Collections.emptyList()));
+                    for(String key:CatalogDuplicateMatch.artistKeys(item,profile))possible.addAll(byArtist.getOrDefault(key,Collections.emptySet()));
+                    for(String key:CatalogDuplicateMatch.titleKeys(item,profile))titleHits.addAll(byTitle.getOrDefault(key,Collections.emptySet()));
                 }
                 for (Group candidate : possible) {
                     if (titleHits.contains(candidate)&&compatible(item,profile,candidate)) {
@@ -95,10 +95,10 @@ final class UpdateQueue {
                 if (group == null) {
                     group = new Group(item, profile);
                     groups.add(group);
-                    if(!exactOnly)indexProfile(group,byArtist,byTitle);
                 }
             }
             group.members.add(item);
+            if(!exactOnly)indexProfile(group,item,byArtist,byTitle);
             for(String key:exactKeys)exact.putIfAbsent(key,group);
         }
         List<Song> deferred = new ArrayList<>();
@@ -126,16 +126,16 @@ final class UpdateQueue {
         pending.addAll(deferred);
     }
 
-    private static void indexProfile(Group group,Map<String,List<Group>> artists,Map<String,List<Group>> titles){
-        if(CompressedFile.is(group.anchor))return;
+    private static void indexProfile(Group group,Song member,Map<String,Set<Group>> artists,Map<String,Set<Group>> titles){
+        if(CompressedFile.is(member))return;
         if(group.profile==null)group.profile=CatalogAnalysis.profile(group.anchor);
-        for(String key:MusicIdentity.candidateArtistKeys(group.profile))artists.computeIfAbsent(key,k->new ArrayList<>()).add(group);
-        for(String key:MusicIdentity.candidateTitleKeys(group.profile))titles.computeIfAbsent(key,k->new ArrayList<>()).add(group);
+        MusicIdentity.Profile profile=member==group.anchor?group.profile:CatalogAnalysis.profile(member);
+        for(String key:CatalogDuplicateMatch.artistKeys(member,profile))artists.computeIfAbsent(key,k->new LinkedHashSet<>()).add(group);
+        for(String key:CatalogDuplicateMatch.titleKeys(member,profile))titles.computeIfAbsent(key,k->new LinkedHashSet<>()).add(group);
     }
     private static boolean compatible(Song item,MusicIdentity.Profile profile,Group group){
         for(Song member:group.members){
-            if(CompressedFile.is(item)||CompressedFile.is(member)||!DuplicateDetector.compatibleDuration(item.durationMs,member.durationMs)
-                    ||!MusicIdentity.compare(profile,member==group.anchor?group.profile:CatalogAnalysis.profile(member)).automaticMatch())return false;
+            if(!CatalogDuplicateMatch.compatible(item,profile,member,member==group.anchor?group.profile:CatalogAnalysis.profile(member)))return false;
         }
         return true;
     }

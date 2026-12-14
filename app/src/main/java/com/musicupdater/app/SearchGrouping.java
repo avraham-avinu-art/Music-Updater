@@ -25,8 +25,8 @@ final class SearchGrouping {
     private SearchGrouping(){}
     private static final class Anchor {
         final MusicIdentity.Profile profile;
-        final long duration;
-        Anchor(Song song,MusicIdentity.Profile profile){this.profile=profile;duration=song.durationMs;}
+        final Song song;
+        Anchor(Song song,MusicIdentity.Profile profile){this.profile=profile;this.song=song;}
     }
     private static String slots(int count){return String.join(",",Collections.nCopies(count,"?"));}
     private static String sourceOrder(AppSettings settings){
@@ -68,7 +68,7 @@ final class SearchGrouping {
             return c.moveToFirst()?c.getString(0):"";
         }
     }
-    private static String metadataAnchor(SQLiteDatabase db,Set<String> artistKeys,Set<String> titleKeys,MusicIdentity.Profile profile,long duration,Map<String,Anchor> cache){
+    private static String metadataAnchor(SQLiteDatabase db,Set<String> artistKeys,Set<String> titleKeys,MusicIdentity.Profile profile,Song incoming,Map<String,Anchor> cache){
         if(artistKeys.isEmpty()||titleKeys.isEmpty())return "";
         List<String> args=new ArrayList<>(artistKeys);
         args.addAll(titleKeys);
@@ -86,19 +86,17 @@ final class SearchGrouping {
                     Song song=Song.fromJson(new JSONObject(c.getString(1)));
                     anchor=new Anchor(song,CatalogAnalysis.profile(song));cache.put(id,anchor);
                 }catch(JSONException malformed){continue;}
-                if(DuplicateDetector.compatibleDuration(duration,anchor.duration)
-                        && MusicIdentity.compare(profile,anchor.profile).automaticMatch()
-                        && compatibleMembers(db,id,profile,duration))return id;
+                if(CatalogDuplicateMatch.compatible(incoming,profile,anchor.song,anchor.profile)
+                        && compatibleMembers(db,id,profile,incoming))return id;
             }
         }
         return "";
     }
-    private static boolean compatibleMembers(SQLiteDatabase db,String anchor,MusicIdentity.Profile profile,long duration){
+    private static boolean compatibleMembers(SQLiteDatabase db,String anchor,MusicIdentity.Profile profile,Song incoming){
         try(Cursor c=db.rawQuery("SELECT r.json FROM "+CLUSTERS+" g JOIN search_results r ON r.id=g.id WHERE g.anchor=? AND g.id<>?",new String[]{anchor,anchor})){
             while(c.moveToNext())try{
                 Song song=Song.fromJson(new JSONObject(c.getString(0)));
-                if(!DuplicateDetector.compatibleDuration(duration,song.durationMs)
-                        ||!MusicIdentity.compare(profile,CatalogAnalysis.profile(song)).automaticMatch())return false;
+                if(!CatalogDuplicateMatch.compatible(incoming,profile,song,CatalogAnalysis.profile(song)))return false;
             }catch(JSONException malformed){return false;}
         }
         return true;
@@ -149,20 +147,25 @@ final class SearchGrouping {
                     if(!ready.isEmpty()&&!anchor.isEmpty())preparedAnchors.put(ready,anchor);
                     MusicIdentity.Profile profile=null;Set<String> artistKeys=Collections.emptySet(),titleKeys=Collections.emptySet();
                     if(anchor.isEmpty()&&!exactOnly&&!CompressedFile.is(song)){
-                        profile=CatalogAnalysis.profile(song);artistKeys=MusicIdentity.candidateArtistKeys(profile);
-                        titleKeys=MusicIdentity.candidateTitleKeys(profile);
-                        if(ready.isEmpty())anchor=metadataAnchor(db,artistKeys,titleKeys,profile,song.durationMs,cache);
+                        profile=CatalogAnalysis.profile(song);artistKeys=CatalogDuplicateMatch.artistKeys(song,profile);
+                        titleKeys=CatalogDuplicateMatch.titleKeys(song,profile);
+                        if(ready.isEmpty())anchor=metadataAnchor(db,artistKeys,titleKeys,profile,song,cache);
                     }
                     if(anchor.isEmpty()){
                         anchor=song.id;
                         if(!ready.isEmpty())preparedAnchors.put(ready,anchor);
-                        if(profile!=null){
-                            if(!artistKeys.isEmpty()&&!titleKeys.isEmpty()){
-                                cache.put(anchor,new Anchor(song,profile));
-                                for(String key:artistKeys)putKey(put,key,anchor,order);
-                                for(String key:titleKeys)putKey(put,key,anchor,order);
-                            }
+                        if(profile!=null)cache.put(anchor,new Anchor(song,profile));
+                    }
+                    // Only mixed membership queries reach this path. Retain
+                    // all aliases of an existing group for indexed lookups.
+                    if(!exactOnly&&!CompressedFile.is(song)){
+                        if(profile==null){
+                            profile=CatalogAnalysis.profile(song);
+                            artistKeys=CatalogDuplicateMatch.artistKeys(song,profile);
+                            titleKeys=CatalogDuplicateMatch.titleKeys(song,profile);
                         }
+                        for(String key:artistKeys)putKey(put,key,anchor,order);
+                        for(String key:titleKeys)putKey(put,key,anchor,order);
                     }
                     for(String key:exact)putKey(put,key,anchor,order);
                     member.clearBindings();member.bindString(1,song.id);member.bindString(2,anchor);member.bindLong(3,order);member.executeInsert();

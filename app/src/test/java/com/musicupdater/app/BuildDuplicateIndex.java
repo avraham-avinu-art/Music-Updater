@@ -43,14 +43,16 @@ final class BuildDuplicateIndex {
             for(String key:keys)exactIndex.putIfAbsent(key,group);
         }
         exactIndex.clear();
-        Map<String,List<Group>> artists=new HashMap<>(),titles=new HashMap<>();
+        Map<String,Set<Group>> artists=new HashMap<>(),titles=new HashMap<>();
         for(Group exact:exactGroups){
-            Member first=exact.members.get(0);
-            MusicIdentity.Profile profile=first.profile();
-            Set<String> ak=MusicIdentity.candidateArtistKeys(profile),tk=MusicIdentity.candidateTitleKeys(profile);
+            Set<String> ak=new LinkedHashSet<>(),tk=new LinkedHashSet<>();
+            for(Member member:exact.members){
+                ak.addAll(CatalogDuplicateMatch.artistKeys(member.song,member.profile()));
+                tk.addAll(CatalogDuplicateMatch.titleKeys(member.song,member.profile()));
+            }
             Set<Group> artistHits=new LinkedHashSet<>(),titleHits=new HashSet<>();
-            for(String key:ak)artistHits.addAll(artists.getOrDefault(key,Collections.emptyList()));
-            for(String key:tk)titleHits.addAll(titles.getOrDefault(key,Collections.emptyList()));
+            for(String key:ak)artistHits.addAll(artists.getOrDefault(key,Collections.emptySet()));
+            for(String key:tk)titleHits.addAll(titles.getOrDefault(key,Collections.emptySet()));
             Group smart=null;
             for(Group candidate:artistHits){
                 if(!titleHits.contains(candidate))continue;
@@ -58,9 +60,11 @@ final class BuildDuplicateIndex {
             }
             if(smart==null){
                 smart=new Group(exact.id);
-                for(String key:ak)artists.computeIfAbsent(key,k->new ArrayList<>()).add(smart);
-                for(String key:tk)titles.computeIfAbsent(key,k->new ArrayList<>()).add(smart);
             }
+            // Preserve candidate keys from every source alias, not only the
+            // first member. Full pairwise compatibility still decides.
+            for(String key:ak)artists.computeIfAbsent(key,k->new LinkedHashSet<>()).add(smart);
+            for(String key:tk)titles.computeIfAbsent(key,k->new LinkedHashSet<>()).add(smart);
             smart.members.addAll(exact.members);
             for(Member member:exact.members)smartFor.put(member,smart);
         }
@@ -72,8 +76,7 @@ final class BuildDuplicateIndex {
      * exact groups so an unknown duration cannot bridge incompatible takes. */
     private static boolean compatible(Group a,Group b){
         for(Member left:a.members)for(Member right:b.members){
-            if(CompressedFile.is(left.song)||CompressedFile.is(right.song)||!DuplicateDetector.compatibleDuration(left.song.durationMs,right.song.durationMs)
-                    ||!MusicIdentity.compare(left.profile(),right.profile()).automaticMatch())return false;
+            if(!CatalogDuplicateMatch.compatible(left.song,left.profile(),right.song,right.profile()))return false;
         }
         return true;
     }
