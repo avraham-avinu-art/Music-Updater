@@ -1,0 +1,33 @@
+name: Precision touchpad compatibility
+on:
+  push:
+    branches: [fix/precision-touchpad-162]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check signed 1.0.161 against Gesher with upstream pan support
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $release=Invoke-RestMethod 'https://api.github.com/repos/avraham-avinu-art/Music-Updater/releases/tags/v1.0.161-native-preview' -Headers @{Authorization="Bearer $env:GH_TOKEN"}
+          $apk=$release.assets | Where-Object name -eq 'Music-Updater-1.0.161-native-preview.apk'
+          Invoke-WebRequest $apk.browser_download_url -OutFile current.apk
+          $hash=(Get-FileHash current.apk).Hash.ToLowerInvariant()
+          if("sha256:$hash" -cne $apk.digest){throw 'APK digest mismatch'}
+          ./scripts/gesher-native-smoke.ps1 -ProductionApk current.apk -PreviousApk current.apk -ProductionHash $hash -PreviousHash $hash -ProductionVersion '1.0.161-native-preview' -PreviousVersion '1.0.161-native-preview' -EvidenceDirectory evidence -Mode scroll -PrecisionTouchpad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-scroll-evidence
+          path: evidence
