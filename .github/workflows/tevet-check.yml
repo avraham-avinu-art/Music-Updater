@@ -24,48 +24,13 @@ jobs:
               except Exception as e:
                   print("SOURCE_ERROR",type(e).__name__,getattr(e,"code",0));return ""
           page=source(month)
-          byid={x["id"]:x for x in json.load(gzip.open("catalog-seed/verified-live.json.gz"))["items"] if x["source"]=="bot"}
-          for serial in ('72803','72804','72805'):
-              tag=re.search('<[^>]+data-song-serial="'+serial+'"[^>]*>',page)
-              file=re.search('data-drive-id="([a-zA-Z0-9_-]+)"',tag[0])[1] if tag else byid['s:'+serial]['driveId']
-              entry=byid['s:'+serial]
-              remote=json.loads(source(base+'assets/data/downloads/'+str(int(serial)%64)+'.json') or '{}').get(serial)
-              print('IDENTITY',serial,file,bool(tag),remote==file,entry['driveId']==file,p.parse_qs(p.urlsplit(entry['url']).query)['id']==[file],flush=True)
-              url='https://drive.google.com/uc?export=download&id='+file
-              try:
-                  with u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0','Accept-Encoding':'identity'}),timeout=30) as r:
-                      data=r.read(32*1024*1024)
-                      print('APP',serial,r.status,r.headers.get_content_type(),len(data),'quota',b'quota exceeded' in data[:8192].lower(),'mp3',data.startswith(b'ID3') or data[:1]==b'\\xff',flush=True)
-              except Exception as e:print('APP',serial,type(e).__name__,getattr(e,'code',0))
-          shmil=[x for x in json.load(gzip.open("catalog-seed/verified-live.json.gz"))["items"] if x["source"]=="shmil" and x["url"].startswith("https://music.newsupdates.click/audio/")]
-          for entry in [shmil[0],shmil[len(shmil)//2],shmil[-1]]:
-              try:
-                  with u.urlopen(u.Request(entry["url"],headers={"User-Agent":"Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0","Range":"bytes=0-4095"}),timeout=12) as r:
-                      print("SHMIL",entry["id"],r.status,r.headers.get_content_type(),len(r.read(4096)))
-              except Exception as e:
-                  print("SHMIL",entry["id"],str(e)[:80])
-                  if getattr(e,"code",0) in (403,429):break
-          PY
-      - if: always()
-        run: |
-          python3 -m pip install --quiet playwright
-          python3 - <<'PY'
-          from playwright.sync_api import sync_playwright
-          import pathlib
-          with sync_playwright() as w:
-              browser=w.chromium.launch(channel="chrome",headless=True)
-              page=browser.new_page(accept_downloads=True)
-              page.on('response',lambda r:print('FRAME',r.status,r.headers.get('content-type')) if 'drive.usercontent.google.com/download' in r.url else None)
-              page.goto("https://shir-bot.ze-kal.top/archive/טבת-תשפז/",wait_until="domcontentloaded")
-              for serial in ('72803','72804','72805'):
-                  try:
-                      with page.expect_download(timeout=10000) as event:
-                          page.locator('[data-song-serial="'+serial+'"] .download-button').first.click(timeout=4000)
-                      d=event.value
-                      print('BROWSER',serial,d.path().stat().st_size,flush=True)
-                      d.delete()
-                  except Exception as e:
-                      print('BROWSER',serial,type(e).__name__,[f.title()[:80] for f in page.frames if 'drive.usercontent.google.com' in f.url],flush=True)
-                      page.reload(wait_until='domcontentloaded')
-              browser.close()
+          print("LINK",re.findall(r'.{0,60}72805.{0,90}',page)[:6])
+          js=source(base+'assets/js/shared-redirect-handler.js')
+          print("SHARE",js.split("function getSongAddress")[-1][:390])
+          for serial in ("72803","72804","72805"):
+              link=re.search('href="([^"]*/song/'+serial+'[^"]*)"',page)
+              if link:
+                  address=p.urljoin(base,link[1])
+                  if address.startswith(base):
+                      print("CHECK",address,serial in source(address))
           PY
