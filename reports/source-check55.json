@@ -1,0 +1,403 @@
+{
+  "snapshotSha256": "9100575a9ad72dc805674381ca1f90b383363b0ceb7ba279bc4b448f3e19e43f",
+  "downloadAndDriveViewSuffixV": {
+    "s:882": "200",
+    "s:882v": "200",
+    "n:1k3ag2a": "502",
+    "n:a7pqie": "502",
+    "n:1qgsdso": "502",
+    "s:70397": "404",
+    "s:70397v": "404",
+    "s:3166": "404",
+    "s:3166v": "403",
+    "n:10on1bb": "502",
+    "n:i45xjn": "502",
+    "n:1uqk9kh": "502",
+    "s:3162": "404",
+    "s:3162v": "403",
+    "n:72wkws": "502",
+    "n:1qq4wtk": "502",
+    "s:1542": "200",
+    "s:1542v": "200",
+    "n:8mj553": "404",
+    "n:ai6n3c": "502",
+    "n:7elwiz": "502",
+    "s:3157": "404",
+    "s:3157v": "403",
+    "n:4jrn5r": "502",
+    "s:3161": "404",
+    "s:3161v": "403",
+    "s:3164": "404",
+    "s:3164v": "403",
+    "n:147lw3n": "502",
+    "n:9ntrq2": "502",
+    "s:3158": "404",
+    "s:3158v": "403",
+    "n:h5w51f": "502",
+    "n:13wc3la": "502",
+    "s:3165": "404",
+    "s:3165v": "403",
+    "n:66fuu2": "502",
+    "n:18cy072": "502",
+    "n:bz9ywe": "502",
+    "n:st0qz9": "502",
+    "n:1rbv70v": "502",
+    "s:3160": "404",
+    "s:3160v": "403",
+    "n:192mqxm": "502",
+    "n:lofb8l": "502",
+    "n:1oamj1c": "502",
+    "s:3159": "404",
+    "s:3159v": "403",
+    "n:1x6hc36": "502",
+    "n:ajryqv": "502",
+    "s:3163": "404",
+    "s:3163v": "403",
+    "n:47jzbt": "502",
+    "n:1j0a1i1": "502",
+    "n:r0s1xw": "502",
+    "n:11juq6l": "502",
+    "n:nuh5fx": "502",
+    "n:l6kkw8": "502",
+    "n:26zmk9": "502",
+    "n:1sgwcpk": "502",
+    "n:r1tgub": "502",
+    "n:1snz3e": "502",
+    "n:ymf6a5": "502",
+    "n:1uoh049": "502",
+    "n:e231on": "502",
+    "n:1831vy7": "502",
+    "n:jw752l": "502",
+    "n:3c7k25": "502",
+    "n:1hyhi8r": "502",
+    "n:fr0zu5": "502",
+    "folder": "200"
+  },
+  "playbackOrDriveView": {
+    "n:1k3ag2a": "404",
+    "n:a7pqie": "502",
+    "n:8mj553": "404",
+    "n:l6kkw8": "404",
+    "n:st0qz9": "404",
+    "n:nuh5fx": "404",
+    "n:1uoh049": "404",
+    "n:ymf6a5": "404",
+    "n:1sgwcpk": "404",
+    "n:1831vy7": "404",
+    "n:jw752l": "404",
+    "n:fr0zu5": "404",
+    "n:1hyhi8r": "404",
+    "n:r1tgub": "404",
+    "n:e231on": "404",
+    "n:3c7k25": "404",
+    "n:26zmk9": "404",
+    "n:1snz3e": "404",
+    "n:10on1bb": "502",
+    "n:72wkws": "502",
+    "n:4jrn5r": "502",
+    "n:i45xjn": "502",
+    "n:1qq4wtk": "502",
+    "n:11juq6l": "502",
+    "n:1j0a1i1": "502",
+    "n:9ntrq2": "502",
+    "n:192mqxm": "502",
+    "n:ai6n3c": "502",
+    "n:1rbv70v": "502",
+    "n:66fuu2": "502",
+    "n:ajryqv": "502",
+    "n:147lw3n": "502",
+    "n:lofb8l": "502",
+    "n:1uqk9kh": "502",
+    "n:1x6hc36": "502",
+    "n:1oamj1c": "502",
+    "n:bz9ywe": "502",
+    "n:47jzbt": "502",
+    "n:1qgsdso": "502",
+    "n:13wc3la": "502",
+    "n:h5w51f": "502",
+    "n:7elwiz": "502",
+    "n:r0s1xw": "502",
+    "n:18cy072": "502"
+  },
+  "sourcePaths": {
+    "1k3ag2a": "/d/1Inmtd-y-UhnpUO2_ItrMhlz_0C-4z4H2",
+    "a7pqie": "/a/a7pqie/0",
+    "8mj553": "/a/8mj553/0",
+    "l6kkw8": "/d/1LqN5gPwLzfQto4p-KhtgT4EqFUu9DuDC",
+    "st0qz9": "/d/1yJj7yjlTnMV3FLSPsdL1YmqZ1B4G0aHe",
+    "nuh5fx": "/d/1ax55ljCE0GtbBNLRdmzxsgvNkkVUtl7a",
+    "1uoh049": "/d/1MDmj0ik5eTQ1Fv3y_4QgQ6oJMja-Ly4u",
+    "ymf6a5": "/d/1cCR79rR92NQGzyo-D9uvdsUqgnh_loe7",
+    "1sgwcpk": "/d/1LAWYAEQiBRV-FQsVzHAZWS9k9GcHF885",
+    "1831vy7": "/d/1wm7Ibu_XTbOEHzu6nS-0fOevGYwz8hlt",
+    "jw752l": "/d/1IumjTGTQa0sItcUJx_CrqWcEpLZVJiOl",
+    "fr0zu5": "/d/1HUlJmyU6-hkpbeA4dtx-7GwOszQYLtrv",
+    "1hyhi8r": "/d/18BDSkDklIDDNJP-HAIfPa9qjyrVB-TYR",
+    "r1tgub": "/d/1L6bH9BgZVW-pQKeLhbKPXtS6R3YRyg1d",
+    "e231on": "/d/1f1fkRgrOYCXXMpK0fDgeIuk5KlvIs8LS",
+    "3c7k25": "/d/1q_ApDKZOHXOby13JiiDQq_T3Ne9x67HV",
+    "26zmk9": "/d/17C1wATuHbN267dYtkERV-L7y6Fjy7cWh",
+    "1snz3e": "/d/1AfGMkR7dss5pOfLvg2uvM9rEDzw4HtCJ",
+    "10on1bb": "/a/10on1bb/0",
+    "72wkws": "/a/72wkws/0",
+    "4jrn5r": "/a/4jrn5r/0",
+    "i45xjn": "/a/i45xjn/0",
+    "1qq4wtk": "/a/1qq4wtk/0",
+    "11juq6l": "/a/11juq6l/0",
+    "1j0a1i1": "/a/1j0a1i1/0",
+    "9ntrq2": "/a/9ntrq2/0",
+    "192mqxm": "/a/192mqxm/0",
+    "ai6n3c": "/a/ai6n3c/0",
+    "1rbv70v": "/a/1rbv70v/0",
+    "66fuu2": "/a/66fuu2/0",
+    "ajryqv": "/a/ajryqv/0",
+    "147lw3n": "/a/147lw3n/0",
+    "lofb8l": "/a/lofb8l/0",
+    "1uqk9kh": "/a/1uqk9kh/0",
+    "1x6hc36": "/a/1x6hc36/0",
+    "1oamj1c": "/a/1oamj1c/0",
+    "bz9ywe": "/a/bz9ywe/0",
+    "47jzbt": "/a/47jzbt/0",
+    "1qgsdso": "/a/1qgsdso/0",
+    "13wc3la": "/a/13wc3la/0",
+    "h5w51f": "/a/h5w51f/0",
+    "7elwiz": "/a/7elwiz/0",
+    "r0s1xw": "/a/r0s1xw/0",
+    "18cy072": "/a/18cy072/0"
+  },
+  "searches": [
+    [
+      "n:a7pqie",
+      "Birchas Habonim Ohad Fingerstyle Vocal Ari Ettinger audio",
+      "l",
+      "200",
+      56071
+    ],
+    [
+      "s:4020",
+      "Tcheiles Meilech Kohn Venohapoch Hu live audio",
+      "l",
+      "200",
+      133062
+    ],
+    [
+      "s:5004",
+      "Nosson Fuks Yoily Klein Levakesh Rachamim",
+      "l",
+      "200",
+      99794
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Tzion Cohen Shabbat Shel Kodesh single",
+      "l",
+      "200",
+      107911
+    ],
+    [
+      "n:a7pqie",
+      "Birchas Habonim Ohad Fingerstyle Vocal Ari Ettinger audio",
+      "n",
+      "200",
+      276295
+    ],
+    [
+      "s:4020",
+      "Tcheiles Meilech Kohn Venohapoch Hu live audio",
+      "n",
+      "200",
+      275907
+    ],
+    [
+      "s:5004",
+      "Nosson Fuks Yoily Klein Levakesh Rachamim",
+      "n",
+      "200",
+      283661
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Tzion Cohen Shabbat Shel Kodesh single",
+      "n",
+      "200",
+      311417
+    ],
+    [
+      "n:a7pqie",
+      "Birchas Habonim Ohad Fingerstyle Vocal Ari Ettinger audio",
+      "h",
+      "200",
+      93419
+    ],
+    [
+      "s:4020",
+      "Tcheiles Meilech Kohn Venohapoch Hu live audio",
+      "h",
+      "200",
+      93294
+    ],
+    [
+      "s:5004",
+      "Nosson Fuks Yoily Klein Levakesh Rachamim",
+      "h",
+      "200",
+      93242
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Tzion Cohen Shabbat Shel Kodesh single",
+      "h",
+      "200",
+      93254
+    ],
+    [
+      "n:a7pqie",
+      "Birchas Habonim Ohad Fingerstyle Vocal Ari Ettinger audio",
+      "a",
+      "200",
+      1602
+    ],
+    [
+      "s:4020",
+      "Tcheiles Meilech Kohn Venohapoch Hu live audio",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:5004",
+      "Nosson Fuks Yoily Klein Levakesh Rachamim",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Tzion Cohen Shabbat Shel Kodesh single",
+      "a",
+      "200",
+      42
+    ]
+  ],
+  "matches": {
+    "s:4020": [
+      [
+        [
+          "Meilech Kohn and Tcheiles - Venohapoch Hu - LIVE מיילך קאהן ולהקת תכלת - ונהפוך הוא",
+          "JV-g_SXcybs"
+        ],
+        [
+          "Meilech Kohn - Hareyni (Audio) מיילך קאהן - הראינו",
+          "BpAGA8eJrR4"
+        ]
+      ],
+      [
+        [
+          "Meilech Kohn and Tcheiles - Venohapoch Hu - LIVE מיילך קאהן ולהקת תכלת - ונהפוך הוא",
+          "https://netube.co.il/video/daByG7"
+        ]
+      ]
+    ],
+    "s:5004": [
+      [
+        [
+          "\"לבקש רחמים\" | יואלי קליין & שייעי גרוס | \"Yoeli Klein | “Levakesh Rachamim",
+          "__e76NS92fs"
+        ],
+        [
+          "ניגון רחמים - יואלי קליין | Nigun Rachamim - Yoeli Klein",
+          "E9CX3Dnei3g"
+        ]
+      ],
+      [
+        [
+          "מענדי וויס, מוישי מנדלסון ומקהלת נשמה - לבקש רחמים | Mendi Weiss & Neshama choir - Levakesh Rachamim",
+          "https://netube.co.il/video/7b2B6z"
+        ],
+        [
+          "ילד הפלא ארי רייך בשיר המרגש לבקש רחמים.Ari Reich sings levakesh rachamim",
+          "https://netube.co.il/video/dolP23"
+        ]
+      ]
+    ],
+    "n:a7pqie": [
+      [
+        [
+          "Birchas Habonim (Ohad) - Fingerstyle/Vocal Cover by Ari Ettinger",
+          "aVAjtYqt6mY"
+        ],
+        [
+          "Shvurei Lev (Hanan Ben Ari) - Fingerstyle/Vocal cover by Ari Ettinger חנן בן ארי - שבורי לב",
+          "gTOvjgytoik"
+        ]
+      ],
+      [
+        [
+          "בירחס הבונים (אוהד) - פינגרסטייל/קאבר ווקאלי מאת ארי אטינגר",
+          "https://netube.co.il/video/dmJo33"
+        ]
+      ]
+    ],
+    "n:1k3ag2a": [
+      [
+        [
+          "SHABBAT SHALOM GUYS😍 #shabbat",
+          "uRl656gYuQI"
+        ],
+        [
+          "“Not for one single solitary second!” - Ben Shapiro",
+          "ABUi-WhuigE"
+        ]
+      ],
+      [
+        [
+          "מוישי הולצמן – שבת קודש | Moishy Holtzman – Shabbat Kodesh 🎶",
+          "https://netube.co.il/video/OOjpJB"
+        ],
+        [
+          "שידור חי! 🟢 הגאון הגדול רבי רפאל זר |מי באמת שולט בקלפי? שיעור מרתק לחיים",
+          "https://netube.co.il/video/VO0AKR"
+        ]
+      ]
+    ]
+  },
+  "duplicates": [
+    "JV-g_SXcybs",
+    "aVAjtYqt6mY"
+  ],
+  "excluded": [
+    "Apple: Simcha Leiner is not Ari Ettinger",
+    "Shaya Gross is not Nosson Fuchs",
+    "No video durations used"
+  ],
+  "driveReview": {
+    "root": "1S5gF1yUf4aLzor8cEnDUlZzcSVTWlu4M",
+    "cachedTitleCandidates": 60,
+    "exactMissingDriveIds": 0,
+    "rejected": {
+      "id": "1HoD8cPL9AMOnZ48IsHTQzqyKF9Vf2tAX",
+      "sha256": "5ec3500eab5317e6f853e5691f5cb3a71361ef485bc557110619162fa70d22c6",
+      "title": "שבת של קודש",
+      "artist": "יניב בן משיח",
+      "album": "טיפה ועוד טיפה",
+      "target": "n:1k3ag2a",
+      "reason": "different performer confirmed by ffprobe"
+    },
+    "venohapochFirst128KiB": {
+      "1xtHdYbjvM0vyfp4zTNSzeeUrXaASWqoz": null,
+      "1vxFtVm6u6eIfuBuI2khkbnnuAdMzvrF8": "ø' éåñó îùä ëäðà",
+      "1uaDMXMI3eGrGu9ch4CHHlMGrVx38SDFN": "ø' éåñó îùä ëäðà",
+      "1TZBYPBnclhcJEcHgEeMyu7TIX_cvrr0v": null,
+      "1__kO7Nexawv7uYgU-rjSbsp-f78zArwj": "בני פרידמן",
+      "188nONe_BNmtNr6rh08MHTxFmkkl3512C": "בני פרידמן",
+      "1vXMpcjz3ionSaHD2jmfXaxdxHAdZcWTM": "אברומי פלאם | ISONG",
+      "1iHDHkGfmswUPrujtiRW8zMhlmeFuk7ev": "אברומי פלאם | ISONG",
+      "1tKJBVpHGB4wylVVRJGmB31iRBRZ3UyLO": "פורים | ISONG",
+      "1nfKmlzU5kXwXDmAaJ6rHLohJKCSoHBeV": "המזמרים | ISONG",
+      "1rvYJ64pe_wTb6zir-slNelgt-iTYHoil": "יוסף משה כהנא",
+      "1PpvcyBoMEocVx-uKxRsfI6vXuKYwVLEs": null,
+      "1IBAQNvNuu0mJABUUtH702o60zMg7txRl": null,
+      "1BErvfDimjvMgZcM1Jr52KCyUt5WQdmzc": "יוסף משה כהנא"
+    }
+  }
+}
