@@ -1,0 +1,49 @@
+[
+  {
+    "source": "bot",
+    "id": "s:988",
+    "title": "בריו חקשור - וכל מי שעוסקים",
+    "field": "durationMs",
+    "value": 243000,
+    "rule": "external-audio-exact-majority",
+    "observations": [],
+    "references": [
+      "https://www.chasidinews.com/15682/",
+      "https://www.chasidinews.com/wp-json/wp/v2/media/15683"
+    ],
+    "valuesMs": [
+      242652,
+      243000
+    ],
+    "tagBytes": 4124,
+    "payloadBytes": 9706068,
+    "sha256": "f7aa7f5be845ad4da908b55213fbd89f0b8716db7d6f7f902edcb53922789d0b",
+    "bitrate": 320000,
+    "note": "Published recording duration corroborated by original CBR header and payload length. Original file has decode errors. Downloadable playback may be shorter.",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 243000
+  },
+  {
+    "source": "nigun",
+    "id": "n:ajryqv",
+    "title": "Jtalent - Just A Prayer",
+    "field": "durationMs",
+    "value": 293000,
+    "rule": "external-audio-exact-majority",
+    "observations": [],
+    "references": [
+      "https://www.chasidinews.com/wp-content/uploads/2022/12/J-Talent-Just-A-Prayer.mp3",
+      "https://music.apple.com/us/album/just-a-prayer-feat-all-star/1661030831?i=1661030969&uo=4",
+      "https://www.prog.co.il/posts/11470802/"
+    ],
+    "valuesMs": [
+      292937,
+      292874
+    ],
+    "edition": "JTalent Just A Prayer, Aaron Goldschmidt and All Star Cast, Taamin Be’atzmecha",
+    "sha256": "e9fb5d09532dce0424f9fa146fe12a2978deeb30cb7e2e2478c50c0260656102",
+    "note": "Album and single on Apple count once. Prog confirms performers only. No external byte size used.",
+    "durationRule": "external-audio-exact-majority",
+    "durationMs": 293000
+  }
+]
