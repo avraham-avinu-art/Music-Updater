@@ -95,7 +95,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertEquals("Settings entries lost",5,totalTiles);
                 assertTrue("Unexpected desktop menu row count",tileRows==1||tileRows==2||tileRows==3);
             }else if(footer!=null&&tagged(root,"wide-settings-card-row")!=null)
-                assertEquals("Wide settings footer must align to RTL start",((View)footer.getParent()).getWidth(),footer.getRight(),2);
+                assertEquals("Wide settings footer not centered",((View)footer.getParent()).getWidth()/2,(footer.getLeft()+footer.getRight())/2,2);
             int selectedTabs=0;
             for(String name:NAV){
                 View view=find(root,v->v instanceof Button&&name.contentEquals(((Button)v).getText()));
@@ -457,7 +457,16 @@ public final class ResponsiveNativeInstrumentedTest {
                 completeText((TextView)titleView);
                 TextView details=(TextView)tagged(row,"result-details");assertNotNull(details);
                 String text=details.getText().toString();
-                assertTrue(text,text.contains("3:05")&&text.contains("2.0MB")&&text.contains("12.10.2026")&&text.replace('\u00a0',' ').contains("מקור: שיר חדש"));
+                assertTrue(text,text.contains("3:05")&&text.contains("2.0MB")&&text.contains("12.10.2026"));
+                assertFalse("Source duplicated in numeric metadata",text.contains("מקור:"));
+                View sourceLine=tagged(row,"result-source-actions");
+                View sourceLabel=tagged(row,"result-source-label");
+                assertTrue("Missing separate source label",sourceLabel instanceof TextView);
+                assertEquals("מקור: שיר חדש",((TextView)sourceLabel).getText().toString());
+                assertSame("Source must be in the actions row",sourceLine,sourceLabel.getParent());
+                assertEquals("Source row must be visible",View.VISIBLE,sourceLine.getVisibility());
+                assertTrue("Source must appear below numeric metadata",sourceLine.getTop()>=details.getBottom());
+                completeText((TextView)sourceLabel);
                 assertTrue("Duration, size and date must be in that order",text.indexOf("3:05")<text.indexOf("MB")&&text.indexOf("MB")<text.indexOf("12.10.2026"));
                 completeText(details);
                 android.widget.ListView list=(android.widget.ListView)tagged(a.getWindow().getDecorView(),"bounded-results-list");
@@ -467,10 +476,10 @@ public final class ResponsiveNativeInstrumentedTest {
                 View play=find(row,v->label(v,"השמע"));
                 assertNotNull("Requested preview action must remain present",play);
                 View compactActions=tagged(row,"compact-result-actions");
-                if(compactActions!=null){
-                    assertTrue("Compact preview must be in the shared footer",play.getParent()==compactActions);
-                    assertTrue("Preview lost its touch target",play.getMeasuredWidth()>=Math.round(44*a.getResources().getDisplayMetrics().density*Float.parseFloat(AppSettings.load(context).displayScale)/100f)-1);
-                }
+                assertNotNull("Missing shared actions footer",compactActions);
+                assertSame("Actions must share the source row",sourceLine,compactActions.getParent());
+                assertSame("Preview must be in the shared footer",compactActions,play.getParent());
+                assertTrue("Preview lost its touch target",play.getMeasuredWidth()>=Math.round(44*a.getResources().getDisplayMetrics().density*Float.parseFloat(AppSettings.load(context).displayScale)/100f)-1);
                 checkAdjacentHeadingCount(a.getWindow().getDecorView());
                 View sortGroup=tagged(a.getWindow().getDecorView(),"search-sort-reset-group");
                 View selectionGroup=tagged(a.getWindow().getDecorView(),"search-selection-toolbar");
@@ -593,9 +602,29 @@ public final class ResponsiveNativeInstrumentedTest {
     private void checkDates(MainActivity a,boolean range){
         ins.runOnMainSync(()->{
             View root=a.getWindow().getDecorView();horizontalGroup(root,"calendar-choice",2);
-            horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
-            if(range)horizontalGroup(root,"date-fields:"+AppText.calendar_end,3);
+            checkDateFields(root,AppText.calendar_start);
+            if(range)checkDateFields(root,AppText.calendar_end);
+            View heading=tagged(root,"date-heading:"+AppText.calendar_start);
+            assertNotNull("Calendar selector must share the start-date heading",heading);
+            assertTrue(inside(tagged(root,"calendar-choice"),heading));
+            completeText((TextView)tagged(heading,"date-heading-label"));
         });
+    }
+    private static void checkDateFields(View root,String label){
+        horizontalGroup(root,"date-fields:"+label,4);
+        LinearLayout group=(LinearLayout)tagged(root,"date-fields:"+label);
+        String[] parts={AppText.day,AppText.month,AppText.year};
+        for(int i=0;i<3;i++){
+            View child=group.getChildAt(i);
+            assertTrue("Date selector is not a button",child instanceof Button);
+            assertEquals("date-part-choice",child.getTag());
+            assertTrue("Missing accessible date field label",child.getContentDescription().toString().startsWith(label+" — "+parts[i]+" — "));
+        }
+        View equivalent=group.getChildAt(3);
+        assertEquals("date-equivalent",equivalent.getTag());
+        assertTrue(equivalent instanceof TextView);
+        assertFalse("Missing equivalent calendar date",((TextView)equivalent).getText().toString().isEmpty());
+        completeText((TextView)equivalent);
     }
     private void checkGregorianOrder(MainActivity a){
         ins.runOnMainSync(()->{
@@ -603,9 +632,10 @@ public final class ResponsiveNativeInstrumentedTest {
             for(String label:new String[]{AppText.calendar_start,AppText.calendar_end}){
                 LinearLayout group=(LinearLayout)tagged(root,"date-fields:"+label);
                 assertNotNull(group);
-                assertEquals(AppText.day,((TextView)((LinearLayout)group.getChildAt(0)).getChildAt(0)).getText().toString());
-                assertEquals(AppText.month,((TextView)((LinearLayout)group.getChildAt(1)).getChildAt(0)).getText().toString());
-                assertEquals(AppText.year,((TextView)((LinearLayout)group.getChildAt(2)).getChildAt(0)).getText().toString());
+                checkDateFields(root,label);
+                assertTrue(group.getChildAt(0).getContentDescription().toString().contains(" — "+AppText.day+" — "));
+                assertTrue(group.getChildAt(1).getContentDescription().toString().contains(" — "+AppText.month+" — "));
+                assertTrue(group.getChildAt(2).getContentDescription().toString().contains(" — "+AppText.year+" — "));
                 assertTrue("Day must be on right",group.getChildAt(0).getLeft()>group.getChildAt(1).getLeft());
                 assertTrue("Year must be on left",group.getChildAt(2).getLeft()<group.getChildAt(1).getLeft());
             }
@@ -942,8 +972,9 @@ public final class ResponsiveNativeInstrumentedTest {
         ins.runOnMainSync(()->{
             LinearLayout group=(LinearLayout)tagged(a.getWindow().getDecorView(),"date-fields:"+AppText.calendar_start);
             assertNotNull(group);
-            LinearLayout field=(LinearLayout)group.getChildAt(part);
-            Button anchor=(Button)field.getChildAt(1);
+            View field=group.getChildAt(part);
+            assertTrue(field instanceof Button);
+            Button anchor=(Button)field;
             // Reset the real scroll ancestors before locating the start
             // selector. Verify it is visible, not just programmatically clickable.
             java.util.ArrayList<ScrollView> ancestors=new java.util.ArrayList<>();
@@ -958,7 +989,7 @@ public final class ResponsiveNativeInstrumentedTest {
             Rect frame=new Rect();anchor.getWindowVisibleDisplayFrame(frame);
             float density=a.getResources().getDisplayMetrics().density;
             float scale=Float.parseFloat(AppSettings.load(a).displayScale)/100f;
-            int minimum=Math.round(220*density*scale),margin=Math.round(12*density*scale);
+            int margin=Math.round(12*density*scale);
             expectedWidth.set(Math.min(Math.max(1,frame.width()-2*margin),anchor.getWidth()));
             assertTrue(anchor.performClick());
         });
@@ -967,11 +998,16 @@ public final class ResponsiveNativeInstrumentedTest {
             try{popupRef.set((android.widget.ListPopupWindow)popupField.get(nativeUi));}catch(IllegalAccessException e){throw new AssertionError(e);}
             android.widget.ListPopupWindow popup=popupRef.get();assertNotNull("Reference dropdown missing",popup);
             assertTrue("Reference dropdown closed before selection",popup.isShowing());
-            assertEquals("Reference dropdown width must match the anchor/minimum and viewport cap",expectedWidth.get(),popup.getWidth());
+            assertTrue("Date popup must not be narrower than its anchor",popup.getWidth()>=expectedWidth.get());
+            assertTrue("Date popup must remain compact",popup.getWidth()<=Math.max(expectedWidth.get(),Math.round(240*a.getResources().getDisplayMetrics().density*Float.parseFloat(AppSettings.load(a).displayScale)/100f)));
             android.widget.ListView list=popup.getListView();assertNotNull(list);
             assertEquals(R.id.reference_choice_list,list.getId());
             assertTrue("Missing multiple options",list.getAdapter().getCount()>1);
             assertTrue("Current option not selected",list.getCheckedItemPosition()>=0);
+            for(int i=0;i<list.getChildCount();i++){
+                View option=list.getChildAt(i).findViewById(R.id.reference_choice_option);
+                if(option instanceof TextView)completeText((TextView)option);
+            }
             Rect visible=new Rect();assertTrue("Popup not visible",list.getGlobalVisibleRect(visible));
             int[] location=new int[2];list.getLocationOnScreen(location);
             Rect screen=new Rect();a.getWindow().getDecorView().getWindowVisibleDisplayFrame(screen);
@@ -1223,7 +1259,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         float scale=Float.parseFloat(AppSettings.load(context).displayScale)/100f;
                         if(body.getWidth()/density/Math.max(.9f,scale)/Math.max(1f,textScale*current.getResources().getConfiguration().fontScale)>=1100)
                             assertTrue("Desktop schedule too wide",panel.getWidth()<=Math.round(1168*scale*density)+2);
-                        horizontalGroup(root,"date-fields:"+AppText.calendar_start,3);
+                        checkDateFields(root,AppText.calendar_start);
                         View conditions=tagged(root,"schedule-conditions-card");
                         assertNotNull(conditions);
                         checkCompactSettingsRows(conditions,current,"compact-toggle-row",360);

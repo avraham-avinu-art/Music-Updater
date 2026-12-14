@@ -1238,8 +1238,9 @@ final class NativeUi {
         JSONObject parts=NativeCalendar.calendarDate(iso);
         boolean compact=compactDesktopSearch();
         LinearLayout box=column();
-        LinearLayout title=row();title.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        title.addView(text(label,18,true),new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout title=row();title.setTag("date-heading:"+label);title.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        TextView heading=text(label,18,true);heading.setTag("date-heading-label");
+        title.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         if(changeCalendar!=null)calendarChoice(title,useHebrew,AppText.schedule_date_range_fields_aria_label,changeCalendar);
         lineGap(box,title,6);
         LinearLayout fields=row();fields.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);fields.setGravity(Gravity.CENTER_VERTICAL);
@@ -1261,8 +1262,8 @@ final class NativeUi {
             LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(0,-2,i==1?1.1f:i==2?1f:0.63f);if(visual>0)fp.setMarginStart(dp(3));fields.addView(value,fp);
         }
         String equivalent=useHebrew?ltrToken(date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy",Locale.ROOT))):parts.optString("label",iso);
-        TextView equivalentDate=caption(equivalent);equivalentDate.setTextSize(sp(13));equivalentDate.setGravity(Gravity.CENTER);equivalentDate.setSingleLine(true);equivalentDate.setHorizontallyScrolling(false);equivalentDate.setAutoSizeTextTypeUniformWithConfiguration(10,Math.max(10,(int)sp(13)),1,android.util.TypedValue.COMPLEX_UNIT_SP);equivalentDate.setTag("date-equivalent");
-        LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,dp(44),1.15f);ep.setMarginStart(dp(4));fields.addView(equivalentDate,ep);
+        TextView equivalentDate=caption(equivalent);equivalentDate.setTextSize(sp(13));equivalentDate.setGravity(Gravity.CENTER);equivalentDate.setHorizontallyScrolling(false);equivalentDate.setMinHeight(dp(44));equivalentDate.setTag("date-equivalent");
+        LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1.15f);ep.setMarginStart(dp(4));fields.addView(equivalentDate,ep);
         lineGap(box,fields,0);lineGap(panel,box,8);
     }
     private void pickDatePart(View anchor,String iso,boolean useHebrew,int part,Consumer<String> result){
@@ -1808,18 +1809,15 @@ final class NativeUi {
                 int inner=MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight();
                 if(current==null||inner<=0){super.onMeasure(width,height);return;}
                 if(current!=measuredAdapter||inner!=measuredWidth||current.measureRevision!=measuredRevision){
-                    int count=current.getCount(),sum=getPaddingTop()+getPaddingBottom();
-                    View probe=null;
-                    for(int i=0;i<count;i++){
-                        probe=current.getView(i,probe,this);
-                        probe.measure(MeasureSpec.makeMeasureSpec(inner,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
-                        sum+=probe.getMeasuredHeight();
-                    }
-                    sum+=Math.max(0,count-1)*getDividerHeight();
-                    measuredAdapter=current;measuredWidth=inner;measuredRevision=current.measureRevision;measuredPageHeight=sum;
+                    // Measure the bounded page once, using the ListView's own
+                    // row/divider/padding calculation instead of measuring
+                    // every row twice. Reuse the height until content changes.
+                    super.onMeasure(width,MeasureSpec.makeMeasureSpec(0x00ffffff,MeasureSpec.AT_MOST));
+                    measuredAdapter=current;measuredWidth=inner;measuredRevision=current.measureRevision;
+                    measuredPageHeight=getMeasuredHeight();
+                    return;
                 }
-                // Let ListView measure its real adapter rows, including its own internal padding and dividers.
-                super.onMeasure(width,MeasureSpec.makeMeasureSpec(Math.min(0x00ffffff,Math.max(measuredPageHeight+dp(256),dp(512))),MeasureSpec.AT_MOST));
+                super.onMeasure(width,MeasureSpec.makeMeasureSpec(measuredPageHeight,MeasureSpec.EXACTLY));
             }
         };
         list.setTag("bounded-results-list");list.setBackgroundColor(Color.TRANSPARENT);
@@ -1998,8 +1996,8 @@ final class NativeUi {
             meta=caption("");meta.setTag("result-details");meta.setMaxLines(Integer.MAX_VALUE);meta.setEllipsize(null);
             meta.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             lineGap(copy,name,3);copy.addView(meta);
-            sourceActions=row();sourceActions.setGravity(Gravity.CENTER_VERTICAL);
-            sourceMeta=caption("");sourceMeta.setTextColor(mint);sourceMeta.setVisibility(View.GONE);sourceActions.addView(sourceMeta,new LinearLayout.LayoutParams(0,-2,1));
+            sourceActions=row();sourceActions.setTag("result-source-actions");sourceActions.setGravity(Gravity.CENTER_VERTICAL);
+            sourceMeta=caption("");sourceMeta.setTag("result-source-label");sourceMeta.setTextColor(mint);sourceMeta.setVisibility(View.GONE);sourceActions.addView(sourceMeta,new LinearLayout.LayoutParams(0,-2,1));
             copy.addView(sourceActions,new LinearLayout.LayoutParams(-1,-2));sourceActions.setVisibility(View.GONE);
             heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));addView(heading);
         }
@@ -2194,6 +2192,11 @@ final class NativeUi {
         }
         return String.join(" • ",parts);
     }
+    private CharSequence coloredResultDetails(JSONObject item){
+        android.text.SpannableStringBuilder value=new android.text.SpannableStringBuilder(resultDetails(item));
+        for(int at=0;at<value.length();at++)if(value.charAt(at)=='•')value.setSpan(new android.text.style.ForegroundColorSpan(accent),at,at+1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return value;
+    }
     private CharSequence resultDetailsWithSource(JSONObject item,boolean journalRow){
         android.text.SpannableStringBuilder value=new android.text.SpannableStringBuilder(resultDetails(item));
         String source=resultSourceLabel(item);
@@ -2243,7 +2246,7 @@ final class NativeUi {
         row.boundItem=item;row.boundChoice=chosenId;row.boundAlternate=alternate;row.boundConnected=connected;
         row.boundBusy=busy;row.boundChecked=checked;row.boundKey=key;
         String title=library?libraryResultTitle(item):originalResultTitle(item);row.name.setText(title);
-        CharSequence details=journalRow||library?resultDetailsWithSource(item,journalRow):resultDetails(item);
+        CharSequence details=journalRow||library?resultDetailsWithSource(item,journalRow):coloredResultDetails(item);
         String source=journalRow||library?"":resultSourceLabel(item);
         row.sourceMeta.setText(source.isEmpty()?"":"מקור: "+source);row.sourceMeta.setVisibility(source.isEmpty()?View.GONE:View.VISIBLE);
         row.sourceActions.setVisibility(source.isEmpty()&&(row.actions==null||row.actions.getParent()!=row.sourceActions)?View.GONE:View.VISIBLE);
@@ -2258,7 +2261,7 @@ final class NativeUi {
                 if(on){
                     if(selected.size()>=DownloadSelection.MAX_IDS){view.setChecked(false);return;}
                     selected.put(alternate?id:alternateChoices.getOrDefault(id,id),alternate?sequence:alternateSequences.getOrDefault(id,item.optLong("handledSequence")));
-                }else {selected.remove(alternate?id:alternateChoices.getOrDefault(id,id));if(!alternate){alternateChoices.remove(id);alternateLabels.remove(id);alternateSequences.remove(id);row.boundChoice=id;row.meta.setText(journalRow||library?resultDetailsWithSource(item,journalRow):resultDetails(item));row.meta.setVisibility(row.meta.length()==0?View.GONE:View.VISIBLE);}}
+                }else {selected.remove(alternate?id:alternateChoices.getOrDefault(id,id));if(!alternate){alternateChoices.remove(id);alternateLabels.remove(id);alternateSequences.remove(id);row.boundChoice=id;row.meta.setText(journalRow||library?resultDetailsWithSource(item,journalRow):coloredResultDetails(item));row.meta.setVisibility(row.meta.length()==0?View.GONE:View.VISIBLE);}}
                 row.boundChecked=on;row.setBackground(gradient(on?accentSoft:surface,on?accentSoft:surface,on?accent:border,14));
                 preserveVisibleRow(row);updateSelection();
             });
@@ -2609,7 +2612,7 @@ final class NativeUi {
         TextView usageLabel=(TextView)usageTitle.getChildAt(1);
         usageLabel.setGravity(Gravity.CENTER);
         usageLabel.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        // Balance the leading icon and its gap without adding a third heading child.
+        // Balance the leading icon and its gap with a matching spacer.
         LinearLayout.LayoutParams emblem=(LinearLayout.LayoutParams)usageTitle.getChildAt(0).getLayoutParams();
         usageTitle.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);usageTitle.setPaddingRelative(0,0,0,0);
         Space balance=new Space(host);usageTitle.addView(balance,new LinearLayout.LayoutParams(emblem.width+emblem.getMarginEnd(),1));
@@ -3213,6 +3216,13 @@ final class NativeUi {
         if("search-sort-field".equals(anchor.getTag())){
             android.graphics.Paint paint=new android.graphics.Paint();paint.setTextSize(optionTextSize);paint.setTypeface(Typeface.DEFAULT_BOLD);desiredWidth=dp(140);
             for(String label:labels)desiredWidth=Math.max(desiredWidth,(int)Math.ceil(paint.measureText(label))+dp(42));
+        }else if("date-part-choice".equals(anchor.getTag())||"compact-choice".equals(anchor.getTag())){
+            // A compact field need not force longer options into an unreadable
+            // popup. Widen only to the text's measured natural width, capped
+            // by the actual viewport and a compact maximum.
+            android.graphics.Paint paint=new android.graphics.Paint();paint.setTextSize(optionTextSize);paint.setTypeface(Typeface.DEFAULT_BOLD);
+            int content=0;for(String label:labels)content=Math.max(content,(int)Math.ceil(paint.measureText(label))+dp(46));
+            desiredWidth=Math.max(anchor.getWidth(),Math.min(dp(240),content));
         }
         int popupWidth=referencePopupWidth(desiredWidth,maxWidth,0,maxWidth);
         int left=Math.max(visible.left+margin,Math.min(pos[0]+anchor.getWidth()-popupWidth,visible.right-margin-popupWidth));
@@ -3233,7 +3243,7 @@ final class NativeUi {
             public View getView(int i,View reused,ViewGroup parent){
                 LinearLayout entry=row();entry.setPadding(dp(popupWidth<dp(118)?2:7),dp(8),dp(popupWidth<dp(118)?2:7),dp(8));entry.setMinimumHeight(dp(44));
                 boolean checked=i==selected;
-                TextView caption=text(labels[i],compactPhone()?14:16,checked);caption.setId(R.id.reference_choice_option);caption.setGravity(Gravity.CENTER);caption.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);if("date-part-choice".equals(anchor.getTag())||"compact-choice".equals(anchor.getTag())){caption.setMaxLines(1);caption.setHorizontallyScrolling(false);}
+                TextView caption=text(labels[i],compactPhone()?14:16,checked);caption.setId(R.id.reference_choice_option);caption.setGravity(Gravity.CENTER);caption.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);if("date-part-choice".equals(anchor.getTag())||"compact-choice".equals(anchor.getTag())){caption.setHorizontallyScrolling(false);}
                 caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,optionTextSize);
                 if("search-sort-field".equals(anchor.getTag())){caption.setMaxLines(1);caption.setAutoSizeTextTypeUniformWithConfiguration(10,Math.max(10,Math.round(optionTextSize/host.getResources().getDisplayMetrics().scaledDensity)),1,android.util.TypedValue.COMPLEX_UNIT_SP);}
                 caption.setTextColor(checked?accent:foreground);caption.setSelected(checked);
